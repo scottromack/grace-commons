@@ -370,8 +370,7 @@ def load_patterns(root: Path) -> dict[Path, Pattern]:
         for md in sorted([*(root / d).rglob("*.md"), *(root / d).rglob("*.idd")]):
             name = md.name.lower()
             # readme/index are catalogs; a file whose name starts with `_` is a
-            # helper, such as _TAXONOMY.md, the proposal doc (spec-format.md, Atom
-            # shape) — none are patterns.
+            # helper (spec-format.md, Atom shape) — none are patterns.
             if name in ("readme.md", "index.md", "taxonomy.md") or name.startswith("_"):
                 continue
             text = md.read_text(encoding="utf-8")
@@ -3654,7 +3653,7 @@ def check_audit_claim(root: Path) -> list[Finding]:
 def check_views_current(root: Path) -> list[Finding]:
     """V-views-current: the generated views — `graph.md`, `catalog.md` (which generate_graph.py writes
     with it, unit `tooling: the catalog`), each app's `connections.md` (unit `site: an app's connector
-    diagram, generated`), `atoms/index.md`,
+    diagram, generated`),
     `_data/patterns.json`, `_data/stats.json`, `enforcement.md` — match what their generators produce
     from the corpus now (council read 204: thirteen migrations passed with the views
     behind). stats.json is compared without `commits`, which counts the repository's
@@ -3662,7 +3661,7 @@ def check_views_current(root: Path) -> list[Finding]:
     import shutil
     import subprocess
     import tempfile
-    views = ["library/graph.md", "library/catalog.md", "library/atoms/index.md", "_data/patterns.json", "_data/stats.json",
+    views = ["library/graph.md", "library/catalog.md", "_data/patterns.json", "_data/stats.json",
              "evidence/enforcement.md", "library/apps/shared-todo/connections.md",
              "library/apps/todo/connections.md"]
 
@@ -3691,9 +3690,8 @@ def check_views_current(root: Path) -> list[Finding]:
         if ledger.exists():
             (t / "tools/harness").mkdir(parents=True, exist_ok=True)
             shutil.copy(ledger, t / "tools/harness/states.tsv")
-        for gen in ("generate_graph.py", "generate_views.py"):
-            subprocess.run([sys.executable, str(t / "tools/taxonomy" / gen), str(t)],
-                           capture_output=True, text=True, timeout=120)
+        subprocess.run([sys.executable, str(t / "tools/taxonomy/generate_graph.py"), str(t)],
+                       capture_output=True, text=True, timeout=120)
         # the scoreboard reads GRACE-lang.md and the checker's own codes; a page whose rows
         # and sources disagree is stale however it reads
         scoreboard = t / "tools/grace/scoreboard.py"
@@ -3711,7 +3709,7 @@ def check_views_current(root: Path) -> list[Finding]:
                 out.append(Finding(a, 1, "V-views-current",
                     "the generated view differs from what its generator produces now — "
                     + ("regenerate with tools/grace/scoreboard.py" if v == "evidence/enforcement.md"
-                       else "regenerate with tools/taxonomy/generate_graph.py and generate_views.py")))
+                       else "regenerate with tools/taxonomy/generate_graph.py")))
     return out
 
 

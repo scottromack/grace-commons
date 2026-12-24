@@ -683,7 +683,7 @@ def check_pattern_ids_synthetic(problems: list[str]) -> int:
     cases = [
         ("a clean root", clean, ID_LIST, set()),
         ("an index page carries no id", {**clean, "library/atoms/index.md": "# Index\n",
-         "library/atoms/_TAXONOMY.md": "# T\n", "library/compositions/README.md": "# R\n"}, ID_LIST, set()),
+         "library/compositions/README.md": "# R\n"}, ID_LIST, set()),
         ("a pattern with no id", {**clean, "library/atoms/b.md": page(None)}, ID_LIST, {"G-id-missing"}),
         ("a pattern with no front matter", {**clean, "library/atoms/b.md": "# B\n"}, ID_LIST, {"G-id-missing"}),
         ("two files share an id", {**clean, "library/atoms/b.md": page(1)}, ID_LIST, {"G-id-shared", "G-id-moved"}),
@@ -2701,8 +2701,6 @@ def check_generated_views_synthetic(problems: list[str]) -> int:
     taxonomy reader counts list items only, once each; a migrated spec's
     invariants are counted from rule labels. Returns the fixture count."""
     import tempfile
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "taxonomy"))
-    from reverse_index import parse_composition  # noqa: E402
     n = 0
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
@@ -2729,10 +2727,6 @@ def check_generated_views_synthetic(problems: list[str]) -> int:
         n += 2
         if got != {"bare"}:
             problems.append(f"F-composes-list: fired on {sorted(got)}, wanted ['bare']")
-        atoms = parse_composition(comp / "listed.md")["atoms"]
-        n += 1
-        if atoms != ["permissions", "session"]:
-            problems.append(f"taxonomy reader: read {atoms}, wanted the two list items once each")
     n += 1
     rules = "- **Invariant 1 — A.**\n```\nInvariant 1.1: x.\nInvariant 2.1: y.\nDeleted: Invariant 3. Gone.\n```\n"
     if invariant_numbers(rules) != {1, 2}:

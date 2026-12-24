@@ -81,7 +81,7 @@ defaults:
       path: "library/atoms"
     values:
       layout: "pattern"
-      parent: "Atomic Concepts"
+      parent: "Atoms"
   - scope:
       path: "library/atoms/index.md"
     values:
@@ -180,7 +180,3 @@ exclude:
   - tools/
   - vendor/
   - working-ideas/
-
-# a file whose name starts with `_` is a helper, which Jekyll skips unless included here
-include:
-  - library/atoms/_TAXONOMY.md

@@ -101,7 +101,7 @@ Now the manifesto will read as a description of things you have touched rather t
 
 ## Where to go next — by who you are
 
-- **Compliance, audit, or regulatory:** browse the regulated patterns from the [atoms catalog](./library/atoms/index.md) — start with Retention Window and Legal Hold; every regulated pattern carries auditor-facing scenarios and standards anchors (HIPAA, GDPR, SOX, FDA).
+- **Compliance, audit, or regulatory:** browse the [Catalog](./library/catalog.md) — start with Retention Window and Legal Hold; every regulated pattern carries auditor-facing scenarios and standards anchors (HIPAA, GDPR, SOX, FDA).
 - **Engineer wondering how this becomes software:** the [Execution Contract](./library/execution-contract.md) — the deterministic compilation target: three primitives, a four-step pipeline, and the mapping from spec sections to runtime obligations. Then the live [demos](./evidence/demos.md) and their RECIPEs.
 - **Formal methods background:** the section titled *Formal models* in [Pressure Testing](./how/pressure-testing.md) — the vote, the model-present bar, the buggy-twin vacuity guard, the coverage cross-check — then `tools/harness/` for the reproducible checker.
 - **Thinking about contributing:** [Contributing](./community/contributing.md). The cheapest real contribution is reporting an ambiguity you found while reading — a finding routed through review is exactly how this library improves, and its first external issue produced a canonicalized methodology section.

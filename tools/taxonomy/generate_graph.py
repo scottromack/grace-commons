@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-tools/taxonomy/generate_graph.py — emit the generated composition-graph page and
-the per-pattern card data.
+tools/taxonomy/generate_graph.py — emit the generated bond-graph page, the
+catalog and the per-pattern card data.
 
 Two artifacts, both DERIVED from the corpus (never hand-edited — regenerate):
 
@@ -28,23 +28,20 @@ Two artifacts, both DERIVED from the corpus (never hand-edited — regenerate):
 
 Every field is read off the files (Status token, Invariant headers, the
 pattern's .tla/.als models and their -buggy twins in its folder's models folder,
-Composes edges) or off the usage-derived
-index (overlays, fan-in) — nothing is asserted that is not derivable, so nothing
-here can drift without the source having changed. Substrate (composition →
-composition) edges are parsed here from each composition's Composes section; if a
-second consumer appears, graduate that parse into reverse_index.py.
+the frontmatter's domain, audience and recordless fields) — nothing is asserted
+that is not derivable, so nothing here can drift without the source having
+changed. The overlays the composition graph gave an atom (regulated, security,
+standards, composed by) left with reverse_index.py and the atoms page's table
+(unit `docs: the sweep's deletes`, 2026-12-23), the compositions having retired.
 
 Usage:  python3 tools/taxonomy/generate_graph.py [repo-root]
         # writes <root>/graph.md, <root>/_data/patterns.json and <root>/_data/stats.json
 """
 import sys, re, json, pathlib, subprocess
-from collections import defaultdict
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "grace"))
 import catalog  # noqa: E402  (tools/grace: the catalog and the bond graph)
 import layout  # noqa: E402
-from reverse_index import build_index, frontmatter_audience  # noqa: E402  (same directory)
 
 # Mirrors tools/linter/lint.py's conventions so the two tools cannot disagree
 # about what counts as an invariant header or a status token.
@@ -52,13 +49,25 @@ INVARIANT_HEADER = re.compile(r"^\s*-?\s*\*\*Invariant\s+(\d+)\s+[—-]", re.M)
 INVARIANT_RULE = re.compile(r"^\s*Invariant\s+(\d+)(?:\.\d+)?[a-z]?:", re.M)
 
 
+def frontmatter(text):
+    """A page's YAML frontmatter block, or the empty string."""
+    if not text.startswith("---"):
+        return ""
+    end = text.find("\n---", 3)
+    return text[3:end] if end != -1 else ""
+
+
+def atom_pages(root):
+    """Each atom's page: library/atoms/*.md and *.idd but the folder's index page and the helpers (`_`)."""
+    d = root / "library" / "atoms"
+    return {p.stem: p for p in sorted([*d.glob("*.md"), *d.glob("*.idd")])
+            if p.name.lower() not in ("readme.md", "index.md") and not p.name.startswith("_")}
+
+
 def invariant_count(text):
     """Bold bullet headings and `Invariant N.M` rule labels — lint.py's
     invariant_numbers, mirrored."""
     return len(set(INVARIANT_HEADER.findall(text)) | set(INVARIANT_RULE.findall(text)))
-# a section heading is `## Name`, or the <h2> a section folded into a <details>
-# carries at the start of its line (Cart's Decisions, 2026-10-28)
-H2_FOLDED = re.compile(r"^\s*<h2\b[^>]*>\s*(.*?)\s*</h2>\s*$")
 STATUS_SECTION = re.compile(r"^(?:## Status\s*\.?|[ \t]*<h2\b[^>]*>[ \t]*Status\.?[ \t]*</h2>)\s*$", re.M)
 LEADING_TOKEN = re.compile(r"`([^`]+)`")
 
@@ -101,33 +110,6 @@ def models_of(path):
            "als": any((h / f"{stem}.als").exists() for h in homes)}
     out["twins"] = sum(len(list(h.glob(f"{stem}-buggy*.tla"))) + len(list(h.glob(f"{stem}-buggy*.als")))
                        for h in homes)
-    return out
-
-
-def substrates_of(text, comp_slugs):
-    """Composition → composition (substrate) edges: Composes-section CONSTITUENT
-    list items linking a sibling composition — the same `- **[Name](path)** — role`
-    shape reverse_index requires for atom edges. Prose mentions inside the section
-    (named peers, deliberate non-compositions like Compensable Workflow's "Audit
-    Trail is deliberately not composed") do not count as edges."""
-    lines, grab, tree, out = text.splitlines(), False, False, []
-    item = re.compile(r"^\s*-\s+\*{0,2}\[[^\]]+\]\(\./([a-z0-9-]+)\.(?:md|idd)\)\*{0,2}\s*[—-]")
-    for line in lines:
-        folded = H2_FOLDED.match(line)
-        if folded:
-            line = "## " + folded.group(1)
-        if re.match(r"^## ", line) or (grab and tree and re.match(r"^### ", line)):
-            if grab:
-                break
-            grab = bool(re.match(r"^## Composes\b", line))
-            continue
-        if re.match(r"^### Composes\b", line):
-            grab, tree = True, True      # the tree order's `### Composes` (spec-format.md, The tree order)
-            continue
-        if grab:
-            m = item.match(line)
-            if m and m.group(1) in comp_slugs and m.group(1) not in out:
-                out.append(m.group(1))
     return out
 
 
@@ -220,54 +202,27 @@ def corpus_stats(root, cards):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     root = pathlib.Path(args[0]) if args else pathlib.Path(".")
-    index, comps = build_index(root)
-    comp_slugs = {c["name"] for c in comps}
-    atoms = sorted(index)
+    atoms = atom_pages(root)
 
     # ---- per-pattern card data --------------------------------------------
-    cards, substrate_edges = {}, []          # (composer, substrate)
-    for a in atoms:
-        p = root / "library" / "atoms" / f"{a}.md"
-        if not p.exists():                     # a pattern's file may take .idd (Scott 2026-11-26)
-            p = p.with_suffix(".idd")
+    cards = {}
+    for a, p in atoms.items():
         text = p.read_text(encoding="utf-8")
-        e = index[a]
-        stds = sorted({s for ss in e["overlays"]["standards_by_composer"].values() for s in ss})
+        fm = frontmatter(text)
+        domain = re.search(r"^\s*domain:\s*([A-Za-z0-9 /,_-]+?)\s*$", fm, re.M)
+        audience = re.search(r"^audience:\s*(\w+)\s*$", fm, re.M)
         cards[a] = {
             "title": frontmatter_title(text, a), "kind": "atom",
-            "audience": e["audience"],
-            "recordless": e["recordless"],
+            # a page without `audience:` is common (spec-format.md, *Audience*)
+            "audience": audience.group(1) if audience else "common",
+            # an atom that holds no records says so once, `recordless: true` (Execution Contract, *Two kinds*)
+            "recordless": bool(re.search(r"^recordless:\s*true\s*$", fm, re.M)),
             "status": status_token(text),
             "done": is_done(status_token(text)),
             "invariants": invariant_count(text),
             "models": models_of(p),
-            "composed_by": e["composed_by"], "domain": e["domain"],
-            "regulated_by": e["overlays"]["regulated_by"],
-            "security": e["overlays"]["security"], "standards": stds,
+            "domain": domain.group(1).strip() if domain else None,
         }
-    for c in comps:
-        p = root / "library" / "compositions" / f"{c['name']}.md"
-        if not p.exists():
-            p = p.with_suffix(".idd")
-        text = p.read_text(encoding="utf-8")
-        subs = substrates_of(text, comp_slugs)
-        substrate_edges += [(c["name"], s) for s in subs]
-        cards[c["name"]] = {
-            "title": frontmatter_title(text, c["name"]), "kind": "composition",
-            "audience": frontmatter_audience(text),
-            "status": status_token(text),
-            "done": is_done(status_token(text)),
-            "invariants": invariant_count(text),
-            "models": models_of(p),
-            "composes": c["atoms"], "substrates": subs,
-            "regulated": c["regulated"], "standards": c["standards"],
-        }
-    substrate_of = defaultdict(list)
-    for composer, sub in substrate_edges:
-        substrate_of[sub].append(composer)
-    for slug, users in substrate_of.items():
-        cards[slug]["substrate_of"] = sorted(users)
-
     data_dir = root / "_data"
     data_dir.mkdir(exist_ok=True)
     (data_dir / "patterns.json").write_text(
@@ -306,8 +261,7 @@ def main():
             (page.parent / "connections.md").write_text(
                 catalog.connections_page(page.resolve(), bonds), encoding="utf-8")
     sys.stderr.write(
-        f"wrote graph.md ({len(atoms)} atoms, {len(comps)} compositions, "
-        f"{len(substrate_edges)} substrate edges) and _data/patterns.json and stats.json "
+        f"wrote graph.md ({len(atoms)} atoms) and _data/patterns.json and stats.json "
         f"({len(cards)} cards), and library/catalog.md\n")
 
 

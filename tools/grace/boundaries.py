@@ -63,7 +63,7 @@ def _word(w: str, low: str):
 
 def atom_pages(root: Path) -> list[Path]:
     return sorted(p for p in [*(root / "library" / "atoms").glob("*.idd"), *(root / "library" / "atoms").glob("*.md")]
-                  if not p.name.startswith("_"))
+                  if not p.name.startswith("_") and p.name != "index.md")  # index.md is the folder's page
 
 
 def records_of(text: str) -> dict[str, list[str]]:

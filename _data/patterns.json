@@ -1,7 +1,6 @@
 {
  "actor-identity": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -12,15 +11,11 @@
    "twins": 36
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-06",
   "title": "Actor Identity"
  },
  "approval-step": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -31,15 +26,11 @@
    "twins": 13
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Approval Step"
  },
  "assignment": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -50,15 +41,11 @@
    "twins": 12
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-25",
   "title": "Assignment"
  },
  "calendar-time": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 4,
@@ -69,15 +56,11 @@
    "twins": 12
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Calendar Time"
  },
  "capability": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 13,
@@ -88,15 +71,11 @@
    "twins": 24
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-21",
   "title": "Capability"
  },
  "capacity-constraint-enforcement": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 13,
@@ -107,15 +86,11 @@
    "twins": 16
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Capacity Constraint Enforcement"
  },
  "cart": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 6,
@@ -126,15 +101,11 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Cart"
  },
  "category": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -145,15 +116,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-09",
   "title": "Category"
  },
  "comment": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -164,15 +131,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Comment"
  },
  "communication": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -183,15 +146,11 @@
    "twins": 60
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Communication"
  },
  "condition-register": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -202,15 +161,11 @@
    "twins": 24
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Condition Register"
  },
  "consent": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -221,15 +176,11 @@
    "twins": 30
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Consent"
  },
  "contact-layer": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 4,
@@ -240,15 +191,11 @@
    "twins": 0
   },
   "recordless": true,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-14",
   "title": "Contact Layer"
  },
  "credential": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 12,
@@ -259,15 +206,11 @@
    "twins": 19
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-07",
   "title": "Credential"
  },
  "delegation": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -278,15 +221,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-21",
   "title": "Delegation"
  },
  "deletion-record": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -297,15 +236,11 @@
    "twins": 29
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Deletion Record"
  },
  "dropped-connection": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 1,
@@ -316,15 +251,11 @@
    "twins": 0
   },
   "recordless": true,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-06",
   "title": "Dropped Connection"
  },
  "due-date": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -335,15 +266,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-08",
   "title": "Due Date"
  },
  "duplicate-prevention": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -354,15 +281,11 @@
    "twins": 9
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-20",
   "title": "Duplicate Prevention"
  },
  "durable-intent": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 4,
@@ -373,15 +296,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-12",
   "title": "Durable Intent"
  },
  "escalation": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -392,15 +311,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-30",
   "title": "Escalation"
  },
  "event-log": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 7,
@@ -411,15 +326,11 @@
    "twins": 14
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Event Log"
  },
  "favorite": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -430,15 +341,11 @@
    "twins": 31
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-09",
   "title": "Favorite"
  },
  "gift-card": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -449,15 +356,11 @@
    "twins": 28
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-30",
   "title": "Gift Card"
  },
  "invitation": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 11,
@@ -468,15 +371,11 @@
    "twins": 17
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Invitation"
  },
  "lease": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -487,15 +386,11 @@
    "twins": 15
   },
   "recordless": true,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-04",
   "title": "Lease"
  },
  "legal-hold": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -506,15 +401,11 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Legal Hold"
  },
  "list": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -525,15 +416,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-01",
   "title": "List"
  },
  "medication-order": {
   "audience": "common",
-  "composed_by": [],
   "domain": "healthcare",
   "done": true,
   "invariants": 14,
@@ -544,15 +431,11 @@
    "twins": 20
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-29",
   "title": "Medication Order"
  },
  "moderation": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -563,15 +446,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Moderation"
  },
  "money": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 7,
@@ -582,15 +461,11 @@
    "twins": 34
   },
   "recordless": true,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Money"
  },
  "notification": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -601,15 +476,11 @@
    "twins": 35
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Notification"
  },
  "notification-preference": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -620,15 +491,11 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Notification Preference"
  },
  "observation": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -639,15 +506,11 @@
    "twins": 17
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Observation"
  },
  "ordering": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -658,15 +521,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-09",
   "title": "Ordering"
  },
  "owed-record": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -677,15 +536,11 @@
    "twins": 32
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Owed Record"
  },
  "party-identity": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 7,
@@ -696,15 +551,11 @@
    "twins": 18
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Party Identity"
  },
  "permissions": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 11,
@@ -715,15 +566,11 @@
    "twins": 38
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-04",
   "title": "Permissions"
  },
  "post": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -734,15 +581,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-23",
   "title": "Post"
  },
  "profile": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -753,15 +596,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-30",
   "title": "Profile"
  },
  "provenance": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 9,
@@ -772,15 +611,11 @@
    "twins": 19
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Provenance"
  },
  "provisional-commitment": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -791,15 +626,11 @@
    "twins": 17
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Provisional Commitment"
  },
  "punch-card": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -810,15 +641,11 @@
    "twins": 34
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-30",
   "title": "Punch Card"
  },
  "reaction": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -829,15 +656,11 @@
    "twins": 38
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Reaction"
  },
  "recurrence": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -848,15 +671,11 @@
    "twins": 25
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Recurrence"
  },
  "registered-client": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": false,
   "invariants": 2,
@@ -867,15 +686,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "doing",
   "title": "Registered Client"
  },
  "restorable-delete": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -886,15 +701,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-19",
   "title": "Restorable Delete"
  },
  "retention-window": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 11,
@@ -905,15 +716,11 @@
    "twins": 41
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Retention Window"
  },
  "role": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 3,
@@ -924,15 +731,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Role"
  },
  "sealer": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 0,
@@ -943,15 +746,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-16",
   "title": "Sealer"
  },
  "selective-disclosure": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 6,
@@ -962,15 +761,11 @@
    "twins": 37
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Selective Disclosure"
  },
  "session": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 12,
@@ -981,15 +776,11 @@
    "twins": 31
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-02",
   "title": "Session"
  },
  "state-machine": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -1000,15 +791,11 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "State Machine"
  },
  "subscription": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 9,
@@ -1019,15 +806,11 @@
    "twins": 34
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Subscription"
  },
  "sweep": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 4,
@@ -1038,15 +821,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Sweep"
  },
  "tag": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 1,
@@ -1057,15 +836,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Tag"
  },
  "tamper-evidence": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 9,
@@ -1076,15 +851,11 @@
    "twins": 31
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-15",
   "title": "Tamper Evidence"
  },
  "task": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -1095,15 +866,11 @@
    "twins": 29
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-21",
   "title": "Task"
  },
  "tenure": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 4,
@@ -1114,15 +881,11 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-12-12",
   "title": "Tenure"
  },
  "waitlist": {
   "audience": "common",
-  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 9,
@@ -1133,9 +896,6 @@
    "twins": 59
   },
   "recordless": false,
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Waitlist"
  }

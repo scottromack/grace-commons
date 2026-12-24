@@ -724,9 +724,9 @@ def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
 
 
 def atoms(root: Path = ROOT) -> list[Path]:
-    """Every atom page: library/atoms/*.md but index.md and the taxonomy note."""
+    """Every atom page: library/atoms/*.md and *.idd but index.md."""
     return sorted(p for p in [*(root / "library" / "atoms").glob("*.md"), *(root / "library" / "atoms").glob("*.idd")]
-                  if p.name not in ("index.md", "TAXONOMY.md", "_TAXONOMY.md"))
+                  if p.name != "index.md")
 
 
 def corpus(out: Path, root: Path = ROOT) -> dict:

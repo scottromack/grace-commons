@@ -1,51 +1,11 @@
-# Taxonomy — the usage-derived classifier
+# Taxonomy — the generated views
 
-`reverse_index.py` derives each atom's classification from the **Intent Graph**
-(the atoms + the `## Composes` edges every composition declares) instead of asserting
-it with a folder. It is the tool the flat-storage taxonomy depends on
-([`library/atoms/_TAXONOMY.md`](../../library/atoms/_TAXONOMY.md)): once the category subfolders dissolve,
-the per-category README catalogs and the docs nav become generated browse-by-overlay
-views of this index.
-
-Dependency-free (Python stdlib only), read-only over the repo — same house style as
-[`tools/recipe`](../recipe/) (derive a fact from canonical source rather than
-hand-maintain it).
-
-## Three axes, three mechanisms
-
-| Axis | Source | Mechanism |
-|---|---|---|
-| **Structural** (sequence / state-machine / registry) | the atom's own `## State` / `## Behavior` | derivable — *deferred*, no metadata |
-| **Overlay** (regulated · security · standards) | the composition graph | **derived here**, attributed per contributing composer |
-| **Domain** (healthcare, banking, …) | the atom's own frontmatter `domain:` | **intrinsic**, default absent, EOS-gated by a human |
-
-The discipline that keeps the derivation honest: **it reports usage, not essence.**
-A standard is shown as `HIPAA via audit-trail`, never a bare `regulated: true`; an
-uncomposed atom shows `composed by: (none yet)`, never a false `Regulated: false`. The
-graph knows usage; it does not know essence. Domain is the one axis usage cannot
-derive — so it is the one axis a human curates, gated by the EOS freestanding test
-(does stripping the domain leave a freestanding neutral primitive?), never free-typed.
-
-## Signals
-
-- **Composes** — `- **[Atom](../atoms/<name>.md)** — role.` list items in `## Composes`, and nothing else under that heading: a `Term` line there links the same atoms in prose and is not an edge. `lint.py`'s `F-composes-list` gates a composition whose section lists none.
-- **invariants** — the distinct invariant numbers a spec declares, from bold `Invariant N —` headings and `Invariant N.M` rule labels; a tombstone is not counted, and a bold heading whose rules are all tombstones still is, whether the tombstones stand on the page or in the history file.
-- **regulated** — a composition is regulated iff it carries a `## Generation acceptance` section.
-- **standards** — normalized families matched in the composition's `## Standards[ references]` section.
-- **security** — an overlay (not a domain): an atom carries it iff it derives an
-  identity/access/crypto-family standard (NIST 800-63/53/207, OWASP ASVS, SCIM, FIPS 180-4).
-- **domain** — read from the atom's frontmatter; not derived.
-
-## Usage
+`generate_graph.py` writes, from the corpus and nothing else, the views a reader opens instead of the pages: the Catalog ([`library/catalog.md`](../../library/catalog.md)) and the bond graph ([`library/graph.md`](../../library/graph.md)), both drawn by [`tools/grace/catalog.py`](../grace/catalog.py) from the atoms' need and offer lines; each app's connections page; and the site's card data, `_data/patterns.json` (read by `_includes/pattern-card.html`) and `_data/stats.json` (the counts a site page prints as `{{ site.data.stats.patterns }}`).
 
 ```bash
-python3 tools/taxonomy/reverse_index.py .            # human-readable index
-python3 tools/taxonomy/reverse_index.py . --json     # machine index (atom → overlays + domain)
+python3 tools/taxonomy/generate_graph.py .
 ```
 
-The `--json` index is the seam for the generated catalog/nav and for a future
-derived-regulated linter (any derived-regulated atom missing its overlay sections —
-*Regulated adversarial scenarios* / *Generation acceptance* — mirroring the conformance
-`--reconcile`). The one-pass flatten that made these views canonical landed
-2026-06-08; [`generate_views.py`](./generate_views.py) emits the browse-by-overlay
-catalog (`library/atoms/index.md`) from this index.
+The linter's `V-views-current` fails when a view differs from what the generator writes now. `test_stats.py` covers the counts.
+
+The usage-derived classifier (`reverse_index.py`), the atoms page's table it fed (`generate_views.py`) and the taxonomy note (`library/atoms/_TAXONOMY.md`) left the tree on 2026-12-23 with the composition graph they read (unit `docs: the sweep's deletes`); git holds them.

@@ -1660,7 +1660,7 @@ def scan(path: Path) -> list[Finding]:
 
 # the permanent id of each pattern (governance.md, *Permanent ids*): `id: N` in the
 # front matter, listed once in _data/pattern-ids.yml with the file that holds it
-INDEX_PAGES = {"library/atoms/index.md", "library/atoms/_TAXONOMY.md", "library/compositions/README.md"}
+INDEX_PAGES = {"library/atoms/index.md", "library/compositions/README.md"}
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 _ID_LINE = re.compile(r"^id:[ \t]*(\S*)[ \t]*$", re.M)
 
@@ -2354,7 +2354,7 @@ def bond_findings(root: Path) -> list[Finding]:
     # Key 27), and the checker cannot tell a held reference from page text, so a person looks twice
     needers = {b["path"] for b in lines if b["side"] == "need"}
     for p in atoms:
-        if p.name in ("index.md", "TAXONOMY.md", "_TAXONOMY.md") or p in needers:
+        if p.name == "index.md" or p in needers:
             continue
         text = p.read_text(encoding="utf-8")
         m = re.search(r"^Term records:[ \t]*(.+)$", text, re.M)
