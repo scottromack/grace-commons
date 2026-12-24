@@ -60,6 +60,16 @@ Inductive EditRejection : Type :=
 | EditRejection_InvalidNote : forall (_ : unit) , EditRejection
 | EditRejection_DuplicateActive : forall (_ : unit) , EditRejection.
 
+Record MoveOutcome : Type := Build_MoveOutcome {
+moveOutcome_answer : string ;
+moveOutcome_writes : (list) (grace.task_seam.Write) ;
+}.
+
+Inductive MoveRejection : Type :=
+| MoveRejection_NotKnown : forall (_ : unit) , MoveRejection
+| MoveRejection_InvalidListId : forall (_ : unit) , MoveRejection
+| MoveRejection_DuplicateActive : forall (_ : unit) , MoveRejection.
+
 Record Read : Type := Build_Read {
 read_now : string ;
 read_allocatedTaskId : string ;
