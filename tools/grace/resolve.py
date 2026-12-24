@@ -2380,6 +2380,9 @@ class AppLexicon:
     declared: dict[str, str] = field(default_factory=dict)
     scopes: dict[str, str] = field(default_factory=dict)        # a standing -> the scope's bytes (`<list id>:author`)
     need: dict = field(default_factory=dict)                    # the page's permission need line, by its fields
+    # the need's per-action field (bonds.md Term per-action field): action -> its gates, each {"scope": `<list id>:author`,
+    # "of": `list id`, "standing": `author`}; None where the need names its actions as a plain list (Todo as an app)
+    gates: dict | None = None
 
 
 def is_app_page(text: str) -> bool:
@@ -2544,11 +2547,22 @@ def build_app_lexicon(page: Path, root: Path = ROOT) -> AppLexicon:
     for d in lx.terms.values():
         for m in re.finditer(r"the scope `([^`]+)` of (?:a|the) [a-z ]+? \(`([^`]+)`", d):
             lx.scopes.setdefault(m.group(1), m.group(2))
-    # the permission need: `Term need permission: subject <type>; scope <type>; actions <names>; calls <c>; arms <a>`
+    # the permission need: `Term need permission: subject <type>; scope <type>; actions <names>; calls <c>; arms <a>`,
+    # its actions a per-action field, `<action>: <scope>, <scope> / ...` (bonds.md Term per-action field, Term permission
+    # need fields), each scope `<input>:<standing>` in the page's own form; or, on a page not yet in that form, a list
     need = lx.terms.get("need permission", "")
     for part in need.rstrip(".").split(";"):
         k, _, v = part.strip().partition(" ")
-        if k:
+        if k == "actions" and ":" in v:
+            lx.gates = {}
+            for entry in v.split("/"):
+                name, _, scopes = entry.partition(":")
+                lx.gates[name.strip()] = [
+                    {"scope": s.strip(), **({"of": m.group(1), "standing": m.group(2)} if
+                                            (m := re.fullmatch(r"<([a-z ]+)>:([a-z-]+)", s.strip())) else {})}
+                    for s in scopes.split(",") if s.strip()]
+            lx.need[k] = list(lx.gates)
+        elif k:
             lx.need[k] = [x.strip() for x in re.split(r",\s*", v)] if k in ("actions", "arms", "calls") else v.strip()
     lx.declared.update(shared_words(root))
     return lx
@@ -3218,13 +3232,35 @@ def run_app(page: Path, pretest: dict, root: Path = ROOT) -> list[dict]:
 
 
 def gate_cover(lx: AppLexicon, res: list[dict]) -> dict:
-    """Every action of the Actions table gated or ungated by exactly one rule: the ones that are not."""
+    """Every action of the Actions table gated or ungated exactly once: the ones that are not. Where the need line names
+    each action's scopes (lx.gates; bonds.md Term per-action field), the need gates the actions it names and every
+    action outside it is ungated (Bonds Bond 22 (b)), so none is left out; an action the need gates and a rule gates or
+    ungates as well is named twice. `need`: each gated action's scopes; `faults`: a need entry naming no action of the
+    Actions table, a scope not in the form `<input>:<standing>`, or an input the action's row does not carry (`<caller>`
+    is Term caller's)."""
     by: dict[str, list[str]] = {a: [] for a in lx.actions}
     for r in res:
         if r.get("form") in ("gate", "ungated"):
             for a in r["actions"]:
                 by.setdefault(a, []).append(r["label"])
-    return {"by rule": by, "none": [a for a, ls in by.items() if not ls], "twice": [a for a, ls in by.items() if len(ls) > 1]}
+    if lx.gates is None:
+        return {"by rule": by, "none": [a for a, ls in by.items() if not ls],
+                "twice": [a for a, ls in by.items() if len(ls) > 1]}
+    faults = []
+    for a, gs in lx.gates.items():
+        by.setdefault(a, []).append("Term need permission")
+        if a not in lx.actions:
+            faults.append(f"{a}: no action of the Actions table")
+            continue
+        names = [i["name"] for i in (lx.actions[a].inputs or [])]
+        for g in gs:
+            if "of" not in g:
+                faults.append(f"{a}: {g['scope']} is not of the form `<input>:<standing>`")
+            elif g["of"] != "caller" and g["of"] not in names:
+                faults.append(f"{a}: {g['scope']} names no input of the {a} row")
+    return {"by rule": by, "none": [], "twice": [a for a, ls in by.items() if len(ls) > 1],
+            "need": {a: [g["scope"] for g in gs] for a, gs in lx.gates.items()},
+            "ungated": [a for a in lx.actions if a not in lx.gates], "faults": faults}
 
 
 def main(argv: list[str]) -> int:
@@ -3252,8 +3288,8 @@ def main(argv: list[str]) -> int:
         for r in res:
             if r["verdict"] == "stop":
                 print(f"{r['label']}: stop at {r['phrase']!r} — {r['why']}")
-        for k in ("none", "twice"):
-            if cover[k]:
+        for k in ("none", "twice", "faults"):
+            if cover.get(k):
                 print(f"gates: {k}: {', '.join(cover[k])}")
         code = [r for r in res if r["kind"] == "code"]
         n = sum(r["verdict"] == "resolved" for r in res)
