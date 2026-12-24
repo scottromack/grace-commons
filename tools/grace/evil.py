@@ -171,7 +171,7 @@ def write(root: Path = ROOT) -> list[Path]:
 
 
 # ---- judging ----------------------------------------------------------------------------------------------------
-IGNORE = ("demos", ".git", "node_modules", "_site", "build", "build-tlc", "build-terms")
+IGNORE = ("demos", ".git", "node_modules", "_site", "build", "build-tlc")
 
 
 def tree(dest: Path, root: Path = ROOT) -> Path:

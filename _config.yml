@@ -169,7 +169,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - build/
-  - build-terms/
   - demos/
   - fly.toml
   - grants/
