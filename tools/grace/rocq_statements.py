@@ -34,7 +34,9 @@ writes the first alone):
   the call addresses.
 - `[Action] MUST NOT <verb>`: for every call where the condition holds, if the function answers its right side,
   that answer writes nothing (write), or every record it writes keeps the field the record had (stamp). A refusal
-  writes nothing by its form, so the statement ranges over every call.
+  writes nothing by its form, so the statement ranges over every call. `[Action] MUST NOT take|accept a <field> from
+  the business caller` (unit `lane: a frame form for "an action takes no <field> from its caller"`) is stated over two
+  calls on one read, each carrying any inputs: every record either writes carries one <field> (caller_statement).
 
 - `IF <invariant> holds of the read THEN it holds of the read after the call's writes` (unit `proof: the invariants
   are kept by every action`): for each invariant read as a property of one read and each action that writes, a call
