@@ -688,7 +688,7 @@ The app's copy words the `invalid-list-id`, `invalid-id`, `invalid-author`, `inv
 
 The to-do app for one person, Todo ([its page](../apps/todo/index.md)), words in its copy the rows its actions share with the table above, the `password-too-short` row among them, which its finish sign up and finish reset answer for a password shorter than its password minimum (its App answer 22 and App answer 23).
 
-Its read my email, called with a session, answers no refusal of its own (App check 20, App check 21), so it takes the `invalid` row, as every action called with a session does, and the `state-unavailable` row, as every action does. Its who I act for is an agent's, which the agent calls through the connector (App check 77): a person who opens its page is answered the `denied` of App check 77, which takes the `denied` row of who I act for.
+Its read my email, called with a session, answers no refusal of its own (App check 20, App check 21), so it takes the `invalid` row, as every action called with a session does, and the `state-unavailable` row, as every action does. Its who I act for is an agent's, which the agent calls through the connector (Term need permission, the who I act for row): a person who opens its page is answered the `denied` of that gate, which takes the `denied` row of who I act for.
 
 ## Source
 
@@ -816,7 +816,7 @@ Term value sets: open page answers = page | not-found. call action answers = pag
 
 Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scott's ruling of 2026-11-28 at 9:33 in the morning, Central time.
 
-Term cited: App answer 1, App answer 2, App answer 7, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app. App answer 22, App answer 23, App check 20, App check 21: Todo as an app.
+Term cited: App answer 1, App answer 2, App answer 7, App check 1, App check 2, App check 3, App check 4, App check 5, need permission: Shared Todo as an app. App answer 22, App answer 23, App check 20, App check 21: Todo as an app.
 
 Term terms: element, menu, menu button, grid, app's page, outcome met, outcome atom, no answer showing, read control, digest, layout, layouts, default layout, page map, showing table, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, reload, link values, page the action was called from, header action, action controls, warned tap, confirm step, confirm control, cancel control, double-click, busy, style home, reached records, changed records, holding reads, nearest read, arrived records, callable actions, action refusal, screen, control's call, call outcome, answer wait, off, page, part, role, form, reversible, sign in, sign out, page-map order, message handling, signed-out action, done notice, unread answer, unread answer notice, warning, showing, left call, superseded answer, piece, request, undo offer, undo control, marked control, picked atom, script, script notice, taken away, page state table, server state, request carried, one response, browser held, own rule.
 
