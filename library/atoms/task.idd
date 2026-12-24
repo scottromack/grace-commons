@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends. Every task gets a permanent task id that never changes, so editing the wording of a task, or moving it to another list, does not change which task it is. Each task is always in exactly one state — open (Pending) or finished (Done) — until its list ends; a removed task keeps its state and stays among the tasks, its words with it, until its list ends. No two open tasks in one list, leaving removed ones aside, can share the same wording (adding an open task's wording again answers the task already there, and a finished task's wording may be added anew), ignoring whitespace at either end but not a difference of capital letters (*Buy milk* and *buy milk* are two tasks), and the same text typed two different ways (an accented letter entered as one character, or as a plain letter followed by an accent mark) still counts as a match. Reading a list answers its open tasks and the tasks finished within a window back from now, a week where the call names none, leaving removed ones aside. The atom is given a list id and makes none, and it is given the completer and judges no one.
+Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends. Every task gets a permanent task id that never changes, so editing the wording of a task, or moving it to another list, does not change which task it is. Each task is always in exactly one state — open (Pending) or finished (Done) — until its list ends; a removed task keeps its state and stays among the tasks, its words with it, until its list ends. No two open tasks in one list, leaving removed ones aside, can share the same wording (adding an open task's wording again answers the task already there, and a finished task's wording may be added anew), ignoring whitespace at either end but not a difference of capital letters (*Buy milk* and *buy milk* are two tasks), and the same text typed two different ways (an accented letter entered as one character, or as a plain letter followed by an accent mark) still counts as a match. Reading a list answers its open tasks and the tasks finished within a window back from now, a week where the call names none, leaving removed ones aside; reading its active set answers its open tasks alone, and no finished one. The atom is given a list id and makes none, and it is given the completer and judges no one.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -42,6 +42,8 @@ Identity 5: The atom MUST NOT reuse a task id.
 Identity 6: The atom MUST NOT identify a task by the description.
 Identity 7: The implementation MUST own the task id's scheme.
 ```
+
+NOTE: why Identity 4 has no statement — `take` is no effect verb (GRACE-lang Term effect verbs) and none says what an action takes from its caller, so the statement generator states nothing for it.
 
 NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 
@@ -155,6 +157,8 @@ Operation 48: [Add], [Edit], [Complete], [Reopen], [Delete], [Restore] and [Move
 Operation 75: A task events record an admitted [Add], [Edit], [Complete], [Reopen], [Delete], [Restore] and [Move] appends MUST carry the action AND the task as the call leaves the task.
 ```
 
+NOTE: why Operation 75 has no statement — the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
+
 NOTE: watch the untyped input (Operation 35, Operation 36, Operation 37, Operation 62, Operation 69, Operation 86).
 
 NOTE: an admitted [Add] answers task id, an admitted [Edit], [Complete], [Reopen], [Delete], [Restore] or [Move] answers ok, and an admitted [Delete List Tasks] answers task ids, the one answer each signature block gives (Closed vocabulary 22, Closed vocabulary 25, Closed vocabulary 30), so no operation restates one but Operation 10, which says an unchanged description within the cap answers ok, and Operation 51, which names the task ids [Delete List Tasks] answers so that its case rows can cite it, and Operation 59, which gives a malformed list id no task ids in place of Execution Contract Input 3's invalid-request, and Operation 4, which names the task id a matched add answers.
@@ -229,6 +233,8 @@ Operation 78: IF the normalized note EXCEEDS the note cap THEN [Add] MUST answer
 Operation 79: IF the note is malformed THEN [Add] MUST answer invalid-note (Execution Contract Input 1).
 Operation 84: [Add] MUST NOT stamp last edit instant.
 ```
+
+NOTE: why Operation 84 has no statement — the statement generator's frame form reads a field left on the record a call addresses, and [Add] addresses none: it records the task.
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
@@ -511,6 +517,8 @@ Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append
 Operation 76: A task events record [Delete List Tasks] appends MUST carry the action AND the task id of the task the call takes out.
 ```
 
+NOTE: why Operation 76 has no statement — the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
+
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
 | [Delete List Tasks] | the list carries tasks | the task ids of the list's tasks, the removed ones included (Operation 51) | every task of the list leaves, each task id not reused (Operation 50, Identity 5), and one task events record is appended for each, earliest added first (Operation 53, Operation 76) |
@@ -529,7 +537,7 @@ read(list_id, optional window)
 ```
 
 ```
-Operation 28: IF the window the call carries or takes is not malformed THEN [Read] MUST answer EVERY task in the active set of the list id the call carries.
+Operation 28: IF the window the call carries or takes is not malformed THEN [Read] MUST answer EVERY pending task that carries the list id the call carries AND carries no removal instant.
 Operation 29: IF [Read] answers a task THEN [Read] MUST answer the task's task id, list id, description, note, task state, addition instant, last edit instant, completion instant AND completer.
 Operation 30: [Read] MUST NOT write.
 Operation 44: IF the call omits the optional window THEN [Read] MUST take the window as the default window.
@@ -540,6 +548,10 @@ Operation 68: IF the task is removed THEN [Read] MUST NOT answer the task.
 Operation 49: IF the window the call carries is malformed THEN [Read] MUST answer no tasks.
 Operation 85: [Read] MUST order the answer by addition instant, earliest first, and two tasks sharing an addition instant by task id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 ```
+
+NOTE: why Operation 44 has no statement — `take` is no effect verb (GRACE-lang Term effect verbs) and none says what a call takes in place of an input it omits.
+
+NOTE: why Operation 85 has no statement — the statement generator has no statement form for `[Action] MUST order`.
 
 Term window: the length of time back from now within which a done task is answered, a duration, a length of time that is never below zero, so a window that is not blank and is not a duration, and a window below zero, are malformed — a [Window].
 
@@ -561,6 +573,32 @@ Term window start: (now - the window) — the instant that lies the window befor
 
 - `read("l1")` — answers the open tasks of `l1` and the ones finished in the last week, each with its completer.
 - `read("l1", 1 day)` — the same with the window narrowed to one day: a task finished two days ago is left out.
+
+### Read Active
+
+Kind: Operation
+
+```
+read_active(list_id)
+  answers tasks
+```
+
+```
+Operation 93: [Read Active] MUST answer EVERY task in the active set of the list id the call carries.
+Operation 94: [Read Active] MUST NOT answer a task outside the active set of the list id the call carries.
+Operation 95: IF [Read Active] answers a task THEN [Read Active] MUST answer the task's task id, list id, description, note, task state, addition instant, last edit instant, completion instant AND completer.
+Operation 96: [Read Active] MUST NOT write.
+Operation 97: IF the list id is malformed THEN [Read Active] MUST answer no tasks (Execution Contract Query 5).
+Operation 98: [Read Active] MUST order the answer by addition instant, earliest first, and two tasks sharing an addition instant by task id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
+```
+
+| Call | Case | Answer | Effect on the tasks |
+|---|---|---|---|
+| [Read Active] | the database answers the read | the list's active set, each task with the fields Operation 95 names, earliest added first | none (Operation 93, Operation 95, Operation 96, Operation 98) |
+| [Read Active] | a task of the list is done, or is removed | the task is left out | none (Operation 94) |
+| [Read Active] | no task carries the list id, or the list id is malformed | no tasks | none (Operation 93, Operation 97, Operation 96) |
+
+- `read_active("l1")` — answers the open tasks of `l1` that are not removed, earliest added first, and no finished task.
 
 ### Read Task
 
@@ -623,6 +661,8 @@ Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known
   Invariant 9.1: [Edit], [Complete], [Reopen], [Delete] and [Restore] MUST NOT change a task's list id.
   ```
 
+NOTE: why Invariant 2.1, Invariant 3.1, Invariant 4.1, Invariant 5.2, Invariant 8.2, Invariant 8.3 and Invariant 9.1 have no statement — 2.1, 3.1 and 4.1 each speak of the calls made or the records once held, and 5.2, 8.2, 8.3 and 9.1 each of two versions of the records; the statement generator states a rule about one read of the records and no other.
+
 ## When something happens
 
 ### Concurrency on one task
@@ -683,8 +723,8 @@ NOTE: a note is held as a description is and compared with nothing, so no rule m
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 4: The deployment MUST supply the database PER Execution Contract Database 1 through 7 and Execution Contract Input 1.
-Capability requirement 5: The deployment MAY declare the description cap.
-Capability requirement 6: The deployment MAY declare the note cap.
+Capability requirement 5: The deployment MAY declare the description cap ONLY IF the description cap EXCEEDS 0 AND the description cap DOES NOT EXCEED 4,096 code points PER Execution Contract Input 2.
+Capability requirement 6: The deployment MAY declare the note cap ONLY IF the note cap EXCEEDS 0 AND the note cap DOES NOT EXCEED 8,192 code points PER Execution Contract Input 2.
 ```
 
 Term seam: the atom's I/O (input and output) boundary; the host injects the clock reading and, for [Add], the task's task id here.
@@ -703,9 +743,9 @@ Kind:         Parameter
 Parameter of: Add, Edit, Complete, Delete and Read
 Projection:   now
 
-Term description cap: the bound on a description's length, counted on the normalized description, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the description as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a description (Execution Contract Logic confinement 13); 1,024 code points where a deployment declares none.
+Term description cap: the bound on a description's length, counted on the normalized description, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the description as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a description (Execution Contract Logic confinement 13); 1,024 code points where a deployment declares none, and from 1 to 4,096 code points where it declares one (Capability requirement 5).
 
-Term note cap: the bound on a note's length, counted on the normalized note, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the note as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a note (Execution Contract Logic confinement 13); 4,096 code points where a deployment declares none.
+Term note cap: the bound on a note's length, counted on the normalized note, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the note as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a note (Execution Contract Logic confinement 13); 4,096 code points where a deployment declares none, and from 1 to 8,192 code points where it declares one (Capability requirement 6).
 
 NOTE: watch the cap's measure (Term description cap, Term note cap, Term bounds).
 
@@ -713,7 +753,7 @@ Term default window: the window [Read] takes where the call omits one, seven day
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Add], [Edit], [Complete], [Reopen], [Delete], [Restore], [Move], [Delete List Tasks], [Read] and [Read Task] take no caller and check none (Non-goal 1): who may act on a task is the app's permission, gated before the call.
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Add], [Edit], [Complete], [Reopen], [Delete], [Restore], [Move], [Delete List Tasks], [Read], [Read Active] and [Read Task] take no caller and check none (Non-goal 1): who may act on a task is the app's permission, gated before the call.
 
 Term need key: key list id; pairs tasks; on end Delete List Tasks.
 
@@ -757,7 +797,7 @@ NOTE: composing patterns — an app names the atoms it composes; this pattern na
 
 ## Example
 
-The same pattern, three personal-scope domains, identical mechanic. A fourth example walks the rejection paths.
+The same pattern in personal-scope domains, the same mechanic in each. The last example walks the rejection paths.
 
 ### Personal task management
 
@@ -787,7 +827,7 @@ The same user, exercising the rejection surface in one short sequence, all in li
 - Deletes `r1`. `r5` stands in [Pending], so a further `add("l1", "buy milk")` answers `r5`; once `r5` is deleted too, it would succeed with a new task id (`r3`).
 - Tries to complete `r1` — rejected as [Not Known]: `r1` is removed. Restores `r1` — accepted: `r1` stands in [Done] again, completer `a1`. Restores `r1` again — rejected as [Not Removed].
 
-This sequence covers five of the eleven members of the action rejection value set ([Invalid Description], [Duplicate Active], [Not Editable], [Not Known], [Not Removed]) in a single thread of user action. [Not Pending], [Not Done], [Invalid List Id], [Invalid Completer] and [Invalid Note] are exercised separately — for example, attempting to [Complete] a task id that is already [Done], to [Reopen] a task id that is [Pending], to [Add] to a blank list id, to [Complete] with a blank completer, or to [Add] with a note of 5,000 code points. [Storage Failure] is exercised separately too: an [Add] of *"read the manual"* whose write the database refuses answers [Storage Failure] and records nothing, and the same [Add] sent again once the database accepts the write records the task and answers its task id.
+This sequence covers [Invalid Description], [Duplicate Active], [Not Editable], [Not Known] and [Not Removed] of the action rejection value set in a single thread of user action. [Not Pending], [Not Done], [Invalid List Id], [Invalid Completer] and [Invalid Note] are exercised separately — for example, attempting to [Complete] a task id that is already [Done], to [Reopen] a task id that is [Pending], to [Add] to a blank list id, to [Complete] with a blank completer, or to [Add] with a note of 5,000 code points. [Storage Failure] is exercised separately too: an [Add] of *"read the manual"* whose write the database refuses answers [Storage Failure] and records nothing, and the same [Add] sent again once the database accepts the write records the task and answers its task id.
 
 ## Source
 
@@ -804,7 +844,7 @@ A formal-methods version of a similar concept exists in [concept-catalog](https:
 
 ### Generation acceptance
 
-An implementation is acceptable when the checks below are provable to an external auditor given the tasks, with their committed versions (Execution Contract Generation acceptance 1), and the atom's own surface. Check 1.1 through 1.3, Check 3.1 and Check 4.1 through 4.3 are checks of one state (Execution Contract Database 8). This is the corpus's smallest atom and the reference implementation's first worked example, so the section is deliberately plain: every check is one reading of the tasks against one rule, and the external set is one line long because almost nothing here needs evidence the tasks do not carry.
+An implementation is acceptable when the checks below are provable to an external auditor given the tasks, with their committed versions (Execution Contract Generation acceptance 1), and the atom's own surface. Check 1.1 through 1.3, Check 3.1 and Check 4.1 through 4.3 are checks of one state (Execution Contract Database 8). This is the reference implementation's first worked example, so the section is deliberately plain: every check is one reading of the tasks against one rule, and the external set holds External check 1 alone because almost nothing here needs evidence the tasks do not carry.
 
 #### Conformance checks
 
@@ -874,6 +914,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 [Move]: #move
 [Delete List Tasks]: #delete-list-tasks
 [Read]: #read
+[Read Active]: #read-active
 [Read Task]: #read-task
 [Task Record]: #task-record
 [Description]: #description
@@ -913,7 +954,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ```
 status: done — 2026-12-21
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/task/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rule text changed at the rewrite's final shape (Operation 28, Operation 93 through 98, Capability requirement 5 and 6, 2026-12-24); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/task/proof); no hand-written model, since those retired 2026-12-23, every one caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-12-21 — Final Critique 36, a delta round, frozen at f8cc0008 — foundational count 0, clean
 
 retired labels: 37
