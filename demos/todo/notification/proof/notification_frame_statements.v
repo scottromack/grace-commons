@@ -9,6 +9,17 @@ Require Import grace.notification grace.notification_seam grace.notification_ser
 Definition identity_5 (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) : Prop :=
   forall a b : grace.notification.Notification, In a (grace.notification_seam.read_notifications reads) -> In b (grace.notification_seam.read_notifications reads) -> grace.notification.notification_notificationId a = grace.notification.notification_notificationId b -> a = b.
 
+(* Identity 4: [Create] MUST NOT accept a notification id from the business caller. *)
+Definition identity_4 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (recipientRef' : string) (payload' : string),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.notification_service.create rt reads recipientRef payload, grace.notification_service.create rt reads recipientRef' payload' with
+    | inr out, inr out' => (* Identity 4: every notification the two calls write carries one notification id, whatever each carries *)
+        forall w w' : grace.notification_seam.Write, In w (grace.notification_seam.createOutcome_writes out) -> In w' (grace.notification_seam.createOutcome_writes out') ->
+        match w, w' with grace.notification_seam.Write_Record r, grace.notification_seam.Write_Record r' => grace.notification.notification_notificationId r = grace.notification.notification_notificationId r' | _, _ => True end
+    | _, _ => True
+    end.
+
 (* Operation 22: [Status Of] MUST NOT write. *)
 Definition operation_22 : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string),

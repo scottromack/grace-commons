@@ -2,7 +2,8 @@
    (tools/grace/rocq_statements.py): `call_form` for a statement about an admitted call, which the effect form
    (`[Action] MUST <effect>`: stand, leave, give, stamp, replace, record, take out, append) and the answer form
    (`[Action] MUST answer <its answer or fields>`) both take; `frame_form` for a statement about every call, which
-   the frame form (`[Action] MUST NOT <verb>`) takes. They build on the refusal form's lemmas and tactics
+   the frame form (`[Action] MUST NOT <verb>`) takes; `caller_form` for the frame form's statement about two calls on
+   one read, that the call takes no <field> from its caller. They build on the refusal form's lemmas and tactics
    (refusal_form.v). Nothing of one atom is named here. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.micromega.Lia.
@@ -275,3 +276,32 @@ Ltac frame_form :=
   try solve [exact I | writes_close | no_call_branch];
   (* a refusal other than the one the frame excludes; an answer of a list of records, read as membership *)
   try solve [discriminate | answers_close].
+
+(* `[A] MUST NOT take a <field> from the business caller` (the caller form, rocq_statements.py's caller_statement): two
+   calls on one read, each carrying any inputs. Every test the two calls make is split, each branch computed: where
+   both answer their right side, every record either writes is read off its writes, and the <field> it carries is the
+   read's or the runtime's, never an input, so the two are one. *)
+Ltac caller_close :=
+  let w := fresh "w" in let w' := fresh "w'" in let H := fresh "Hw" in let H' := fresh "Hw'" in
+  intros w w' H H'; cbn in H, H';
+  repeat destruct H as [H | H]; try contradiction; subst w;
+  repeat destruct H' as [H' | H']; try contradiction; subst w'; cbn;
+  solve [exact I | reflexivity].
+
+Ltac caller_form :=
+  hnf; intros;
+  (* the printed function the statement is about, both calls of it *)
+  lazymatch goal with |- match ?g with _ => _ end => let h := head_of g in unfold h end;
+  cbv beta;
+  unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or,
+         hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.strings.length,
+         hydra.core.lib.equality.equal, hydra.core.lib.lists.filter;
+  try unfold hydra.core.lib.optionals.isGiven;
+  cbv beta zeta iota;
+  repeat (match goal with
+          | |- context [if ?b then _ else _] => let E := fresh "E" in destruct b eqn:E
+          | |- context [match ?o with Some _ => _ | None => _ end] => let E := fresh "E" in destruct o eqn:E
+          end; cbn in *;
+          try solve [exact I | discriminate | caller_close]);
+  (* a branch the splits ruled out (a test both true and false) *)
+  solve [exact I | discriminate | caller_close].

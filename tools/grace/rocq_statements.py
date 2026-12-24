@@ -34,7 +34,9 @@ writes the first alone):
   the call addresses.
 - `[Action] MUST NOT <verb>`: for every call where the condition holds, if the function answers its right side,
   that answer writes nothing (write), or every record it writes keeps the field the record had (stamp). A refusal
-  writes nothing by its form, so the statement ranges over every call.
+  writes nothing by its form, so the statement ranges over every call. `[Action] MUST NOT take|accept a <field> from
+  the business caller` (unit `lane: a frame form for "an action takes no <field> from its caller"`) is stated over two
+  calls on one read, each carrying any inputs: every record either writes carries one <field> (caller_statement).
 
 - `IF <invariant> holds of the read THEN it holds of the read after the call's writes` (unit `proof: the invariants
   are kept by every action`): for each invariant read as a property of one read and each action that writes, a call
@@ -318,6 +320,25 @@ class Printer:
                 self.others = [o for o in self.others if o["label"] != c["label"]]
                 self.effects.insert(next((i for i, e in enumerate(self.effects) if e["line"] > c["line"]),
                                          len(self.effects)), c)
+
+        # `[A] MUST NOT take a <field> from the business caller` (List Identity 3; unit `lane: a frame form for "an
+        # action takes no <field> from its caller"`): take is the page's own verb in its sense, which the resolver
+        # stops at (GRACE-lang Term effect verbs) and the lowering reads by this wording, as a seam rule held by the
+        # signature (lower_actions.py); read here by the same wording, a field the host allocates at the seam (an
+        # Identity rule of the page), it is a rule of the frame form, in page order, stated by caller_statement
+        for o in [o for o in self.others if o["form"] == "not resolved"]:
+            m = re.match(r"\[([^\]]+)\] MUST NOT take (?:a |an |the )?(.+?) from the business caller\.$",
+                         rule_text.get(o["label"], ""))
+            if not (m and (a := self.lx.actions.get(m.group(1))) and m.group(2) in self.lx.allocated
+                    and m.group(2) not in a.inputs):
+                continue
+            self.others.remove(o)
+            nr = {"label": o["label"], "text": rule_text[o["label"]], "acts": [a], "cond": None,
+                  "line": lines.get(o["label"], 0),
+                  "shapes": [{"shape": "effect", "text": "take", "detail": {"modal": "MustNot", "verb": "take"}},
+                             {"shape": "field", "text": m.group(2), "detail": {"record": self.lx.record,
+                              "field": m.group(2), "which": "new", "from": "business caller"}}]}
+            self.nots.insert(next((i for i, n in enumerate(self.nots) if n["line"] > nr["line"]), len(self.nots)), nr)
 
     # ---- which form a rule stands in ------------------------------------------------------------------
     def form_of(self, r: dict, acts: list[R.Action]) -> str:
@@ -2457,6 +2478,9 @@ class Printer:
         t = self.pr.field_type.get(acc.split(" ")[0], "")
         return f"Some ({v})" if t.startswith("(option)") else v
 
+    def write_t(self) -> str:
+        return self.pr.need(f"{self.seam}.Write")
+
     def write_ctor(self, kind: str) -> str:
         return self.pr.need(f"{self.seam}.Write_{camel(kind)}")
 
@@ -4015,12 +4039,14 @@ class Printer:
             concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> ({sv}) -> "
                      f"~ In ({self.fld(self.key, 't')}) ({acc} out))"]
             what = f"no {' or '.join(sts)} {self.lx.record}'s {self.key} is among those the call answers"
-        elif verb == "accept" and len(objs) == 1 and objs[0]["shape"] == "field" \
-                and (objs[0].get("detail") or {}).get("which") == "new" \
+        elif verb in ("accept", "take") and len(objs) == 1 and objs[0]["shape"] == "field" \
+                and (objs[0].get("detail") or {}).get("which") == "new" and objs[0]["detail"].get("from") \
                 and lower_camel(objs[0]["detail"].get("field", "")) not in env["params"]:
-            # `[Create] MUST NOT accept a notification id from the business caller` (Notification Identity 4)
-            raise Unstated(f"the printed {fn} takes no {objs[0]['detail']['field']}: kept by its signature, which no "
-                           "statement states")
+            # `[Make List] MUST NOT take a list id from the business caller` (List Identity 3), `[Create] MUST NOT accept
+            # a notification id from the business caller` (Notification Identity 4), `[Record Destruction] MUST NOT
+            # accept a caller-supplied destruction instant` (Deletion Record Clock dependence 2): the caller form (unit
+            # `lane: a frame form for "an action takes no <field> from its caller"`)
+            return self.caller_statement(er, act, fn, params, objs[0]["detail"]["field"], verb)
         elif len(objs) == 1 and objs[0]["shape"] == "derived" \
                 and "the atom keeps none" in self.lx.terms.get((objs[0].get("detail") or {}).get("term", ""), ""):
             # `[Expire] MUST NOT require a delivery attempt` (Notification Operation 13; Term delivery outcome: the
@@ -4100,6 +4126,40 @@ class Printer:
         # code answers before any other test, and otherwise it tests the window it takes, as the statement reads it
         env["laws"] = [x for x in env.get("laws", []) if x[0] != "blank_not_malformed"]
         return self.emit(er, act, fn, params, bound, hyps, concl, what, shape, head="every call", env=env)
+
+    def caller_statement(self, er: dict, act: R.Action, fn: str, params, f0: str, verb: str) -> Statement:
+        """`[A] MUST NOT take a <field> from the business caller` (and `accept`, `accept a caller-supplied <field>`): the
+        call takes no <field> from its caller where the <field> every record it writes carries is the same whatever the
+        caller carries. Two calls on one runtime and one read, each carrying any inputs, that both answer their right
+        side: every record the one writes carries the <field> every record the other writes carries (unit `lane: a frame
+        form for "an action takes no <field> from its caller"`). Nothing is said of how many records each writes: Task's
+        [Add] of a duplicate active description writes none. The runtime and the read are the host's, never the caller's (Term business
+        caller: never the source of an injected value). A function that takes no input from its caller, or writes no
+        record of the atom, gives the statement nothing to say: it is reported, kept by the signature."""
+        if er["cond"]:
+            raise Unstated(f"MUST NOT {verb} a {f0} under a condition")
+        rec = self.write_ctor("record")
+        body = re.search(rf"^Definition {re.escape(fn)} :.*?\.$", self.pr.text[f"{self.atom}_service"], re.M | re.S)
+        if not body or rec.rsplit(".", 1)[-1] not in body.group(0):
+            raise Unstated(f"the printed {fn} writes no {self.lx.record}: kept by its signature, which no statement states")
+        caller = [(n, t) for n, t in params[2:]]
+        if not caller:
+            raise Unstated(f"the printed {fn} takes no input from its caller: kept by its signature, which no statement "
+                           "states")
+        ws = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_writes")
+        binders = " ".join(f"({n} : {t})" for n, t in params) + " " + " ".join(f"({n}' : {t})" for n, t in caller)
+        call = " ".join(n for n, _ in params)
+        call2 = " ".join(["rt", self.read_var] + [f"{n}'" for n, _ in caller])
+        name = re.sub(r"\W+", "_", er["label"].lower())
+        what = f"every {self.lx.record} the two calls write carries one {f0}, whatever each carries"
+        lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},",
+                 "    (* two calls on one read, each carrying any inputs *)",
+                 f"    match {self.svc}.{fn} {call}, {self.svc}.{fn} {call2} with",
+                 f"    | inr out, inr out' => (* {er['label']}: {what} *)",
+                 f"        forall w w' : {self.write_t()}, In w ({ws} out) -> In w' ({ws} out') ->",
+                 f"        match w, w' with {rec} r, {rec} r' => {self.fld(f0, 'r')} = {self.fld(f0, "r'")} | _, _ => True end",
+                 "    | _, _ => True", "    end."]
+        return Statement(er["label"], name, "\n".join(lines), act.name, "caller", [], [], [])
 
     def journal_carry(self, r: dict) -> bool:
         """`A <record> events record an admitted [A], ... appends MUST carry the action AND the <record> as the call
