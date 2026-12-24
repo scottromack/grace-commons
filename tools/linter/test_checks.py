@@ -842,8 +842,10 @@ def check_case_rows_synthetic(problems: list[str]) -> int:
 # spec-format.md, the section titled *The tree order*: a pattern whose first `##` is `What it is` is read against the tree
 # rows of the heading table, its labels name their standard family wherever they stand (GRACE-lang Rule shape 7, Term label
 # family), and its term entries are read by form. The fixed pair in tools/grace/testdata (Tenure as it stood, and the
-# maintainer's trial of it in the tree order) passes the gate's label check and the linter's heading, registry and
-# acceptance checks in both shapes; a tree with its order broken, or a non-standard family away from its heading, fires.
+# maintainer's trial of it in the tree order) passes the gate's label check and the linter's registry and acceptance
+# checks in both shapes, and the heading check in the tree order, the one shape since the section shape's rows left
+# spec-format.md, which reports Tenure as it stood out of shape; a tree with its order broken, or a non-standard family
+# away from its heading, fires.
 def check_tree_order_synthetic(problems: list[str]) -> int:
     import shutil
     import tempfile
@@ -853,7 +855,7 @@ def check_tree_order_synthetic(problems: list[str]) -> int:
     data = repo / "tools" / "grace" / "testdata"
     tree = (data / "tenure.tree.md").read_text(encoding="utf-8")
     cases = (
-        ("Tenure in the section shape", (data / "tenure.md").read_text(encoding="utf-8"), set()),
+        ("Tenure in the section shape, out of shape", (data / "tenure.md").read_text(encoding="utf-8"), {"H-heading"}),
         ("Tenure in the tree order", tree, set()),
         ("the tree with Optional before While something is so",
          tree.replace("## While something is so\n", "## Optional placeholder\n", 1).replace("## Optional\n", "## While something is so\n", 1).replace("## Optional placeholder\n", "## Optional\n", 1),
@@ -1194,18 +1196,21 @@ def check_caps_synthetic(problems: list[str]) -> None:
 
 
 def check_heading_synthetic(problems: list[str]) -> None:
-    """H-heading — landed at council read 80. Nine fixtures against the real
-    standard: a conforming atom stays silent, and so does one whose Decisions
-    are folded into a <details> (2026-10-28), and each of the seven defect
-    shapes fires."""
+    """H-heading — landed at council read 80. Ten fixtures against the real
+    standard, in the tree order since the section shape's rows left spec-format.md
+    (unit `spec-format: the final shape's words`): a conforming atom stays silent,
+    and so does one whose Decisions are folded into a <details> (2026-10-28), and
+    each of the seven defect shapes fires, and so does an atom in the section shape."""
     root = Path(__file__).resolve().parents[2]
     head = "Term qualifiers: `migrated` — rewritten in GRACE lang v0.44 (2026-09-15).\n\n"
-    good = ["Summary", "Intent", "Structure", "### Identity model", "### State", "### Operations",
-            "### Invariants", "### Store instance model", "Examples", "### Walkthrough",
-            "Generation acceptance", "### Conformance checks", "Non-goals", "Edge cases",
-            "### Clock semantics", "### Concurrency", "### The aggregate question",
-            "Composition notes", "Terms", "### Vocabulary", "Standards references",
-            "Status", "Ledger", "Decisions"]
+    good = ["What it is", "What it keeps", "### The tasks", "What people do", "### Every action", "### Add",
+            "What is and what should never be (Invariants)", "When something happens", "### Concurrency",
+            "### The aggregate question", "While something is so", "### Clock semantics", "### Description policy",
+            "Optional", "Left to others", "Example", "### Walkthrough", "Source", "Proof",
+            "### Generation acceptance", "### Vocabulary", "Status", "Ledger", "Decisions"]
+    section_shape = ["Summary", "Intent", "Structure", "### Identity model", "### Operations", "Examples",
+                     "Generation acceptance", "Non-goals", "Terms", "Standards references", "Status", "Ledger",
+                     "Decisions"]
 
     def page(names: list[str]) -> str:
         return head + "".join(("" if n.startswith("#") else "## ") + n + "\n\nx\n\n" for n in names)
@@ -1222,12 +1227,13 @@ def check_heading_synthetic(problems: list[str]) -> None:
                         f"{run('folded', good, _fold(page(good)))}")
     cases = (
         ("loose_family", [n if n != "### Clock semantics" else "## Clock semantics" for n in good], "is not a section"),
-        ("wrong_parent", [n for n in good if n != "### Concurrency"][:6] + ["### Concurrency"] + [n for n in good if n != "### Concurrency"][6:], "belongs under"),
-        ("out_of_order", ["Intent", "Summary"] + good[2:], "comes after"),
-        ("unplaced_first", good[:3] + ["### Store instance model"] + [n for n in good[3:] if n != "### Store instance model"], "placed headings come first"),
+        ("wrong_parent", [n for n in good if n != "### Concurrency"][:11] + ["### Concurrency"] + [n for n in good if n != "### Concurrency"][11:], "belongs under"),
+        ("out_of_order", [n for n in good if n != "Source"][:15] + ["Source"] + [n for n in good if n != "Source"][15:], "comes after"),
+        ("unplaced_under_no", good[:19] + ["### Store instance model"] + good[19:], "takes no heading"),
         ("missing", [n for n in good if n != "### Vocabulary"], "requires"),
-        ("retired_name", good[:7] + ["### Configuration"] + good[7:], "second name"),
-        ("plural", [n if n != "### Operations" else "### Operation" for n in good], "second name"),
+        ("retired_name", [n if n != "### Clock semantics" else "### String input policy" for n in good], "second name"),
+        ("plural", [n if n != "### Clock semantics" else "### Clock semantic" for n in good], "second name"),
+        ("section_shape", section_shape, "the tree order is a pattern's one shape"),
     )
     for name, names, needle in cases:
         if not any(needle in m for m in run(name, names)):
