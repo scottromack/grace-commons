@@ -131,8 +131,9 @@ the three-pass review otherwise has to catch by eye —
                               by tools/grace/ir_data.py, the IR's own reader.
   H. The tree order         — H-heading reads a pattern whose first `##` is
                               `What it is` against the tree rows of the heading
-                              table (spec-format.md, *The tree order*), and
-                              every other pattern against the section rows.
+                              table (spec-format.md, *The tree order*), the one
+                              shape; any other pattern is out of shape, one
+                              finding.
 
 Design notes (this tool is meant to be maintained by a small/cheap model):
   - Standard library only. No deps. Runs anywhere `python3` does.
@@ -2813,8 +2814,12 @@ def check_heading_standard(root: Path, patterns: dict[Path, Pattern]) -> list[Fi
         if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
             continue
         shape = "composition" if "/compositions/" in p.path.as_posix() else "atom"
-        if is_tree(p.text):
-            shape += " tree"    # spec-format.md, the section titled *The tree order*: the tree rows of the heading table
+        if not is_tree(p.text):     # the section shape's rows left spec-format.md: the tree order is the one shape
+            findings.append(Finding(p.path, 1, "H-heading",
+                                    f"the first `##` heading is not `{TREE_FIRST}`: the tree order is a pattern's one "
+                                    f"shape (the section titled *The tree order* in spec-format.md)"))
+            continue
+        shape += " tree"    # spec-format.md, the section titled *The tree order*: the tree rows of the heading table
         rows = tables.get(shape, [])
         top = [r for r in rows if r["level"] == 2]
         top_index = {r["name"]: k for k, r in enumerate(top)}
