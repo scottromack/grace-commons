@@ -163,9 +163,13 @@ def check_page(root: Path, slug: str, lib: dict, w: dict, retired: list[str], ru
     lines = {r["label"]: r["line"] for r in doc["rules"]}
     found, required = settings_findings(root, slug, lines)
     for i, raw in enumerate(text.splitlines(), 1):
-        for name in retired:
-            if re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", raw):
-                found.append(finding(9, f"names the retired composition {name}", i))
+        taken: list[tuple[int, int]] = []     # the longest name first: Notification Fanout inside Preference-Aware ...
+        for name in sorted(retired, key=len, reverse=True):
+            for m in re.finditer(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", raw):
+                if not any(a <= m.start() and m.end() <= b for a, b in taken):
+                    taken.append(m.span())
+                    found.append(finding(9, f"names the retired composition {name}", i))
+                    break
     found += [finding(11, f.message, f.line) for f in lint.typed_counts(root, [page])]
     st = statement_findings(root, slug, text, lines, run)
     found += st["findings"]

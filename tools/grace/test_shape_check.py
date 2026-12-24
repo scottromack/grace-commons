@@ -63,7 +63,7 @@ class ShapeCheck(unittest.TestCase):
         cls.root = tree({"library/atoms/alpha.idd": FINDS, "library/atoms/delta.idd": CLEAN,
                          "library/atoms/beta.idd": other("Beta"), "library/atoms/gamma.idd": other("Gamma"),
                          "demos/todo/alpha/proof/printed/a.v": "", "demos/todo/delta/proof/printed/d.v": ""})
-        cls.m = C.check(cls.root, ["alpha", "delta", "beta"], run=run, retired=["Audit Trail"])
+        cls.m = C.check(cls.root, ["alpha", "delta", "beta"], run=run, retired=["Audit Trail", "Trail"])
         cls.alpha, cls.delta, cls.beta = cls.m["pages"]
 
     def got(self, page: dict) -> set:
@@ -75,7 +75,7 @@ class ShapeCheck(unittest.TestCase):
             (2, "Capability requirement 2"),                 # the gadget cap: said another way (`MAY supply`)
             (3, "Capability requirement 4"),                 # the limit's bound admits `unbounded`
             (3, "Operation 4"),                              # a rule conditioned on the holding rule's value
-            (9, "names the retired composition Audit Trail"),
+            (9, "names the retired composition Audit Trail"),  # and Trail, inside it, is not read again
             (11, "'60 atoms' is a count typed by hand"),
             (13, "Operation 2")})                            # no statement and no why line
         whats = [f["what"] for f in self.alpha["findings"] if f["label"] == "Capability requirement 2"]
