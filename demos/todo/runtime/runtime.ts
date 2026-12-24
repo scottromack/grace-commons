@@ -187,3 +187,41 @@ export const rt = {
     return m ? { year: +m[1], month: +m[2], day: +m[3] } : { year: 0, month: 0, day: 0 };
   },
 };
+
+/** The runtime pieces an app's printed steps read values through (tools/grace/lower_app.py --step; the seam's Runtime
+ *  of app/gen/shared_todo_seam.ts): an atom's call takes and answers values the steps hold opaque. Written once for the
+ *  target, as rt is, and holding no word of any app. */
+export const stepRt = {
+  // the arm an answer is in (`{ tag }`), the text of an answer that is one word (Permitted's `permitted`), or `refused`
+  // for a refusal a call answered (`{ refused }`, the runner's `refusal: "answer"`)
+  tagOf: (v: any) => (v !== null && typeof v === "object" ? ("refused" in v ? "refused" : v.tag) : typeof v === "string" ? v : ""),
+  // what an answer's arm carries, or the refusal a call answered
+  valueOf: (v: any) => (v !== null && typeof v === "object" ? ("refused" in v ? v.refused : v.value) : undefined),
+  // a field of a value by the name it is held under: an input of the call by the page's name, an answer's by the target's
+  field: (name: string, v: any) => (v !== null && typeof v === "object" ? v[name] : undefined),
+  // an optional input of the call, blank where the call omits it (GRACE-lang Term blank: absent)
+  omitted: (name: string, v: any) => (v !== null && typeof v === "object" ? v[name] : undefined) ?? "",
+  text: (s: string) => s,
+  arm: (tag: string) => ({ tag }),
+  isText: (v: unknown) => typeof v === "string",
+  isWhole: (v: unknown) => Number.isInteger(v),
+  isAbsent: (v: unknown) => v === undefined,
+  same: (a: unknown, b: unknown) => a === b,
+  // a filter naming fields' values (an atom's Term filter)
+  filter: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),
+  // the records an answer holds, in its order
+  items: (v: unknown): unknown[] => (Array.isArray(v) ? v : []),
+  // the value's text with the suffix taken off where it ends in it (Term scope length)
+  dropSuffix: (suffix: string, v: unknown) => (String(v).endsWith(suffix) ? String(v).slice(0, -suffix.length) : String(v)),
+  // the values' text, one after another (Term list scope: `<list id>:<standing>`)
+  join: (vs: readonly unknown[]) => vs.map(String).join(""),
+  // the record of a list an answer holds whose field is the value, or nothing
+  find: (field: string, list: unknown, v: unknown) => (Array.isArray(list) ? list.find((r) => r?.[field] === v) : undefined),
+  // a duration of that many seconds, in the form Term window takes (whole days, hours and minutes)
+  seconds: (n: number) => {
+    if (n % 60) throw new Error(`a duration of ${n} seconds is not whole minutes, which Term window takes`);
+    const d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600), m = (n % 3600) / 60;
+    return `P${d ? `${d}D` : ""}${h || m ? `T${h ? `${h}H` : ""}${m ? `${m}M` : ""}` : ""}` || "PT0M";
+  },
+  nothing: undefined,
+};

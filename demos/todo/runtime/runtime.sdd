@@ -10,6 +10,7 @@ Can modify:
   ./runtime.ts
 
 Exposes:
+  stepRt: the runtime pieces an app's printed steps read values through (the seam's Runtime of app/gen/shared_todo_seam.ts, tools/grace/lower_app.py --step): tagOf, valueOf, field, omitted, text, arm, isText, isWhole, isAbsent, same, filter, items, dropSuffix, join, find, seconds, nothing; no word of any app
   rt.isBlank: GRACE-lang Term blank
   rt.isMalformed: Execution Contract Input 1
   rt.normalize: Term description; Description 1, 2, 3, 8 (the description policy)

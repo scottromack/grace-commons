@@ -20,16 +20,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def main(argv: list[str]) -> int:
-    page, hydra, out = Path(argv[1]), Path(argv[2]).resolve(), Path(argv[3]).resolve()
-    actions = argv[4:]
-    json_dir = out / "json"
-    shutil.rmtree(out, ignore_errors=True)
-    json_dir.mkdir(parents=True)
-    subprocess.run([sys.executable, str(HERE / "lower_types.py"), str(page), str(json_dir)], check=True)
-    r = subprocess.run([sys.executable, str(HERE / "lower_actions.py"), str(page), str(json_dir), *actions],
-                       check=True, capture_output=True, text=True)
-    print(r.stdout, end="")
+def generate(json_dir: Path, hydra: Path, out: Path) -> Path:
+    """Hydra's generator over the JSON modules of <json_dir>, into <out>/gen, and the import shims beside the generated
+    files; answers the folder of the generated TypeScript (an atom's, and an app's steps: lower_app.py --step)."""
     gen = out / "gen"
     subprocess.run(["npx", "tsx", "gen.ts", "--target", "typescript", "--json-dir", str(json_dir),
                     "--output", str(gen)], cwd=hydra, check=True, capture_output=True)
@@ -43,6 +36,21 @@ def main(argv: list[str]) -> int:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(f'// A shim the build writes: the generated import, pointed at Hydra\'s published runtime.\n'
                      f'export * from "hydra-kernel/dist/hydra/{s}.js";\n', encoding="utf-8")
+    return src
+
+
+def main(argv: list[str]) -> int:
+    page, hydra, out = Path(argv[1]), Path(argv[2]).resolve(), Path(argv[3]).resolve()
+    actions = argv[4:]
+    json_dir = out / "json"
+    shutil.rmtree(out, ignore_errors=True)
+    json_dir.mkdir(parents=True)
+    subprocess.run([sys.executable, str(HERE / "lower_types.py"), str(page), str(json_dir)], check=True)
+    r = subprocess.run([sys.executable, str(HERE / "lower_actions.py"), str(page), str(json_dir), *actions],
+                       check=True, capture_output=True, text=True)
+    print(r.stdout, end="")
+    src = generate(json_dir, hydra, out)
+    shims = {str(f.relative_to(src))[:-3] for f in src.rglob("core/**/*.ts")}
     # the atom's table and read plans for the store contract (lower_store.py), beside the generated modules
     r = subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(page), str(src / f"{page.stem.replace('-', '_')}_store.ts"),
                         *actions],

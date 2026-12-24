@@ -8,6 +8,10 @@
 # gen/shared_todo_flow.ts is generated from the page by tools/grace/lower_app.py, with the module's actions named
 # by --actions, and never edited; app.ts runs it, AI-built and counted in ../CORNERS.md. gen/shared_todo_owed.ts, the
 # calls the bonds owe after a call, is generated from the page and its atoms' bond lines by lower_app.py --owed, never edited.
+# gen/shared_todo_service.ts, one step function per action whose rows the forms read, and gen/shared_todo_seam.ts, its
+# types, are printed from the page by lower_app.py --step through stock Hydra 0.18.2's TypeScript coder (the core/ shims
+# beside them by lower_build.py), and gen/shared_todo_left.ts names each action not printed with the rule or the page
+# line its form stops at; none is edited (unit `build: Shared Todo's steps are printed from its rows`).
 # Built from library/apps/shared-todo/index.md at ebf72ee9; AI members (unit `build: the live app takes AI members`) from 860e28e9;
 # who I act for, leave list and Capability and Delegation (unit `build: the todo takes the Shared Todo page edits`) from 6b9fc534.
 
@@ -29,6 +33,10 @@ Owns:
   ./replay.ts
   ./gen/shared_todo_flow.ts
   ./gen/shared_todo_owed.ts
+  ./gen/shared_todo_service.ts
+  ./gen/shared_todo_seam.ts
+  ./gen/shared_todo_left.ts
+  ./gen/core/
 
 Can modify:
   ./app.ts
@@ -51,6 +59,8 @@ Depends on:
   ../store/runner.ts
   ./gen/shared_todo_flow.ts
   ./gen/shared_todo_owed.ts
+  ./gen/shared_todo_service.ts
+  ../runtime/runtime.ts (stepRt: the runtime pieces a step reads values through)
   ../capability/capability.service.ts
   ../delegation/delegation.service.ts
   @hono/mcp/auth (0.4.1: mcpAuthRouter, bearerAuth), @modelcontextprotocol/sdk (1.32.3: the OAuthServerProvider interface and its errors), hono-rate-limiter (0.5.5) and zod (4.6.7), the module's peers
@@ -72,6 +82,7 @@ Must:
   Run every call of one action in one transaction: a refusal commits nothing, every write commits or none does (Execution Contract Database 1, The pipeline applies to app actions).
   Call no atom's action beyond Session's Validate where Validate does not answer valid (App answer 12).
   Take the flow (calls, session, inputs, gate, checks, answer, each read's join: its records, order and what each carries, and a read of one field: the call of the caller, its arm and the field) from gen/shared_todo_flow.ts only, and the calls the bonds owe after a call (the on end calls, the follow-up calls and their referential integrity checks; Bonds Key 3, Key 22, Follow-up 1) from gen/shared_todo_owed.ts only, the row's place of a follow-up call taking its answer; what it holds of the page's prose (call arguments, delete list's iteration, the refusals decided before the calls) and the evaluation of a join, of a read of one field and of Term shown name are each listed in ../CORNERS.md with the form that replaces it.
+  Run an action whose step gen/shared_todo_service.ts prints by that step alone: ask it, make the call or the calls it names through the runner (each call's owed calls following, a follow-up's answer next after the call it follows), add the answers, and ask again until it answers or refuses; hold no word of the action for it but the derivation the seam hands a call (CALL_SEAM, App permission 30).
   Get a test's caller from Session's Issue in the test's own setup; make up no person, account or password inside the app.
   Declare in ./host.ts a derivation function and a check function for each of the four credential types the module registers (App permission 14): for `password` a slow, salted hash (scrypt, `N` `2^15`, `r` `8`, `p` `3`, a fresh 16-byte salt per verifier, the parameters and salt kept in the verifier) checked in constant time; for `sign-up link`, `list invitation` and `reset link`, whose material carries a 128-bit token (App permission 13, App permission 29), SHA-256.
   Check at start, in ./host.ts, each declaration of the deployment against the app rule that bounds it, naming the rules a declaration breaks, so the host serves under none that breaks one.

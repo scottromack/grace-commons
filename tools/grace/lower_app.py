@@ -331,9 +331,757 @@ def print_owed(page: Path, out: Path) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# `--step`: one pure function per app action (the council's assets/design/shape/join.md, design item 1; unit `build:
+# Shared Todo's steps are printed from its rows`), written as a Hydra module in lower_actions.py's form and printed by
+# Hydra's TypeScript coder, as an atom's actions are. The function takes the call's inputs, its session and the answers
+# of the calls made so far, and answers what comes next: a call, a refusal or the action's answer. A value an atom's call
+# takes or answers is opaque to the app (the seam's Value), read through the shared runtime pieces, written once per
+# target as an atom's runtime is. What a form cannot print is a line of `left`, with the rule or the page line it
+# stops at, and the action is not printed: app.ts runs it as before.
+
+class Unprinted(Exception):
+    pass
+
+
+def step_lexicon(page: Path) -> dict:
+    """What every action's step reads of the page, once."""
+    sys.path.insert(0, str(HERE))
+    import resolve as R
+    import derive_bonds as D
+    text = page.read_text(encoding="utf-8")
+    lx = R.build_app_lexicon(page)
+    rules = dict(re.findall(r"^((?:App (?:permission|check|answer)|Bond instance) \d+): (.*)$", text, re.M))
+    m = re.search(r"^Term agent's actions: (.+?): the actions an agent may call", text, re.M)
+    agents = set(R.name_list(m.group(1).replace(",", " ,").split(), lx.actions) or []) if m else None
+    ri = bool(re.search(r"no referential integrity check but those of App check 1, Bonds Key 21, Key 24", text))
+    insts = re.findall(r"^Bond instance \d+: (.+?)'s? key offer of (.+?) MUST serve (.+?)'s key need (?:of \S+ )?that "
+                       r"pairs (.+?) \(", text, re.M)
+    needs = {}   # an atom instance's key needs: records -> the key word of its need line
+    for inst, alx in lx.atoms.items():
+        for k, recs in re.findall(r"^Term need key: key ([a-z ]+); pairs ([a-z ]+)[;.]", alx.text, re.M):
+            needs.setdefault(inst, {})[recs] = k
+    res = json.loads(subprocess.run([sys.executable, str(HERE / "resolve.py"), str(page), "--json"], capture_output=True,
+                                    text=True, check=True).stdout)["rules"]
+    _, follows, _ = owed_calls(page)
+    return {"R": R, "D": D, "text": text, "lx": lx, "rules": rules, "agents": agents, "ri": ri, "insts": insts,
+            "follows": follows,
+            "needs": needs, "verdicts": {r["label"]: r.get("verdict") for r in res},
+            "forms": {r["label"]: r.get("form") for r in res}}
+
+
+def call_words(row: str, at: int, atom: str, action: str, R, calls=()) -> str:
+    """A call's own words in its row: from after `<Atom>'s <Action>` to the next `;` outside a parenthesis or the next
+    call the row names, with every parenthesis taken out."""
+    end = min([c.at for c in calls if c.at > at] or [len(row)])
+    rest = row[at + len(f"{R.possessive(atom)} {action}"):end]
+    out, depth = [], 0
+    for ch in rest:
+        if ch == ";" and depth == 0:
+            break
+        depth += (ch == "(") - (ch == ")")
+        if depth == 0 and ch != ")":
+            out.append(ch)
+    return re.sub(r"\s+", " ", "".join(out)).rstrip()
+
+
+def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=None) -> tuple | None:
+    """A value the row's words name: the caller, the call's session, an input the call carries, a code-quoted value,
+    or what an earlier call of the row answers (`the task Add answers`)."""
+    w = words.strip()
+    if w == "the caller":
+        return ("caller",)
+    if w == "the call's session":
+        return ("session",)
+    if (m := re.fullmatch(r"`([^`]*)`", w)):
+        return ("text", m.group(1))
+    if (m := re.fullmatch(r"the ([a-z ]+?)(?: the call (?:carries|names))?", w)) and m.group(1) in inputs:
+        return ("input", m.group(1))
+    if (m := re.fullmatch(r"the [a-z ]+? (?:(.+?)'s? )?([A-Z][A-Za-z ]+?) answers", w)):
+        hit = [c for c in prior if c["action"] == m.group(2) and (m.group(1) is None or c["atom"] == m.group(1))]
+        if hit:
+            return ("answer", hit[-1]["place"])
+    if (m := re.fullmatch(r"the ([a-z ]+?)", w)) and lx is not None:
+        # a field of the arm an earlier call answers (`the accepting identity` of Accept's accepted(accepting_identity_ref,
+        # offered_scope)): the one field of the latest such call whose name starts with the words
+        for c in reversed(prior):
+            arms = [x for x in lx.atoms[c["atom"]].actions[c["action"]].answers if "(" in x]
+            hits = [f.strip() for x in arms for f in x[x.index("(") + 1:-1].split(",")
+                    if re.fullmatch(rf"{re.escape(m.group(1).replace(' ', '_'))}(?:_ref)?", f.strip())]
+            if len(hits) == 1:
+                return ("field", camel(hits[0]), ("value", ("answer", c["place"])))
+    return None
+
+
+def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str], each: dict | None = None) -> list:
+    """A call's arguments, read from the row's words (the form `a call's arguments read from the row's words`), one for
+    each input of the atom's action, in its order:
+    - `<value> as [the|its] <input>`, the input named in full or by its first words (`the caller as assignee`);
+    - `the <input> `<value>``, a code-quoted value (`the reason `signed out``);
+    - `with the <input> the call carries` and `its <input> the <input of the call> the call names`;
+    - an input a Bond instance pairs on a key the call carries (Bonds Bond 7): the instance's need line names the
+      key's word or, for an opaque key, the records whose identity the input is (Ordering's sequence key);
+    - `of <value>, <value> and <value>`, in order, the inputs still unfilled;
+    - an input of the atom's action named as an input the call carries.
+    One the words do not give is Unprinted, with the call and the input."""
+    R, lx = sl["R"], sl["lx"]
+    row = lx.actions[name].row
+    alx = lx.atoms[call.atom]
+    ins = alx.actions[call.action].inputs
+    words = call_words(row, call.at, call.atom, call.action, R, lx.actions[name].calls)
+    got: dict[str, tuple] = {}
+
+    def input_named(ws: str) -> str | None:
+        ws = ws.replace("_", " ").strip()
+        exact = [i for i in ins if i == ws]
+        if exact:
+            return exact[0]
+        pre = [i for i in ins if i.startswith(ws + " ")]
+        return pre[0] if len(pre) == 1 else None
+
+    if (m := re.match(r" of an? ([a-z]+) naming the ([a-z ]+?)(?=,|$)", words)) and len(ins) == 1 and ins[0] == m.group(1) \
+            and m.group(2) in app_inputs and m.group(2) in alx.fields:
+        # `of a filter naming the invitation id`: the atom's Term filter naming one field, the value the call carries
+        got[ins[0]] = ("filter", [(camel(alx.fields[m.group(2)]), ("input", m.group(2)))])
+        words = words[m.end():]
+    if (m := re.match(rf" of (the [a-z ]+?)'s? {re.escape(alx.records)}(?: of type `([^`]+)`)?(?=,|;|$)", words)) \
+            and ins == ["filter"] and (ft := alx.terms.get("filter")):
+        # `of the agent's credentials of type `agent key``: the atom's Term filter, by the fields it names: the
+        # one owner's field it names a reference (`principal reference`), and the field of the record's type
+        named = [x.strip() for x in re.split(r", OR |, ", re.search(r"naming (.+?)(?:, OR any|\s—|$)", ft).group(1))
+                 if x.strip() in alx.fields]
+        refs = [f for f in named if f.endswith(" reference")]
+        typ = [f for f in named if f.endswith(" type")]
+        who = value_of(m.group(1), name, app_inputs, prior, R, lx)
+        if len(refs) != 1 or who is None or (m.group(2) and len(typ) != 1):
+            raise Unprinted(f"the {name} row: `{m.group(0).strip()}`: no field of {R.possessive(call.atom)} Term filter "
+                            "names whose they are, or of which type")
+        got["filter"] = ("filter", [(camel(alx.fields[refs[0]]), who)]
+                         + ([(camel(alx.fields[typ[0]]), ("text", m.group(2)))] if m.group(2) else []))
+        words = words[m.end():]
+    if (m := re.match(r" of each ([a-z-]+) one(?=,|;|$)", words)):
+        # `Revoke of each effective-active one`: the call once for each record the call before it answered that the
+        # atom's Term `<adjective> <record>` holds of (`a credential whose status EQUALS active that reads live`, read
+        # as the field the atom's read answers for it, Term effective status), the record's key its key input
+        t = alx.terms.get(f"{m.group(1)} {alx.record}", "")
+        tm = re.fullmatch(rf"an? {re.escape(alx.record)} whose ([a-z ]+?) EQUALS ([a-z-]+)( that reads live)?", t)
+        over = prior[-1] if prior else None
+        f = tm and (f"effective {tm.group(1)}" if tm.group(3) else tm.group(1))
+        if each is None or not tm or f not in alx.fields or alx.key not in ins or over is None \
+                or (over["atom"], over["action"]) == (call.atom, call.action):
+            raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} `{m.group(0).strip()}`: no Term "
+                            f"{m.group(1)} {alx.record} of one field, or no call before it answering the records")
+        each.update(over=over["place"], field=camel(alx.fields[f]), arm=tm.group(2),
+                    rule=f"{call.atom} Term {m.group(1)} {alx.record}")
+        got[alx.key] = ("item field", camel(alx.fields[alx.key]))
+        words = words[m.end():]
+    bonded = {}      # an input a Bond instance pairs on a key (Bonds Bond 7), by the key it carries
+    for offer, key, inst, recs in sl["insts"]:
+        word = sl["needs"].get(inst, {}).get(recs) if inst == call.atom else None
+        if word is not None:
+            inp = input_named(word) if word != "opaque" else alx.identities.get(recs[:-1] if recs.endswith("s") else recs)
+            if inp in ins:
+                bonded[inp] = key
+    if (m := re.search(r"of the ([a-z ]+?) the ([a-z ]+?) names, the [a-z ]+? with its \d+-code-point suffix `([^`]+)` "
+                       r"taken off", words)):
+        # `of the list id the offered scope names, the scope with its 7-code-point suffix `:member` taken off` (Term
+        # scope length): the field of an earlier call's answer, its suffix taken off
+        v = value_of(f"the {m.group(2)}", name, app_inputs, prior, R, lx)
+        inp = m.group(1) if m.group(1) in ins else next((i for i, k in bonded.items() if k == m.group(1)), None)
+        if v is None or inp is None:
+            raise Unprinted(f"the {name} row: `{m.group(0)}`: no field of an earlier answer, or no input it fills")
+        got[inp] = ("drop suffix", m.group(3), v)
+        words = words[:m.start()] + words[m.end():]
+
+    for m in re.finditer(r"(the caller|the call's session|`[^`]*`|the [a-z ]+?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
+                         words):
+        inp = input_named(m.group(2))
+        v = value_of(m.group(1), name, app_inputs, prior, R, lx)
+        if inp is None or v is None:
+            raise Unprinted(f"the {name} row: `{m.group(0)}`: no input of {R.possessive(call.atom)} {call.action} "
+                            f"({', '.join(ins)}) or no value it names")
+        got[inp] = v
+    for m in re.finditer(r"\bthe ([a-z ]+?) `([^`]*)`", words):
+        if (inp := input_named(m.group(1))) and inp not in got:
+            got[inp] = ("text", m.group(2))
+    for m in re.finditer(r"\bwith the ([a-z ]+?) the call carries\b", words):
+        if (inp := input_named(m.group(1))) and m.group(1) in app_inputs:
+            got[inp] = ("input", m.group(1))
+    for m in re.finditer(r"\bits ([a-z ]+?) the ([a-z ]+?) the call (?:names|carries)\b", words):
+        if (inp := input_named(m.group(1))) and m.group(2) in app_inputs:
+            got[inp] = ("input", m.group(2))
+    for inp, key in bonded.items():
+        if key in app_inputs and inp not in got:
+            got[inp] = ("input", key)
+    if (m := re.match(r" of the scope `([a-z-]+)` of the ([a-z ]+?) to (the [a-z ]+?)(?=,|$)", words)):
+        # `of the scope `member` of the list to the agent` (a grant): the scope, by the page's form of its bytes (Term
+        # list scope), to the input of a scope, and the one it is given to, to the other
+        forms = dict((st, ph) for ph, st in re.findall(r"`<([a-z ]+)>:([a-z-]+)`", sl["text"]))
+        ph, who = forms.get(m.group(1)), value_of(m.group(3), name, app_inputs, prior, R, lx)
+        sc = [i for i in ins if i.endswith("scope") and i not in got]
+        rest = [i for i in ins if not i.endswith("scope") and i not in got]
+        if not ph or not ph.startswith(m.group(2)) or ph not in app_inputs or who is None or len(sc) != 1 or len(rest) != 1:
+            raise Unprinted(f"the {name} row: `{m.group(0).strip()}`: no scope of the page's form, or no input it fills")
+        got[sc[0]] = ("join", [("input", ph), ("text", f":{m.group(1)}")])
+        got[rest[0]] = who
+        words = words[m.end():]
+    if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its |at |so )|, the [a-z ]+? `|$)",
+                      words)):
+        # an item that is an `as` clause (`of the caller as the place id`) is read above
+        items = [x for x in re.split(r", and |, | and ", m.group(1)) if x and " as " not in x]
+        for it in items:
+            v = value_of(it, name, app_inputs, prior, R, lx)
+            if v is None:
+                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{it.strip()}`: no value "
+                                "the row's words name")
+            if v in got.values():       # a value a bond line or an `as` already gives its input: said again
+                continue
+            free = [i for i in ins if i not in got]
+            if not free:
+                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{m.group(1).strip()}`: "
+                                f"more values than its inputs ({', '.join(ins)})")
+            got[free[0]] = v
+    for i in ins:
+        if i not in got and i in app_inputs:
+            got[i] = ("input", i)
+    if (miss := [i for i in ins if i not in got]):
+        raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} takes {', '.join(miss)}, which "
+                        "the row's words do not give")
+    return [got[i] for i in ins]
+
+
+def malformed_refusal(sl: dict, atom: str, action: str, inp: str) -> str:
+    """App answer 9 and App answer 10: the refusal an atom's rule gives a malformed input of a call the row names
+    (`IF ... the <input> is malformed THEN [<Action>] MUST answer <refusal>`), or invalid-request where none does."""
+    t = sl["lx"].atoms[atom].text
+    m = re.search(rf"^\S+ \d+: IF (?:[^\n]*? AND )?the {re.escape(inp)} (?:of the call )?is malformed THEN "
+                  rf"\[{re.escape(action)}\] MUST answer ([a-z-]+)", t, re.M)
+    if m:
+        return m.group(1)
+    if re.search(rf"^\S+ \d+: IF [^\n]*?the {re.escape(inp)} (?:of the call )?is malformed THEN an? [a-z]+ action MUST",
+                 t, re.M):
+        raise Unprinted(f"{atom}'s rule of a malformed {inp} names a kind of action, not {action}: App answer 9 is not "
+                        "read for it")
+    return "invalid-request"
+
+
+def atom_input_type(atom: str, action: str, inp: str, lx) -> tuple[bool, bool]:
+    """Whether an atom's input is a whole number, and whether a blank one is not malformed, as lower_actions.py reads
+    them for the atom's own guard (Ordering's destination: `a whole number of either sign`, `A blank destination is not
+    malformed`)."""
+    import lower_actions as LA
+    from types import SimpleNamespace
+    alx = lx.atoms[atom]
+    me = SimpleNamespace(lx=alx, structured={}, pairs=None, seam="", text=alx.text)
+    whole = LA.Lowering.input_type(me, inp) == LA.I32
+    me.input_type = lambda i: LA.Lowering.input_type(me, i)
+    return whole, whole and LA.Lowering.blank_not_malformed(me, inp)
+
+
+def second_gates(sl: dict, name: str) -> list[dict]:
+    """The gates a rule `The app MUST gate <actions> on the scope `<standing>` of the <noun> the call carries` puts on
+    the action beside its own (App permission 37, 41, 42), in the page's order: the scope's bytes are the page's
+    (`<list id>:author`, Term list scope; `<actor id>:keeper`, Term scope length), and the input is the one naming the
+    noun (`the list`: the list id; `the agent`, an actor id by Term agent)."""
+    R, lx = sl["R"], sl["lx"]
+    forms = dict((st, ph) for ph, st in re.findall(r"`<([a-z ]+)>:([a-z-]+)`", sl["text"]))
+    out = []
+    for lab, t in sl["rules"].items():
+        m = re.match(r"The app MUST gate (.+?) on the scope `([a-z-]+)` of the (?:new )?([a-z ]+?) the call carries\b", t)
+        if not m or name not in (R.name_list(m.group(1).replace(",", " ,").split(), lx.actions) or []):
+            continue
+        standing, noun = m.group(2), m.group(3)
+        ph = forms.get(standing)
+        new = "new " if f"of the new {noun} " in t else ""
+        on = f"{new}{ph}" if ph and ph.startswith(noun) else (noun if ph and lx.terms.get(noun, "").startswith(f"an {ph}")
+                                                              else None)
+        if on is None:
+            raise Unprinted(f"{lab}: no scope `{standing}` of the {noun} the page writes")
+        out.append({"rule": lab, "standing": standing, "noun": noun, "on": on})
+    return out
+
+
+def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
+    """An action's moves in the order the page states (Term refusal order): Session's Validate of the call's session
+    (App answer 34, App answer 1), the agent's denial (App check 43, Term agent's actions), the gate (App permission 1,
+    App permission 2, App answer 33), a malformed input (App answer 9, App answer 10), the checks (App check 1, a
+    referential integrity check of Bonds Key 24 by the Actions section; App check 5), the row's calls with their
+    arguments and branches, and the answer (App answer 3, App answer 4)."""
+    R, lx, rules = sl["R"], sl["lx"], sl["rules"]
+    # a rule that names the action and that no form here prints keeps the action on app.ts
+    printed = {"App answer 1", "App answer 12", "App answer 34", "App answer 9", "App answer 10", "App answer 32",
+               "App answer 33", "App answer 35", "App check 43", "App check 52", "App check 1", "App check 5",
+               "App answer 3", "App answer 4", "App answer 16"}
+    longer = [n for n in lx.actions if n != name and name in n]
+    gates = second_gates(sl, name)
+    for lab, t in rules.items():
+        if lab in printed or lab in {g["rule"] for g in gates} or lab.startswith("Bond instance") \
+                or (sl["verdicts"].get(lab) == "resolved" and sl["forms"].get(lab) in ("gate", "ungated")):
+            continue
+        for n in longer:        # `sign in` is not named where `sign in with a provider` is
+            t = t.replace(n, "")
+        if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", t):
+            if sl["verdicts"].get(lab) == "not lowered here" and "at the seam" not in t:
+                continue        # a deployment's bound, checked at start (host.ts), and no step of the action
+            raise Unprinted(f"{lab} names {name}, and no form of the step prints it")
+    for m in re.finditer(r"\bwhere (?:it answers ([^,;]+),|none is [^,;]+, (?!no further call;))", lx.actions[name].row):
+        if m.group(1) is None or not re.fullmatch(r"[a-z][a-z-]*", m.group(1)):
+            raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on "
+                            "contents)")
+    for k in flow["calls"]:
+        w = k.get("when")
+        c = flow["calls"][w["call"]] if w else None
+        if c and w["answers"] in lx.atoms[c["atom"]].actions[c["action"]].refuses:
+            raise Unprinted(f"the {name} row: a branch on {R.possessive(c['atom'])} {c['action']}'s refusal "
+                            f"{w['answers']}, which the step does not read yet")
+    if flow.get("read"):
+        raise Unprinted(f"the {name} row is a read: its join prints as assets/design/shape/read.md designs it")
+    a = lx.actions[name]
+    app_inputs = [i["name"] for i in flow["inputs"]]
+    optional = {i["name"] for i in flow["inputs"] if i["optional"]}
+    moves: list[dict] = []
+    place = 0
+
+    def call(atom, action, args, see=False, when=None, rule=""):
+        nonlocal place
+        mv = {"kind": "call", "place": place, "atom": atom, "action": action, "args": args, "see": see,
+              "when": when, "rule": rule}
+        place += 1
+        moves.append(mv)
+        return mv
+
+    if flow["session"]:
+        moves.append({"kind": "no session", "rule": "App answer 34"})
+        v = call("Session", "Validate", [("session",)], see=True, rule="App answer 1")
+        moves.append({"kind": "refuse", "code": "invalid", "carry": ("value", ("answer", v["place"])),
+                      "if": ("tag is not", v["place"], "valid"), "rule": "App answer 1, App answer 12"})
+        if sl["agents"] is None:
+            raise Unprinted("Term agent's actions: the page has no such Term")
+        if name not in sl["agents"]:
+            scope = R.possessive("Permissions")
+            p = call("Permissions", "Permitted", [("caller",), ("join", [("caller",), ("text", ":is-agent")])],
+                     rule="App check 43")
+            moves.append({"kind": "refuse", "code": "denied", "if": ("tag is", p["place"], "permitted"),
+                          "rule": "App check 43"})
+    elif any(c.atom == "Session" and c.action == "Validate" for c in a.calls):
+        raise Unprinted(f"the {name} row calls Session's Validate itself")
+    if flow["gate"]:
+        g = flow["gate"]
+        scope = lx.scopes.get(g["standing"])
+        if scope != f"<{g['on']}>:{g['standing']}":
+            raise Unprinted(f"{g['rule']}: Term list scope gives no scope `{g['standing']}` of the {g['on']}")
+        p = call("Permissions", "Permitted", [("caller",), ("join", [("input", g["on"]), ("text", f":{g['standing']}")])],
+                 rule=g["rule"])
+        moves.append({"kind": "refuse", "code": "denied", "if": ("tag is not", p["place"], "permitted"),
+                      "rule": f"{g['rule']}, App answer 33"})
+    for g in gates:       # a second gate, in the page's order (App permission 37, 41, 42; Term refusal order)
+        if g["on"] not in app_inputs:
+            raise Unprinted(f"{g['rule']}: no input of the {name} row names the {g['noun']}")
+        p = call("Permissions", "Permitted", [("caller",), ("join", [("input", g["on"]), ("text", f":{g['standing']}")])],
+                 rule=g["rule"])
+        moves.append({"kind": "refuse", "code": "denied", "if": ("tag is not", p["place"], "permitted"),
+                      "rule": f"{g['rule']}, App answer 33"})
+    # the row's calls and their arguments, read before the refusals that come ahead of them, which name their inputs
+    row_moves, prior, flow_place = [], [], []    # flow_place: each of the flow's calls, its place among the row's
+    for k, c in zip(flow["calls"], a.calls):
+        if (c.atom, c.action) != (k["atom"], k["action"]):
+            raise Unprinted(f"the {name} row: the flow's calls and the row's differ at {c.atom} {c.action}")
+        words = call_words(a.row, c.at, c.atom, c.action, R, a.calls)
+        raw, depth = a.row[c.at:], 0      # the call's words with their parentheses, to the next `;` outside one
+        for j, ch in enumerate(raw):
+            depth += (ch == "(") - (ch == ")")
+            if ch == ";" and depth == 0:
+                raw = raw[:j]
+                break
+        if re.match(r" follow(?:s|ing) it\b", words):
+            # a call the row marks as following the call before (`Permissions' Grant follows it`): the bonds owe it
+            # (Bonds Follow-up 1, Follow-up 3), the driver makes it and its answer takes this place, where the call
+            # before answered what the follow-up offer names
+            before = prior[-1] if prior else None
+            f = next((f for f in sl["follows"].get(f"{before['atom']} {before['action']}", []) if before
+                      and (f["atom"], f["action"]) == (c.atom, c.action)), None)
+            if f is None:
+                raise Unprinted(f"the {name} row: {R.possessive(c.atom)} {c.action} follows a call no follow-up offer "
+                                "names (gen/shared_todo_owed.ts)")
+            mv = {"kind": "followed", "place": len(prior), "after": before["place"], "arm": f["answering"],
+                  "atom": c.atom, "action": c.action, "args": [], "rule": f["bond"]}
+        else:
+            each: dict = {}
+            args = call_args(sl, name, c, prior, app_inputs, each)
+            mv = {"kind": "call", "place": len(prior), "atom": c.atom, "action": c.action, "args": args, "see": False,
+                  "each": each or None,
+                  "when": (flow_place[k["when"]["call"]], k["when"]["answers"]) if k.get("when") else None,
+                  "rule": f"the {name} row"}
+        row_moves.append(mv)
+        prior.append(mv)
+        if re.search(r"\bBonds Key 33\b", raw) and mv["kind"] == "call":
+            # the row's call that makes Bonds Key 33's confirm: of the record it answers whose offered key is the child
+            # id the call carries, that it carries the key value the call carries (the field whose Term names the key),
+            # or not-known (Key 34)
+            alx = lx.atoms[c.atom]
+            child = next((i for i in app_inputs if i in alx.fields and re.search(
+                rf"^Term offer key: key {re.escape(i)};", alx.text, re.M)), None)
+            keyf = next(((f, i) for f in alx.fields for i in app_inputs if i != child
+                         and (f == i or alx.terms.get(f, "").startswith(f"the {i} naming"))), None)
+            if child is None or keyf is None:
+                raise Unprinted(f"the {name} row: {R.possessive(c.atom)} {c.action} makes Bonds Key 33's confirm, and "
+                                f"no field of {c.atom}'s records names a key the call carries")
+            if alx.actions[c.action].answers[:1] == [alx.records] or "matching" in " ".join(alx.actions[c.action].answers):
+                # the call is the offering atom's read: the confirm is of the records it answers
+                row_moves.append({"kind": "refuse", "code": "not-known", "rule": "Bonds Key 33, Key 34",
+                                  "if": ("no record carrying", mv["place"], alx.fields[child], ("input", child),
+                                         alx.fields[keyf[0]], ("input", keyf[1]))})
+            else:
+                # the confirm ahead of the call, by the read the offer of the child's key names (`calls Read Task`,
+                # Bonds Key 22), with no step between it and the call (Key 33)
+                m = re.search(rf"^Term offer key: key {re.escape(child)};[^\n]*?\bcalls ([A-Z][A-Za-z ]+?)\.", alx.text, re.M)
+                if not m or alx.actions[m.group(1)].inputs != [child]:
+                    raise Unprinted(f"the {name} row: Bonds Key 33's confirm of {c.atom}'s {child}: its offer names no "
+                                    f"read of the {child} alone")
+                row_moves.pop()
+                prior.pop()
+                conf = {"kind": "call", "place": len(prior), "atom": c.atom, "action": m.group(1),
+                        "args": [("input", child)], "see": False, "when": None, "rule": "Bonds Key 33, Key 22"}
+                row_moves.append(conf)
+                prior.append(conf)
+                row_moves.append({"kind": "refuse", "code": "not-known", "rule": "Bonds Key 33, Key 34",
+                                  "if": ("record lacks", conf["place"], alx.fields[keyf[0]], ("input", keyf[1]))})
+                mv["place"] = len(prior)
+                row_moves.append(mv)
+                prior.append(mv)
+        flow_place.append(mv["place"])
+    for i, inp in enumerate(app_inputs):     # App answer 9, App answer 10, in the Inputs column's order
+        first = next((m for m in row_moves if m["kind"] == "call" and ("input", inp) in m["args"]), None)
+        code = "invalid-request"
+        if first:
+            atom_inp = lx.atoms[first["atom"]].actions[first["action"]].inputs[first["args"].index(("input", inp))]
+            code = malformed_refusal(sl, first["atom"], first["action"], atom_inp)
+        whole, blank_ok = False, False
+        if first:     # the atom's own reading of its input's type (lower_actions.py's input_type)
+            whole, blank_ok = atom_input_type(first["atom"], first["action"], atom_inp, lx)
+        moves.append({"kind": "refuse", "code": code, "if": ("malformed", inp, inp in optional or blank_ok, whole),
+                      "rule": "App answer 9" if code != "invalid-request" else "App answer 10"})
+    read1 = None
+    for k in flow["checks"]:
+        if k["rule"] == "App check 1" and k["form"] == "confirm":
+            t = rules["App check 1"]
+            m = re.search(r"that (.+?)'s (\w+) of the ([a-z ]+?) the call carries with an? ([a-z]+) of ([a-z ]+?) answers "
+                          r"the ([a-z ]+?)[,.]", t)
+            if not m or not sl["ri"]:
+                raise Unprinted("App check 1: its read's words are not read here")
+            atom, action, inp, slot, term, key = m.groups()
+            secs = re.match(r"the window the app passes to Task's Read, (\d+) seconds", lx.terms.get(term, ""))
+            ins = lx.atoms[atom].actions[action].inputs
+            if not secs or ins != [inp, slot] or key not in app_inputs:
+                raise Unprinted(f"App check 1: Term {term}, or {atom}'s {action}'s inputs, are not read here")
+            r1 = call(atom, action, [("input", inp), ("seconds", int(secs.group(1)))], rule="App check 1")
+            read1 = (r1["place"], lx.atoms[atom].fields[key], ("input", key))
+            moves.append({"kind": "refuse", "code": "not-known", "if": ("no record",) + read1,
+                          "rule": "App check 1, Bonds Key 24 (the Actions section)"})
+        elif k["rule"] == "App check 5" and k["form"] == "refuse where" and k["where"].get("read of") == "App check 1":
+            if read1 is None:
+                raise Unprinted("App check 5: App check 1's read is not printed")
+            tl = lx.atoms["Task"]
+            moves.append({"kind": "refuse", "code": k["refusal"],
+                          "if": ("record in state",) + read1 + (tl.state_proj, k["where"]["state"]),
+                          "rule": "App check 5"})
+        else:
+            raise Unprinted(f"{k['rule']}: the check's form ({k['form']}) is not printed")
+    first_row = place
+
+    def shift(e):
+        if isinstance(e, tuple) and e and e[0] == "answer":
+            return ("answer", e[1] + first_row)
+        if isinstance(e, tuple):
+            return tuple(shift(x) if isinstance(x, tuple) else x for x in e)
+        return e
+    for mv in row_moves:
+        if mv["kind"] == "refuse":
+            c = mv["if"]
+            mv["if"] = (c[0], c[1] + first_row) + tuple(shift(x) for x in c[2:])
+            moves.append(mv)
+            continue
+        mv["place"] += first_row
+        place += 1
+        if mv["kind"] == "followed":
+            mv["after"] += first_row
+        elif mv["when"]:
+            mv["when"] = (mv["when"][0] + first_row, mv["when"][1])
+        if mv.get("each"):
+            mv["each"]["over"] += first_row
+        mv["args"] = [shift(x) for x in mv["args"]]
+        moves.append(mv)
+    if flow.get("success"):
+        moves.append({"kind": "answer", "value": ("arm", flow["success"]), "rule": "App answer 4"})
+    elif flow["answer"] is not None:
+        moves.append({"kind": "answer", "value": ("answer", flow_place[flow["answer"]] + first_row), "rule": "App answer 3"})
+    else:
+        raise Unprinted(f"the {name} row: no answer the page names")
+    return moves
+
+
+SEAM_TYPES = {
+    "tagOf": ("Value", "string", "the arm a call's answer is in, or the text of an answer that is one word (Permitted's)"),
+    "valueOf": ("Value", "Value", "what an answer's arm carries, or a refusal a call answered"),
+    "field": ("string", ("Value", "Value"), "a field of a value, by the name it is held under; nothing where it has none"),
+    "omitted": ("string", ("Value", "Value"), "an optional input of the call, blank where the call omits it (GRACE-lang Term blank: absent)"),
+    "text": ("string", "Value", "a code-quoted value of the page, as a value"),
+    "arm": ("string", "Value", "an answer's arm that carries nothing (`ok`; Session's `not-known` failure)"),
+    "isText": ("Value", "boolean", "the value is a string (Execution Contract Input 1: one that is none is malformed)"),
+    "isWhole": ("Value", "boolean", "the value is a whole number (Execution Contract Input 1, of an input an atom declares one)"),
+    "same": ("Value", ("Value", "boolean"), "the two values are the same value (Execution Contract Logic confinement 10's code-point equality, of text)"),
+    "filter": (("list", "string"), (("list", "Value"), "Value"), "a filter naming fields' values (an atom's Term filter), each field by the name it is held under"),
+    "items": ("Value", ("list", "Value"), "the records an answer holds, in its order"),
+    "dropSuffix": ("string", ("Value", "Value"), "the value's text with that suffix taken off where it ends in it (Term scope length)"),
+    "isAbsent": ("Value", "boolean", "the value is nothing: an input the call omits, or no record a find answers"),
+    "join": (("list", "Value"), "Value", "the values' text, one after another (Term list scope: `<list id>:<standing>`)"),
+    "find": ("string", ("Value", ("Value", "Value")), "the record of a list an answer holds whose field is the value, or nothing"),
+    "seconds": ("int32", "Value", "a duration of that many seconds, as the target's atoms take one"),
+    "nothing": (None, "Value", "no value: an answer not made"),
+}
+
+
+def print_step(page: Path, hydra: Path, out: Path) -> int:
+    """Write the step module as Hydra JSON, print it with Hydra's TypeScript coder (lower_build.py's generate) into
+    <out>, beside its import shims. The Value type and the Runtime record are the seam's (lower_actions.py's form)."""
+    sys.path.insert(0, str(HERE))
+    import lower_actions as LA
+    from lower_types import annotated
+    import lower_build
+    sl = step_lexicon(page)
+    built = set(sl["lx"].atoms)
+    built |= {inst.split(" ")[-1] for inst in built}
+    flows, _ = lower_flows(page, built, None)
+    slug = page.parent.name.replace("-", "_")
+    seam, svc = f"grace.{slug}_seam", f"grace.{slug}_service"
+    T = lambda n: {"variable": f"{seam}.{n}"}
+    S, B, I32 = {"literal": "string"}, {"literal": "boolean"}, {"literal": {"integer": "int32"}}
+    V = LA.V
+
+    def ty(x):
+        if x == "string":
+            return S
+        if x == "boolean":
+            return B
+        if x == "int32":
+            return I32
+        if x == "Value":
+            return T("Value")
+        if isinstance(x, tuple) and x[0] == "list":
+            return {"list": ty(x[1])}
+        return LA.fn(ty(x[0]), ty(x[1]))
+
+    def tdef(n, body, d):
+        return {"type": {"name": f"{seam}.{n}", "body": {"variables": [], "body": annotated(body, d)}, "constraints": []}}
+
+    def fld(n, t, d):
+        return {"name": n, "type": annotated(t, d)}
+    rt_fields = [fld(n, ty(b) if a is None else LA.fn(ty(a), ty(b)), d) for n, (a, b, d) in SEAM_TYPES.items()]
+    seam_mod = {"name": seam, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
+                "dependencies": [], "definitions": [
+        tdef("Value", {"record": []}, "a value an atom's call takes or answers, opaque to the app; its shape is the runtime's"),
+        tdef("Runtime", {"record": rt_fields}, "the shared runtime pieces the app's steps read values through, written once per target"),
+        tdef("Call", {"record": [fld("atom", S, "the atom instance, by the page's name"),
+                                 fld("action", S, "the atom's action, by its page's name"),
+                                 fld("args", {"list": T("Value")}, "its arguments, one for each input, in its order"),
+                                 fld("answersRefusal", B, "a refusal of the call is its answer, not the action's (App answer 1)")]},
+             "a call of an atom's action"),
+        tdef("Each", {"record": [fld("atom", S, "the atom instance, by the page's name"),
+                                 fld("action", S, "the atom's action, by its page's name"),
+                                 fld("args", {"list": {"list": T("Value")}}, "each call's arguments, in the order the answer held the records")]},
+             "a call made once for each record an earlier answer holds; its answer is the list of their answers"),
+        tdef("Refusal", {"record": [fld("code", S, "the refusal"), fld("carries", T("Value"), "what it carries")]},
+             "a refusal that carries a value"),
+        tdef("Next", {"union": [fld("call", T("Call"), "make this call, then ask again"),
+                                fld("each", T("Each"), "make these calls, then ask again"),
+                                fld("refuse", S, "the action answers this refusal; nothing commits"),
+                                fld("refuseCarrying", T("Refusal"), "the action answers this refusal, carrying the value"),
+                                fld("answer", T("Value"), "the action answers this value")]},
+             "what an app action does next"),
+    ]}
+    rt = V("rt")
+
+    def r(n, *args):
+        return LA.app(LA.project(f"{seam}.Runtime", n, rt), *args)
+
+    def lit(s):
+        return {"literal": {"string": s}}
+
+    def ans(k):
+        return LA.prim("optionals.withDefault", r("nothing"), LA.prim("lists.at", LA.int_lit(k), V("answers")))
+
+    def expr(e, env):
+        kind = e[0]
+        if kind == "input":
+            return (r("omitted", lit(e[1]), V("input")) if e[1] in env["optional"] else r("field", lit(e[1]), V("input")))
+        if kind == "session":
+            return V("session")
+        if kind == "caller":
+            return r("field", lit("principalRef"), r("valueOf", ans(env["places"][env["validate"]])))
+        if kind == "text":
+            return r("text", lit(e[1]))
+        if kind == "arm":
+            return r("arm", lit(camel_arm(e[1])))
+        if kind == "seconds":
+            return r("seconds", LA.int_lit(e[1]))
+        if kind == "join":
+            return r("join", {"list": [expr(x, env) for x in e[1]]})
+        if kind == "value":
+            return r("valueOf", expr(e[1], env))
+        if kind == "field":
+            return r("field", lit(e[1]), expr(e[2], env))
+        if kind == "filter":
+            return r("filter", {"list": [lit(n) for n, _ in e[1]]}, {"list": [expr(v, env) for _, v in e[1]]})
+        if kind == "item field":
+            return r("field", lit(e[1]), V("item"))
+        if kind == "drop suffix":
+            return r("dropSuffix", lit(e[1]), expr(e[2], env))
+        if kind == "answer":
+            k = env["places"].get(e[1])
+            if k is None:
+                raise Unprinted(f"a value of call {e[1] + 1}, which this path does not make")
+            return ans(k)
+        raise Unprinted(f"no form for the value {e!r}")
+
+    def cond(c, env):
+        kind = c[0]
+        if kind in ("tag is", "tag is not"):
+            k = env["places"][c[1]]
+            t = LA.prim("equality.equal", r("tagOf", ans(k)), lit(camel_arm(c[2])))
+            return t if kind == "tag is" else LA.prim("logic.not", t)
+        if kind == "malformed":
+            v = r("field", lit(c[1]), V("input"))
+            bad = LA.prim("logic.not", r("isWhole" if c[3] else "isText", v))
+            return LA.prim("logic.and", LA.prim("logic.not", r("isAbsent", v)), bad) if c[2] else bad
+        if kind == "record lacks":
+            return LA.prim("logic.not", r("same", r("field", lit(camel(c[2])), ans(env["places"][c[1]])), expr(c[3], env)))
+        if kind == "no record carrying":
+            found = r("find", lit(camel(c[2])), ans(env["places"][c[1]]), expr(c[3], env))
+            return LA.prim("logic.or", r("isAbsent", found),
+                           LA.prim("logic.not", r("same", r("field", lit(camel(c[4])), found), expr(c[5], env))))
+        if kind in ("no record", "record in state"):
+            found = r("find", lit(camel(c[2])), ans(env["places"][c[1]]), expr(c[3], env))
+            if kind == "no record":
+                return r("isAbsent", found)
+            return LA.prim("equality.equal", r("tagOf", r("field", lit(camel(c[4])), found)), lit(camel_arm(c[5])))
+        raise Unprinted(f"no form for the condition {c!r}")
+
+    def nxt(field, term):
+        return LA.inject(f"{seam}.Next", field, term)
+
+    def gen(moves, i, k, env):
+        if i == len(moves):
+            raise Unprinted("the moves end with no answer")
+        mv = moves[i]
+        if mv["kind"] == "answer":
+            return nxt("answer", expr(mv["value"], env))
+        if mv["kind"] == "no session":
+            return LA.if_else(r("isAbsent", V("session")),
+                              nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit("invalid")), ("carries", r("arm", lit("notKnown")))])),
+                              gen(moves, i + 1, k, env))
+        if mv["kind"] == "refuse":
+            then = (nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit(camel_arm(mv["code"]))),
+                                                                        ("carries", expr(mv["carry"], env))]))
+                    if mv.get("carry") else nxt("refuse", lit(camel_arm(mv["code"]))))
+            return LA.if_else(cond(mv["if"], env), then, gen(moves, i + 1, k, env))
+        if mv["kind"] == "followed":
+            # the follow-up the bonds owe: the driver keeps its answer next after the call it follows, where that
+            # call answered the arm the follow-up offer names
+            q = env["places"].get(mv["after"])
+            skip = dict(env, places={**env["places"], mv["place"]: None})
+            if q is None:
+                return gen(moves, i + 1, k, skip)
+            return LA.if_else(LA.prim("equality.equal", r("tagOf", ans(q)), lit(mv["arm"])),
+                              gen(moves, i + 1, k + 1, dict(env, places={**env["places"], mv["place"]: k})),
+                              gen(moves, i + 1, k, skip))
+        # a call: made where its branch is taken (`where it answers <arm>,`), its answer the next of the answers
+        made = dict(env, places={**env["places"], mv["place"]: k})
+        if mv["atom"] == "Session" and mv["action"] == "Validate" and mv["see"]:
+            made["validate"] = mv["place"]
+        if mv.get("each"):
+            e = mv["each"]
+            q = env["places"].get(e["over"])
+            if q is None:
+                raise Unprinted(f"{mv['atom']}'s {mv['action']} is made for each record of a call this path does not make")
+            held = LA.prim("lists.filter", LA.lam("item", T("Value"), LA.prim(
+                "equality.equal", r("tagOf", r("field", lit(e["field"]), V("item"))), lit(camel_arm(e["arm"])))),
+                r("items", ans(q)))
+            the_call = nxt("each", LA.record(f"{seam}.Each", [
+                ("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
+                ("args", LA.prim("lists.map", LA.lam("item", T("Value"), {"list": [expr(x, env) for x in mv["args"]]}),
+                                 held))]))
+        else:
+            the_call = nxt("call", LA.record(f"{seam}.Call", [("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
+                                                               ("args", {"list": [expr(x, env) for x in mv["args"]]}),
+                                                               ("answersRefusal", {"literal": {"boolean": mv["see"]}})]))
+        take = LA.if_else(LA.prim("ordering.gt", LA.prim("lists.length", V("answers")), LA.int_lit(k)),
+                          gen(moves, i + 1, k + 1, made), the_call)
+        if not mv["when"]:
+            return take
+        q, arm = mv["when"]
+        if env["places"].get(q) is None:
+            return gen(moves, i + 1, k, env)
+        return LA.if_else(LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit(camel_arm(arm))), take,
+                          gen(moves, i + 1, k, env))
+
+    defs, left, printed = [], {}, {}
+    for name, flow in flows.items():
+        try:
+            moves = step_moves(sl, name, flow)
+            env = {"places": {}, "validate": None, "optional": {i["name"] for i in flow["inputs"] if i["optional"]}}
+            body = gen(moves, 0, 0, env)
+        except Unprinted as e:
+            left[name] = str(e)
+            continue
+        params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("answers", {"list": T("Value")})]
+        defs.append(LA.term_def(f"{svc}.{lower_camel_words(name)}", params, T("Next"), body,
+                                f"{name}: " + "; ".join(f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] == "call" else "")
+                                                        + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
+        printed[name] = moves
+    svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
+               "dependencies": [{"module": seam}], "definitions": defs}
+    work = hydra / f"step-{slug}"
+    import shutil
+    shutil.rmtree(work, ignore_errors=True)
+    (work / "json" / "grace").mkdir(parents=True)
+    (work / "json" / "grace" / f"{slug}_seam.json").write_text(json.dumps(seam_mod, indent=1), encoding="utf-8")
+    (work / "json" / "grace" / f"{slug}_service.json").write_text(json.dumps(svc_mod, indent=1), encoding="utf-8")
+    src = lower_build.generate(work / "json", hydra, work)
+    out.mkdir(parents=True, exist_ok=True)
+    for f in sorted(src.rglob("*.ts")):
+        dest = out / f.relative_to(src)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, dest)
+    (out / f"{slug}_left.ts").write_text(
+        f"// Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step; never edited.\n"
+        "/** The actions whose step is not printed, each with the rule or the page line the form stops at; app.ts runs "
+        "them as before. */\n"
+        f"export const left = {json.dumps(left, indent=1)} as const;\n", encoding="utf-8")
+    print(f"{out}: {len(printed)} actions' steps printed, {len(left)} left")
+    for n, mv in printed.items():
+        print(f"  {n}: " + ", ".join(f"{m['atom']} {m['action']}" for m in mv if m["kind"] == "call"))
+    for n, why in left.items():
+        print(f"  left: {n}: {why}")
+    return 0
+
+
+def camel_arm(code: str) -> str:
+    """A refusal's or an arm's name as the target holds it: `not-known` as notKnown."""
+    return re.sub(r"[-_ ](.)", lambda m: m.group(1).upper(), code)
+
+
+def lower_camel_words(name: str) -> str:
+    """An app action's name as a function's: `rename list` as renameList."""
+    w = name.split()
+    return w[0].lower() + "".join(x[:1].upper() + x[1:] for x in w[1:])
+
+
 def main(argv: list[str]) -> int:
     if "--owed" in argv:
         return print_owed(Path(argv[1]), Path(argv[argv.index("--owed") + 1]))
+    if "--step" in argv:
+        i = argv.index("--step")
+        return print_step(Path(argv[1]), Path(argv[i + 1]), Path(argv[i + 2]))
     page, out = Path(argv[1]), Path(argv[2])
     built = set()
     if "--built" in argv:
@@ -342,6 +1090,28 @@ def main(argv: list[str]) -> int:
     module = None
     if "--actions" in argv:
         module = [x.strip() for x in argv[argv.index("--actions") + 1].split(",")]
+    flows, left = lower_flows(page, built, module)
+    src = ("// Generated from " + str(page.relative_to(ROOT) if page.is_absolute() else page) + " by tools/grace/lower_app.py;"
+           " never edited.\n// The flows of the app's actions whose rows call only built atoms; each run through "
+           "store/runner.ts's runApp by app.ts.\n"
+           f"export const flows = {json.dumps(flows, indent=1)} as const;\n"
+           f"/** Actions left out, each with the atoms it waits for. */\nexport const waiting = {json.dumps(left)} as const;\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(src, encoding="utf-8")
+    print(f"{out}: {len(flows)} actions lowered, {len(left)} waiting")
+    for n, f in flows.items():
+        print(f"  {n}: {'session, ' if f['session'] else ''}{'gate ' + f['gate']['standing'] if f['gate'] else 'ungated'}; "
+              f"{len(f['checks'])} checks; calls {', '.join(c['atom'] + ' ' + c['action'] for c in f['calls'])}; "
+              f"answer {'call ' + str(f['answer'] + 1) if f['answer'] is not None else 'none read'}"
+              f"{'; read ' + ', '.join(f['read']) if f.get('read') else ''}; inputs "
+              f"{', '.join(i['name'] + ('?' if i['optional'] else '') for i in f['inputs']) or 'none'}")
+    for n, w in left.items():
+        print(f"  waits: {n} ({', '.join(w)})")
+    return 0
+
+
+def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict]:
+    """Each action's flow, as data (main's print), and the actions left out with what each waits for."""
     p = subprocess.run([sys.executable, str(HERE / "resolve.py"), str(page), "--json"], capture_output=True, text=True,
                        check=True)
     app = json.loads(p.stdout)
@@ -446,23 +1216,7 @@ def main(argv: list[str]) -> int:
         flows[name] = {"session": name not in sessionless, "inputs": a["inputs"], "gate": gate, "checks": checks,
                        "calls": calls, "answer": answer, **({"success": success} if success else {}),
                        **({"read": read} if read else {})}
-    src = ("// Generated from " + str(page.relative_to(ROOT) if page.is_absolute() else page) + " by tools/grace/lower_app.py;"
-           " never edited.\n// The flows of the app's actions whose rows call only built atoms; each run through "
-           "store/runner.ts's runApp by app.ts.\n"
-           f"export const flows = {json.dumps(flows, indent=1)} as const;\n"
-           f"/** Actions left out, each with the atoms it waits for. */\nexport const waiting = {json.dumps(left)} as const;\n")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(src, encoding="utf-8")
-    print(f"{out}: {len(flows)} actions lowered, {len(left)} waiting")
-    for n, f in flows.items():
-        print(f"  {n}: {'session, ' if f['session'] else ''}{'gate ' + f['gate']['standing'] if f['gate'] else 'ungated'}; "
-              f"{len(f['checks'])} checks; calls {', '.join(c['atom'] + ' ' + c['action'] for c in f['calls'])}; "
-              f"answer {'call ' + str(f['answer'] + 1) if f['answer'] is not None else 'none read'}"
-              f"{'; read ' + ', '.join(f['read']) if f.get('read') else ''}; inputs "
-              f"{', '.join(i['name'] + ('?' if i['optional'] else '') for i in f['inputs']) or 'none'}")
-    for n, w in left.items():
-        print(f"  waits: {n} ({', '.join(w)})")
-    return 0
+    return flows, left
 
 
 if __name__ == "__main__":

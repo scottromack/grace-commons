@@ -851,7 +851,43 @@ def main() -> int:
           and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 6
           and follows["Invitation Accept"][0]["supplied"] == {"accept": [], "accept and sign up": []} and left == [],
           (follows, left))
-    n_tests = 208
+    # Shared Todo's steps are printed from its rows (unit `build: Shared Todo's steps are printed from its rows`,
+    # 2026-12-24): each step's moves in Term refusal order, the arguments read from the row's words, and an action no
+    # form prints yet left with the rule or the row's words it stops at
+    stl = LA.step_lexicon(st)
+    sflows, _ = LA.lower_flows(st, set(stl["lx"].atoms) | {i.split(" ")[-1] for i in stl["lx"].atoms}, None)
+    moves = {}
+    for nm in ("take", "cancel invitation", "add agent", "revoke agent key", "accept", "set my place"):
+        try:
+            moves[nm] = LA.step_moves(stl, nm, sflows[nm])
+        except LA.Unprinted as e:
+            moves[nm] = str(e)
+    calls = lambda nm: [(m["atom"], m["action"], tuple(m.get("args") or ())) for m in moves[nm] if m["kind"] == "call"]
+    tk = calls("take")
+    check("a step's moves in Term refusal order: Validate, the gate, the confirm of the record (Term one week) and its checks, the "
+          "row's calls with the arguments its words give (`the caller as assignee`), the answer",
+          [m["kind"] for m in moves["take"]][:5] == ["no session", "call", "refuse", "call", "refuse"]
+          and tk[2] == ("Task", "Read", (("input", "list id"), ("seconds", 604800)))
+          and tk[3] == ("Assignment", "Assign", (("input", "task id"), ("caller",)))
+          and moves["take"][-1]["kind"] == "answer", moves["take"])
+    ci, ad, rk = calls("cancel invitation"), calls("add agent"), calls("revoke agent key")
+    check("a filter naming an input (`of a filter naming the invitation id`), Bonds Key 33's confirm of the record it "
+          "answers, a second gate read from its rule (App permission 41, 42), a grant's scope by the page's form, and a "
+          "call made for each record a Term holds of (`of each effective-active one`)",
+          ci[3] == ("Invitation", "Read", (("filter", [("invitationId", ("input", "invitation id"))]),))
+          and any(m.get("rule") == "Bonds Key 33, Key 34" for m in moves["cancel invitation"])
+          and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"][1:]
+          == ["App permission 41", "App permission 42"]
+          and ad[4] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
+          and next(m for m in moves["revoke agent key"] if m["kind"] == "call" and m["action"] == "Revoke")["each"]
+          == {"over": 3, "field": "effectiveStatus", "arm": "active", "rule": "Credential Term effective-active credential"}
+          and rk[3][2][0][0] == "filter", (ci, ad, rk))
+    check("a follow-up the bonds owe takes its row's place after the call it follows (`Permissions' Grant follows it`), "
+          "and an action no form prints yet is left with the rule it stops at",
+          [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-3:] == ["call", "followed", "call"]
+          and moves["set my place"] == "App permission 60 names set my place, and no form of the step prints it",
+          (moves["accept"], moves["set my place"]))
+    n_tests = 211
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

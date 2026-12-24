@@ -10,9 +10,10 @@
 // follow-up calls and their referential integrity checks) are printed from the atoms' bond lines, gen/shared_todo_owed.ts.
 import { flows } from "./gen/shared_todo_flow.js";
 import { owed } from "./gen/shared_todo_owed.js";
+import * as steps from "./gen/shared_todo_service.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
-import { rt } from "../runtime/runtime.js";
+import { rt, stepRt } from "../runtime/runtime.js";
 import * as listService from "../list/gen/list_service.js";
 import * as listStore from "../list/gen/list_store.js";
 import * as permService from "../permissions/gen/permissions_service.js";
@@ -184,23 +185,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
   "issue agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], [],
                                 [c.input["agent"], c.token!, "agent key", rt.noExpiry]][i],
-  // revoke agent key: Read as issue's; Revoke of each effective-active one, the reason `key revoked` (EACH)
-  "revoke agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], []][i],
-  // add agent: Grant of the scope `member` of the list to the agent; list Ordering's Place Item of the list id with the
-  // agent as the sequence key; the caller's list touch (App check 52)
-  "add agent": (c, i) => [[c.input["agent"], `${c.input["list id"]}:member`], [c.input["agent"], c.input["list id"]], touch(c)][i],
-  "rename list": (c, i) => [[c.input["list id"], c.input["name"]], touch(c)][i],
-  // add task and edit task carry the note, optional: an omitted one is blank, which Task holds as no note
-  "add task": (c, i) => [[c.input["list id"], c.input["description"], c.input["note"] ?? ""],
-                         [c.input["list id"], c.answers[0]], touch(c)][i],
-  "edit task": (c, i) => [[c.input["task id"], c.input["new description"], c.input["new note"] ?? ""], touch(c)][i],
-  "move task": (c, i) => [[c.input["list id"], c.input["task id"], c.input["place"]], touch(c)][i],
-  "delete task": (c, i) => [[c.input["task id"]], touch(c)][i],
-  "complete": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
-  "reopen task": (c, i) => [[c.input["task id"]], touch(c)][i],
-  "restore task": (c, i) => [[c.input["task id"]], touch(c)][i],
-  // take (named claim until the task row): Assign of the task id, the caller as assignee (Bonds Key 19)
-  "take": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
   // drop (named unclaim until the task row): Active For of the task id; where it answers an assignment whose assignee
   // is not the caller, Permitted of the caller on the scope `author` of the list (App check 53's reads, SKIP
   // otherwise); Recall For Task of the task id
@@ -220,19 +204,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [invitee, linkMaterial(c.token!, normal(c.input["email"])), "list invitation", linkExpiry(c, SIGN_UP_LINK_LIFE)],
             [invitee, "list invitation"], touch(c)][i];
   },
-  // accept: Accept of the token, the caller as accepting identity; Grant follows it (owed); list Ordering's Place Item of
-  // the scope's list, the accepting identity as the sequence key. A follow-up's place holds no arguments: the bonds owe
-  // the call (Bonds Follow-up 1 to 3, gen/shared_todo_owed.ts), here and in every row below
-  "accept": (c, i) => {
-    const got = c.answers[0]?.value;
-    return [[c.input["invitation token"], c.caller], ,
-            [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)]][i];
-  },
-  "decline": (c) => [c.input["invitation token"]],
-  // cancel invitation: Invitation's Read of a filter naming the invitation id (App check 64's read); Revoke of the
-  // invitation id, the caller as revoked_by_ref, the reason `invitation cancelled`
-  "cancel invitation": (c, i) => [[{ invitationId: c.input["invitation id"] }],
-                                  [c.input["invitation id"], c.caller, "invitation cancelled"]][i],
   // accept and sign up: finish sign up's calls but its last Verify and Issue, the invitation token as the link token and
   // `list invitation` as the credential type; Accept of the token, the principal as accepting identity, Grant following
   // it, the list touch of the accepting person; Verify of the password; Issue (App answer 15: its issued is the answer)
@@ -247,8 +218,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)],
             [who, "password", c.input["password"]], ][i];
   },
-  "sign out": (c) => [c.session, c.caller, "signed out"],
-  "delete list": (c) => [c.input["list id"]],
   // sign in: Find By Email of the email; Verify of the actor id it answers, `password` and the password; Session's Issue
   // follows it (owed)
   "sign in": (c, i) => [[c.input["email"]], [c.answers[0]?.value?.actorId, "password", c.input["password"]], ][i],
@@ -289,13 +258,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [live?.credentialId, c.input["new password"], rt.noExpiry],
             [who, c.input["new password"], "password", rt.noExpiry]][i];
   },
-  // set user name: Set User Name of the caller and the user name (App answer 3)
-  "set user name": (c) => [c.caller, c.input["user name"]],
-  // set due date: Due Date's Set of the task id and the due day (Term due day), the task id its item reference (Bond
-  // instance 9: Task's key offer of task id serves Due Date's key need); the list touch
-  "set due date": (c, i) => [[c.input["task id"], c.input["due day"]], touch(c)][i],
-  // clear due date: Due Date's Clear of the task id; the list touch
-  "clear due date": (c, i) => [[c.input["task id"]], touch(c)][i],
   // change password: Verify of the caller, `password` and the current password; Issue; Rotate of the credential id Verify
   // answers with the new password and Credential's no expiry as the expiry instant (Operation 86); (ending the caller's
   // sessions, AFTER); Verify of the caller, `password` and the new password; Issue, the caller's new session
@@ -326,7 +288,6 @@ const activeOf = (read: unknown): any[] => (Array.isArray(read) ? read : []).fil
 // once for each. Form that replaces it: a row's iteration over a call's answer.
 const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
   "issue agent key": (c, i) => (i === 1 ? activeOf(c.answers[0]).map((x) => [x.credentialId, c.caller, "replaced"]) : undefined),
-  "revoke agent key": (c, i) => (i === 1 ? activeOf(c.answers[0]).map((x) => [x.credentialId, c.caller, "key revoked"]) : undefined),
   "request reset": (c, i) => (i === 2 ? activeOf(c.answers[1]).map((x) => [x.credentialId, "shared todo", "replaced"]) : undefined),
 };
 // AI-built: a call the row makes only where an earlier answer holds (`or, where none is effective-active, Register`).
@@ -356,8 +317,6 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
   // 29, 30; Invitation Capability requirement 15); the link credential of a minted invitee is the token's
   "invite": (c, i) => (i === 2 ? { allocatedInvitationToken: c.token!, allocatedTokenDigest: derive(c.token!) }
     : i === 3 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
-  "accept": (c, i) => (i === 0 ? tokenSeam(c.input["invitation token"]) : undefined),
-  "decline": (c, i) => (i === 0 ? tokenSeam(c.input["invitation token"]) : undefined),
   "accept and sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["invitation token"]), normal(c.input["email"])))
     : i === 4 ? registerPasswordSeam(String(c.input["password"])) : i === 5 ? tokenSeam(c.input["invitation token"])
     : i === 8 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
@@ -444,12 +403,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
   // `author` of the list does not answer permitted (App check 53 confirms the same)
   "drop": async (c, i, _call, refuse) => {
     if (i === 1 && c.answers[1] !== undefined && c.answers[1] !== "permitted") refuse("denied");
-  },
-  // cancel invitation: App check 65, `not-known` where Invitation's Read of the invitation id answers no invitation
-  // whose context is the list id the call carries (App check 64 confirms the same)
-  "cancel invitation": async (c, i, _call, refuse) => {
-    if (i === 0 && !(Array.isArray(c.answers[0]) && c.answers[0].some((x: any) =>
-      x.invitationId === c.input["invitation id"] && x.context === c.input["list id"]))) refuse("notKnown");
   },
   // the mail the invite hands the transport once it commits (App answer 19): the invitation's link, to the email it is
   // for; a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
@@ -694,6 +647,42 @@ async function runCall(call: AppCall, atomName: string, action: string, args: un
   return a;
 }
 
+/** An app action's printed step (gen/shared_todo_service.ts, by the action's name). */
+const stepName = (action: string) => action.replace(/ (.)/g, (_, x) => x.toUpperCase());
+/** The driver (the council's assets/design/shape/join.md, design item 4): ask the action's printed step what comes
+ *  next; make the call it names through the atom's printed function, and the calls the bonds owe after it (runCall);
+ *  keep its answer and ask again, until the step answers or refuses. It holds no word of the app. */
+async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
+  const answers: unknown[] = [];
+  for (;;) {
+    const next = step(stepRt, input, session ?? undefined, answers);
+    if (next.tag === "answer") return next.value;
+    if (next.tag === "refuse") refuse(next.value);
+    if (next.tag === "refuseCarrying") refuse(next.value.code, next.value.carries);
+    if (next.tag === "each") {
+      const got: unknown[] = [];
+      for (const args of next.value.args)
+        got.push(await runCall(call, next.value.atom, next.value.action, args, CALL_SEAM[`${next.value.atom} ${next.value.action}`]?.(args)));
+      answers.push(got, ...OWING.get(call)!.followed.splice(0).map((f) => f.answer));
+      continue;
+    }
+    const c = next.value;
+    answers.push(c.answersRefusal ? await callOf(call)(c.atom, c.action, c.args, { refusal: "answer" })
+      : await runCall(call, c.atom, c.action, c.args, CALL_SEAM[`${c.atom} ${c.action}`]?.(c.args)));
+    // the follow-up calls the bonds made after it (Bonds Follow-up 1): each answer next, in the order they were made
+    answers.push(...OWING.get(call)!.followed.splice(0).map((f) => f.answer));
+  }
+}
+/** What the host supplies at the seam for an atom's call, keyed by the call and never by an app action (join.md's SEAM
+ *  row): the digest of the invitation token Accept and Decline carry (App permission 30; Invitation Term token digest). */
+// The pin's App check 64 and App check 65 (cancel invitation's confirm that Invitation's Read of a filter naming the
+// invitation id answers an invitation of the list, `not-known` where none) are the page's Bonds Key 33 and Key 34 since
+// 5015a9fb, printed in gen/shared_todo_service.ts's cancelInvitation; this line leaves when the pin moves to that page.
+const CALL_SEAM: Record<string, (args: readonly unknown[]) => Record<string, unknown>> = {
+  "Invitation Accept": (args) => tokenSeam(args[0]),
+  "Invitation Decline": (args) => tokenSeam(args[0]),
+};
+
 /** The app's irreversible actions (App answer 21; Execution Contract Undo 1, Undo 2): the link each sign-up or reset
  *  mails cannot be called back, and delete account erases every version of the profile (its module builds it). Invite
  *  is not one: cancel invitation undoes it (App answer 21 narrowed). */
@@ -712,7 +701,8 @@ export async function act(store: Store, deps: Deps, action: string, session: str
    // `within`: the host's own calls in the action's one transaction, after its answer (App permission 97: the agent make
    // agent answers kept as the client's agent, in the transaction of make agent); a refusal of one commits nothing
    OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
-   const answer = await (async () => {
+   const step = (steps as any)[stepName(action)];
+   const answer = step ? await drive(call, step, input, session, refuse) : await (async () => {
     const c = callOf(call);
     // the refusal order (Term refusal order; App answer 32): each refusal below is decided in the order the page lists
     // them, and the first that applies answers, so no later refusal answers where an earlier one applies
@@ -1059,15 +1049,12 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
   "move to list": [{ on: "new list id", standing: "author" }],
   // App permission 42, 41: the agent's keeper; add agent and remove agent are the list's author's too
   "issue agent key": [{ on: "agent", standing: "keeper" }],
-  "revoke agent key": [{ on: "agent", standing: "keeper" }],
-  "add agent": [{ on: "list id", standing: "author" }, { on: "agent", standing: "keeper" }],
   "remove agent": [{ on: "list id", standing: "author" }, { on: "agent", standing: "keeper" }],
 };
 /** The refusal App answer 9 gives a malformed input that is an input of an atom call one of whose rules answers a
- *  refusal for it: the due day, Due Date's Set's (Due Date Operation 4, invalid-date). Every other input that is no
- *  string answers invalid-request, as before. */
+ *  refusal for it, for the actions whose step is not printed yet (a printed step reads it from the atom's rule). Every
+ *  other input that is no string answers invalid-request, as before. */
 const MALFORMED_AS: Record<string, Record<string, string>> = {
-  "set due date": { "due day": "invalidDate" },
   // Reaction's Operation 25 (a reaction name that is no string) and Calendar Time's Operation 1 and 2, decided on the
   // call's inputs alone (App answer 9)
   "set reaction": { "reaction name": "invalidReactionName" },
