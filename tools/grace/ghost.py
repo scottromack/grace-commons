@@ -434,7 +434,9 @@ def main(argv: list[str]) -> int:
                          capture_output=True, text=True, check=True)
     resolved = {r["label"]: r for r in R.run_app(ROOT / app_pin[1], json.loads(pre.stdout))}
     code = {}
-    for p in ["app/app.ts", "app/host.ts", "app/mail.ts", "screen/serve.ts", "screen/screen.tsx", "store/runner.ts"]:
+    # app/gen/shared_todo_owed.ts: the calls the bonds owe, printed from the bond lines, each naming the bond it keeps
+    for p in ["app/app.ts", "app/gen/shared_todo_owed.ts", "app/host.ts", "app/mail.ts", "screen/serve.ts", "screen/screen.tsx",
+              "store/runner.ts"]:
         f = render / p
         if f.exists():
             code[f"demos/todo/{p}"] = labels_in(f.read_text())

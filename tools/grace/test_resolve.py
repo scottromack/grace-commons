@@ -830,7 +830,28 @@ def main() -> int:
     check("a read of one field: the one call of the caller, the field its row names, none where it answers none",
           re_["field"]["field"] == "email" and re_["field"]["inputs"] == {"actor id": {"from": "the caller"}}
           and re_["none where"]["answers"] == {"arm": "none"}, re_)
-    n_tests = 206
+    # Shared Todo's owed calls are printed from the bond lines (unit `build: Shared Todo's owed calls are printed from the
+    # bond lines`, 2026-12-24): the on end calls (Key 3), the follow-up calls (Follow-up 1) and their checks (Key 22)
+    ends, follows, left = LA.owed_calls(st)
+    check("the on end calls of an ending action, from the needs its offer serves, a bond instance's included, in the "
+          "order the page lists the atom instances; the deleted parent keys an input or the answer",
+          [(c["atom"], c["action"]) for c in ends["List Delete List"]["calls"]]
+          == [("Task", "Delete List Tasks"), ("task Ordering", "Remove List Sequence"),
+              ("list Ordering", "Remove Item Everywhere"), ("Invitation", "Revoke List Invitations")]
+          and ends["List Delete List"]["key"] == {"input": 0} and ends["Task Delete List Tasks"]["key"] == {"answer": True}
+          and [c["atom"] for c in ends["Task Delete List Tasks"]["calls"]] == ["task Ordering", "Assignment", "Due Date"]
+          and [c["atom"] for c in ends["Credential Revoke"]["calls"]] == ["Session", "Delegation"], ends)
+    fv = follows["Credential Verify"][0]
+    check("a follow-up call: the answer the offer names, its values by place, the checks of the keys it takes, and the "
+          "values each row names beside them (Follow-up 8)",
+          fv["answering"] == "verified" and fv["takes"] == ["principalRef", "credentialId"]
+          and (fv["atom"], fv["action"]) == ("Session", "Issue")
+          and [(k["atom"], k["action"], k["place"], k.get("filter")) for k in fv["checks"]]
+          == [("Actor Identity", "Read Actor", 0, None), ("Credential", "Read", 1, "credentialId")]
+          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 6
+          and follows["Invitation Accept"][0]["supplied"] == {"accept": [], "accept and sign up": []} and left == [],
+          (follows, left))
+    n_tests = 208
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

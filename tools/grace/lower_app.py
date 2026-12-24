@@ -2,6 +2,10 @@
 """Lower an app page's actions to their flows, as data (unit `build: the to-do app's actions, a first slice`, step 3).
 
     python3 tools/grace/lower_app.py library/apps/todo/index.md demos/todo/app/gen/todo_flow.ts [--built a,b,...]
+    python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --owed demos/todo/app/gen/shared_todo_owed.ts
+
+`--owed` prints the calls the bonds owe after a call instead (owed_calls below): the on end calls, the follow-up calls
+and the referential integrity checks of the keys a follow-up call takes, from the atoms' need and offer lines.
 
 Reads what tools/grace/resolve.py hands the build for an app page (run_app: the Actions table's rows, each row's atom
 calls in the row's order; the gate rules; the checks; the answers) and prints one flow per action whose row calls only
@@ -131,7 +135,205 @@ def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
     return read
 
 
+def camel(p: str) -> str:
+    return re.sub(r"[_ -](.)", lambda m: m.group(1).upper(), p)
+
+
+def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
+    """The calls the bonds owe after a call (Bonds Term owed call), from the atoms' need and offer lines and the page's
+    bond instances, as derive_bonds.py pairs them, and nothing else of the page but the Actions table's values of
+    Follow-up 8 (unit `build: Shared Todo's owed calls are printed from the bond lines`, step 1 of the join's design).
+    - ends: for each `<instance> <action>` an offer names under ends, where the deleted parent keys are (the action's
+      input of the offer's key, or its answer where it answers the keys) and the on end calls of each need the offer
+      serves that names an on end action, in the order the page lists the atom instances (Key 3, Term owed call).
+    - follows: for each `<instance> <action>` a follow-up offer names under after, the answer it names under answering,
+      the fields of that answer by place, and each need's runs call: the referential integrity checks of the keys it
+      takes (Key 22, through the `calls` read of the offer that serves the runs atom's key need on that key), and the
+      values the runs action takes beside them, as each app action's row names them (Follow-up 8).
+    What the bond lines do not say is a line of `left`, and is not printed."""
+    sys.path.insert(0, str(HERE))
+    import derive_bonds as D
+    import resolve as R
+    derived = D.derive(page)
+    compared = D.compare(derived, page)
+    lx = R.build_app_lexicon(page)
+    order = [n for n, _ in derived["atoms"]]
+    picked: dict[int, tuple[list, str]] = {}
+    for r in compared["rows"]:
+        if r["need"] is not None and r["sort"] != "missed":
+            pb = r["page"]
+            picked[id(r["need"])] = ([o for o in r["need"]["offers"] if o["instance"] == pb["offer atom"]
+                                      and (pb["offer key"] is None or o["fields"].get("key") == pb["offer key"])],
+                                     pb["source"])
+    served = []   # (need, offer, the bond line that pairs them where the page writes one)
+    for n in derived["needs"]:
+        if n["sort"] == "exact":
+            served += [(n, o, "") for o in n["offers"]]
+        elif n["sort"] == "ambiguous" and id(n) in picked:
+            served += [(n, o, picked[id(n)][1]) for o in picked[id(n)][0]]
+    left: list[str] = []
+
+    def bond(n: dict, rule: str, inst: str) -> str:
+        return f"{D.describe(n['line'], n['atom'])}, Bonds {rule}" + (f", {inst}" if inst else "")
+
+    ends: dict[str, dict] = {}
+    for n, o, inst in served:
+        if n["line"]["kind"] != "key" or not o["fields"].get("ends") or not n["line"]["fields"].get("on end"):
+            continue
+        key = o["fields"]["key"]
+        for act in sorted(o["fields"]["ends"]):
+            a = lx.atoms[o["instance"]].actions.get(act)
+            if a is None:
+                left.append(f"{D.possessive(o['instance'])} offer names {act} under ends, an action its page has not")
+                continue
+            if key in a.inputs:
+                where = {"input": a.inputs.index(key)}
+            elif a.answers == [f"{key}s"]:
+                where = {"answer": True}
+            else:
+                left.append(f"{D.possessive(o['instance'])} {act} ends {key}s, and neither takes one nor answers them")
+                continue
+            e = ends.setdefault(f"{o['instance']} {act}", {"key": where, "calls": []})
+            for on_end in sorted(n["line"]["fields"]["on end"]):
+                e["calls"].append({"atom": n["atom"], "action": on_end, "bond": bond(n, "Key 3", inst)})
+    for e in ends.values():
+        e["calls"].sort(key=lambda c: order.index(c["atom"]))
+
+    follows: dict[str, list] = {}
+    for n, o, inst in served:
+        if n["line"]["kind"] != "follow-up":
+            continue
+        f, nf = o["fields"], n["line"]["fields"]
+        runs = sorted(nf["runs"])[0]
+        takes = list(nf.get("takes") or [])
+        r_inputs = lx.atoms[n["atom"]].actions[runs].inputs
+        for after in sorted(f["after"]):
+            answers = lx.atoms[o["instance"]].actions[after].answers
+            arm = next((x for x in answers if x.split("(")[0] in f["answering"]), None)
+            if arm is None or "(" not in arm:
+                left.append(f"{D.possessive(o['instance'])} {after} answers no {', '.join(sorted(f['answering']))} that "
+                            "carries values")
+                continue
+            fields = [camel(x.strip()) for x in arm[arm.index("(") + 1:-1].split(",")]
+            checks = []
+            for place, word in enumerate(takes):
+                for n2, o2, inst2 in served:
+                    if (n2["atom"] != n["atom"] or n2["line"]["kind"] != "key"
+                            or n2["line"]["fields"].get("key") != word):
+                        continue
+                    read = sorted(o2["fields"].get("calls") or [])
+                    if not read:
+                        left.append(f"{D.possessive(o2['instance'])} key offer of {word} names no existence check")
+                        continue
+                    ins = lx.atoms[o2["instance"]].actions[read[0]].inputs
+                    k = {"atom": o2["instance"], "action": read[0], "place": place, "bond": bond(n2, "Key 22", inst2)}
+                    if ins == ["filter"]:
+                        k["filter"] = camel(lx.atoms[o2["instance"]].fields[word])
+                    elif ins != [word]:
+                        left.append(f"{D.possessive(o2['instance'])} {read[0]} takes {', '.join(ins)}, not the {word}")
+                        continue
+                    if k not in checks:
+                        checks.append(k)
+            rest = r_inputs[len(takes):]
+            supplied = {}
+            for name, act in lx.actions.items():
+                if not any(c.atom == o["instance"] and c.action == after for c in act.calls):
+                    continue
+                row = act.row if isinstance(act.row, str) else ""
+                said = " ".join(re.findall(rf"{re.escape(D.possessive(n['atom']))} {runs} follow(?:s|ing)\b([^;()]*)", row))
+                vals = []
+                for inp in rest:
+                    words = r"[ _]".join(map(re.escape, inp.split()))
+                    m = re.search(rf"`([^`]*)` as its {words}\b", said)
+                    if m:
+                        vals.append(m.group(1))
+                    elif re.search(rf"\bno {words}\b", said):
+                        vals.append(None)
+                    else:
+                        left.append(f"the {name} row names no value of {D.possessive(n['atom'])} {runs}'s {inp} "
+                                    "(Bonds Follow-up 8)")
+                        break
+                else:
+                    supplied[name] = vals
+            follows.setdefault(f"{o['instance']} {after}", []).append(
+                {"answering": camel(arm.split("(")[0]), "takes": fields[:len(takes)], "checks": checks,
+                 "atom": n["atom"], "action": runs, "supplied": supplied, "bond": bond(n, "Follow-up 1", inst)})
+    for fs in follows.values():
+        fs.sort(key=lambda c: order.index(c["atom"]))
+    return ends, follows, left
+
+
+OWED_TS = '''/** An owed call: its kind, the atom instance and its action by the page's names, its arguments, the bond that
+ *  owes it. */
+export type Owed = { kind: "check" | "on end" | "follow-up"; atom: string; action: string; args: unknown[]; bond: string };
+/** Code-point order (Bonds Key 32; Execution Contract Logic confinement 10). */
+const byCodePoint = (a: string, b: string) => {
+  const x = [...a], y = [...b];
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const d = x[i].codePointAt(0)! - y[i].codePointAt(0)!;
+    if (d) return d;
+  }
+  return x.length - y.length;
+};
+/** The calls owed after one call answers, in the order Term owed call gives: the on end calls of each value the call
+ *  ends, instance by instance, each instance's in code-point order of the deleted parent keys (Key 3, Key 32); then,
+ *  where the call answers what a follow-up offer names and the call is made in an app action (Follow-up 1), each
+ *  follow-up call's referential integrity checks (Key 22) and the follow-up call, its first inputs taken from the
+ *  answer by place (Follow-up 2) and the rest the values the app action's row names (Follow-up 8). */
+export function owed(appAction: string | undefined, atom: string, action: string, args: unknown[], answer: any): Owed[] {
+  const out: Owed[] = [];
+  const e = (ends as any)[`${atom} ${action}`];
+  if (e) {
+    const keys = ("input" in e.key ? [args[e.key.input]] : Array.isArray(answer) ? answer : []).map(String).sort(byCodePoint);
+    for (const c of e.calls) for (const k of keys) out.push({ kind: "on end", atom: c.atom, action: c.action, args: [k], bond: c.bond });
+  }
+  if (appAction === undefined) return out;
+  for (const f of (follows as any)[`${atom} ${action}`] ?? []) {
+    if (answer?.tag !== f.answering) continue;
+    const taken = f.takes.map((p: string) => answer.value[p]);
+    for (const k of f.checks)
+      out.push({ kind: "check", atom: k.atom, action: k.action, args: [k.filter ? { [k.filter]: taken[k.place] } : taken[k.place]], bond: k.bond });
+    const rest = f.supplied[appAction];
+    if (!rest) throw new Error(`${appAction}: its row names no value for ${f.atom}'s ${f.action} beside what it takes (Bonds Follow-up 8)`);
+    out.push({ kind: "follow-up", atom: f.atom, action: f.action, args: [...taken, ...rest], bond: f.bond });
+  }
+  return out;
+}
+'''
+
+
+def print_owed(page: Path, out: Path) -> int:
+    ends, follows, left = owed_calls(page)
+    rel = str(page.relative_to(ROOT) if page.is_absolute() else page)
+    src = (f"// Generated from {rel} and the need and offer lines of its atoms by tools/grace/lower_app.py --owed; never "
+           "edited.\n// The calls the bonds owe after a call (Bonds Term owed call): the on end calls (Key 3), the "
+           "follow-up calls (Follow-up 1)\n// and the referential integrity checks of the keys a follow-up call takes "
+           "(Key 22). No line of the app writes them.\n"
+           f"/** Each action an offer names under ends: where its deleted parent keys are, and the on end calls owed. */\n"
+           f"export const ends = {json.dumps(ends, indent=1)} as const;\n"
+           f"/** Each action a follow-up offer names under after: the follow-up calls owed where it answers what the offer"
+           f" names. */\nexport const follows = {json.dumps(follows, indent=1)} as const;\n"
+           f"/** What the bond lines do not say, and is not printed. */\nexport const left = {json.dumps(left)} as const;\n"
+           + OWED_TS)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(src, encoding="utf-8")
+    print(f"{out}: {sum(len(e['calls']) for e in ends.values())} on end calls of {len(ends)} ending actions, "
+          f"{sum(len(f) for f in follows.values())} follow-up calls of {len(follows)} followed actions, "
+          f"{sum(len(c['checks']) for f in follows.values() for c in f)} checks; {len(left)} left")
+    for k, e in ends.items():
+        print(f"  {k} ends: " + ", ".join(f"{c['atom']} {c['action']}" for c in e["calls"]))
+    for k, fs in follows.items():
+        for f in fs:
+            print(f"  {k} {f['answering']}: " + ", ".join(f"{c['atom']} {c['action']}" for c in f["checks"])
+                  + f"; {f['atom']} {f['action']} (rows naming its values: {len(f['supplied'])})")
+    for x in left:
+        print(f"  left: {x}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--owed" in argv:
+        return print_owed(Path(argv[1]), Path(argv[argv.index("--owed") + 1]))
     page, out = Path(argv[1]), Path(argv[2])
     built = set()
     if "--built" in argv:

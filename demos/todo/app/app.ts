@@ -5,9 +5,11 @@
 // the checks (App check 1, 3, 5, 7, 8, 17, 18), the row's calls, the answer (App answer 3, 4, 15), the inputs (the Actions
 // table's Inputs column), each read's join (App check 6, 10 to 16, 19) and a read of one field (App check 20, 21). What
 // the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
-// ../CORNERS.md: ARGS, ON_END, SEAM, BEFORE and AFTER, EACH and SKIP, CARRY, BESIDE, Term shown name, Term caller's
-// order of lists, Term caller and the join's evaluation.
+// ../CORNERS.md: ARGS, SEAM, BEFORE and AFTER, EACH and SKIP, CARRY, BESIDE, Term shown name, Term caller's
+// order of lists, Term caller and the join's evaluation. The calls the bonds owe after a call (the on end calls, the
+// follow-up calls and their referential integrity checks) are printed from the atoms' bond lines, gen/shared_todo_owed.ts.
 import { flows } from "./gen/shared_todo_flow.js";
+import { owed } from "./gen/shared_todo_owed.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { rt } from "../runtime/runtime.js";
@@ -218,12 +220,12 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [invitee, linkMaterial(c.token!, normal(c.input["email"])), "list invitation", linkExpiry(c, SIGN_UP_LINK_LIFE)],
             [invitee, "list invitation"], touch(c)][i];
   },
-  // accept: Accept of the token, the caller as accepting identity; Grant, its follow-up, of the accepting identity on
-  // the offered scope Accept answers (Bonds Follow-up 1, 2); list Ordering's Place Item of the scope's list, the
-  // accepting identity as the sequence key
+  // accept: Accept of the token, the caller as accepting identity; Grant follows it (owed); list Ordering's Place Item of
+  // the scope's list, the accepting identity as the sequence key. A follow-up's place holds no arguments: the bonds owe
+  // the call (Bonds Follow-up 1 to 3, gen/shared_todo_owed.ts), here and in every row below
   "accept": (c, i) => {
     const got = c.answers[0]?.value;
-    return [[c.input["invitation token"], c.caller], [got?.acceptingIdentityRef, got?.offeredScope],
+    return [[c.input["invitation token"], c.caller], ,
             [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)]][i];
   },
   "decline": (c) => [c.input["invitation token"]],
@@ -238,19 +240,18 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
     const link = linkMaterial(String(c.input["invitation token"]), normal(c.input["email"]));
     const who = c.answers[0]?.value?.principalRef;
     const got = c.answers[5]?.value;
-    return [[c.input["actor id"], "list invitation", link], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+    return [[c.input["actor id"], "list invitation", link], ,
             [c.answers[0]?.value?.credentialId, who, "used"], [who, c.input["email"], c.input["user name"] ?? ""],
             [who, c.input["password"], "password", rt.noExpiry],
-            [c.input["invitation token"], who], [got?.acceptingIdentityRef, got?.offeredScope],
+            [c.input["invitation token"], who], ,
             [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)],
-            [who, "password", c.input["password"]], [who, c.answers[8]?.value?.credentialId, "shared todo", null]][i];
+            [who, "password", c.input["password"]], ][i];
   },
   "sign out": (c) => [c.session, c.caller, "signed out"],
   "delete list": (c) => [c.input["list id"]],
-  // sign in: Find By Email of the email; Verify of the actor id it answers, `password` and the password; Issue of the
-  // principal and the credential id Verify answers, `shared todo`, no session duration
-  "sign in": (c, i) => [[c.input["email"]], [c.answers[0]?.value?.actorId, "password", c.input["password"]],
-                        [c.answers[1]?.value?.principalRef, c.answers[1]?.value?.credentialId, "shared todo", null]][i],
+  // sign in: Find By Email of the email; Verify of the actor id it answers, `password` and the password; Session's Issue
+  // follows it (owed)
+  "sign in": (c, i) => [[c.input["email"]], [c.answers[0]?.value?.actorId, "password", c.input["password"]], ][i],
   // request sign up: Find By Email; where none, Mint Actor Id, Register of that actor id, the link material,
   // `sign-up link` and the link expiry, and Notification's Create of that actor id and `sign-up link`
   "request sign up": (c, i) => [[c.input["email"]], [],
@@ -264,10 +265,9 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "finish sign up": (c, i) => {
     const link = linkMaterial(String(c.input["link token"]), normal(c.input["email"]));
     const who = c.answers[0]?.value?.principalRef;
-    return [[c.input["actor id"], "sign-up link", link], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+    return [[c.input["actor id"], "sign-up link", link], ,
             [c.answers[0]?.value?.credentialId, who, "used"], [who, c.input["email"], c.input["user name"] ?? ""],
-            [who, c.input["password"], "password", rt.noExpiry], [who, "password", c.input["password"]],
-            [who, c.answers[5]?.value?.credentialId, "shared todo", null]][i];
+            [who, c.input["password"], "password", rt.noExpiry], [who, "password", c.input["password"]], ][i];
   },
   // request reset: Find By Email; where found, Read of the owner's reset links, Revoke of each effective-active one
   // (EACH), Register of a new one with the reset link life, and Notification's Create of the owner and `reset link`
@@ -284,8 +284,7 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "finish reset": (c, i) => {
     const who = c.answers[0]?.value?.principalRef;
     const live = activeOf(c.answers[3])[0];
-    return [[c.input["actor id"], "reset link", linkMaterial(String(c.input["link token"]), normal(c.input["email"]))],
-            [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+    return [[c.input["actor id"], "reset link", linkMaterial(String(c.input["link token"]), normal(c.input["email"]))], ,
             [c.answers[0]?.value?.credentialId, who, "used"], [{ principalRef: who, credentialType: "password" }],
             [live?.credentialId, c.input["new password"], rt.noExpiry],
             [who, c.input["new password"], "password", rt.noExpiry]][i];
@@ -301,10 +300,9 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   // answers with the new password and Credential's no expiry as the expiry instant (Operation 86); (ending the caller's
   // sessions, AFTER); Verify of the caller, `password` and the new password; Issue, the caller's new session
   "change password": (c, i) => {
-    const who = c.answers[0]?.value?.principalRef;
-    return [[c.caller, "password", c.input["current password"]], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+    return [[c.caller, "password", c.input["current password"]], ,
             [c.answers[0]?.value?.credentialId, c.input["new password"], rt.noExpiry],
-            [c.caller, "password", c.input["new password"]], [who, c.answers[3]?.value?.credentialId, "shared todo", null]][i];
+            [c.caller, "password", c.input["new password"]], ][i];
   },
   // sign in with a provider: Find By Email; where found, Read of the owner's credentials of the provider's type and,
   // where none is effective-active (SKIP), Register of the owner, the provider's id, the type and no expiry; where none,
@@ -316,7 +314,7 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
     const nm = String(c.input["provider name"]).trim();
     return [[c.input["email"]], [{ principalRef: owner, credentialType: type }], [owner, pid, type, rt.noExpiry], [],
             [owner, c.input["email"], [...nm].length > rt.userNameCap ? "" : nm], [owner, pid, type, rt.noExpiry],
-            [owner, type, pid], [c.answers[6]?.value?.principalRef, c.answers[6]?.value?.credentialId, "shared todo", null]][i];
+            [owner, type, pid], ][i];
   },
 };
 /** invite's person: the actor id Find By Email answers, or, where it answers none, the one Mint Actor Id answers (the
@@ -408,11 +406,10 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
   "sign in with a provider": (c, refuse) => { if (!PROVIDERS.includes(String(c.input["provider"]))) refuse("invalidRequest"); },
 };
-/** App answer 7, 20 and App check 4, 9 after a Verify of a finish: the failure unchanged, nothing committed. */
-const afterVerify = async (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>, refuse: AppRefuse) => {
+/** App answer 7, 11 and 20 after a Verify: the failure unchanged, nothing committed. (Credential's Read of the credential
+ *  id a verified Verify answers is the Issue's referential integrity check, owed: Bonds Key 22, Key 24.) */
+const afterVerify = async (c: Ctx, i: number, _call: unknown, refuse: AppRefuse) => {
   if (c.answers[i]?.tag === "failedVerification") refuse("failedVerification", c.answers[i].value);
-  const got = await call("Credential", "Read", [{ credentialId: c.answers[i].value.credentialId }]);
-  if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
 };
 const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>,
                              refuse: AppRefuse) => Promise<void>> = {
@@ -421,12 +418,8 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
     // material-mismatch, no Session action, nothing committed (a refusal commits nothing)
     if (i === 0 && c.answers[0]?.tag === "none") refuse("failedVerification", { tag: "materialMismatch" });
     if (i === 1 && c.answers[1]?.tag === "failedVerification") refuse("failedVerification", { tag: "materialMismatch" });
-    if (i === 1) {   // App check 4, 9: Credential's Read of the credential id Verify answers answers the credential
-      const got = await call("Credential", "Read", [{ credentialId: c.answers[1].value.credentialId }]);
-      if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
-    }
   },
-  // App answer 11, 25, App check 4, 9 after each Verify; Term ending a person's sessions after the Rotate (the caller's own
+  // App answer 11, 25 after each Verify; Term ending a person's sessions after the Rotate (the caller's own
   // sessions too, App answer 24), in the action's one transaction, before the Verify and Issue of the new session
   "change password": async (c, i, call, refuse) => {
     if (i === 0 || i === 3) await afterVerify(c, i, call, refuse);
@@ -478,31 +471,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
       for (const x of Array.isArray(all) ? all : []) await call("Session", "Revoke Sessions For Credential", [x.credentialId]);
     }
   },
-};
-
-// AI-built: the on end calls that follow an ending (Bonds Key 3), as the page's Bonds prose names them for the slice.
-// Form that replaces it: the on end calls read from the atoms' own need and offer lines (step 3 of the unit).
-const ON_END: Record<string, (id: string, answer: any) => [string, string, unknown[]][]> = {
-  // (no "Task Delete": since Restore, Task's Delete removes a task and keeps its place, and ends no task id; the
-  // delete task row says no on end call follows)
-  // List's Delete List ends the list id: Task's Delete List Tasks, task Ordering's Remove List Sequence (Bond instance
-  // 6), list Ordering's Remove Item Everywhere (Bond instance 7) and Invitation's Revoke List Invitations
-  "List Delete List": (id) => [["Task", "Delete List Tasks", [id]], ["task Ordering", "Remove List Sequence", [id]],
-                               ["list Ordering", "Remove Item Everywhere", [id]], ["Invitation", "Revoke List Invitations", [id]]],
-  // Task's Delete List Tasks ends each task id it answers, the two-level case: task Ordering's Remove Item Everywhere
-  // (Bond instance 5), Assignment's Recall For Task and Due Date's Clear (Bond instance 9; Due Date's need: `on end
-  // Clear`), the on end actions of the three of Task's offer's four needs that name one; Reaction's need names none,
-  // so an emoji on a task taken out stays and no read answers it (the Bonds section's `Not ended by deleting a list`)
-  "Task Delete List Tasks": (_id, ids) => (Array.isArray(ids) ? ids : []).flatMap((t: string) =>
-    [["task Ordering", "Remove Item Everywhere", [t]], ["Assignment", "Recall For Task", [t]], ["Due Date", "Clear", [t]]] as [string, string, unknown[]][]),
-  // Credential's Revoke ends a credential id (its offer: `ends Revoke`); Session's Revoke Sessions For Credential and
-  // Delegation's Revoke Delegations For Client follow in the same transaction, in each action of the app that revokes
-  // (finish sign up, accept and sign up, request reset, finish reset, delete account, issue agent key and revoke agent
-  // key; Bonds Key 3; App permission 10 names both for a Revoke outside an action's flow), so an agent key's delegations
-  // end with it and every token they recorded answers revoked (Delegation Operation 34). Rotate ends none: a reset ends
-  // the person's sessions by the app's own calls (Term ending a person's sessions)
-  "Credential Revoke": (id) => [["Session", "Revoke Sessions For Credential", [id]],
-                                ["Delegation", "Revoke Delegations For Client", [id]]],
 };
 
 // AI-built: delete account's row (App answer 4): the calls the row names, in its order, each repeated over what the earlier
@@ -703,9 +671,26 @@ async function leaveOf(call: AppCall, r: ReturnType<typeof callOf>, list: string
   await runCall(call, "list Ordering", "Remove Item", [who, list]);
 }
 
+/** The app action a call is made in, by the runner's call of it: the action's name and refusal, the referential
+ *  integrity checks made so far (one per key value per app action, Bonds Term referential integrity check), and the
+ *  follow-up calls made, whose answers take their places in the row's answers. */
+const OWING = new WeakMap<AppCall, { action: string; refuse: AppRefuse; checked: Set<string>;
+                                     followed: { atom: string; action: string; answer: unknown }[] }>();
+/** A call, then every call the bonds owe after it (gen/shared_todo_owed.ts), each owed call's own owed calls with it. A
+ *  check that finds no record answers not-known (Bonds Key 24). */
 async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {
   const a = await callOf(call)(atomName, action, args, seam ? { seam } : undefined);
-  for (const [o, oa, oargs] of ON_END[`${atomName} ${action}`]?.(String(args[0]), a) ?? []) await runCall(call, o, oa, oargs);
+  const st = OWING.get(call);
+  for (const o of owed(st?.action, atomName, action, args, a)) {
+    if (o.kind !== "check") {
+      const got = await runCall(call, o.atom, o.action, o.args);
+      if (o.kind === "follow-up") st!.followed.push({ atom: o.atom, action: o.action, answer: got });
+    } else if (!st!.checked.has(JSON.stringify(o))) {
+      st!.checked.add(JSON.stringify(o));
+      const got = await callOf(call)(o.atom, o.action, o.args);
+      if (Array.isArray(got) ? got.length === 0 : got?.tag === "none") st!.refuse("notKnown");
+    }
+  }
   return a;
 }
 
@@ -726,6 +711,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
    // `within`: the host's own calls in the action's one transaction, after its answer (App permission 97: the agent make
    // agent answers kept as the client's agent, in the transaction of make agent); a refusal of one commits nothing
+   OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
    const answer = await (async () => {
     const c = callOf(call);
     // the refusal order (Term refusal order; App answer 32): each refusal below is decided in the order the page lists
@@ -800,6 +786,9 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       const w = (k as { when?: { call: number; answers: string } }).when;
       const was = ctx.answers[w?.call ?? 0] as { tag?: string } | string | undefined;   // Permitted answers a string, a Read a tagged answer
       if (w && (typeof was === "string" ? was : was?.tag) !== w.answers) { ctx.answers.push(undefined); continue; }
+      // a follow-up call the bonds made after the call before (Bonds Follow-up 1, Follow-up 3): its answer takes its place
+      const followed = OWING.get(call)!.followed;
+      if (followed[0]?.atom === k.atom && followed[0]?.action === k.action) { ctx.answers.push(followed.shift()!.answer); continue; }
       if (SKIP[action]?.(ctx, i)) { ctx.answers.push(undefined); continue; }
       const each = EACH[action]?.(ctx, i);
       if (each) {
@@ -1119,8 +1108,9 @@ function deploymentCall(call: AppCall): DeploymentCall {
   const c = callOf(call);
   return async (atomName, action, args, opts) => {
     const a = await c(atomName, action, args, opts);
+    // outside every app action the bonds owe the on end calls alone, which the deployment makes (App permission 10)
     if (!(opts?.refusal && a?.refused))
-      for (const [o, oa, oargs] of ON_END[`${atomName} ${action}`]?.(String(args[0]), a) ?? []) await runCall(call, o, oa, oargs);
+      for (const o of owed(undefined, atomName, action, args, a)) await runCall(call, o.atom, o.action, o.args);
     return a;
   };
 }

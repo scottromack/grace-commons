@@ -29,6 +29,7 @@ INPUT: A8 A22 A23 A26 A27 A30 A31
 # outside every app action, and stays named. Every other declaration of the file is a joining line not printed.
 demos/todo/store/runner.ts *: host — the target's one machine, the same for every atom; it holds no word of Shared Todo
 demos/todo/app/app.ts import ./gen/shared_todo_flow.js: host — imports the printed module
+demos/todo/app/app.ts import ./gen/shared_todo_owed.js: host — imports the printed module
 demos/todo/app/app.ts import ../store/runner.js: host — the host's machine
 demos/todo/app/app.ts import ../store/store.js: host — the host's machine
 demos/todo/app/app.ts import ../runtime/runtime.js: host — the host's machine
@@ -45,6 +46,9 @@ demos/todo/app/app.ts PROVIDERS: host — the deployment's declarations, read at
 demos/todo/app/app.ts SEAM: host — the deployment's derivation registry and token draws, keyed by the atom's call
 demos/todo/app/app.ts DeploymentCall: host — the deployment's own calls, generic
 demos/todo/app/app.ts deploymentAction: host — the runner for the deployment's own calls, generic
+demos/todo/app/app.ts OWING: host — the driver's record of the app action a call is made in, generic (join.md, design item 4)
+demos/todo/app/app.ts runCall: host — the driver: a call, then the calls the bonds owe after it, printed; generic (join.md, design item 4)
+demos/todo/app/app.ts deploymentCall: host — the driver of the deployment's own calls and their printed on end calls, generic
 demos/todo/app/app.ts callerOf: outside — the render reads Term caller by Session's Validate, outside every app action; no row answers the caller
 demos/todo/app/app.ts openAppPlace: outside — the deployment's own action before the app's first (App permission 38); no row to print it from
 demos/todo/app/app.ts openAgentSession: outside — the connector's sessions, outside every app action
