@@ -174,6 +174,8 @@ Term client id: opaque — the one value naming one registered client, allocated
 
 Term quorum id: opaque — the one value naming one quorum, minted by the host when the quorum is opened and never reused.
 
+Term saga id: opaque — the one value naming one saga, minted by the host when the saga is begun and never reused.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.

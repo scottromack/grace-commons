@@ -178,6 +178,15 @@ Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-item-reference
 
+#### Already Reacted
+
+The refusal [React] answers where the held reactions carrying the item reference number the [Item Cap] or more and none of them carries the call's triple (Operation 36).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: already-reacted
+
 #### Invalid Reaction Name
 
 The refusal of a blank [Reaction Name], one over the string cap, or one that is not a string, on [React] or [Withdraw], and of a name the reaction set does not offer on [React] (Operation 3, Operation 4, Operation 25).
@@ -216,7 +225,7 @@ Kind: Operation
 ```
 react(person_reference, item_reference, reaction_name)
   answers ok
-  refuses invalid-person-reference | invalid-item-reference | invalid-reaction-name | storage-failure
+  refuses invalid-person-reference | invalid-item-reference | already-reacted | invalid-reaction-name | storage-failure
 ```
 
 ```
@@ -229,6 +238,7 @@ Operation 9: IF the reaction's status EQUALS held THEN [React] MUST NOT change t
 Operation 10: IF the holding rule EQUALS one-per-item THEN [React] MUST stand EVERY rival in withdrawn.
 Operation 11: IF the holding rule EQUALS one-of-each THEN [React] MUST NOT change a rival.
 Operation 12: [React] MUST answer ok.
+Operation 36: IF the held reactions carrying the item reference of the call number the item cap or more AND no held reaction carries the triple of the call THEN [React] MUST answer already-reacted.
 ```
 
 Term rival: a held reaction carrying the pair of the call and a reaction name other than the reaction name of the call.
@@ -243,6 +253,8 @@ The case space, and the rule that owns each case:
 | [React] | the holding rule is one-per-item and the person holds another reaction on the item | ok | every rival stands withdrawn, in the same commit (Operation 10, Execution Contract Database 1) |
 | [React] | the holding rule is one-of-each and the person holds another reaction on the item | ok | the rivals are left as they are (Operation 11) |
 | [React] | the reaction name is not in the reaction set | [Invalid Reaction Name] | none (Operation 4) |
+| [React] | the item holds the item cap of held reactions, none of them the call's triple | [Already Reacted] | none (Operation 36) |
+| [React] | the item holds the item cap of held reactions, the call's triple held among them | ok | the reaction is left as it is (Operation 9; Operation 36 does not reach it) |
 
 - `react("", "post-41", "like")` — rejected as [Invalid Person Reference]: the reference is blank.
 - `react("ana", "   ", "like")` — rejected as [Invalid Item Reference]: the reference is blank.
@@ -412,6 +424,7 @@ Capability requirement 7: The deployment MAY declare the reaction set PER Execut
 Capability requirement 8: The deployment MAY declare the holding rule PER Execution Contract Logic confinement 17.
 Capability requirement 9: IF a member of the reaction set EQUALS blank OR a member of the reaction set EXCEEDS the string cap THEN the deployment MUST NOT declare the reaction set.
 Capability requirement 10: IF a member of the reaction set EXCEEDS the string cap THEN the deployment MUST NOT declare the string cap (Execution Contract Input 2).
+Capability requirement 11: The deployment MAY declare the item cap PER Execution Contract Logic confinement 17.
 ```
 
 Term string cap: the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points; 1,024 code points where a deployment declares none.
@@ -428,6 +441,15 @@ One in all on an item (one-per-item) or one in each reaction name (one-of-each).
 
 Kind:       Type
 Projection: holding_rule
+
+Term item cap: the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none — the [Item Cap].
+
+#### Item Cap
+
+The most held reactions one item carries, whoever holds them; a [React] that would hold one more answers already-reacted (Operation 36).
+
+Kind:       Type
+Projection: item_cap
 
 ### A reaction set or a holding rule that changes
 
@@ -519,15 +541,15 @@ Term records: reaction — one person's answer to one item in one reaction name,
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, write, change, share, find, read, tell, check, notify, score, decide, hold, draw, list, own, refuse.
 
-Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; holding rule — one-per-item | one-of-each; action rejection — invalid-person-reference | invalid-item-reference | invalid-reaction-name | storage-failure.
+Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; holding rule — one-per-item | one-of-each; action rejection — invalid-person-reference | invalid-item-reference | already-reacted | invalid-reaction-name | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none); item cap (the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-14) through the Grace connector.
 
-Term terms: reaction, reactions, triple, pair, person reference, item reference, reaction name, reaction names, reaction set, holding rule, string cap, seam, first reacted instant, status, held, withdrawn, writing action, rival, tally, tallies, version.
+Term terms: reaction, reactions, triple, pair, person reference, item reference, reaction name, reaction names, reaction set, holding rule, item cap, string cap, seam, first reacted instant, status, held, withdrawn, writing action, rival, tally, tallies, version.
 
 Term cited: malformed, actor id: Shared vocabulary.
 
@@ -548,10 +570,12 @@ Term cited: malformed, actor id: Shared vocabulary.
 [Held]: #held
 [Withdrawn]: #withdrawn
 [Holding Rule]: #holding-rule
+[Item Cap]: #item-cap
 [Tally]: #tally
 [Ok]: #ok
 [Invalid Person Reference]: #invalid-person-reference
 [Invalid Item Reference]: #invalid-item-reference
+[Already Reacted]: #already-reacted
 [Invalid Reaction Name]: #invalid-reaction-name
 [Storage Failure]: #storage-failure
 
@@ -566,7 +590,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the action Clear with Operation 31 through 35 added by the designs' wave), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the action Clear with Operation 31 through 35 added by the designs' wave; the item cap with Capability requirement 11 and Operation 36, its refusal already-reacted, added with the cap's bound planning decided), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 8, a delta round, frozen at d84be3fa — foundational count 0, clean
 
 retired labels: 10

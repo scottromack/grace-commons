@@ -47,7 +47,7 @@ Projection: card_id
 
 ```
 Identity 1: The atom MUST identify a punch card by the card id.
-Deleted: Identity 6. Execution Contract Logic confinement 16 owns it.
+Identity 6: The atom MUST NOT reuse a card id.
 ```
 
 Term card code: the random value whose holder collects stamps on a punch card and claims its free item — a [Card Code]; unique for the instance's life, answered at most once, by [Issue], and never stored: the punch card carries its card code digest in its place (State 1, State 3, Execution Contract Logic confinement 16).
@@ -442,7 +442,7 @@ Acceptable when the checks below are provable to an external auditor from the pu
 ```
 Check 1.1: An auditor MUST find EVERY punch card carrying card id, card code digest, goal, stamps AND redemptions (State 1).
 Check 1.2: An auditor MUST find no punch card carrying a card code (State 3).
-Check 2.1: An auditor MUST find no two punch cards sharing a card id (Execution Contract Logic confinement 16).
+Check 2.1: An auditor MUST find no two punch cards sharing a card id (Identity 6).
 Check 2.2: An auditor MUST find no two punch cards sharing a card code digest (Execution Contract Logic confinement 21).
 Check 3.1: An auditor MUST find EVERY punch card carrying a whole count as the punch card's stamps (Invariant 1.1).
 Check 3.2: An auditor MUST find no punch card whose stamps EXCEEDS the punch card's goal (Invariant 1.2).
@@ -514,10 +514,10 @@ Term terms: punch card, card id, card code, card code digest, code entropy, seam
 
 ```
 status: done — 2026-11-30
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 6 through 9, Capability requirement 7 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (punch-card.als + 11 twins, punch-card.tla + 23 twins, run again on 2026-12-24) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 7 through 9, Capability requirement 7 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (punch-card.als + 11 twins, punch-card.tla + 23 twins, run again on 2026-12-24) are left as they were
 last gate: 2026-11-30 — Final Critique 11, a delta round, frozen at 05bf7689 — foundational count 0, clean
 
-retired labels: 7
+retired labels: 6
 open: none
 ```
 

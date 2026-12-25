@@ -605,7 +605,7 @@ Non-goal 29: The atom MUST NOT hold exclusive standing over a resource for the s
 Deleted: Non-goal 30. Non-goal 29 owns it: the atom holds no exclusive standing over a resource, and which pattern makes the availability read and the hold write one critical section is the app's choice.
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a capacity constraint pattern (Non-goal 5, Non-goal 6); a reversal pattern *(forthcoming)* (Non-goal 9, Non-goal 10); an erasure-record pattern (Non-goal 27, Non-goal 28); a lease pattern (Non-goal 29, Non-goal 30); the registry (Non-goal 11, Non-goal 12, External check 1); the deployment (Non-goal 13, Capability requirement 7; Non-goal 25 for a lapse awaiting the deployment's next read of the commitment OR met by an [Expire] call answering storage-failure, and Capability requirement 12 and Capability requirement 30 for a cadence's firings); a composition of two tiers of commitment (Non-goal 24).
+NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a capacity constraint pattern (Non-goal 5, Non-goal 6); a reversal pattern, such as [Compensating Workflow](./compensating-workflow.idd) (Non-goal 9, Non-goal 10); an erasure-record pattern (Non-goal 27, Non-goal 28); a lease pattern (Non-goal 29, Non-goal 30); the registry (Non-goal 11, Non-goal 12, External check 1); the deployment (Non-goal 13, Capability requirement 7; Non-goal 25 for a lapse awaiting the deployment's next read of the commitment OR met by an [Expire] call answering storage-failure, and Capability requirement 12 and Capability requirement 30 for a cadence's firings); a composition of two tiers of commitment (Non-goal 24).
 
 ---
 
