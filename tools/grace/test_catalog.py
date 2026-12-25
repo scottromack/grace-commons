@@ -80,10 +80,15 @@ class Catalog(unittest.TestCase):
         lines = catalog.bond_graph(ROOT, self.data)
         # no arrow points at a hub; the needing atoms carry its word as a tag
         # unit `audit trail: the residue` (2026-12-09): Event Log's follow-up offer is no hub, so Retention Window's
-        # follow-up need draws the one arrow to Event Log, labelled with the action it runs; the journal hub draws none
+        # follow-up need draws an arrow to Event Log, labelled with the action it runs; the journal hub draws none
+        # unit `new atom: Erasure Coordination, the smallest version` (129c3ab9): Erasure Coordination's key need on
+        # event id meets Event Log's key offer, which only it needs and so is no hub, and draws the other arrow
         self.assertFalse(any("-->" in ln and ln.rstrip().endswith("_actor_identity") for ln in lines))
-        self.assertFalse(any("-->" in ln and ln.rstrip().endswith("_event_log") and '"Place Under Retention"' not in ln
-                             for ln in lines))
+        to_log = [ln for ln in lines if "-->" in ln and ln.rstrip().endswith("_event_log")]
+        self.assertTrue(to_log)
+        for ln in to_log:
+            self.assertTrue(re.search(r'_retention_window -->\|"Place Under Retention"\|', ln)
+                            or re.search(r'_erasure_coordination -->\|"event id"\|', ln), ln)
         self.assertTrue(any(ln.startswith('  b1_task["Task<br/><small>actor id') for ln in lines))
 
     def test_bond_graph_leaves_out_stand_alones(self):

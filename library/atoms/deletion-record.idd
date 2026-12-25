@@ -398,7 +398,7 @@ Capability requirement 3: The deployment MAY declare a deployment kind ONLY IF t
 Capability requirement 4: The deployment MUST NOT remove retention-purge from the recognized kinds.
 Capability requirement 5: The deployment MUST NOT remove erasure-request from the recognized kinds.
 Deleted: Capability requirement 6. Execution Contract Input 2 owns it.
-Capability requirement 7: The deployment MAY override the pattern name cap.
+Deleted: Capability requirement 7. Execution Contract Input 2 owns it.
 Deleted: Capability requirement 8. Execution Contract Input 2 owns it.
 Capability requirement 9: The deployment MAY override a bound ONLY IF the override EXCEEDS zero.
 Capability requirement 10: The deployment MUST NOT remove a deployment kind from the recognized kinds.
@@ -442,7 +442,7 @@ Deleted: Non-goal 15. Non-goal 14 owns it: the atom gates no read; the app's per
 Non-goal 16: The atom MUST NOT hold the pages of one [List Destroyed] listing to one database state.
 ```
 
-NOTE: the owners — a lawful-disposal pattern (Non-goal 1 through 4); Erasure Coordination *(forthcoming)* (Non-goal 5, Non-goal 6); Shred *(forthcoming)* (Non-goal 7, Non-goal 8); an attestation pattern (Non-goal 9, Non-goal 10); Tamper Evidence (Non-goal 11, Non-goal 12); the atom's own permanence, Invariant 1.2 (Non-goal 13); the app's permission (Non-goal 14, Non-goal 15); the rebuilding auditor's second listing from the window start, which finds a deletion record that committed under an earlier listing key after a page was read (Non-goal 16, External check 3).
+NOTE: the owners — a lawful-disposal pattern (Non-goal 1 through 4); a pattern that weighs an erasure request against a retention obligation (Non-goal 5); [Erasure Coordination](./erasure-coordination.idd) (Non-goal 6); Shred *(forthcoming)* (Non-goal 7, Non-goal 8); an attestation pattern (Non-goal 9, Non-goal 10); Tamper Evidence (Non-goal 11, Non-goal 12); the atom's own permanence, Invariant 1.2 (Non-goal 13); the app's permission (Non-goal 14, Non-goal 15); the rebuilding auditor's second listing from the window start, which finds a deletion record that committed under an earlier listing key after a page was read (Non-goal 16, External check 3).
 
 ```
 Composition note 1: A composing pattern MUST call [Record Destruction] in the transaction that removes the destroyed record (Execution Contract Database 1).
@@ -587,10 +587,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Capability requirement 1, 6, 8 and 11 deleted, owned by the Execution Contract lines their tombstones name), so its proofs are generated again in the rewrite's last stage
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Capability requirement 1, 6, 7, 8 and 11 deleted, owned by the Execution Contract lines their tombstones name), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-11 — Final Critique 11, a delta round, frozen at 1256e6b7 — foundational count 0, clean
 
-retired labels: 12
+retired labels: 13
 open: none
 ```
 

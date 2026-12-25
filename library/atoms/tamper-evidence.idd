@@ -142,9 +142,7 @@ Operation 25: The business caller MUST NOT supply sealing instant.
 Operation 26: The implementation MUST own the mechanism.
 ```
 
-NOTE: watch the cap's refusal (Operation 15, Operation 34).
-
-NOTE: watch the cap's floor (Capability requirement 6).
+NOTE: watch the cap's refusal (Operation 15, Execution Contract Input 2).
 
 Term verification set: the evidence the lookup of the evidence id finds, or the lookup miss where it finds none; the presented original record set; the host-injected record set match, taken as given; where the mechanism's verification function consults one, that mechanism's own external anchor; the seal check computed at the seam over the presented original record set; the deployment's mechanism of the call; and a cached verification result Verification caching 2 permits, which answers in place of the seal check of the call — everything [Verify] is allowed to read, and nothing else.
 
@@ -212,7 +210,7 @@ Operation 8: [Seal] MUST accept a blank mechanism credential for an unkeyed mech
 Operation 9: IF mechanism failure reason DOES NOT EQUAL blank THEN [Seal] MUST answer mechanism-failure carrying the mechanism failure reason.
 Deleted: Operation 10. Execution Contract Read 4 owns it.
 Operation 11: [Seal] MUST discard the proof on storage-failure.
-Operation 34: IF a string input EXCEEDS the string cap THEN [Seal] MUST answer invalid-request.
+Deleted: Operation 34. Execution Contract Input 2 owns it.
 Operation 36: IF the mechanism EQUALS an unkeyed mechanism AND the mechanism credential DOES NOT EQUAL blank THEN [Seal] MUST answer invalid-request.
 ```
 
@@ -221,7 +219,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the seal records |
 |---|---|---|---|
 | [Seal] | credential and reference well-formed, mechanism computes, database accepts | evidence id | one evidence lands in [Settled], its id and every field fixed from then on (Operation 1, Operation 2, Invariant 1.1, Invariant 5.2) |
-| [Seal] | blank reference, blank credential for a keyed mechanism, nonblank credential for an unkeyed mechanism, or a string input over the string cap | [Invalid Request] | none (Operation 6, Operation 7, Operation 36, Operation 34, Execution Contract Input 2) |
+| [Seal] | blank reference, blank credential for a keyed mechanism, nonblank credential for an unkeyed mechanism, or a string input over the string cap | [Invalid Request] | none (Operation 6, Operation 7, Operation 36, Execution Contract Input 2) |
 | [Seal] | mechanism cannot compute the proof | [Mechanism Failure] | none (Operation 9) |
 | [Seal] | database refuses the write | [Storage Failure] | none — the proof is discarded (Execution Contract Read 4, Operation 11) |
 
@@ -354,7 +352,7 @@ read()
 ```
 
 ```
-Operation 27: [Read] MUST answer EVERY evidence.
+Deleted: Operation 27. Execution Contract Read 6 owns it.
 Operation 28: [Read] MUST answer EVERY evidence field an evidence carries.
 Operation 29: [Read] MUST NOT write.
 ```
@@ -363,7 +361,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the seal records |
 |---|---|---|---|
-| [Read] | any call | every evidence, with its stored fields | none (Operation 27 through 29) |
+| [Read] | any call | every evidence, with its stored fields | none (Execution Contract Read 6, Operation 28, Operation 29) |
 
 ### Reaches
 
@@ -447,7 +445,7 @@ Concurrency 1: Two [Seal] calls over one record set MUST record independent evid
 Concurrency 2: The atom MUST NOT order two [Seal] calls over one record set beyond the position Execution Contract Order 1 gives each commit.
 ```
 
-NOTE: the evidence a [Read] answers come in the order Execution Contract Read 5 states; no rule of this atom names another, since the atom orders no seal (Concurrency 2, Operation 27).
+NOTE: the evidence a [Read] answers come in the order Execution Contract Read 5 states; no rule of this atom names another, since the atom orders no seal (Concurrency 2, Execution Contract Read 6).
 
 NOTE: watch the order an atom forbids (Concurrency 2).
 
@@ -475,12 +473,12 @@ Verification caching 5: An implementation MUST NOT answer a cached verification 
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the seal records PER Execution Contract Database 1, Execution Contract Database 3, Execution Contract Database 4, Execution Contract Database 5, Execution Contract Database 6, Execution Contract Database 7, Execution Contract Database 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1 and Execution Contract Conformance 9.
 Capability requirement 3: The deployment MUST declare the deployment's mechanism PER Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MUST supply the cryptographic material at the seam (Execution Contract Logic confinement 8).
 Capability requirement 5: The deployment MUST supply record set match at the seam.
-Capability requirement 6: The deployment MAY declare the string cap ONLY IF the string cap EXCEEDS 0 PER Execution Contract Input 2.
+Deleted: Capability requirement 6. Execution Contract Input 2 owns it.
 Capability requirement 7: The deployment MUST supply, at the seam, a seal check that never answers held over an original record set that differs from the sealed record set (Invariant 3.2).
 Capability requirement 8: The deployment MUST supply, at the seam, a seal check that never answers failed over an original record set that does not differ from the sealed record set while the recorded proof carries no anchor change (Invariant 3.1).
 Capability requirement 9: The deployment MUST supply, at the seam, a seal check that answers unavailable ONLY IF the mechanism's verification function consults the mechanism's own external anchor AND that anchor is unavailable at verify time.
@@ -559,7 +557,7 @@ Composition note 3: A deployment needing attributable evidence MUST supply an ac
 Composition note 4: A composing pattern MUST own the decision to purge an evidence alongside the records the evidence commits to.
 ```
 
-NOTE: composing patterns — an audit pattern. Forthcoming: External Anchoring, Trusted Timestamping, Forensic Attribution, Mechanism Registry.
+NOTE: composing patterns — an audit pattern; [Subset Proof](./subset-proof.idd), which proves part of a sealed record set to a verifier who holds only that part, since [Verify] takes the whole set and the atom defines no record set (Operation 13, Non-goal 11). Forthcoming: External Anchoring, Trusted Timestamping, Forensic Attribution, Mechanism Registry.
 
 ## Example
 
@@ -763,22 +761,22 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 
 ```
 status: done — 2026-12-15
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 10 deleted, owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (tamper-evidence.als + 15 twins, tamper-evidence.tla + 16 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 10, Operation 27, Operation 34, Capability requirement 1 and Capability requirement 6 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (tamper-evidence.als + 15 twins, tamper-evidence.tla + 16 twins) are left as they were
 last gate: 2026-12-15 — Final Critique 34, a delta round, frozen at 0b2d3432 — foundational count 0, clean
 
-retired labels: 38
+retired labels: 42
 open: none
 ```
 
 ```
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 12. Invariant 1.1 owns it.
-Deleted: Operation 21. Capability requirement 1 owns it.
+Deleted: Operation 21. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 22. Capability requirement 4 owns it.
 Deleted: Operation 22a. Capability requirement 5 owns it.
 Deleted: Operation 23. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 24. Execution Contract Logic confinement 3 owns it.
-Deleted: Operation 30. Operation 27 and Execution Contract Read 2 own it.
+Deleted: Operation 30. Execution Contract Read 6 and Execution Contract Read 2 own it.
 Deleted: Operation 31. Execution Contract Read 1 owns it.
 Deleted: Operation 32. Execution Contract Refusal 1 owns it.
   Deleted: Invariant 2.2. Capability requirement 15 owns it: the rule obliges the deployment over a mechanism the atom does not keep (GRACE-lang Standard label 14 and 16).

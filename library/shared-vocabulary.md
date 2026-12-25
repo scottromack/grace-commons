@@ -174,6 +174,8 @@ Term client id: opaque — the one value naming one registered client, allocated
 
 Term quorum id: opaque — the one value naming one quorum, minted by the host when the quorum is opened and never reused.
 
+Term saga id: opaque — the one value naming one saga, minted by the host when the saga is begun and never reused.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.
@@ -200,7 +202,7 @@ Term independently: adverb — with no value, record or act of one taken from or
 
 Term provably: adverb — in a way an auditor can check from the records alone, with no word of the actor's.
 
-Term idempotency key: opaque — the value a caller sends with a request so that a repeat of the request carrying the same value is answered as the first was and never acted on twice: Duplicate Prevention answers seen for the repeat while its identity is under guard (Duplicate Prevention Operation 6), and the containing pattern answers the repeat as the first was, returning the first outcome without calling the atom again (Execution Contract, the section titled Mapping an atom's answers).
+Term idempotency key: opaque — the value a caller sends with a request so that a repeat of the request carrying the same value is answered as the first was and never acted on twice: Duplicate Prevention answers seen for the repeat while its identity is under guard (Duplicate Prevention Operation 6), and the containing pattern answers the repeat as the first was, returning the first outcome without calling the atom again (Execution Contract, the section titled Mapping an atom's answers), the outcome Idempotency Result Memo keeps for the key (Idempotency Result Memo Operation 3, Operation 10).
 
 Term malformed: predicate — of an input a call carries, malformed as the Execution Contract judges an input: holding a value of a type other than the one its specification declares for it (Execution Contract Input 1, Input 3), over a cap (Input 2), or as another rule of the Execution Contract calls malformed, as Query 5 and Logic confinement 23 do; a blank input a call of a writing action carries is not malformed (Input 1).
 

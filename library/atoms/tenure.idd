@@ -31,7 +31,7 @@ Wherever people take parts in something that lasts — a customer's buyer, a tea
 Identity 1: The atom MUST identify a tenure by the tenure's tenure id.
 Identity 2: The host MUST allocate a tenure id at the atom's seam.
 Identity 3: [Begin] MUST NOT take a tenure id from the business caller.
-Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
+Identity 4: The atom MUST NOT reuse a tenure id.
 Identity 5: The implementation MUST own the tenure id's scheme.
 Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
 Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
@@ -485,7 +485,7 @@ history_for(reference, optional date)
 ```
 
 ```
-Operation 32: [History For] MUST answer EVERY match.
+Deleted: Operation 32. Execution Contract Read 6 owns it.
 Operation 33: [History For] MUST NOT answer a withdrawn tenure.
 Operation 34: [History For] MUST answer an empty list for a reference no match carries.
 Operation 35: [History For] MUST answer matches in order of start date (Execution Contract Read 5, Execution Contract Logic confinement 10).
@@ -500,8 +500,8 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the tenures |
 |---|---|---|---|
-| [History For] | tenures match the reference and the call names a date | each match held on the date, in order of start date, ties in code point order of tenure id | none (Operation 32, Operation 33, Operation 35, Operation 36, Operation 39) |
-| [History For] | tenures match the reference and the call omits the date | each match, none bound at a day, in order of start date, ties in code point order of tenure id | none (Operation 32, Operation 33, Operation 35, Operation 36, Operation 39, Operation 42) |
+| [History For] | tenures match the reference and the call names a date | each match held on the date, in order of start date, ties in code point order of tenure id | none (Execution Contract Read 6, Operation 33, Operation 35, Operation 36, Operation 39) |
+| [History For] | tenures match the reference and the call omits the date | each match, none bound at a day, in order of start date, ties in code point order of tenure id | none (Execution Contract Read 6, Operation 33, Operation 35, Operation 36, Operation 39, Operation 42) |
 | [History For] | no match carries the reference | an empty list | none (Operation 34) |
 | [History For] | the reference blank, over the string cap or not a string | an empty list | none (Operation 37) |
 | [History For] | the date carried and malformed | an empty list | none (Operation 38) |
@@ -627,7 +627,7 @@ Where the atom breaks down: what a role lets a person do, which is a grant in th
 
 ```
 Deleted: Composition note 1. Execution Contract Composition 1 owns it.
-Composition note 2: A composing pattern MUST NOT carry one string as a person reference and as an item reference, since [History For] matches a reference against both (Operation 32).
+Composition note 2: A composing pattern MUST NOT carry one string as a person reference and as an item reference, since [History For] matches a reference against both (Execution Contract Read 6).
 ```
 
 NOTE: composing patterns — none yet. Forthcoming: Customer Relationship.
@@ -670,7 +670,7 @@ Check 4.1: An auditor MUST find EVERY version of a tenure carrying the tenure id
 Check 4.2: An auditor MUST find EVERY version of a tenure carrying the person reference of the tenure's first version (Invariant 3.2).
 Check 4.3: An auditor MUST find EVERY version of a tenure carrying the item reference of the tenure's first version (Invariant 3.3).
 Check 5.1: An auditor MUST find no version of a tenure written after the tenure's withdrawn version differing from the withdrawn version (Invariant 4.1).
-Check 6.1: An auditor MUST find no two first versions of tenures sharing a tenure id (Execution Contract Logic confinement 16).
+Check 6.1: An auditor MUST find no two first versions of tenures sharing a tenure id (Identity 4).
 ```
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
@@ -752,7 +752,7 @@ Term cited: malformed, omitted: Shared vocabulary.
 
 ```
 status: done — 2026-12-12
-formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 and 6 through 11, Capability requirement 4 through 6, Non-goal 2 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 6 through 11, Capability requirement 4 through 6, Non-goal 2, Composition note 1 and Operation 32 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-12-12 — Final Critique 11, a delta round, frozen at f8600e2b — foundational count 0, clean
 
 retired labels: 13

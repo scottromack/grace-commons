@@ -30,7 +30,7 @@ Wherever demand outruns room, people line up: a class that has filled, a clinic 
 ```
 Identity 1: The atom MUST identify a waitlist by the waitlist id.
 Identity 2: The atom MUST identify a spot by the spot id.
-Deleted: Identity 3. Execution Contract Logic confinement 16 owns it.
+Identity 3: The atom MUST NOT reuse a waitlist id.
 Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT identify a spot by the spot's person reference.
 Identity 6: The atom MUST NOT normalize an offering reference.
@@ -122,7 +122,7 @@ Projection: state
 
 Term waitlist id: the opaque value naming one waitlist — a [Waitlist Id]; unique for the life of the database instance (Execution Contract Database 7).
 
-Term spot id: the opaque value naming one spot — a [Spot Id]; unique for the life of the database instance (Execution Contract Database 7; Execution Contract Logic confinement 16, Capability requirement 2) and drawn at random, so no spot id can be worked out from another, as a bearer-token pattern draws a token, though the id is no protection of the spot, which a caller's authority protects (Non-goal 9, Non-goal 10); a person who joins again gets a new spot id.
+Term spot id: the opaque value naming one spot — a [Spot Id]; unique for the life of the database instance (Execution Contract Database 7; Execution Contract Logic confinement 16, Capability requirement 2) and drawn at random, so no spot id can be worked out from another, as a bearer-token pattern draws a token, though the id is no protection of the spot, which a caller's authority protects (Bonds permission 7, Non-goal 10); a person who joins again gets a new spot id.
 
 ### The spots
 
@@ -566,7 +566,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 ```
 Capability requirement 1: The deployment MUST supply at the seam, for each [Start] call, a waitlist id no waitlist has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 2: The deployment MUST supply at the seam, for each [Join] call, a spot id no spot has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Capability requirement 3: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 11 owns it.
 Capability requirement 4: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Order 2, Execution Contract Read 1 through 6 and Execution Contract Refusal 1.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
@@ -596,8 +596,8 @@ Deleted: Non-goal 5. Non-goal 4 owns it: the atom limits no spots, and which pat
 Non-goal 6: The atom MUST NOT decide when to call a spot.
 Non-goal 7: The atom MUST NOT notify a called person.
 Deleted: Non-goal 8. Non-goal 7 owns it: the atom notifies no one, and which pattern does is the app's choice.
-Non-goal 9: The atom MUST NOT gate an action on a caller's authority.
-Deleted: Non-goal 10. Non-goal 9 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 9. Bonds permission 7 owns it.
+Deleted: Non-goal 10. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 11: The atom MUST NOT attribute an action to an actor.
 Deleted: Non-goal 12. Non-goal 11 owns it: the atom attributes no action, and which pattern does is the app's choice.
 Non-goal 13: The atom MUST NOT distinguish a call sent again from a new call.
@@ -614,7 +614,7 @@ Deleted: Non-goal 23. Non-goal 22 owns it: the atom bounds no retention, and whi
 Deleted: Non-goal 24. Non-goal 3 owns it: the atom counts no openings, and which pattern does is the app's choice.
 ```
 
-NOTE: the owners — a hold pattern (Non-goal 1, 2; External check 1); a capacity constraint pattern (Non-goal 3, 4, 5, 24); Offer from Waitlist *(forthcoming)*, which offers each opening to a waitlist's front spot (Non-goal 6); a notification pattern (Non-goal 7, 8); the app's permission (Non-goal 9, 10); an attribution pattern (Non-goal 11, 12; External check 2); an idempotency pattern (Non-goal 13, 14); Priority Waitlist *(forthcoming)* (Non-goal 15); Group Booking *(forthcoming)* (Non-goal 16); the composing pattern that knows the person, such as one built on a session or a party pattern (Non-goal 17; External check 3); Catalog *(forthcoming)* (Execution Contract Boundary 1); a lease pattern (Non-goal 19, 20); the composing pattern that moves a person, by [Leave] on one waitlist and [Join] on the other (Non-goal 21); a retention pattern (Non-goal 22, 23).
+NOTE: the owners — a hold pattern (Non-goal 1, 2; External check 1); a capacity constraint pattern (Non-goal 3, 4, 5, 24); Offer from Waitlist *(forthcoming)*, which offers each opening to a waitlist's front spot (Non-goal 6); a notification pattern (Non-goal 7, 8); the app's permission (Bonds permission 7, Non-goal 10); an attribution pattern (Non-goal 11, 12; External check 2); an idempotency pattern (Non-goal 13, 14); Priority Waitlist *(forthcoming)* (Non-goal 15); Group Booking *(forthcoming)* (Non-goal 16); the composing pattern that knows the person, such as one built on a session or a party pattern (Non-goal 17; External check 3); Catalog *(forthcoming)* (Execution Contract Boundary 1); a lease pattern (Non-goal 19, 20); the composing pattern that moves a person, by [Leave] on one waitlist and [Join] on the other (Non-goal 21); a retention pattern (Non-goal 22, 23).
 
 Where the atom breaks down: a line ordered by anything but arrival, such as need or membership; a place that stands for several people who must be seated together.
 
@@ -663,7 +663,7 @@ Acceptable when the checks below are provable to an external auditor from the wa
 ```
 Check 1.1: An auditor MUST find EVERY waitlist carrying waitlist id, offering reference AND waitlist state (State 1).
 Check 1.2: An auditor MUST find EVERY spot carrying spot id, waitlist id, person reference, join number, join instant AND spot state (State 2).
-Check 2.1: An auditor MUST find no two waitlists sharing a waitlist id (Execution Contract Logic confinement 16).
+Check 2.1: An auditor MUST find no two waitlists sharing a waitlist id (Identity 3).
 Check 2.2: An auditor MUST find no two spots sharing a spot id (Execution Contract Logic confinement 16).
 Check 2.3: An auditor MUST find no two spots of one waitlist sharing a join number (Invariant 1.1).
 Check 2.4: An auditor MUST find no two waiting spots of one waitlist sharing a person reference (Invariant 2.1).
@@ -764,10 +764,10 @@ Term terms: waitlist, spot, waitlist id, spot id, offering reference, opening, p
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, Identity 4 and Non-goal 18 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (waitlist.als + 18 twins, waitlist.tla + 41 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, Non-goal 18 and Capability requirement 3 deleted, each owned by the Execution Contract line its tombstone names, and Non-goal 9 deleted, owned by Bonds permission 7), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (waitlist.als + 18 twins, waitlist.tla + 41 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 7, a delta round, frozen at 6c301e3b — foundational count 0, clean
 
-retired labels: 12
+retired labels: 13
 open: none
 ```
 

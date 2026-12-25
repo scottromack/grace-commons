@@ -249,7 +249,7 @@ The atom claims behaviour and not storage: Operation 7 answers not-seen for an i
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 4, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 ```
 
@@ -374,16 +374,16 @@ Term terms: identity, matching rule, recorded set, recording instant, window dur
 
 ```
 status: done — 2026-11-20
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 14 reworded, as it named a retired composition; Identity 4 and Operation 14 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (duplicate-prevention.tla + 1 twin, duplicate-prevention.als + 8 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 14 reworded, as it named a retired composition; Identity 4 and Operation 14 deleted, and Capability requirement 1 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (duplicate-prevention.tla + 1 twin, duplicate-prevention.als + 8 twins) are left as they were
 last gate: 2026-12-02 — Final Critique 12, a delta round, frozen at 685f2c15 — foundational count 0, clean
 
-retired labels: 37
+retired labels: 38
 open: none
 ```
 
 ```
 Deleted: Operation 2. Clock semantics 1 owns it.
-Deleted: Operation 8. Capability requirement 1 owns it.
+Deleted: Operation 8. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 9. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 10. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 12. Non-goal 1 owns it: the atom does not decide the response, so the containing pattern owns it.
