@@ -51,7 +51,7 @@ Identity 8: The atom MUST admit a second disclosure record carrying a recorded s
 Identity 9: The atom MUST match a subject reference byte for byte, in the canonical form the seam gives the subject reference (Execution Contract Logic confinement 13).
 Identity 10: The atom MUST match a recipient exactly.
 Deleted: Identity 11. Execution Contract Logic confinement 13 owns it.
-Identity 12: The atom MUST NOT confirm that a subject reference names a known subject.
+Deleted: Identity 12. Execution Contract Boundary 1 owns it.
 Deleted: Identity 13. Execution Contract Logic confinement 26 owns it.
 Deleted: Identity 14. Execution Contract Logic confinement 26 owns it.
 ```
@@ -165,7 +165,7 @@ Term disclosure id: the opaque string naming one disclosure record — a [Disclo
 
 NOTE: watch the required input no rule records (Execution Contract Input 4, Operation 42, Operation 43).
 
-NOTE: watch the cap's refusal (Operation 44, Operation 45).
+NOTE: watch the cap's refusal (Execution Contract Input 2, Operation 45).
 
 Term authority types: the members of authority type, cited here from that declaration (GRACE-lang Closed vocabulary 15).
 
@@ -219,7 +219,7 @@ Projection: unknown-authority-type
 
 #### Storage Failure
 
-The rejection [Record] returns when the database write fails after all preconditions pass; guarantees no partial record was persisted (Operation 16).
+The rejection [Record] returns when the database write fails after all preconditions pass; guarantees no partial record was persisted (Execution Contract Read 4).
 
 Kind:       Member
 Member of:  the record rejection
@@ -263,12 +263,12 @@ Operation 11: An admitted record MUST take the disclosure record's disclosure id
 Operation 12: An admitted record MUST stamp the disclosure record's disclosure instant from the resolved disclosure instant.
 Operation 13: An admitted record MUST answer the disclosure id.
 Deleted: Operation 14. Execution Contract Read 4 owns it.
-Operation 16: A refused [Record] MUST NOT record a disclosure record.
+Deleted: Operation 16. Execution Contract Read 4 owns it.
 Operation 17: A refused [Record] MUST leave the database as the call found the database.
 Operation 38: IF the resolved disclosure instant is malformed THEN [Record] MUST answer invalid-request (Execution Contract Input 1).
 Operation 42: An admitted record MUST take the disclosure record's authority type from the call's authority type.
 Operation 43: An admitted record MUST take the disclosure record's authority reference from the call's authority reference.
-Operation 44: IF a string input EXCEEDS the string cap THEN [Record] MUST answer invalid-request.
+Deleted: Operation 44. Execution Contract Input 2 owns it.
 ```
 
 `record("", "Northgate Research Institute", "medical-record:summary", {type: consent, reference: "consent-3301"})` → invalid-request. An empty subject reference EQUALS blank (Operation 1; GRACE-lang Term blank).
@@ -277,7 +277,7 @@ Operation 44: IF a string input EXCEEDS the string cap THEN [Record] MUST answer
 
 `record("patient-88213", "Northgate", "summary", {type: consent, reference: "   "})` → invalid-request. A whitespace-only reference is blank, and a reference nobody can follow defeats the record's purpose (Operation 6).
 
-`record(..., disclosed_at: "2027-01-01T00:00:00Z")` against `now: 2026-03-04T16:40:00Z` → invalid-request. Nothing is written (Operation 7, Operation 16).
+`record(..., disclosed_at: "2027-01-01T00:00:00Z")` against `now: 2026-03-04T16:40:00Z` → invalid-request. Nothing is written (Operation 7, Execution Contract Read 4).
 
 ### Read
 
@@ -304,7 +304,7 @@ Operation 25: IF a disclosure instant range's before PRECEDES the range's after 
 Operation 27: An admitted read MUST answer EVERY disclosure record matching the supplied filters.
 Operation 28: An admitted read MUST NOT answer a disclosure record failing a supplied filter.
 Operation 29: [Read] MUST NOT write.
-Operation 30: [Read] MUST NOT answer storage-failure.
+Deleted: Operation 30. GRACE-lang Closed vocabulary 22 owns it.
 Operation 36: IF a filter is malformed THEN [Read] MUST answer invalid-query.
 Operation 45: IF a string input EXCEEDS the string cap THEN [Read] MUST answer invalid-query (Execution Contract Query 5).
 ```
@@ -393,7 +393,7 @@ Term reference: subject reference — the one opaque reference this atom records
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the disclosure records PER Execution Contract Database 1, Execution Contract Database 2, Execution Contract Database 3, Execution Contract Database 4, Execution Contract Database 5, Execution Contract Database 6, Execution Contract Database 7, Execution Contract Database 8, Execution Contract Read 1 through 4, Execution Contract Read 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 and Execution Contract Input 4.
 Capability requirement 6: The deployment MUST call [Record] for EVERY transmission of a subject's data to a party beside the subject.
 Capability requirement 8: The deployment MAY declare the string cap PER Execution Contract Input 2.
@@ -605,10 +605,10 @@ Term cited: now, resolved disclosure instant, reference, string cap, committed v
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded to declare the clock allowance in the one form a setting takes; Identity 11, 13 and 14, Operation 14, String 2 through 4 and Non-goal 10 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (selective-disclosure.als + 19 twins, selective-disclosure.tla + 18 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded to declare the clock allowance in the one form a setting takes; Identity 11, 13 and 14, Operation 14, String 2 through 4, Non-goal 10, Identity 12, Operation 16, 30 and 44, and Capability requirement 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (selective-disclosure.als + 19 twins, selective-disclosure.tla + 18 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 31, a delta round, frozen at 74e941f8 — foundational count 0, clean
 
-retired labels: 59
+retired labels: 64
 open: none
 ```
 
@@ -631,7 +631,7 @@ Deleted: Operation 8. Execution Contract Refusal 1 owns it.
 Deleted: Operation 15. Execution Contract Refusal 1 owns it.
 Deleted: Operation 21. Execution Contract Query 4 and Operation 27 own it.
 Deleted: Operation 26. Execution Contract Query 2 owns it.
-Deleted: Operation 31. Capability requirement 1 owns it.
+Deleted: Operation 31. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 32. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 33. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 34. Execution Contract Logic confinement 3 owns it.
@@ -647,7 +647,7 @@ Deleted: Operation 41. Execution Contract Input 4 owns it.
   Deleted: Invariant 6.3. Execution Contract Database 3 owns it.
 Deleted: Check 3.2. Execution Contract Database 6 owns it.
 Deleted: Check 4.1. Operation 9 owns it.
-Deleted: Check 4.2. Operation 16 owns it.
+Deleted: Check 4.2. Execution Contract Read 4 owns it.
 Deleted: Check 6.1. Operation 7 owns it.
 Deleted: Check 6.2. Operation 7 owns it.
 Deleted: External check 4. Execution Contract Database 3 owns it.
