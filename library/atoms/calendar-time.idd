@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Calendar Time says what a date and a time of day mean in a place. A place is a time zone, such as America/Chicago, and the day its weeks start on, such as Sunday. The atom keeps places, and in a place it answers four questions. Which stretch of time does a date cover there? Usually 24 hours, but 23 or 25 on the days the clocks change by an hour, and a day can start at 1 AM where the clocks change at midnight. Which moment does a local time name there? A time the clocks skip, such as 2:30 AM on the night they go forward, or show twice, such as 1:30 AM on the night they go back, is settled by one of four choices: the usual one (the time moves forward past a skip, and the first of two repeats is taken), the earlier moment, the later moment, or a refusal. What date is a date plus some years, months and days? January 31 plus one month is February 28, or February 29 in a leap year, or is refused, never March 3. And how does a moment read to a person in their place? Today, yesterday, tomorrow, the day of this week, last week, this month, last month, or the full date (a date further ahead than tomorrow reads as the full date), counted by the calendar where the person is rather than by hours, so something posted at 11:50 last night reads "yesterday", with the exact local date and time given beside it. Calendar Time decides nothing about repeating events, working days, holidays, other calendars, or the words a reading is shown in. It holds every place id it mints.
+Calendar Time says what a date and a time of day mean in a place. A place is a time zone, such as America/Chicago, and the day its weeks start on, such as Sunday. The atom keeps places, and in a place it answers four questions. Which stretch of time does a date cover there? Usually 24 hours, but 23 or 25 on the days the clocks change by an hour, and a day can start at 1 AM where the clocks change at midnight. Which moment does a local time name there? A time the clocks skip, such as 2:30 AM on the night they go forward, or show twice, such as 1:30 AM on the night they go back, is settled by one of four choices: the usual one (the time moves forward past a skip, and the first of two repeats is taken), the earlier moment, the later moment, or a refusal. What date is a date plus some years, months and days? January 31 plus one month is February 28, or February 29 in a leap year, or is refused, never March 3. And how does a moment read to a person in their place? Today, yesterday, tomorrow, the day of this week, last week, this month, last month, or the full date (a date further ahead than tomorrow reads as the full date), counted by the calendar where the person is rather than by hours, so something posted at 11:50 last night reads "yesterday", with the exact local date and time given beside it. A place id no [Open] answered reads in the default place, a time zone and a week start the deployment may declare. Calendar Time decides nothing about repeating events, working days, holidays, other calendars, or the words a reading is shown in. It holds every place id it mints.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -168,7 +168,7 @@ Term time zone: a name among the zone names, such as America/Chicago — a [Time
 ```
 Operation 1: IF the time zone IS NOT IN the zone names THEN a zone action MUST answer unknown-time-zone.
 Operation 2: IF the week start IS NOT IN the days of the week THEN a zone action MUST answer invalid-week-start.
-Operation 5: IF no place EXISTS for the place id THEN a place action MUST answer not-known.
+Operation 5: IF no place EXISTS for the place id THEN a known place action MUST answer not-known.
 Operation 10: IF the local date IS NOT IN the calendar dates THEN a date action MUST answer invalid-date.
 Operation 11: IF the local date IS NOT IN the date range THEN a date action MUST answer out-of-range.
 Deleted: Operation 38. Execution Contract Primitive 1 owns it.
@@ -177,6 +177,8 @@ Deleted: Operation 38. Execution Contract Primitive 1 owns it.
 Term zone action: [Open] | [Change] — the actions that take a time zone and a week start.
 
 Term place action: [Change] | [Read] | [Day] | [Resolve] | [Show] — the actions that name a place by the place id.
+
+Term known place action: [Change] | [Resolve] | [Show] — the place actions that refuse a place id no [Open] answered; [Read] and [Day] answer for it in the default place.
 
 Term date action: [Day] | [Resolve] | [Shift] — the actions that take a local date.
 
@@ -249,7 +251,7 @@ The case space, and the rule that owns each case:
 | a zone action | week start not a day of the week | [Invalid Week Start] | none (Operation 2) |
 | a date action | the local date not a calendar date, such as 2026-02-29 | [Invalid Date] | none (Operation 10) |
 | a date action | the local date outside the date range | [Out Of Range] | none (Operation 11) |
-| a place action | the place id names nothing | [Not Known] | none (Operation 5) |
+| a known place action | the place id names nothing | [Not Known] | none (Operation 5) |
 | a writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -286,7 +288,7 @@ Projection: invalid-week-start
 
 #### Not Known
 
-The refusal of a [Place Id] naming no place, on [Change], [Read], [Day], [Resolve] or [Show].
+The refusal of a [Place Id] naming no place, on [Change], [Resolve] or [Show].
 
 Kind:       Member
 Member of:  the action rejection
@@ -439,18 +441,18 @@ The case space, and the rule that owns each case:
 
 #### Read
 
-Answers a place and changes nothing: its [Place Id], [Time Zone] and [Week Start].
+Answers a place and changes nothing: its [Place Id], [Time Zone] and [Week Start]; for a place id no [Open] answered, the place id with the default place's time zone and week start.
 
 Kind: Operation
 
 ```
 read(place_id)
   answers place
-  refuses not-known
 ```
 
 ```
-Operation 9: [Read] MUST answer the place's place id, time zone AND week start.
+Operation 9: IF a place EXISTS for the place id THEN [Read] MUST answer the place's place id, time zone AND week start.
+Operation 39: IF no place EXISTS for the place id THEN [Read] MUST answer the place id, the default place's time zone AND the default place's week start.
 ```
 
 The case space, and the rule that owns each case:
@@ -458,23 +460,25 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the places |
 |---|---|---|---|
 | [Read] | the place exists | the place id, time zone and week start | none (Operation 9) |
+| [Read] | no place for the place id | the place id, the default place's time zone and week start | none (Operation 39) |
 
 ### Day
 
 #### Day
 
-Answers what a [Local Date] means in a place: the [Day Span] from its [Day Start] to its [Day End]. Writes nothing.
+Answers what a [Local Date] means in a place: the [Day Span] from its [Day Start] to its [Day End], read in the default place for a place id no [Open] answered. Writes nothing.
 
 Kind: Operation
 
 ```
 day(place_id, local_date)
   answers day_span
-  refuses not-known | invalid-date | out-of-range
+  refuses invalid-date | out-of-range
 ```
 
 ```
 Operation 12: [Day] MUST answer the day start AND the day end.
+Operation 40: IF no place EXISTS for the place id THEN [Day] MUST answer the day start AND the day end the default place's clock shows.
 ```
 
 The case space, and the rule that owns each case:
@@ -482,6 +486,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the places |
 |---|---|---|---|
 | [Day] | a calendar date in the date range | the day start and the day end | none (Operation 12) |
+| [Day] | a calendar date in the date range, no place for the place id | the day start and the day end on the default place's clock | none (Operation 40) |
 
 ### Resolve
 
@@ -669,7 +674,10 @@ Capability requirement 2: The deployment MUST supply the time zone rules.
 Capability requirement 3: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 4: The deployment MUST supply the database PER Execution Contract Database 1 through 6, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 Capability requirement 5: The deployment MUST keep EVERY zone name a place has carried among the zone names (Invariant 1.1).
+Capability requirement 6: The deployment MAY declare the default place ONLY IF the default place's time zone IS IN the zone names AND the default place's week start IS IN the days of the week.
 ```
+
+Term default place: the time zone and the week start [Read] and [Day] answer in for a place id no [Open] answered; the time zone UTC and the week start sunday where a deployment declares none.
 
 Term time zone rules: the deployment's record of every zone's offsets from UTC and of when each offset took effect, such as the IANA (Internet Assigned Numbers Authority) Time Zone Database.
 
@@ -845,15 +853,15 @@ Term records: place — a time zone and the day the weeks start on there, where 
 
 Term record verbs: identify, reuse, normalize, compare, carry, remove, supply, record, answer, write, change, derive, find, read, name, share, repeat, count, hold, phrase, lay, act, own, show, keep, resolve, shift, move, refuse, declare.
 
-Term value sets: day of the week, choice, forward choice, first choice, overflow, relative day, zone action, place action, date action and query action are declared above and cited here (GRACE-lang Closed vocabulary 15).
+Term value sets: day of the week, choice, forward choice, first choice, overflow, relative day, zone action, place action, known place action, date action and query action are declared above and cited here (GRACE-lang Closed vocabulary 15).
 
-Term bounds: date range (the calendar dates from 0001-01-01 through 9999-12-31); times of day (00:00:00 through 23:59:59).
+Term bounds: date range (the calendar dates from 0001-01-01 through 9999-12-31); times of day (00:00:00 through 23:59:59); default place (a time zone among the zone names and a day of the week).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-11-07) through the Grace connector.
 
-Term terms: place, time zone, time zone rules, zone names, seam, week start, day of the week, calendar, calendar date, month length, local date, date range, local time, times of day, offset, now, zone action, place action, date action, query action, day start, day end, day span, choice, forward choice, first choice, wall time, matching instant, plain time, skipped time, repeated time, gap, forward resolution, back resolution, earlier match, later match, amount, whole amount, signed amount, overflow, month move, landing month, landing day, shifted date, read date, read time, reader's date, day count, one day ahead, two days ahead, week, week count, month count, relative day, reading, version, conformance table.
+Term terms: place, time zone, time zone rules, zone names, seam, default place, week start, day of the week, calendar, calendar date, month length, local date, date range, local time, times of day, offset, now, zone action, place action, known place action, date action, query action, day start, day end, day span, choice, forward choice, first choice, wall time, matching instant, plain time, skipped time, repeated time, gap, forward resolution, back resolution, earlier match, later match, amount, whole amount, signed amount, overflow, month move, landing month, landing day, shifted date, read date, read time, reader's date, day count, one day ahead, two days ahead, week, week count, month count, relative day, reading, version, conformance table.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -908,7 +916,7 @@ Term terms: place, time zone, time zone rules, zone names, seam, week start, day
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, Operation 38 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (calendar-time.als + 6 twins, calendar-time.tla + 6 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, Operation 38 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the default place added, Capability requirement 6 with Operation 39 and Operation 40, Operation 5 and Operation 9 narrowed), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (calendar-time.als + 6 twins, calendar-time.tla + 6 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 6, a delta round, frozen at 3d8a37e7 — foundational count 0, clean
 
 retired labels: 3
