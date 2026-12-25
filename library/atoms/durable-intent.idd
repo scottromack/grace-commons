@@ -21,7 +21,7 @@ Durable Intent is the account a regulated action leaves of something it cannot t
 
 An irreversible act and its account are two writes no transaction spans, because the library's rule since 2026-08-27 is that an atomic set may not contain a write the host cannot take back; the order intent, act, outcome therefore leaves exactly one reachable partial, the act committed with its record owed. This atom owns the two writes, the rule that one invocation has one standing closing (*Which closing stands*) and the position every code carries; the clean-up of the partial and a person's part belong to the atoms that follow this atom's records by key, each keeping its own rules for what it does with them (Scott, 2026-11-23, ruling of 9:29 AM Central).
 
-The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (9 × 1) = 22 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
+The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1, and this pattern's own invocation completion bound 1), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (10 × 1) = 23 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
 
 </details>
 
@@ -123,7 +123,7 @@ Action wiring 11: EVERY action of this atom that reads the journal MUST make the
 | [Open] | `act-in-flight(invocation_id)` ([Act In Flight]) | another invocation of this act is live or awaiting the sweep; retry later |
 | [Open] | `act-landed(outcome_event_id)` ([Act Landed]) | the act is done; take the adopter's own re-entry arm, not a second act |
 | [Open] | section-unavailable ([Critical Section Unavailable]) | the critical section could not be acquired, or too little of its lease was left to read or write; nothing written; retry |
-| [Open] | journal-unavailable ([Journal Unavailable]) | [Open] step 1's journal read failed, or step 3's failed or returned nothing within read bound; nothing written; retry |
+| [Open] | journal-unavailable ([Journal Unavailable]) | [Open] step 1's journal read failed, or step 3's failed or returned nothing within read bound, or the read of the latest checkpoint gave no answer; nothing written; retry |
 | [Open] | `recording-failure(intent)` ([Recording Failure]) | the intent record did not land; nothing committed; the whole action may be retried |
 | [Open] | `recording-failure(outcome)` | the intent stands and the lease no longer covers the commit, which this invocation never issues (open step 5.6); the record is the sweep's; never re-run |
 | the bound commit's pre-commit partition | the constituent's own code, after [Refuse] has landed the refusal | the act was refused and the attempt is recorded |
@@ -174,6 +174,8 @@ Steps:
    open step 1.8: IF the read of open step 1.6 fails THEN [Open] MUST land journal-unavailable.
    open step 1.9: IF kind IS NOT IN the bindings table THEN [Open] MUST land invalid-request with no read and no acquire.
    open step 1.10: IF act key EQUALS blank OR actor reference EQUALS blank OR credential EQUALS blank THEN [Open] MUST land invalid-request.
+   open step 1.11: [Open] MUST NOT read open invocations (open step 1.6) BEFORE making the read of the latest checkpoint of the seal need.
+   open step 1.12: IF the read of the latest checkpoint of open step 1.11 answers no answer THEN [Open] MUST land journal-unavailable with no read, no acquire and nothing written.
    ```
 2. **Acquire the act's critical section.**
 
@@ -291,6 +293,12 @@ Steps:
        close step 2.4a: [Close] MUST write nothing.
        close step 2.4b: [Close] MUST return `recording-failure(outcome)`.
        close step 2.4c: [Close] MUST release.
+   close step 2.5: [Close] MUST make the read of the latest checkpoint of the seal need ONLY AFTER the query of close step 1.1.
+   close step 2.6: WHEN the read of close step 2.5 answers no answer:
+       close step 2.6a: [Close] MUST write nothing.
+       close step 2.6b: [Close] MUST return `recording-failure(outcome)`.
+       close step 2.6c: [Close] MUST release.
+   close step 2.7: [Close] MUST NOT re-read the journal (close step 2.1) BEFORE making the read of the latest checkpoint of the seal need.
    ```
 3. **Outcome record.**
 
@@ -363,6 +371,12 @@ Steps:
    refuse step 2.3: IF a closing record naming the invocation id EXISTS THEN [Refuse] MUST append nothing.
    refuse step 2.4: [Refuse] MUST NOT report already-accounted as not-open.
    refuse step 2.5: IF a closing record naming the invocation id EXISTS THEN [Refuse] MUST release.
+   refuse step 2.6: [Refuse] MUST make the read of the latest checkpoint of the seal need ONLY AFTER the query of refuse step 1.1.
+   refuse step 2.7: WHEN the read of refuse step 2.6 answers no answer:
+       refuse step 2.7a: [Refuse] MUST write nothing.
+       refuse step 2.7b: [Refuse] MUST land `recording-failure(refusal, constituent code)` with the intent left open.
+       refuse step 2.7c: [Refuse] MUST release.
+   refuse step 2.8: [Refuse] MUST NOT re-read the journal (refuse step 2.1) BEFORE making the read of the latest checkpoint of the seal need.
    ```
 3. **Refusal record.**
 
@@ -443,6 +457,8 @@ read invocation 15: An adopter that decides a write on [Read Invocation]'s answe
 read invocation 17: IF kind IS NOT IN the bindings table THEN [Read Invocation] MUST answer not-known with no read.
 read invocation 18: IF act key EQUALS blank THEN [Read Invocation] MUST answer not-known with no read.
 read invocation 19: The app's referential integrity check of a written invocation id MUST call [Read Invocation] with the kind and the act key of the act the write belongs to beside the invocation id.
+read invocation 20: [Read Invocation] MUST NOT read the range BEFORE making the read of the latest checkpoint of the seal need.
+read invocation 21: IF the read of read invocation 20 answers no answer THEN [Read Invocation] MUST answer journal-unavailable.
 ```
 ## What is and what should never be (Invariants)
 
@@ -646,7 +662,7 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
   journal write bound 1: A writer MUST issue a journal write under the critical section ONLY IF a remaining the writer queried for that write EXCEEDS write floor.
   ```
 - **pause bound**
-  Term pause bound: this composition's value of [Lease](./lease.idd)'s call timeout: the longest time from a holder's decision to issue one call — a lease call, the issue of a journal write, the issue of the bound commit — to the moment the call has taken effect or failed. *Default:* 1 second.
+  Term pause bound: this composition's value of [Lease](./lease.idd)'s call timeout: the longest time from a holder's decision to issue one call — a lease call, the issue of a journal write, the issue of the bound commit, the read of the latest checkpoint of the seal need — to the moment the call has taken effect or failed. *Default:* 1 second.
 
   ```
   pause bound 1: The deployment MUST supply Lease Capability requirement 7 for EVERY lease call on this pattern and for this pattern's unfenced writes, the bound commit and every journal write, with pause bound as the atom's call timeout.
@@ -681,8 +697,6 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
 
   Term act probe: a read of the adopter's database keyed by act key and pairing datum, answering for the sweep: did the act commit, and with what outcome.
 
-  Term invocation completion bound: the longest a conforming invocation of the kind takes from [Open]'s critical section acquire to [Close]'s last write, including the constituent round-trip, and sized by the deployment to hold [Open]'s read bound, [Open]'s intent write with the wait and read-back of Primitive policy 34, the commit floor, [Close]'s step-1 query (pause bound), [Close]'s step-2 re-read (read bound) and [Close]'s write floor; a bound below them fails every [Close] and leaves the act to the sweep. The lease length of the critical section. Read against the seam clock [Open] was injected with. *Default:* 60 seconds.
-
   Term commit round trip: the longest one commit call takes from issue to reply. *Default:* 5 seconds.
 
   Term clock allowance: the most two of the deployment's clocks may differ (Execution Contract Logic confinement 18), spent where a reading from one clock meets a stamp or an instant minted from another, here in examine edge, settle bound and retention end. *Default:* 1 second (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
@@ -690,6 +704,14 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
   Term retention period: the keep the atom's journal need asks of each record of a kind, as the need's keep states it (Bonds journal 6); here a per-kind binding. *Default:* 90 days.
 
   Term intent candidates cap: the most database candidates an `<kind>.escalated` record names, each under reference length cap. Sizes the escalation (Invariant 6). *Default:* 16.
+
+- **invocation completion bound**
+  Term invocation completion bound: the longest a conforming invocation of the kind takes from [Open]'s critical section acquire to [Close]'s last write, including the constituent round-trip, and sized by the deployment to hold [Open]'s read bound, [Open]'s intent write with the wait and read-back of Primitive policy 34, the commit floor, [Close]'s step-1 query (pause bound), [Close]'s read of the latest checkpoint (pause bound), [Close]'s step-2 re-read (read bound) and [Close]'s write floor; a bound below them fails every [Close] and leaves the act to the sweep (held above lease spend by invocation completion bound 1). The lease length of the critical section. Read against the seam clock [Open] was injected with. *Default:* 60 seconds where a deployment declares none.
+
+  ```
+  invocation completion bound 1: The deployment MAY declare the invocation completion bound ONLY IF the invocation completion bound EXCEEDS lease spend.
+  ```
+  Term lease spend: `((((2 * read_bound) + (2 * journal_write_bound)) + commit_round_trip) + (10 * pause_bound))` — what one invocation puts under its lease, for every kind the bindings table serves, on the path with no retry and no lost reply: the acquire, the reading and the intent write's issue, the reading and the commit's issue, the hand to the adopter's call, the first query of [Close] or [Refuse], its read of the latest checkpoint, its reading and closing write's issue, the release, and Lease Sizing 4's two.
 
 - **outcome envelope**
   Term outcome envelope: the largest outcome payload the kind can write, sized by the adopter from the adopter's own caps, every set-valued field capped and every reference under reference length cap (Invariant 6).
@@ -704,7 +726,7 @@ Term need journal: records intent record, closing record; calls append, read; ar
 
 Term need seal: calls Reaches; arms reach place, none; reach sequence number; stream invocation journal.
 
-The journal need's keep is the retention period of each kind (Term retention period), its tamper is the seal the disputed act rests on (Regulated adversarial scenarios), and its stream is the one every act's records go to, so that one read answers an act's intent and every closing of it, whoever wrote them (Term act closings). A lookup of one record by its event id is the read of the range that holds the record's place and no other place (Bonds journal 7). The need carries no actor and no credential: the credential check of an attested append is this atom's own rule, the check injected at the seam (Term attested append, Primitive policy 6a, Capability requirement 16). The seal need reads how far the proofs over the invocation journal reach and asks for none: the cut is Sealer's (Bonds seal 2, Term checkpoint).
+The journal need's keep is the retention period of each kind (Term retention period), its tamper is sealed, so a change to a kept record shows once a checkpoint covers the record's place and not before (Bonds journal 14), which is the seal the disputed act rests on (Regulated adversarial scenarios), and its stream is the one every act's records go to, so that one read answers an act's intent and every closing of it, whoever wrote them (Term act closings). A lookup of one record by its event id is the read of the range that holds the record's place and no other place (Bonds journal 7). The need carries no actor and no credential: the credential check of an attested append is this atom's own rule, the check injected at the seam (Term attested append, Primitive policy 6a, Capability requirement 16). The seal need reads how far the proofs over the invocation journal reach and asks for none: the cut is Sealer's (Bonds seal 2, Term checkpoint).
 
 Term contract need commit: asks the act under act key, the key the app supplies and the intent record carries; answers pre-commit, committed, unknown; bound commit round trip.
 
@@ -751,7 +773,7 @@ A caller receives `recording-failure(outcome)`. The position says the act may ex
 
 **Regulator audit — "show me that every consequential act you took is accounted for."** The auditor enumerates the journal's `<kind>.intended` records inside the horizon and older than the bound, and for each finds exactly one closing record naming its invocation id — not since superseded, an abandoned carrying a later outcome with supersedes being the corrected-false-abandonment shape Check 2.4 reads; recovery_intended records are not closings and may be several — within closure window of its recording instant, under the allowance (Check 2.1 and Check 2.2). An intent with no closing record is younger than the bound (in flight), a conformance failure surfaced on compliance surface, or an intent of a kind the bindings table no longer serves, and the auditor can tell which from the stamps and the bindings table (External check 8).
 
-**Disputed act — "I never authorized that disclosure."** The outcome names invocation id; the intent record with that id is attested under the disputant's credential, verified before the database committed (Invariant 1), and sealed (the tamper of the atom's journal need). If the outcome carries `recovery = true` and no resolving actor, the sweep wrote it — under `ledger-reconciler`, behind a recovery_intended record — and acting actor reference still names the disputant. The structural rebuttal is the intent, not the outcome; the sweep changes who attests the outcome, never who attested the intent.
+**Disputed act — "I never authorized that disclosure."** The outcome names invocation id; the intent record with that id is attested under the disputant's credential, verified before the database committed (Invariant 1), and, once a checkpoint covers its place, sealed: a change to it shows (Bonds journal 14), the tamper of the atom's journal need. If the outcome carries `recovery = true` and no resolving actor, the sweep wrote it — under `ledger-reconciler`, behind a recovery_intended record — and acting actor reference still names the disputant. The structural rebuttal is the intent, not the outcome; the sweep changes who attests the outcome, never who attested the intent.
 
 **Breach investigation — "the reconciler's credential was compromised; what could it have written?"** Every record under the service identity is a closing record or a recovery_intended record naming an invocation id whose intent stands under a human's credential; a service-identity record that is neither is a write outside this composition (Check 1.1, for an outcome record; open step 1.2, for an intent record of the kind whose service identity it is), and an outcome the database does not corroborate is one the sweep could not have derived (Invariant 3.5). The compromised identity could close acts, never open them, and close only acts whose intents exist — the intent record is the control the service identity cannot forge.
 
@@ -839,7 +861,7 @@ Projection: not_known
 
 #### Journal Unavailable
 
-The read-path outage code at [Open] step 1 and step 3, [Reconcile] step 1 and [Read Invocation]: nothing was written, retry. A read's failure, never a write's. [Close], [Refuse] and [Resolve] do not carry it — by the time they read, the act's existence is decided, so their read failures land on their position's recording-failure arm.
+The read-path outage code at [Open] step 1 and step 3, [Reconcile] step 1 and [Read Invocation], or the read of the latest checkpoint gave no answer: nothing was written, retry. A read's failure, never a write's. [Close], [Refuse] and [Resolve] do not carry it — by the time they read, the act's existence is decided, so their read failures land on their position's recording-failure arm.
 
 Kind:       Member
 Member of:  the open rejections, the read rejections and the findings
@@ -894,7 +916,7 @@ Term bounds: invocation completion bound, commit round trip, journal write bound
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) credential check, examine edge, settle bound, retention end, horizon, in-flight, aged, partition, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, `position's existing arm`, lock key, lock holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, instance finding, kind, act key, invocation id, now, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
+Term terms: (named expressions, each declared where it is used) credential check, examine edge, settle bound, retention end, horizon, in-flight, aged, partition, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, `position's existing arm`, lock key, lock holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, lease spend, instance finding, kind, act key, invocation id, now, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
 
 [Open]: #open
 [Close]: #close
@@ -924,7 +946,7 @@ Term terms: (named expressions, each declared where it is used) credential check
 
 ```
 status: done — 2026-12-12
-formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound), so its proofs are generated again in the rewrite's last stage
+formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-12 — Final Critique 33, a delta round, frozen at f0ae40a2 — foundational count 0, clean
 retired labels: 4
 open: none
