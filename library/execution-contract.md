@@ -103,7 +103,7 @@ SM = (S, E, T, G, I, Q)
 
 Action return values — the `id` returned by `assign`, the `ok` returned by `confirm` — are a separate surface **R**: a pure projection function over `state_{t+1}` and the event, emitted as part of Step 4. R is not part of the SM tuple. A bare `ok`, an answer that acknowledges the call and carries no value, means the same in every specification and is stated here once: a specification that answers it needs no term entry and no `Term` line for it.
 
-**Key rule.** A state machine is the only construct permitted to mutate persistent state. All mutation happens inside T, expressed as a database write. Pure functions and queries never mutate state.
+**Primitive 1: Key rule.** A state machine is the only construct permitted to mutate persistent state. All mutation happens inside T, expressed as a database write. Pure functions and queries never mutate state.
 
 ---
 
@@ -255,6 +255,8 @@ An app does three things:
 
 What atoms need of each other goes by bonds ([`bonds.md`](./bonds.md)), never by the flow: the flow writes no edges, and a need that meets exactly one offer forms its bond with nothing written (Bond 8). A permission gate is the permission bond, asked ahead of the gated action (permission 2), and not a branch the flow writes. An invariant over two atoms' records that no atom and no bond carries is glue, counted, until one does.
 
+**Composition 1: A composing pattern owns what an atom of it declines.** Each thing an atom of a composing pattern declines, on a Non-goal line or a Composition note of the atom's page, is the composing pattern's to own. The atom's page names the things and cites this rule in place of the rule; the atom's own rules stand whether or not the composing pattern owns them. A specification that relies on this cites it by its label, `Execution Contract Composition 1`, and does not restate it.
+
 ### The atom interface contract
 
 An app reaches each of its atoms through a fixed interface: **accept an event, receive a projection.**
@@ -352,7 +354,7 @@ These are where the app model holds, or quietly lets hidden machinery back in: c
 
 **Parallel calls carry no rollback guarantee.** If A succeeds and B fails, A's write stands, and the app does not roll it back. Where A must be undone when B fails, that is not the flow's job: it is a new atom, a compensating state machine with its own states (Pending, Compensated, Unrecoverable), guards and invariants, which the app calls.
 
-**Atoms may carry opaque references to records they do not own.** An Approval Step carries a subject reference for the thing awaiting approval; it does not own that thing's state machine. An atom's correctness never depends on the referenced record still existing. A dangling reference produces no invariant violation and no refusal of its own: the decision state machine answers a call carrying one exactly as it answers a call carrying a live one, since none of its guards consults the referenced record (Approval Step never confirms that a subject reference names a known subject, its Identity 12), and whether the subject still exists is the caller's to check. The lifecycle of the decision stays apart from the lifecycle of the thing decided about.
+**Boundary 1: Atoms may carry opaque references to records they do not own.** An Approval Step carries a subject reference for the thing awaiting approval; it does not own that thing's state machine. An atom's correctness never depends on the referenced record still existing. A dangling reference produces no invariant violation and no refusal of its own: the decision state machine answers a call carrying one exactly as it answers a call carrying a live one, since none of its guards consults the referenced record (Approval Step never confirms that a subject reference names a known subject, its Identity 12), and whether the subject still exists is the caller's to check. The lifecycle of the decision stays apart from the lifecycle of the thing decided about.
 
 **App queries are best-effort projections over independent consistency domains.** A join across two atoms' queries is two sequential reads, and between them another writer may commit to either atom's records. That is correct where each atom owns its own consistency. A read that must reflect every write atomically is its own atom, a materialized projection with its own records and invariants, not a cache: a cache's consistency depends on invalidation, an atom's holds by invariant.
 
