@@ -231,9 +231,13 @@ def order(d: dict) -> tuple[list[str], list[dict]]:
     kidle = [o for o in offers.values() if o["kind"] == "key" and (o["instance"], o["line"]) not in met]
     out.append(f"C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): "
                f"{len(kn)} key needs; {count(kn)}; idle offers {len(kidle)}")
+    # unit `bonds: a key need may say agrees on, not before and per` (Scott 2026-12-25): a need's agrees on and not
+    # before meet only an offer that carries the word (Bonds Bond 2), so a need whose word no offer carries is unmet;
+    # the fields a need names are printed after its pairs, and a need that names none prints as before
+    said = lambda b: "".join(f"; {f} {v(b, f)}" for f in ("agrees on", "not before", "per") if b["fields"].get(f))
     for n in kn:
         reads = sorted({f"{o['instance']}.{v(o, 'calls')}" for o in n["offers"]})
-        out.append(f"   {n['atom']} ({v(n['line'], 'key')}; pairs {v(n['line'], 'pairs')})  <-  "
+        out.append(f"   {n['atom']} ({v(n['line'], 'key')}; pairs {v(n['line'], 'pairs')}{said(n['line'])})  <-  "
                    + (f"{reads[0]}   read   forced" if mark(n) == "forced" else
                       f"several, producers {len(makers(n))}: {', '.join(reads)}" if reads else mark(n)))
     out += [f"   {o['instance']}.{v(o, 'calls')} ({v(o, 'key')})  <-  no need   idle" for o in kidle]

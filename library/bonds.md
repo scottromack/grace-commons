@@ -61,12 +61,15 @@ Each field is, on a need and on an offer, of the kind the table gives it for tha
 | subject | typed | permission | permission |
 | scope | typed | permission | permission |
 | takes | typed list | follow-up | |
-| carries | typed list | | follow-up |
+| carries | typed list | | follow-up, key |
 | calls | list | lock, journal, permission, outcome, seal | lock, key, journal, permission, outcome, seal |
 | arms | list on a need, per-call on an offer | lock, journal, permission, seal | lock, journal, permission, seal |
 | writes | list | lock | |
 | records | list | journal | |
 | pairs | list | key | |
+| agrees on | typed | key | |
+| not before | typed | key | |
+| per | | key | |
 | carried by | list | | key |
 | ends | list | | key |
 | actions | per-action | permission | |
@@ -82,7 +85,7 @@ Each field is, on a need and on an offer, of the kind the table gives it for tha
 | stream | | journal, seal | |
 | order | | | journal |
 
-Term optional field: a field a line may leave blank (Term blank field), and no other: a journal need's keep, tamper and stream, a key need's on end, a follow-up need's takes, a follow-up offer's carries, an outcome need's row, a seal need's stream, a key offer's ends and an outcome offer's controls, each the field its Term need fields or Term offer fields gives with a condition under which the line names it (Bond 18, Bond 19).
+Term optional field: a field a line may leave blank (Term blank field), and no other: a journal need's keep, tamper and stream, a key need's on end, agrees on, not before and per, a follow-up need's takes, a follow-up offer's carries, an outcome need's row, a seal need's stream, a key offer's ends and carries and an outcome offer's controls, each the field its Term need fields or Term offer fields gives with a condition under which the line names it (Bond 18, Bond 19).
 
 Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it (Bond 22).
 
@@ -123,7 +126,7 @@ A bond instance names its need as `<atom>'s <kind> need [of <words>] [that pairs
 
 ```
 Bond 1: A need MAY meet an offer ONLY IF the two lines name one bond kind AND the two lines stand on two atoms, the instances of one atom being one atom (Term atom instance).
-Bond 2: A need MAY meet an offer ONLY IF, for EVERY typed field of the need the need does not leave blank, the need's field and the offer's field of the same name match, a keep for which the need and the offer each name a length excepted (journal 9).
+Bond 2: A need MAY meet an offer ONLY IF (a) for EVERY typed field of the need the need does not leave blank, a key need's agrees on and not before excepted, the need's field and the offer's field of the same name match, a keep for which the need and the offer each name a length excepted (journal 9) AND (b) a key need's agrees on and not before, where the need names them, each match a word of the offer's carries.
 Bond 3: A need MAY meet an offer ONLY IF (a) EVERY word of the need's calls IS IN the offer's calls AND (b) EVERY word of the need's arms IS IN the arms the offer names for one or more of the calls the need's calls name AND (c) the number of words of the need's takes DOES NOT EXCEED the number of words of the offer's carries AND (d) EVERY word of the need's takes matches the word in the same place of the offer's carries.
 Bond 4: An app MAY write a bond instance ONLY IF a need of one of the app's atoms is an ambiguous need.
 Bond 5: A bond instance MUST NOT stand outside an app.
@@ -183,9 +186,9 @@ lock 7: An offer MUST NOT read a lease as left, or a lease expiry as passed, fro
 
 Term foreign key: a value one atom's records carry that another atom's records are paired on.
 
-Term key need fields: key, the value the needing atom pairs on; pairs, the records it pairs on the key; on end, the one action of the needing atom's own that the app calls when an action the parent key's ends names ends a value the need pairs on, where the need names one.
+Term key need fields: key, the value the needing atom pairs on; pairs, the records it pairs on the key; on end, the one action of the needing atom's own that the app calls when an action the parent key's ends names ends a value the need pairs on, where the need names one; agrees on, the word of a value each record the need pairs carries and the record of the offering atom that carries the record's key carries under the same word, the two values equal (Key 35), where the need names one; not before, the word of an instant the record of the offering atom that carries a paired record's key carries, which the write that put the key on the paired record does not precede (Key 36), where the need names one; per, exactly one or at most one, how many records the need pairs carry one value of the key (Key 37), where the need names one.
 
-Term key offer fields: key, the value the offering atom mints; carried by, the offering atom's own records that carry the value; ends, the offering atom's own actions that end the record a value names, every such action but one Key 31 bars, where the atom has any such action Key 31 does not bar, each taking that value as an input or answering it; calls, the offering atom's existence check.
+Term key offer fields: key, the value the offering atom mints; carried by, the offering atom's own records that carry the value; ends, the offering atom's own actions that end the record a value names, every such action but one Key 31 bars, where the atom has any such action Key 31 does not bar, each taking that value as an input or answering it; calls, the offering atom's existence check; carries, the words of the values and instants the offering atom's records under carried by carry that a key need may name under agrees on or not before, where the offer names any.
 
 Term deleted parent key: the value whose record an action an offer's ends names ends; from that end, no record of the offering atom carries it (Key 21, Key 24, Term existence check).
 
@@ -238,9 +241,18 @@ Key 31: A key offer MUST NOT name under ends an action that shreds a record or a
 Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the app MUST make the instance's on end calls in code-point order of the deleted parent keys (Execution Contract Logic confinement 10), and the records those calls leave, up to the ids the host supplies (Key 15), MUST NOT depend on any other order.
 Key 33: IF an app action calls an atom's action with a key value AND the id of a child row THEN the app MUST confirm, with no step of the app action between the confirm and that atom call, that the child row carries that key value, a key value that atom action writes onto the child row excepted.
 Key 34: IF the child row does not carry the key value THEN the app action MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
+Key 35: IF a key need names agrees on THEN an auditor MUST find, at every commit (Execution Contract Database 8), that the value EVERY record the need names under pairs carries under the word agrees on names EQUALS the value the record of the offering atom that carries the record's key carries under that word.
+Key 36: IF a key need names not before THEN an auditor MUST find, at every commit (Execution Contract Database 8), that the instant of the write that put the key on EVERY record the need names under pairs (Key 1) DOES NOT PRECEDE the instant the record of the offering atom that carries that key carries under the word not before names.
+Key 37: IF a key need names per THEN an auditor MUST find, at every commit (Execution Contract Database 8), no two records the need names under pairs that carry one value of the key, AND, where per names exactly one, one such record for EVERY record of the offering atom the offer names under carried by.
+Key 38: IF a key need names per AND an action of the needing atom would leave two records the need names under pairs carrying one value of the key THEN the action MUST commit nothing AND MUST answer a refusal the action's refuses line lists.
+Key 39: A key need's per MUST name exactly one OR at most one AND MUST name no other word, so that per counts records by the key alone and never a population picked by state, such as every request in one state.
+Key 40: A key need's agrees on MUST name one declared word (Shared vocabulary Term declared word) AND MUST NOT name a value computed from another value, such as the digest of a record's content, so that agrees on compares two carried values and nothing else.
+Key 41: A key need's not before MUST name one declared word, the word of an instant the offered record carries, AND MUST NOT name an instant plus an allowance, a duration OR an order in a log.
 ```
 
 A foreign key is a foreign key: it is checked on write and acted on at delete (Scott, 2026-11-25 11:10 PM Central, "Foreign keys are checked on write and acted on at delete"). The write half is the referential integrity check (Key 21 to 26 and Bond 20), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction). Key 31 bars the two irreversible actions of Execution Contract Undo 1 that a refused on end call cannot roll back, shredding and handing a value outside the deployment; an action that erases or purges is not barred, since the ending action's transaction rolls it back (Key 8; Execution Contract Database 1, Database 5). A refusal of an on end call commits nothing (Key 8), and the app action answers it as the Execution Contract lands a constituent's refusal (Execution Contract Partial failure 1 to Partial failure 3).
+
+A key need may say more than that its records carry a key (Scott, 2026-12-25 12:13 PM Central, "and I agree with y'all", on the reading of the rules over two atoms' records in the dissolved compositions): that a value on them equals a value the offered record carries (agrees on, matched against the offer's carries by Bond 2), that they were not written before an instant the offered record carries (not before), and how many of them pair on one key (per). Of ~172 rules over two atoms' records in the ~24 dissolved compositions, a key bond said 8 and these fields say 22 more, so that no such rule needs a page that names both atoms. Each field reads two carried words or a count by the key and nothing else: a state, a filter, a function or an allowance would carry rules no bond can check (Key 39 to Key 41). No call checks them, since the needing atom never calls the offering atom (Key 23) and the referential integrity check reads only that a record carries the key: an auditor checks each at rest (Key 35 to Key 37), and per's second record is also refused at the write, by the needing atom over its own records (Key 38).
 
 Every key starts on the atom that mints it (Scott, 2026-11-25 3:22 PM Central, "Yes", on "Think what a good DB would do"): as every table of a good database has a key from its first row, and any key can be referenced without the referenced table opting in, an atom that mints offers its records' id before any need meets it (Key 10), and an atom added later needs it without the offering atom changing. The host mints the id at the seam, as it injects now, so the atom's actions stay pure (Key 15). An id grants nothing (Key 19): a token, a permission or a credential grants, and each is its own atom's.
 

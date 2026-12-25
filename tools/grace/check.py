@@ -1790,7 +1790,13 @@ BOND_FIELDS = re.compile(r"^Term ([a-z][\w -]*?) (need|offer) fields:\s*(.*)$", 
 # a need and an offer meet as keep does (bonds.md journal 7 to 9, Direction 3, 5 and 6); a need whose keep exceeds the
 # offer's keep, both given as lengths, meets nothing (journal 9); an atom's layer is computed from its needs of the
 # layered kinds, and a layered need served from the same layer or a higher one fails the app (B-app-layer, gating).
-BOND_TYPED = ("key", "holder", "span", "keep", "tamper", "subject", "scope")
+BOND_TYPED = ("key", "holder", "span", "keep", "tamper", "subject", "scope", "agrees on", "not before")
+# unit `bonds: a key need may say agrees on, not before and per` (Scott 2026-12-25 12:13 PM Central): a key need's
+# agrees on and not before are typed fields Bond 2 matches against a word of the offer's carries, never against an offer
+# field of their own name; each names one declared word (bonds.md Key 40, Key 41), and per names exactly one or at
+# most one (Key 39)
+BOND_CARRIED = ("agrees on", "not before")
+KEY_PER = ("exactly one", "at most one")
 # unit `composition: Login dissolved, the first dissolve` (Scott 2026-11-27 6:43 PM Central, "agree"): a follow-up's
 # takes and carries are typed list fields, their order counting (bonds.md Term typed list field, Bond 3, Follow-up 2)
 BOND_TYPED_LISTS = ("takes", "carries")
@@ -1952,7 +1958,7 @@ def bond_meets(need: dict, offer: dict, words: dict[str, str], types: set[str]) 
     if need["kind"] != offer["kind"] or need["path"] == offer["path"]:
         return False
     for f in BOND_TYPED:
-        if f not in need["fields"]:
+        if f not in need["fields"] or f in BOND_CARRIED:
             continue
         nv, ov = need["fields"][f], offer["fields"].get(f)
         if ov is None:
@@ -1965,6 +1971,10 @@ def bond_meets(need: dict, offer: dict, words: dict[str, str], types: set[str]) 
                 continue
         if not typed_match(nv, ov, words, types):
             return False
+    carried = offer["fields"].get("carries") or []
+    if any(not any(typed_match(need["fields"][f], w, words, types) for w in carried)
+           for f in BOND_CARRIED if need["fields"].get(f)):
+        return False
     calls = need["fields"].get("calls", set())
     if not calls <= offer["fields"].get("calls", set()):
         return False
@@ -2371,7 +2381,20 @@ def bond_findings(root: Path) -> list[Finding]:
             if f not in allowed:
                 findings.append(Finding(b["path"], b["line"], "B-bond-field",
                                         f"`{f}` is no {b['side']} field of the kind {b['kind']} (bonds.md)"))
-            elif f in BOND_TYPED and v not in words and v not in types and not (f == "keep" and length_seconds(v) is not None):
+            elif f == "agrees on" and b["kind"] == "key" and v not in words:
+                findings.append(Finding(b["path"], b["line"], "B-key-agrees-on",
+                                        f"agrees on names `{v}`: one word the shared vocabulary declares, a value both "
+                                        "records carry, and never a type or a value computed from another (bonds.md Key 40)"))
+            elif f == "not before" and b["kind"] == "key" and (v not in words or words[v] == "duration"):
+                findings.append(Finding(b["path"], b["line"], "B-key-not-before",
+                                        f"not before names `{v}`: one word the shared vocabulary declares, an instant "
+                                        "the offered record carries, and never an instant plus an allowance, a duration "
+                                        "or an order in a log (bonds.md Key 41)"))
+            elif f == "per" and b["kind"] == "key" and (len(v) != 1 or next(iter(v)) not in KEY_PER):
+                findings.append(Finding(b["path"], b["line"], "B-key-per",
+                                        f"per names `{', '.join(sorted(v))}`: exactly one or at most one and no other "
+                                        "word, a count by the key alone, never a population picked by state (bonds.md Key 39)"))
+            elif f in BOND_TYPED and f not in BOND_CARRIED and v not in words and v not in types and not (f == "keep" and length_seconds(v) is not None):
                 findings.append(Finding(b["path"], b["line"], "B-bond-type",
                                         f"`{v}` is neither a word nor a type shared-vocabulary.md declares"))
             elif f in BOND_TYPED_LISTS:

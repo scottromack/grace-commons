@@ -569,6 +569,74 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.write("key-offerer", atom("Key Offerer", read + "Term offer key: key invocation id; carried by intent record; calls Read Thing.\n"))
         self.assertNotIn("B-key-read", self.codes())
 
+    # unit `bonds: a key need may say agrees on, not before and per` (Scott 2026-12-25 12:13 PM Central): three fields
+    # on a key need, agrees on and not before matched against a word of the offer's carries (Bond 2), per a count by
+    # the key; each refuses what Key 39 to Key 41 refuse
+    FIELD_BONDS = BONDS.replace(
+        "Term key need fields: key, the value; pairs, the records.",
+        "Term key need fields: key, the value; pairs, the records; agrees on, a value; not before, an instant; per, how many.").replace(
+        "Term key offer fields: key, the value; carried by, the records.",
+        "Term key offer fields: key, the value; carried by, the records; carries, the words.")
+    FIELD_WORDS = DECLARATIONS + ("\nTerm accepting identity: opaque — who accepted.\n"
+                                  "\nTerm accepted instant: opaque — when it was accepted.\n"
+                                  "\nTerm clock offset allowance: duration — how far two clocks may differ.\n")
+    INVITATIONS = "Term offer key: key invocation id; carried by invitations; carries accepting identity, accepted instant.\n"
+
+    def fields(self, need: str, offer: str | None = None) -> list[str]:
+        (self.root / "library" / "bonds.md").write_text(self.FIELD_BONDS)
+        (self.root / "library" / "shared-vocabulary.md").write_text(self.FIELD_WORDS)
+        self.write("key-offerer", atom("Key Offerer", offer or self.INVITATIONS))
+        self.write("key-needer", atom("Key Needer", "Term need key: key invocation id; pairs completions; " + need + ".\n"))
+        return self.codes()
+
+    def test_agrees_on_meets_an_offer_that_carries_its_word(self):
+        self.assertEqual(self.fields("agrees on accepting identity"), [])
+
+    def test_agrees_on_a_word_the_offer_does_not_carry_is_an_unmet_need(self):
+        offer = "Term offer key: key invocation id; carried by invitations; carries accepted instant.\n"
+        self.assertEqual(self.fields("agrees on accepting identity", offer), ["B-bond-unmet"])
+        self.assertEqual(self.fields("agrees on accepting identity",
+                                     "Term offer key: key invocation id; carried by invitations.\n"), ["B-bond-unmet"])
+
+    def test_not_before_meets_an_offer_that_carries_its_instant(self):
+        self.assertEqual(self.fields("not before accepted instant"), [])
+        self.assertEqual(self.fields("agrees on accepting identity; not before accepted instant"), [])
+
+    def test_not_before_an_instant_the_offer_does_not_carry_is_an_unmet_need(self):
+        offer = "Term offer key: key invocation id; carried by invitations; carries accepting identity.\n"
+        self.assertEqual(self.fields("not before accepted instant", offer), ["B-bond-unmet"])
+
+    def test_per_exactly_one_and_at_most_one_meet_as_the_key_alone_does(self):
+        self.assertEqual(self.fields("per exactly one"), [])
+        self.assertEqual(self.fields("per at most one"), [])
+
+    def test_per_refuses_a_population_picked_by_state(self):
+        # Key 39: "exactly one disclosure for every Fulfilled request" counts records picked by state, not by the key
+        self.assertEqual(self.fields("per exactly one Fulfilled request"), ["B-key-per"])
+        self.assertEqual(self.fields("per at most one, every Denied request"), ["B-key-per"])
+        self.assertNotIn("B-key-per", check.ADVISORY)
+
+    def test_agrees_on_refuses_a_computed_value(self):
+        # Key 40: "the envelope content digesting to the payload digest" is computed, no word both records carry
+        codes = self.fields("agrees on envelope content digesting to payload digest")
+        self.assertIn("B-key-agrees-on", codes)
+        self.assertNotIn("B-bond-type", codes)
+        self.assertIn("B-key-agrees-on", self.fields("agrees on opaque"))       # a type is no carried value
+        self.assertNotIn("B-key-agrees-on", check.ADVISORY)
+
+    def test_not_before_refuses_an_allowance_and_an_order_in_a_log(self):
+        # Key 41: an instant plus an allowance, a duration, and an order in the log are no instant the offer carries
+        self.assertIn("B-key-not-before", self.fields("not before accepted instant plus clock offset allowance"))
+        self.assertIn("B-key-not-before", self.fields("not before clock offset allowance"))
+        self.assertIn("B-key-not-before", self.fields("not before earlier in the log"))
+        self.assertNotIn("B-key-not-before", check.ADVISORY)
+
+    def test_the_fields_are_key_need_fields_alone(self):
+        # a lock need names none of them (bonds.md, the field table)
+        (self.root / "library" / "bonds.md").write_text(self.FIELD_BONDS)
+        self.write("guard-needer", atom("Guard Needer", NEED.replace("; writes", "; per exactly one; writes")))
+        self.assertEqual(self.codes(), ["B-bond-field"])
+
     def test_the_field_table_holds_every_field_term_and_the_gates_kinds(self):
         # unit `bonds: the prose cut to what a rule cannot say` (2026-12-10, GLM's plan item 4): bonds.md gives each
         # field's kind in one table; every field a fields Term names stands in the table on that side, every table row

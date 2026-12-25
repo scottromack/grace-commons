@@ -79,6 +79,37 @@ class KitchenSinkTest(unittest.TestCase):
                                     "pairs as, into A")
         self.assertIn("   no offer  ->  A.Go   credential id   producers 0   dormant   consume", lines)
 
+    def test_the_join_reads_agrees_on_not_before_and_per(self):
+        # unit `bonds: a key need may say agrees on, not before and per` (Scott 2026-12-25): the join meets a key need's
+        # agrees on and not before against the offer's carries (Bonds Bond 2), a word the offer does not carry leaves
+        # the need unmet, and each field a need names is printed after its pairs
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "library").mkdir()
+            (root / "library" / "bonds.md").write_text((ks.ROOT / "library" / "bonds.md").read_text(encoding="utf-8"))
+            (root / "library" / "shared-vocabulary.md").write_text(
+                (ks.ROOT / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
+                + "\nTerm accepting identity: opaque — who accepted.\n\nTerm accepted instant: opaque — when.\n")
+            (root / "atoms").mkdir()
+            (root / "atoms" / "a.idd").write_text(
+                "Term offer key: key task id; carried by as; calls Read A; carries accepting identity, accepted instant.\n",
+                encoding="utf-8")
+            (root / "atoms" / "b.idd").write_text(
+                "Term need key: key task id; pairs bs; agrees on accepting identity; not before accepted instant; "
+                "per exactly one.\n", encoding="utf-8")
+            (root / "atoms" / "c.idd").write_text(
+                "Term offer key: key list id; carried by cs; calls Read C.\n"
+                "Term need key: key task id; pairs ds; agrees on session id.\n", encoding="utf-8")
+            page = root / "sink.md"
+            page.write_text("## Atoms\n\n- [A](atoms/a.idd)\n- [B](atoms/b.idd)\n- [C](atoms/c.idd)\n", encoding="utf-8")
+            d = ks.derive_bonds.derive(page, root)
+            lines, _ = ks.order(d)
+        sorts = {n["atom"]: n["sort"] for n in d["needs"]}
+        self.assertEqual(sorts, {"B": "exact", "C": "unmet"})
+        self.assertIn("   B (task id; pairs bs; agrees on accepting identity; not before accepted instant; per exactly one)"
+                      "  <-  A.Read A   read   forced", lines)
+        self.assertIn("   C (task id; pairs ds; agrees on session id)  <-  unmet", lines)
+
     def test_kindless_ids(self):
         k = ks.kindless_ids(self.atoms)
         self.assertIn(("task id", "item"), k["with a kind"])
