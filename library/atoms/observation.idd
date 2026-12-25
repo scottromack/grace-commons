@@ -55,7 +55,7 @@ Identity 8: The atom MUST admit a second observation carrying a recorded subject
 Identity 9: A subject reference MUST carry one meaning across EVERY database instance (Execution Contract Logic confinement 13; Composition note 9; Composition note 11).
 Identity 10: An observation id MUST carry one meaning within one database instance.
 Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
-Identity 13: The atom MUST NOT confirm that a subject reference names a known subject.
+Deleted: Identity 13. Execution Contract Boundary 1 owns it.
 Identity 14: The atom MUST NOT interpret an observation type.
 Deleted: Identity 15. Execution Contract Logic confinement 26 owns it.
 Identity 16: An action MUST NOT accept a database name.
@@ -448,7 +448,7 @@ Operation 57: An admitted amend MUST record value and unit on the successor.
 
 #### Already Amended
 
-The refusal [Amend] returns when the target is already [Amended] — it has a successor, and amending it again would branch the chain, which Invariant 3 prohibits. A retry of an [Amend] whose answer was lost meets this refusal where the first call committed and no [Retract] of the observation committed in between, and meets [Already Retracted] where one did (Operation 13, Execution Contract Error model 1); the original then carries the successor id, which `read({observation_id: …})` answers (State 9, Operation 44).
+The refusal [Amend] returns when the target is already [Amended] — it has a successor, and amending it again would branch the chain, which Invariant 3 prohibits. A retry of an [Amend] whose answer was lost meets this refusal where the first call committed and no [Retract] of the observation committed in between, and meets [Already Retracted] where one did (Operation 13, Execution Contract Error model 1); the original then carries the successor id, which `read({observation_id: …})` answers (State 9, Execution Contract Read 6).
 
 Kind:       Member
 Member of:  the Amend rejection
@@ -497,7 +497,7 @@ read(query)
 ```
 Operation 42: An admitted read MUST answer the matching observations in recording instant ascending order.
 Operation 43: An admitted read MUST order two observations sharing a recording instant in observation id order, each id compared as a string PER Execution Contract Logic confinement 10.
-Operation 44: An admitted read MUST answer EVERY observation matching the supplied filters.
+Deleted: Operation 44. Execution Contract Read 6 owns it.
 Operation 45: An admitted read MUST NOT answer an observation failing a supplied filter.
 Operation 46: IF no observation matches THEN an admitted read MUST answer no matching observations.
 Operation 47: IF a filter's axis IS NOT IN the filter axes THEN [Read] MUST answer invalid-query.
@@ -676,7 +676,7 @@ NOTE: the owners — an attestation pattern (Non-goal 10, Non-goal 11, External 
 ```
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it: every deployment declares which composing patterns it wired in.
 Composition note 2: A composing pattern owning the value constraint per observation type MUST supply the value constraint to the deployment, which declares the value constraint PER Capability requirement 7.
-Composition note 3: A composing pattern MUST own the authorization of a call.
+Deleted: Composition note 3. Bonds permission 7 owns it.
 Composition note 4: A composing pattern MUST own the attestation binding a reference.
 Composition note 5: A composing pattern MUST own the tamper seal over the observation records.
 Composition note 6: A composing pattern MUST own the retention of the observation records.
@@ -839,10 +839,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12 and 15, String 2 through 4 and Non-goal 4 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (observation.als + 3 twins, observation.tla + 14 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, 13 and 15, String 2 through 4, Operation 44, Non-goal 4 and Composition note 3 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (observation.als + 3 twins, observation.tla + 14 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 16, a delta round, frozen at eb06d338 — foundational count 0, clean
 
-retired labels: 58
+retired labels: 61
 open: none
 ```
 
