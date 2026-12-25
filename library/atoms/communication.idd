@@ -31,7 +31,7 @@ Wherever a business deals with people over time, whoever picks up the relationsh
 Identity 1: The atom MUST identify a communication by the communication's communication id.
 Identity 2: The host MUST allocate a communication id at the atom's seam.
 Identity 3: [Record] MUST NOT take a communication id from the business caller.
-Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
+Identity 4: The atom MUST NOT reuse a communication id.
 Identity 5: The implementation MUST own the communication id's scheme.
 Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
 Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
@@ -689,7 +689,7 @@ Check 1.2: An auditor MUST find EVERY communication standing in EXACTLY ONE OF a
 Check 2.1: An auditor MUST find EVERY communication carrying an outside participant (Invariant 1.1).
 Check 3.1: An auditor MUST find EVERY version of a communication carrying the communication id of the communication's first version (Invariant 2.1).
 Check 4.1: An auditor MUST find EVERY version following a withdrawn version of one communication standing in withdrawn (Invariant 3.1).
-Check 5.1: An auditor MUST find no two communications sharing a communication id (Execution Contract Logic confinement 16).
+Check 5.1: An auditor MUST find no two communications sharing a communication id (Identity 4).
 ```
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
@@ -773,10 +773,10 @@ Term cited: malformed, omitted: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, 6 through 10, 12 and 13, Capability requirement 4 through 7, Non-goal 10 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (communication.als + 15 twins, communication.tla + 45 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 6 through 10, 12 and 13, Capability requirement 4 through 7, Non-goal 10 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (communication.als + 15 twins, communication.tla + 45 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 10, a delta round, frozen at ee186847 — foundational count 0, clean
 
-retired labels: 16
+retired labels: 15
 open: none
 ```
 
