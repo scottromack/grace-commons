@@ -54,8 +54,8 @@ Field of:   Favorite
 Projection: person_reference
 
 ```
-Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Identity 2: The atom MUST NOT normalize a person reference.
+Identity 3: The atom MUST compare two person references code point for code point.
 ```
 
 Term item reference: the string naming the item a favorite is for, such as a product, a recipe or an article, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
@@ -69,8 +69,8 @@ Field of:   Favorite
 Projection: item_reference
 
 ```
-Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
+Identity 4: The atom MUST NOT normalize an item reference.
+Identity 5: The atom MUST compare two item references code point for code point.
 ```
 
 Term first marked instant: the instant of the first [Mark] call that recorded a favorite — the [First Marked Instant]; set once, never changed.
@@ -231,7 +231,7 @@ The case space, and the rule that owns each case:
 | [Unmark] | both references valid, the favorite stands marked | ok | the favorite stands unmarked; its person reference and item reference stand; nothing is removed (Operation 9, State 3, Invariant 2.2, Invariant 2.3) |
 | [Unmark] | both references valid, the favorite stands unmarked or no favorite for the pair | ok | none, no write (Operation 10, Operation 11) |
 
-- `unmark("ana", "Kettle-Blue")` — answers ok and writes nothing: two item references are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one, so `ana` holds no favorite for that one (Execution Contract Logic confinement 13, Operation 11).
+- `unmark("ana", "Kettle-Blue")` — answers ok and writes nothing: two item references are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one, so `ana` holds no favorite for that one (Identity 5, Execution Contract Logic confinement 13, Operation 11).
 
 ### Look Up
 
@@ -465,10 +465,10 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-09
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/favorite/proof); the hand-written models and their 31 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 5, Capability requirement 4 and 5, Non-goal 3 and Composition note 1 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/favorite/proof); the hand-written models and their 31 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 and 5, Non-goal 3 and Composition note 1 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage
 last gate: 2026-12-09 — Final Critique 11, a delta round, frozen at c6cd8e3e — foundational count 0, clean
 
-retired labels: 8
+retired labels: 4
 open: none
 ```
 
