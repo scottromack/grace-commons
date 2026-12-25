@@ -708,11 +708,11 @@ Deleted: Non-goal 17. Non-goal 16 owns it: the atom detects no rewrite, and whic
 Non-goal 18: The atom MUST NOT declare which gates a subject requires.
 Non-goal 19: The atom MUST NOT detect a subject carrying no step.
 Non-goal 20: The atom MUST NOT bound submission instant from below.
-Non-goal 21: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 21. Execution Contract Composition 1 owns it.
 Non-goal 22: The atom MUST NOT own the guarantee that the clock never goes backward (Execution Contract Logic confinement 7).
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); [Quorum](./quorum.idd) (Non-goal 3, Non-goal 4; Composition note 6); a pattern that binds a second actor to stand in for an approver reference (Non-goal 5, Non-goal 6; Composition note 7); the app's permission (Bonds permission 7, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20, Non-goal 21).
+NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); [Quorum](./quorum.idd) (Non-goal 3, Non-goal 4; Composition note 6); a pattern that binds a second actor to stand in for an approver reference (Non-goal 5, Non-goal 6; Composition note 7); the app's permission (Bonds permission 7, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20; a verifiable time anchor, Execution Contract Composition 1).
 
 ---
 
@@ -881,10 +881,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 11 and 13, String 2 through 4 and Non-goal 9 deleted, then Capability requirement 1, Operation 34, 36 and 40 and Composition note 2, each owned by the line its tombstone names, and then the key offer's ends and [Read Pending], Operation 67 through 69, added), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (approval-step.tla + 3 twins, approval-step.als + 10 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 11 and 13, String 2 through 4 and Non-goal 9 deleted, then Capability requirement 1, Operation 34, 36 and 40 and Composition note 2, each owned by the line its tombstone names, and then the key offer's ends and [Read Pending], Operation 67 through 69, added, and then Non-goal 21 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (approval-step.tla + 3 twins, approval-step.als + 10 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 23, a delta round, frozen at 3e7d0434 — foundational count 0, clean
 
-retired labels: 63
+retired labels: 64
 open: none
 ```
 
@@ -901,7 +901,7 @@ Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 4. State 15 owns it.
-Deleted: Clock semantics 5. Non-goal 21 owns it.
+Deleted: Clock semantics 5. Execution Contract Composition 1 owns it.
 Deleted: Operation 59. Execution Contract Input 1 owns it.
 Deleted: Operation 12. Execution Contract Refusal 1 owns it.
 Deleted: Operation 14. Execution Contract Refusal 1 owns it.
