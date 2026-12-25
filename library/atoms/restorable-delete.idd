@@ -35,7 +35,7 @@ Recorded by the item's first [Delete], moved by [Restore], [Purge] and a [Delete
 
 Kind: Type
 
-Term item reference: the string naming an item, such as a post, a product or a file, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it.
+Term item reference: the string naming an item, such as a post, a product or a file, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Item Reference
 
@@ -47,8 +47,8 @@ Projection: item_reference
 
 ```
 Identity 1: The atom MUST identify a deletion by the deletion's item reference.
-Identity 2: The atom MUST NOT normalize an item reference.
-Identity 3: The atom MUST compare two item references code point for code point (Execution Contract Logic confinement 10).
+Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term status: where an item stands, present, deleted or purged — the [Status].
@@ -137,7 +137,7 @@ Term stands purged: an item stands purged where the item's deletion's status EQU
 ```
 Operation 1: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN a writing action MUST answer invalid-item-reference.
 Operation 15: A writing action MUST answer ok.
-Operation 20: A reading action MUST NOT write.
+Deleted: Operation 20. Execution Contract Primitive 1 owns it.
 Operation 21: IF the item reference is malformed THEN a writing action MUST answer invalid-item-reference (Execution Contract Input 1).
 ```
 
@@ -395,10 +395,8 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the restore window ONLY IF the restore window EXCEEDS 0 AND the restore window DOES NOT EXCEED 365 days PER Execution Contract Logic confinement 17.
-Capability requirement 5: The deployment MUST NOT normalize an item reference at the seam.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
 ```
-
-NOTE: Identity 2 and Capability requirement 5 are the atom's own rule for the canonical form of an item reference, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so an item reference is recorded as the call carries it (Execution Contract Input 4; Identity 2 and 3).
 
 Term string cap: the bound on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
@@ -419,15 +417,15 @@ Non-goal 3: The atom MUST NOT hide a deleted item from readers.
 Non-goal 4: The atom MUST NOT destroy an item's stored copies.
 Non-goal 5: The atom MUST NOT hold a legal hold.
 Non-goal 6: The atom MUST NOT purge an item on a schedule.
-Non-goal 7: The atom MUST NOT check an item reference against a catalog.
+Deleted: Non-goal 7. Execution Contract Boundary 1 owns it.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); the composing pattern that shows the item, reading [Look Up] (Non-goal 3); Shred *(forthcoming)*, with [Deletion Record](./deletion-record.idd) recording the destruction (Non-goal 4; External check 1); [Legal Hold](./legal-hold.idd) (Non-goal 5); the composing pattern whose nightly job reads [List Expired] (Non-goal 6); Catalog *(forthcoming)* (Non-goal 7).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); the composing pattern that shows the item, reading [Look Up] (Non-goal 3); Shred *(forthcoming)*, with [Deletion Record](./deletion-record.idd) recording the destruction (Non-goal 4; External check 1); [Legal Hold](./legal-hold.idd) (Non-goal 5); the composing pattern whose nightly job reads [List Expired] (Non-goal 6); Catalog *(forthcoming)* (Execution Contract Boundary 1).
 
 Where the atom breaks down: a record kept for a set time by law and then destroyed, which is [Retention Window](./retention-window.idd); a person's own take-back of a comment, which is a comment's retraction *(forthcoming)*.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST hide from readers EVERY item the atom answers deleted.
 Composition note 3: A composing pattern MUST hide from readers EVERY item the atom answers purged.
 ```
@@ -528,10 +526,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-19
-formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 gives the restore window its bound, as a setting states one), so its models and proofs are generated in the rewrite's last stage
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 gives the restore window its bound, as a setting states one; Identity 2 and 3, Operation 20, Capability requirement 5, Non-goal 7 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at 63a426a6 — foundational count 0, clean
 
-retired labels: 0
+retired labels: 6
 open: none
 ```
 
