@@ -1020,12 +1020,21 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
                       "(t in S.done) => refuse[NotKnown] else (some a: S.activeA | a.atask = t) => refuse[Refused]",
                       self.model)
-        # drop (the app's word for Assignment's recall, unclaim from unit `app: Shared Todo's list shows who is on it
-        # and who is invited`, drop from `app: Shared Todo's task row takes its date, its words in place, Take and
-        # Drop`): gated on `member`, and App check 54 refuses `denied` another person's claim to all but the author
+        # drop and unassign (the unit `app: the plain cure for the author's override`, 2026-12-25, marks.md): App check 54
+        # left the page with App check 53. drop is gated on `member` and calls Assignment's Release of the task id, the
+        # caller as assignee, which answers `not-held` where another person holds the claim; unassign is gated on
+        # `author` and calls Recall For Task. Owed: Release's writes and its `not-held`. The generator holds no form for
+        # Release (WRITES and GUARDS name none), so the model's drop writes nothing past its gate and App check 1, and
+        # by planning's decision of 2026-12-25 19:01Z no form is taught to alloy_app.py: stage F decides whether the
+        # generated models stay receipts at all
         self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
-                      "(t in S.done) => refuse[NotKnown] else ((some a: S.activeA | a.atask = t and a.assignee != c) and "
-                      "not holds[c, l, Author]) => refuse[Denied] else", self.model)
+                      "(t in S.done) => refuse[NotKnown] else (S.lists' = S.lists and", self.model)
+        self.assertNotIn("a.assignee != c) and not holds[c, l, Author]", self.model)
+        self.assertNotIn(("Assignment", "Release"), self.AA.WRITES)
+        self.assertNotIn(("Assignment", "Release"), self.AA.GUARDS)
+        self.assertEqual(self.p.report["steps"]["drop"]["writes"], [])
+        self.assertEqual(self.p.report["steps"]["unassign"]["gate"], ["Term need permission, `<list id>:author`"])
+        self.assertEqual(self.p.report["steps"]["unassign"]["writes"], ["activeA"])
 
     def test_delete_list_cascades_by_the_atoms_on_end_calls(self):
         self.assertIn("S.tasks' = S.tasks - S.tlist.(l)", self.model)
@@ -1035,9 +1044,13 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         for a in ("A_Term_need_permission_list_id_author", "A_Term_need_permission_list_id_member",
                   "A_Term_need_permission_new_list_id_author", "A_App_answer_33", "A_App_check_7", "A_App_check_1", "A_App_check_22",
                   "A_App_check_1_key", "A_Key_3_assignment", "A_Key_3_task", "A_Frame_grants", "A_Grant_taken_back",
-                  "A_App_check_22_assignee", "A_App_check_42", "A_App_check_82", "A_App_check_24", "A_App_check_54"):
+                  "A_App_check_22_assignee", "A_App_check_42", "A_App_check_82", "A_App_check_24"):
             self.assertIn(f"assert {a} ", self.model)
             self.assertIn(f"check {a} for 3 but 6 Grant, 4 Assignment, 1..6 steps", self.model)
+        # App check 54 left the page with the unit `app: the plain cure for the author's override` (2026-12-25): drop's
+        # `not-held` is Assignment's Release's own, owed above, and no assert stands in its place
+        self.assertNotIn("assert A_App_check_54 ", self.model)
+        self.assertNotIn("App check 54", self.p.report["checks"])
         # the unit `app: the designs' moves that need no ruling` (2026-12-25): a done task is not-known at App check 1, whose
         # read is the row's Task's Read Active (App check 5 gone); App check 2 folded into App check 22; reassign's not-known
         # is Reassign For Task's own (Assignment Operation 57, App check 23 gone); App check 47 folded into App check 82
