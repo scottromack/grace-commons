@@ -388,7 +388,7 @@ The case space, and the rule that owns each case:
 | any state change | already in the target state, or [Closed] | [Not Open], [Not Suspended], [Already Closed] | none (Operation 39, Operation 40, Operation 42, Operation 43, Operation 45) |
 | any addressed action | id names nothing | [Not Known] | none (Operation 8) |
 | any writing action | a required string field blank, or a string field over its cap, or carrying a control, zero-width or bidi-override character | [Invalid Request] | none (String 2, String 5 through 8) |
-| any writing action | database refuses the write, or the journal refuses the append | [Storage Failure] | none (Operation 57 through 59, Operation 70) |
+| any writing action | database refuses the write, or the journal refuses the append | [Storage Failure] | none (Operation 57, Operation 59, Operation 70, Execution Contract Read 4) |
 
 #### Not Known
 
