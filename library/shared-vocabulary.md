@@ -176,6 +176,8 @@ Term quorum id: opaque — the one value naming one quorum, minted by the host w
 
 Term saga id: opaque — the one value naming one saga, minted by the host when the saga is begun and never reused.
 
+Term memo id: opaque — the one value naming one memo, minted by the host when the memo is recorded and never reused.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.

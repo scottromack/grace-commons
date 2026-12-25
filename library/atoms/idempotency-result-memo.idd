@@ -14,12 +14,12 @@ audience: common
 
 ## What it is
 
-Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo window has passed. The app asks [Read Result] before it acts, and calls [Keep Result] with the result its action gave, a rejection it answers as much as a success. The atom runs no action, reads nothing in a result, and removes no memo.
+Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo window has passed. The app asks [Read Result] before it acts, and calls [Keep Result] with the result its action gave, a rejection it answers as much as a success; [Keep Result] answers the memo id, by which a record of the app's names the memo and [Read Memo] finds it after the window too. A second [Keep Result] under a key whose window has not passed is refused, so an app action that acted twice commits nothing. The atom runs no action, reads nothing in a result, and removes no memo.
 
 <details markdown="block">
 <summary>WHY</summary>
 
-A retried call must get the answer the first call got, and no atom kept that answer: Duplicate Prevention answers seen or not-seen and keeps no result (Duplicate Prevention Operation 5 to Operation 7), and the Execution Contract names the result kept for a key as state no replay of the atoms' records reproduces, an atom not yet extracted (its *Not derivable: an extracted atom*). This atom is that memo, at its smallest: one memo per key, a fixed window opened by the keep, and no pending entry, eviction or journal. One memo stands for both halves a retry asks, whether the key was used and what it got, so no second record can fall out of step with it.
+A retried call must get the answer the first call got, and no atom kept that answer: Duplicate Prevention answers seen or not-seen and keeps no result (Duplicate Prevention Operation 5 to Operation 7), and the Execution Contract names the result kept for a key as state no replay of the atoms' records reproduces, an atom not yet extracted (its *Not derivable: an extracted atom*). This atom is that memo, at its smallest: one memo per key, a fixed window opened by the keep, and no pending entry, eviction or journal. One memo stands for both halves a retry asks, whether the key was used and what it got, so no second record can fall out of step with it. The key is the caller's and means nothing once its window has passed, so each memo also carries a memo id the host mints, which another record can keep and pair on (Bonds Key 9); and a keep inside a live window is refused rather than taken in silence, so the memo holds the first result whether or not the app read first.
 
 </details>
 
@@ -27,11 +27,23 @@ A retried call must get the answer the first call got, and no atom kept that ans
 
 ### The memos
 
-Term memo: one result kept against one idempotency key — a [Memo].
+Term memo: one result kept against one idempotency key, under one memo id — a [Memo].
 
 #### Memo
 
 Kind: Type
+
+#### Memo Id
+
+Kind:       Field
+Field of:   Memo
+Projection: memo_id
+
+```
+Identity 1: The atom MUST identify a memo by the memo id.
+Identity 2: [Keep Result] and [Read Result] MUST identify a memo by the memo's key.
+Identity 3: Two memos MUST NOT share a memo id.
+```
 
 Term key: the idempotency key a memo is kept against, an opaque value (Execution Contract Logic confinement 26) the caller sends — a [Key].
 
@@ -40,10 +52,6 @@ Term key: the idempotency key a memo is kept against, an opaque value (Execution
 Kind:       Field
 Field of:   Memo
 Projection: idempotency_key
-
-```
-Identity 1: The atom MUST identify a memo by the memo's key.
-```
 
 Term request digest: the digest of the call a result answered, which the deployment's digest mechanism computes at the seam (Execution Contract Logic confinement 8), an opaque value — a [Request Digest].
 
@@ -72,7 +80,7 @@ Projection: kept_at
 Term memo end: (the memo's kept instant + the memo window) — the instant at which a memo's window has passed.
 
 ```
-State 1: EVERY memo MUST carry key, request digest, result and kept instant.
+State 1: EVERY memo MUST carry memo id, key, request digest, result and kept instant.
 State 2: The atom MUST NOT remove a memo.
 ```
 
@@ -91,7 +99,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the memos |
 |---|---|---|---|
-| any call | an input is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Operation 2, Execution Contract Input 3, Execution Contract Input 2) |
+| [Keep Result] or [Read Result] | an input is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Operation 2, Execution Contract Input 3, Execution Contract Input 2) |
 | [Keep Result] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -110,37 +118,36 @@ Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
+#### Already Settled
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: already-settled
+
 ### Keep Result
 
 Kind: Operation
 
 ```
 keep_result(key, request_digest, result)
-  answers ok
-  refuses invalid-request | storage-failure
+  answers memo_id
+  refuses invalid-request | already-settled | storage-failure
 ```
 
 ```
-Operation 3: IF no memo carries the key THEN [Keep Result] MUST record EXACTLY ONE memo carrying the key, the request digest, the result and now as the kept instant.
+Operation 3: IF no memo carries the key THEN [Keep Result] MUST record EXACTLY ONE memo carrying the memo id the host supplied for the call, the key, the request digest, the result and now as the kept instant.
 Operation 4: IF now DOES NOT PRECEDE the memo's memo end THEN [Keep Result] MUST set the memo's request digest to the request digest the call carries, the memo's result to the result the call carries AND the memo's kept instant to now.
-Operation 5: IF now PRECEDES the memo's memo end THEN [Keep Result] MUST NOT write.
-Operation 6: [Keep Result] MUST answer ok.
+Deleted: Operation 5. Operation 12 and Execution Contract Read 4 own it: a second keep inside the window is refused, and a refused call writes nothing.
+Operation 6: [Keep Result] MUST answer the memo's memo id.
+Operation 12: IF now PRECEDES the memo's memo end THEN [Keep Result] MUST answer already-settled.
 ```
-
-Term ok: an answer that carries nothing.
 
 | Call | Case | Answer | Effect on the memos |
 |---|---|---|---|
-| [Keep Result] | no memo for the key | [Ok] | one memo lands, carrying the request digest and the result, kept at now (Operation 3, Operation 6) |
-| [Keep Result] | the memo's window has passed | [Ok] | the memo takes the call's request digest and result, kept at now; its earlier version stays readable (Operation 4, Execution Contract Database 5, Operation 6) |
-| [Keep Result] | the memo's window has not passed | [Ok] | none, no write: the first result stands (Operation 5, Invariant 2.1, Operation 6) |
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
+| [Keep Result] | no memo for the key | the new [Memo Id] | one memo lands, carrying the memo id the host supplied, the request digest and the result, kept at now (Operation 3, Operation 6) |
+| [Keep Result] | the memo's window has passed | the memo's [Memo Id] | the memo takes the call's request digest and result, kept at now, and keeps its memo id; its earlier version stays readable (Operation 4, Execution Contract Database 5, Operation 6) |
+| [Keep Result] | the memo's window has not passed | [Already Settled] | none, no write: the first result stands, and the app action that made the call commits nothing (Operation 12, Execution Contract Read 4, Invariant 2.1) |
 
 ### Read Result
 
@@ -156,7 +163,7 @@ Term kept: the result a memo holds for the key and the request digest the call c
 
 Term mismatch: the answer of [Read Result] that carries nothing, for a key whose memo was kept for another request digest.
 
-Term none: the answer of [Read Result] that carries nothing, for a key no memo inside its window carries.
+Term none: the answer that carries nothing, of [Read Result] for a key no memo inside its window carries, and of [Read Memo] for a memo id no memo carries.
 
 ```
 Operation 7: IF no memo carries the key THEN [Read Result] MUST answer none.
@@ -196,9 +203,41 @@ Projection: mismatch
 #### None
 
 Kind:       Member
-Member of:  the Read Result answer
+Member of:  the Read Result answer and the Read Memo answer
 Role:       Outcome
 Projection: none
+
+### Read Memo
+
+Kind: Operation
+
+```
+read_memo(memo_id)
+  answers found | none
+```
+
+Term found: the answer of [Read Memo] that carries nothing, for a memo id a memo carries: never the memo's result, which only [Read Result] gives, to a call carrying the memo's key and request digest inside its window.
+
+```
+Operation 13: IF a memo carries the memo id THEN [Read Memo] MUST answer found.
+Operation 14: IF no memo carries the memo id THEN [Read Memo] MUST answer none.
+Operation 15: [Read Memo] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the memos |
+|---|---|---|---|
+| [Read Memo] | a memo carries the memo id, inside its window or after it | [Found] | none (Operation 13, State 2, Operation 15) |
+| [Read Memo] | no memo carries the memo id, a blank or over-cap one included | [None] | none (Operation 14, Operation 15) |
+
+- `read_memo("m-77")` a week after the payment kept as `m-77` — answers found: the window has passed, and the memo stands, since no memo is removed (Operation 13, State 2).
+- `read_memo("m-99")`, an id no memo carries — answers none (Operation 14).
+
+#### Found
+
+Kind:       Member
+Member of:  the Read Memo answer
+Role:       Outcome
+Projection: found
 
 ## What is and what should never be (Invariants)
 
@@ -221,7 +260,7 @@ Projection: none
 
 ### Concurrency
 
-Two calls for one key are serialized in the commit order (Execution Contract Database 2): a second [Keep Result] inside the window writes nothing, so the first result stands, and a read after a keep reads the result that keep left. Two first calls on one key, each an app action that reads, acts and keeps, act once: the one whose reading came before the other's commit meets a conflict and is decided again as a new call (Execution Contract Logic confinement 25), whose [Read Result] answers kept.
+Two calls for one key are serialized in the commit order (Execution Contract Database 2): a second [Keep Result] inside the window answers already-settled and writes nothing, so the first result stands and the app action that made it commits nothing, and a read after a keep reads the result that keep left. Two first calls on one key, each an app action that reads, acts and keeps, act once: the one whose reading came before the other's commit meets a conflict and is decided again as a new call (Execution Contract Logic confinement 25), whose [Read Result] answers kept; an app action that never read, or read before the other's commit and keeps after it, is refused at its [Keep Result] (Operation 12).
 
 ### What undoes a write
 
@@ -235,6 +274,7 @@ Capability requirement 2: The deployment MUST supply now at the seam.
 Capability requirement 3: The deployment MUST supply the request digest at the seam, computed over the action, the action's caller AND EVERY input of the action but a credential.
 Capability requirement 4: The deployment MAY declare the memo window ONLY IF the memo window EXCEEDS the zero duration.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
+Capability requirement 6: The deployment MUST supply at the seam, for each [Keep Result] call that records a memo, a memo id no memo has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 ```
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
@@ -255,7 +295,7 @@ Term window length: a whole number of seconds — what a memo window carries.
 
 Term zero duration: a duration of no length.
 
-Term string cap: the bound on every string input's length in Unicode code points, a key's, a request digest's and a result's; 1,024 code points where a deployment declares none.
+Term string cap: the bound on every string input's length in Unicode code points, a key's, a request digest's, a result's and a memo id's; 1,024 code points where a deployment declares none.
 
 ## Needs
 
@@ -263,7 +303,9 @@ The atom needs no bond: the key is the caller's and no atom mints it, and a resu
 
 ## Offers
 
-The atom offers no bond: it mints no id another record carries, and the app calls [Read Result] itself.
+Term offer key: key memo id; carried by memos; calls Read Memo.
+
+The memo id names one memo and grants nothing (Bonds Key 19): a record of the app that keeps it, a charge among them, asks [Read Memo] whether it names a memo, and is never given the memo's result, so a second caller's reuse of a key still reads mismatch and never another person's result (Capability requirement 3). The app calls [Read Result] itself.
 
 ## Left to others
 
@@ -285,13 +327,15 @@ Composition note 2: IF [Read Result] answers mismatch for a key THEN a composing
 Composition note 3: A composing pattern MUST call [Keep Result] in the app action whose result the call carries.
 ```
 
+NOTE: why Composition note 1 — an app still reads first, to give the first answer again; the atom no longer leans on that read for Invariant 2.1: a second [Keep Result] inside the window answers already-settled and writes nothing (Operation 12), so the app action that acted a second time commits nothing (Composition note 3).
+
 NOTE: composing patterns — none yet.
 
 ## Example
 
 ### A payment sent twice, then a day later
 
-With the memo window at 24 hours: at 09:00 a caller sends a payment with the key `k1`. The app's action calls `read_result("k1", "d1")`, which answers none, makes the charge `c7`, and calls `keep_result("k1", "d1", "c7")`, which answers ok, all in one app action. The connection drops before the caller hears back, so at 09:01 it sends the payment again with `k1`: `read_result("k1", "d1")` answers kept, `c7`, and the app answers `c7` and makes no second charge. At 09:02 a buggy client sends a different amount under `k1`: `read_result("k1", "d2")` answers mismatch, and the app charges nothing. The next day at 09:00 the window has passed: `read_result("k1", "d1")` answers none, and a payment under `k1` is a new payment. `keep_result("", "d1", "c7")` answers invalid-request and keeps nothing.
+With the memo window at 24 hours: at 09:00 a caller sends a payment with the key `k1`. The app's action calls `read_result("k1", "d1")`, which answers none, makes the charge `c7`, and calls `keep_result("k1", "d1", "c7")`, which answers the memo id `m-77`, all in one app action; the charge record keeps `m-77`. The connection drops before the caller hears back, so at 09:01 it sends the payment again with `k1`: `read_result("k1", "d1")` answers kept, `c7`, and the app answers `c7` and makes no second charge. Had the app charged again without reading, its `keep_result("k1", "d1", "c8")` would answer already-settled, and its app action, the second charge with it, would commit nothing. At 09:02 a buggy client sends a different amount under `k1`: `read_result("k1", "d2")` answers mismatch, and the app charges nothing. The next day at 09:00 the window has passed: `read_result("k1", "d1")` answers none, and a payment under `k1` is a new payment; the week after, `read_memo("m-77")` still answers found. `keep_result("", "d1", "c7")` answers invalid-request and keeps nothing.
 
 ## Source
 
@@ -312,6 +356,7 @@ Acceptable when the checks below are provable to an external auditor from the me
 ```
 Check 1.1: An auditor MUST find EVERY memo carrying key, request digest, result AND kept instant (State 1).
 Check 1.2: An auditor MUST find no two memos sharing a key (Invariant 1.1).
+Check 1.3: An auditor MUST find no two memos sharing a memo id (Identity 3).
 Check 2.1: An auditor MUST find EVERY key a memo carries in a committed version carried by a memo in EVERY later committed version (State 2).
 Check 2.2: An auditor MUST find, across two successive versions of a memo that carry one kept instant, one request digest AND one result (Invariant 2.1, Operation 4).
 ```
@@ -324,38 +369,41 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the caller.
 
-Term records: memo — one result kept against one idempotency key, carrying key, request digest, result and kept instant.
+Term records: memo — one result kept against one idempotency key, under one memo id, carrying memo id, key, request digest, result and kept instant.
 
 Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, mint, compute, run, decide, read, erase, tell, keep, call, share, land.
 
-Term value sets: action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection — invalid-request | already-settled | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
-Term bounds: zero duration (the floor a memo window exceeds, 24 hours where a deployment declares none); string cap (the bound on a key's, a request digest's and a result's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: zero duration (the floor a memo window exceeds, 24 hours where a deployment declares none); string cap (the bound on a key's, a request digest's, a result's and a memo id's length in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
 
-Term terms: memo, key, request digest, result, kept instant, memo end, ok, kept, mismatch, none, now, memo window, window length, zero duration, string cap.
+Term terms: memo, key, request digest, result, kept instant, memo end, kept, mismatch, none, found, now, memo window, window length, zero duration, string cap.
 
-Term cited: idempotency key: Shared vocabulary.
+Term cited: idempotency key, memo id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
 
 [Keep Result]: #keep-result
 [Read Result]: #read-result
+[Read Memo]: #read-memo
 [Memo]: #memo
+[Memo Id]: #memo-id
 [Key]: #key
 [Request Digest]: #request-digest
 [Result]: #result
 [Kept Instant]: #kept-instant
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
-[Ok]: #ok
+[Already Settled]: #already-settled
 [Kept]: #kept
 [Mismatch]: #mismatch
 [None]: #none
+[Found]: #found
 [Memo Window]: #memo-window
 
 ## Status
@@ -372,7 +420,7 @@ status: todo
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
 last gate: none
 
-retired labels: 0
+retired labels: 1
 open: none
 ```
 
