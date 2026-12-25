@@ -948,7 +948,7 @@ Non-goal 30: The atom MUST NOT distinguish a call sent again from a new call.
 Deleted: Non-goal 31. Non-goal 30 owns it: the atom answers a retried call as a new call, and which pattern answers a retry once is the app's choice.
 ```
 
-NOTE: the owners — a composing pattern (Non-goal 7, Non-goal 14, Composition note 2, Composition note 3); a pattern that holds each allocation as a record of its own (Non-goal 1, External check 2; Identity 18); a soft-limit pattern (Non-goal 8, Non-goal 9); an attestation pattern (Non-goal 12, External check 3); a pattern that makes the records tamper-evident (Non-goal 21); a retention pattern (Non-goal 23); the deployment (Non-goal 25, Execution Contract Conformance 9, External check 6); an event log of refused calls (Non-goal 26, External check 1, Composition note 6); a composed erasure mechanism (Invariant 8.4, Execution Contract Database 6); a pattern that answers a retried call once (Non-goal 30).
+NOTE: the owners — a composing pattern (Non-goal 7, Non-goal 14, Composition note 2, Composition note 3); a pattern that holds each allocation as a record of its own (Non-goal 1, External check 2; Identity 18); a soft-limit pattern (Non-goal 8, Non-goal 9); an attestation pattern (Non-goal 12, External check 3); a pattern that makes the records tamper-evident (Non-goal 21); a retention pattern (Non-goal 23, Execution Contract Composition 1); the deployment (Non-goal 25, Execution Contract Conformance 9, External check 6); an event log of refused calls (Non-goal 26, External check 1, Composition note 6); a composed erasure mechanism (Invariant 8.4, Execution Contract Database 6); a pattern that answers a retried call once (Non-goal 30).
 
 NOTE: no pattern of the library owns Non-goal 15 through 17, Non-goal 20 or Non-goal 28. A composing pattern that moves units between pools, merges or splits pools, or bounds several pools together makes this atom's calls and owns the result (Composition note 2), and a capacity of several dimensions is a multi-dimensional capacity atom *(forthcoming)* (Non-goal 28).
 
@@ -960,7 +960,7 @@ Composition note 3: A composing pattern MUST call [Release] when the pattern's o
 Composition note 4: A composing pattern MUST record the event id the atom answered.
 Composition note 5: A composing pattern MUST own the authority to call an action.
 Composition note 6: A composing pattern MUST own the refusal record.
-Composition note 7: A composing pattern MUST own the retention of the pool records.
+Deleted: Composition note 7. Execution Contract Composition 1 owns it.
 ```
 
 ## Example
@@ -1141,10 +1141,10 @@ Term cited: pool events, event id: Shared vocabulary.
 
 ```
 status: done — 2026-11-27
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 reworded to name one setting, the actor reference cap, and Capability requirement 9 added for the reason cap; Capability requirement 1, Operation 58 and Non-goal 5 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capacity-constraint-enforcement.tla, capacity-constraint-enforcement.als and their twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 reworded to name one setting, the actor reference cap, and Capability requirement 9 added for the reason cap; Capability requirement 1, Operation 58, Non-goal 5 and Composition note 7 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capacity-constraint-enforcement.tla, capacity-constraint-enforcement.als and their twins) are left as they were
 last gate: 2026-12-10 — Final Critique 17, a delta round, frozen at 77281330 — foundational count 0, clean
 
-retired labels: 90
+retired labels: 91
 open: none
 ```
 
