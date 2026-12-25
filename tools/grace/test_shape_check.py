@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Tests for shape_check.py (unit `tooling: the shape check`): a fixture page for each kind of finding, one clean page,
-written into a temporary tree, and the retired names read from a temporary git history.
+written into a temporary tree, and the retired names read from a temporary git history. Change 13 is printed apart, the
+generator's list, and a `NOTE: why` line is read by nothing (unit `tooling: the shape check prints change 13 apart`).
 
     python3 tools/grace/test_shape_check.py
 """
+import json
 import subprocess
 import sys
 import unittest
@@ -76,38 +78,63 @@ class ShapeCheck(unittest.TestCase):
             (3, "Capability requirement 4"),                 # the limit's bound admits `unbounded`
             (3, "Operation 4"),                              # a rule conditioned on the holding rule's value
             (9, "names the retired composition Audit Trail"),  # and Trail, inside it, is not read again
-            (11, "'60 atoms' is a count typed by hand"),
-            (13, "Operation 2")})                            # no statement and no why line
+            (11, "'60 atoms' is a count typed by hand")})     # change 13 is no finding: it is printed apart
         whats = [f["what"] for f in self.alpha["findings"] if f["label"] == "Capability requirement 2"]
         self.assertEqual(whats, ["a setting said another way, `MAY supply`: the gadget cap (Capability requirement 2)"])
 
     def test_what_is_printed_apart(self):
         a = self.alpha["apart"]
-        self.assertEqual([f["label"] for f in a["stage_f"]], ["Invariant 1.1"])   # unstated only for a missing name
+        # the generator's list, every rule it states nothing for, its own reason kept: the page's why line for
+        # Operation 3 takes nothing off it, and Invariant 1.1, unstated for a missing name, is on it too
+        self.assertEqual([(f["change"], f["label"], f["what"]) for f in a["unstated"]],
+                         [(13, "Operation 2", "no form for it"), (13, "Operation 3", "no form"),
+                          (13, "Invariant 1.1", "the printed modules define no grace.alpha_service.make")])
         self.assertEqual([f["label"] for f in a["required"]], ["Capability requirement 5"])
         self.assertEqual([(f["label"], f["what"].split(":")[0]) for f in a["shapes"]],
                          [("Operation 1", "3 atoms state it, no home cited")])     # alpha, beta and gamma
-        self.assertEqual(self.alpha["by_change"], {2: 2, 3: 2, 9: 1, 11: 1, 13: 1})
+        self.assertEqual(self.alpha["by_change"], {2: 2, 3: 2, 9: 1, 11: 1})
 
     def test_the_clean_page(self):
         self.assertEqual(self.delta["findings"], [])
         self.assertTrue(self.delta["printed"])
+        # apart, not found, and its why line for both takes neither off; a form with no statement keeps the reason
+        self.assertEqual([(f["label"], f["what"]) for f in self.delta["apart"]["unstated"]],
+                         [("Operation 1", "no form"),
+                          ("Operation 2", "no statement form for `[Action] MUST give <effect>`")])
         self.assertEqual(self.m["clean"], ["delta", "beta"])
 
-    def test_an_atom_not_printed_is_not_checked_for_change_13(self):
+    def test_an_atom_not_printed_says_the_generator_has_not_read_it(self):
         self.assertFalse(self.beta["printed"])
-        self.assertIn("change 13 is not checked", "\n".join(C.render_page(self.beta)))
+        self.assertEqual(self.beta["apart"]["unstated"], [])
+        said = [x for x in C.render_page(self.beta) if "generator" in x]
+        self.assertEqual(len(said), 1)
+        self.assertIn("the generator has not read the page", said[0])
+
+    def test_change_13_printed_apart_and_counted_apart(self):
+        page = "\n".join(C.render_page(self.alpha))
+        self.assertIn("Printed apart, the generator's (change 13)", page)
+        self.assertIn("line", page.split("Printed apart, the generator's (change 13)")[1])
+        self.assertNotIn("change 13 ", page.split("Printed apart")[0])     # no finding line of change 13
+        self.assertNotIn("why line", page)                                  # it asks for none
+
+    def test_json_carries_change_13_under_apart_alone(self):
+        js = json.loads(json.dumps(self.m))                                     # what --json prints
+        self.assertEqual(sorted(js["by_change"]), ["11", "2", "3", "9"])
+        for p in js["pages"]:
+            self.assertEqual(sorted(p["apart"]), ["required", "shapes", "unstated"])
+            self.assertFalse([f for f in p["findings"] if f["change"] == 13])
+            self.assertNotIn("13", p["by_change"])
+        self.assertEqual(js["apart"]["unstated"], 5)
 
     def test_the_library_total(self):
-        self.assertEqual((self.m["total"], self.m["by_change"]), (7, {2: 2, 3: 2, 9: 1, 11: 1, 13: 1}))
-        self.assertEqual(self.m["apart"], {"shapes": 2, "stage_f": 1, "required": 1})   # alpha's and beta's
-        self.assertIn("The shape check over library/atoms: 3 atoms, 7 findings", C.render_library(self.m)[0])
+        self.assertEqual((self.m["total"], self.m["by_change"]), (6, {2: 2, 3: 2, 9: 1, 11: 1}))
+        self.assertEqual(self.m["apart"], {"shapes": 2, "unstated": 5, "required": 1})   # alpha's 3 and delta's 2
+        lib = C.render_library(self.m)
+        self.assertIn("The shape check over library/atoms: 3 atoms, 6 findings", lib[0])
+        self.assertIn("change 13's rules the generator states nothing for 5 (the generator's, on 2 printed atoms)", lib[2])
+        self.assertNotIn("change 13", lib[1])                                   # not in the totals by change
 
-    def test_why_lines_name_lists_and_runs(self):
-        text = ("NOTE: why Invariant 2.1, Invariant 3.1 and Invariant 4.1 have no statement — history.\n"
-                "NOTE: why Operation 4 through 6 have no statement — x.\nNOTE: why Operation 9 — a reason, not this form.\n")
-        self.assertEqual(C.why_labels(text), {"Invariant 2.1", "Invariant 3.1", "Invariant 4.1", "Operation 4",
-                                              "Operation 5", "Operation 6"})
+    def test_labels(self):
         self.assertEqual(C.label_of("Operation 48 [Move]"), "Operation 48")
         self.assertEqual(C.label_of("Identity 5, [Move]"), "Identity 5")
 
