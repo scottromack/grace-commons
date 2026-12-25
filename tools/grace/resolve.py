@@ -2354,8 +2354,10 @@ def one_arm(lx: Lexicon, act: Action) -> str | None:
 
 
 def answer_rule(act: Action, arm: str) -> re.Pattern:
-    """The rule `[Action] MUST answer <arm>.`, unconditional, as a page writes it."""
-    return re.compile(rf"^[A-Z][\w ]*? \d+[a-z]?: \[{re.escape(act.name)}\] MUST answer {re.escape(arm)}\.$", re.M)
+    """The rule `[Action] MUST answer <arm>.` as a page writes it, alone or under its IF (Task's Operation 10, `IF ... THEN
+    [Edit] MUST answer ok`, says the answer where the page has it say so, and the action reads as written)."""
+    return re.compile(rf"^[A-Z][\w ]*? \d+[a-z]?: (?:IF .* THEN )?\[{re.escape(act.name)}\] MUST answer {re.escape(arm)}\.$",
+                      re.M)
 
 
 def one_answers(lx: Lexicon) -> list[dict]:
