@@ -639,7 +639,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `profile-exists` | finish sign up, accept and sign up | That link was already used. | Sign in. |
 | `invalid-email` | finish sign up, accept and sign up, sign in with a provider | That email will not work. | Check the address and ask for a new link. |
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
-| `password-too-short` | finish sign up, accept and sign up (App answer 22), finish reset (App answer 23), change password (App answer 26) | That password is too short. | Use a longer one. |
+| `password-too-short` | finish sign up, accept and sign up (App answer 22), finish reset (App answer 23), change password (App answer 22) | That password is too short. | Use a longer one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, invite, cancel invitation, set due date, clear due date (Term need permission) | Only the list's author can do that. | Ask the author. |
 | `denied` | move to list (Term need permission) | Only the author of both lists can move a task between them. | Ask the author. |
