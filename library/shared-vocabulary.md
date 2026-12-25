@@ -28,7 +28,7 @@ Term records: empty.
 
 Term record verbs: carry, name, use, declare, cite.
 
-Term value sets: declaration type; kind type; verify outcome (each declared once, at its own `Term` line below).
+Term value sets: declaration type; kind type; verify outcome; verification failure (each declared once, at its own `Term` line below).
 
 Term bounds: empty.
 
@@ -209,6 +209,8 @@ Term idempotency key: opaque — the value a caller sends with a request so that
 Term malformed: predicate — of an input a call carries, malformed as the Execution Contract judges an input: holding a value of a type other than the one its specification declares for it (Execution Contract Input 1, Input 3), over a cap (Input 2), or as another rule of the Execution Contract calls malformed, as Query 5 and Logic confinement 23 do; a blank input a call of a writing action carries is not malformed (Input 1).
 
 Term verify outcome: opaque — the outcome of a read that verifies one record against its attestation and its seal, exactly one of three, verified | failed-verification | unverifiable: verified, nothing found wrong; failed-verification, carrying unsealed, purged, attestation-not-known, seal-not-known, a reason the attestation's own verify answers other than registry-unavailable, prefixed `attestation-`, or a reason the seal's own verify answers other than mechanism-verification-unavailable, prefixed `seal-`, attestation-mechanism-unavailable and seal-mechanism-verification-failure among them; or unverifiable, carrying attestation-registry-unavailable, seal-mechanism-verification-unavailable or partially-purged-coverage and no other reason; each may carry the compensation-window qualifier beside it; verified and failed-verification are no declared words, since each atom's own verify answers them in a meaning of that atom's own (Shared vocabulary 3).
+
+Term verification failure: opaque — the reason a failed check of presented material against a credential gives, exactly one of two, material-mismatch | no-active-credential: material-mismatch, the material did not match the credential's recorded verifier or was refused by its check; no-active-credential, the pair had no effective-active credential to check against, one answer for every cause (Credential Operation 18, Operation 19, Operation 22, Operation 68); it is what Credential's failed-verification answer carries and what a follow-up of that answer takes.
 
 Term unverifiable: opaque — the unverifiable arm of the verify outcome, carrying one of the three reasons Term verify outcome names under it; nothing is known to be wrong with the record, and a later verification may answer otherwise.
 
