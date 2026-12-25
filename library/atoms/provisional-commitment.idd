@@ -534,7 +534,9 @@ Term now: the deployment's clock reading at the call, as Execution Contract Logi
 
 Term window length: the duration a [Place Hold] call supplies — a whole number of seconds; consumed to compute the window bound, never stored (State 6).
 
-Term duration bounds: the set of durations the deployment admits, every duration exceeding zero and not exceeding the cap on the window length (Capability requirement 22); the cap is a whole number of seconds, and 31,536,000 seconds (365 days) where a deployment declares none.
+Term duration bounds: the set of durations the deployment admits, every duration exceeding zero and not exceeding the cap on the window length (Capability requirement 22, Term cap on the window length).
+
+Term cap on the window length: the bound on the window length a [Place Hold] call may supply, a whole number of seconds exceeding zero (Capability requirement 22, Capability requirement 27); 31,536,000 seconds (365 days) where a deployment declares none.
 
 Term lapsed: the window reading of a held commitment where now DOES NOT PRECEDE the commitment's expiry instant; the boundary instant — expiry instant equal to now — reads lapsed.
 
@@ -739,13 +741,13 @@ Term record verbs: identify, assign, generate, change, share, carry, stand, stam
 
 Term value sets: state = held | confirmed | released | expired. action rejection = storage-failure. resolving-action rejection = not-known | not-held | window-elapsed. Place Hold rejection = invalid-request | registry-unavailable | resource-unavailable. Expire rejection = window-not-elapsed. terminal state = confirmed | released | expired. terminal instant = confirmation instant | release instant | lapse instant. window reading = open | lapsed. window rejection = window-elapsed | window-not-elapsed. property = resource | requester | placement instant | expiry instant.
 
-Term bounds: duration bounds, window bound, reclamation window, string cap, expire run bound, restart delay bound.
+Term bounds: duration bounds, cap on the window length, window bound, reclamation window, string cap, expire run bound, restart delay bound.
 
 Term cadences: expire cadence.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-13).
 
-Term terms: commitment, commitment id, property, reference, registry, database instance, seam, transition, now, hold write, resolving action, duration bounds, window bound, window reading, open, lapsed, window rejection, terminal state, terminal instant, admitted place hold, admitted confirm, admitted release, admitted expire, admitted resolving action, releasing action, string input, reclamation lag, reclamation window, capacity decision, degenerate window, late resolution, premature expiry, committed version, string cap, window length, id material, availability, availability verdict, expire cadence, expire run bound, restart delay bound, reclamation sum.
+Term terms: commitment, commitment id, property, reference, registry, database instance, seam, transition, now, hold write, resolving action, duration bounds, window bound, window reading, open, lapsed, window rejection, terminal state, terminal instant, admitted place hold, admitted confirm, admitted release, admitted expire, admitted resolving action, releasing action, string input, reclamation lag, reclamation window, capacity decision, degenerate window, late resolution, premature expiry, committed version, string cap, window length, cap on the window length, id material, availability, availability verdict, expire cadence, expire run bound, restart delay bound, reclamation sum.
 
 Term cited: duration: Shared vocabulary.
 
