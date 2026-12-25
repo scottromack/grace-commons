@@ -31,10 +31,10 @@ Every place with many items needs somewhere to go first: a forum's boards, a sho
 Identity 1: The atom MUST identify a category by the category's category id.
 Identity 2: The atom MUST assign EVERY category a category id no other category carries.
 Identity 3: The atom MUST identify a home by the home's item reference.
-Identity 4: The atom MUST NOT normalize an item reference.
-Identity 5: The atom MUST compare two item references code point for code point.
-Identity 6: The atom MUST NOT normalize a category name.
-Identity 7: The atom MUST compare two category names code point for code point.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 6. Execution Contract Input 5 owns it.
+Deleted: Identity 7. Execution Contract Input 5 owns it.
 ```
 
 Term category: one named place in the tree, top level or under another category — a [Category].
@@ -50,8 +50,6 @@ Term ancestor: a category's parent category, or an ancestor of the category's pa
 Term position: a whole number of one or more giving a category's place among the category's siblings, lowest first — a [Position].
 
 Term home: the record filing one item in one category — a [Home].
-
-NOTE: Capability requirement 3, Capability requirement 4 and Capability requirement 6 are the atom's own rule for the canonical form of the item reference, the category name and the category id, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 4, Identity 6, Execution Contract Logic confinement 22).
 
 ```
 State 1: EVERY category MUST carry category id, category name, position and status.
@@ -135,7 +133,7 @@ Projection: hidden
 
 Term category name: the category's name as the business wrote it, such as Soil — a [Category Name].
 
-Term item reference: the string naming an item, such as a post or a product, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it.
+Term item reference: the string naming an item, such as a post or a product, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 ### The homes
 
@@ -166,7 +164,7 @@ Operation 8: A creating action MUST stamp the category's position from the next 
 Operation 9: A creating action MUST stand the category in listed.
 Operation 10: A creating action MUST answer the category id of the category the action recorded.
 Operation 20: A changing action MUST answer ok.
-Operation 25: A reading action MUST NOT write.
+Deleted: Operation 25. Execution Contract Primitive 1 owns it.
 Operation 26: IF the category name of the call is malformed THEN a naming action MUST answer invalid-category-name (Execution Contract Input 1).
 Operation 27: IF the item reference of the call is malformed THEN a filing action MUST answer invalid-item-reference (Execution Contract Input 1).
 NOTE: Operation 11 and 12 take the changed-value condition, and Operation 16 and 17 the no-home and other-home conditions, so each is disjoint from the no-write rule of its action, Operation 34, 33 and 35, as Operation 13 and 15, and Operation 14 and 31, are.
@@ -614,10 +612,10 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 3: The deployment MUST NOT normalize an item reference at the seam.
-Capability requirement 4: The deployment MUST NOT normalize a category name at the seam.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 4. Execution Contract Input 5 owns it.
 Capability requirement 5: The deployment MUST supply at the seam, for each creating action call, a category id no category has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Capability requirement 6: The deployment MUST NOT normalize a category id at the seam.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 22 owns it.
 ```
 
 Term string cap: the one bound on an item reference's length and on a category name's length in Unicode code points; 1,024 code points where a deployment declares none, and a deployment declares one value for both.
@@ -643,7 +641,7 @@ Term offer key: key category id; carried by categories; calls Read Category.
 ```
 Non-goal 1: The atom MUST NOT tell who may arrange the tree.
 Non-goal 2: The atom MUST NOT tell who may file an item.
-Non-goal 3: The atom MUST NOT check an item reference against a catalog.
+Deleted: Non-goal 3. Bonds Key 22 and Key 23 own it.
 Non-goal 4: The atom MUST NOT file an item under several names.
 Non-goal 5: The atom MUST NOT move a category under another category.
 Non-goal 6: The atom MUST NOT turn a tag into a category.
@@ -651,12 +649,12 @@ Non-goal 7: The atom MUST NOT draw the menu.
 Non-goal 8: The atom MUST NOT record or answer a count of the items in a category.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or the app's [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Non-goal 3; External check 1); [Tag](./tag.idd) (Non-goal 4); Category Move *(forthcoming)* (Non-goal 5); Tag Promotion *(forthcoming)*, which graduates a busy tag into a category, as communities already do by hand (Non-goal 6); the composing pattern that shows the menu (Non-goal 7); the composing pattern that shows the category, reading [List Items] (Non-goal 8).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or the app's [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Bonds Key 22 and Key 23; External check 1); [Tag](./tag.idd) (Non-goal 4); Category Move *(forthcoming)* (Non-goal 5); Tag Promotion *(forthcoming)*, which graduates a busy tag into a category, as communities already do by hand (Non-goal 6); the composing pattern that shows the menu (Non-goal 7); the composing pattern that shows the category, reading [List Items] (Non-goal 8).
 
 Where the atom breaks down: several names on one item, found through any of the names, which is a tag pattern's; a folder a person keeps for their own items, which is a collection *(forthcoming)*.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 ```
 
 NOTE: composing patterns — none yet. Forthcoming: Forum, Tag Promotion.
@@ -713,7 +711,7 @@ NOTE: EVERY check names the rule the check tests.
 #### External checks
 
 ```
-External check 1: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Non-goal 3).
+External check 1: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Bonds Key 22 and Key 23).
 External check 2: An auditor needing a version of a category told apart as written by an action another specification declares, such as a move, MUST read that specification's records (Non-goal 5; Execution Contract Database 4, Execution Contract Database 6).
 ```
 
@@ -784,10 +782,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-09
-formal: pending — no model yet
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 through 7, Operation 25, Capability requirement 3, 4 and 6, Non-goal 3 and Composition note 1 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-12-09 — Final Critique 8, a delta round, frozen at 2cdd6c1d — foundational count 0, clean
 
-retired labels: 2
+retired labels: 12
 open: none
 ```
 
