@@ -8,8 +8,8 @@ assets/plan.md, *The measure*). Every landing of the unit prints it before and a
 
 The twenty atoms are the links of the app page's `## Atoms` section, an atom used twice counted once. Each line prints
 its target beside it, then `at target` or the gap. What the measure reads that no page says (the kind of each app rule,
-the pairs and shapes Scott has ruled on, the joining lines that stay and why) is in tools/grace/shape-measure.txt, a
-judgment a reader made, never a count.
+the pairs Scott has ruled on, the shapes planning has ruled on by change 8 of the council's rewrite, the joining lines
+that stay and why) is in tools/grace/shape-measure.txt, a judgment a reader made, never a count.
 
 1. App rules by kind. Every rule the app page labels `App permission N`, `App check N` or `App answer N`, sorted by
    the kinds of shape-measure.txt; a rule on the page that no kind holds prints as unsorted. Target: SETTING only.
