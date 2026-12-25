@@ -166,7 +166,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints grant id. Needs key actor id; follow-up Grant. Offers permission opaque; key grant id.
 
-**[Post](./atoms/post.idd)** (602 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
+**[Post](./atoms/post.idd)** (600 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
 
 - No bond lines yet.
 
