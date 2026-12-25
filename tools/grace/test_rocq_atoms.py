@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Tests for tools/grace/rocq_atoms.py, the driver that lowers, prints and states every atom: read on Task as its proof
+folder was printed (built_page.page("task", proof=True), demos/todo/task/proof), so no Hydra is needed. The lowering's
+row and its first stop, the actions the printed service module holds, the generator run as rocq_statements.py runs it
+(its five modules the proof folder's, byte for byte) and its rules counted per form, the proof folder compared, and the
+totals, the table and the refusals on rows made up here. With GRACE_HYDRA and GRACE_HYDRA_RUN set (the clone and the
+run folder of tools/grace/hydra-run.sh) it also runs the whole driver on Task, which prints with Hydra's coder.
+
+    python3 tools/grace/test_rocq_atoms.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import built_page  # noqa: E402
+import rocq_atoms as RA  # noqa: E402
+import rocq_statements as RS  # noqa: E402
+
+PROOF = HERE.parents[1] / "demos" / "todo" / "task" / "proof"
+PAGE = built_page.page("task", proof=True)
+
+
+class Task(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="test-rocq-atoms-"))
+        cls.pre = RS.pretest_of(PAGE)
+        cls.low = RA.lowering(PAGE, cls.tmp / "json")
+        cls.st = RA.stating(PAGE, cls.pre, PROOF / "printed", cls.tmp / "statements")
+
+    def test_lowering_names_its_first_stop(self):
+        low = self.low
+        self.assertIn("Add", low["lowered_actions"])
+        self.assertEqual([s["action"] for s in low["stops"]], ["Read Active"])   # pin.txt: stopped at Operation 94
+        self.assertTrue(low["lowered"].startswith("stopped Read Active at Operation 94: resolve stopped:"), low["lowered"])
+        self.assertEqual(low["actions"], low["lowered_actions"] + ["Read Active"])
+        self.assertTrue((self.tmp / "json" / "grace" / "task_service.json").is_file())
+
+    def test_printed_actions_are_the_service_module_functions(self):
+        got = RA.printed_actions(PROOF / "printed", "task", self.low["actions"])
+        self.assertEqual(got, self.low["lowered_actions"])
+        self.assertEqual(RA.printed_actions(self.tmp / "none", "task", self.low["actions"]), [])
+
+    def test_stating_is_the_generator_alone(self):
+        for f in ("task_statements", "task_effect_statements", "task_answer_statements", "task_frame_statements",
+                  "task_invariant_statements"):
+            self.assertEqual((self.tmp / "statements" / f"{f}.v").read_bytes(), (PROOF / f"{f}.v").read_bytes(), f)
+        st = self.st
+        self.assertEqual(set(st["by_form"]), {"refusal", "effect", "answer", "frame", "invariant"})
+        self.assertEqual(st["tried"], sum(v["tried"] for v in st["by_form"].values()))
+        self.assertEqual(st["stated"], sum(v["stated"] for v in st["by_form"].values()))
+        for v in st["by_form"].values():
+            self.assertLessEqual(v["stated"], v["tried"])
+        # a rule is stated or names why not: every rule tried and not stated has an unstated line
+        self.assertGreaterEqual(len({RA.re.sub(r"(?: \([^)]*\)| \[[^\]]*\])+$", "", u["label"]) for u in st["unstated"]}),
+                                st["tried"] - st["stated"])
+        out = json.loads(subprocess.run([sys.executable, "-W", "ignore", str(HERE / "rocq_statements.py"), str(PAGE),
+                                         str(PROOF / "printed"), "--json"], capture_output=True, text=True,
+                                        check=True).stdout)
+        self.assertEqual(st["statements"], sum(len(out[k]) for k in ("stated", "effects", "answers", "frames", "kept")))
+        self.assertEqual(st["other_forms"], len(out["others"]))
+
+    def test_against_the_proof_folder(self):
+        p = RA.against_proof("task", PROOF / "printed")
+        self.assertTrue(p["same"], p)
+        self.assertEqual(p["files_differing"], [])
+        self.assertIsNone(RA.against_proof("cart", PROOF / "printed"))   # no proof folder
+
+
+class Rows(unittest.TestCase):
+    ROWS = [
+        {"atom": "a", "lowered": "yes", "printed": "yes", "actions": ["X", "Y"], "printed_actions": ["X", "Y"],
+         "stops": [], "tried": 4, "stated": 4, "statements": 6, "unstated": [], "whole": True},
+        {"atom": "b", "lowered": "stopped Y at Operation 2: resolve stopped: 'the b id'", "printed": "yes",
+         "actions": ["X", "Y"], "printed_actions": ["X"], "stops": [{"action": "Y", "label": "Operation 2",
+                                                                       "why": "resolve stopped: 'the b id'"}],
+         "tried": 3, "stated": 2, "statements": 2, "unstated": [{"label": "Operation 5", "why": "no form for `z`"}],
+         "whole": False},
+        {"atom": "c", "lowered": "lower_types.py: KeyError: 'q'", "printed": "not run: not lowered", "actions": ["Z"],
+         "printed_actions": [], "stops": [], "tried": None, "stated": None, "stating": "not run: not printed",
+         "whole": False},
+        {"atom": "d", "lowered": "stopped Z at Operation 1: resolve stopped: 'the d id'", "printed": "yes",
+         "actions": ["Z"], "printed_actions": [], "stops": [{"action": "Z", "label": "Operation 1",
+                                                              "why": "resolve stopped: 'the d id'"}],
+         "tried": None, "stated": None, "stating": "rocq_statements.py: no printed module <printed>/grace/d_service.v",
+         "whole": False},
+    ]
+
+    def test_totals(self):
+        t = RA.totals(self.ROWS)
+        self.assertEqual(t, {"atoms": 4, "whole": 1, "lowered": 1, "printed": 3, "actions": 6, "actions_printed": 3,
+                             "rules_tried": 7, "rules_stated": 6, "statements": 8})
+
+    def test_refusals_count_atoms_with_the_page_names_left_out(self):
+        refs = dict(RA.refusals(self.ROWS))
+        self.assertEqual(refs["resolve stopped: '…'"], ["b", "d"])   # two atoms' stops, one refusal
+        self.assertEqual(refs["lower_types.py: KeyError: '…'"], ["c"])
+        self.assertEqual(refs["no form for '…'"], ["b"])
+        self.assertEqual(refs["rocq_statements.py: no printed module <printed>/grace/d_service.v"], ["d"])
+        self.assertNotIn("not run: not printed", refs)
+        self.assertEqual(RA.refusals(self.ROWS)[0][0], "resolve stopped: '…'")   # most atoms first
+
+    def test_table(self):
+        text = RA.table(self.ROWS, RA.totals(self.ROWS))
+        self.assertIn("| b | stopped Y at Operation 2: resolve stopped: 'the b id' | yes | 1 of 2 | 2 of 3 |", text)
+        self.assertIn("| c | lower_types.py: KeyError: 'q' | not run: not lowered | 0 of 1 | not run: not printed |", text)
+        self.assertIn("Atoms whole from page to stated claims: 1 of 4", text)
+        self.assertIn("Actions printed: 3 of 6.", text)
+
+
+@unittest.skipUnless(os.environ.get("GRACE_HYDRA") and os.environ.get("GRACE_HYDRA_RUN"),
+                     "GRACE_HYDRA and GRACE_HYDRA_RUN name no Hydra clone and run folder")
+class WithHydra(unittest.TestCase):
+    def test_task_printed_as_its_proof_folder(self):
+        work = Path(tempfile.mkdtemp(prefix="test-rocq-atoms-run-"))
+        p = subprocess.run([sys.executable, str(HERE / "rocq_atoms.py"), os.environ["GRACE_HYDRA"],
+                            os.environ["GRACE_HYDRA_RUN"], "--work", str(work), "--json", "task"],
+                           capture_output=True, text=True, check=True)
+        row = json.loads(p.stdout)["atoms"][0]
+        self.assertEqual(row["printed"], "yes")
+        if not row["proof_folder"]["page_changed"]:
+            self.assertTrue(row["proof_folder"]["same"], row["proof_folder"])
+
+
+if __name__ == "__main__":
+    unittest.main()
