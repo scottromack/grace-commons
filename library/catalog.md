@@ -230,7 +230,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Sweep](./atoms/sweep.idd)** (465 lines). Sweep finishes the account of an act whose invocation (the one running call that makes the act) died or yielded (gave the act up with its result unknown): a clean-up run, started at every restart and on a set cadence, that looks only at intents (records written before an act, saying what the act is about to do) whose time limit has passed, acquires the same critical section (a hold on the act that one process has at a time) the invocation held, asks the database of the adopter (the system that makes the act) whether the act happened, and writes only what it can read back from that database.
+**[Sweep](./atoms/sweep.idd)** (464 lines). Sweep finishes the account of an act whose invocation (the one running call that makes the act) died or yielded (gave the act up with its result unknown): a clean-up run, started at every restart and on a set cadence, that looks only at intents (records written before an act, saying what the act is about to do) whose time limit has passed, acquires the same critical section (a hold on the act that one process has at a time) the invocation held, asks the database of the adopter (the system that makes the act) whether the act happened, and writes only what it can read back from that database.
 
 - Needs lock lock key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
 
