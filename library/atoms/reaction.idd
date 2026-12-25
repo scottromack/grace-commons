@@ -409,7 +409,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### What undoes a write
 
-[Withdraw] undoes [React] and [React] undoes [Withdraw], and State 3 keeps the reaction either way. A [React] that withdrew a rival is undone by a [React] in the rival's reaction name, so no undo is owed beyond the two calls (Execution Contract Undo 4).
+[Withdraw] undoes [React] and [React] undoes [Withdraw], and State 3 keeps the reaction either way. A [React] that withdrew a rival is undone by a [React] in the rival's reaction name. A [Clear] erases nothing (State 3), and a [React] of a person in a reaction name stands that person's reaction there held again (Operation 8), which undoes the [Clear] for that person alone: the atom lists no person (Non-goal 10), so the persons and the names come from the versions the database keeps (Execution Contract Database 5), and a [React] the item cap refuses (Operation 36) stays refused. No undo is owed beyond these calls (Execution Contract Undo 4).
 
 ## Optional
 
