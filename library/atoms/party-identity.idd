@@ -321,7 +321,7 @@ Operation 68: A transitioning action MUST NOT record a field on the transition r
 Operation 64: An admitted enroll MUST NOT record a suspension mark.
 Operation 65: An admitted suspend MUST write the party record's verification event list length as the suspension mark, in place of any earlier suspension mark.
 Operation 66: A mark-keeping action MUST NOT change the suspension mark.
-Operation 41: A refused action MUST leave the party record as the call found the party record.
+Deleted: Operation 41. Execution Contract Read 4 owns it.
 Operation 43: A refused action MUST NOT append an event.
 Operation 62: EVERY admitted enroll, admitted verify, admitted suspend, admitted reinstate and admitted close MUST append one party events record through the atom's journal need.
 Operation 44: The atom MUST NOT offer a party record removal surface.
@@ -349,7 +349,7 @@ Term date of birth start: the first instant of the calendar date the date of bir
 
 Term party action: [Verify] | [Suspend] | [Reinstate] | [Close] — every action naming a party record by party id, including a refused one.
 
-Term writing action: [Enroll] | [Verify] | [Suspend] | [Reinstate] | [Close] — every action that writes; [Read] is none of them (Operation 55).
+Term writing action: [Enroll] | [Verify] | [Suspend] | [Reinstate] | [Close] — every action that writes; [Read] is none of them (Execution Contract Primitive 1).
 
 Term transitioning action: a party action that changes the party record's state — an admitted suspend, an admitted reinstate, an admitted close, OR an admitted verify driving the unverified-to-verified transition.
 
@@ -435,7 +435,7 @@ enroll(name, date_of_birth, document_type, document_ref, enrolling_actor_ref)
 Operation 2: IF the date of birth parses as no calendar date in the date form THEN [Enroll] MUST answer invalid-request.
 Operation 3: IF now PRECEDES the date of birth start THEN [Enroll] MUST answer invalid-request.
 Operation 9: [Enroll] MUST NOT answer not-known.
-Operation 42: A refused [Enroll] MUST NOT record a party record.
+Deleted: Operation 42. Execution Contract Read 4 owns it.
 ```
 
 ### Verify
@@ -565,8 +565,8 @@ Operation 48: IF a filter axis IS NOT IN the query axes THEN [Read] MUST answer 
 Operation 49: IF a filter value IS NOT IN the axis's admitted values THEN [Read] MUST answer invalid-query.
 Operation 69: IF the query is malformed THEN [Read] MUST answer invalid-query (Execution Contract Query 1).
 Operation 50: [Read] MUST NOT ignore an unreadable filter.
-Operation 55: [Read] MUST NOT record a field.
-Operation 56: [Read] MUST NOT answer storage-failure.
+Deleted: Operation 55. Execution Contract Primitive 1 owns it.
+Deleted: Operation 56. GRACE-lang Closed vocabulary 22 and GRACE-lang Closed vocabulary 30 own it.
 Operation 60: [Read] MUST NOT answer invalid-request.
 ```
 
@@ -656,7 +656,7 @@ Term string input: a required string input, date of birth, verification result O
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the id material at the seam.
 Capability requirement 7: The deployment MAY declare the length bound PER Execution Contract Input 2.
 Capability requirement 10: The deployment MUST supply the party records PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Read 4, Execution Contract Refusal 1 and Execution Contract Query 1 through 4.
@@ -937,10 +937,10 @@ Term cited: Execution Contract Database 1 through 7 — one transaction per acti
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12 and String 2 through 4 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (party-identity.tla + 4 twins, party-identity.als + 14 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12 and String 2 through 4 deleted, then Operation 41, 42, 55 and 56 and Capability requirement 1, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (party-identity.tla + 4 twins, party-identity.als + 14 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 24, a delta round, frozen at eb19ef90 — foundational count 0, clean
 
-retired labels: 78
+retired labels: 83
 open: none
 ```
 
