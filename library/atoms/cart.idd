@@ -30,7 +30,7 @@ A shop lets a person gather what they mean to buy before they buy it, and the sh
 ```
 Identity 1: The atom MUST identify a cart by the cart id.
 Identity 2: The atom MUST identify a line by the line id.
-Deleted: Identity 3. Execution Contract Logic confinement 16 owns it.
+Identity 3: The atom MUST NOT reuse a cart id.
 Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT identify a line by the line's item reference.
 Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
@@ -611,7 +611,7 @@ Acceptable when the checks below are provable to an external auditor from the ca
 ```
 Check 1.1: An auditor MUST find EVERY cart carrying cart id AND currency (State 1).
 Check 1.2: An auditor MUST find EVERY line carrying line id, cart id, item reference, quantity AND unit price (State 2).
-Check 2.1: An auditor MUST find no cart id carried by two carts in the committed versions Execution Contract Database 5 keeps readable, a cart a composing pattern removed included (Execution Contract Logic confinement 16).
+Check 2.1: An auditor MUST find no cart id carried by two carts in the committed versions Execution Contract Database 5 keeps readable, a cart a composing pattern removed included (Identity 3).
 Check 2.2: An auditor MUST find no line id carried by two lines in the committed versions Execution Contract Database 5 keeps readable, a line taken off a cart included (Execution Contract Logic confinement 16).
 Check 2.3: An auditor MUST find no two lines one cart carries sharing an item reference (Invariant 1.1).
 Check 2.4: An auditor MUST find EVERY line's cart id naming a cart (Invariant 5.1).
@@ -700,10 +700,10 @@ Term terms: cart, line, cart id, line id, item reference, seam, quantity, new qu
 
 ```
 status: done — 2026-11-27
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, 4 and 6 through 8, Capability requirement 8 through 11, Non-goal 10 and Composition note 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (cart.als + 14 twins, cart.tla + 9 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 and 6 through 8, Capability requirement 8 through 11, Non-goal 10 and Composition note 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (cart.als + 14 twins, cart.tla + 9 twins) are left as they were
 last gate: 2026-11-27 — Final Critique 12, a delta round, frozen at 29e021c7 — foundational count 0, clean
 
-retired labels: 18
+retired labels: 17
 open: none
 ```
 
