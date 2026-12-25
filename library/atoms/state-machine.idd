@@ -301,7 +301,7 @@ Operation 61: IF actor reference DOES NOT EQUAL blank THEN an admitted fire MUST
 Operation 68: An admitted fire MUST record the resolved firing instant on the fire record.
 Operation 33: IF the database refuses the write THEN a writing action MUST answer storage-failure.
 Operation 35: A refused action MUST leave the workflow as the call found the workflow.
-Operation 50: A reading action MUST NOT write.
+Deleted: Operation 50. Execution Contract Primitive 1 owns it.
 ```
 
 NOTE: watch the optional field no rule records (Operation 56, Operation 59, Operation 60, Operation 61).
@@ -363,7 +363,7 @@ The case space, and the rule that owns each case:
 
 Where two rows hold at once, the earlier row answers: row 1 answers a malformed subject reference whatever the workflow records hold or fail to answer (Operation 86; Execution Contract Query 5).
 
-[Workflows About] writes nothing (Operation 50), and its refuses line lists invalid-request alone: row 1 refuses, row 2 is the answer Execution Contract Read 1 gives every action whose read fails, and rows 3 and 4 answer.
+[Workflows About] writes nothing (Execution Contract Primitive 1), and its refuses line lists invalid-request alone: row 1 refuses, row 2 is the answer Execution Contract Read 1 gives every action whose read fails, and rows 3 and 4 answer.
 
 NOTE: watch condition negation — invalid-request occupies two rows of one precedence chain (row 2 and row 7), so the answer alone does not say which guard refused.
 
@@ -651,12 +651,12 @@ Clock semantics 4: A firing instant MUST NOT bound a later fire's firing instant
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
-NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the subject reference, which is opaque and which String 1 through 4 keep as the call carries it.
+NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the subject reference, which is opaque and which String 1 and Execution Contract Input 5 keep as the call carries it.
 
 Term string input: workflow id, action, actor reference, subject reference, a state name OR a guard — every caller-supplied string this atom accepts.
 
@@ -717,8 +717,8 @@ Non-goal 13: The atom MUST NOT detect a rewrite under the database.
 Deleted: Non-goal 14. Non-goal 13 owns it: the atom detects no rewrite, and which pattern makes records tamper-evident is the app's choice.
 Non-goal 15: The atom MUST NOT bound a workflow's retention.
 Deleted: Non-goal 16. Non-goal 15 owns it: the atom bounds no retention, and which pattern does is the app's choice.
-Non-goal 17: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 18. Non-goal 17 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 17. Bonds permission 7 owns it.
+Deleted: Non-goal 18. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 19: The atom MUST NOT decide the right state for a workflow.
 Non-goal 20: The atom MUST NOT read two [Fire] calls carrying one workflow id and one action as one fire.
 Non-goal 21: A deployment needing at-most-once firing MUST supply the deployment's own idempotency key.
@@ -726,7 +726,7 @@ Non-goal 22: A deployment needing a verifiable time anchor MUST compose a truste
 Non-goal 23: The atom MUST NOT record a transition history.
 ```
 
-NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15); the app's permission (Non-goal 17); the composing system (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
+NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15); the app's permission (Bonds permission 7); the composing system (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
 
 ---
 
@@ -893,10 +893,10 @@ Term terms: workflow, fire record, journal order, subject reference, instance me
 
 ```
 status: done — 2026-11-28
-formal: verified — state-machine.als + 2 twins; coverage 2026-11-10 (unit formal: more coverage for the yes votes); state-machine.tla + 21 twins (across steps, 2026-11-11: one workflow under [Instantiate], offered every declaration of two state names, two actions and one guard with up to two declared transitions, and up to two admitted [Fire] calls, refusals in each refuses line's order, with what History (a read since retired to the journal need) and [Read Declaration] answer in every state they leave: Invariant 1.1 through 7.3, 8.1, 8.3, 9.1, 10.1 and 10.2); nothing testable in TLA+ for Invariant 8.2: it states a computation the atom does not make, and no model holds the condition a guard names; coverage 2026-11-11 (unit `atoms/state-machine.md formal layer`): no owed rows, 2026-11-11; [Workflows About] (Operation 80 through 86, Operation 93, Check 9.1) is not yet modelled: both models hold one workflow and the read ranges over several, so a model of two workflows under one subject reference is owed, 2026-11-17; model redraw deferred to Rocq: state-machine.tla, Operation 87 through 89 (the History refusals' cases), 2026-11-26; model redraw deferred to Rocq: state-machine.tla, Operation 90 through 92 ([Read Workflow]), 2026-11-26; model redraw deferred to Rocq: state-machine.als and state-machine.tla, Identity 4, Operation 6, Operation 7, Operation 21, Operation 23, Operation 24, Operation 29, Operation 39, Invariant 3.1, Invariant 5.1, Invariant 5.2, Invariant 6.1, Invariant 6.2, Invariant 6.3, Invariant 7.1, Invariant 7.2, Invariant 7.3, Invariant 8.3, Invariant 10.2, Clock semantics 4, Check 6.1 and External check 2 (the transition history the models hold is the journal need's, unit `atom: State Machine, the transition history is a journal need`), 2026-11-28
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (String 2 through 4, Operation 50 and Non-goal 17 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (state-machine.als + 2 twins, state-machine.tla + 21 twins, with the redraws deferred to Rocq on 2026-11-26 and 2026-11-28) are left as they were
 last gate: 2026-11-29 — Final Critique 32, a delta round, frozen at ec958dfb — foundational count 0, clean
 
-retired labels: 100
+retired labels: 105
 open: none
 ```
 
