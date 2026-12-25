@@ -704,6 +704,21 @@
   "status": "todo",
   "title": "Quorum"
  },
+ "rate-limit": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Rate Limit"
+ },
  "reaction": {
   "audience": "common",
   "domain": null,
