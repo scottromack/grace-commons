@@ -247,9 +247,10 @@ def shape(text: str, nouns: list[str]) -> str:
 
 
 def shapes_of(doc: dict) -> list[tuple[str, str, str]]:
-    """(shape, label, text) for every rule of the page, its own nouns blanked."""
+    """(shape, label, text) for every rule of the page, its own nouns blanked; a rule the IR reads from a signature
+    (`implied`, GRACE-lang Closed vocabulary 36) is no line of the page."""
     nouns = sorted({t["name"] for t in doc["terms"] if t["name"]} | {doc["title"].lower()}, key=len, reverse=True)
-    return [(shape(r["text"], nouns), r["label"], r["text"]) for r in doc["rules"]]
+    return [(shape(r["text"], nouns), r["label"], r["text"]) for r in doc["rules"] if not r.get("implied")]
 
 
 def score(a: list[tuple], b: list[tuple], common: set[str]) -> float:
