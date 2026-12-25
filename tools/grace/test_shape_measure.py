@@ -251,6 +251,36 @@ class Lines(unittest.TestCase):
         self.assertEqual(got, {"widget cap": (True, True), "widget life": (True, False), "mode": (True, False)})
         self.assertEqual(s["both"], 1)
 
+    def test_line_7_a_setting_said_another_way(self):
+        # unit `tooling: the shape check`, step 3: a setting said another way is a setting and a finding, not no setting
+        root = tree({"library/atoms/alpha.idd": atom_page("Alpha", {
+            "card cap": "the largest card; 500 where a deployment declares none.",
+            "registry": "the deployment's declared map from a type to a function.",
+            "now": "the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.",
+            "validity": "the duration the deployment declares for a type, which EXCEEDS zero.",
+            "holding rule": "one-per-item | one-of-each, how many a person holds; one-per-item where a deployment declares none.",
+            "limit": "the most a widget holds, or `unbounded`; 5 where a deployment declares none."}, [
+            "Capability requirement 1: The deployment MAY supply the card cap ONLY IF the card cap IS IN the positive amounts PER Execution Contract Input 2.",
+            "Capability requirement 2: The deployment MUST supply the registry at the seam.",
+            "Capability requirement 3: The deployment MUST supply now at the seam.",
+            "Capability requirement 4: The deployment MUST declare the validity PER type.",
+            "Capability requirement 5: The deployment MAY declare a bound and the bound's measure PER Execution Contract Input 2.",
+            "Capability requirement 6: The deployment MAY declare the holding rule PER Execution Contract Input 2.",
+            "Capability requirement 7: The deployment MAY declare the limit (Term limit).",
+            "Operation 1: IF the holding rule EQUALS one-per-item THEN [React] MUST stand EVERY rival in withdrawn.",
+            "Capability requirement 8: IF a member of the holding rule EQUALS blank THEN the deployment MUST NOT declare the holding rule."])})
+        s = M.settings(root, ["alpha"])
+        got = {r["setting"]: (r["form"], r["why"]) for r in s["rows"]}
+        self.assertEqual(got, {"card cap": ("another way", "`MAY supply`"), "registry": ("another way", "`MUST supply`"),
+                               "bound and the bound's measure": ("another way", "names two things"),
+                               "holding rule": ("declare", ""), "limit": ("declare", "")})   # now is no setting
+        self.assertEqual([(r["setting"], r["form"]) for r in s["required"]], [("validity", "required")])
+        self.assertEqual((s["another_way"], s["both"]), (3, 1))   # the limit's rule names no bound
+        by = {r["setting"]: r for r in s["rows"]}
+        self.assertEqual(by["holding rule"]["switches"], ["Operation 1"])   # a bound on its members is no condition
+        self.assertEqual(by["limit"]["none_value"], "`unbounded`")
+        self.assertIsNone(by["card cap"]["none_value"])
+
     def test_render_marks_each_line(self):
         self.assertEqual(M.gap(0, 0), "at target")
         self.assertEqual(M.gap(3, 0), "gap 3")

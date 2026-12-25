@@ -47,7 +47,15 @@ judgment a reader made, never a count.
    are stated where the declaring rule says ONLY IF or cites Execution Contract Input 2 (caps, which Input 2
    bounds), another rule names the setting with MUST NOT declare or ONLY IF, its Term lists the values it may take,
    or its definition compares (no less than, no more than, EXCEEDS, at least, at most). Target: every setting with
-   both.
+   both. A setting said another way is a setting and a finding, not no setting (unit `tooling: the shape check`,
+   step 3): `The deployment MAY supply <setting>`; `The deployment MUST supply <thing>` where the thing's Term says
+   the deployment declares it (`the deployment's declared map`, `the duration the deployment declares`), which
+   keeps out a capability such as now; and a `MAY declare` rule that names two things (`a material bound and the
+   bound's measure`). A `The deployment MUST declare <thing>` rule whose thing's Term says so is a required
+   setting: it prints under its own heading and is not counted. For each setting the measure also reads change 3's
+   two tests (assets/the-rewrite.md, section 1), which shape_check.py prints: a bound that admits `unbounded` or
+   another value meaning none or never, and a rule conditioned on the setting's value (`IF the holding rule EQUALS
+   one-per-item THEN ...`; a bound on a set's members, `a member of the reaction set`, is no condition on its value).
 """
 from __future__ import annotations
 
@@ -489,8 +497,46 @@ COMPARE = re.compile(r"\bno (?:less|more|fewer) than\b|\bEXCEEDS?\b|\bat (?:leas
 
 
 def setting_name(text: str) -> str | None:
-    m = re.match(r"The deployment MAY declare (?:the |a |an )?(.+?)(?: PER\b| ONLY IF\b| per\b|[;.]|$)", text)
+    m = re.match(r"The deployment MAY declare (?:the |a |an )?(.+?)(?: PER\b| ONLY IF\b| per\b| \(|[;.]|$)", text)
     return m[1].strip() if m else None
+
+
+OTHER_FORM = re.compile(r"The deployment (MAY supply|MUST supply|MUST declare) (?:the |a |an )?(.+?)"
+                        r"(?: PER\b| ONLY IF\b| at the seam\b| per\b| for\b| with\b|[;,.(]|$)")
+DECLARED = re.compile(r"\b(?:the|a) deployment(?:'s)? (?:declares|declared|declaration)\b|\bdeclared by the deployment\b",
+                      re.I)
+NONE_VALUE = re.compile(r"`(?:unbounded|never|none|infinite|forever|no-[a-z-]+)`|\bunbounded\b|\bno limit\b"
+                        r"|\bwithout (?:a )?(?:limit|bound)\b", re.I)
+
+
+def setting_form(text: str, terms: dict[str, str]) -> tuple[str, str, str] | None:
+    """(the setting's name, its form, why it is said another way) for a rule that states a setting; None for one
+    that does not. The form is `declare` (the one form), `another way` or `required`."""
+    name = setting_name(text)
+    if name:
+        return (name, "another way", "names two things") if " and " in name else (name, "declare", "")
+    m = OTHER_FORM.match(text)
+    if not m:
+        return None
+    verb, name = m[1], m[2].strip()
+    if verb == "MAY supply":
+        return name, "another way", "`MAY supply`"
+    if not DECLARED.search(terms.get(name.lower(), "")):
+        return None                       # a capability the deployment supplies (now, its records), not a setting
+    return (name, "another way", "`MUST supply`") if verb == "MUST supply" else (name, "required", "`MUST declare`")
+
+
+def switches(doc: dict, name: str, rule: dict) -> list[str]:
+    """The labels of the rules a setting's value conditions: `IF the holding rule EQUALS one-per-item THEN ...`."""
+    test = re.compile(r"(?<!member of )\bthe " + re.escape(name) + r"\s+(?:EQUALS|DOES NOT EQUAL|IS NOT|IS)\b", re.I)
+    out = []
+    for x in doc["rules"]:
+        if x is rule:
+            continue
+        for c in re.finditer(r"\b(?:IF|WHERE|WHEN|UNLESS)\b(.*?)(?:\bTHEN\b|$)", x["text"]):
+            if test.search(c[1]) and x["label"] not in out:
+                out.append(x["label"])
+    return out
 
 
 def settings(root: Path, atoms: list[str]) -> dict:
@@ -501,9 +547,10 @@ def settings(root: Path, atoms: list[str]) -> dict:
         terms = {t["name"].lower(): t["definition"] for t in doc["terms"] if t["name"]}
         read = {s["term"].lower(): s for s in doc.get("settings", [])}
         for r in doc["rules"]:
-            name = setting_name(r["text"])
-            if not name:
+            said = setting_form(r["text"], terms)
+            if not said:
                 continue
+            name, form, why = said
             key = name.lower()
             term = terms.get(key) or next((d for t, d in terms.items() if key.endswith(t) or t.endswith(key)), "")
             default = bool(read.get(key, {}).get("default")) or bool(re.search(
@@ -513,8 +560,14 @@ def settings(root: Path, atoms: list[str]) -> dict:
             bounds = bool(re.search(r"\bONLY IF\b|Execution Contract Input 2\b", r["text"])) or bool(
                 read.get(key, {}).get("values")) or bool(COMPARE.search(term)) or any(
                 re.search(r"MUST NOT declare|ONLY IF", x) for x in others)
-            rows.append({"atom": a, "setting": name, "rule": r["label"], "default": default, "bounds": bounds})
-    return {"rows": rows, "both": sum(1 for r in rows if r["default"] and r["bounds"])}
+            none = NONE_VALUE.search(term + " " + r["text"])
+            rows.append({"atom": a, "setting": name, "rule": r["label"], "line": r.get("line"), "default": default,
+                         "bounds": bounds, "form": form, "why": why, "none_value": none[0] if none else None,
+                         "switches": switches(doc, name, r)})
+    counted = [r for r in rows if r["form"] != "required"]
+    return {"rows": counted, "both": sum(1 for r in counted if r["form"] == "declare" and r["default"] and r["bounds"]),
+            "another_way": sum(1 for r in counted if r["form"] == "another way"),
+            "required": [r for r in rows if r["form"] == "required"]}
 
 
 # --- the print -------------------------------------------------------------------------------------------------------
@@ -610,11 +663,17 @@ def render(m: dict) -> list[str]:
         for d in row["unknown"]:
             out.append(f"      the stays list names {d}, which the file no longer declares (a finding)")
     s = m["settings"]
-    out += ["", f"7. Settings of the twenty: {len(s['rows'])}; with bounds and a default stated: {s['both']}. Target "
-            f"{len(s['rows'])}, {gap(s['both'], len(s['rows']), True)}."]
+    out += ["", f"7. Settings of the twenty: {len(s['rows'])}; with bounds and a default stated: {s['both']}; said "
+            f"another way: {s['another_way']}. Target {len(s['rows'])}, {gap(s['both'], len(s['rows']), True)}."]
     for row in s["rows"]:
+        how = f", said another way ({row['why']})" if row["form"] == "another way" else ""
         out.append(f"   {row['atom']:<18} {row['setting']} ({row['rule']}): bounds {'yes' if row['bounds'] else 'no'}, "
-                   f"default {'yes' if row['default'] else 'no'}")
+                   f"default {'yes' if row['default'] else 'no'}{how}")
+    if s["required"]:
+        out.append(f"   Required settings (`MUST declare`), not counted: {len(s['required'])}")
+        for row in s["required"]:
+            out.append(f"   {row['atom']:<18} {row['setting']} ({row['rule']}): bounds "
+                       f"{'yes' if row['bounds'] else 'no'}, default {'yes' if row['default'] else 'no'}")
     return out
 
 
