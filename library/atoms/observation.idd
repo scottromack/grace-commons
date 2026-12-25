@@ -54,10 +54,10 @@ Identity 7: The atom MUST NOT identify an observation by the subject reference.
 Identity 8: The atom MUST admit a second observation carrying a recorded subject reference.
 Identity 9: A subject reference MUST carry one meaning across EVERY database instance (Execution Contract Logic confinement 13; Composition note 9; Composition note 11).
 Identity 10: An observation id MUST carry one meaning within one database instance.
-Identity 12: The atom MUST NOT normalize a reference.
+Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
 Identity 13: The atom MUST NOT confirm that a subject reference names a known subject.
 Identity 14: The atom MUST NOT interpret an observation type.
-Identity 15: The atom MUST NOT interpret a unit.
+Deleted: Identity 15. Execution Contract Logic confinement 26 owns it.
 Identity 16: An action MUST NOT accept a database name.
 ```
 
@@ -590,9 +590,9 @@ Concurrency 8: The atom MUST admit two concurrent [Record] calls against one sub
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
 Term string input: a reference, observation type, unit, reason OR a filter's value on the observation id, subject reference, observation type or state axis — every caller-supplied string this atom accepts; a range's start and end on recording instant are instants (Execution Contract Query 1).
@@ -647,7 +647,7 @@ Term offer key: key observation id; carried by observations; calls Read.
 ```
 Non-goal 1: The atom MUST NOT define a value constraint.
 Non-goal 3: The atom MUST NOT bound the look-back on a recording instant.
-Non-goal 4: The atom MUST NOT interpret a value.
+Deleted: Non-goal 4. Execution Contract Logic confinement 26 owns it.
 Non-goal 5: The atom MUST NOT confirm that a value stands correct.
 Non-goal 6: The atom MUST NOT map an observation type to a controlled vocabulary.
 Non-goal 7: The atom MUST NOT map a unit to a controlled vocabulary.
@@ -839,10 +839,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: verified — observation.als + 3 twins (the static data model: the amendment chain's shape, Invariant 2 through 6 in one state, 2026-06-03; coverage 2026-11-10, unit formal: more coverage for the yes votes); observation.tla + 14 twins (across steps, 2026-11-11, the retraction instant 2026-11-20: one observation's amendment chain under [Record], [Amend] and [Retract], refusals in each refuses line's order, while the clock moves: Invariant 1.1, 2.1, 2.2, 3.1, 3.2, 4.1, 5.1, 6.1, 7.1, 8.1, 8.2, 9.1 and 10.1, Invariant 3.1, 3.2, 4.1 and 5.1 a cross-check with the Alloy model); nothing testable in Alloy for Invariant 1, 7, 8, 9 and 10: each compares an observation with a later version of it, which a single state cannot show, so they are the TLA+ model's; coverage 2026-11-11 (unit `atoms/observation.md formal layer`): no owed rows, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12 and 15, String 2 through 4 and Non-goal 4 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (observation.als + 3 twins, observation.tla + 14 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 16, a delta round, frozen at eb06d338 — foundational count 0, clean
 
-retired labels: 52
+retired labels: 58
 open: none
 ```
 
