@@ -860,11 +860,17 @@ def main() -> int:
           and sres["App answer 16"].get("but") == sres["App answer 3"]["but"], sres["App answer 3"])
     # the need line names each action's scopes (unit `bonds: the permission need names each action's scopes`,
     # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
-    # every action outside it is ungated
+    # every action outside it is ungated; the unit `app: the plain cure for the author's override` (2026-12-25, marks.md)
+    # made three actions six: drop, set reaction and clear reaction on `member`, and their pairs unassign, replace
+    # reaction and clear any reaction on `author`, so the need gates 30 actions
     scov = R.gate_cover(slx, list(sres.values()))
     check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
           "ungated, and none gated twice",
-          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 27
+          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 30
+          and all(slx.gates[a] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
+                  for a in ("drop", "set reaction", "clear reaction"))
+          and all(slx.gates[a] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
+                  for a in ("unassign", "replace reaction", "clear any reaction"))
           and slx.gates["read invitations"] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
           and scov["need"]["move to list"] == ["<list id>:author", "<new list id>:author"]
           and scov["need"]["add agent"] == ["<list id>:author", "<agent>:keeper"]
