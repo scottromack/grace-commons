@@ -476,7 +476,7 @@ Operation 62: IF the database refuses the write THEN an action MUST answer stora
 Operation 88: [Order], [Amend], [Verify], [Hold], [Reinstate], [Dispense], [Administer], [Complete], [Cancel] and [Discontinue] MUST append one order events record through the atom's journal need for EVERY admitted call.
 Operation 90: An order events record an admitted hold appends MUST carry the order id, prior state, holding actor, hold reason and hold instant the hold recorded.
 Operation 91: An order events record an admitted reinstate appends MUST carry the order id, reinstating actor and reinstatement instant the reinstate recorded.
-Operation 64: A refused action MUST leave the order as the call found the order.
+Deleted: Operation 64. Execution Contract Read 4 owns it.
 Operation 67: The atom MUST NOT offer an order removal surface.
 Operation 68: The atom MUST NOT offer a core field update surface.
 Operation 69: The atom MUST NOT offer a second dose event surface.
@@ -994,7 +994,7 @@ Operation 74: An admitted read MUST answer the matching orders by order instant 
 Operation 82: An admitted read MUST order two orders sharing an order instant by order id ascending (Execution Contract Logic confinement 10).
 Operation 75: An admitted read MUST answer EVERY field group the order carries.
 Operation 76: An admitted read MUST answer an empty sequence where no order matches.
-Operation 77: [Read] MUST NOT record a field.
+Deleted: Operation 77. Execution Contract Primitive 1 owns it.
 ```
 
 #### Invalid Query
@@ -1118,7 +1118,7 @@ Term numeric input: a [Dose] OR a [Quantity] — every caller-supplied number th
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the id material at the seam.
 Capability requirement 3: The deployment MAY declare the clock allowance PER Execution Contract Logic confinement 18.
 Capability requirement 12: The deployment MAY declare the length bound PER Execution Contract Input 2.
@@ -1417,10 +1417,10 @@ Term cited: `execution-contract.md` Logic confinement — the seam and the trans
 
 ```
 status: done — 2026-11-29
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 retired, since Capability requirement 3 declares the clock allowance, the one setting it named twice; Identity 9 and String 2 through 4 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (medication-order.als + 3 twins, medication-order.tla + 17 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 retired, since Capability requirement 3 declares the clock allowance, the one setting it named twice; Identity 9, String 2 through 4, Operation 64, Operation 77 and Capability requirement 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (medication-order.als + 3 twins, medication-order.tla + 17 twins) are left as they were
 last gate: 2026-11-29 — Final Critique 13, a delta round, frozen at d4a8cd97 — foundational count 0, clean
 
-retired labels: 60
+retired labels: 63
 open: none
 ```
 
@@ -1457,7 +1457,7 @@ Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
-Deleted: Atomic writes 5. Operation 64 and Execution Contract Database 1 own it.
+Deleted: Atomic writes 5. Execution Contract Read 4 and Execution Contract Database 1 own it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 12 owns it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 3 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 3 owns it.

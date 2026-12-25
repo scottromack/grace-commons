@@ -392,17 +392,17 @@ String 4: The atom MUST NOT case-fold a string input.
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the deletion records PER Execution Contract Database 1 through 8, Execution Contract Order 2, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1, Execution Contract Query 3, Execution Contract Query 4, Execution Contract Query 5, Execution Contract Input 1 and Execution Contract Input 2.
 Capability requirement 3: The deployment MAY declare a deployment kind ONLY IF the deployment kind DOES NOT EQUAL blank.
 Capability requirement 4: The deployment MUST NOT remove retention-purge from the recognized kinds.
 Capability requirement 5: The deployment MUST NOT remove erasure-request from the recognized kinds.
-Capability requirement 6: The deployment MAY override the reference cap.
+Deleted: Capability requirement 6. Execution Contract Input 2 owns it.
 Capability requirement 7: The deployment MAY override the pattern name cap.
-Capability requirement 8: The deployment MAY override the page size.
+Deleted: Capability requirement 8. Execution Contract Input 2 owns it.
 Capability requirement 9: The deployment MAY override a bound ONLY IF the override EXCEEDS zero.
 Capability requirement 10: The deployment MUST NOT remove a deployment kind from the recognized kinds.
-Capability requirement 11: The deployment MAY override the key value cap.
+Deleted: Capability requirement 11. Execution Contract Input 2 owns it.
 ```
 
 Term reference cap: 256 Unicode code points (Execution Contract Input 2) — the longest authority reference, destroyed id, actor reference, key word or key value's value an action accepts, unless the deployment overrides it.
@@ -476,7 +476,7 @@ A person asks a clinic to erase their marketing preferences. The clinic's erasur
 
 ### A listing across pages
 
-A deployment overrides the page size to 2 (Capability requirement 8), and three deletion records of `event-log` fall in a window, with listing keys `(2033-03-02T04:00:00Z, inv_8c21)`, `(2033-03-02T04:00:00Z, inv_9d02)` and `(2033-03-03T01:00:00Z, inv_a410)`. `list_destroyed(destroyed_pattern: "event-log", window_start: 2033-03-01T00:00:00Z, window_end: 2033-04-01T00:00:00Z)` → the first two, in that order (Operation 15, Operation 16). The caller passes the second one's listing key as `continuation_key: (2033-03-02T04:00:00Z, inv_9d02)` → the third alone (Term matching deletion record); a call with the third's key → an empty answer.
+A deployment overrides the page size to 2 (Execution Contract Input 2), and three deletion records of `event-log` fall in a window, with listing keys `(2033-03-02T04:00:00Z, inv_8c21)`, `(2033-03-02T04:00:00Z, inv_9d02)` and `(2033-03-03T01:00:00Z, inv_a410)`. `list_destroyed(destroyed_pattern: "event-log", window_start: 2033-03-01T00:00:00Z, window_end: 2033-04-01T00:00:00Z)` → the first two, in that order (Operation 15, Operation 16). The caller passes the second one's listing key as `continuation_key: (2033-03-02T04:00:00Z, inv_9d02)` → the third alone (Term matching deletion record); a call with the third's key → an empty answer.
 
 ### Regulated adversarial scenarios
 
@@ -587,10 +587,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank), so its proofs are generated again in the rewrite's last stage
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Capability requirement 1, 6, 8 and 11 deleted, owned by the Execution Contract lines their tombstones name), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-11 — Final Critique 11, a delta round, frozen at 1256e6b7 — foundational count 0, clean
 
-retired labels: 8
+retired labels: 12
 open: none
 ```
 
