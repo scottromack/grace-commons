@@ -484,7 +484,7 @@ A [Grant] is undone by a [Revoke], which stands the delegation in revoked for go
 
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
-Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
+Deleted: Capability requirement 2. Execution Contract Logic confinement 11 owns it.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the scope set PER Execution Contract Logic confinement 17.
 Capability requirement 5: IF a member of the scope set EQUALS blank OR a member of the scope set EXCEEDS the string cap THEN the deployment MUST NOT declare the scope set.
@@ -663,10 +663,10 @@ Term cited: actor id, credential id, capability id, delegation id: Shared vocabu
 
 ```
 status: done — 2026-12-21
-formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer; the rewrite changed the pattern's rules on 2026-12-25 (Composition note 1 and Non-goal 6 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer; the rewrite changed the pattern's rules on 2026-12-25 (Composition note 1, Non-goal 6 and Capability requirement 2 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-12-21 — Final Critique 2, a delta round, frozen at 8e6d8f61 — foundational count 0, clean
 
-retired labels: 2
+retired labels: 3
 open: none
 ```
 
