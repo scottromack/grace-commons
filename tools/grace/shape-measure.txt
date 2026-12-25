@@ -20,7 +20,30 @@ INPUT: A8 A22 A23 A26 A27 A30 A31
 # Twin pairs Scott has ruled on, one a line: `<atom> | <atom>: <the ruling, in a few words>`. None yet.
 
 ## Ruled shapes
-# Rule shapes three or more of the twenty repeat, kept with a reason: `<shape as the measure prints it>: <reason>`. None yet.
+# Rule shapes three or more of the twenty repeat, kept with a reason: `<shape as the measure prints it>: <reason>`.
+# Planning's, by change 8 of the council's assets/the-rewrite.md (*The homes, as settled*), from its
+# assets/asks/shape-homes.answer.md (2026-12-25): every copy keeps its line, and the reason is what differs between
+# the copies. No ruling of Scott's.
+[a] must stamp n from the injected n: each copy names its own action and the field it stamps; Logic confinement 11 says what now is
+the atom must not remove a n: each copy names its own record
+the atom must identify a n by the n: each copy names its own record and its own key
+the atom must not change a n's n: each copy names its own field of its own record
+an auditor must find no two n sharing a n: each is the check of its own key, citing that key's rule on its own page
+the atom must identify a n by the n's n: each copy names its own record and its own key
+two n must not share a n: each copy is the standard sentence written for its own key, as Standard sentence 7 asks
+[a] must record exactly one n per successful call: each copy names its own record and the action that makes it
+an auditor must find every n of a n carrying the n of the n's first n: each is the check of one no-change rule of its own page
+the atom must not remove a n from the database: each copy names its own record
+the atom must compare a n byte for byte: the copies say byte where Execution Contract Input 5 says code point
+the deployment must supply the n at the n: each copy names another injected value, its own page's
+if the n is malformed then [a] must answer invalid-n: each copy names the refusal its own specification answers with
+the atom must not identify a n by the n: each copy names its own record and the value that is no key to it
+every n must carry n, n, n, n and n: each copy lists its own record's fields
+every n must carry n, n, n, n, n and n: each copy lists its own record's fields
+the atom must not bound a n's retention: each atom leaves its own record's retention to a composing pattern, and Retention Window and Legal Hold bound retention themselves
+the atom must not detect a rewrite under the database: each copy is a scope line on the atom's own records, and Event Log and Tamper Evidence detect rewrites themselves
+the atom must not offer a removal surface: a State rule on four pages and an Invariant on four, which claim different things
+if the n's n equals n then [a] must stand the n in n: each copy is one transition of its own record, from its own state to its own state
 
 ## Stays
 # Lines of the joining files that are not joining lines printed from a page, by top-level declaration
