@@ -238,9 +238,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
-**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (384 lines). Sign-in Attempts counts a principal's failed sign-ins and answers whether the principal is locked: once the count reaches the attempt limit inside one attempt span, the principal stays locked until that span has passed.
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (385 lines). Sign-in Attempts counts a principal's failed sign-ins and answers whether the principal is locked: once the count reaches the attempt limit inside one attempt span, the principal stays locked until that span has passed.
 
-- Needs key actor id; follow-up Count Failure.
+- Needs key actor id.
 
 **[State Machine](./atoms/state-machine.idd)** (1017 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
 
