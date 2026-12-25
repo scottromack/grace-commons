@@ -43,8 +43,6 @@ Identity 6: The atom MUST NOT identify a task by the description.
 Identity 7: The implementation MUST own the task id's scheme.
 ```
 
-NOTE: why Identity 4 has no statement — `take` is no effect verb (GRACE-lang Term effect verbs) and none says what an action takes from its caller, so the statement generator states nothing for it.
-
 NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 
 Term description: the text the person gives a task — a [Description].
@@ -157,8 +155,6 @@ Operation 48: [Add], [Edit], [Complete], [Reopen], [Delete], [Restore] and [Move
 Operation 75: A task events record an admitted [Add], [Edit], [Complete], [Reopen], [Delete], [Restore] and [Move] appends MUST carry the action AND the task as the call leaves the task.
 ```
 
-NOTE: why Operation 75 has no statement — the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
-
 NOTE: watch the untyped input (Operation 35, Operation 36, Operation 37, Operation 62, Operation 69, Operation 86).
 
 NOTE: an admitted [Add] answers task id, an admitted [Edit], [Complete], [Reopen], [Delete], [Restore] or [Move] answers ok, and an admitted [Delete List Tasks] answers task ids, the one answer each signature block gives (Closed vocabulary 22, Closed vocabulary 25, Closed vocabulary 30), so no operation restates one but Operation 10, which says an unchanged description within the cap answers ok, and Operation 51, which names the task ids [Delete List Tasks] answers so that its case rows can cite it, and Operation 59, which gives a malformed list id no task ids in place of Execution Contract Input 3's invalid-request, and Operation 4, which names the task id a matched add answers.
@@ -233,8 +229,6 @@ Operation 78: IF the normalized note EXCEEDS the note cap THEN [Add] MUST answer
 Operation 79: IF the note is malformed THEN [Add] MUST answer invalid-note (Execution Contract Input 1).
 Operation 84: [Add] MUST NOT stamp last edit instant.
 ```
-
-NOTE: why Operation 84 has no statement — the statement generator's frame form reads a field left on the record a call addresses, and [Add] addresses none: it records the task.
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
@@ -517,8 +511,6 @@ Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append
 Operation 76: A task events record [Delete List Tasks] appends MUST carry the action AND the task id of the task the call takes out.
 ```
 
-NOTE: why Operation 76 has no statement — the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
-
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
 | [Delete List Tasks] | the list carries tasks | the task ids of the list's tasks, the removed ones included (Operation 51) | every task of the list leaves, each task id not reused (Operation 50, Identity 5), and one task events record is appended for each, earliest added first (Operation 53, Operation 76) |
@@ -548,10 +540,6 @@ Operation 68: IF the task is removed THEN [Read] MUST NOT answer the task.
 Operation 49: IF the window the call carries is malformed THEN [Read] MUST answer no tasks.
 Operation 85: [Read] MUST order the answer by addition instant, earliest first, and two tasks sharing an addition instant by task id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 ```
-
-NOTE: why Operation 44 has no statement — `take` is no effect verb (GRACE-lang Term effect verbs) and none says what a call takes in place of an input it omits.
-
-NOTE: why Operation 85 has no statement — the statement generator has no statement form for `[Action] MUST order`.
 
 Term window: the length of time back from now within which a done task is answered, a duration, a length of time that is never below zero, so a window that is not blank and is not a duration, and a window below zero, are malformed — a [Window].
 
@@ -660,8 +648,6 @@ Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known
   ```
   Invariant 9.1: [Edit], [Complete], [Reopen], [Delete] and [Restore] MUST NOT change a task's list id.
   ```
-
-NOTE: why Invariant 2.1, Invariant 3.1, Invariant 4.1, Invariant 5.2, Invariant 8.2, Invariant 8.3 and Invariant 9.1 have no statement — 2.1, 3.1 and 4.1 each speak of the calls made or the records once held, and 5.2, 8.2, 8.3 and 9.1 each of two versions of the records; the statement generator states a rule about one read of the records and no other.
 
 ## When something happens
 
