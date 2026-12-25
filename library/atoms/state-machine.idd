@@ -726,11 +726,11 @@ Deleted: Non-goal 18. Bonds permission 7 owns it: the atom decides no caller's a
 Non-goal 19: The atom MUST NOT decide the right state for a workflow.
 Non-goal 20: The atom MUST NOT read two [Fire] calls carrying one workflow id and one action as one fire.
 Non-goal 21: A deployment needing at-most-once firing MUST supply the deployment's own idempotency key.
-Non-goal 22: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 22. Execution Contract Composition 1 owns it.
 Non-goal 23: The atom MUST NOT record a transition history.
 ```
 
-NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15); the app's permission (Bonds permission 7); the composing system, and [Compensating Workflow](./compensating-workflow.idd) where a failed act's finished steps are to be undone (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
+NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15; the retention of the workflow records, Execution Contract Composition 1); a trusted time-stamping pattern (a verifiable time anchor, Execution Contract Composition 1); the app's permission (Bonds permission 7); the composing system, and [Compensating Workflow](./compensating-workflow.idd) where a failed act's finished steps are to be undone (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
 
 ---
 
@@ -740,7 +740,7 @@ Composition note 3: A composing pattern asserting guard satisfied MUST own the e
 Deleted: Composition note 4. Bonds permission 7 owns it.
 Composition note 5: A composing pattern MUST own the attestation binding an actor reference.
 Composition note 6: A composing pattern MUST own the tamper seal over the workflow events.
-Composition note 7: A composing pattern MUST own the retention of the workflow records.
+Deleted: Composition note 7. Execution Contract Composition 1 owns it.
 Composition note 8: A composing pattern MUST own an idempotency key.
 Composition note 9: A composing pattern MUST own a declaration template.
 ```
@@ -897,10 +897,10 @@ Term terms: workflow, fire record, journal order, subject reference, instance me
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Invariant 10.4 and Capability requirement 9 added and Invariant 7.1 through 7.3 and Check 6.1 narrowed to a workflow kept from birth, on Scott's yes of 2026-12-25 that a workflow's record is what is true; and String 2 through 4, Operation 50 and Non-goal 17 deleted, and Identity 15, Operation 33, Operation 35, Operation 78, Capability requirement 1, Capability requirement 7 and Composition note 4, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (state-machine.als + 2 twins, state-machine.tla + 21 twins, with the redraws deferred to Rocq on 2026-11-26 and 2026-11-28) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Invariant 10.4 and Capability requirement 9 added and Invariant 7.1 through 7.3 and Check 6.1 narrowed to a workflow kept from birth, on Scott's yes of 2026-12-25 that a workflow's record is what is true; and String 2 through 4, Operation 50 and Non-goal 17 deleted, and Identity 15, Operation 33, Operation 35, Operation 78, Capability requirement 1, Capability requirement 7, Composition note 4, Non-goal 22 and Composition note 7, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (state-machine.als + 2 twins, state-machine.tla + 21 twins, with the redraws deferred to Rocq on 2026-11-26 and 2026-11-28) are left as they were
 last gate: 2026-11-29 — Final Critique 32, a delta round, frozen at ec958dfb — foundational count 0, clean
 
-retired labels: 112
+retired labels: 114
 open: none
 ```
 
@@ -953,7 +953,7 @@ Deleted: Atomic writes 5. Execution Contract Database 1 owns it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 5. Non-goal 22 owns it.
+Deleted: Clock semantics 5. Execution Contract Composition 1 owns it.
 Deleted: Concurrency 1. Execution Contract Database 2 owns it.
 Deleted: Concurrency 2. Execution Contract Database 2 owns it.
 Deleted: String 7. Execution Contract Logic confinement 13 owns it.
