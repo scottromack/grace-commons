@@ -33,27 +33,25 @@ Identity 2: The atom MUST identify a spot by the spot id.
 Identity 3: The atom MUST NOT reuse a waitlist id.
 Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT identify a spot by the spot's person reference.
-Identity 6: The atom MUST NOT normalize an offering reference.
-Identity 7: The atom MUST compare two offering references code point for code point.
-Identity 8: The atom MUST NOT normalize a person reference.
-Identity 9: The atom MUST compare two person references code point for code point.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 9. Execution Contract Logic confinement 13 owns it.
 Identity 10: The deployment MUST draw a spot id from a cryptographically secure random source.
 Identity 11: The deployment MUST NOT derive a spot id from the spot's other fields.
-Identity 12: The deployment MUST record the offering reference as the call writes the offering reference.
-Identity 13: The deployment MUST record the person reference as the call writes the person reference.
+Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 13. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term waitlist: a line of spots for one offering, open to new spots or closed — a [Waitlist].
 
 Term spot: one person's place on a waitlist, with the join number that orders the place and the place's state — a [Spot].
 
-Term offering reference: the value naming what a waitlist is for — a class, an earlier appointment, a sold-out item in one size — in the deployment's own scheme — an [Offering Reference]; the atom reads nothing in it.
+Term offering reference: the value naming what a waitlist is for — a class, an earlier appointment, a sold-out item in one size — in the deployment's own scheme — an [Offering Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term opening: room for one more on an offering — a seat, an appointment, a returned pair — which the atom never counts or holds (Non-goal 1, Non-goal 3).
 
-Term person reference: the value naming the person a spot is for — a member, a patient, a shopper — in the deployment's own scheme — a [Person Reference]; the atom reads nothing in it.
-
-NOTE: the offering reference and the person reference take the value exactly as written in the call (Identity 12, Identity 13), standing in place of Execution Contract Logic confinement 13 (Execution Contract Input 4; Identity 6 through 9).
+Term person reference: the value naming the person a spot is for — a member, a patient, a shopper — in the deployment's own scheme — a [Person Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 ```
 State 1: EVERY waitlist MUST carry waitlist id, offering reference and waitlist state.
@@ -696,7 +694,7 @@ NOTE: EVERY check names the rule the check tests.
 External check 1: An auditor needing a called person confirmed as offered an opening MUST read the records of the pattern that held the opening (Non-goal 1).
 External check 2: An auditor needing an action attributed to an actor MUST read the records of the pattern that attributes actions (Non-goal 11).
 External check 3: An auditor needing a person reference confirmed as naming a real person MUST read the deployment's records of people (Non-goal 17).
-External check 4: An auditor needing a spot id confirmed as drawn from a cryptographically secure random source and not derived, or an offering reference or a person reference confirmed as recorded as the call writes the reference, MUST read the deployment's own declaration of the source spot ids are drawn from and the deployment's record of the calls (Identity 10 through 13).
+External check 4: An auditor needing a spot id confirmed as drawn from a cryptographically secure random source and not derived MUST read the deployment's own declaration of the source spot ids are drawn from (Identity 10, Identity 11).
 ```
 
 ### Vocabulary
@@ -764,10 +762,10 @@ Term terms: waitlist, spot, waitlist id, spot id, offering reference, opening, p
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, Non-goal 18 and Capability requirement 3 deleted, each owned by the Execution Contract line its tombstone names, and Non-goal 9 deleted, owned by Bonds permission 7), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (waitlist.als + 18 twins, waitlist.tla + 41 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, 6, 7, 8, 9, 12 and 13, Non-goal 18 and Capability requirement 3 deleted, each owned by the Execution Contract line its tombstone names, and Non-goal 9 deleted, owned by Bonds permission 7), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (waitlist.als + 18 twins, waitlist.tla + 41 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 7, a delta round, frozen at 6c301e3b — foundational count 0, clean
 
-retired labels: 13
+retired labels: 19
 open: none
 ```
 
