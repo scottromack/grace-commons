@@ -18,7 +18,7 @@ State Machine records a single named workflow — think of it as a token moving 
 
 When the workflow is created, the deployer provides the complete map: every state, every allowed move between states (each move is a named action, optionally gated by a condition the calling system must assert is satisfied), the starting state, and any states that are permanent endpoints. From that moment forward the map is frozen — it cannot be changed for this workflow.
 
-State Machine then enforces three guarantees for the lifetime of the workflow: only declared moves are allowed (an undeclared move is refused); exactly one current state exists at all times; and every move that succeeds is appended to the app's journal, in order, with enough context to replay the moves and arrive at the current state; the journal, not the atom, keeps that record.
+State Machine then enforces three guarantees for the lifetime of the workflow: only declared moves are allowed (an undeclared move is refused); exactly one current state exists at all times; and every move that succeeds is appended to the app's journal, in order, with enough context to replay the moves and arrive at the current state; the journal, not the atom, keeps that record. The workflow's own record is what is true: the reads answer from it alone, so it still answers once the journal lets the workflow's events go, which the deployment may let happen only after the workflow has reached a final state.
 
 These guarantees make it useful for regulated processes (a pharmaceutical batch that must prove it moved only through the approved sequence of quality-control states) and for any process that needs an unambiguous, auditable record of what happened and in what order. It holds every workflow id recorded for it.
 
@@ -144,7 +144,7 @@ Projection: instance_metadata
 
 #### Current State
 
-The workflow's current state — a member of the declared [States] (Invariant 2). Set to [Initial State] on [Instantiate]; updated to the fired transition's [To State] on each [Fire]. Always replay-derivable from the workflow's fire records in the app's journal (Invariant 7).
+The workflow's current state — a member of the declared [States] (Invariant 2). Set to [Initial State] on [Instantiate]; updated to the fired transition's [To State] on each [Fire]. Replay-derivable from the workflow's fire records in the app's journal while the journal keeps them from the workflow's first (Invariant 7, Term kept from birth); the reads answer it from the workflow's record alone (Invariant 10.4).
 
 Kind:       Field
 Field of:   the workflow
@@ -620,9 +620,9 @@ Operation 86: IF the subject reference is malformed AND the read of the workflow
   ```
 - **Invariant 7 — Replay determinism.**
   ```
-  Invariant 7.1: A workflow a fire record names MUST stand in the to state of the last fire record naming the workflow in journal order.
-  Invariant 7.2: A workflow no fire record names MUST stand in the initial state.
-  Invariant 7.3: A replay of the fire records naming a workflow from the initial state in journal order MUST reach the workflow's current state.
+  Invariant 7.1: A workflow kept from birth that a fire record names MUST stand in the to state of the last fire record naming the workflow in journal order.
+  Invariant 7.2: A workflow kept from birth that no fire record names MUST stand in the initial state.
+  Invariant 7.3: A replay of the fire records naming a workflow kept from birth, from the initial state in journal order, MUST reach the workflow's current state.
   ```
 - **Invariant 8 — Guard gating without evaluation.**
   ```
@@ -637,6 +637,7 @@ Operation 86: IF the subject reference is malformed AND the read of the workflow
 - **Invariant 10 — Record durability.**
   ```
   Invariant 10.1: The atom MUST NOT remove a workflow from the database.
+  Invariant 10.4: [Current], [Read Declaration] and [Read Workflow] MUST answer from the workflow's record alone.
   ```
 
 ## While something is so
@@ -672,7 +673,12 @@ NOTE: watch the cap's measure (Term string cap, Term bounds).
 Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the workflow records PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Read 1 through 4, Execution Contract Read 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 4 and Execution Contract Conformance 9.
 Deleted: Capability requirement 7. Execution Contract Input 2 owns it.
+Capability requirement 9: IF a workflow carries no confirmed final state THEN the deployment MUST NOT remove a workflow events record naming the workflow.
 ```
+
+Term kept from birth: of a workflow, that the journal keeps every workflow events record naming the workflow, the one its admitted instantiate appended among them (Bonds journal 1); Invariant 7.1 through 7.3 and Check 6.1 hold for such a workflow.
+
+Term confirmed final state: a terminal state a committed version of the workflow carried before the removal (Term committed version); Invariant 4.1 holds the workflow there, so its record answers what is true once its workflow events are gone.
 
 Term seam: the atom's I/O (input and output) boundary; the host injects the clock reading and the workflow id here.
 
@@ -802,7 +808,7 @@ Check 2.2: An auditor MUST find no two declared transitions in one declaration s
 Check 3.1: An auditor MUST find EVERY workflow whose current state EQUALS EXACTLY ONE member of the workflow's states (Invariant 2.1).
 Check 4.1: An auditor MUST find no fire record in the app's journal following a fire record of the same workflow whose to state IS IN the workflow's terminal states (Invariant 4.1).
 Check 4.2: An auditor MUST find no declared transition whose from state IS IN the terminal states (Invariant 4.2).
-Check 6.1: An auditor MUST reach the workflow's current state by replaying the fire records naming the workflow in the app's journal from the initial state in journal order (Invariant 7.3).
+Check 6.1: An auditor MUST reach the current state of EVERY workflow kept from birth by replaying the fire records naming the workflow in the app's journal from the initial state in journal order (Invariant 7.3).
 Check 7.1: An auditor MUST find guard satisfied recorded as true on EVERY guarded declared transition's fire record in the app's journal (Invariant 8.1, Invariant 8.3).
 Check 7.2: An auditor MUST find no guard satisfied recorded on an unguarded declared transition's fire record in the app's journal (Operation 30).
 Check 8.2: An auditor MUST find no recorded actor reference that EQUALS blank (Invariant 9.1).
@@ -839,7 +845,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-12); converted to the bond shape in GRACE lang v0.75 (2026-11-26).
 
-Term terms: workflow, fire record, journal order, subject reference, instance metadata, database instance, seam, transition, declared transition, declaration, states, initial state, terminal states, well-formed declaration, now, addressed action, writing action, reading action, current state, firing instant, instantiation instant, resolved firing instant, resolved instantiation instant, actor reference, guard, guard satisfied, matched transition, cleared fire, firing check, firing fault, admitted instantiate, admitted fire, recording commit, committed version, string input, string cap, whitespace strings.
+Term terms: workflow, fire record, journal order, subject reference, instance metadata, database instance, seam, transition, declared transition, declaration, states, initial state, terminal states, well-formed declaration, now, addressed action, writing action, reading action, current state, firing instant, instantiation instant, resolved firing instant, resolved instantiation instant, actor reference, guard, guard satisfied, matched transition, cleared fire, firing check, firing fault, admitted instantiate, admitted fire, recording commit, committed version, kept from birth, confirmed final state, string input, string cap, whitespace strings.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -891,7 +897,7 @@ Term terms: workflow, fire record, journal order, subject reference, instance me
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (String 2 through 4, Operation 50 and Non-goal 17 deleted, and Identity 15, Operation 33, Operation 35, Operation 78, Capability requirement 1, Capability requirement 7 and Composition note 4, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (state-machine.als + 2 twins, state-machine.tla + 21 twins, with the redraws deferred to Rocq on 2026-11-26 and 2026-11-28) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Invariant 10.4 and Capability requirement 9 added and Invariant 7.1 through 7.3 and Check 6.1 narrowed to a workflow kept from birth, on Scott's yes of 2026-12-25 that a workflow's record is what is true; and String 2 through 4, Operation 50 and Non-goal 17 deleted, and Identity 15, Operation 33, Operation 35, Operation 78, Capability requirement 1, Capability requirement 7 and Composition note 4, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (state-machine.als + 2 twins, state-machine.tla + 21 twins, with the redraws deferred to Rocq on 2026-11-26 and 2026-11-28) are left as they were
 last gate: 2026-11-29 — Final Critique 32, a delta round, frozen at ec958dfb — foundational count 0, clean
 
 retired labels: 112
