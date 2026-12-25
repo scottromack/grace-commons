@@ -265,7 +265,7 @@ Deleted: Operation 7a. Operation 7 owns it: the degenerate duration does not exc
 Operation 8: IF the zero duration EXCEEDS the policy's max purge delay THEN [Place Under Retention] MUST answer invalid-policy.
 Deleted: Operation 8b. Operation 8 owns it: the zero duration EXCEEDS the degenerate max purge delay.
 Operation 8c: IF the latest database instant PRECEDES retention deadline OR the latest database instant PRECEDES purge deadline THEN [Place Under Retention] MUST answer invalid-policy.
-Operation 9: IF the database refuses the write THEN [Place Under Retention] MUST answer storage-failure.
+Deleted: Operation 9. Execution Contract Read 4 owns it.
 Operation 11: [Place Under Retention] MUST NOT read the host's records.
 Operation 24: The host MUST resolve the policy at the seam of [Place Under Retention] alone.
 Operation 24b: IF the host cannot read the policy registry at a placement THEN [Place Under Retention] MUST answer registry-unavailable.
@@ -280,7 +280,7 @@ The case space, and the rule that owns each case:
 | [Place Under Retention] | policy reference resolves to nothing | [Policy Not Found] | none (Operation 6) |
 | [Place Under Retention] | the host cannot read the policy registry | [Registry Unavailable] | none — the well-formedness checks passed and no policy was read (Operation 24b, Execution Contract Refusal 1) |
 | [Place Under Retention] | the registry was read, then retention period not positive or unresolved, delay negative or unresolved, or a deadline later than the latest database instant | [Invalid Policy] | none (Operation 7, Operation 8, Operation 8c) |
-| [Place Under Retention] | database refuses the write | [Storage Failure] | none (Operation 9) |
+| [Place Under Retention] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
 **Policy reference not resolvable.** A host system calls [Place Under Retention] with a policy reference that does not resolve to a known policy:
 
@@ -359,7 +359,7 @@ Operation 14: IF the retention id IS NOT IN the retention ids the retention reco
 Operation 15: IF the retention state EQUALS purged THEN [Purge] MUST answer not-retained.
 Operation 16: IF the retention state EQUALS retained AND purge eligible EQUALS no THEN [Purge] MUST answer retention-period-not-elapsed.
 Operation 18: [Purge] MUST NOT answer retention-period-not-elapsed for a retention whose purge deadline PRECEDES the injected now (Invariant 6.2, Operation 16).
-Operation 19: IF the database refuses the write THEN [Purge] MUST answer storage-failure.
+Deleted: Operation 19. Execution Contract Read 4 owns it.
 Operation 20: [Purge] MUST leave the retention in retained on storage-failure.
 Operation 21: [Purge] MUST judge against one injected now per call.
 ```
@@ -373,7 +373,7 @@ The case space, and the rule that owns each case:
 | [Purge] | retention period not elapsed | [Retention Period Not Elapsed] | none — the guard writes nothing (Operation 16, Execution Contract Read 4) |
 | [Purge] | eligible, no composing pattern owns the destruction, database accepts | ok | [Retained] → [Purged], purge instant stamped, every version of the record removed from the database in the same write, and nothing removed where the database holds none (Record divergence 3); the retention id, record reference, policy reference and the instants set earlier stand (Operation 12, Operation 13, Operation 13b, Invariant 4.2, Invariant 5.1, Invariant 5.2, Invariant 5.3) |
 | [Purge] | eligible, past purge deadline | ok | the same — lateness is observable, never a ground for refusal (Operation 18) |
-| [Purge] | eligible, database refuses the write | [Storage Failure] | none — the retention stays [Retained] (Operation 19, Operation 20) |
+| [Purge] | eligible, database refuses the write | [Storage Failure] | none — the retention stays [Retained] (Execution Contract Read 4, Operation 20) |
 | [Purge] | eligible, a composing pattern owns the destruction, database accepts | ok | [Retained] → [Purged]; the record stands until the pattern confirms the destruction; the retention id, record reference, policy reference and the instants set earlier stand (Record divergence 4, Record divergence 5, Invariant 4.2, Invariant 5.1, Invariant 5.2, Invariant 5.3) |
 
 #### Ok
@@ -592,7 +592,7 @@ Capability requirement 10: The deployment MUST supply EXACTLY ONE record referen
 Capability requirement 11: The deployment MUST place EVERY retention over one record in one [Retention Window] instance.
 Capability requirement 12: The deployment MUST supply the retention records PER Execution Contract Database 1 through 5, Execution Contract Database 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1, Execution Contract Input 3 and Execution Contract Conformance 9.
 Capability requirement 13: The deployment MUST NOT reuse a record reference for another record.
-Capability requirement 14: The deployment MUST supply a database that holds EVERY purge instant [Purge] stamps, for the life of the instance (Operation 13, Operation 19, Term latest database instant).
+Capability requirement 14: The deployment MUST supply a database that holds EVERY purge instant [Purge] stamps, for the life of the instance (Operation 13, Execution Contract Read 4, Term latest database instant).
 Capability requirement 15: The deployment MUST NOT supply a placement the record reference of a destroyed record.
 Capability requirement 16: The deployment MUST supply a record reference that names EVERY version of the record in the database.
 Capability requirement 17: The deployment MUST supply the policy registry the host resolves a policy reference against (Operation 24).
@@ -853,10 +853,10 @@ Term cited: idempotency key: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: verified — retention-window.als + 18 twins (the static data model: Invariant 1.1, 4.1, 6.1, 6.2, 8.1, 9.1 and 11.1, State 2 through 6 with 4a and 6a, State 10, Identity 1, Operation 4, 5, 7, 8c and 13 checked on every version an ordered sequence of admitted calls leaves, with Identity 6 and Operation 8 checked through them); retention-window.tla + 23 twins (across steps, while the clock moves and [Read] carries a query: Invariant 2.1, 2.2, 3.1, 4.2, 5.1 through 5.3, 7.1, 8.3, 9.1, 10.2, 11.2 and 11.3, Identity 10, Capability requirement 8 and 9, Operation 1, 13b, 15, 20, 29, 32, 37, 38 and 39, Simultaneous retention 2, with Invariant 3.2 and 10.1, State 9 and Simultaneous retention 3 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Operation 11, 21 and 26, Record divergence 3, Capability requirement 17 and Simultaneous retention 4 through 8 (joint enforcement, the composing pattern's) cannot be stated; owed rows: Operation 6, 14, 24b and 30, Capability requirement 18, 2026-11-12, re-derived 2026-11-21; model redraw deferred to Rocq: the retention-window models, Operation 7a and Operation 8b (deleted), 2026-11-27
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 9 and 19 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (retention-window.als + 18 twins, retention-window.tla + 23 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 19, a delta round, frozen at fcb9fc81 — foundational count 0, clean
 
-retired labels: 50
+retired labels: 52
 open: none
 ```
 
