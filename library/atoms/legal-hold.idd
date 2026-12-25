@@ -506,7 +506,7 @@ No writing action of this atom is undone: Invariant 1.1, Invariant 1.2, Invarian
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 4: The deployment MUST supply the hold records PER Execution Contract Database 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1 through 4 and Execution Contract Conformance 9.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
@@ -757,10 +757,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 11 and Operation 21 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (legal-hold.tla + 4 twins, legal-hold.als + 19 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 11 and Operation 21 deleted, and Capability requirement 1 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (legal-hold.tla + 4 twins, legal-hold.als + 19 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 17, a delta round, frozen at 0bfa7bf9 — foundational count 0, clean
 
-retired labels: 44
+retired labels: 45
 open: none
 ```
 
@@ -781,7 +781,7 @@ Deleted: Operation 20. Invariant 4.1 owns it.
 Deleted: Operation 22. Execution Contract Database 3 owns it.
 Deleted: Operation 32. Execution Contract Query 3 and Operation 23 own it.
 Deleted: Operation 33. Execution Contract Query 3 and Operation 23 own it.
-Deleted: Operation 35. Capability requirement 1 owns it.
+Deleted: Operation 35. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 36. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 37. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 40. Operation 8 and Operation 10 own it.
