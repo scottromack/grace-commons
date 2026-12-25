@@ -400,7 +400,7 @@ Capability requirement 5: The deployment MUST NOT remove erasure-request from th
 Deleted: Capability requirement 6. Execution Contract Input 2 owns it.
 Deleted: Capability requirement 7. Execution Contract Input 2 owns it.
 Deleted: Capability requirement 8. Execution Contract Input 2 owns it.
-Capability requirement 9: The deployment MAY override a bound ONLY IF the override EXCEEDS zero.
+Deleted: Capability requirement 9. Execution Contract Input 9 owns it.
 Capability requirement 10: The deployment MUST NOT remove a deployment kind from the recognized kinds.
 Deleted: Capability requirement 11. Execution Contract Input 2 owns it.
 ```
@@ -587,10 +587,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Capability requirement 1, 6, 7, 8 and 11 deleted, owned by the Execution Contract lines their tombstones name), so its proofs are generated again in the rewrite's last stage
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Capability requirement 1, 6, 7, 8, 9 and 11 deleted, owned by the Execution Contract lines their tombstones name), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-11 — Final Critique 11, a delta round, frozen at 1256e6b7 — foundational count 0, clean
 
-retired labels: 13
+retired labels: 14
 open: none
 ```
 
