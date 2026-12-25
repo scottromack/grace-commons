@@ -251,10 +251,11 @@ Term string cap: the bound on a principal reference's length in Unicode code poi
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Count Failure] takes the principal reference, an actor id, from the answer it follows: a failed credential check that carries the principal.
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. The app's sign-in row calls [Count Failure] after a credential check that failed, with the principal reference, an actor id, that the check named.
 
 Term need key: key actor id; pairs tallies.
-Term need follow-up: runs Count Failure; takes actor id.
+
+NOTE: why no follow-up need — Credential offers a follow-up on its verify's verified answer alone, and a need that takes an actor id would meet that offer and Invitation's on its accept, so an app that lists them would owe [Count Failure] after a sign-in that succeeded; the need comes back when an offer on a failed check stands.
 
 ## Offers
 
