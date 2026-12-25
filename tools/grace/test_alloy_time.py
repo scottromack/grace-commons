@@ -716,7 +716,11 @@ class AssignmentTimeModel(unittest.TestCase):
                                   "Invariant 6.1", "Invariant 7.2", "Invariant 8.1", "Invariant 8.2", "Invariant 8.3",
                                   "Invariant 9.1", "Invariant 9.2", "Invariant 2.1", "Invariant 3.2", "Invariant 4.1",
                                   "Invariant 4.2", "Invariant 10.1", "Capability requirement 5"])
-        self.assertEqual(self.p.report["unstated"], [])
+        # Release and Reassign For Task (the designs' moves) become steps of the time model only when the models are
+        # generated again in stage F; until then the report leaves their two rules unstated, each with its reason.
+        self.assertEqual(self.p.report["unstated"], [
+            "Operation 68: [Release] is no step, or recall instant no field",
+            "Operation 62: [Reassign For Task] is no step, or assignment instant and the transfer instant no field"])
         self.assertEqual(self.p.report["fields left free"], [])
 
     def test_the_steps(self):
