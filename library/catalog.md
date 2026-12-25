@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-68 atoms, 57 with bond lines; 2 app(s).
+69 atoms, 58 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -141,6 +141,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Medication Order](./atoms/medication-order.idd)** (1489 lines). Medication Order records the whole life of a prescription, from the moment a prescriber places it to its end.
 
 - Mints order id. Needs key actor id; journal order events. Offers key order id.
+
+**[Message Delivery](./atoms/message-delivery.idd)** (652 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
+
+- Mints delivery id. Offers key delivery id.
 
 **[Moderation](./atoms/moderation.idd)** (632 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
 

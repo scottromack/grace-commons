@@ -241,3 +241,5 @@ patterns:
     file: library/atoms/rate-limit.idd
   - id: 96
     file: library/atoms/signing-key-ring.idd
+  - id: 97
+    file: library/atoms/message-delivery.idd
