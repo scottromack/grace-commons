@@ -214,7 +214,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock opaque; journal log record; seal.
 
-**[Selective Disclosure](./atoms/selective-disclosure.idd)** (677 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
+**[Selective Disclosure](./atoms/selective-disclosure.idd)** (675 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
 
 - Mints disclosure id. Offers key disclosure id.
 
