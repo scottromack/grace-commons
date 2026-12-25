@@ -695,7 +695,7 @@ Non-goal 29: A deployment needing a maximum session duration MUST enforce the ma
 Non-goal 30: The atom MUST NOT reconcile a session's revocation instant with a valid answer [Validate] gave on reading the session stored active.
 ```
 
-NOTE: the owners — a pattern that verifies credentials (Non-goal 1); the app, which sequences the factors (Non-goal 3), calls [Issue] as the follow-up of a verified answer (Composition note 2) and calls [Revoke Sessions For Credential] in the action that revokes a credential, which the atom never detects (Non-goal 27; Bonds Key 3); the app's permission (Non-goal 5); the composing pattern (Non-goal 7 through 9, Composition note 5; Non-goal 10, Non-goal 11, Composition note 7; Non-goal 12, Non-goal 13, Composition note 8; Non-goal 14, Non-goal 15, Composition note 6; Non-goal 28, Non-goal 29); the deployment (Non-goal 16, Capability requirement 5; Non-goal 18); a pattern that makes records tamper-evident (Non-goal 19); a pattern that bounds retention (Non-goal 20); the composing pattern that attributes an issuance (Composition note 3); Execution Contract Logic confinement 7 (Non-goal 25); Execution Contract Logic confinement 3 and Database 2 (Non-goal 30); a pattern that anchors time (Non-goal 26).
+NOTE: the owners — a pattern that verifies credentials (Non-goal 1); the app, which sequences the factors (Non-goal 3), calls [Issue] as the follow-up of a verified answer (Composition note 2) and calls [Revoke Sessions For Credential] in the action that revokes a credential, which the atom never detects (Non-goal 27; Bonds Key 3); the app's permission (Non-goal 5); the composing pattern (Non-goal 7 through 9, Composition note 5; Non-goal 10, Non-goal 11, Composition note 7; Non-goal 12, Non-goal 13, Composition note 8; Non-goal 14, Non-goal 15, Composition note 6; Non-goal 28, Non-goal 29); the deployment (Non-goal 16, Capability requirement 5; Non-goal 18); a pattern that makes records tamper-evident (Non-goal 19); a pattern that bounds retention (Non-goal 20; the retention of the session records, Execution Contract Composition 1); the composing pattern that attributes an issuance (Composition note 3); Execution Contract Logic confinement 7 (Non-goal 25); Execution Contract Logic confinement 3 and Database 2 (Non-goal 30); a pattern that anchors time (Non-goal 26).
 
 ```
 Composition note 1: A deployment MUST declare which composing patterns the deployment wired in.
@@ -706,7 +706,7 @@ Composition note 5: A composing pattern MUST own the renewal policy.
 Composition note 6: A composing pattern MUST own the log-out propagation across a principal reference's sessions.
 Composition note 7: A composing pattern MUST own the device binding.
 Composition note 8: A composing pattern MUST own the bound on concurrent sessions per principal reference.
-Composition note 9: A composing pattern MUST own the retention of the session records.
+Deleted: Composition note 9. Execution Contract Composition 1 owns it.
 Composition note 12: A composing pattern MUST own the attribution of a revocation.
 ```
 
@@ -882,10 +882,10 @@ Term cited: malformed, actor id, session id, credential id: Shared vocabulary.
 
 ```
 status: done — 2026-12-02
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 deleted, owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (session.als + 17 twins, session.tla + 14 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 deleted, owned by the line its tombstone names, and then Composition note 9 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (session.als + 17 twins, session.tla + 14 twins) are left as they were
 last gate: 2026-12-02 — Final Critique 38, a delta round, frozen at 7698f64e — foundational count 0, clean
 
-retired labels: 70
+retired labels: 71
 open: none
 ```
 
