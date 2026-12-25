@@ -33,10 +33,10 @@ Two disciplines carry the rest. The deletion record holds no content of the dest
 
 ```
 Identity 1: The atom MUST identify a deletion record by the destroyed pattern and the destroyed id.
-Deleted: Identity 2. Execution Contract Logic confinement 26 owns it.
+Identity 2: The atom MUST NOT interpret a destroyed id.
 Identity 3: The atom MUST NOT interpret an authority reference.
 Identity 4: The atom MUST NOT interpret an actor reference.
-Deleted: Identity 5. Execution Contract Logic confinement 26 owns it.
+Identity 5: The atom MUST NOT interpret a key value.
 ```
 
 Term deletion record: the record that one record was destroyed — the record this atom holds, a [Deletion Record].
@@ -206,7 +206,7 @@ Operation 6: IF authority reference EQUALS blank OR actor reference EQUALS blank
 Operation 7: IF authority kind IS NOT IN the recognized kinds THEN [Record Destruction] MUST answer invalid-request.
 Operation 8: IF destroyed pattern EXCEEDS the pattern name cap THEN [Record Destruction] MUST answer invalid-request.
 Operation 9: IF destroyed id EXCEEDS the reference cap OR authority reference EXCEEDS the reference cap OR actor reference EXCEEDS the reference cap THEN [Record Destruction] MUST answer invalid-request.
-Deleted: Operation 10. Execution Contract Read 4 owns it.
+Operation 10: IF the database refuses the write THEN [Record Destruction] MUST answer storage-failure.
 Operation 11: [Record Destruction] MUST NOT read a record of the destroyed pattern.
 Operation 28: IF a string input of the call is malformed THEN [Record Destruction] MUST answer invalid-request (Execution Contract Input 1).
 Operation 29: IF a key word EQUALS blank OR a key value's value EQUALS blank THEN [Record Destruction] MUST answer invalid-request.
@@ -223,7 +223,7 @@ The case space, and the rule that owns each case:
 | [Record Destruction] | every field present, within its cap, a recognized kind, key values none or more and well-formed, no deletion record for the pair, database accepts | [Recorded] | one deletion record lands, carrying the call's key values, empty where the call supplied none, destruction instant stamped from now, and no field of it changes afterward (Operation 1, Operation 2, Operation 3, Invariant 1.1) |
 | [Record Destruction] | a deletion record already names the pair | [Duplicate] | none (Operation 4) |
 | [Record Destruction] | a blank field, a field over its cap, a string input that is not a string, a kind not recognized, or key values with a blank or over-long word or value, two values under one key word, more values than the key value cap or a shape that is not a list of word and value pairs, or an input beside the six the signature names, for a pair no deletion record names (where one does, [Duplicate] answers first, Execution Contract Refusal 1) | [Invalid Request] | none (Operation 5 through 9, Operation 28 through 33, Invariant 3.2), and the caller's delete is not made (Composition note 6) |
-| [Record Destruction] | database refuses the write | [Storage Failure] | none, and the caller's delete in the same transaction rolls back with it (Execution Contract Read 4, Execution Contract Partial failure 1) |
+| [Record Destruction] | database refuses the write | [Storage Failure] | none, and the caller's delete in the same transaction rolls back with it (Operation 10, Execution Contract Partial failure 1) |
 
 `record_destruction(destroyed_pattern: "event-log", destroyed_id: "inv_9d02", authority_kind: "cleanup", authority_ref: "ret_31f0", actor_ref: "svc_retention_r01")` → invalid-request: "cleanup" is no recognized kind (Operation 7).
 
@@ -231,7 +231,7 @@ The case space, and the rule that owns each case:
 
 `record_destruction(destroyed_pattern: "event-log", destroyed_id: "inv_9d02", authority_kind: retention-purge, authority_ref: "ret_31f0", actor_ref: "svc_retention_r01", key_values: [(attestation id, "att_77a1"), (attestation id, "att_77a2")])` → invalid-request: two key values under one key word (Operation 31).
 
-`record_destruction(...)` whose write the database refuses → storage-failure, and the delete it rode with rolls back: the record is still there, and still under retention (Execution Contract Read 4, Execution Contract Partial failure 1).
+`record_destruction(...)` whose write the database refuses → storage-failure, and the delete it rode with rolls back: the record is still there, and still under retention (Operation 10, Execution Contract Partial failure 1).
 
 #### Recorded
 
@@ -384,9 +384,9 @@ Clock dependence 2: [Record Destruction] MUST NOT accept a caller-supplied destr
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-Deleted: String 2. Execution Contract Input 5 owns it.
-Deleted: String 3. Execution Contract Input 5 owns it.
-Deleted: String 4. Execution Contract Input 5 owns it.
+String 2: The atom MUST NOT trim a string input.
+String 3: The atom MUST NOT normalize a string input.
+String 4: The atom MUST NOT case-fold a string input.
 ```
 
 ## Optional
@@ -587,10 +587,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Identity 2 and 5, Operation 10 and String 2, 3 and 4 deleted, each owned by the Execution Contract line its tombstone names), so its proofs are generated again in the rewrite's last stage
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-11 — Final Critique 11, a delta round, frozen at 1256e6b7 — foundational count 0, clean
 
-retired labels: 14
+retired labels: 8
 open: none
 ```
 
