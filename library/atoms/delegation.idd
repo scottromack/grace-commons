@@ -541,7 +541,7 @@ Non-goal 10: The atom MUST NOT notify a client of a revocation.
 NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd), which supplies the person reference (Non-goal 1; Composition note 2); [Credential](./credential.idd), through the need for a credential id (Non-goal 2, Non-goal 3); [Capability](./capability.idd), through the need for a capability id, whose own expiry bounds a token's life and whose id, once recorded here, stays recorded for the instance's life (State 8, Invariant 1.2), so a composing pattern that grants again allocates a new one (Non-goal 4, Non-goal 5, Non-goal 7); the composing pattern that owns the scope's meaning (Non-goal 6); the app's render, which draws the screen where a person says yes and the list of connected clients (Non-goal 8); the web rendering of a delegation, [Shared Todo](../apps/shared-todo/index.md)'s once this atom is grounded, which holds the redirect, the code and its life, the challenge and the metadata documents (Non-goal 9); a notification pattern (Non-goal 10).
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the person reference of the caller the composing pattern authenticated.
 Composition note 3: A composing pattern MUST NOT act on a client's call BEFORE [Validate Token] answers valid for the capability id of the token the call carries.
 Composition note 4: A composing pattern MUST call [Add Token] for EVERY token the composing pattern allocates for a delegation, in the transaction that allocates the token (Execution Contract Database 1).
@@ -663,9 +663,10 @@ Term cited: actor id, credential id, capability id, delegation id: Shared vocabu
 
 ```
 status: done — 2026-12-21
-formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer; the rewrite changed the pattern's rules on 2026-12-25 (Composition note 1 deleted, owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-12-21 — Final Critique 2, a delta round, frozen at 8e6d8f61 — foundational count 0, clean
 
+retired labels: 1
 open: none
 ```
 
