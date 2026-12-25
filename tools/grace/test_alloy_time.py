@@ -716,11 +716,21 @@ class AssignmentTimeModel(unittest.TestCase):
                                   "Invariant 6.1", "Invariant 7.2", "Invariant 8.1", "Invariant 8.2", "Invariant 8.3",
                                   "Invariant 9.1", "Invariant 9.2", "Invariant 2.1", "Invariant 3.2", "Invariant 4.1",
                                   "Invariant 4.2", "Invariant 10.1", "Capability requirement 5"])
-        # Release and Reassign For Task (the designs' moves) become steps of the time model only when the models are
-        # generated again in stage F; until then the report leaves their two rules unstated, each with its reason.
+        # Release and Reassign For Task (the designs' moves) are no steps of the time model: the rules that say what they
+        # write stop in resolve.py (unit `tooling: Assignment's two tests read the page the designs left, and its designs
+        # land`), so their two rules over time stay owed, each with the generator's reason, and the report names the
+        # rules each step waits for
         self.assertEqual(self.p.report["unstated"], [
-            "Operation 68: [Release] is no step, or recall instant no field",
-            "Operation 62: [Reassign For Task] is no step, or assignment instant and the transfer instant no field"])
+            "Operation 68: [Release] is no step (Operation 66, Operation 67 stop in resolve.py), or recall instant no "
+            "field",
+            "Operation 62: [Reassign For Task] is no step (Operation 59, Operation 61 stop in resolve.py), or assignment "
+            "instant and the transfer instant no field"])
+        self.assertEqual([s.split(",")[0] for s in self.p.report["steps left"]],
+                         ["Release: no step", "Reassign For Task: no step"])
+        self.assertIn("Operation 67: IF the active assignment of the task reference carries the assignee reference of the "
+                      "call THEN [Release] MUST stand the assignment in recalled.", self.p.report["no form"])
+        self.assertIn("Operation 59: [Reassign For Task] MUST stand the task reference's active assignment in "
+                      "transferred.", self.p.report["no form"])
         self.assertEqual(self.p.report["fields left free"], [])
 
     def test_the_steps(self):
