@@ -237,3 +237,5 @@ patterns:
     file: library/atoms/quorum.idd
   - id: 94
     file: library/atoms/compensating-workflow.idd
+  - id: 95
+    file: library/atoms/rate-limit.idd

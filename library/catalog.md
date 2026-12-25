@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-66 atoms, 57 with bond lines; 2 app(s).
+67 atoms, 57 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -66,7 +66,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (913 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is left, by an outcome bond (a bond of Bonds by which an app picks an atom to show that one case), to an atom an app may pick, and an app that picks none declares a message of its own.
+**[Contact Layer](./atoms/contact-layer.idd)** (914 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is left, by an outcome bond (a bond of Bonds by which an app picks an atom to show that one case), to an atom an app may pick, and an app that picks none declares a message of its own.
 
 - Needs outcome.
 
@@ -201,6 +201,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Quorum](./atoms/quorum.idd)** (494 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
 
 - Mints quorum id. Needs key actor id. Offers key quorum id.
+
+**[Rate Limit](./atoms/rate-limit.idd)** (351 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token that comes back after the refill interval, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
+
+- No bond lines yet.
 
 **[Reaction](./atoms/reaction.idd)** (614 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
 
