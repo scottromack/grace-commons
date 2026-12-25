@@ -265,8 +265,8 @@ class Printer:
         rule_text = {m.group(1): m.group(2) for m in re.finditer(r"^([A-Z][\w ]*? \d+[a-z]?): (.+)$", text, re.M)}
         resolved = {r["label"]: r for r in R.run(page, pretest)}
         # a rule GRACE-lang Closed vocabulary 36 reads from a signature, which the page does not write (resolve.py)
-        lines.update({row["label"]: row["line"] for row in pretest["rows"] if row.get("implied")})
-        rule_text.update({row["label"]: row["text"] for row in pretest["rows"] if row.get("implied")})
+        for r in R.one_answers(self.lx):
+            lines[r["label"]], rule_text[r["label"]] = r["before"] - 1, r["text"]
         self.rules: list[Rule] = []        # every rule of the form, in page order
         self.effects: list[dict] = []      # every rule of the effect form, in page order
         self.frames: list[dict] = []       # every `IF <condition> THEN [Action] MUST NOT write`

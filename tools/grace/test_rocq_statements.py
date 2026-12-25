@@ -1135,17 +1135,19 @@ def main() -> int:
     # its refusal, effect, answer and frame modules print as the proof folder's but for the two labels; with the rules
     # on the page none is read
     cut_rules = ("Operation 8: [Mark] MUST answer ok.\n", "Operation 12: [Unmark] MUST answer ok.\n")
-    fpre = RS.R.with_one_answers(RS.R.build_lexicon(fpage), pretest(fpage))
+    fpre = [r["label"] for r in pretest(fpage)["rows"]]
     check("Favorite: with Operation 8 and 12 on the page, no answer is read from a signature",
-          fpre["one answers"] == [] and not any(r.get("implied") for r in fpre["rows"]), fpre["one answers"])
-    with tempfile.TemporaryDirectory() as tmp:
-        cut = Path(tmp) / "favorite.idd"
+          RS.R.one_answers(RS.R.build_lexicon(fpage)) == [] and not [r for r in fpre if r.endswith(" signature 1")],
+          fpre)
+    (ROOT / "build").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:  # the grammar reads a page inside the tree; build/ is ignored
+        cut = Path(tmp) / "library" / "atoms" / "favorite.idd"
+        cut.parent.mkdir(parents=True)
         ctext = fpage.read_text()
         for r in cut_rules:
             ctext = ctext.replace(r, "")
         cut.write_text(ctext)
-        cpre = pretest(fpage)
-        cpre["rows"] = [r for r in cpre["rows"] if r["label"] not in ("Operation 8", "Operation 12")]
+        cpre = pretest(cut)
         cp_ = RS.Printer(cut, cpre, fproof / "printed")
         cmods = (cp_.module(cp_.run()[0]), cp_.module(cp_.run_effects()[0], RS.EFFECT),
                  cp_.module(cp_.run_form(cp_.answers, cp_.answer_statement)[0], RS.ANSWER),
@@ -1161,7 +1163,8 @@ def main() -> int:
             want.append(w)
         check("Favorite cut of Operation 8 and 12: Mark and Unmark answer ok from their signatures, stated the same "
               "but for the two labels",
-              cpre["one answers"] == ["Mark signature 1", "Unmark signature 1"]
+              [r["label"] for r in cpre["rows"] if r["label"].endswith(" signature 1")] == ["Mark signature 1",
+                                                                                         "Unmark signature 1"]
               and tuple(want) == cmods and "Definition mark_signature_1 " in cmods[2],
               [i for i, (a, b) in enumerate(zip(want, cmods)) if a != b])
 

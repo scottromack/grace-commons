@@ -2325,13 +2325,13 @@ def rule_kind(label: str, tree, lx: Lexicon) -> str:
 #
 # An action whose answers line carries one arm answers that arm for every call it admits (GRACE-lang Closed vocabulary 36;
 # unit `tooling: an action's one answer is read from its signature`, Scott 2026-12-24 7:14 PM Central). Where the page
-# writes no rule `[Action] MUST answer <arm>`, the reader reads that rule as if the page wrote it, after the action's last
-# rule, labelled `<Action> signature 1`: so the action reads, lowers, prints and is stated as it is with the rule, but for
-# the label. The arm is a member (`ok`, or one of the page's value sets), never the record, a field or a Type, which an
+# writes no rule `[Action] MUST answer <arm>`, the parser (ir.py) reads that rule as if the page wrote it, after the
+# action's last rule, labelled `<Action> signature 1`; the grammar's pretest reads the IR's rules, so the resolver, the
+# lowering, the tests and the statements read it as every other rule, and the action reads, lowers, prints and is stated
+# as it is with the rule, but for the label. The arm is a member (`ok`, or one of the page's value sets), never the record, a field or a Type, which an
 # answer carries and no member names (Task's `answers tasks`).
 
 ONE_ANSWER = "GRACE-lang Closed vocabulary 36"
-RULE_LINE = re.compile(r"^([A-Z][\w ]*? \d+[a-z]?): (.+)$", re.M)
 
 
 def one_arm(lx: Lexicon, act: Action) -> str | None:
@@ -2355,8 +2355,8 @@ def answer_rule(act: Action, arm: str) -> re.Pattern:
 
 
 def one_answers(lx: Lexicon) -> list[dict]:
-    """The rules Closed vocabulary 36 reads that the page does not write: label, text, tree, and the line it stands before
-    (the heading after the action's signature, or the page's end)."""
+    """The rules Closed vocabulary 36 reads that the page does not write: label, text, action, and the line it stands
+    before (the heading after the action's signature, or the page's end)."""
     lines = lx.text.split("\n")
     out = []
     for act in lx.actions.values():
@@ -2367,33 +2367,15 @@ def one_answers(lx: Lexicon) -> list[dict]:
         if at is None:
             continue
         end = next((i for i in range(at + 1, len(lines)) if re.match(r"#{1,3} ", lines[i])), len(lines))
-        word = lambda w: "w_" + "".join(c if c.isascii() and c.isalnum() else f"_{ord(c):x}_" for c in w)  # grammar.py's fun_name
         out.append({"label": f"{act.name} signature 1", "text": f"[{act.name}] MUST answer {arm}.", "before": end + 1,
-                    "tree": f"RPlain (SAtom (AWords (BaseW {word('[' + act.name.replace(' ', '_') + ']')}))) "
-                            f"(MkObl Must v_answer (OAtom (AWords (BaseW {word(arm)}))) BaseTail)", "action": act.name})
+                    "action": act.name})
     return out
-
-
-def with_one_answers(lx: Lexicon, pretest: dict) -> dict:
-    """The pretest's rows with each rule `one_answers` reads, in place where the page would write it; once for a pretest."""
-    if pretest.get("one answers") is not None:
-        return pretest
-    at = {m.group(1): lx.text.count("\n", 0, m.start()) + 1 for m in RULE_LINE.finditer(lx.text)}
-    rows, read = pretest["rows"], one_answers(lx)
-    for r in read:
-        k = next((i for i, row in enumerate(rows) if at.get(row["label"], 0) > r["before"]), len(rows))
-        rows.insert(k, {"label": r["label"], "shape": "plain MUST", "trees": 1, "verdict": "one tree", "error": None,
-                        "unlowered": False, "tree": r["tree"], "uses": [], "implied": ONE_ANSWER, "text": r["text"],
-                        "line": r["before"] - 1})
-    pretest["one answers"] = [r["label"] for r in read]
-    return pretest
 
 
 def run(page: Path, pretest: dict, root: Path = ROOT) -> list[dict]:
     if is_app_page(page.read_text(encoding="utf-8")):
         return run_app(page, pretest, root)
     lx = build_lexicon(page, root)
-    with_one_answers(lx, pretest)
     out = []
     for row in pretest["rows"]:
         if not row.get("tree"):
