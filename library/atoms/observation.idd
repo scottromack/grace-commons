@@ -626,7 +626,7 @@ Term business caller: the party whose action the call carries, as the section ti
 
 Term value constraint: the bound a deployment declares for one observation type — what a valid value for that measurement is; declared by the deployment, applied by the atom, and defined by neither the atom nor this grammar; the mechanism that judges a value against it computes at the seam and the host injects the answer (Execution Contract Logic confinement 8).
 
-Term clock allowance: the non-negative duration a deployment declares as the margin between a caller's clock and the seam's; `0` means no tolerance. The allowance is spent at the future bound alone, where the resolved recording instant, which a caller's clock may have minted, meets now (Operation 7). *Default:* 1 second (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
+Term clock allowance: the non-negative duration a deployment declares as the margin between a caller's clock and the seam's; `0` means no tolerance. The allowance is spent at the future bound alone, where the resolved recording instant, which a caller's clock may have minted, meets now (Operation 7). *Default:* 1 second where a deployment declares none (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
 
 Term string cap: the bound on a string input's length in Unicode code points; 1,024 code points where a deployment declares none.
 
