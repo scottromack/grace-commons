@@ -229,3 +229,5 @@ patterns:
     file: library/atoms/sign-in-attempts.idd
   - id: 90
     file: library/atoms/erasure-coordination.idd
+  - id: 91
+    file: library/atoms/subset-proof.idd
