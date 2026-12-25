@@ -648,7 +648,7 @@ NOTE: watch the cap's measure (Term string cap).
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 2: The deployment MUST supply the token material at the seam.
 Capability requirement 3: The deployment MUST supply token material drawn from a cryptographically random source.
-Capability requirement 4: The deployment MAY declare the default lifespan.
+Capability requirement 4: The deployment MAY declare the default lifespan ONLY IF the default lifespan IS IN the lifespan bounds.
 Capability requirement 5: The deployment MAY declare the lifespan bounds.
 Deleted: Capability requirement 6. Execution Contract Logic confinement 21 owns it.
 Capability requirement 9: The deployment MUST deliver the invitation token to the invitee (Non-goal 4).
@@ -661,9 +661,9 @@ Capability requirement 17: The deployment MUST NOT declare a string cap that an 
 Capability requirement 18: The deployment MUST supply at the seam, for each [Initiate] call, an invitation id no invitation has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 ```
 
-Term lifespan bounds: the deployment's admitted range for a lifespan — a window length, the lifespan an [Initiate] call supplies for the invitation's window; each bound itself admitted, and every admitted value exceeds zero. *Default:* 1 hour through 90 days, 3,600 through 7,776,000 seconds.
+Term lifespan bounds: the deployment's admitted range for a lifespan — a window length, the lifespan an [Initiate] call supplies for the invitation's window; each bound itself admitted, and every admitted value exceeds zero. *Default:* 1 hour through 90 days, 3,600 through 7,776,000 seconds where a deployment declares none.
 
-Term default lifespan: the lifespan an [Initiate] carrying none takes, which the deployment may declare in its place (Capability requirement 4) inside the lifespan bounds (Capability requirement 16). *Default:* 7 days, 604,800 seconds.
+Term default lifespan: the lifespan an [Initiate] carrying none takes, which the deployment may declare in its place (Capability requirement 4) inside the lifespan bounds (Capability requirement 16). *Default:* 7 days, 604,800 seconds where a deployment declares none.
 
 A week is the window most invitations are answered in, long enough to reach someone out of band and short enough that a forgotten invitation lapses (spec-format.md, *Defaults, not decisions*).
 
@@ -920,7 +920,7 @@ Term cited: malformed, list id, actor id, invitation id, invitation events, acti
 
 ```
 status: done — 2026-12-10
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/invitation/proof); the hand-written models and their 17 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rule text changed at the rewrite's final shape (Capability requirement 4, which now bounds the default lifespan by the lifespan bounds, 2026-12-25); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/invitation/proof); no model; the hand-written models and their 17 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-12-10 — Final Critique 31, a delta round, frozen at 8f0d4de2 — foundational count 0, clean
 
 retired labels: 59
