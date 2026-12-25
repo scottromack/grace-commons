@@ -677,7 +677,7 @@ Capability requirement 5: The deployment MUST keep EVERY zone name a place has c
 Capability requirement 6: The deployment MAY declare the default place ONLY IF the default place's time zone IS IN the zone names AND the default place's week start IS IN the days of the week.
 ```
 
-Term default place: the time zone and the week start [Read] and [Day] answer in for a place id no [Open] answered; DEFAULT OWED, Scott's pick (assets/design/shape/settings.md, S3), where a deployment declares none.
+Term default place: the time zone and the week start [Read] and [Day] answer in for a place id no [Open] answered; the time zone UTC and the week start sunday where a deployment declares none.
 
 Term time zone rules: the deployment's record of every zone's offsets from UTC and of when each offset took effect, such as the IANA (Internet Assigned Numbers Authority) Time Zone Database.
 
