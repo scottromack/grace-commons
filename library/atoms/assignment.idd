@@ -130,7 +130,7 @@ State 15: An assignment carrying transfer instant MUST stand in transferred.
 ### Every action
 
 ```
-Operation 40: [Assign], [Recall] and [Reassign] MUST append one assignment events record through the atom's journal need for EVERY admitted call.
+Operation 40: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call.
 ```
 
 The case space, and the rule that owns each case:
@@ -139,8 +139,8 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Recall] or [Reassign] | id names nothing | [Not Known] | none (Operation 8, Operation 14) |
 | any call | its read of the assignment records fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
-| [Assign], [Recall] or [Reassign], admitted | the database accepts | the call's answer | one assignment events record appended (Operation 40) |
-| [Assign], [Recall], [Reassign] or [Recall For Task], preconditions pass | the journal refuses the append of Operation 40 or Operation 53 | [Storage Failure] | none, the writes to the assignment records roll back with it (Execution Contract Database 1, Execution Contract Partial failure 1) |
+| [Assign], [Recall], [Reassign] or [Reassign For Task], admitted | the database accepts | the call's answer | one assignment events record appended (Operation 40) |
+| [Assign], [Recall], [Reassign], [Recall For Task], [Reassign For Task] or [Release], preconditions pass | the journal refuses the append of Operation 40, Operation 53 or Operation 69 | [Storage Failure] | none, the writes to the assignment records roll back with it (Execution Contract Database 1, Execution Contract Partial failure 1) |
 
 Where two cases of one action hold at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1).
 
@@ -269,6 +269,42 @@ Operation 53: IF [Recall For Task] stands an assignment in recalled THEN [Recall
 | [Recall For Task] | the task has no active assignment | ok | none, no write (Operation 52, Operation 51) |
 | [Recall For Task] | the task has an active assignment, the database refuses the write | [Storage Failure] | none — the assignment stays [Active] (Execution Contract Read 4, Execution Contract Database 1) |
 
+### Release
+
+Kind: Operation
+
+```
+release(task_ref, assignee_ref)
+  answers ok
+  refuses invalid-request | not-held | storage-failure
+```
+
+```
+Operation 64: IF the task reference EQUALS blank THEN [Release] MUST answer invalid-request.
+Operation 65: IF the assignee reference EQUALS blank THEN [Release] MUST answer invalid-request.
+Operation 66: IF the active assignment of the task reference carries an assignee reference other than the assignee reference of the call THEN [Release] MUST answer not-held.
+Operation 67: IF the active assignment of the task reference carries the assignee reference of the call THEN [Release] MUST stand the assignment in recalled.
+Operation 68: IF [Release] stands an assignment in recalled THEN [Release] MUST stamp the assignment's recall instant from the injected now.
+Operation 69: IF [Release] stands an assignment in recalled THEN [Release] MUST append one assignment events record through the atom's journal need.
+Operation 70: IF no active assignment EXISTS for the task reference THEN [Release] MUST NOT write.
+Operation 71: [Release] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the assignment records |
+|---|---|---|---|
+| [Release] | the task's active assignment carries the call's assignee reference | ok | [Active] → [Recalled], its recall instant stamped; the task is nobody's; one assignment events record appended (Operation 67, Operation 68, Operation 69, Operation 71, Invariant 2.1) |
+| [Release] | blank task reference or assignee reference | [Invalid Request] | none (Operation 64, Operation 65) |
+| [Release] | the task's active assignment carries another assignee reference | [Not Held] | none, the assignment stays [Active] (Operation 66) |
+| [Release] | the task has no active assignment | ok | none, no write (Operation 70, Operation 71) |
+| [Release] | the task's active assignment carries the call's assignee reference, the database refuses the write | [Storage Failure] | none — the assignment stays [Active] (Execution Contract Read 4, Execution Contract Database 1) |
+
+#### Not Held
+
+Kind:       Member
+Member of:  the Release rejection
+Role:       Outcome
+Projection: not-held
+
 ### Reassign
 
 Kind: Operation
@@ -296,7 +332,7 @@ Term new assignee reference: the actor id naming the actor a reassignment hands 
 #### New Assignee Reference
 
 Kind:         Parameter
-Parameter of: Reassign
+Parameter of: Reassign and Reassign For Task
 Projection:   new_assignee_ref
 
 The case space, and the rule that owns each case:
@@ -310,6 +346,33 @@ The case space, and the rule that owns each case:
 
 - `reassign(a1, dev_c)` → rejected not-active (a1 is terminal).
 - `reassign(a2, "")` → rejected invalid-request (empty assignee).
+
+### Reassign For Task
+
+Kind: Operation
+
+```
+reassign_for_task(task_ref, new_assignee_ref)
+  answers new_assignment_id
+  refuses not-known | invalid-request | storage-failure
+```
+
+```
+Operation 57: IF no active assignment EXISTS for the task reference THEN [Reassign For Task] MUST answer not-known.
+Operation 58: IF new assignee reference EQUALS blank THEN [Reassign For Task] MUST answer invalid-request.
+Operation 59: [Reassign For Task] MUST stand the task reference's active assignment in transferred.
+Operation 60: [Reassign For Task] MUST record EXACTLY ONE active assignment for the task reference.
+Operation 61: [Reassign For Task] MUST set the new assignment's assignee reference to the new assignee reference.
+Operation 62: [Reassign For Task] MUST stamp the new assignment's assignment instant and the transfer instant from the injected now.
+Operation 63: IF the database refuses either write THEN [Reassign For Task] MUST answer storage-failure.
+```
+
+| Call | Case | Answer | Effect on the assignment records |
+|---|---|---|---|
+| [Reassign For Task] | the task has an active assignment, new assignee reference present, database accepts | the new assignment id | the active one → [Transferred], its assignment id, task reference, assignee reference and assignment instant standing, and its transfer instant stamped from the injected now; and a new [Active] one carrying the same task reference, the new assignee reference and an assignment instant stamped from the injected now (Operation 59, Operation 60, Operation 61, Operation 62, Invariant 2.1, Invariant 8.3) |
+| [Reassign For Task] | the task has no active assignment, a blank task reference included | [Not Known] | none (Operation 57) |
+| [Reassign For Task] | blank new assignee reference | [Invalid Request] | none (Operation 58) |
+| [Reassign For Task] | either write refused | [Storage Failure] | none — the active one stays [Active] (Operation 63) |
 
 ### Active For
 
@@ -437,7 +500,7 @@ At-most-one and reassign atomicity give the *unambiguous accountability* propert
 ```
 Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
 Capability requirement 4: The deployment MUST supply the assignment records PER Execution Contract Database 1 through 8, Execution Contract Order 1, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Error model 1 and Execution Contract Conformance 9.
-Capability requirement 5: The deployment MUST supply at the seam, for each [Assign] call and each [Reassign] call, an assignment id no assignment has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
+Capability requirement 5: The deployment MUST supply at the seam, for each [Assign] call and each [Reassign] call and each [Reassign For Task] call, an assignment id no assignment has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 ```
 
 Term seam: the atom's I/O (input and output) boundary as Execution Contract Logic confinement 14 declares it; the host injects the clock reading and the assignment id here.
@@ -451,12 +514,12 @@ Term now: the deployment's clock reading at the call — a [Now], as Execution C
 #### Now
 
 Kind:         Parameter
-Parameter of: Assign, Recall and Reassign
+Parameter of: Assign, Recall, Reassign, Reassign For Task and Release
 Projection:   now
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Assign], [Recall] and [Reassign] take no caller and check none (Non-goal 5): who may assign is the app's permission, gated before the call, and a claim is an assignment whose assignee the app passes as the caller, a glue line of the app's.
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Assign], [Recall], [Reassign] and [Reassign For Task] take no caller and check none (Non-goal 5): who may assign is the app's permission, gated before the call, and a claim is an assignment whose assignee the app passes as the caller, a glue line of the app's. [Release] checks no one's authority either (Non-goal 5): it compares an assignee reference the call carries with the one on the record, and the app passes the caller, as it does for [Assign].
 
 Term need key: key task id; pairs assignments; on end Recall For Task.
 
@@ -590,6 +653,8 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 [Recall]: #recall
 [Recall For Task]: #recall-for-task
 [Reassign]: #reassign
+[Reassign For Task]: #reassign-for-task
+[Release]: #release
 [Active For]: #active-for
 [History For]: #history-for
 [Read Assignment]: #read-assignment
@@ -607,6 +672,7 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 [Already Assigned]: #already-assigned
 [Not Known]: #not-known
 [Not Active]: #not-active
+[Not Held]: #not-held
 [Storage Failure]: #storage-failure
 [Status]: #status
 
@@ -621,7 +687,7 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 
 ```
 status: done — 2026-11-25
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 57 through 71 added, the actions Reassign For Task and Release, and Operation 40 and Capability requirement 5 widened to Reassign For Task, by the designs' wave), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-11-30 — Final Critique 18, a delta round, frozen at ae9a3a84 — foundational count 0, clean
 
 retired labels: 48

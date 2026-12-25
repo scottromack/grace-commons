@@ -639,7 +639,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `profile-exists` | finish sign up, accept and sign up | That link was already used. | Sign in. |
 | `invalid-email` | finish sign up, accept and sign up, sign in with a provider | That email will not work. | Check the address and ask for a new link. |
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
-| `password-too-short` | finish sign up, accept and sign up (App answer 22), finish reset (App answer 23), change password (App answer 26) | That password is too short. | Use a longer one. |
+| `password-too-short` | finish sign up, accept and sign up (App answer 22), finish reset (App answer 23), change password (App answer 22) | That password is too short. | Use a longer one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, invite, cancel invitation, set due date, clear due date (Term need permission) | Only the list's author can do that. | Ask the author. |
 | `denied` | move to list (Term need permission) | Only the author of both lists can move a task between them. | Ask the author. |
@@ -650,12 +650,12 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `denied` | clear reaction (Term need permission, App check 71) | Only the person who set that emoji, or the list's author, can clear it. | Ask the person who set it, or the author. |
 | `denied` | who I act for (Term need permission) | Only an assistant signed in through the connector can read who it acts for. | Open your lists. |
 | `not-known` | edit task, delete task, complete, reopen task, set reaction, clear reaction (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
-| `not-known` | take, drop, move task, set due date, clear due date (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
-| `not-known` | move to list (App check 7, App check 5, App check 28) | That task is done or gone, or the list you picked is gone. | Read your lists again. |
+| `not-known` | take, drop, move task, set due date, clear due date (App check 7, App check 1) | That task is done, or is not on this list any more. | Read the list again. |
+| `not-known` | move to list (App check 7, App check 1, App check 28) | That task is done or gone, or the list you picked is gone. | Read your lists again. |
 | `not-known` | add task, invite, read list, leave list (App check 8) | That list is gone. | Make a new list. |
 | `not-known` | cancel invitation (App check 8, App check 65; Invitation Operation 69) | That list or that invitation is gone. | Read the list again. |
 | `not-known` | sign in, sign in with a provider, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
-| `not-known` | reassign (App check 7, App check 5, App check 23) | That task is done, is gone, or has no claim to give. | Read the list again. |
+| `not-known` | reassign (App check 7, App check 1, Assignment Operation 57) | That task is done, is gone, or has no claim to give. | Read the list again. |
 | `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
 | `not-known` | accept and sign up (App check 9, the invitation) | That invitation or sign in is not one we know. | Ask for a new invitation. |
 | `expired` | accept, decline, accept and sign up | That invitation has run out. | Ask for a new invitation. |
@@ -663,7 +663,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `already-resolved` | accept, decline, accept and sign up | That invitation was already answered. | Open the list. |
 | `already-resolved` | cancel invitation | That invitation was already answered or cancelled. | Read the list again. |
 | `already-assigned` | take | Someone has already taken that task. | Pick another task. |
-| `already-reacted` | set reaction (App check 68) | Someone has already put an emoji on that task. | Ask the person who set it, or the list's author, to clear it. |
+| `already-reacted` | set reaction (Reaction Operation 36) | Someone has already put an emoji on that task. | Ask the person who set it, or the list's author, to clear it. |
 | `not-active` | reassign | That claim has ended. | Read the list again. |
 | `not-pending` | complete | That task is already done. | Nothing to do. |
 | `not-editable` | edit task | A done task cannot be changed. | Add a new task. |
