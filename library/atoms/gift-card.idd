@@ -106,7 +106,7 @@ Projection: currency
 
 ```
 Deleted: Identity 9. Execution Contract Input 5 owns it.
-Identity 10: The atom MUST compare two currencies code point for code point.
+Deleted: Identity 10. Execution Contract Input 5 owns it.
 ```
 
 Term minor unit: the unit the minor unit exponent of a currency's ISO 4217 code gives — the cent of a dollar, or the yen itself.
@@ -573,10 +573,10 @@ Term terms: gift card, card id, card code, card code digest, code entropy, code 
 
 ```
 status: done — 2026-11-30
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 says `MAY declare` the card cap, one setting, where it said `MAY supply` the card cap for a currency; Term card cap keeps it one for each currency; Identity 6 through 9, Capability requirement 8, 9 and 14 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (gift-card.als + 12 twins, gift-card.tla + 16 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 says `MAY declare` the card cap, one setting, where it said `MAY supply` the card cap for a currency; Term card cap keeps it one for each currency; Identity 6 through 10, Capability requirement 8, 9 and 14 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (gift-card.als + 12 twins, gift-card.tla + 16 twins) are left as they were
 last gate: 2026-11-30 — Final Critique 16, a full round, frozen at 18f23bf0 — foundational count 0, clean
 
-retired labels: 10
+retired labels: 11
 open: none
 ```
 
