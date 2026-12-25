@@ -2342,7 +2342,11 @@ def one_arm(lx: Lexicon, act: Action) -> str | None:
         return None
     if len(act.answers) != 1 or not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", arm := act.answers[0]):
         return None
-    if not (arm == "ok" or arm in lx.members) or arm in (lx.record, lx.records) or arm in lx.fields:
+    # a member the page declares: in a value set of a Term line (`Term value sets: ... status — granted | revoked`), or a
+    # Member term entry's Projection; not the members the lexicon takes from the answers lines themselves (`<Action> answer`)
+    declared = re.search(rf"^Term [^:\n]+:.*?(?:—|=|\|)[ \t]*{re.escape(arm)}[ \t]*(?:\||;|\.|$)", lx.text, re.M) or \
+        re.search(rf"^Kind:[ \t]+Member\n(?:.*\n){{0,3}}?Projection:[ \t]+{re.escape(arm)}[ \t]*$", lx.text, re.M)
+    if not (arm == "ok" or declared) or arm in (lx.record, lx.records) or arm in lx.fields:
         return None
     if re.search(rf"^#{{3,4}} {re.escape(arm)}[ \t]*\n(?:(?!^#).*\n)*?^Kind:[ \t]*Type\b", lx.text, re.M | re.I):
         return None
