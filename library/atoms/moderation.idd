@@ -30,10 +30,10 @@ Every place people post needs a way to say "look at this" and a way to answer it
 ```
 Identity 1: The atom MUST identify a standing by the standing's posting reference.
 Identity 2: The atom MUST identify a report by the report's posting reference AND reporter reference AND flagged instant.
-Identity 3: The atom MUST NOT normalize a posting reference.
-Identity 4: The atom MUST compare two posting references code point for code point.
-Identity 5: The atom MUST NOT normalize a person reference.
-Identity 6: The atom MUST compare two person references code point for code point.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term standing: where one posting stands with the moderators — shown or hidden, open or locked, pinned or unpinned — a [Standing].
@@ -148,7 +148,7 @@ Projection: cleared
 
 Term move: what [Moderate] asks for — a [Move].
 
-Term posting reference: the string naming a posting, such as a post or a comment, in the deployment's own scheme — a [Posting Reference]; the atom reads no scheme in it.
+Term posting reference: the string naming a posting, such as a post or a comment, in the deployment's own scheme — a [Posting Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term reporter reference: the person reference of the person who flagged a posting — a [Reporter Reference].
 
@@ -202,7 +202,7 @@ Projection: status
 Operation 1: IF the posting reference EQUALS blank OR the posting reference EXCEEDS the string cap THEN a writing action MUST answer invalid-posting-reference.
 Operation 2: IF the person reference of the call EQUALS blank OR the person reference of the call EXCEEDS the string cap THEN a writing action MUST answer invalid-person-reference.
 Operation 20: A writing action MUST answer ok.
-Operation 24: A reading action MUST NOT write.
+Deleted: Operation 24. Execution Contract Primitive 1 owns it.
 Operation 25: IF the posting reference is malformed THEN a writing action MUST answer invalid-posting-reference (Execution Contract Input 1).
 Operation 26: IF the person reference of the call is malformed THEN a writing action MUST answer invalid-person-reference (Execution Contract Input 1).
 ```
@@ -457,16 +457,14 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11 AND Execution Contract Logic confinement 7.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the reason cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 5: The deployment MUST NOT normalize a posting reference at the seam.
-Capability requirement 6: The deployment MUST NOT normalize a person reference at the seam.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 13 owns it.
 Capability requirement 7: IF two calls of [Flag] carry one posting reference AND one reporter reference AND do not belong to one app action THEN the deployment MUST NOT supply one now to both (Execution Contract Logic confinement 19).
 ```
 
 Term posting: what a person flags and a moderator moves, such as a post, a comment or a review, named by a posting reference.
 
-Term person reference: the string naming a person, in the deployment's own scheme; the atom reads no scheme in it.
-
-NOTE: Capability requirement 5 and Capability requirement 6 are the atom's own rule for the canonical form of the posting reference and the person reference, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 3, Identity 5).
+Term person reference: the string naming a person, in the deployment's own scheme; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term string cap: the bound on a posting reference's length and on a person reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
@@ -491,7 +489,7 @@ NOTE: the owners — the composing pattern that asks a role pattern (Non-goal 1,
 Where the atom breaks down: deleting a posting, which is a delete pattern's; cutting a person off, which is a suspension pattern's.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the moderator reference of a caller the composing pattern authenticated AND found allowed to moderate.
 Composition note 3: A composing pattern MUST hide from readers EVERY posting [Look Up] answers hidden.
 Composition note 4: A composing pattern MUST supply the reporter reference of a caller the composing pattern authenticated.
@@ -612,10 +610,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — no model yet
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 through 6, Operation 24, Capability requirement 5 and 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-12-10 — Final Critique 6, a delta round, frozen at 0588e285 — foundational count 0, clean
 
-retired labels: 0
+retired labels: 8
 open: none
 ```
 
