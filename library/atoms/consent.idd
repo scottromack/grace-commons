@@ -684,7 +684,7 @@ Non-goal 6: The atom MUST NOT expand a purpose hierarchy.
 Non-goal 7: The atom MUST NOT interpret metadata.
 Non-goal 8: A deployment needing required metadata content MUST NOT call [Grant] BEFORE enforcing the content.
 Non-goal 9: The atom MUST NOT propagate a withdrawal downstream.
-Non-goal 10: A deployment needing propagation MUST compose Propagate Consent Revocation Downstream.
+Non-goal 10: A deployment needing propagation MUST own the propagation above this atom.
 Non-goal 11: The atom MUST NOT hold a lawful basis the data subject never gave.
 Non-goal 12: The atom MUST NOT gate an action on a caller's authority.
 Deleted: Non-goal 13. Non-goal 12 owns it: the atom gates no action on a caller's authority; the app's permission does.
@@ -702,7 +702,7 @@ Non-goal 23: The atom MUST NOT suppress a processing act.
 Non-goal 24: The atom MUST NOT hold a purpose taxonomy.
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 11, Non-goal 22); Propagate Consent Revocation Downstream (Non-goal 9, Non-goal 10); the app's permission (Non-goal 12); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
+NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 9, Non-goal 10, Non-goal 11, Non-goal 22); the app's permission (Non-goal 12); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
 
 ```
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
@@ -858,7 +858,7 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: verified — consent.als + 21 twins (the static data model: State 3, 4, 5, 6, 9 and 16, Expiry 5, Stored state 3, Invariant 2.1, 2.2, 4.1 through 4.3, 5.1, 6.2, 7.1, 7.2, 10.1 and 10.2, Instance 2, Operation 2 and 26 checked on every record admitted calls leave, at every instant it can be read against; Expiry 1 through 4 caught by the Invariant 2.1 check and Identity 3, 4 and 6 by the Instance 2 check); consent.tla + 9 twins (across steps, as the clock moves: Invariant 1.1, 1.2, 3.1, 3.2, 8.1, 9.1 and 10.3, Operation 1, 18, 36 and 49); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Identity 5; Operation 47, 48, 50 through 59, 64, 65 and 76 ([Read]'s query); Operation 66 through 75 and 77 (malformed and over-cap inputs), 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 10 reworded, as it named a retired composition), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (consent.als + 21 twins, consent.tla + 9 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 28, a delta round, frozen at 858cddcd — foundational count 0, clean
 
 retired labels: 61
