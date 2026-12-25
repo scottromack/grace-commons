@@ -588,7 +588,7 @@ Capability requirement 3: The deployment MUST declare EVERY condition a composin
 Deleted: Capability requirement 4. Execution Contract Input 2 owns it.
 Deleted: Capability requirement 5. Execution Contract Input 2 owns it.
 Capability requirement 6: The deployment MAY override the page size.
-Capability requirement 7: The deployment MAY override a bound ONLY IF the override EXCEEDS zero.
+Deleted: Capability requirement 7. Execution Contract Input 9 owns it.
 Capability requirement 8: IF a record of a declared condition EXISTS THEN the deployment MUST NOT remove the declared condition.
 Capability requirement 9: IF a record of a declared condition EXISTS THEN the deployment MUST NOT change the condition's shape.
 ```
@@ -782,10 +782,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, String 2 through 4, and Capability requirement 4 and 5 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (condition-register.als + 14 twins, condition-register.tla + 10 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, String 2 through 4, and Capability requirement 4 and 5 deleted, each owned by the Execution Contract line its tombstone names, and then Capability requirement 7, owned by Execution Contract Input 9), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (condition-register.als + 14 twins, condition-register.tla + 10 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at 486a3730 — foundational count 0, clean
 
-retired labels: 16
+retired labels: 17
 open: none
 ```
 

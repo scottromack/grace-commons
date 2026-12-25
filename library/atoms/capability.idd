@@ -725,14 +725,14 @@ Non-goal 28: The atom MUST NOT reconcile two readers disagreeing across the dead
 Non-goal 29: A deployment re-scoping an authorization MUST call [Allocate].
 ```
 
-NOTE: the owners — an audit pattern (Non-goal 5, Non-goal 6, Non-goal 17); a composing pattern that owns the scope's meaning (Non-goal 3; Composition note 2) and one that wants a stronger replay bound (Non-goal 24); the composing pattern that delivers the capability token (Non-goal 7, Non-goal 8; Composition note 5); the caller of [Allocate] (Non-goal 9, Non-goal 10); a notification pattern (Non-goal 11, Non-goal 12); the app's permission (Non-goal 1, Non-goal 13); an invitation pattern (Non-goal 15); a tamper-evidence pattern (Non-goal 19); a retention pattern (Non-goal 21, Non-goal 22); the deployment (Non-goal 23, Non-goal 29); an attestation pattern (Non-goal 25, Non-goal 26); Execution Contract Logic confinement 7 (Non-goal 28).
+NOTE: the owners — an audit pattern (Non-goal 5, Non-goal 6, Non-goal 17); a composing pattern that owns the scope's meaning (Non-goal 3; Composition note 2) and one that wants a stronger replay bound (Non-goal 24); the composing pattern that delivers the capability token (Non-goal 7, Non-goal 8; Composition note 5); the caller of [Allocate] (Non-goal 9, Non-goal 10); a notification pattern (Non-goal 11, Non-goal 12); the app's permission (Non-goal 1, Non-goal 13); an invitation pattern (Non-goal 15); a tamper-evidence pattern (Non-goal 19); a retention pattern (Non-goal 21, Non-goal 22; the retention of the capability records, Execution Contract Composition 1); the deployment (Non-goal 23, Non-goal 29); an attestation pattern (Non-goal 25, Non-goal 26); Execution Contract Logic confinement 7 (Non-goal 28).
 
 ```
 Composition note 2: A composing pattern MUST own the scope's meaning.
 Composition note 3: A composing pattern MUST own the authority to allocate for a scope.
 Composition note 4: A composing pattern MUST own the redemption's attribution.
 Composition note 5: A composing pattern MUST own the capability token's delivery.
-Composition note 6: A composing pattern MUST own the retention of the capability records.
+Deleted: Composition note 6. Execution Contract Composition 1 owns it.
 Composition note 8: A composing pattern MUST NOT record a redeemer's identity on a capability.
 ```
 
@@ -888,10 +888,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-21
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and 9, Identity 9 and 15, and Operation 50 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capability.als + 12 twins, capability.tla + 12 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and 9, Identity 9 and 15, and Operation 50 deleted, each owned by the line its tombstone names, and then Composition note 6 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capability.als + 12 twins, capability.tla + 12 twins) are left as they were
 last gate: 2026-12-21 — Final Critique 26, a delta round, frozen at 94435dad — foundational count 0, clean
 
-retired labels: 74
+retired labels: 75
 open: none
 ```
 
