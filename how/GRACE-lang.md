@@ -437,7 +437,7 @@ Earned vocabulary 27 and 28 are v0.77's, the maintainer's ruling of 2026-11-28, 
 
 Earned vocabulary 23 through 26 are v0.76's, the maintainer's ruling of 2026-11-27, 8:02 to 8:06 AM Central. A predicate is the corpus's commonest condition, `IF the database refuses the write`, 382 rules when the grammar first read the corpus: a declared verb reads one way, and rephrasing each as a comparison buys nothing. A relative comparison names a thing by a test, `a value that DOES NOT EQUAL blank`; one to a subject, an object or a clause, because the phrase *a field whose value EQUALS blank* reads the same as the comparison of *a field whose value* with blank, and a second operator in one phrase has two readings. Could and cannot inside a phrase say what is possible, `every code that could land on more than one side of the commit`, and the three modals stay the only obligations. A proper name is the dictionary's, never minted: *European* in *the European Union*; a negative number stays a named term (Closed vocabulary 34).
 
-One operator, one sense, each sense its line under Keywords (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, bare *section* beside *critical section*) are history, kept in git, as [the NOTE at the page's head](#changes) says.
+One operator, one sense, each sense its line under Keywords (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, bare *section* beside *critical section*) are history, kept in git, as [the NOTE at this document's head](#changes) says.
 
 ---
 
@@ -643,11 +643,11 @@ Term agent: an actor that can perform a rule's verb — the grammar; the lock li
 WHY:
 Closed vocabulary 35 and Term effect verbs are v0.77's, the maintainer's ruling of 2026-11-28, 2:44 PM Central. The 190 rules of the to-do app's ten atoms that step an action's records carry 27 verbs after the modal, and these ten carry 158 of them: record 46, answer 32, write 29, stand 18, stamp 16, take out 6, append 6, give 2, leave 2, replace 1. Each specification's Term record verbs still lists the verbs flat and stays as it is. The other seventeen, carry first among them, which states what a record holds rather than a change, keep the sense their specification gives them.
 
-A named expression has one owner, and a diff can match it by name. Closed vocabulary 8 is what rejects the passive — no declared record verb after the modal. A citation form lets a specification use another page's term without restating it.
+A named expression has one owner, and a diff can match it by name. Closed vocabulary 8 is what rejects the passive — no declared record verb after the modal. A citation form lets a specification use a term declared elsewhere without restating it.
 
 ```
 NOTE:
-Term cited: malformed, omitted, event id: Shared vocabulary
+From Event Log: `Term cited: malformed, omitted, event id: Shared vocabulary.`
 ```
 
 #### This document's own vocabulary
