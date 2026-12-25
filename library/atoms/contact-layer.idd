@@ -640,7 +640,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `profile-exists` | finish sign up, accept and sign up | That link was already used. | Sign in. |
 | `invalid-email` | finish sign up, accept and sign up, sign in with a provider | That email will not work. | Check the address and ask for a new link. |
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
-| `password-too-short` | finish sign up, accept and sign up (App answer 22), finish reset (App answer 23), change password (App answer 22) | That password is too short. | Use a longer one. |
+| `password-too-short` | finish sign up, accept and sign up, finish reset and change password (App answer 22) | That password is too short. | Use a longer one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, invite, cancel invitation, set due date, clear due date (Term need permission) | Only the list's author can do that. | Ask the author. |
 | `denied` | move to list (Term need permission) | Only the author of both lists can move a task between them. | Ask the author. |
@@ -817,7 +817,7 @@ Term value sets: open page answers = page | not-found. call action answers = pag
 
 Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scott's ruling of 2026-11-28 at 9:33 in the morning, Central time.
 
-Term cited: App answer 1, App answer 2, App answer 7, App check 1, App check 2, App check 3, App check 4, App check 5, need permission: Shared Todo as an app. App answer 22, App answer 23, App check 20, App check 21: Todo as an app.
+Term cited: App answer 1, App answer 2, App answer 7, App answer 22, App check 1, App check 2, App check 3, App check 4, App check 5, need permission: Shared Todo as an app. App answer 22, App answer 23, App check 20, App check 21: Todo as an app.
 
 Term terms: element, menu, menu button, grid, app's page, outcome met, outcome atom, no answer showing, read control, digest, layout, layouts, default layout, page map, showing table, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, reload, link values, page the action was called from, header action, action controls, warned tap, confirm step, confirm control, cancel control, double-click, busy, style home, reached records, changed records, holding reads, nearest read, arrived records, callable actions, action refusal, screen, control's call, call outcome, answer wait, off, page, part, role, form, reversible, sign in, sign out, page-map order, message handling, signed-out action, done notice, unread answer, unread answer notice, warning, showing, left call, superseded answer, piece, request, undo offer, undo control, marked control, picked atom, script, script notice, taken away, page state table, server state, request carried, one response, browser held, own rule.
 
