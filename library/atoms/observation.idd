@@ -666,10 +666,10 @@ Non-goal 19: The atom MUST NOT read two [Record] calls carrying one field set as
 Deleted: Non-goal 20. Non-goal 19 owns it: the atom reads two records of one field set as two observations, and which pattern makes recording at-most-once is the app's choice.
 Non-goal 21: The atom MUST NOT derive a trend across two observations.
 Non-goal 22: The atom MUST NOT route a call across two database instances.
-Non-goal 23: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 23. Execution Contract Composition 1 owns it.
 ```
 
-NOTE: the owners — an attestation pattern (Non-goal 10, Non-goal 11, External check 3); the app's permission (Non-goal 12, Non-goal 13, External check 2); a retention pattern and a legal-hold pattern (Non-goal 14 through 16; State 4; Execution Contract Database 6); a tamper-evidence pattern (Non-goal 17, Non-goal 18); an at-most-once recording pattern (Non-goal 19, Composition note 7, External check 6); a trusted time-stamping pattern *(forthcoming)* (Non-goal 23); a composing pattern (Non-goal 1, Composition note 2; Non-goal 21, Composition note 8; Non-goal 22, Composition note 9; Identity 9, Composition note 11).
+NOTE: the owners — an attestation pattern (Non-goal 10, Non-goal 11, External check 3); the app's permission (Non-goal 12, Non-goal 13, External check 2); a retention pattern and a legal-hold pattern (Non-goal 14 through 16; State 4; Execution Contract Database 6; Execution Contract Composition 1); a tamper-evidence pattern (Non-goal 17, Non-goal 18); an at-most-once recording pattern (Non-goal 19, Composition note 7, External check 6); a trusted time-stamping pattern *(forthcoming)* (Execution Contract Composition 1); a composing pattern (Non-goal 1, Composition note 2; Non-goal 21, Composition note 8; Non-goal 22, Composition note 9; Identity 9, Composition note 11).
 
 ---
 
@@ -679,7 +679,7 @@ Composition note 2: A composing pattern owning the value constraint per observat
 Deleted: Composition note 3. Bonds permission 7 owns it.
 Composition note 4: A composing pattern MUST own the attestation binding a reference.
 Composition note 5: A composing pattern MUST own the tamper seal over the observation records.
-Composition note 6: A composing pattern MUST own the retention of the observation records.
+Deleted: Composition note 6. Execution Contract Composition 1 owns it.
 Composition note 7: A composing pattern MUST own at-most-once recording.
 Composition note 8: A composing pattern MUST own a trend across two observations.
 Composition note 9: A composing pattern MUST own the routing across two database instances.
@@ -839,10 +839,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, 13 and 15, String 2 through 4, Operation 44, Non-goal 4 and Composition note 3 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (observation.als + 3 twins, observation.tla + 14 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, 13 and 15, String 2 through 4, Operation 44, Non-goal 4 and 23, and Composition note 3 and 6 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (observation.als + 3 twins, observation.tla + 14 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 16, a delta round, frozen at eb06d338 — foundational count 0, clean
 
-retired labels: 61
+retired labels: 63
 open: none
 ```
 
@@ -860,7 +860,7 @@ Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 4. Capability requirement 5 owns it.
 Deleted: Clock semantics 5. State 13 owns it.
 Deleted: Clock semantics 6. State 14 owns it.
-Deleted: Clock semantics 7. Non-goal 23 owns it.
+Deleted: Clock semantics 7. Execution Contract Composition 1 owns it.
 Deleted: Operation 15. Execution Contract Refusal 1 owns it.
 Deleted: Operation 19. Execution Contract Refusal 1 owns it.
 Deleted: Operation 20. Execution Contract Refusal 1 owns it.
