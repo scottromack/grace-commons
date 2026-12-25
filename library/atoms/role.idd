@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them. Asking whether a person may take an action answers allow or deny from the roles the person holds, where the read answers, and nothing else: an action no role lists is denied, always. Putting a person in a role and taking the person out are themselves actions, so only someone whose own roles allow it can do either, and doing either twice changes nothing. A business may switch on a parent for a role, so a moderator allows everything a member allows. Every grant and every removal is kept with who did it and when. Who the person is, what a person may do to one particular item, roles that run out on their own, and the roles a new person starts with each belong to another pattern, which is why one role list serves a forum, a shop's staff and a team's workspace alike.
+Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them. Asking whether a person may take an action answers allow or deny from the roles the person holds, where the read answers, and nothing else: an action no role lists is denied, always. Putting a person in a role and taking the person out are themselves actions, so only someone whose own roles allow it can do either, and doing either twice changes nothing. A business may give a role a parent role, so a moderator allows everything a member allows. Every grant and every removal is kept with who did it and when. Who the person is, what a person may do to one particular item, roles that run out on their own, and the roles a new person starts with each belong to another pattern, which is why one role list serves a forum, a shop's staff and a team's workspace alike.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -43,7 +43,7 @@ Term role name: the name a call or a holding gives a role, held in the role tabl
 
 Term action name: the name a call gives an action, listed by a role or not, such as hide-post — an [Action Name].
 
-Term allowed actions: the action names a role lists, together with, where the hierarchy is on, the allowed actions of the role's parent role, an action name listed more than once counted once.
+Term allowed actions: the action names a role lists, together with the allowed actions of the role's parent role where the role table names one, an action name listed more than once counted once.
 
 ```
 State 1: EVERY holding MUST carry holding id, person reference, role name, granter reference, granted instant and status.
@@ -180,7 +180,7 @@ NOTE: Capability requirement 7 is the atom's own rule for the canonical form of 
 Operation 1: IF the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN a holding action MUST answer invalid-person-reference.
 Operation 2: IF the granter reference EQUALS blank OR the granter reference EXCEEDS the string cap THEN a holding action MUST answer invalid-person-reference.
 Operation 3: IF the role name is malformed OR the role table holds no role carrying the role name THEN a holding action MUST answer invalid-role.
-Operation 6: IF the self-grant EQUALS off AND the granter reference EQUALS the person reference THEN a holding action MUST answer not-authorized.
+Operation 6: IF the granter reference EQUALS the person reference AND the holding action of the call IS NOT IN the self-grant THEN a holding action MUST answer not-authorized.
 Operation 14: A holding action MUST answer ok.
 Operation 20: A reading action MUST NOT write.
 Operation 22: IF the person reference OR the granter reference is malformed THEN a holding action MUST answer invalid-person-reference (Execution Contract Input 1).
@@ -195,7 +195,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | a holding action | the granter's roles do not allow the act, or no role anywhere does | [Not Authorized] | none (Operation 4, Operation 5) |
-| a holding action | self-grant off and the granter names themself | [Not Authorized] | none (Operation 6) |
+| a holding action | the granter names themself, and the self-grant does not hold the act | [Not Authorized] | none (Operation 6) |
 | a holding action | the role table holds no such role, or the role name is not a string | [Invalid Role] | none (Operation 3) |
 | a holding action | a reference blank, over the string cap, or not a string | [Invalid Person Reference] | none (Operation 1, Operation 2, Operation 22) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
@@ -205,7 +205,7 @@ The case space, and the rule that owns each case:
 - `grant("bo", "", "member")` — rejected as [Invalid Person Reference]: the reference is blank.
 - `grant("bo", "ada", "king")` — rejected as [Invalid Role]: the role table holds no king.
 - `grant("ada", "cy", "member")` — rejected as [Not Authorized]: Ada's roles do not allow grant.
-- `grant("bo", "bo", "member")` — rejected as [Not Authorized]: self-grant is off.
+- `grant("bo", "bo", "member")` — rejected as [Not Authorized]: the self-grant is empty, so it does not hold grant.
 - `ask("cy", "launch-rockets")` — answers deny: an action listed nowhere is denied.
 
 This covers every refusal but [Storage Failure], which answers when the database refuses a write.
@@ -230,7 +230,7 @@ Projection: invalid-role
 
 #### Not Authorized
 
-The refusal of a [Grant] or a [Revoke] whose granter's roles do not allow the act, or that names the granter themself with self-grant off (Operation 4 through 6).
+The refusal of a [Grant] or a [Revoke] whose granter's roles do not allow the act, or that names the granter themself where the self-grant does not hold the act (Operation 4 through 6).
 
 Kind:       Member
 Member of:  the action rejection
@@ -360,7 +360,7 @@ The case space, and the rule that owns each case:
 
 #### Look Up Role
 
-Answers every [Action Name] one role allows, its parent role's included where the hierarchy is on, and changes nothing.
+Answers every [Action Name] one role allows, its parent role's included where the role table names one, and changes nothing.
 
 Kind: Operation
 
@@ -461,8 +461,7 @@ A deployment that removes an action from a role, or a role from the table, chang
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MUST declare the role table PER Execution Contract Logic confinement 17.
-Capability requirement 4: The deployment MAY declare the hierarchy ONLY IF the hierarchy EQUALS on OR the hierarchy EQUALS off PER Execution Contract Logic confinement 17.
-Capability requirement 5: The deployment MAY declare the self-grant ONLY IF the self-grant EQUALS on OR the self-grant EQUALS off PER Execution Contract Logic confinement 17.
+Capability requirement 5: The deployment MAY declare the self-grant ONLY IF EVERY member of the self-grant IS IN the holding actions AND no two members of the self-grant name the same holding action PER Execution Contract Logic confinement 17.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 7: The deployment MUST NOT normalize a person reference at the seam.
 Capability requirement 8: The deployment MUST NOT declare a role table in which a role is the role's own parent role through any chain of parent roles.
@@ -470,13 +469,11 @@ Capability requirement 9: The deployment MUST supply at the seam a holding id no
 Capability requirement 10: The deployment MUST NOT declare a role table in which a role names a parent role the role table does not hold.
 ```
 
-Term role table: the deployment's declaration of every role, each role's action names and, where the hierarchy is on, each role's parent role.
+Term role table: the deployment's declaration of every role, each role's action names and each role's parent role, where the table names one; a role table that names no parent role declares no hierarchy.
 
-Term parent role: the role a role inherits from, where the hierarchy is on; a role allows every action the role's parent role allows.
+Term parent role: the role a role inherits from, where the role table names one; a role allows every action the role's parent role allows.
 
-Term hierarchy: the deployment's setting for parent roles, on or off; off where a deployment declares none.
-
-Term self-grant: the deployment's setting for whether a person may grant or revoke a role for the person's own person reference, on or off; off where a deployment declares none.
+Term self-grant: the deployment's list of the holding actions a person may make on the person's own person reference, each a holding action and none twice (Capability requirement 5); empty where a deployment declares none, so a person may neither grant nor revoke a role for themself.
 
 Term string cap: the bound on a person reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
@@ -517,11 +514,11 @@ The same pattern in two domains, then the rejection paths.
 
 ### Forum
 
-A photo forum, its hierarchy on, declares two roles: member allows post and comment; moderator has member as its parent role and adds hide-post, grant and revoke. Bo holds moderator; Ada holds member; Cy holds nothing. Bo calls `grant("bo", "ada", "moderator")`: ok, and a second identical call answers ok and writes nothing. `ask("cy", "hide-post")` answers deny: Cy holds no role. `ask("ada", "hide-post")` answers allow, and `ask("ada", "post")` answers allow through member, the parent role. Bo revokes Ada's moderator while Ada's hide is running: the hide finishes, and Ada's next `ask("ada", "hide-post")` answers deny.
+A photo forum declares two roles: member allows post and comment; moderator has member as its parent role and adds hide-post, grant and revoke. Bo holds moderator; Ada holds member; Cy holds nothing. Bo calls `grant("bo", "ada", "moderator")`: ok, and a second identical call answers ok and writes nothing. `ask("cy", "hide-post")` answers deny: Cy holds no role. `ask("ada", "hide-post")` answers allow, and `ask("ada", "post")` answers allow through member, the parent role. Bo revokes Ada's moderator while Ada's hide is running: the hide finishes, and Ada's next `ask("ada", "hide-post")` answers deny.
 
 ### Shop staff
 
-A shop declares cashier and manager, the hierarchy off. Only manager lists grant. A cashier tries to make a friend a manager: [Not Authorized]. The manager tries to make herself an owner the table does not hold: [Invalid Role].
+A shop declares cashier and manager, neither with a parent role. Only manager lists grant. A cashier tries to make a friend a manager: [Not Authorized]. The manager tries to make herself an owner the table does not hold: [Invalid Role].
 
 ## Source
 
@@ -569,7 +566,7 @@ Term records: holding — one person in one role, carrying holding id, person re
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, change, write, read, share, find, tell, allow, end, choose, name, hold, own, call, replay.
 
-Term value sets: holding action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | revoked; decision — allow | deny; hierarchy — on | off; self-grant — on | off; action rejection — invalid-person-reference | invalid-role | not-authorized | not-known | storage-failure.
+Term value sets: holding action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | revoked; decision — allow | deny; action rejection — invalid-person-reference | invalid-role | not-authorized | not-known | storage-failure.
 
 Term bounds: string cap (the bound on a person reference's length in Unicode code points, 1,024 where a deployment declares none).
 
@@ -577,7 +574,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from GLM's rough draft.
 
-Term terms: holding, holdings, holding id, person reference, granter reference, role name, role names, action name, action names, role table, parent role, allowed actions, hierarchy, self-grant, string cap, seam, status, held, revoked, granted instant, revoker reference, revoked instant, holding action, reading action, decision, version.
+Term terms: holding, holdings, holding id, person reference, granter reference, role name, role names, action name, action names, role table, parent role, allowed actions, self-grant, string cap, seam, status, held, revoked, granted instant, revoker reference, revoked instant, holding action, reading action, decision, version.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -622,15 +619,16 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-27
-formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 and 5 now state the values the hierarchy and the self-grant may take), so its models and proofs are generated in the rewrite's last stage
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 5 makes the self-grant a list of holding actions, which Operation 6 reads, and Capability requirement 4, the hierarchy, is deleted), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at b8f65e6b — foundational count 0, clean
 
-retired labels: 1
+retired labels: 2
 open: none
 ```
 
 ```
 Deleted: Operation 32. Operation 20 owns it: [Read Holding] is a reading action (Term reading action).
+Deleted: Capability requirement 4. Term role table owns it: a role table that names no parent role declares no hierarchy.
 ```
 
 </details>

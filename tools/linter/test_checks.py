@@ -60,6 +60,7 @@ from lint import (  # noqa: E402
     check_unserved_links,
     heading_standard,
     check_migration_seam,
+    check_seam_injections,
     check_heading_standard,
     check_range_form,
     check_stripped_links,
@@ -1212,6 +1213,51 @@ def check_doubled_section_synthetic(problems: list[str]) -> None:
     if run("two_levels", "## Examples\n\nx\n\n### Examples\n\ny\n"):
         problems.append("M-section-doubled: fired on one name at `##` and `###` — "
                         "a subsection is not a second copy of its parent")
+
+
+def check_seam_clock_synthetic(problems: list[str]) -> None:
+    """M-seam-injection, the clock read from `Term now` (unit `tooling: the
+    seam check reads the clock from Term now`, 2026-12-24). Five fixtures: a
+    page declaring `Term now` by Execution Contract Logic confinement 11 with
+    no supply rule fires where its seam names no clock and is clean where it
+    names it; a page with neither is not checked; a supply rule with no
+    `Term now` is checked as before; and a page with both fires once."""
+    def run(name: str, text: str) -> list[str]:
+        path = Path(f"synthetic/atoms/{name}.md")
+        pat = Pattern(path=path, text=text, invariant_count=1, done=False)
+        return [f.message for f in check_seam_injections({path: pat})
+                if f.code == "M-seam-injection"]
+
+    now = ("Term now: the deployment's clock reading at the call, as "
+           "Execution Contract Logic confinement 11 declares it.\n")
+    bare = "Term seam: the actor reference and the item id.\n"
+    clock = "Term seam: the clock reading, the actor reference and the item id.\n"
+    supply = "Primitive policy 1: The deployment MUST supply now at the seam.\n"
+    # (1) Term now, no supply rule, a seam naming no clock: found
+    if len(run("now_no_clock", now + bare)) != 1:
+        problems.append("M-seam-injection: did not fire on a page declaring "
+                        "`Term now` by Logic confinement 11 whose seam names no "
+                        "clock — the clock is read from `Term now`, not only "
+                        "from a supply rule")
+    # (2) the same page naming the clock: clean
+    if run("now_clock", now + clock):
+        problems.append("M-seam-injection: fired on a page declaring `Term now` "
+                        "whose seam names the clock reading")
+    # (3) neither `Term now` nor a supply rule: not checked
+    if run("neither", bare):
+        problems.append("M-seam-injection: fired on a page with no `Term now` "
+                        "and no supply rule — nothing obliges a clock there")
+    # (4) a supply rule and no `Term now`: checked as before
+    if len(run("supply_only", supply + bare)) != 1:
+        problems.append("M-seam-injection: did not fire on `MUST supply now at "
+                        "the seam` with no clock in the seam and no `Term now` "
+                        "— the supply rule's own check was lost")
+    # (5) both: one finding, from `Term now`
+    got = run("both", now + supply + bare)
+    if len(got) != 1 or "`Term now`" not in got[0]:
+        problems.append(f"M-seam-injection: a page with `Term now` and a supply "
+                        f"rule and no clock gave {len(got)} finding(s), not the "
+                        f"one read from `Term now`")
 
 
 def check_caps_synthetic(problems: list[str]) -> None:
@@ -4350,6 +4396,15 @@ def main(argv: list[str]) -> int:
         print("M-section-doubled: 5 synthetic fixtures hold (a doubled `##` "
               "and a doubled `###` fire; distinct headings and one name at two "
               "levels stay silent) \u2713")
+
+    seam_clock_problems: list[str] = []
+    check_seam_clock_synthetic(seam_clock_problems)
+    failures.extend(seam_clock_problems)
+    if not seam_clock_problems:
+        print("M-seam-injection: 5 synthetic fixtures hold (`Term now` with a "
+              "seam naming no clock fires, and is silent once it names the "
+              "clock; a page with neither stays silent; a supply rule alone "
+              "still fires; `Term now` and a supply rule fire once) \u2713")
 
     census_problems: list[str] = []
     check_census_synthetic(census_problems)
