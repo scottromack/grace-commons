@@ -206,7 +206,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints retention id. Needs follow-up Place Under Retention. Offers key retention id.
 
-**[Role](./atoms/role.idd)** (646 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
+**[Role](./atoms/role.idd)** (644 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
 
 - Mints holding id. Offers key holding id.
 
