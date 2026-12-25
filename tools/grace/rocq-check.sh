@@ -17,7 +17,8 @@
 #            and the kernel modules' JSON are read there.
 # <run dir>  a folder whose node_modules/hydra-kernel/dist is Hydra's TypeScript kernel with that Hydra's Coq
 #            coder generated beside it (hydra/rocq/*), and which holds tsx; the driver (hydra-gen-head.ts.txt,
-#            its `rocq` target) is copied in for the run and taken out after.
+#            its `rocq` target) is copied in for the run and taken out after, under a name of the run's own
+#            (.rocq-check-gen-<pid>.ts), so runs sharing one run folder never take each other's driver away.
 # <work dir> where the JSON, the printed files and the compile tree go (default: a fresh temporary folder).
 # <atom>     task, list, event-log, ordering, permissions, session, actor-identity, profile, credential, notification, assignment, invitation, favorite, due-date or deletion-record, or all fifteen (the default): the atoms whose proof folders,
 #            demos/todo/<atom>/proof, are checked.
@@ -40,7 +41,7 @@ HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -
 shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering permissions session actor-identity profile credential notification assignment invitation favorite due-date deletion-record}
 DEMO=$ROOT/demos/todo; SHARED=$DEMO/task/proof; KJSON=$HYDRA/dist/json/hydra-kernel/src/main/json
 rm -rf "$WORK/kjson" "$WORK/tree"; mkdir -p "$WORK/kjson/hydra/core"
-DRIVER=$RUN/.rocq-check-gen.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT
+DRIVER=$RUN/.rocq-check-gen-$$.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT
 print() { (cd "$RUN" && npx tsx "$DRIVER" --target rocq --json-dir "$1" --output "$2" >/dev/null); }
 same() { diff -r "$1" "$2" >/dev/null || { echo "rocq-check: the printed files differ from $2:" >&2; diff -r "$1" "$2" | head -20 >&2; exit 1; }; }
 
