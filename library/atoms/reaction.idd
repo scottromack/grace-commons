@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry. Choosing a reaction holds it; where a person may hold one in all, choosing a different one replaces the first; taking a reaction back leaves the item as if the person had never reacted. Everyone can see how many people hold each reaction on an item. The business makes two choices. The first is the list of reactions, from a single Like to a handful. The second is how many a person may hold on one item: one in all, as on Facebook, or one of each, as on Slack and GitHub. The same request arriving twice changes nothing the second time, unless another request on the same item landed between them. A reaction says the item drew a person's attention, an angry one included; it is not approval, not a vote and not a saved item. Who may react, what the item is, telling the item's author, and any score built from the counts each belong to another pattern — another separately specified building block of the same kind — which is why one reaction serves a forum, a shop's reviews and a team chat alike.
+Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry. Choosing a reaction holds it; where a person already holds as many on the item as the business allows, choosing another replaces the one chosen first; taking a reaction back leaves the item as if the person had never reacted. Everyone can see how many people hold each reaction on an item. The business makes two choices. The first is the list of reactions, from a single Like to a handful. The second is how many a person may hold on one item, from one in all, as on Facebook, to every reaction of the list, as on Slack and GitHub. The same request arriving twice changes nothing the second time, unless another request on the same item landed between them. A reaction says the item drew a person's attention, an angry one included; it is not approval, not a vote and not a saved item. Who may react, what the item is, telling the item's author, and any score built from the counts each belong to another pattern — another separately specified building block of the same kind — which is why one reaction serves a forum, a shop's reviews and a team chat alike.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -122,7 +122,7 @@ Term withdrawn: the status of a reaction the person took back or replaced — [W
 
 #### Withdrawn
 
-Stood by [Withdraw], or by a [React] that replaces the reaction under one-per-item.
+Stood by [Withdraw], by [Clear], and by a [React] that replaces the reaction past the [Person Cap].
 
 Kind:       Member
 Member of:  the status
@@ -218,7 +218,7 @@ Projection: ok
 
 ### React
 
-Holds a reaction for a person on an item: records the [Reaction] where the triple has none, stamping its [First Reacted Instant], or stands a [Withdrawn] reaction back in [Held]. A reaction already held is left as it is. Under the [Holding Rule] one-per-item it also stands the person's other held reactions on the item in withdrawn. Answers ok.
+Holds a reaction for a person on an item: records the [Reaction] where the triple has none, stamping its [First Reacted Instant], or stands a [Withdrawn] reaction back in [Held]. A reaction already held is left as it is. It also stands in withdrawn the person's surplus rivals, the other held reactions on the item that the [Person Cap] leaves no room for. Answers ok.
 
 Kind: Operation
 
@@ -235,23 +235,25 @@ Operation 6: IF no reaction EXISTS for the triple THEN [React] MUST stamp first 
 Operation 7: IF no reaction EXISTS for the triple THEN [React] MUST stand the reaction in held.
 Operation 8: IF the reaction's status EQUALS withdrawn THEN [React] MUST stand the reaction in held.
 Operation 9: IF the reaction's status EQUALS held THEN [React] MUST NOT change the reaction.
-Operation 10: IF the holding rule EQUALS one-per-item THEN [React] MUST stand EVERY rival in withdrawn.
-Operation 11: IF the holding rule EQUALS one-of-each THEN [React] MUST NOT change a rival.
+Operation 10: [React] MUST stand EVERY surplus rival in withdrawn.
+Operation 11: [React] MUST NOT change a rival that is no surplus rival.
 Operation 12: [React] MUST answer ok.
 Operation 36: IF the held reactions carrying the item reference of the call number the item cap or more AND no held reaction carries the triple of the call THEN [React] MUST answer already-reacted.
 ```
 
 Term rival: a held reaction carrying the pair of the call and a reaction name other than the reaction name of the call.
 
+Term surplus rival: a rival that no fewer than the person cap less 1 other rivals follow, a rival following another where its first reacted instant is the later, the greater reaction name in code point order deciding a tie.
+
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the reactions |
 |---|---|---|---|
-| [React] | all three valid, the name in the reaction set, no reaction for the triple, database accepts | ok | one reaction lands, held, its first reacted instant now; under one-per-item every rival stands withdrawn (Operation 5 through 7, Operation 10, Invariant 1.1) |
-| [React] | all three valid, the name in the reaction set, the reaction stands withdrawn | ok | the reaction stands held; its first reacted instant, person reference, item reference and reaction name stand; under one-per-item every rival stands withdrawn (Operation 8, Operation 10, Invariant 2.1, Invariant 2.2, Invariant 2.3, Invariant 2.4) |
-| [React] | all three valid, the name in the reaction set, the reaction stands held | ok | the reaction is left as it is (Operation 9); under one-per-item any rival still held stands withdrawn (Operation 10) |
-| [React] | the holding rule is one-per-item and the person holds another reaction on the item | ok | every rival stands withdrawn, in the same commit (Operation 10, Execution Contract Database 1) |
-| [React] | the holding rule is one-of-each and the person holds another reaction on the item | ok | the rivals are left as they are (Operation 11) |
+| [React] | all three valid, the name in the reaction set, no reaction for the triple, database accepts | ok | one reaction lands, held, its first reacted instant now; every surplus rival stands withdrawn (Operation 5 through 7, Operation 10, Invariant 1.1) |
+| [React] | all three valid, the name in the reaction set, the reaction stands withdrawn | ok | the reaction stands held; its first reacted instant, person reference, item reference and reaction name stand; every surplus rival stands withdrawn (Operation 8, Operation 10, Invariant 2.1, Invariant 2.2, Invariant 2.3, Invariant 2.4) |
+| [React] | all three valid, the name in the reaction set, the reaction stands held | ok | the reaction is left as it is (Operation 9); any surplus rival still held stands withdrawn (Operation 10) |
+| [React] | the person holds no fewer other reactions on the item than the person cap | ok | every surplus rival stands withdrawn, in the same commit (Operation 10, Execution Contract Database 1) |
+| [React] | the person holds other reactions on the item, fewer than the person cap | ok | the rivals are left as they are (Operation 11) |
 | [React] | the reaction name is not in the reaction set | [Invalid Reaction Name] | none (Operation 4) |
 | [React] | the item holds the item cap of held reactions, none of them the call's triple | [Already Reacted] | none (Operation 36) |
 | [React] | the item holds the item cap of held reactions, the call's triple held among them | ok | the reaction is left as it is (Operation 9; Operation 36 does not reach it) |
@@ -401,7 +403,7 @@ The case space, and the rule that owns each case:
 
 ### Concurrency
 
-Two [React] calls for one triple are serialized (Execution Contract Database 2): the later reads the reaction the earlier recorded and changes nothing, so a person never holds one reaction twice (Invariant 1.1). Two [React] calls for one pair with two reaction names are serialized the same way: under one-per-item the later withdraws the earlier's reaction as a rival, and the reaction held is the later call's.
+Two [React] calls for one triple are serialized (Execution Contract Database 2): the later reads the reaction the earlier recorded and changes nothing, so a person never holds one reaction twice (Invariant 1.1). Two [React] calls for one pair with two reaction names are serialized the same way: the later holds its own reaction and stands the earlier's reaction withdrawn where that is a surplus rival (Operation 10).
 
 ### Indeterminate outcome
 
@@ -409,7 +411,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### What undoes a write
 
-[Withdraw] undoes [React] and [React] undoes [Withdraw], and State 3 keeps the reaction either way. A [React] that withdrew a rival is undone by a [React] in the rival's reaction name. A [Clear] erases nothing (State 3), and a [React] of a person in a reaction name stands that person's reaction there held again (Operation 8), which undoes the [Clear] for that person alone: the atom lists no person (Non-goal 10), so the persons and the names come from the versions the database keeps (Execution Contract Database 5), and a [React] the item cap refuses (Operation 36) stays refused. No undo is owed beyond these calls (Execution Contract Undo 4).
+[Withdraw] undoes [React] and [React] undoes [Withdraw], and State 3 keeps the reaction either way. A [React] that withdrew a rival is undone by a [Withdraw] of the reaction it held and a [React] in the rival's reaction name. A [Clear] erases nothing (State 3), and a [React] of a person in a reaction name stands that person's reaction there held again (Operation 8), which undoes the [Clear] for that person alone: the atom lists no person (Non-goal 10), so the persons and the names come from the versions the database keeps (Execution Contract Database 5), and a [React] the item cap refuses (Operation 36) stays refused. No undo is owed beyond these calls (Execution Contract Undo 4).
 
 ## Optional
 
@@ -421,7 +423,7 @@ Deleted: Capability requirement 4. Execution Contract Logic confinement 13 owns 
 Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
 Deleted: Capability requirement 6. Execution Contract Input 5 owns it.
 Capability requirement 7: The deployment MAY declare the reaction set PER Execution Contract Logic confinement 17.
-Capability requirement 8: The deployment MAY declare the holding rule PER Execution Contract Logic confinement 17.
+Capability requirement 8: The deployment MAY declare the person cap PER Execution Contract Logic confinement 17.
 Capability requirement 9: IF a member of the reaction set EQUALS blank OR a member of the reaction set EXCEEDS the string cap THEN the deployment MUST NOT declare the reaction set.
 Capability requirement 10: IF a member of the reaction set EXCEEDS the string cap THEN the deployment MUST NOT declare the string cap (Execution Contract Input 2).
 Capability requirement 11: The deployment MAY declare the item cap PER Execution Contract Logic confinement 17.
@@ -433,14 +435,14 @@ Term seam: the atom's input and output boundary as the section titled Logic Conf
 
 Term reaction set: the reaction names a deployment offers; the single name like where a deployment declares none.
 
-Term holding rule: how many reactions a person may hold on one item, one-per-item or one-of-each — the [Holding Rule]; one-per-item where a deployment declares none.
+Term person cap: the most held reactions one person carries on one item reference, a whole number of one or more and no more than 1,000,000; 1 where a deployment declares none — the [Person Cap].
 
-#### Holding Rule
+#### Person Cap
 
-One in all on an item (one-per-item) or one in each reaction name (one-of-each).
+The most held reactions one person carries on one item; a [React] past it stands the person's surplus rivals in withdrawn (Operation 10).
 
 Kind:       Type
-Projection: holding_rule
+Projection: person_cap
 
 Term item cap: the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none — the [Item Cap].
 
@@ -451,9 +453,9 @@ The most held reactions one item carries, whoever holds them; a [React] that wou
 Kind:       Type
 Projection: item_cap
 
-### A reaction set or a holding rule that changes
+### A reaction set or a person cap that changes
 
-A deployment that drops a reaction name from the reaction set stops every [React] in that name (Operation 4), a repeat on a reaction already held in it included; the reactions already held in it stay held and counted, and each person may still withdraw theirs. A deployment that moves from one-of-each to one-per-item withdraws nothing by itself: a person's several held reactions stay until that person's next [React] on the item, which withdraws every rival (Operation 10).
+A deployment that drops a reaction name from the reaction set stops every [React] in that name (Operation 4), a repeat on a reaction already held in it included; the reactions already held in it stay held and counted, and each person may still withdraw theirs. A deployment that lowers the person cap withdraws nothing by itself: a person's held reactions past the new cap stay until that person's next [React] on the item, which stands every surplus rival in withdrawn (Operation 10).
 
 ## Needs
 
@@ -495,7 +497,7 @@ NOTE: composing patterns — none yet. Forthcoming: Reputation, Reactor List.
 
 ## Example
 
-A forum offers three reactions, like, love and angry, and keeps the holding rule it starts with, one-per-item. A reader, `ana`, likes a post: `react("ana", "post-41", "like")` answers ok, and `count("post-41")` answers like with a tally of 1. She changes her mind and chooses love: `react("ana", "post-41", "love")` answers ok, her like stands withdrawn in the same commit, and `count("post-41")` answers love with a tally of 1 and no like. She taps love again to take it back; the page, which is showing love as chosen, sends `withdraw("ana", "post-41", "love")`, and `count("post-41")` answers an empty list. Another reader's angry reaction counts as one reaction like any other: `count("post-41")` answers angry with a tally of 1, which says the post drew attention, not that anyone approves. A team chat declares the holding rule one-of-each and a reaction set of thanks, done and eyes. A teammate, `r7`, answers one message twice: `react("r7", "msg-9", "thanks")` and `react("r7", "msg-9", "eyes")` each answer ok, and `look_up("r7", "msg-9")` answers eyes and thanks. A slow connection sends the first request again; the second `react("r7", "msg-9", "thanks")` answers ok and changes nothing, and `count("msg-9")` still answers eyes with a tally of 1 and thanks with a tally of 1.
+A forum offers three reactions, like, love and angry, and keeps the person cap it starts with, 1. A reader, `ana`, likes a post: `react("ana", "post-41", "like")` answers ok, and `count("post-41")` answers like with a tally of 1. She changes her mind and chooses love: `react("ana", "post-41", "love")` answers ok, her like stands withdrawn in the same commit, and `count("post-41")` answers love with a tally of 1 and no like. She taps love again to take it back; the page, which is showing love as chosen, sends `withdraw("ana", "post-41", "love")`, and `count("post-41")` answers an empty list. Another reader's angry reaction counts as one reaction like any other: `count("post-41")` answers angry with a tally of 1, which says the post drew attention, not that anyone approves. A team chat declares a person cap of 1,000,000 and a reaction set of thanks, done and eyes. A teammate, `r7`, answers one message twice: `react("r7", "msg-9", "thanks")` and `react("r7", "msg-9", "eyes")` each answer ok, and `look_up("r7", "msg-9")` answers eyes and thanks. A slow connection sends the first request again; the second `react("r7", "msg-9", "thanks")` answers ok and changes nothing, and `count("msg-9")` still answers eyes with a tally of 1 and thanks with a tally of 1.
 
 ## Source
 
@@ -541,15 +543,15 @@ Term records: reaction — one person's answer to one item in one reaction name,
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, write, change, share, find, read, tell, check, notify, score, decide, hold, draw, list, own, refuse.
 
-Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; holding rule — one-per-item | one-of-each; action rejection — invalid-person-reference | invalid-item-reference | already-reacted | invalid-reaction-name | storage-failure.
+Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; action rejection — invalid-person-reference | invalid-item-reference | already-reacted | invalid-reaction-name | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none); item cap (the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none).
+Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none); person cap (the most held reactions one person carries on one item reference, a whole number of one or more and no more than 1,000,000; 1 where a deployment declares none); item cap (the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-14) through the Grace connector.
 
-Term terms: reaction, reactions, triple, pair, person reference, item reference, reaction name, reaction names, reaction set, holding rule, item cap, string cap, seam, first reacted instant, status, held, withdrawn, writing action, rival, tally, tallies, version.
+Term terms: reaction, reactions, triple, pair, person reference, item reference, reaction name, reaction names, reaction set, person cap, item cap, string cap, seam, first reacted instant, status, held, withdrawn, writing action, rival, surplus rival, tally, tallies, version.
 
 Term cited: malformed, actor id: Shared vocabulary.
 
@@ -569,7 +571,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 [Status]: #status
 [Held]: #held
 [Withdrawn]: #withdrawn
-[Holding Rule]: #holding-rule
+[Person Cap]: #person-cap
 [Item Cap]: #item-cap
 [Tally]: #tally
 [Ok]: #ok
@@ -590,7 +592,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the action Clear with Operation 31 through 35 added by the designs' wave; the item cap with Capability requirement 11 and Operation 36, its refusal already-reacted, added with the cap's bound planning decided), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the action Clear with Operation 31 through 35 added by the designs' wave; the item cap with Capability requirement 11 and Operation 36, its refusal already-reacted, added with the cap's bound planning decided; the holding rule made the person cap, a number, with Capability requirement 8, Operation 10 and Operation 11 reworded and Term surplus rival added), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 8, a delta round, frozen at d84be3fa — foundational count 0, clean
 
 retired labels: 10
