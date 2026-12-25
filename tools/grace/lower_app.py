@@ -526,6 +526,16 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         got[sc[0]] = ("join", [("input", ph), ("text", f":{m.group(1)}")])
         got[rest[0]] = who
         words = words[m.end():]
+    if (m := re.search(r",? with an? ([a-z]+) of ([a-z ]+?)(?=,|;|$)", words)) and m.group(1) in ins \
+            and m.group(1) not in got and m.group(2) in lx.terms:
+        # `Task's Read of the list id with a window of one week` (the row's read App check 1 confirms, since the unit
+        # `app: the designs' moves that need no ruling`): the input named, a duration the page's Term gives in seconds
+        # (Term one week: `the window the app passes to Task's Read, 604800 seconds`)
+        secs = re.match(r"[^;(]*?, (\d+) seconds\b", lx.terms[m.group(2)])
+        if not secs:
+            raise Unprinted(f"the {name} row: `{m.group(0).strip(' ,')}`: Term {m.group(2)} gives no seconds")
+        got[m.group(1)] = ("seconds", int(secs.group(1)))
+        words = words[:m.start()] + words[m.end():]
     if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its |at |so )|, the [a-z ]+? `|$)",
                       words)):
         # an item that is an `as` clause (`of the caller as the place id`) is read above
@@ -553,12 +563,19 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
 
 def malformed_refusal(sl: dict, atom: str, action: str, inp: str) -> str:
     """App answer 9 and App answer 10: the refusal an atom's rule gives a malformed input of a call the row names
-    (`IF ... the <input> is malformed THEN [<Action>] MUST answer <refusal>`), or invalid-request where none does."""
-    t = sl["lx"].atoms[atom].text
+    (`IF ... the <input> is malformed THEN [<Action>] MUST answer <refusal>`), invalid-request where none does, or
+    None where the rule answers no refusal of the action but a read's answer (`MUST answer no tasks`)."""
+    alx = sl["lx"].atoms[atom]
+    t = alx.text
     m = re.search(rf"^\S+ \d+: IF (?:[^\n]*? AND )?the {re.escape(inp)} (?:of the call )?is malformed THEN "
                   rf"\[{re.escape(action)}\] MUST answer ([a-z-]+)", t, re.M)
-    if m:
+    if m and m.group(1) in alx.actions[action].refuses:
         return m.group(1)
+    if m:
+        # a read's answer, no refusal: `IF the list id is malformed THEN [Read Active] MUST answer no tasks` (Task
+        # Operation 97, Execution Contract Query 5) answers an empty answer, and App answer 9 reads a rule that answers
+        # a refusal for the input
+        return None
     if re.search(rf"^\S+ \d+: IF [^\n]*?the {re.escape(inp)} (?:of the call )?is malformed THEN an? [a-z]+ action MUST",
                  t, re.M):
         raise Unprinted(f"{atom}'s rule of a malformed {inp} names a kind of action, not {action}: App answer 9 is not "
@@ -617,14 +634,16 @@ def second_gates(sl: dict, name: str) -> list[dict]:
 def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     """An action's moves in the order the page states (Term refusal order): Session's Validate of the call's session
     (App answer 34, App answer 1), the agent's denial (App check 43, Term agent's actions), the gate (App permission 1,
-    App permission 2, App answer 33), a malformed input (App answer 9, App answer 10), the checks (App check 1, a
-    referential integrity check of Bonds Key 24 by the Actions section; App check 5), the row's calls with their
-    arguments and branches, and the answer (App answer 3, App answer 4)."""
+    App permission 2, App answer 33), a malformed input (App answer 9, App answer 10), the row's calls with their
+    arguments and branches, the read App check 1 confirms among them followed by its referential integrity check (Bonds
+    Key 24 by the Actions section), and the answer (App answer 3, or the row's `the action answers ...`)."""
     R, lx, rules = sl["R"], sl["lx"], sl["rules"]
     # a rule that names the action and that no form here prints keeps the action on app.ts
+    # (App check 5, App answer 4 and App answer 15 are gone from Shared Todo's page since the unit `app: the designs'
+    # moves that need no ruling`: Task's Read Active answers no done task, and a row names its own answer)
     printed = {"App answer 1", "App answer 12", "App answer 34", "App answer 9", "App answer 10", "App answer 32",
-               "App answer 33", "App answer 35", "App check 43", "App check 52", "App check 1", "App check 5",
-               "App answer 3", "App answer 4", "App answer 16"}
+               "App answer 33", "App answer 35", "App check 43", "App check 52", "App check 1", "App answer 3",
+               "App answer 16"}
     longer = [n for n in lx.actions if n != name and name in n]
     gates = second_gates(sl, name)
     for lab, t in rules.items():
@@ -765,40 +784,44 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                 prior.append(mv)
         flow_place.append(mv["place"])
     for i, inp in enumerate(app_inputs):     # App answer 9, App answer 10, in the Inputs column's order
-        first = next((m for m in row_moves if m["kind"] == "call" and ("input", inp) in m["args"]), None)
-        code = "invalid-request"
+        # the first call the row names that takes the input, and of those the first one of whose rules answers a
+        # refusal for it (App answer 9: `an input of an atom call the row names one of whose rules answers a refusal
+        # for that input`); a read that answers nothing for it (Task's Read Active, Operation 97) is passed over
+        takes = [m for m in row_moves if m["kind"] == "call" and ("input", inp) in m["args"]]
+        first, code = (takes[0] if takes else None), "invalid-request"
+        for m in takes:
+            atom_inp = lx.atoms[m["atom"]].actions[m["action"]].inputs[m["args"].index(("input", inp))]
+            c = malformed_refusal(sl, m["atom"], m["action"], atom_inp)
+            if c is None:
+                continue
+            first, code = m, c
+            break
         if first:
             atom_inp = lx.atoms[first["atom"]].actions[first["action"]].inputs[first["args"].index(("input", inp))]
-            code = malformed_refusal(sl, first["atom"], first["action"], atom_inp)
         whole, blank_ok = False, False
         if first:     # the atom's own reading of its input's type (lower_actions.py's input_type)
             whole, blank_ok = atom_input_type(first["atom"], first["action"], atom_inp, lx)
         moves.append({"kind": "refuse", "code": code, "if": ("malformed", inp, inp in optional or blank_ok, whole),
                       "rule": "App answer 9" if code != "invalid-request" else "App answer 10"})
-    read1 = None
     for k in flow["checks"]:
-        if k["rule"] == "App check 1" and k["form"] == "confirm":
-            t = rules["App check 1"]
-            m = re.search(r"that (.+?)'s (\w+) of the ([a-z ]+?) the call carries with an? ([a-z]+) of ([a-z ]+?) answers "
-                          r"the ([a-z ]+?)[,.]", t)
-            if not m or not sl["ri"]:
-                raise Unprinted("App check 1: its read's words are not read here")
-            atom, action, inp, slot, term, key = m.groups()
-            secs = re.match(r"the window the app passes to Task's Read, (\d+) seconds", lx.terms.get(term, ""))
-            ins = lx.atoms[atom].actions[action].inputs
-            if not secs or ins != [inp, slot] or key not in app_inputs:
-                raise Unprinted(f"App check 1: Term {term}, or {atom}'s {action}'s inputs, are not read here")
-            r1 = call(atom, action, [("input", inp), ("seconds", int(secs.group(1)))], rule="App check 1")
-            read1 = (r1["place"], lx.atoms[atom].fields[key], ("input", key))
-            moves.append({"kind": "refuse", "code": "not-known", "if": ("no record",) + read1,
-                          "rule": "App check 1, Bonds Key 24 (the Actions section)"})
-        elif k["rule"] == "App check 5" and k["form"] == "refuse where" and k["where"].get("read of") == "App check 1":
-            if read1 is None:
-                raise Unprinted("App check 5: App check 1's read is not printed")
-            tl = lx.atoms["Task"]
-            moves.append({"kind": "refuse", "code": k["refusal"],
-                          "if": ("record in state",) + read1 + (tl.state_proj, k["where"]["state"]),
-                          "rule": "App check 5"})
+        if k["rule"] == "App check 1" and k["form"] == "confirm" and k.get("per action"):
+            # `the read of Task the action's row names answers the task id` (Shared Todo since the unit `app: the
+            # designs' moves that need no ruling`): the read is the row's own call, Task's Read with the window its
+            # words give or Task's Read Active, printed in the row's place with its arguments; the not-known of Bonds
+            # Key 24 (the Actions section) follows it, ahead of the row's next call, where it answers no record
+            # carrying the task id the call carries
+            if not sl["ri"]:
+                raise Unprinted("App check 1: the Actions section names no referential integrity check of it")
+            atom, action = k["call"]["atom"], k["per action"][name]["action"]
+            key = k["answers"].get("record carrying")
+            at = next((j for j, mv in enumerate(row_moves) if mv["kind"] == "call"
+                       and (mv["atom"], mv["action"]) == (atom, action)), None)
+            if at is None or key not in app_inputs or key not in lx.atoms[atom].fields:
+                raise Unprinted(f"App check 1: the {name} row's {R.possessive(atom)} {action}, or the {key} it answers, "
+                                "is not read here")
+            row_moves.insert(at + 1, {"kind": "refuse", "code": "not-known", "rule": "App check 1, Bonds Key 24 (the "
+                                      "Actions section)", "if": ("no record", row_moves[at]["place"],
+                                                                 lx.atoms[atom].fields[key], ("input", key))})
         else:
             raise Unprinted(f"{k['rule']}: the check's form ({k['form']}) is not printed")
     first_row = place
@@ -825,10 +848,12 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             mv["each"]["over"] += first_row
         mv["args"] = [shift(x) for x in mv["args"]]
         moves.append(mv)
+    # the answer: the arm or the call's answer the flow names, with the rule or the row it is read from (lower_flows)
     if flow.get("success"):
-        moves.append({"kind": "answer", "value": ("arm", flow["success"]), "rule": "App answer 4"})
+        moves.append({"kind": "answer", "value": ("arm", flow["success"]), "rule": flow["answer rule"]})
     elif flow["answer"] is not None:
-        moves.append({"kind": "answer", "value": ("answer", flow_place[flow["answer"]] + first_row), "rule": "App answer 3"})
+        moves.append({"kind": "answer", "value": ("answer", flow_place[flow["answer"]] + first_row),
+                      "rule": flow["answer rule"]})
     else:
         raise Unprinted(f"the {name} row: no answer the page names")
     return moves
@@ -1192,8 +1217,8 @@ def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict
         checks = []
         for lab, r in rules.items():
             if r.get("verdict") == "resolved" and r.get("form") in ("confirm", "refuse where") and name in r["actions"]:
-                checks.append({"rule": lab, "form": r["form"], **{k: r[k] for k in ("call", "where", "refusal", "answers")
-                                                                    if k in r}})
+                checks.append({"rule": lab, "form": r["form"], **{k: r[k] for k in ("call", "where", "refusal", "answers",
+                                                                                    "per action") if k in r}})
         answer = None
         for lab in ("App answer 3",):
             r = rules.get(lab) or {}
@@ -1201,14 +1226,30 @@ def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict
             if pa and "answer of" in pa:
                 atom, act = pa["answer of"]
                 answer = next((i for i, c in enumerate(calls) if c["atom"] == atom and c["action"] == act), None)
+        answer_rule = "App answer 3" if answer is not None else None
         success = None
         for lab, r in rules.items():
             if r.get("verdict") != "resolved" or name not in r.get("actions", []):
                 continue
-            if r.get("form") == "answer on success":      # App answer 4: the action answers ok on success
-                success = r["answer"]
-            elif r.get("form") == "answer of a call":     # App answer 15: the answer of one call of the row, by place
-                answer = (r.get("per action") or {}).get(name, {}).get("call", answer)
+            if r.get("form") == "answer on success":      # `<actions> MUST answer ok on success` (Todo as an app's)
+                success, answer_rule = r["answer"], lab
+            elif r.get("form") == "answer of a call":     # the answer of one call of the row, by place (Todo's)
+                if (pa := (r.get("per action") or {}).get(name, {})).get("call") is not None:
+                    answer, answer_rule = pa["call"], lab
+        # the row's own answer: `the action answers ok`, or `the action answers the task id Add answers` (Shared Todo
+        # since the unit `app: the designs' moves that need no ruling`, chain.md: App answer 4 and App answer 15 are
+        # gone, their answers written into the rows; App answer 3 and App answer 16 leave out the actions whose row
+        # names the action's answer)
+        if (m := re.search(r"\bthe action answers (.+?)(?=, |; |\.(?:\s|$)|$)", lx.actions[name].row)):
+            said, answer, success = m.group(1).strip(), None, None
+            hit = re.fullmatch(r"the [a-z ]+? (?:(.+?)'s? )?([A-Z][A-Za-z ]+?) answers", said)
+            at = [i for i, c in enumerate(calls) if hit and c["action"] == hit.group(2)
+                  and (hit.group(1) is None or c["atom"] == hit.group(1))]
+            if re.fullmatch(r"[a-z][a-z-]*", said):
+                success = said
+            elif at:
+                answer = at[-1]
+            answer_rule = f"the {name} row" if success or answer is not None else None
         read = {}
         for lab, r in rules.items():
             if r.get("verdict") == "resolved" and name in r.get("actions", []):
@@ -1238,6 +1279,7 @@ def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict
             raise SystemExit(f"stop: {name}: the Actions table has no Inputs column")
         flows[name] = {"session": name not in sessionless, "inputs": a["inputs"], "gate": gate, "checks": checks,
                        "calls": calls, "answer": answer, **({"success": success} if success else {}),
+                       **({"answer rule": answer_rule} if answer_rule else {}),
                        **({"read": read} if read else {})}
     return flows, left
 

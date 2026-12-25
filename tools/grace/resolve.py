@@ -3042,6 +3042,26 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
                 before = {"call": [b[0].atom, b[0].action], "follows": [f[0].atom, f[0].action]}
         elif when:
             raise Stop(when, "confirm: words before `that` other than `in the action's one transaction`")
+        # `that the read of <Atom> the action's row names answers <x>` (Shared Todo App check 1 since the unit `app: the
+        # designs' moves that need no ruling`, cross.md: its read is a call of the row, Task's Read with the window the
+        # row's words give or Task's Read Active): the call is each action's own, the one read of the atom its row names
+        # (a call that does not write, the form writes_records reads), and its inputs are the row's words, read where
+        # the step is printed (lower_app.py)
+        if (m := re.fullmatch(r"the read of (.+?) the action 's row names answers (.+)", " ".join(ow[k + 1:]))) \
+                and m.group(1) in lx.atoms:
+            atom = m.group(1)
+            per, answers = {}, None
+            for a in acts:
+                reads = [c for c in lx.actions[a].calls if c.atom == atom and not writes_records(lx, c)]
+                if len(reads) != 1:
+                    raise Stop(" ".join(ow[k + 1:]), f"confirm: the {a} row names {len(reads)} reads of {atom}, not one")
+                got = call_answer(reads[0], m.group(2).split(), lx)
+                if answers is not None and got != answers:
+                    raise Stop(m.group(2), f"confirm: the {a} row's read of {atom} answers {got}, the others' {answers}")
+                per[a], answers = {"action": reads[0].action}, got
+            return {"form": "confirm", "actions": acts, "call": {"atom": atom, "action": "the read the row names"},
+                    "per action": per, "answers": answers, "in": "the action's one transaction",
+                    **({"before": before} if before else {})}
         c = atom_call(ow[k + 1:], lx)
         if not c:
             raise Stop(" ".join(ow[k + 1:]), "confirm: no `<Atom>'s <Action>` of the app's atoms after `that`")
