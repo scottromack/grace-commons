@@ -655,7 +655,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `not-known` | add task, invite, read list, leave list (App check 8) | That list is gone. | Make a new list. |
 | `not-known` | cancel invitation (App check 8, App check 65; Invitation Operation 69) | That list or that invitation is gone. | Read the list again. |
 | `not-known` | sign in, sign in with a provider, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
-| `not-known` | reassign (App check 7, App check 1, App check 23) | That task is done, is gone, or has no claim to give. | Read the list again. |
+| `not-known` | reassign (App check 7, App check 1, Assignment Operation 57) | That task is done, is gone, or has no claim to give. | Read the list again. |
 | `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
 | `not-known` | accept and sign up (App check 9, the invitation) | That invitation or sign in is not one we know. | Ask for a new invitation. |
 | `expired` | accept, decline, accept and sign up | That invitation has run out. | Ask for a new invitation. |
