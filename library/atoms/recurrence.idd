@@ -196,7 +196,7 @@ Term limit: how many generated dates a series holds, counted from the start, the
 ```
 Operation 17: IF no series EXISTS for the series id THEN a series action MUST answer not-known.
 Operation 18: IF the date IS NOT IN the range dates THEN an exception action MUST answer invalid-date.
-Operation 36: A query action MUST NOT write.
+Deleted: Operation 36. Execution Contract Primitive 1 owns it.
 ```
 
 Term series action: [Except] | [Restore] | [End] | [Read] | [Occurrences] — the actions that name a series by the series id.
@@ -672,7 +672,7 @@ NOTE: the owners — Scheduler *(forthcoming)*, for repeats within a day and for
 Where the atom breaks down: a series by week number or by day of the year, RFC 5545's `BYWEEKNO` and `BYYEARDAY`; a series in a calendar other than the Gregorian, RFC 7529's `RSCALE`; a series whose next date depends on when the last one was done, such as every three months after the last service.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern that keeps a time of day for a series MUST resolve each occurrence at that time of day in the event's place.
 ```
 
@@ -848,10 +848,10 @@ Term terms: series, series id, seam, calendar, calendar date, month length, date
 
 ```
 status: done — 2026-11-27
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 gives the occurrence cap its bound, as a setting states one), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (recurrence.als + 10 twins, recurrence.tla + 15 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 gives the occurrence cap its bound, as a setting states one; Operation 36 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (recurrence.als + 10 twins, recurrence.tla + 15 twins) are left as they were
 last gate: 2026-11-27 — Final Critique 4, a delta round, frozen at ea0506c6 — foundational count 0, clean
 
-retired labels: 0
+retired labels: 2
 open: none
 ```
 
