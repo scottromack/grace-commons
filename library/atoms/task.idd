@@ -772,7 +772,7 @@ Non-goal 16: The atom MUST NOT keep a defensible timeline of a task's instants.
 NOTE: the owners — the app's permission, gated before the call (Non-goal 1); the app's own rule for a shared list (Non-goal 2); the atom that holds who is responsible (Non-goal 3); a recency guard and the composing pattern that answers [Duplicate Recent] (Non-goal 4, Non-goal 5, Composition note 2, Composition note 3; State 10); a history pattern *(forthcoming)* (Non-goal 13); a composing pattern *(forthcoming)* that regenerates a task on the dates [Recurrence](./recurrence.idd) gives (Non-goal 9); the atom that keeps an order (Non-goal 10); [Due Date](./due-date.idd) (Non-goal 11); a dependency pattern *(forthcoming)* (Non-goal 12); Execution Contract Database 2 (Non-goal 14); a wrapping pattern *(forthcoming)* (Non-goal 15); a timestamping pattern *(forthcoming)* (Non-goal 16).
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern needing a recency guard MUST record a deleted description with the guard.
 Composition note 3: A composing pattern needing a recency guard MUST NOT call [Add] BEFORE the guard's check.
 Composition note 5: A composing pattern needing a shared list MUST decide who may act on each task AND who a task is assigned to.
@@ -940,10 +940,10 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ```
 status: done — 2026-12-21
-formal: pending — the rule text changed at the rewrite's final shape (Operation 28, Operation 93 through 98, Capability requirement 5 and 6, 2026-12-24); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/task/proof); no hand-written model, since those retired 2026-12-23, every one caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rule text changed at the rewrite's final shape (Operation 28, Operation 93 through 98, Capability requirement 5 and 6, 2026-12-24; Composition note 1 deleted 2026-12-25, owned by the Execution Contract line its tombstone names); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/task/proof); no hand-written model, since those retired 2026-12-23, every one caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-12-21 — Final Critique 36, a delta round, frozen at f8cc0008 — foundational count 0, clean
 
-retired labels: 37
+retired labels: 38
 open: none
 ```
 
