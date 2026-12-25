@@ -233,3 +233,5 @@ patterns:
     file: library/atoms/subset-proof.idd
   - id: 92
     file: library/atoms/idempotency-result-memo.idd
+  - id: 93
+    file: library/atoms/quorum.idd
