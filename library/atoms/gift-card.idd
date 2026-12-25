@@ -50,7 +50,7 @@ Field of:   Gift Card
 Projection: card_id
 
 ```
-Deleted: Identity 5. Execution Contract Logic confinement 16 owns it.
+Identity 5: The atom MUST NOT reuse a card id.
 ```
 
 Term card code: the random string whose holder may spend a gift card — a [Card Code]; unique for the life of the instance, answered once, by [Issue], and never stored: the gift card carries its card code digest in its place (State 1, State 3).
@@ -495,7 +495,7 @@ Acceptable when the checks below are provable to an external auditor from the gi
 ```
 Check 1.1: An auditor MUST find EVERY gift card carrying card id, card code digest, currency, value AND balance (State 1).
 Check 1.2: An auditor MUST find no gift card carrying a card code (State 3).
-Check 2.1: An auditor MUST find no two gift cards sharing a card id (Execution Contract Logic confinement 16).
+Check 2.1: An auditor MUST find no two gift cards sharing a card id (Identity 5).
 Check 2.2: An auditor MUST find no two gift cards sharing a card code digest (Execution Contract Logic confinement 21).
 Check 3.1: An auditor MUST find EVERY gift card carrying a whole amount as the gift card's balance (Invariant 1.1).
 Check 3.2: An auditor MUST find no version of a gift card other than the gift card's first version whose balance EXCEEDS the balance of the gift card's previous version (Invariant 2.1).
@@ -573,10 +573,10 @@ Term terms: gift card, card id, card code, card code digest, code entropy, code 
 
 ```
 status: done — 2026-11-30
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 says `MAY declare` the card cap, one setting, where it said `MAY supply` the card cap for a currency; Term card cap keeps it one for each currency; Identity 5 through 9, Capability requirement 8, 9 and 14 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (gift-card.als + 12 twins, gift-card.tla + 16 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 says `MAY declare` the card cap, one setting, where it said `MAY supply` the card cap for a currency; Term card cap keeps it one for each currency; Identity 6 through 9, Capability requirement 8, 9 and 14 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (gift-card.als + 12 twins, gift-card.tla + 16 twins) are left as they were
 last gate: 2026-11-30 — Final Critique 16, a full round, frozen at 18f23bf0 — foundational count 0, clean
 
-retired labels: 11
+retired labels: 10
 open: none
 ```
 
