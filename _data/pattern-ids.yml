@@ -235,3 +235,5 @@ patterns:
     file: library/atoms/idempotency-result-memo.idd
   - id: 93
     file: library/atoms/quorum.idd
+  - id: 94
+    file: library/atoms/compensating-workflow.idd
