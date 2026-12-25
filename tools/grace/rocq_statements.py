@@ -4134,30 +4134,39 @@ class Printer:
         side: every record the one writes carries the <field> every record the other writes carries (unit `lane: a frame
         form for "an action takes no <field> from its caller"`). Nothing is said of how many records each writes: Task's
         [Add] of a duplicate active description writes none. The runtime and the read are the host's, never the caller's (Term business
-        caller: never the source of an injected value). A function that takes no input from its caller, or writes no
-        record of the atom, gives the statement nothing to say: it is reported, kept by the signature."""
+        caller: never the source of an injected value). The record is the one the <field> is a field of: the atom's own,
+        or a record the page keeps beside it (Actor Identity's actor, whose actor id [Mint Actor Id] writes; unit `lane:
+        Actor Identity's Identity 12 stated, Mint Actor Id writing an actor row`). A function that takes no input from
+        its caller is stated the same way, its two calls being one: every record it writes carries one <field>, which the
+        runtime and the read alone decide. A function that writes no such record gives the statement nothing to say: it
+        is reported, kept by the signature."""
         if er["cond"]:
             raise Unstated(f"MUST NOT {verb} a {f0} under a condition")
-        rec = self.write_ctor("record")
+        owner = next((o for o, (_, fs) in LT.other_records(self.lx).items() if f0 in fs), None)
+        if owner:
+            rec, record = self.write_ctor(owner), owner.lower()
+            acc = self.pr.need(f"{self.ns}.{lower_camel(owner)}_{lower_camel(self.lx.fields[f0])}")
+            fld = lambda v: f"{acc} {v}"  # noqa: E731
+        else:
+            rec, record, fld = self.write_ctor("record"), self.lx.record, lambda v: self.fld(f0, v)
         body = re.search(rf"^Definition {re.escape(fn)} :.*?\.$", self.pr.text[f"{self.atom}_service"], re.M | re.S)
         if not body or rec.rsplit(".", 1)[-1] not in body.group(0):
-            raise Unstated(f"the printed {fn} writes no {self.lx.record}: kept by its signature, which no statement states")
+            raise Unstated(f"the printed {fn} writes no {record}: kept by its signature, which no statement states")
         caller = [(n, t) for n, t in params[2:]]
-        if not caller:
-            raise Unstated(f"the printed {fn} takes no input from its caller: kept by its signature, which no statement "
-                           "states")
         ws = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_writes")
-        binders = " ".join(f"({n} : {t})" for n, t in params) + " " + " ".join(f"({n}' : {t})" for n, t in caller)
+        binders = " ".join([f"({n} : {t})" for n, t in params] + [f"({n}' : {t})" for n, t in caller])
         call = " ".join(n for n, _ in params)
         call2 = " ".join(["rt", self.read_var] + [f"{n}'" for n, _ in caller])
         name = re.sub(r"\W+", "_", er["label"].lower())
-        what = f"every {self.lx.record} the two calls write carries one {f0}, whatever each carries"
+        what = (f"every {record} the two calls write carries one {f0}, whatever each carries" if caller else
+                f"every {record} the call writes carries one {f0}, which the runtime and the read decide")
         lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},",
-                 "    (* two calls on one read, each carrying any inputs *)",
+                 "    (* two calls on one read, each carrying any inputs *)" if caller else
+                 "    (* two calls on one read; the call carries no input, so the two are one *)",
                  f"    match {self.svc}.{fn} {call}, {self.svc}.{fn} {call2} with",
                  f"    | inr out, inr out' => (* {er['label']}: {what} *)",
                  f"        forall w w' : {self.write_t()}, In w ({ws} out) -> In w' ({ws} out') ->",
-                 f"        match w, w' with {rec} r, {rec} r' => {self.fld(f0, 'r')} = {self.fld(f0, "r'")} | _, _ => True end",
+                 f"        match w, w' with {rec} r, {rec} r' => {fld('r')} = {fld("r'")} | _, _ => True end",
                  "    | _, _ => True", "    end."]
         return Statement(er["label"], name, "\n".join(lines), act.name, "caller", [], [], [])
 

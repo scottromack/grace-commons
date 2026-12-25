@@ -5,6 +5,17 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.actor_identity grace.actor_identity_seam grace.actor_identity_service.
 
+(* Identity 12: [Mint Actor Id] MUST NOT take an actor id from the business caller. *)
+Definition identity_12 : Prop :=
+  forall (rt : grace.actor_identity_seam.Runtime) (reads : grace.actor_identity_seam.Read),
+    (* two calls on one read; the call carries no input, so the two are one *)
+    match grace.actor_identity_service.mintActorId rt reads, grace.actor_identity_service.mintActorId rt reads with
+    | inr out, inr out' => (* Identity 12: every actor the call writes carries one actor id, which the runtime and the read decide *)
+        forall w w' : grace.actor_identity_seam.Write, In w (grace.actor_identity_seam.mintActorIdOutcome_writes out) -> In w' (grace.actor_identity_seam.mintActorIdOutcome_writes out') ->
+        match w, w' with grace.actor_identity_seam.Write_Actor r, grace.actor_identity_seam.Write_Actor r' => grace.actor_identity.actor_actorId r = grace.actor_identity.actor_actorId r' | _, _ => True end
+    | _, _ => True
+    end.
+
 (* Operation 20: [Verify] MUST NOT write. *)
 Definition operation_20 : Prop :=
   forall (rt : grace.actor_identity_seam.Runtime) (reads : grace.actor_identity_seam.Read) (attestationId : string),
