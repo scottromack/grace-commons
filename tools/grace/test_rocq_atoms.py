@@ -90,22 +90,22 @@ class Rows(unittest.TestCase):
         {"atom": "d", "lowered": "stopped Z at Operation 1: resolve stopped: 'the d id'", "printed": "yes",
          "actions": ["Z"], "printed_actions": [], "stops": [{"action": "Z", "label": "Operation 1",
                                                               "why": "resolve stopped: 'the d id'"}],
-         "tried": None, "stated": None, "stating": "rocq_statements.py: no printed module <printed>/grace/d_service.v",
+         "tried": None, "stated": None, "stating": "not run: no action printed",
          "whole": False},
     ]
 
     def test_totals(self):
         t = RA.totals(self.ROWS)
         self.assertEqual(t, {"atoms": 4, "whole": 1, "lowered": 1, "printed": 3, "actions": 6, "actions_printed": 3,
-                             "rules_tried": 7, "rules_stated": 6, "statements": 8})
+                             "rules_tried": 7, "rules_stated": 6, "statements": 8, "atoms_stated": 2})
 
     def test_refusals_count_atoms_with_the_page_names_left_out(self):
         refs = dict(RA.refusals(self.ROWS))
         self.assertEqual(refs["resolve stopped: '…'"], ["b", "d"])   # two atoms' stops, one refusal
         self.assertEqual(refs["lower_types.py: KeyError: '…'"], ["c"])
         self.assertEqual(refs["no form for '…'"], ["b"])
-        self.assertEqual(refs["rocq_statements.py: no printed module <printed>/grace/d_service.v"], ["d"])
         self.assertNotIn("not run: not printed", refs)
+        self.assertNotIn("not run: no action printed", refs)
         self.assertEqual(RA.refusals(self.ROWS)[0][0], "resolve stopped: '…'")   # most atoms first
 
     def test_table(self):

@@ -175,6 +175,8 @@ def one(atom: str, hydra_run: tuple[Path, Path], work: Path) -> dict:
     row["tried"] = row["stated"] = None
     if pre is None or row["printed"] != "yes":
         row["stating"] = "not run: not printed"
+    elif not row["printed_actions"]:  # the generator reads the service module, which holds no function
+        row["stating"] = "not run: no action printed"
     else:
         try:
             row.update(stating(page, pre, printed, w / "statements"))
@@ -211,7 +213,7 @@ def totals(rows: list[dict]) -> dict:
             "lowered": sum(r["lowered"] == "yes" for r in rows), "printed": sum(r["printed"] == "yes" for r in rows),
             "actions": sum(len(r["actions"]) for r in rows), "actions_printed": sum(len(r["printed_actions"]) for r in rows),
             "rules_tried": sum(r["tried"] or 0 for r in rows), "rules_stated": sum(r["stated"] or 0 for r in rows),
-            "statements": sum(r.get("statements", 0) for r in rows)}
+            "statements": sum(r.get("statements", 0) for r in rows), "atoms_stated": sum(r["tried"] is not None for r in rows)}
 
 
 def table(rows: list[dict], t: dict) -> str:
@@ -224,7 +226,8 @@ def table(rows: list[dict], t: dict) -> str:
     out += ["", f"Atoms whole from page to stated claims: {t['whole']} of {t['atoms']} (lowered whole {t['lowered']}, "
                 f"printed {t['printed']}).",
             f"Actions printed: {t['actions_printed']} of {t['actions']}.",
-            f"Rules stated: {t['rules_stated']} of {t['rules_tried']} tried ({t['statements']} statements)."]
+            f"Rules stated: {t['rules_stated']} of {t['rules_tried']} tried ({t['statements']} statements), on the "
+            f"{t['atoms_stated']} atoms the generator ran on (an atom with no action printed gives it nothing to read)."]
     return "\n".join(out)
 
 
