@@ -31,7 +31,7 @@ A notification is a promise to tell somebody something, and the interesting part
 Identity 1: The atom MUST identify a notification by the notification id.
 Identity 2: The host MUST allocate a notification id at the atom's seam.
 Identity 4: [Create] MUST NOT accept a notification id from the business caller.
-Identity 5: The atom MUST NOT reuse a notification id.
+Deleted: Identity 5. Execution Contract Logic confinement 16 owns it.
 Identity 6: The atom MUST NOT identify a notification by the recipient reference with the payload.
 Identity 7: Two notifications carrying one recipient reference and one payload MUST carry two notification ids.
 ```
@@ -197,7 +197,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | any terminal transition | notification already terminal | [Not Pending] | none — including a second [Deliver]; the landed terminal stamp stands (Operation 9, Invariant 1.2) |
 | any terminal transition | id names nothing, or is malformed | [Not Known] | none (Operation 8, Operation 32) |
-| any write | database refuses | [Storage Failure] | none (Operation 7, Operation 15, Operation 16) |
+| any write | database refuses | [Storage Failure] | none (Execution Contract Read 4, Operation 15, Operation 16) |
 
 #### Not Known
 
@@ -238,7 +238,7 @@ Operation 2: [Create] MUST stand the notification in pending.
 Operation 3: [Create] MUST answer notification id.
 Operation 4: IF recipient reference EQUALS blank THEN [Create] MUST answer invalid-request.
 Operation 5: [Create] MUST accept an empty payload.
-Operation 7: IF the database refuses the write THEN [Create] MUST answer storage-failure.
+Deleted: Operation 7. Execution Contract Read 4 owns it.
 Operation 31: IF a recipient reference is malformed THEN [Create] MUST answer invalid-request (Execution Contract Input 1).
 ```
 
@@ -716,10 +716,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded, as the setting takes the one form, with its bound and its default), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (notification.als, notification.tla and their twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded, as the setting takes the one form, with its bound and its default; Identity 5 and Operation 7 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (notification.als, notification.tla and their twins) are left as they were
 last gate: 2026-12-11 — Final Critique 26, a delta round, frozen at eb06d338 — foundational count 0, clean
 
-retired labels: 32
+retired labels: 34
 open: none
 ```
 
