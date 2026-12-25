@@ -641,7 +641,7 @@ Term offer key: key category id; carried by categories; calls Read Category.
 ```
 Non-goal 1: The atom MUST NOT tell who may arrange the tree.
 Non-goal 2: The atom MUST NOT tell who may file an item.
-Deleted: Non-goal 3. Bonds Key 22 and Key 23 own it.
+Non-goal 3: The atom MUST NOT check an item reference against a catalog.
 Non-goal 4: The atom MUST NOT file an item under several names.
 Non-goal 5: The atom MUST NOT move a category under another category.
 Non-goal 6: The atom MUST NOT turn a tag into a category.
@@ -649,7 +649,7 @@ Non-goal 7: The atom MUST NOT draw the menu.
 Non-goal 8: The atom MUST NOT record or answer a count of the items in a category.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or the app's [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Bonds Key 22 and Key 23; External check 1); [Tag](./tag.idd) (Non-goal 4); Category Move *(forthcoming)* (Non-goal 5); Tag Promotion *(forthcoming)*, which graduates a busy tag into a category, as communities already do by hand (Non-goal 6); the composing pattern that shows the menu (Non-goal 7); the composing pattern that shows the category, reading [List Items] (Non-goal 8).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or the app's [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Non-goal 3; External check 1); [Tag](./tag.idd) (Non-goal 4); Category Move *(forthcoming)* (Non-goal 5); Tag Promotion *(forthcoming)*, which graduates a busy tag into a category, as communities already do by hand (Non-goal 6); the composing pattern that shows the menu (Non-goal 7); the composing pattern that shows the category, reading [List Items] (Non-goal 8).
 
 Where the atom breaks down: several names on one item, found through any of the names, which is a tag pattern's; a folder a person keeps for their own items, which is a collection *(forthcoming)*.
 
@@ -711,7 +711,7 @@ NOTE: EVERY check names the rule the check tests.
 #### External checks
 
 ```
-External check 1: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Bonds Key 22 and Key 23).
+External check 1: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Non-goal 3).
 External check 2: An auditor needing a version of a category told apart as written by an action another specification declares, such as a move, MUST read that specification's records (Non-goal 5; Execution Contract Database 4, Execution Contract Database 6).
 ```
 
@@ -782,10 +782,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-09
-formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 through 7, Operation 25, Capability requirement 3, 4 and 6, Non-goal 3 and Composition note 1 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated in the rewrite's last stage
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 through 7, Operation 25, Capability requirement 3, 4 and 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-12-09 — Final Critique 8, a delta round, frozen at 2cdd6c1d — foundational count 0, clean
 
-retired labels: 12
+retired labels: 11
 open: none
 ```
 
