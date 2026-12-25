@@ -120,8 +120,10 @@ def main() -> int:
             "Operation 69", "Operation 70", "Operation 71", "Operation 72",
             "Operation 7 (found)", "Operation 15 (found)", "Operation 18 (found)", "Operation 61 (found)",
             # the note's (unit `build: the open count and the note`)
-            "Operation 78", "Operation 79", "Operation 81", "Operation 82"}
-    check("the form takes Task's 33 refusal rules as 37 statements", set(by) == want and not unstated,
+            "Operation 78", "Operation 79", "Operation 81", "Operation 82",
+            # Move's (unit `proof: Task proved again on its rewritten page`, 532b7e6c)
+            "Operation 86", "Operation 87", "Operation 87 (found)", "Operation 88", "Operation 89", "Operation 90"}
+    check("the form takes Task's 38 refusal rules as 43 statements", set(by) == want and not unstated,
           (sorted(by), unstated))
     others = {o["label"]: o["form"] for o in pr.others}
     check("what no form takes yet: a rule of several obligations and one the resolver stops at",
@@ -130,7 +132,10 @@ def main() -> int:
           others == {"Operation 44": "several obligations",
                      "Operation 75": "[Action] MUST carry <effect>", "Operation 76": "[Action] MUST carry <effect>",
                      # Read's order (be9b1936), the generated tests' as Operation 51's is
-                     "Operation 85": "[Action] MUST order <effect>"},
+                     "Operation 85": "[Action] MUST order <effect>",
+                     # Read Active's (proof/pin.txt: lower_actions.py stops it at Operation 94, the first work of
+                     # stage F), and its order, as Read's
+                     "Operation 94": "not resolved", "Operation 98": "[Action] MUST order <effect>"},
           others)
 
     # Operation 16, whole: the statement the first proof's script proves
@@ -155,7 +160,9 @@ def main() -> int:
           and h9[-1].startswith("(exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads)"), h9)
     h5 = by["Description 5"].hyps
     check("EXCEEDS reads a length against the runtime's bound",
-          h5[-1] == "(Z.of_nat (String.length description) > (grace.task_seam.runtime_descriptionCap rt))%Z", h5)
+          # the normalized description since the final shape (f5db55e4)
+          h5[-1] == "(Z.of_nat (String.length (grace.task_seam.runtime_normalize rt description)) > "
+                    "(grace.task_seam.runtime_descriptionCap rt))%Z", h5)
 
     # names come from the printed modules: one the coder did not print stops the rule and names it
     with tempfile.TemporaryDirectory() as tmp:
@@ -180,10 +187,11 @@ def main() -> int:
 
     # the effect form: 18 rules, Operation 48 once for each of its five actions; Reopen's Operation 66 (a replace of
     # two fields with blank) and 67 (every field but three left as it was), stated since `proof: what the host owes is
-    # stated; Read's rules; Task with Reopen`
+    # stated; Read's rules; Task with Reopen`; Move's Operation 91 and 92, and Operation 48 for it, since `proof: Task
+    # proved again on its rewritten page`
     eff, eff_un = pr.run_effects()
-    check("the effect form states its 23 rules as 28 statements, none stopped",
-          len(pr.effects) == 23 and len(eff) == 28 and not eff_un, ([s.label for s in eff], eff_un))
+    check("the effect form states its 25 rules as 31 statements, none stopped",
+          len(pr.effects) == 25 and len(eff) == 31 and not eff_un, ([s.label for s in eff], eff_un))
     s66 = next(s for s in eff if s.label == "Operation 66")
     check("a replace of two optional fields with blank: every task written carries None in each, one written at least",
           "grace.task.task_completedAt w = None)" in s66.text and "grace.task.task_completedBy w = None)" in s66.text
@@ -216,13 +224,16 @@ def main() -> int:
           s53.text)
 
     # the answer form: all eleven, Read's six among them (a list of tasks, read as membership); Operation 4 under the
-    # hypothesis Invariant 6.1 owes, where it stopped on two readings
+    # hypothesis Invariant 6.1 owes, where it stopped on two readings; Read Active's three stop, its function not
+    # printed (proof/pin.txt)
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
     ab = {s.label: s for s in ans}
-    check("the answer form states all eleven, none stopped",
+    no_read_active = "the printed modules define no grace.task_service.readActive"
+    check("the answer form states all eleven, Read Active's three stopped as unprinted",
           sorted(ab) == sorted(["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59", "Operation 4",
                                 "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"])
-          and not ans_un, (sorted(ab), ans_un))
+          and ans_un == [{"label": n, "why": no_read_active} for n in ("Operation 93", "Operation 95", "Operation 97")],
+          (sorted(ab), ans_un))
     a4 = ab["Operation 4"]
     check("Operation 4: any task the condition finds, under Invariant 6.1, named and owed by the atom's invariants",
           a4.owed == ["invariant_6_1"] and "invariant_6_1 rt reads ->" in a4.text and "(that : grace.task.Task)" in a4.text
@@ -240,7 +251,8 @@ def main() -> int:
         pr2 = RS.Printer(page2, pre, PRINTED)
         _, un2 = pr2.run_form(pr2.answers, pr2.answer_statement)
         check("with no rule of the page forbidding two matches, Operation 4 stops on its two readings",
-              [u["label"] for u in un2] == ["Operation 4"] and "two readings" in un2[0]["why"], un2)
+              [u["label"] for u in un2] == ["Operation 4", "Operation 93", "Operation 95", "Operation 97"]
+              and "two readings" in un2[0]["why"] and all(u["why"] == no_read_active for u in un2[1:]), un2)
 
     # the frame form ranges over every call: a refusal writes nothing by its form
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
@@ -253,7 +265,8 @@ def main() -> int:
           # Operation 84 (be9b1936), Add's new task carrying no last edit instant: the frame form keeps a field of an
           # addressed record, and Add addresses none; the lowering places it and the generated tests check it
           and [(u["label"], u["why"]) for u in nots_un] == [
-              ("Operation 84", "a field kept on the addressed record, with no lookup by key")],
+              ("Operation 84", "a field kept on the addressed record, with no lookup by key"),
+              ("Operation 96", no_read_active)],
           (f56.text, nots_un))
     check("Operation 46: a done task whose completion instant precedes the window start is not answered, no law taken",
           "~ In t (grace.task_seam.readOutcome_answer out)" in f46.text and not f46.laws
@@ -384,15 +397,16 @@ def main() -> int:
 
     # the invariant form (unit `proof: the invariants are kept by every action`): each invariant read as a property of
     # one read, kept by each action that writes; an owed one read from the answers' module; the others unstated, why
-    # read from the page the demo was built from, as the modules above are (the unit of 2026-12-07 puts the live
-    # page ahead of its build: [Move] is an eighth action that writes)
+    # read from the page the proof folder was printed from, as the modules above are ([Move], an eighth action that
+    # writes, since `proof: Task proved again on its rewritten page`)
     tinv = RS.Invariants(built)
     tkept, tkept_un = tinv.run({n for s in bans_built for n in s.owed})
     tmod = tinv.module(tkept)
-    check("Task: 35 statements, five invariants by each of the seven actions that write",
-          len(tkept) == 35 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
+    check("Task: 40 statements, five invariants by each of the eight actions that write",
+          len(tkept) == 40 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
                                                                    "Invariant 7.2", "Invariant 7.3"]
-          and {s.action for s in tkept} == {"Add", "Edit", "Complete", "Reopen", "Delete", "Restore", "Delete List Tasks"},
+          and {s.action for s in tkept} == {"Add", "Edit", "Complete", "Reopen", "Delete", "Restore", "Move",
+                                            "Delete List Tasks"},
           sorted({(s.label, s.action) for s in tkept}))
     check("an invariant the answers take as owed is read from their module, not printed twice",
           "Require Import task_answer_statements." in tmod and "Definition invariant_6_1 " not in tmod
@@ -706,7 +720,9 @@ def main() -> int:
     # for the pair and for the credential id, the derivation and check functions at the seam, a supplied expiry instant and
     # no expiry, the unbounded default validity, the credential Verify checks against, Rotate's prior and successor,
     # Read's list of ReadCredential, and what every revoked or rotated credential carries
-    cpage = ROOT / "library" / "atoms" / "credential.idd"
+    # the page as its proof folder was printed from it: the final shape (7605cb33) moved the page ahead of its proofs,
+    # whose redraw a proof unit owes, as Task's was (532b7e6c)
+    cpage = built_page.page("credential", proof=True)
     cproof = ROOT / "demos" / "todo" / "credential" / "proof"
     cp = RS.Printer(cpage, pretest(cpage), cproof / "printed")
     cst, cun = cp.run()
