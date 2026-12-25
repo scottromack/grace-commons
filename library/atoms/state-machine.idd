@@ -730,7 +730,7 @@ Non-goal 22: A deployment needing a verifiable time anchor MUST compose a truste
 Non-goal 23: The atom MUST NOT record a transition history.
 ```
 
-NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15); the app's permission (Bonds permission 7); the composing system (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
+NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15); the app's permission (Bonds permission 7); the composing system, and [Compensating Workflow](./compensating-workflow.idd) where a failed act's finished steps are to be undone (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
 
 ---
 
