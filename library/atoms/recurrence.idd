@@ -633,11 +633,11 @@ For a weekly series repeating every two weeks or more on several days, the week 
 ```
 Capability requirement 1: The deployment MUST supply at the seam, for each [Open] call, a series id no series has carried PER Execution Contract Logic confinement 3.
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
-Capability requirement 3: The deployment MAY declare the occurrence cap ONLY IF the occurrence cap EXCEEDS 0 (Term occurrence cap; Operation 34).
+Deleted: Capability requirement 3. Execution Contract Input 9 owns it.
 Capability requirement 4: The deployment MAY declare the limit cap PER Execution Contract Input 2.
 ```
 
-Term occurrence cap: the most occurrences one [Occurrences] call answers; 1,000 where a deployment declares none — a default cap a deployment may override (Capability requirement 3), though a call over it answers too-many-occurrences (Operation 34), this atom's own answer in place of Input 2's invalid-request.
+Term occurrence cap: the most occurrences one [Occurrences] call answers; 1,000 where a deployment declares none — a default cap a deployment may override (Execution Contract Input 9), though a call over it answers too-many-occurrences (Operation 34), this atom's own answer in place of Input 2's invalid-request.
 
 Term limit cap: the largest limit a series may carry; 1,000 where a deployment declares none.
 
@@ -848,10 +848,10 @@ Term terms: series, series id, seam, calendar, calendar date, month length, date
 
 ```
 status: done — 2026-11-27
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 gives the occurrence cap its bound, as a setting states one; Operation 36 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (recurrence.als + 10 twins, recurrence.tla + 15 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 gives the occurrence cap its bound, as a setting states one; Operation 36 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names, and then Capability requirement 3 deleted, owned by Execution Contract Input 9), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (recurrence.als + 10 twins, recurrence.tla + 15 twins) are left as they were
 last gate: 2026-11-27 — Final Critique 4, a delta round, frozen at ea0506c6 — foundational count 0, clean
 
-retired labels: 2
+retired labels: 3
 open: none
 ```
 

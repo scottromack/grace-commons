@@ -70,6 +70,55 @@ def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
         return out
 
     keys = [i["name"] for i in a.inputs or []]
+    # the records a grant names, where no rule of the read says them (unit `tooling: the tools read Permissions' Read of
+    # a filter, and its designs land`, 2026-12-25, assets/design/shape/read.md, *Tools*): Shared Todo's read my lists,
+    # whose App check 6 resolve.py no longer reads, since Permissions' Read answers the grants a filter matches and not
+    # every grant. The row's `<Atom>'s <Action> of each <key> that an <state> <record> of the caller on a scope
+    # `<standing>` names` reads the keys from the one read of a filter the row calls on the record's atom, the filter
+    # naming the caller as the subject and the state (the atom's Term filter names both fields); the key is the scope with
+    # the standing's suffix taken off (Term list scope); the records are those the key's call answers in the arm the row's
+    # `the answer carries each <record> <Action> answers <arm>` names, and none outside them
+    if "every" not in read:
+        for c in a.calls:
+            m = re.search(rf"{re.escape(R.possessive(c.atom))} {re.escape(c.action)} of each ([a-z ]+?) that an? "
+                          r"([a-z-]+) ([a-z]+) of the caller on a scope `([^`]+)` names", row)
+            if not m:
+                continue
+            key, state, grec, standing = m.groups()
+            rec, act = lx.atoms[c.atom], lx.atoms[c.atom].actions[c.action]
+            g = R.app_record(lx, grec)
+            if key not in rec.fields or act.inputs != [key] or not g:
+                raise SystemExit(f"stop: {name}: {R.possessive(c.atom)} {c.action} of each {key}: {key!r} is not the one "
+                                 f"input of the call, or {grec!r} is no record of the app's atoms")
+            ga, galx = g
+            gread = [x for x in a.calls if x.atom == ga and galx.actions[x.action].inputs == ["filter"]]
+            named = re.match(r"the selection .+? naming (.+?), any combination", galx.terms.get("filter", ""))
+            fields = re.split(r", | and ", named.group(1)) if named else []
+            subj = [f for f in galx.fields if "subject" in f]
+            scope = [f for f in galx.fields if "scope" in f]
+            if len(gread) != 1 or len(subj) != 1 or len(scope) != 1 or subj[0] not in fields or galx.state not in fields:
+                raise SystemExit(f"stop: {name}: the row calls no one read of a filter of {ga} whose Term filter names "
+                                 f"the subject and the {galx.state} ({[x.action for x in gread]}, {fields})")
+            if galx.members.get(state) != galx.state or standing not in lx.scopes:
+                raise SystemExit(f"stop: {name}: {state!r} is no {galx.state} of {ga}'s {grec}, or no Term of the page "
+                                 f"writes the bytes of the scope {standing!r}")
+            arm = re.search(rf"the answer carries each {rec.record} {re.escape(c.action)} answers ([a-z-]+)", row)
+            if not arm or arm.group(1) not in [x.split("(")[0] for x in act.answers]:
+                raise SystemExit(f"stop: {name}: the row names no arm of {R.possessive(c.atom)} {c.action} its answer "
+                                 "carries")
+            read["every"] = {"rule": label, "record": rec.record, "atom": c.atom, "where": [
+                {"key": key, "projection": rec.fields[key],
+                 "named by": {"atom": ga, "read": gread[0].action,
+                              "filter": {subj[0]: "the caller", galx.state: state},
+                              "record": grec,
+                              "state": {"field": galx.state, "projection": galx.state_proj, "member": state},
+                              "subject": {"field": subj[0], "projection": galx.fields[subj[0]], "is": "the caller"},
+                              "scope": {"field": scope[0], "projection": galx.fields[scope[0]], "standing": standing,
+                                        "bytes": lx.scopes[standing]}}},
+                {"call": {"atom": c.atom, "action": c.action}, "of": key, "projection": rec.fields[key],
+                 "answers": {"arm": arm.group(1)}}]}
+            read.setdefault("none outside", {"rule": label, "of": label})
+            break
     if not read and len(keys) == 1:
         key = keys[0]
         src = next((c for c in a.calls if lx.atoms[c.atom].actions[c.action].answers == [lx.atoms[c.atom].records]

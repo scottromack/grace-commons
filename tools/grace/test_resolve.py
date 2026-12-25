@@ -378,15 +378,29 @@ def main() -> int:
           == [("List", "Make List"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item")],
           alx.actions["make list"].calls)
     c6, c13 = ares["App check 6"], ares["App check 13"]
-    check("EVERY <record> whose <key> an active grant of the caller names AND whose <call> answers found",
-          c6.get("form") == "answer every" and c6["where"][0]["named by"]["scope"]["standing"] == "member"
-          and c6["where"][0]["named by"]["state"]["member"] == "active" and c6["where"][1]["answers"] == {"arm": "found"}, c6)
+    # `EVERY <record> whose <key> an active grant of the caller names` reads the grants from the one read of every grant
+    # of the grant's atom; Permissions' Read answers the grants a filter matches since the unit `tooling: the tools read
+    # Permissions' Read of a filter, and its designs land` (2026-12-25, read.md *Tools*), so App check 6 stops, and
+    # read my lists' records come from its row (lower_app.py's from_bonds), the same join as before
+    import lower_app as LA
+    trm = LA.from_bonds(R, alx, "read my lists", apage.read_text(encoding="utf-8"), {})
+    tnb = trm["every"]["where"][0]["named by"]
+    check("EVERY <record> whose <key> an active grant of the caller names stops where the grant's atom reads by a filter; "
+          "the row's records: Permissions' Read of a filter naming the caller and active, the key the scope `member` "
+          "names, the record the key's call answers found",
+          c6.get("verdict") == "stop" and "Permissions: no one read of every grant" in c6["why"]
+          and (tnb["atom"], tnb["read"]) == ("Permissions", "Read")
+          and tnb["filter"] == {"subject reference": "the caller", "status": "active"}
+          and tnb["scope"]["standing"] == "member" and tnb["state"]["member"] == "active"
+          and trm["every"]["where"][1]["answers"] == {"arm": "found"}
+          and trm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, (c6, trm))
     check("EVERY <record> that <call> answers AND whose <key> <call> answers",
           c13.get("form") == "answer every" and c13["where"][0]["source"]["call"] == {"atom": "Task", "action": "Read"}
           and c13["where"][1]["in answer of"]["call"] == {"atom": "task Ordering", "action": "Read Order"}, c13)
     c10, c11, c15 = ares["App check 10"], ares["App check 11"], ares["App check 15"]
+    # App check 10 is none outside App check 6, which stops (above): read my lists' none outside is its row's
     check("none outside, and the order by a field or by a call's answer",
-          c10.get("form") == "none outside" and c10["of"] == "App check 6"
+          c10.get("verdict") == "stop" and "App check 6 is no `EVERY list` this page resolved" in c10["why"]
           # App check 11 reads the caller's order of lists (unit `app: lists keep the person's order`): the order a
           # Term of the page defines (`the <records> in the <Term>`), whose evaluation is the interpreter's
           and c11.get("form") == "order" and c11["by"] == {"term": "caller's order of lists"}
@@ -833,9 +847,13 @@ def main() -> int:
     # App answer 3's exception reads `the actions whose row names the action's answer and the action App answer 28 names`
     # since the unit `app: the designs' moves that need no ruling` (2026-12-25, chain.md): issue agent key is out by App
     # answer 28's stopped subject, as before, and move to list by its row's `the action answers`
-    check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions and the "
-          "actions whose row names their answer",
-          sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
+    # App check 6 names its grants by `Permissions' active grant set`, which no one read of every grant answers since
+    # Permissions' Read takes a filter (unit `tooling: the tools read Permissions' Read of a filter, and its designs
+    # land`, 2026-12-25, read.md *Tools*): resolve.py stops on it, and read my lists' records come from its row, below
+    check("App check 6 stops: Permissions' Read answers the grants a filter matches; App answer 3 excludes a stopped "
+          "rule's actions and the actions whose row names their answer",
+          sres["App check 6"].get("verdict") == "stop" and "Permissions: no one read of every grant" in sres["App check 6"]["why"]
+          and sres["App answer 3"].get("verdict") == "resolved"
           and "issue agent key" in sres["App answer 3"]["but"] and "move to list" in sres["App answer 3"]["but"]
           and sres["App answer 16"].get("but") == sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
     # the need line names each action's scopes (unit `bonds: the permission need names each action's scopes`,
@@ -888,7 +906,19 @@ def main() -> int:
           and rl["every"]["where"][1]["key"] == "task id"
           and rl["order"]["answer of"]["call"] == {"atom": "task Ordering", "action": "Read Order"}
           and rl["carries"]["items"][0]["field of the call"] == "place", rl)
-    rm = LA.from_bonds(R, slx, "read my lists", stext, {"every": sres["App check 6"]})
+    # read my lists' records, from its row: Permissions' Read of a filter naming the caller and active, the list id each
+    # grant on a scope `member` names, the lists List's Read List answers found, and none outside them (read.md, *Tools*)
+    rm = LA.from_bonds(R, slx, "read my lists", stext, {})
+    nb = rm["every"]["where"][0]["named by"]
+    check("a read of the records a grant names: Permissions' Read of a filter naming the caller and active, the key the "
+          "scope `member` names, the record the key's call answers found, none outside them",
+          rm["every"]["rule"] == "the read my lists row" and rm["every"]["record"] == "list"
+          and (nb["atom"], nb["read"]) == ("Permissions", "Read")
+          and nb["filter"] == {"subject reference": "the caller", "status": "active"}
+          and nb["scope"]["bytes"] == "<list id>:member" and rm["every"]["where"][0]["key"] == "list id"
+          and rm["every"]["where"][1]["call"] == {"atom": "List", "action": "Read List"}
+          and rm["every"]["where"][1]["answers"] == {"arm": "found"}
+          and rm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, rm)
     check("over the records a rule answers: the record read's own fields, the shown name and the count the row names",
           [i.get("field") for i in rm["carries"]["items"][:3]] == ["list id", "name", "author"]
           and rm["carries"]["items"][3].get("term") == "shown name" and rm["carries"]["items"][3].get("of field") == "author"

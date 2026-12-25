@@ -498,7 +498,7 @@ At-most-one and reassign atomicity give the *unambiguous accountability* propert
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 4: The deployment MUST supply the assignment records PER Execution Contract Database 1 through 8, Execution Contract Order 1, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Error model 1 and Execution Contract Conformance 9.
 Capability requirement 5: The deployment MUST supply at the seam, for each [Assign] call and each [Reassign] call and each [Reassign For Task] call, an assignment id no assignment has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 ```
@@ -687,10 +687,10 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 
 ```
 status: done — 2026-11-25
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 57 through 71 added, the actions Reassign For Task and Release, and Operation 40 and Capability requirement 5 widened to Reassign For Task, by the designs' wave), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 57 through 71 added, the actions Reassign For Task and Release, and Operation 40 and Capability requirement 5 widened to Reassign For Task, by the designs' wave, and Capability requirement 1 deleted, owned by the line its tombstone names), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-11-30 — Final Critique 18, a delta round, frozen at ae9a3a84 — foundational count 0, clean
 
-retired labels: 48
+retired labels: 49
 open: none
 ```
 
@@ -713,7 +713,7 @@ Deleted: Operation 21. The reassign signature's answers line owns it (Closed voc
 Deleted: Operation 23. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Operation 24. Execution Contract Read 4 and Execution Contract Database 3 own it: a refused call writes nothing, and a write that did not commit leaves nothing.
 Deleted: Operation 30a. Execution Contract Logic confinement 3 owns it.
-Deleted: Operation 31. Capability requirement 1 owns it.
+Deleted: Operation 31. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 32. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 33. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 34. Execution Contract Read 1 owns it.
