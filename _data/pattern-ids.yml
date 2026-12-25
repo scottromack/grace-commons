@@ -227,3 +227,5 @@ patterns:
     last_name: Scheduled Publish
   - id: 89
     file: library/atoms/sign-in-attempts.idd
+  - id: 90
+    file: library/atoms/erasure-coordination.idd
