@@ -34,7 +34,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
-**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1243 lines). Capacity Constraint Enforcement holds one number against another.
+**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1244 lines). Capacity Constraint Enforcement holds one number against another.
 
 - Mints pool id. Needs journal pool events. Offers key pool id.
 
@@ -66,7 +66,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs outcome.
 
-**[Credential](./atoms/credential.idd)** (1097 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
+**[Credential](./atoms/credential.idd)** (1081 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
 
@@ -122,7 +122,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints hold id. Needs key actor id. Offers key hold id.
 
-**[List](./atoms/list.idd)** (426 lines). List holds a name, an author and an id for each list an app makes: make a list, rename it, delete it, read it.
+**[List](./atoms/list.idd)** (424 lines). List holds a name, an author and an id for each list an app makes: make a list, rename it, delete it, read it.
 
 - Mints list id. Needs key actor id. Offers key list id.
 
@@ -242,7 +242,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints evidence id. Offers key evidence id; seal.
 
-**[Task](./atoms/task.idd)** (1015 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
+**[Task](./atoms/task.idd)** (1001 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
 
 - Mints task id. Needs key list id; key actor id; journal task events. Offers key task id.
 
