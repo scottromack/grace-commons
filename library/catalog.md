@@ -186,7 +186,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Reaction](./atoms/reaction.idd)** (561 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
+**[Reaction](./atoms/reaction.idd)** (559 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
 
 - Needs key actor id; key item.
 
@@ -198,7 +198,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints client id. Needs key actor id. Offers key client id.
 
-**[Restorable Delete](./atoms/restorable-delete.idd)** (552 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
+**[Restorable Delete](./atoms/restorable-delete.idd)** (550 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
 
 - No bond lines yet.
 
@@ -214,7 +214,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock opaque; journal log record; seal.
 
-**[Selective Disclosure](./atoms/selective-disclosure.idd)** (677 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
+**[Selective Disclosure](./atoms/selective-disclosure.idd)** (675 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
 
 - Mints disclosure id. Offers key disclosure id.
 
