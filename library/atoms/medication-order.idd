@@ -1121,7 +1121,6 @@ Term numeric input: a [Dose] OR a [Quantity] — every caller-supplied number th
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 2: The deployment MUST supply the id material at the seam.
 Capability requirement 3: The deployment MAY declare the clock allowance PER Execution Contract Logic confinement 18.
-Capability requirement 4: The deployment MUST supply the clock allowance at the seam PER Execution Contract Logic confinement 18.
 Capability requirement 12: The deployment MAY declare the length bound PER Execution Contract Input 2.
 Capability requirement 15: The deployment MUST supply the order records PER Execution Contract Database 1 through 7, Execution Contract Read 4 and Execution Contract Refusal 1.
 Capability requirement 16: The deployment MUST supply id material whose assigned order id DOES NOT EXCEED the length bound.
@@ -1137,7 +1136,7 @@ Term now: the deployment's clock reading at the call, as Execution Contract Logi
 
 Term length bound: the maximum length of a string input in Unicode code points; 1,024 code points where a deployment declares none.
 
-Term clock allowance: the non-negative duration the deployment declares as the margin the future bound allows, as Execution Contract Logic confinement 18 names it; zero declares no tolerance. The allowance is spent at the future bound alone, where a supplied order instant, which the caller's clock minted, meets now (Operation 3, Clock semantics 4). *Default:* 1 second (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
+Term clock allowance: the duration, at least zero, the deployment declares as the margin the future bound allows, as Execution Contract Logic confinement 18 names it; zero declares no tolerance. The allowance is spent at the future bound alone, where a supplied order instant, which the caller's clock minted, meets now (Operation 3, Clock semantics 4). 1 second where a deployment declares none (Execution Contract Logic confinement 18), and the deployment overrides it at the seam.
 
 ## Needs
 
@@ -1418,10 +1417,10 @@ Term cited: `execution-contract.md` Logic confinement — the seam and the trans
 
 ```
 status: done — 2026-11-29
-formal: verified — medication-order.als + 3 twins (the static data model: the amendment chain's shape, Invariant 2, 3 and 4 in one state, 2026-06-04); medication-order.tla + 17 twins (re-derived 2026-11-11 over one order's amendment chain under every order action, refusals in each refuses line's order, while the clock moves: Invariant 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 6.2, 7.1, 8.1, 9.1, 12.1 through 12.3, 13.1, 13.2 and 14.1, Invariant 2.1, 3.1 and 4.1 a cross-check with the Alloy model); nothing testable in Alloy for Invariant 1, 5 through 9 and 12 through 14: each compares an order with a later version of it or reads what a call answers, which a single state cannot show, so they are the TLA+ model's; coverage 2026-11-11 (unit `atoms/medication-order.md formal layer`): no owed rows, Invariant 10 and 11 unstatable (blank strings not modeled), 2026-11-11; model redraw deferred to Rocq: medication-order.tla and its twins, Invariant 4.3, 5.1, 9.1, 12.2 and 12.3 (now Operation 49, 13, 45 through 46 and 48), State 13, Check 5.4, Operation 2, 80, 88, 90 and 91, 2026-11-26; model redraw deferred to Rocq: medication-order.tla and its twins, Operation 13 (its subject now leaves out [Hold] and [Reinstate]), 2026-11-27
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 retired, since Capability requirement 3 declares the clock allowance, the one setting it named twice), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (medication-order.als + 3 twins, medication-order.tla + 17 twins) are left as they were
 last gate: 2026-11-29 — Final Critique 13, a delta round, frozen at d4a8cd97 — foundational count 0, clean
 
-retired labels: 55
+retired labels: 56
 open: none
 ```
 
@@ -1437,6 +1436,7 @@ Deleted: Capability requirement 10. Execution Contract Database 1 owns it.
 Deleted: Capability requirement 11. Execution Contract Logic confinement 13 owns it.
 Deleted: Capability requirement 13. Execution Contract Logic confinement 7 owns it.
 Deleted: Capability requirement 14. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 4. Capability requirement 3 and Execution Contract Logic confinement 18 own it: the clock allowance is one setting the deployment declares, with a default, and the host injects it at the seam (Term seam).
 Deleted: Operation 4. Execution Contract Logic confinement 12 owns it.
 Deleted: Operation 83. Operation 14 and GRACE-lang Closed vocabulary 29 own it.
 Deleted: Operation 15. Execution Contract Refusal 1 owns it.
