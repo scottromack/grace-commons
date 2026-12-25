@@ -306,8 +306,7 @@ class Lowering:
               ("isMalformed", fn(S, B), "Execution Contract Input 1: not well-formed text for its kind"),
               ("normalize", fn(S, S), f"the {self.lx.terms.get('description', 'description')[:0]}description policy "
                                      "(Term description): trim, then normal form C")]
-        rt += [(lower_camel(b), {"optional": I32} if self.unbounded_bound(b) else I32,
-                f"Term {b}" + (": none where the deployment declares it unbounded" if self.unbounded_bound(b) else ""))
+        rt += [(lower_camel(b), I32, f"Term {b}")
                for b in self.bounds if not self.range_bound(b) and not self.computed_bound(b)
                and not (self.date_range and b == self.date_range["bound"])]
         # a bound that is a range the deployment admits (Invitation's Term lifespan bounds: `the deployment's admitted
@@ -609,11 +608,6 @@ class Lowering:
         """A bound whose Term is a value computed from fields and inputs (Invitation's `Term expiry bound: (initiation
         instant + lifespan)`), no value the deployment declares."""
         return bool(re.match(r"`?\([a-z_ ]+ \+ [a-z_ ]+\)`?(?: —|$)", self.lx.terms.get(b, "")))
-
-    def unbounded_bound(self, b: str) -> bool:
-        """A bound whose Term lets it be unbounded (Credential's `Term default validity: ... which EXCEEDS zero OR EQUALS
-        unbounded`): lowered as an optional whole number of seconds, none being unbounded."""
-        return "EQUALS unbounded" in self.lx.terms.get(b, "")
 
     def now_plus(self, t: str) -> str | None:
         """A Term of declared arithmetic `(now + <bound>)` (Credential's Term default expiry): the bound."""
@@ -946,11 +940,6 @@ class Lowering:
                     raise NoForm(label, "a string input: the action takes none of the rule's inputs")
                 return self.cond({"or": [{**c, "left": {"shape": "input", "detail": {"input": i}}} for i in ins]},
                                  label, {**env, "inputs": env.get("inputs", ins)})
-            if c["cmp"] == "Equals" and (rt.get("detail") or {}).get("constant") == "unbounded" \
-                    and self.unbounded_bound((lt.get("detail") or {}).get("bound", "")):
-                # `the default validity EQUALS unbounded` (Credential Operation 13, 71): the deployment declared none
-                return prim("logic.not", prim("optionals.isGiven", project(self.rt_t, lower_camel(lt["detail"]["bound"]),
-                                                                           V("rt"))))
             if c["cmp"] == "Equals" and (rt.get("detail") or {}).get("constant") == "blank" and lt["shape"] == "field" \
                     and (lt.get("detail") or {}).get("record") == self.lx.record \
                     and lt["detail"].get("field") in self.lx.fields and not self.is_required(lt["detail"]["field"]):

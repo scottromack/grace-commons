@@ -761,10 +761,6 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             and (x := next((i for i in sorted(inputs) if i.replace(" ", "_") == lx.fields[f]), None)):
         return Res("input", phrase, {"input": x, "field": f, "supplied": True,
                                      **({"optional": True} if any(x in a.optional for a in acts) else {})})
-    # `unbounded` (Credential Operation 13, 71): the value a bound's Term says it may take in place of a duration
-    # (Term default validity: `which EXCEEDS zero OR EQUALS unbounded`)
-    if s == "unbounded" and (b := next((b for b in sorted(lx.bounds) if "EQUALS unbounded" in lx.terms.get(b, "")), None)):
-        return Res("constant", phrase, {"constant": "unbounded", "of bound": b})
     # `the derived verifier` (Credential Operation 11): the field's value as the page derives it (its record verb
     # derive; Term derivation function), as `the normalized X` is the page's normalization
     if core[0] == "derived" and "derive" in lx.record_verbs and " ".join(core[1:]) in lx.fields:

@@ -95,8 +95,8 @@ PIECES = [
      "a lowering of Term filter's cases to a record type and a predicate on the credential"),
     ("lengthBound", "Credential: Term length bound; String 7, 9, 11", "a bound read from the deployment's declarations, "
                                                                    "at the page's default (1,024 code points)"),
-    ("defaultValidity", "Credential: Term default validity; Capability requirement 7; Operation 13, 62, 71, 72",
-     "a bound the deployment declares, none for unbounded; the test deployment's 30 days"),
+    ("defaultValidity", "Credential: Term default validity; Capability requirement 7; Operation 13, 62",
+     "a bound the deployment declares; the test deployment's 30 days"),
     ("noExpiry", "Credential: Term no expiry; Operation 85, 86",
      "a spelling the Execution Contract gives a Term's value on the wire (none yet), in place of the runtime's"),
     ("defaultLifespan", "Invitation: Term default lifespan; Capability requirement 4; Operation 4",
