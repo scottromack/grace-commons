@@ -154,6 +154,9 @@ the atom must not record an answer the atom gave: each atom declines to record a
 the atom must not remove an n from the database: each is about its own record, three Invariants and one State rule
 the deployment must supply the n: each names another value its own page needs, time zone rules, token digests, accepted currencies or a card code digest
 two n must not share an n: each copy is the standard sentence written for its own key
+# Scott's, by his yes of 2026-12-25 9:34 AM Central to the council's assets/the-rewrite.md, *Open for Scott*, question 3
+# (shape-homes-3, rank 121): Capability's copy left for Execution Contract Standard 2, and the copies that stay are these.
+the deployment must draw a n from a cryptographically secure random source: Gift Card's and Punch Card's copies each draw a card code, which a person may have to type, and Waitlist's draws its own spot id, a surrogate key no line of the shared pages says how to draw
 
 ## Stays
 # Lines of the joining files that are not joining lines printed from a page, by top-level declaration
