@@ -231,3 +231,5 @@ patterns:
     file: library/atoms/erasure-coordination.idd
   - id: 91
     file: library/atoms/subset-proof.idd
+  - id: 92
+    file: library/atoms/idempotency-result-memo.idd

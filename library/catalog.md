@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-63 atoms, 54 with bond lines; 2 app(s).
+64 atoms, 54 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -30,7 +30,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints place id. Offers key place id.
 
-**[Capability](./atoms/capability.idd)** (978 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
+**[Capability](./atoms/capability.idd)** (976 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
@@ -114,6 +114,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
+**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (391 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo window has passed.
+
+- No bond lines yet.
+
 **[Invitation](./atoms/invitation.idd)** (989 lines). Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?*
 
 - Mints invitation id. Needs key list id; key actor id; journal invitation events. Offers key invitation id; follow-up Accept.
@@ -190,7 +194,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Reaction](./atoms/reaction.idd)** (559 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
+**[Reaction](./atoms/reaction.idd)** (588 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
 
 - Needs key actor id; key item.
 
