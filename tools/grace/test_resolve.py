@@ -865,11 +865,14 @@ def main() -> int:
           == ["take: <agent>:keeper names no input of the take row"], sp3)
     # App check 1 confirms `the read of Task the action's row names` (Task's Read Active, or Task's Read with a window of
     # one week) since the unit `app: the designs' moves that need no ruling` (cross.md, C5's home), and App check 5 is gone:
-    # Read Active answers no done task. No form reads a call the row names yet, so App check 1 stops (Todo as an app's
-    # App check 1 and App check 5 keep the forms, above)
+    # Read Active answers no done task. The confirm's call is each row's one read of Task (unit `tooling: the step
+    # printer reads the rows the designs wrote`); Todo as an app's App check 1 and App check 5 keep the forms, above
     s1 = sres["App check 1"]
-    check("App check 1 confirms the read of Task each row names, a form no rule reads yet, and App check 5 is gone",
-          s1.get("verdict") == "stop" and "after `that`" in s1["why"] and "App check 5" not in sres
+    check("App check 1 confirms the read of Task each row names, the one read of Task the row calls, and App check 5 is "
+          "gone",
+          s1.get("form") == "confirm" and s1["call"]["atom"] == "Task" and "App check 5" not in sres
+          and s1["per action"]["take"] == {"action": "Read Active"} and s1["per action"]["edit task"] == {"action": "Read"}
+          and s1["answers"] == {"record carrying": "task id", "value": "the call's", "of": "task"}
           and "Task's Read Active of the list id (App check 1)" in next(c for a, c, _ in R.app_rows(st.read_text(
               encoding="utf-8")) if a == "take"), s1)
     # Shared Todo's reads come from the bonds (unit `app: Shared Todo's reads come from the bonds`, 2026-12-23): where
@@ -929,11 +932,17 @@ def main() -> int:
             moves[nm] = str(e)
     calls = lambda nm: [(m["atom"], m["action"], tuple(m.get("args") or ())) for m in moves[nm] if m["kind"] == "call"]
     tk = calls("take")
-    check("a step's moves in Term refusal order: Validate, the gate, the confirm of the record (Term one week) and its checks, the "
-          "row's calls with the arguments its words give (`the caller as assignee`), the answer",
+    # the read App check 1 confirms is the row's own call since the unit `app: the designs' moves that need no ruling`:
+    # take's row names Task's Read Active, which answers no done task (App check 5 is gone), and App check 1's not-known
+    # follows it (Bonds Key 24); edit task's row names Task's Read with the window of Term one week
+    rd = next(i for i, m in enumerate(moves["take"]) if m["kind"] == "call" and m["atom"] == "Task")
+    check("a step's moves in Term refusal order: Validate, the gate, the row's read of the record App check 1 confirms and "
+          "its not-known, the row's calls with the arguments its words give (`the caller as assignee`), the answer",
           [m["kind"] for m in moves["take"]][:5] == ["no session", "call", "refuse", "call", "refuse"]
-          and tk[2] == ("Task", "Read", (("input", "list id"), ("seconds", 604800)))
+          and tk[2] == ("Task", "Read Active", (("input", "list id"),))
+          and moves["take"][rd + 1]["code"] == "not-known" and moves["take"][rd + 1]["if"][:2] == ("no record", moves["take"][rd]["place"])
           and tk[3] == ("Assignment", "Assign", (("input", "task id"), ("caller",)))
+          and not any(m.get("code") == "no" for m in moves["take"])
           and moves["take"][-1]["kind"] == "answer", moves["take"])
     ci, ad, rk = calls("cancel invitation"), calls("add agent"), calls("revoke agent key")
     check("a filter naming an input (`of a filter naming the invitation id`), Bonds Key 33's confirm of the record it "
@@ -950,9 +959,15 @@ def main() -> int:
     check("a follow-up the bonds owe takes its row's place after the call it follows (`Permissions' Grant follows it`), "
           "and an action no form prints yet is left with the rule it stops at",
           [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-3:] == ["call", "followed", "call"]
-          and moves["set my place"] == "App permission 60 names set my place, and no form of the step prints it",
+          and moves["set my place"] == "App permission 61 names set my place, and no form of the step prints it",
           (moves["accept"], moves["set my place"]))
-    n_tests = 212
+    # an action's answer is its row's `the action answers ...` since App answer 4 and App answer 15 went into the rows
+    # (chain.md): `ok`, an arm, for the three App answer 4 named on main
+    check("a row's `the action answers ok` is the step's answer, read from the row",
+          all(moves[nm][-1]["kind"] == "answer" and moves[nm][-1]["value"] == ("arm", "ok")
+              and moves[nm][-1]["rule"] == f"the {nm} row" for nm in ("cancel invitation", "add agent", "revoke agent key")),
+          [moves[nm][-1] for nm in ("cancel invitation", "add agent", "revoke agent key")])
+    n_tests = 213
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)
