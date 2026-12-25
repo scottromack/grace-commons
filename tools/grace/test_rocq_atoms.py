@@ -48,6 +48,9 @@ class Task(unittest.TestCase):
         got = RA.printed_actions(PROOF / "printed", "task", self.low["actions"])
         self.assertEqual(got, self.low["lowered_actions"])
         self.assertEqual(RA.printed_actions(self.tmp / "none", "task", self.low["actions"]), [])
+        # a name Rocq reserves is printed with a trailing underscore (Favorite's List)
+        fav = HERE.parents[1] / "demos" / "todo" / "favorite" / "proof" / "printed"
+        self.assertEqual(RA.printed_actions(fav, "favorite", ["Mark", "List", "Gone"]), ["Mark", "List"])
 
     def test_stating_is_the_generator_alone(self):
         for f in ("task_statements", "task_effect_statements", "task_answer_statements", "task_frame_statements",

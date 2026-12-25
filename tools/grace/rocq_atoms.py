@@ -98,7 +98,8 @@ def printing(run_dir: Path, driver: Path, json_dir: Path, out: Path) -> tuple[st
 def printed_actions(printed: Path, atom: str, actions: list[str]) -> list[str]:
     f = printed / "grace" / f"{atom.replace('-', '_')}_service.v"
     defs = set(re.findall(r"^Definition (\w+) ", f.read_text(encoding="utf-8"), re.M)) if f.is_file() else set()
-    return [a for a in actions if lower_camel(a) in defs]
+    # the coder escapes a name Rocq reserves with a trailing underscore (Favorite's List: `Definition list_`)
+    return [a for a in actions if lower_camel(a) in defs or lower_camel(a) + "_" in defs]
 
 
 def stating(page: Path, pre: dict, printed: Path, out: Path) -> dict:
