@@ -702,7 +702,7 @@ Non-goal 23: The atom MUST NOT suppress a processing act.
 Non-goal 24: The atom MUST NOT hold a purpose taxonomy.
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 9, Non-goal 10, Non-goal 11, Non-goal 22); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
+NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 9, Non-goal 10, Non-goal 11, Non-goal 22); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18; the retention of the consent records, Execution Contract Composition 1); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
 
 ```
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
@@ -710,7 +710,7 @@ Composition note 2: A composing pattern MUST NOT run a processing act BEFORE cal
 Composition note 3: A composing pattern MUST own the suppression of a processing act.
 Composition note 4: A composing pattern MUST own the propagation of a withdrawal.
 Composition note 5: A composing pattern MUST own the purpose taxonomy.
-Composition note 6: A composing pattern MUST own the retention of the consent records.
+Deleted: Composition note 6. Execution Contract Composition 1 owns it.
 Composition note 7: A composing pattern MUST own the authority to grant for a data subject.
 Composition note 9: A composing pattern MUST NOT poll for an elapsed consent record.
 Composition note 10: A composing pattern returning a data subject to agreement MUST call [Grant].
@@ -753,7 +753,7 @@ Before queuing a 30-day campaign: `check(subject_ref: user-5120, purpose: market
 - **HIPAA section 164.508 (Authorization)** — required elements for a valid authorization include: a description of each purpose of the use or disclosure ([Purpose]), an expiration date or event ([Expiry Instant] holds a date), and a statement of the right to revoke ([Revoke] records the revocation). The atom holds no expiration event, and the authorization's other required elements — the information to be used or disclosed, who may make the disclosure and to whom, and the individual's signature and date — are the composing layer's.
 - **HIPAA section 164.522** — right of an individual to request restrictions on certain uses and disclosures of protected health information. Consent records with granular [Purpose] scoping record which uses an individual agreed to; taking a restriction request and honoring it are the composing layer's (Non-goal 23).
 - **21 CFR (Code of Federal Regulations) Part 11** — electronic records and signatures in US Food and Drug Administration-regulated contexts. Consent records for clinical trial participation are regulated records under Part 11; [Granting Actor] and [Revoking Actor] map to electronic signature requirements when composed with an attestation pattern.
-- **ICH E6 Good Clinical Practice section 4.8** — the International Council for Harmonisation's E6 guideline; informed consent requirements for clinical trial subjects, including documentation, right of withdrawal, and retention of consent records. The consent records document each subject's consent and its withdrawal, and the atom removes none of them (Invariant 8.1); their retention is a composing pattern's (Composition note 6), and the rest of section 4.8, such as what each subject is told, is the trial's.
+- **ICH E6 Good Clinical Practice section 4.8** — the International Council for Harmonisation's E6 guideline; informed consent requirements for clinical trial subjects, including documentation, right of withdrawal, and retention of consent records. The consent records document each subject's consent and its withdrawal, and the atom removes none of them (Invariant 8.1); their retention is a composing pattern's (Execution Contract Composition 1), and the rest of section 4.8, such as what each subject is told, is the trial's.
 - **Children's Online Privacy Protection Act (COPPA)** — verifiable parental consent required for data collection from children under 13. Proxy consent (guardian granting on behalf of minor subject) is handled at the composing layer; the atom records the grant faithfully.
 - **ePrivacy Directive (Cookie Law)** — consent required for non-essential cookies and tracking. Web consent banners produce [Grant] calls; user withdrawal produces [Revoke] calls. The consent record is the ePrivacy audit artifact.
 
@@ -858,10 +858,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 10 reworded, as it named a retired composition; Identity 9 and 10 and Operation 13 and 31 deleted, and Capability requirement 1 and Operation 47, 66 and 70 through 73 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names, and Non-goal 12 the same day, owned by Bonds permission 7), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (consent.als + 21 twins, consent.tla + 9 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 10 reworded, as it named a retired composition; Identity 9 and 10 and Operation 13 and 31 deleted, and Capability requirement 1 and Operation 47, 66 and 70 through 73 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names, and Non-goal 12 the same day, owned by Bonds permission 7, and then Composition note 6, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (consent.als + 21 twins, consent.tla + 9 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 28, a delta round, frozen at 858cddcd — foundational count 0, clean
 
-retired labels: 73
+retired labels: 74
 open: none
 ```
 

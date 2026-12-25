@@ -564,22 +564,42 @@ def main() -> int:
           ["invariant_11_1"] == [n for s in pans if s.name == "operation_33" for n in s.owed]
           and any(u["label"] == "Grant concurrency 1" and "over the calls together" in u["why"] for u in peff_un),
           (pans, peff_un))
-    check("leave EVERY record other than the addressed: every record written or taken out is the call's; EVERY record "
-          "of the states named is answered",
-          "-> grace.permissions.grant_grantId w = grantId) /\\\n      (forall k : string" in ptext["identity_8"]
-          and "(grace.permissions.grant_status t = (grace.permissions.GrantState_Active tt) \\/ "
-              "grace.permissions.grant_status t = (grace.permissions.GrantState_Revoked tt)) -> In t" in ptext["operation_26"],
+    check("leave EVERY record other than the addressed: every record written or taken out is the call's",
+          "-> grace.permissions.grant_grantId w = grantId) /\\\n      (forall k : string" in ptext["identity_8"],
           ptext["identity_8"][-400:])
-    pmod = pinv.module(pkept)
+    # Operation 26 as the designs left it (unit `tooling: the tools read Permissions' Read of a filter, and its designs
+    # land`, 2026-12-25; read.md): [Read] answers EVERY grant the filter matches, active AND revoked alike. The
+    # generator states nothing for it, and prints why: resolve.py reads no `the filter matches` (no rule of the page is
+    # reworded for the generator, change 13). The proof folder, printed from the page before the filter, still holds the
+    # old Operation 26, every grant of the two states answered, until it is printed again (stage F)
+    o26 = next((o for o in pp.others if o["label"] == "Operation 26"), {})
+    check("Operation 26, every grant the filter matches answered, is stated nothing, by the reason the generator prints",
+          "operation_26" not in ptext and o26.get("form") == "not resolved"
+          and o26.get("why") == "no input, field, term, member, bound or record on the page reads it", o26)
     check("Invariant 5.1 and 11.1 kept by [Grant] and [Revoke]",
           sorted(s.name for s in pkept) == ["invariant_11_1_kept_by_grant", "invariant_11_1_kept_by_revoke",
                                             "invariant_5_1_kept_by_grant", "invariant_5_1_kept_by_revoke"], pkept)
+    # the proof folder against the page it was printed from (built_page: the demo's pin, as Credential's and
+    # Assignment's), the live page having moved past it with the filter; the old page's Operation 26 the form
+    # `EVERY record of the states named is answered`
+    fpage = built_page.page("permissions", proof=True)
+    fp = RS.Printer(fpage, pretest(fpage), pproof / "printed")
+    fst, _ = fp.run()
+    feff, _ = fp.run_effects()
+    fans, _ = fp.run_form(fp.answers, fp.answer_statement)
+    fnots, _ = fp.run_form(fp.nots, fp.frame_statement)
+    finv = RS.Invariants(fp)
+    fkept, _ = finv.run({n for s in fans for n in s.owed})
+    check("EVERY record of the states named is answered (Operation 26 of the page the proof folder was printed from)",
+          "(grace.permissions.grant_status t = (grace.permissions.GrantState_Active tt) \\/ "
+          "grace.permissions.grant_status t = (grace.permissions.GrantState_Revoked tt)) -> In t"
+          in next((s.text for s in fans if s.name == "operation_26"), ""), fpage)
     check("Permissions' five modules are the proof folder's",
-          (pp.module(pst) == (pproof / "permissions_statements.v").read_text(),
-           pp.module(peff, RS.EFFECT) == (pproof / "permissions_effect_statements.v").read_text(),
-           pp.module(pans, RS.ANSWER) == (pproof / "permissions_answer_statements.v").read_text(),
-           pp.module(pnots, RS.FRAME) == (pproof / "permissions_frame_statements.v").read_text(),
-           pmod == (pproof / "permissions_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+          (fp.module(fst) == (pproof / "permissions_statements.v").read_text(),
+           fp.module(feff, RS.EFFECT) == (pproof / "permissions_effect_statements.v").read_text(),
+           fp.module(fans, RS.ANSWER) == (pproof / "permissions_answer_statements.v").read_text(),
+           fp.module(fnots, RS.FRAME) == (pproof / "permissions_frame_statements.v").read_text(),
+           finv.module(fkept) == (pproof / "permissions_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     # Session, the sixth (unit `proof: generated checks for Session`): `the maximum length` counted in code points, a
     # whole-number input against the zero duration and tested blank by isBlankInt, Term lapsed and Term effective
