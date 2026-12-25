@@ -407,8 +407,24 @@ def main() -> int:
     check("an input no input of the atom's action reads stops", stopped, None)
     # Session (unit `build: Session lowers by form`, sitting 2)
     slx = R.build_lexicon(ROOT / "library" / "atoms" / "session.idd")
-    check("Term bounds split at its top level", "maximum length" in slx.bounds
-          and "1,024 where a deployment declares none" in slx.bound_text["maximum length"], sorted(slx.bounds))
+    # since `atom: Session at the final shape` (1dadd2b1) the page's maximum length carries its default in a Term
+    # entry of its own, and Term bounds names it with a plain parenthesis: the resolver reads the entry first
+    check("Term bounds names Session's four bounds, maximum length's default at its own Term entry",
+          slx.bounds == {"token entropy", "default session duration", "zero duration", "maximum length"}
+          and slx.bound_text["maximum length"] == "the cap per string input"
+          and "1,024 code points where a deployment declares none" in slx.terms["maximum length"],
+          (sorted(slx.bounds), slx.bound_text.get("maximum length"), slx.terms.get("maximum length")))
+    # the split at the top level, on a page of the test's own: a comma or a semicolon inside a parenthesis splits nothing
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        tp = Path(d) / "bounds.idd"
+        tp.write_text("# Bounds\n\nTerm bounds: zero duration (the floor a duration must exceed); maximum length "
+                      "(the cap per string input, 1,024 where a deployment declares none; a filter's value takes "
+                      "the cap of its field), page size.\n", encoding="utf-8")
+        blx = R.build_lexicon(tp)
+    check("Term bounds split at its top level", blx.bounds == {"zero duration", "maximum length", "page size"}
+          and "1,024 where a deployment declares none; a filter's value" in blx.bound_text["maximum length"],
+          (sorted(blx.bounds), blx.bound_text))
     iss, rev = [slx.actions["Issue"]], [slx.actions["Revoke"]]
     g50 = R.effect_object("give", "the session the principal reference the call carries".split(), slx, iss)
     check("give from the input the field projects to", g50[0].detail["field"] == "principal reference"
