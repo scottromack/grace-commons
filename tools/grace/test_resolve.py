@@ -222,14 +222,19 @@ def main() -> int:
         check(f"{lab}: what a task events record carries", by[lab]["verdict"] == "resolved"
               and [s["shape"] for s in by[lab]["shapes"]] == want, by[lab])
     o28 = [s for s in by["Operation 28"]["shapes"] if s["shape"] == "lookup"]
-    # Final Critique 34 (1382c67a) reworded Operation 28 to read Term active set, so the page no longer carries the
-    # second relative clause ("AND carries no removal instant") this check once read; the lookup now filters on the Term
-    check("Operation 28: the active set of the list id the call carries", len(o28) == 1
-          and o28[0]["detail"]["filter"].get("in") == "active set"
-          and o28[0]["detail"]["filter"].get("of", {}).get("detail", {}).get("input") == "list id", o28)
+    # Task at the final shape (bb99f9c8) took back Operation 28's words of before Final Critique 34 (1382c67a): the
+    # active set spelled out, a pending task of the list id that carries no removal instant, so the lookup again reads
+    # the second relative clause and not Term active set
+    check("Operation 28: a pending task of the list id the call carries, no removal instant", len(o28) == 1
+          and o28[0]["detail"]["record"] == "task"
+          and o28[0]["detail"]["filter"].get("state") == "pending"
+          and o28[0]["detail"]["filter"].get("carrying", {}).get("detail", {}).get("input") == "list id"
+          and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
     tcode = [r for r in res if r.get("kind") == "code"]
-    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 87
-          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
+    # Task at the final shape (bb99f9c8) added Read Active, Operation 93 to 98, in cross.md's words (planning,
+    # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" is a phrase no form reads yet
+    check("Task resolves every code-bearing rule but the seam rule and Read Active's Operation 94", len(tcode) == 93
+          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4", "Operation 94"],
           [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
     # `grant` the rules say; its state is `status` (Term value sets), not `grant state`
@@ -527,8 +532,13 @@ def main() -> int:
           "supplied": True, "optional": True}, e5)
     m2 = R.resolve("the empty materials".split(), clx, creg)
     check("a Term's plural, its set", m2.detail.get("term") == "empty material" and m2.detail.get("set"), m2)
-    u13 = R.resolve(["unbounded"], clx, creg)
-    check("unbounded, the value a bound's Term allows", u13.detail == {"constant": "unbounded", "of bound": "default validity"}, u13)
+    # Scott's answers (7605cb33) took `unbounded` off Term default validity, which now only EXCEEDS zero; a call that
+    # wants no deadline carries `no-expiry` (Term no expiry), so nothing on the page reads `unbounded` and it stops
+    try:
+        R.resolve(["unbounded"], clx, creg)
+        check("`unbounded` stops: no bound's Term allows it", False, "resolved a value the page no longer holds")
+    except R.Stop as e:
+        check("`unbounded` stops: no bound's Term allows it", e.phrase == "unbounded", e)
     v11 = R.resolve("the derived verifier".split(), clx, creg)
     check("the derived <field>, by the page's derivation Term", v11.detail.get("function") == "derivation function", v11)
     n14 = R.resolve("now as registration instant".split(), clx, creg)
@@ -608,8 +618,12 @@ def main() -> int:
     ccode = [r for r in cres.values() if r["kind"] == "code"]
     check("a rule addressed to the deployment is contract", cres["External check 12"]["kind"] == "contract",
           cres["External check 12"])
-    check("Credential resolves every code-bearing rule",
-          [r["label"] for r in ccode if r["verdict"] != "resolved"] == [],
+    # Credential at the final shape (7605cb33): Operation 87 and 88 ask for the credential type's own default validity,
+    # and Composition note 12, 14 and 15 say "EVERY call of [Register] MUST come ...", read as the atom's own code; the
+    # credential-shape unit left all five unresolved for stage F, not reworded
+    check("Credential resolves every code-bearing rule but Operation 87, 88 and Composition note 12, 14 and 15",
+          [r["label"] for r in ccode if r["verdict"] != "resolved"]
+          == ["Operation 87", "Operation 88", "Composition note 12", "Composition note 14", "Composition note 15"],
           [(r["label"], r.get("phrase")) for r in ccode if r["verdict"] != "resolved"])
     # Notification (build: Notification lowers by form)
     nlx = R.build_lexicon(ROOT / "library" / "atoms" / "notification.idd")
