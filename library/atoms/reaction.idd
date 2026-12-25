@@ -138,7 +138,7 @@ State 3: The atom MUST NOT remove a reaction.
 
 ### Every action
 
-Term writing action: [React] | [Withdraw] — the actions that change a reaction, each answering [Ok] once admitted.
+Term writing action: [React] | [Withdraw] — the actions that take a triple, each answering [Ok] once admitted.
 
 ```
 Operation 1: IF the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN a writing action MUST answer invalid-person-reference.
@@ -171,7 +171,7 @@ Projection: invalid-person-reference
 
 #### Invalid Item Reference
 
-The refusal of a blank [Item Reference], one over the string cap, or one that is not a string, on [React] or [Withdraw] (Operation 2, Operation 24).
+The refusal of a blank [Item Reference], one over the string cap, or one that is not a string, on [React] or [Withdraw] (Operation 2, Operation 24), and on [Clear] (Operation 33, Operation 34).
 
 Kind:       Member
 Member of:  the action rejection
@@ -189,7 +189,7 @@ Projection: invalid-reaction-name
 
 #### Storage Failure
 
-The refusal [React] or [Withdraw] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
+The refusal [React], [Withdraw] or [Clear] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
 
 Kind:       Member
 Member of:  the action rejection
@@ -200,7 +200,7 @@ This covers every refusal but [Storage Failure], which answers when the database
 
 #### Ok
 
-The answer [React] and [Withdraw] give once the call is admitted (Operation 12, Operation 16), whether or not the call changed the reaction; it carries nothing.
+The answer [React], [Withdraw] and [Clear] give once the call is admitted (Operation 12, Operation 16, Operation 35), whether or not the call changed a reaction; it carries nothing.
 
 Kind:       Member
 Member of:  the action answer
@@ -278,6 +278,34 @@ The case space, and the rule that owns each case:
 | [Withdraw] | all three valid, the reaction stands withdrawn or no reaction for the triple | ok | none, no write (Operation 14, Operation 15) |
 
 - `withdraw("ana", "post-41", "angry")` — answers ok and writes nothing: `ana` holds no angry reaction on the post (Operation 15).
+
+### Clear
+
+Takes back every reaction held on one item, whoever holds it: stands each [Held] reaction carrying the item reference in [Withdrawn] and removes nothing. An item with no held reaction is left as it is. It takes no person reference and lists no person (Non-goal 10). Answers ok.
+
+Kind: Operation
+
+```
+clear(item_reference)
+  answers ok
+  refuses invalid-item-reference | storage-failure
+```
+
+```
+Operation 31: [Clear] MUST stand EVERY held reaction carrying the item reference in withdrawn.
+Operation 32: IF no held reaction carries the item reference THEN [Clear] MUST NOT write.
+Operation 33: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Clear] MUST answer invalid-item-reference.
+Operation 34: IF the item reference is malformed THEN [Clear] MUST answer invalid-item-reference (Execution Contract Input 1).
+Operation 35: [Clear] MUST answer ok.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the reactions |
+|---|---|---|---|
+| [Clear] | the item reference valid, held reactions carry it | ok | every held reaction carrying it stands withdrawn; nothing is removed (Operation 31, State 3) |
+| [Clear] | the item reference valid, no held reaction carries it | ok | none, no write (Operation 32) |
+| [Clear] | the item reference blank, over the string cap, or not a string | [Invalid Item Reference] | none (Operation 33, Operation 34) |
 
 ### Look Up
 
@@ -413,9 +441,9 @@ Term need key: key actor id; pairs reactions.
 
 Term need key: key item; pairs reactions.
 
-No on end is needed: a reaction names its item by reference only, [Look Up] and [Count] answer the reference as recorded, and an app that wants an ended item's reactions gone calls [Withdraw] for each person it knows to have reacted (the atom lists none, Non-goal 10).
+No on end is needed: a reaction names its item by reference only, [Look Up] and [Count] answer the reference as recorded, and an app that wants an ended item's reactions gone calls [Clear] of the item.
 
-The app's referential integrity check (Bonds Key 21 to 24) is made on the recording of a new reaction alone (Operation 5). That recording is the one write of the person reference and the item reference. [Withdraw], and a [React] that records no new reaction, write neither reference (Invariant 2.2, Invariant 2.3). So a withdrawal of a reaction on an ended item is never refused for its key.
+The app's referential integrity check (Bonds Key 21 to 24) is made on the recording of a new reaction alone (Operation 5). That recording is the one write of the person reference and the item reference. [Withdraw], [Clear], and a [React] that records no new reaction, write neither reference (Invariant 2.2, Invariant 2.3). So a withdrawal or a clear of a reaction on an ended item is never refused for its key.
 
 ## Left to others
 
@@ -508,6 +536,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 [React]: #react
 [Withdraw]: #withdraw
+[Clear]: #clear
 [Look Up]: #look-up
 [Count]: #count
 [Reaction]: #reaction
@@ -537,7 +566,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the action Clear with Operation 31 through 35 added by the designs' wave), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 8, a delta round, frozen at d84be3fa — foundational count 0, clean
 
 retired labels: 10
