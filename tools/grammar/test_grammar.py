@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Tests for tools/grammar/grammar.py: the tokenizer and lexicon always; the parse when `gf` is found."""
+import contextlib
+import io
+import json
 import shutil
 import sys
 import tempfile
@@ -160,6 +163,10 @@ class Parse(unittest.TestCase):
         need = {t for ts in toks for t in ts}
         cls.pgf = grammar.build(MONEY, ROOT, cls.out, need, {t for ts in toks for t in grammar.paren_tokens(ts)})
 
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.out, ignore_errors=True)
+
     def trees(self, text):
         return grammar.parse_many(self.pgf, [("x", grammar.tokenize(text))])["x"]["trees"]
 
@@ -240,6 +247,57 @@ class Parse(unittest.TestCase):
     def test_ought_is_no_modal(self):
         # GLM's S2: "ought" is filed to the page, never admitted as a modal
         self.assertEqual(self.trees(self.TEXTS[5]), [])
+
+
+@unittest.skipUnless(gf_found(), "gf not found")
+class WorkFolders(unittest.TestCase):
+    """A call's build folder is removed when the call returns, unless it was given `keep` (17,906 left
+    folders filled the disk on 2026-12-25). Each test watches a temporary root of its own."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="grammar-work-test-")).resolve()
+        self.saved, tempfile.tempdir = tempfile.tempdir, str(self.tmp)
+
+    def tearDown(self):
+        tempfile.tempdir = self.saved
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def left(self):
+        return sorted(p.name for p in self.tmp.iterdir())
+
+    def test_a_pretest_removes_its_folder(self):
+        rep = grammar.pretest(MONEY, ROOT)
+        self.assertGreater(rep["rules"], 0)
+        self.assertIsNone(rep["build"])
+        self.assertEqual(self.left(), [])
+
+    def test_a_kept_pretest_keeps_its_folder(self):
+        keep = self.tmp / "kept"
+        rep = grammar.pretest(MONEY, ROOT, keep)
+        self.assertEqual(rep["build"], str(keep))
+        self.assertTrue((keep / "GraceLex.pgf").exists())
+        self.assertEqual(self.left(), ["kept"])
+
+    def test_a_refused_pretest_removes_its_folder(self):
+        real = grammar.build
+
+        def refused(page, root, out, *a, **k):
+            (out / "half.gf").write_text("", encoding="utf-8")
+            raise SystemExit("gf -make failed")
+        grammar.build = refused
+        try:
+            with self.assertRaises(SystemExit):
+                grammar.pretest(MONEY, ROOT)
+        finally:
+            grammar.build = real
+        self.assertEqual(self.left(), [])
+
+    def test_a_tree_removes_its_folder(self):
+        label = grammar.ir.parse(MONEY, ROOT)["rules"][0]["label"]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(grammar.main(["grammar.py", "tree", str(MONEY.relative_to(ROOT)), label]), 0)
+        self.assertIn(label, json.loads(out.getvalue()))
+        self.assertEqual(self.left(), [])
 
 
 if __name__ == "__main__":

@@ -635,6 +635,13 @@ def swaps(toks: list[str], lex: dict[str, str]) -> list[tuple[str, list[str]]]:
 
 
 def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
+    """The page's report. Its build is written to `keep`, which stays; without `keep` it goes to a
+    temporary folder, removed when the call returns, refused or not (the report's build is then null)."""
+    if keep is None:
+        with tempfile.TemporaryDirectory(prefix="grammar-") as d:
+            rep = pretest(page, root, Path(d))
+        rep["build"] = None
+        return rep
     t0 = time.monotonic()
     doc = ir.parse(page, root)
     # a tombstone carries no obligation, and a PROVISIONAL: line has no normative force (GRACE-lang Force 15)
@@ -642,7 +649,7 @@ def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
     forms = normalize.lower_doc(doc)["rules"]
     toks = {r["label"]: tokenize(r["text"]) for r in rules}
     need = {t for ts in toks.values() for t in ts}
-    out = keep or Path(tempfile.mkdtemp(prefix="grammar-"))
+    out = keep
     out.mkdir(parents=True, exist_ok=True)
     cite = {t for ts in toks.values() for t in paren_tokens(ts)}
     pgf = build(page, root, out, need, cite)
@@ -734,8 +741,7 @@ def corpus(out: Path, root: Path = ROOT) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     t0, totals = time.monotonic(), {"atoms": 0, "rules": 0, "one tree": 0, "seconds": {}}
     for page in atoms(root):
-        with tempfile.TemporaryDirectory(prefix="grammar-") as d:
-            rep = pretest(page, root, Path(d))
+        rep = pretest(page, root)
         rep.pop("build", None)
         (out / f"{page.stem}.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False), encoding="utf-8")
         totals["atoms"] += 1
@@ -761,9 +767,9 @@ def main(argv: list[str]) -> int:
         doc = ir.parse(page, ROOT)
         r = next(x for x in doc["rules"] if x["label"] == argv[3])
         toks = tokenize(r["text"])
-        out = Path(tempfile.mkdtemp(prefix="grammar-"))
-        print(json.dumps(parse_many(build(page, ROOT, out, set(toks), paren_tokens(toks)), [(r["label"], toks)]), indent=1,
-                         ensure_ascii=False))
+        with tempfile.TemporaryDirectory(prefix="grammar-") as d:
+            print(json.dumps(parse_many(build(page, ROOT, Path(d), set(toks), paren_tokens(toks)), [(r["label"], toks)]),
+                             indent=1, ensure_ascii=False))
         return 0
     print(__doc__)
     return 2
