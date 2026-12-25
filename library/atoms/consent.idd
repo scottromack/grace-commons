@@ -43,7 +43,7 @@ Revocation is a first-class action rather than a state flag, with its own timest
 Identity 1: The atom MUST identify a consent record by the consent id.
 Identity 2: The host MUST allocate a consent id that DOES NOT EQUAL blank AND DOES NOT EXCEED the string cap (Execution Contract Input 2).
 Identity 3: The transition MUST NOT allocate a consent id.
-Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
+Identity 4: The atom MUST NOT reuse a consent id.
 Identity 5: The atom MUST NOT change a consent id.
 Identity 6: The atom MUST NOT identify a consent record by the subject reference and the purpose.
 Identity 7: EVERY consent id MUST stand as a value that DOES NOT EQUAL blank.
@@ -858,10 +858,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 10 reworded, as it named a retired composition; Identity 4, 9 and 10 and Operation 13 and 31 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (consent.als + 21 twins, consent.tla + 9 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 10 reworded, as it named a retired composition; Identity 9 and 10 and Operation 13 and 31 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (consent.als + 21 twins, consent.tla + 9 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 28, a delta round, frozen at 858cddcd — foundational count 0, clean
 
-retired labels: 66
+retired labels: 65
 open: none
 ```
 
