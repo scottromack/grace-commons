@@ -24,6 +24,28 @@ Definition operation_6 : Prop :=
     | inr _ => True
     end.
 
+(* Operation 21: The business caller MUST NOT supply recording instant. *)
+Definition operation_21 : Prop :=
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string) (data' : string),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.event_log_service.append rt reads data, grace.event_log_service.append rt reads data' with
+    | inr out, inr out' => (* Operation 21: every event the two calls write carries one recording instant, whatever each carries *)
+        forall w w' : grace.event_log_seam.Write, In w (grace.event_log_seam.appendOutcome_writes out) -> In w' (grace.event_log_seam.appendOutcome_writes out') ->
+        match w, w' with grace.event_log_seam.Write_Record r, grace.event_log_seam.Write_Record r' => grace.event_log.event_recordedAt r = grace.event_log.event_recordedAt r' | _, _ => True end
+    | _, _ => True
+    end.
+
+(* Operation 26: The business caller MUST NOT supply the stream. *)
+Definition operation_26 : Prop :=
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string) (data' : string),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.event_log_service.append rt reads data, grace.event_log_service.append rt reads data' with
+    | inr out, inr out' => (* Operation 26: every event the two calls write carries one stream, whatever each carries *)
+        forall w w' : grace.event_log_seam.Write, In w (grace.event_log_seam.appendOutcome_writes out) -> In w' (grace.event_log_seam.appendOutcome_writes out') ->
+        match w, w' with grace.event_log_seam.Write_Record r, grace.event_log_seam.Write_Record r' => grace.event_log.event_stream r = grace.event_log.event_stream r' | _, _ => True end
+    | _, _ => True
+    end.
+
 (* Operation 17: [Read] MUST NOT write. *)
 Definition operation_17 : Prop :=
   forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (query : grace.event_log_seam.Query),

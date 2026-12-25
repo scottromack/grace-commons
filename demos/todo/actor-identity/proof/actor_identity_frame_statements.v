@@ -5,6 +5,17 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.actor_identity grace.actor_identity_seam grace.actor_identity_service.
 
+(* Identity 4: The business caller MUST NOT supply an attestation id to [Attest]. *)
+Definition identity_4 : Prop :=
+  forall (rt : grace.actor_identity_seam.Runtime) (reads : grace.actor_identity_seam.Read) (actionRef : string) (actorRef : string) (credential : string) (actionRef' : string) (actorRef' : string) (credential' : string),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.actor_identity_service.attest rt reads actionRef actorRef credential, grace.actor_identity_service.attest rt reads actionRef' actorRef' credential' with
+    | inr out, inr out' => (* Identity 4: every attestation the two calls write carries one attestation id, whatever each carries *)
+        forall w w' : grace.actor_identity_seam.Write, In w (grace.actor_identity_seam.attestOutcome_writes out) -> In w' (grace.actor_identity_seam.attestOutcome_writes out') ->
+        match w, w' with grace.actor_identity_seam.Write_Record r, grace.actor_identity_seam.Write_Record r' => grace.actor_identity.attestation_attestationId r = grace.actor_identity.attestation_attestationId r' | _, _ => True end
+    | _, _ => True
+    end.
+
 (* Identity 12: [Mint Actor Id] MUST NOT take an actor id from the business caller. *)
 Definition identity_12 : Prop :=
   forall (rt : grace.actor_identity_seam.Runtime) (reads : grace.actor_identity_seam.Read),
@@ -13,6 +24,17 @@ Definition identity_12 : Prop :=
     | inr out, inr out' => (* Identity 12: every actor the call writes carries one actor id, which the runtime and the read decide *)
         forall w w' : grace.actor_identity_seam.Write, In w (grace.actor_identity_seam.mintActorIdOutcome_writes out) -> In w' (grace.actor_identity_seam.mintActorIdOutcome_writes out') ->
         match w, w' with grace.actor_identity_seam.Write_Actor r, grace.actor_identity_seam.Write_Actor r' => grace.actor_identity.actor_actorId r = grace.actor_identity.actor_actorId r' | _, _ => True end
+    | _, _ => True
+    end.
+
+(* Operation 26: The business caller MUST NOT supply attestation instant. *)
+Definition operation_26 : Prop :=
+  forall (rt : grace.actor_identity_seam.Runtime) (reads : grace.actor_identity_seam.Read) (actionRef : string) (actorRef : string) (credential : string) (actionRef' : string) (actorRef' : string) (credential' : string),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.actor_identity_service.attest rt reads actionRef actorRef credential, grace.actor_identity_service.attest rt reads actionRef' actorRef' credential' with
+    | inr out, inr out' => (* Operation 26: every attestation the two calls write carries one attestation instant, whatever each carries *)
+        forall w w' : grace.actor_identity_seam.Write, In w (grace.actor_identity_seam.attestOutcome_writes out) -> In w' (grace.actor_identity_seam.attestOutcome_writes out') ->
+        match w, w' with grace.actor_identity_seam.Write_Record r, grace.actor_identity_seam.Write_Record r' => grace.actor_identity.attestation_attestedAt r = grace.actor_identity.attestation_attestedAt r' | _, _ => True end
     | _, _ => True
     end.
 

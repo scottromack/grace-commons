@@ -5,6 +5,17 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.permissions grace.permissions_seam grace.permissions_service.
 
+(* Identity 4: The business caller MUST NOT supply a grant id to [Grant]. *)
+Definition identity_4 : Prop :=
+  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (subjectRef : string) (actionScope : string) (subjectRef' : string) (actionScope' : string),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.permissions_service.grant rt reads subjectRef actionScope, grace.permissions_service.grant rt reads subjectRef' actionScope' with
+    | inr out, inr out' => (* Identity 4: every grant the two calls write carries one grant id, whatever each carries *)
+        forall w w' : grace.permissions_seam.Write, In w (grace.permissions_seam.grantOutcome_writes out) -> In w' (grace.permissions_seam.grantOutcome_writes out') ->
+        match w, w' with grace.permissions_seam.Write_Record r, grace.permissions_seam.Write_Record r' => grace.permissions.grant_grantId r = grace.permissions.grant_grantId r' | _, _ => True end
+    | _, _ => True
+    end.
+
 (* Operation 34: IF an active grant matches the pair THEN [Grant] MUST NOT write. *)
 Definition operation_34 : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (subjectRef : string) (actionScope : string),
