@@ -258,7 +258,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints tag id. Needs key item. Offers key tag id.
 
-**[Tamper Evidence](./atoms/tamper-evidence.idd)** (823 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
+**[Tamper Evidence](./atoms/tamper-evidence.idd)** (821 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 
 - Mints evidence id. Offers key evidence id; seal.
 
