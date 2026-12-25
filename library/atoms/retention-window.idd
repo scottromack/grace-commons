@@ -29,7 +29,7 @@ A regulated record has two deadlines and they point opposite ways: keep it long 
 
 ```
 Identity 1: The atom MUST identify a retention by the retention id.
-Identity 2: The host MUST allocate a retention id at the atom's seam (Execution Contract Logic confinement 3).
+Deleted: Identity 2. Bonds Key 15 owns it.
 Identity 4: The business caller MUST NOT supply a retention id at a placement.
 Identity 6: The atom MUST NOT identify a retention by the record reference.
 Identity 7: The atom MUST NOT identify a retention by the policy reference.
@@ -582,7 +582,7 @@ Clock semantics 3: Two readers judging purge eligible under skewed clocks MAY di
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST declare the time resolution.
 Capability requirement 6a: IF a composing pattern owns the destruction THEN the deployment MUST destroy a record a retention names through that pattern alone.
 Capability requirement 7: The deployment MUST retain the instant of EVERY destruction of a record a retention names, read from the clock that supplies now, for the life of the instance.
@@ -669,7 +669,7 @@ Where the atom breaks down: when the obligation is a function of the record's co
 Composition note 1: A deployment MUST declare which composing patterns the deployment wired in.
 Composition note 2: A composing pattern over a regulated event log MUST place an appended event under retention.
 Composition note 4: A composing pattern MUST own the policy the pattern places a record under.
-Composition note 5: This atom's invariant numbers MUST stand as a frozen contract surface.
+Deleted: Composition note 5. GRACE-lang Hard invariant 26 owns it.
 ```
 
 Term regulated event log: an event log the deployment declares regulated in the declaration of the composing patterns it wired in (Composition note 1).
@@ -853,15 +853,15 @@ Term cited: idempotency key: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 9 and 19 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (retention-window.als + 18 twins, retention-window.tla + 23 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 9 and 19, Identity 2, Capability requirement 1 and Composition note 5 deleted, each owned by the Execution Contract, Bonds or GRACE-lang line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (retention-window.als + 18 twins, retention-window.tla + 23 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 19, a delta round, frozen at fcb9fc81 — foundational count 0, clean
 
-retired labels: 52
+retired labels: 55
 open: none
 ```
 
 ```
-Deleted: Identity 5. Invariant 9.1, Capability requirement 8 and Capability requirement 9 own it: the host supplies every retention id (Identity 2), and the atom has none of its own to reuse.
+Deleted: Identity 5. Invariant 9.1, Capability requirement 8 and Capability requirement 9 own it: the host supplies every retention id (Bonds Key 15), and the atom has none of its own to reuse.
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it: a rule that its transition MUST NOT allocate an id restates it.
 Deleted: Identity 9. Invariant 9.1 owns it: two retentions never share a retention id.
 Deleted: State 1. Invariant 1.1 owns it.
@@ -879,7 +879,7 @@ Deleted: Operation 10. Execution Contract Database 1 owns it.
 Deleted: Operation 17. Execution Contract Read 4 owns it: a refused call writes nothing and answers its refusal.
 Deleted: Operation 19a. Execution Contract Refusal 1 owns it.
 Deleted: Operation 22. Operation 13 and Operation 21 own it: [Purge] judges against one injected now per call and stamps purge instant from the injected now.
-Deleted: Operation 23. Capability requirement 1 owns it.
+Deleted: Operation 23. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 24c. Execution Contract Refusal 1 owns it.
 Deleted: Operation 25. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 27. Execution Contract Logic confinement 3 owns it.
