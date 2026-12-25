@@ -36,7 +36,7 @@ Identity 5: The atom MUST NOT identify a line by the line's item reference.
 Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
 Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
 Deleted: Identity 8. Execution Contract Input 5 owns it.
-Identity 9: The atom MUST compare two currencies code point for code point.
+Deleted: Identity 9. Execution Contract Input 5 owns it.
 ```
 
 Term cart: a set of lines gathered toward one purchase, named by its cart id, with the currency their prices are counted in — a [Cart].
@@ -700,10 +700,10 @@ Term terms: cart, line, cart id, line id, item reference, seam, quantity, new qu
 
 ```
 status: done — 2026-11-27
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 and 6 through 8, Capability requirement 8 through 11, Non-goal 10 and Composition note 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (cart.als + 14 twins, cart.tla + 9 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 and 6 through 9, Capability requirement 8 through 11, Non-goal 10 and Composition note 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (cart.als + 14 twins, cart.tla + 9 twins) are left as they were
 last gate: 2026-11-27 — Final Critique 12, a delta round, frozen at 29e021c7 — foundational count 0, clean
 
-retired labels: 17
+retired labels: 18
 open: none
 ```
 
