@@ -1023,11 +1023,18 @@ class SharedTodoAppTimeModel(unittest.TestCase):
 
     def test_the_rules_over_time(self):
         for a in ("A_Term_need_permission_list_id_author", "A_Term_need_permission_list_id_member",
-                  "A_Term_need_permission_new_list_id_author", "A_App_answer_33", "A_App_check_7", "A_App_check_5", "A_App_check_22", "A_App_check_23",
+                  "A_Term_need_permission_new_list_id_author", "A_App_answer_33", "A_App_check_7", "A_App_check_1", "A_App_check_22",
                   "A_App_check_1_key", "A_Key_3_assignment", "A_Key_3_task", "A_Frame_grants", "A_Grant_taken_back",
-                  "A_App_check_2", "A_App_check_42", "A_App_check_47", "A_App_check_24", "A_App_check_54"):
+                  "A_App_check_22_assignee", "A_App_check_42", "A_App_check_82", "A_App_check_24", "A_App_check_54"):
             self.assertIn(f"assert {a} ", self.model)
             self.assertIn(f"check {a} for 3 but 6 Grant, 4 Assignment, 1..6 steps", self.model)
+        # the unit `app: the designs' moves that need no ruling` (2026-12-25): a done task is not-known at App check 1, whose
+        # read is the row's Task's Read Active (App check 5 gone); App check 2 folded into App check 22; reassign's not-known
+        # is Reassign For Task's own (Assignment Operation 57, App check 23 gone); App check 47 folded into App check 82
+        for a in ("A_App_check_5", "A_App_check_23", "A_App_check_2", "A_App_check_47"):
+            self.assertNotIn(f"assert {a} ", self.model)
+        self.assertEqual(self.p.report["steps"]["reassign"]["checks"],
+                         ["App check 7", "App check 1", "App check 22", "Assignment Operation 57"])
         # claim's glue line died at 96bb3190 (step 0 of `build: the live app takes sharing`): no glue, no glue assert
         self.assertNotIn("A_Glue_", self.model)
         # the gates the need line names over an actor id (bonds.md Term per-action field) are reported, not modeled
