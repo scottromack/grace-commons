@@ -54,9 +54,9 @@ Identity 4: The atom MUST NOT change a step id.
 Identity 5: Two steps in one database instance MUST NOT share a step id.
 Identity 8: The atom MUST NOT identify a step by the subject reference.
 Identity 9: The atom MUST admit a second step carrying a recorded subject reference.
-Identity 11: The atom MUST NOT normalize a reference.
+Deleted: Identity 11. Execution Contract Logic confinement 13 owns it.
 Identity 12: The atom MUST NOT confirm that a subject reference names a known subject.
-Identity 13: The atom MUST NOT interpret a scope.
+Deleted: Identity 13. Execution Contract Logic confinement 26 owns it.
 ```
 
 Term step: one authorization gate — one subject, one approver, one submitter, one scope and one outcome; an [Approval Step], the record this atom holds.
@@ -69,7 +69,7 @@ Term submitter reference: the opaque reference naming the actor requesting appro
 
 Term scope: the string naming the kind of approval requested — a [Scope]; recorded and filtered on, never interpreted.
 
-Term reference: subject reference, approver reference, submitter reference, deciding actor, withdrawing actor, step id OR scope — every string this atom compares for equality, a reason, a decision reason and a withdrawal reason excepted.
+Term reference: subject reference, approver reference, submitter reference, deciding actor, withdrawing actor, step id OR scope — every string this atom compares for equality, a reason, a decision reason and a withdrawal reason excepted — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 ```
 State 2: The atom MUST NOT offer a re-open surface.
@@ -603,9 +603,9 @@ Indeterminate outcome 4: A deployment needing a lost [Submit] told from an earli
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 String 6: The atom MUST read an absent string input that the signature does not mark optional as blank.
 ```
 
@@ -661,8 +661,8 @@ Non-goal 5: The atom MUST NOT bind a second actor to stand in for an approver re
 Non-goal 6: A deployment needing delegation MUST compose a delegation pattern.
 Non-goal 7: The atom MUST NOT confirm that a subject stands in a state ready for approval.
 Non-goal 8: The atom MUST NOT interpret what an approved step permits.
-Non-goal 9: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 10. Non-goal 9 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 9. Bonds permission 7 owns it.
+Deleted: Non-goal 10. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 11: The atom MUST NOT notify an approver reference.
 Deleted: Non-goal 12. Non-goal 11 owns it: the atom notifies no approver, and which pattern does is the app's choice.
 Non-goal 13: The atom MUST NOT refuse a submitter reference matching the step's approver reference.
@@ -677,7 +677,7 @@ Non-goal 21: A deployment needing a verifiable time anchor MUST compose a truste
 Non-goal 22: The atom MUST NOT own the guarantee that the clock never goes backward (Execution Contract Logic confinement 7).
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a quorum pattern (Non-goal 3, Non-goal 4; Non-goal 13, Composition note 3); Delegation *(forthcoming)* (Non-goal 5, Non-goal 6); the app's permission (Non-goal 9, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20, Non-goal 21).
+NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a quorum pattern (Non-goal 3, Non-goal 4; Non-goal 13, Composition note 3); Delegation *(forthcoming)* (Non-goal 5, Non-goal 6); the app's permission (Bonds permission 7, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20, Non-goal 21).
 
 ---
 
@@ -844,10 +844,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: verified — approval-step.tla + 3 twins (2026-06-03); approval-step.als + 10 twins (the static data model, 2026-11-11: Invariant 2.1, 4.1, 4.2, 5.1, 6.1 through 6.4, 7.1, 8.1, 8.2 and State 13 checked on every record [Submit] or one admitted resolve leaves, Invariant 4 and 5 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1, 3, 9 and 10: each compares a step with a later version of it or with a second step, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1 and Invariant 3 (across steps); owed rows: Invariant 1; Invariant 3, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 11 and 13, String 2 through 4 and Non-goal 9 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (approval-step.tla + 3 twins, approval-step.als + 10 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 23, a delta round, frozen at 3e7d0434 — foundational count 0, clean
 
-retired labels: 52
+retired labels: 58
 open: none
 ```
 
