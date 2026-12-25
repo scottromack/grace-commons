@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-64 atoms, 54 with bond lines; 2 app(s).
+65 atoms, 55 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -193,6 +193,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Punch Card](./atoms/punch-card.idd)** (540 lines). Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item.
 
 - No bond lines yet.
+
+**[Quorum](./atoms/quorum.idd)** (494 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
+
+- Mints quorum id. Needs key actor id. Offers key quorum id.
 
 **[Reaction](./atoms/reaction.idd)** (588 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
 

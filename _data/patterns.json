@@ -674,6 +674,21 @@
   "status": "done \u2014 2026-11-30",
   "title": "Punch Card"
  },
+ "quorum": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Quorum"
+ },
  "reaction": {
   "audience": "common",
   "domain": null,
