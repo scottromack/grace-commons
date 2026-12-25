@@ -30,7 +30,7 @@ Wherever demand outruns room, people line up: a class that has filled, a clinic 
 ```
 Identity 1: The atom MUST identify a waitlist by the waitlist id.
 Identity 2: The atom MUST identify a spot by the spot id.
-Deleted: Identity 3. Execution Contract Logic confinement 16 owns it.
+Identity 3: The atom MUST NOT reuse a waitlist id.
 Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT identify a spot by the spot's person reference.
 Identity 6: The atom MUST NOT normalize an offering reference.
@@ -663,7 +663,7 @@ Acceptable when the checks below are provable to an external auditor from the wa
 ```
 Check 1.1: An auditor MUST find EVERY waitlist carrying waitlist id, offering reference AND waitlist state (State 1).
 Check 1.2: An auditor MUST find EVERY spot carrying spot id, waitlist id, person reference, join number, join instant AND spot state (State 2).
-Check 2.1: An auditor MUST find no two waitlists sharing a waitlist id (Execution Contract Logic confinement 16).
+Check 2.1: An auditor MUST find no two waitlists sharing a waitlist id (Identity 3).
 Check 2.2: An auditor MUST find no two spots sharing a spot id (Execution Contract Logic confinement 16).
 Check 2.3: An auditor MUST find no two spots of one waitlist sharing a join number (Invariant 1.1).
 Check 2.4: An auditor MUST find no two waiting spots of one waitlist sharing a person reference (Invariant 2.1).
@@ -764,10 +764,10 @@ Term terms: waitlist, spot, waitlist id, spot id, offering reference, opening, p
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, Identity 4 and Non-goal 18 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (waitlist.als + 18 twins, waitlist.tla + 41 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 and Non-goal 18 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (waitlist.als + 18 twins, waitlist.tla + 41 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 7, a delta round, frozen at 6c301e3b — foundational count 0, clean
 
-retired labels: 12
+retired labels: 11
 open: none
 ```
 
