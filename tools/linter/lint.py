@@ -2042,21 +2042,45 @@ def check_seam_injections(patterns: dict[Path, Pattern]) -> list[Finding]:
     the seam declaration. `now` is satisfied by the clock reading, which is
     what every seam declaration in the corpus calls it.
 
+    The clock is read from `Term now` (unit `tooling: the seam check reads the
+    clock from Term now`, 2026-12-24): a page whose `Term now` entry declares
+    the deployment's clock reading by citing Execution Contract Logic
+    confinement 11 must name the clock in its seam declaration, whether or not
+    it states `MUST supply now at the seam`, since Logic confinement 11 is
+    where that obligation is stated and its copies leave the pages. On such a
+    page a `MUST supply now` rule is not checked again; on a page without the
+    entry it is checked as before, and every other injected value is checked
+    from its own supply rule.
+
     The reverse direction — a seam naming an injection no rule consumes — is
     deliberately not checked; it has never failed, and a spec may name a seam
     input its rules reach only through a declared term."""
     findings: list[Finding] = []
     SUPPLY = re.compile(r"MUST supply (.+?) at the seam")
     SEAM = re.compile(r"^Term seam:(.+)$", re.M)
+    TERM_NOW = re.compile(r"^Term now:(.+)$", re.M)
+    CLOCK_CITED = re.compile(r"\bLogic confinement 11\b")
     STOP = {"the", "a", "an", "and", "or", "s"}
     for p in patterns.values():
         seam = SEAM.search(p.text)
         if not seam:
             continue  # a spec that declares no seam obliges nothing at one
         haystack = set(re.findall(r"[a-z_]+", seam.group(1).lower()))
+        now = TERM_NOW.search(p.text)
+        clock_injected = bool(now and CLOCK_CITED.search(now.group(1)))
+        if clock_injected and "clock" not in haystack:
+            findings.append(Finding(
+                p.path, line_of(p.text, now.start()), "M-seam-injection",
+                "`Term now` declares the deployment's clock reading, injected "
+                "at the seam (Execution Contract Logic confinement 11), and "
+                "the seam declaration does not name it (clock) — a transition "
+                "consuming an undeclared input is not the pure function logic "
+                "confinement claims"))
         for m in SUPPLY.finditer(p.text):
             phrase = m.group(1).lower()
             if phrase.strip() == "now":
+                if clock_injected:
+                    continue  # the clock is checked once, from `Term now`
                 words = {"clock"}
             else:
                 words = {w for w in re.findall(r"[a-z_]+", phrase) if w not in STOP}
