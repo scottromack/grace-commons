@@ -400,7 +400,7 @@ Capability requirement 5: The deployment MUST supply the disclosure records PER 
 Capability requirement 6: The deployment MUST call [Record] for EVERY transmission of a subject's data to a party beside the subject.
 Capability requirement 8: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 9: The deployment MUST supply the disclosure id at the seam PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Capability requirement 10: The deployment MAY supply the clock allowance at the seam (Term clock allowance, Execution Contract Logic confinement 18).
+Capability requirement 10: The deployment MAY declare the clock allowance (Term clock allowance, Execution Contract Logic confinement 18).
 ```
 
 NOTE: watch the id the host supplies to two calls (Capability requirement 9).
@@ -411,7 +411,7 @@ Term seam: the atom's I/O (input and output) boundary; the host injects the cloc
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
 
-Term clock allowance: the non-negative duration the deployment declares as the most a caller's clock may run ahead of the seam's, as Execution Contract Logic confinement 18 names it; zero declares no tolerance. *Default:* 1 second (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
+Term clock allowance: the duration, at least zero, the deployment declares as the most a caller's clock may run ahead of the seam's, as Execution Contract Logic confinement 18 names it; zero declares no tolerance; 1 second where a deployment declares none (Execution Contract Logic confinement 18), and the deployment overrides it at the seam.
 
 Term future bound: (now + the clock allowance) — the ceiling Operation 7 checks a disclosure instant against, an offline device's claimed instant among them (Execution Contract Offline 1).
 NOTE: watch the future bound — now plus the clock allowance, the ceiling a claimed or occurred instant is checked against, declared here beside Execution Contract Logic confinement 18 and Offline 1, as Communication, Medication Order, Observation and Selective Disclosure each declare it.
@@ -607,7 +607,7 @@ Term cited: now, resolved disclosure instant, reference, string cap, committed v
 
 ```
 status: done — 2026-12-11
-formal: verified — selective-disclosure.als + 19 twins (the static data model: State 1, 2, 3 and 10, Identity 5, 11, 13 and 14, Invariant 2.1, 3.2 and 4.1, Operation 1, 2, 3, 6, 11, 12, 38 and 42 through 44 checked on every record an admitted [Record] writes, with Operation 7 and 9 and String 2 through 5 checked through them); selective-disclosure.tla + 18 twins (across steps, while the clock moves: Invariant 1.1 and 6.1, Identity 8, Capability requirement 9, Operation 10, 13, 16 through 20 and 27 through 29, with Invariant 1.2, State 4 through 7, Identity 1, 4 and 7, Concurrency 2, Correction 1 and 2 and Non-goal 14 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 5.2, Identity 12, Capability requirement 6, Concurrency 1 and Correction 3 and 4 cannot be stated; owed rows: Identity 2, 9 and 10; Operation 4, 5, 14 and 30; Operation 22 through 25, 36 and 45; String 1 and 6, 2026-11-12; model redraw deferred to Rocq: selective-disclosure.als and its twins, Operation 7 and Invariant 4.1 (now checked against the future bound, now and the clock allowance), 2026-11-27
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded to declare the clock allowance in the one form a setting takes), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (selective-disclosure.als + 19 twins, selective-disclosure.tla + 18 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 31, a delta round, frozen at 74e941f8 — foundational count 0, clean
 
 retired labels: 51
