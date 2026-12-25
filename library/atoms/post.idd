@@ -452,7 +452,7 @@ Term seam: the atom's input and output boundary as the section titled Logic Conf
 
 ```
 Non-goal 1: The atom MUST NOT tell who may write a post.
-Non-goal 2: The atom MUST NOT tell who may change a post.
+Deleted: Non-goal 2. Bonds permission 7 owns it.
 Non-goal 3: The atom MUST NOT file a post.
 Non-goal 4: The atom MUST NOT hold a comment.
 Non-goal 5: The atom MUST NOT hold a reaction.
@@ -467,7 +467,7 @@ Non-goal 13: The atom MUST NOT offer a moderator's hiding of a post.
 Non-goal 14: A deployment needing a moderator to hide a post MUST compose Moderation.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2, 11, 12); [Category](./category.idd) (Non-goal 3); [Comment](./comment.idd) (Non-goal 4); [Reaction](./reaction.idd) (Non-goal 5); [Restorable Delete](./restorable-delete.idd) (Non-goal 6); Post Address *(forthcoming)* (Non-goal 8); the composing pattern that shows the post, which draws the markdown as it likes (Non-goal 9); Search *(forthcoming)* (Non-goal 10); [Moderation](./moderation.idd) (Non-goal 13, Non-goal 14); a moderator's hiding is Moderation's act and not [Unpublish], whose caller the composing pattern that knows the caller admits (Non-goal 2, Non-goal 11).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 11, 12); [Category](./category.idd) (Non-goal 3); [Comment](./comment.idd) (Non-goal 4); [Reaction](./reaction.idd) (Non-goal 5); [Restorable Delete](./restorable-delete.idd) (Non-goal 6); Post Address *(forthcoming)* (Non-goal 8); the composing pattern that shows the post, which draws the markdown as it likes (Non-goal 9); Search *(forthcoming)* (Non-goal 10); [Moderation](./moderation.idd) (Non-goal 13, Non-goal 14); a moderator's hiding is Moderation's act and not [Unpublish], whose caller the composing pattern that knows the caller admits (Non-goal 2, Non-goal 11).
 
 Where the atom breaks down: an answer in a person's own words to someone else's post, which is a [comment](./comment.idd); a message to one person, which is a communication.
 
@@ -578,10 +578,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-23
-formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 23, Capability requirement 5 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 23, Capability requirement 5 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names, and Non-goal 2 deleted, owned by Bonds permission 7), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at 5f7b3dce — foundational count 0, clean
 
-retired labels: 5
+retired labels: 6
 open: none
 ```
 
