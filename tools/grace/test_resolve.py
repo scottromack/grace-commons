@@ -992,7 +992,10 @@ def main() -> int:
     check("a follow-up the bonds owe takes its row's place after the call it follows (`Permissions' Grant follows it`), "
           "and an action no form prints yet is left with the rule it stops at",
           [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-3:] == ["call", "followed", "call"]
-          and moves["set my place"] == "App permission 61 names set my place, and no form of the step prints it",
+          # App permission 61 retired with the app place (unit `app: the designs' moves Scott ruled yes`, settings.md
+          # S3): set my place's row now calls Change first and Open on Change's not-known, which the step reads not yet
+          and moves["set my place"] == ("the set my place row: a branch on Calendar Time's Change's refusal not-known, "
+                                        "which the step does not read yet"),
           (moves["accept"], moves["set my place"]))
     # an action's answer is its row's `the action answers ...` since App answer 4 and App answer 15 went into the rows
     # (chain.md): `ok`, an arm, for the three App answer 4 named on main
