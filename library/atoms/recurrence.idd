@@ -633,7 +633,7 @@ For a weekly series repeating every two weeks or more on several days, the week 
 ```
 Capability requirement 1: The deployment MUST supply at the seam, for each [Open] call, a series id no series has carried PER Execution Contract Logic confinement 3.
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
-Capability requirement 3: The deployment MAY declare the occurrence cap (Term occurrence cap; Operation 34).
+Capability requirement 3: The deployment MAY declare the occurrence cap ONLY IF the occurrence cap EXCEEDS 0 (Term occurrence cap; Operation 34).
 Capability requirement 4: The deployment MAY declare the limit cap PER Execution Contract Input 2.
 ```
 
@@ -848,7 +848,7 @@ Term terms: series, series id, seam, calendar, calendar date, month length, date
 
 ```
 status: done — 2026-11-27
-formal: verified — recurrence.als + 10 twins (vote yes, on the maintainer's ruling (after-grounding item 14, 2026-11-06: "Recurrence gets an Alloy model (it is mostly shape)"); every Invariant checked, 1.1 through 3.4, with the build order of the Terms, the exceptions that keep a limit's bound and the limit cap; the twin drops Operation 27's guard from [End] and Invariant 2.2 catches it; the daylight-saving cases that ruling gives a TLA model belong to the wiring of this atom with Calendar Time, not to this page); coverage 2026-11-10 (unit formal: more coverage for the yes votes); recurrence.tla + 15 twins (across steps, 2026-11-11: one series under [Open], [Except], [Restore] and [End], refusals in each refuses line's order, with the answer [Occurrences] gives in every state they leave: Invariant 1.1, 1.2, 2.1, 2.2 and 3.1 through 3.4, a cross-check with the Alloy model, the date taken out that still counts toward a limit (Term end bound), and Operation 7 and 8, both ways); nothing testable in TLA+ for the daylight-saving cases: an occurrence is a date with no time of day (Non-goal 2, 3), so what a clock change does to a time on it is Calendar Time's resolve, through the wiring of a composing pattern (Composition note 2); coverage 2026-11-11 (unit `atoms/recurrence.md formal layer`): no owed rows, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 gives the occurrence cap its bound, as a setting states one), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (recurrence.als + 10 twins, recurrence.tla + 15 twins) are left as they were
 last gate: 2026-11-27 — Final Critique 4, a delta round, frozen at ea0506c6 — foundational count 0, clean
 
 retired labels: 0
