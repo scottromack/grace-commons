@@ -28,7 +28,7 @@ Term records: empty.
 
 Term record verbs: carry, name, use, declare, cite.
 
-Term value sets: declaration type; kind type; verify outcome (each declared once, at its own `Term` line below).
+Term value sets: declaration type; kind type; verify outcome; credential failure (each declared once, at its own `Term` line below).
 
 Term bounds: empty.
 
@@ -91,6 +91,8 @@ Term task id: item — the one value naming a task, minted when the task is made
 Term session id: opaque — the one value naming one session, minted by the host when the session opens and never reused; it grants nothing.
 
 Term credential id: opaque — the one value naming one credential, minted by the host when a register or a rotate makes the credential and never reused; it grants nothing.
+
+Term credential failure: opaque — the reason Credential's [Verify] gives for a failed verification, exactly one of two, material-mismatch | no-active-credential: material-mismatch, the presented material did not match the credential's recorded verifier or its check refused the material; no-active-credential, the pair had no effective-active credential to check against, one answer for every cause (Credential Operation 18, Operation 19, Operation 22, Operation 68). Credential's failed-verification answer carries it, and a follow-up of that answer takes it.
 
 Term action scope: opaque — the value naming what a grant covers, matched exactly, in the vocabulary the composing app owns.
 
