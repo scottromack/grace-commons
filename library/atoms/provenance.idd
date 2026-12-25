@@ -781,10 +781,10 @@ Non-goal 19: The atom MUST NOT dispose of a chain.
 Deleted: Non-goal 20. Non-goal 19 owns it: the atom disposes of no chain, and which pattern disposes lawfully is the app's choice.
 Non-goal 21: The atom MUST NOT offer a read keyed by artifact reference.
 Non-goal 22: The atom MUST NOT offer a compare-and-swap arm on [Transfer].
-Non-goal 23: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 23. Execution Contract Composition 1 owns it.
 ```
 
-NOTE: the owners — a pattern that attests actors (Non-goal 1, Composition note 3); the app's permission (Bonds permission 7); a pattern that records a disclosure's scope and authority (Non-goal 5, Non-goal 6, Composition note 6); a separate chain, or an external record the host links through the genesis metadata (Non-goal 8, State 9); Correction 3 and Correction 4, a correction appended as a transformed entry naming the corrected entry's sequence number (Non-goal 9 through 11); a pattern that makes records tamper-evident (Non-goal 12, Composition note 4); a pattern that bounds retention (Non-goal 14, Composition note 5); a composing pattern (Non-goal 16, Composition note 7); a pattern that disposes of records lawfully (Non-goal 19); the host (Non-goal 18, Non-goal 21; Non-goal 22, Concurrency 4).
+NOTE: the owners — a pattern that attests actors (Non-goal 1, Composition note 3); the app's permission (Bonds permission 7); a pattern that records a disclosure's scope and authority (Non-goal 5, Non-goal 6, Composition note 6); a separate chain, or an external record the host links through the genesis metadata (Non-goal 8, State 9); Correction 3 and Correction 4, a correction appended as a transformed entry naming the corrected entry's sequence number (Non-goal 9 through 11); a pattern that makes records tamper-evident (Non-goal 12, Composition note 4); a pattern that bounds retention (Non-goal 14, Execution Contract Composition 1); a composing pattern (Non-goal 16, Composition note 7); a pattern that disposes of records lawfully (Non-goal 19); a trusted time-stamping pattern, for a verifiable time anchor (Execution Contract Composition 1); the host (Non-goal 18, Non-goal 21; Non-goal 22, Concurrency 4).
 
 ---
 
@@ -792,7 +792,7 @@ NOTE: the owners — a pattern that attests actors (Non-goal 1, Composition note
 Deleted: Composition note 2. Bonds permission 7 owns it.
 Composition note 3: A composing pattern MUST own the attestation binding a custodian reference to an actor.
 Composition note 4: A composing pattern MUST own the tamper seal over the chain's entries.
-Composition note 5: A composing pattern MUST own the retention of the chain records.
+Deleted: Composition note 5. Execution Contract Composition 1 owns it.
 Composition note 6: A composing pattern MUST own a disclosure's scope and authority.
 Composition note 7: A composing pattern MUST own the relationship between two chains.
 ```
@@ -839,7 +839,7 @@ Provenance is an infrastructure primitive with regulatory anchoring across pharm
 
 - **Federal Rules of Evidence 901(b)(9) (Authenticating or Identifying Evidence — Process or System)** — the US evidentiary rule for authenticating physical or electronic evidence via chain-of-custody records. The atom's custody-continuity invariant is the structural basis for authenticating evidence under 901(b)(9): a chain whose [From Custodian Reference] values match the prior [Current Custodian] at every transfer step produces the unbroken sequence courts require for authentication.
 
-- **RFC (Request for Comments) 3161 (Time-Stamp Protocol)** — the standard for trusted timestamping. Where a custodial timestamp carries legal force — a chain-of-custody stamp in court proceedings, a pharmaceutical distribution record — RFC 3161 trusted timestamping supplies the verifiable anchor, through a composed trusted timestamping pattern (Non-goal 23).
+- **RFC (Request for Comments) 3161 (Time-Stamp Protocol)** — the standard for trusted timestamping. Where a custodial timestamp carries legal force — a chain-of-custody stamp in court proceedings, a pharmaceutical distribution record — RFC 3161 trusted timestamping supplies the verifiable anchor, through a composed trusted timestamping pattern (Execution Contract Composition 1).
 
 The cross-domain structural identity is the atom's core thesis: the pharmaceutical chain of custody, the legal evidence chain, the financial instrument custody record, and the Drug Enforcement Administration controlled-substance custody log are all instances of the same primitive — one artifact, one current custodian, append-only entries, custody never gaps.
 
@@ -959,10 +959,10 @@ Term terms: chain, entry, artifact reference, entry id, custodian reference, dat
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, String 2, 3 and 4, Non-goal 3, Capability requirement 1 and 7, Composition note 2 and Operation 51 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provenance.als + 6 twins, provenance.tla + 13 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, String 2, 3 and 4, Non-goal 3, Capability requirement 1 and 7, Composition note 2 and 5, Operation 51 and Non-goal 23 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provenance.als + 6 twins, provenance.tla + 13 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 18, a delta round, frozen at c324a7e6 — foundational count 0, clean
 
-retired labels: 54
+retired labels: 56
 open: none
 ```
 
@@ -999,7 +999,7 @@ Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 5. Clock dependence 1 owns it.
-Deleted: Clock semantics 6. Non-goal 23 owns it.
+Deleted: Clock semantics 6. Execution Contract Composition 1 owns it.
 Deleted: Concurrency 1. Execution Contract Database 2 owns it.
 Deleted: Concurrency 3. Execution Contract Database 2 owns it.
 Deleted: String 6. Capability requirement 6 owns it.
