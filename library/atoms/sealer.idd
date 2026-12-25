@@ -19,7 +19,7 @@ Sealer seals the unsealed tail of an append-only log on a schedule, its cadence.
 <details markdown="block">
 <summary>WHY</summary>
 
-A seal that covers a log only when somebody remembers to ask leaves the newest records, the ones a tamperer would reach for first, outside every proof. Sealing on a cadence closes that gap, but the cadence is a second writer beside the log's own: two runs that read how far the log is sealed at once would each cut a seal over the same slice, and a run that trusted a cached position would cut one over a slice already covered. So the lock serializes the read-seal-advance sequence, the position is read by the read of the latest checkpoint under it, and the bound sizes the lock's lease, so the lease enforces it: a run whose lease is no longer live stops writing and says so. The atom is this one coordination, the home that Tamper Evidence's Non-goal 14 names for it ("A pattern needing one [Seal] call per record set per cadence MUST own that coordination"), written once where the Audit Trail app wrote it twice, a near-word-for-word twin for the journal stream.
+A seal that covers a log only when somebody remembers to ask leaves the newest records, the ones a tamperer would reach for first, outside every proof. Sealing on a cadence closes that gap, but the cadence is a second writer beside the log's own: two runs that read how far the log is sealed at once would each cut a seal over the same slice, and a run that trusted a cached position would cut one over a slice already covered. So the lock serializes the read-seal-advance sequence, the position is read by the read of the latest checkpoint under it, and the bound sizes the lock's lease, so the lease enforces it: a run whose lease is no longer live stops writing and says so. The atom is this one coordination, the home that Tamper Evidence's Non-goal 14 names for it ("A pattern needing one [Seal] call per record set per cadence MUST own that coordination").
 
 </details>
 
@@ -233,7 +233,7 @@ NOTE: the owners — the proofs and their verify and reach (Tamper Evidence); th
 
 ## Source
 
-The sealing leg and the seal-journal leg of the Audit Trail app, which carried the same rules twice (library/apps/audit-trail/index.md, seal now 1 through 31 and seal journal 1 through 20, at 40fb28ab), and Tamper Evidence Non-goal 14.
+Tamper Evidence Non-goal 14.
 
 ## Proof
 
@@ -291,7 +291,6 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-12-14 — Sealer is cut out of Audit Trail as one atom, two instances.** *Chose:* the twin sealing legs written once, the app declaring two instances. *Over:* Seal Journal written a second time, or the sealing kept as the app's settings and a scheduled leg. *Because:* the 21 seal journal rules are near word-for-word twins of the seal now rules (Scott's go, 2026-12-14 8:57 AM Central).
 - **2026-12-16 — Sealer's page is cut to its predesign.** *Chose:* every window a gap between run starts, the events arm a periodic run with a threshold, per-event the append-step run after the commit plus the time arm, a refusal of its own for the seal-19 stop, one writer per stream and per guard key as start checks (rounds/side/sealer/predesign.md). *Over:* five delta rounds that cured one bound at a time. *Because:* every finding of Final Critiques 2 to 5 was a bound or duty with no origin instant, evaluation instant or channel (Scott's yes, 2026-12-16 02:17Z, on the commit rule).
 </details>
 
