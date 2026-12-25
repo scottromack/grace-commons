@@ -30,10 +30,10 @@ Wherever people are shown something, they want to say something about it, and th
 ```
 Identity 1: The atom MUST identify a comment by the comment's comment id.
 Identity 2: The atom MUST assign EVERY comment a comment id no other comment carries, from the comment id the deployment supplies (Capability requirement 7).
-Identity 3: The atom MUST NOT normalize an author reference.
-Identity 4: The atom MUST compare two author references code point for code point.
-Identity 5: The atom MUST NOT normalize a target reference.
-Identity 6: The atom MUST compare two target references code point for code point.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term comment: one person's words on one item, answering the item or another comment on the item — a [Comment].
@@ -138,9 +138,9 @@ Projection: retracted
 
 Term comment id: the string the atom assigns a comment when the comment is added — a [Comment Id].
 
-Term target reference: the string naming the item a comment is on, such as a post, a product or a photo, in the deployment's own scheme — a [Target Reference]; the atom reads no scheme in it.
+Term target reference: the string naming the item a comment is on, such as a post, a product or a photo, in the deployment's own scheme — a [Target Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
-Term author reference: the string naming the person who wrote a comment, in the deployment's own scheme — an [Author Reference]; the atom reads no scheme in it.
+Term author reference: the string naming the person who wrote a comment, in the deployment's own scheme — an [Author Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term text: the comment's words as the author wrote them — the [Text].
 
@@ -454,13 +454,11 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the text cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 5: The deployment MUST NOT normalize an author reference at the seam.
-Capability requirement 6: The deployment MUST NOT normalize a target reference at the seam.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 13 owns it.
 Capability requirement 7: The deployment MUST supply EVERY comment id PER Execution Contract Logic confinement 16.
-Capability requirement 8: The deployment MUST NOT normalize a comment id at the seam PER Execution Contract Logic confinement 22.
+Deleted: Capability requirement 8. Execution Contract Logic confinement 22 owns it.
 ```
-
-NOTE: Capability requirement 5, 6 and 8 are the atom's own rule for the canonical form of each reference and of the comment id, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 3 through 6; Execution Contract Logic confinement 22).
 
 Term string cap: the bound on a target reference's length and on an author reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
@@ -502,7 +500,7 @@ NOTE: the owners — the composing pattern that knows the caller, such as one bu
 Where the atom breaks down: a one-word answer from a short list, which is a reaction; a titled piece that stands on its own, which is a post pattern's.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the author reference of the caller the composing pattern authenticated.
 ```
 
@@ -624,10 +622,10 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-11-27
-formal: pending — no model yet
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 through 6, Capability requirement 5, 6 and 8 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-12-09 — Final Critique 8, a delta round, frozen at 2f1eb262 — foundational count 0, clean
 
-retired labels: 2
+retired labels: 10
 open: none
 ```
 
