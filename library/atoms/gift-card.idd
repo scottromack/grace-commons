@@ -50,7 +50,7 @@ Field of:   Gift Card
 Projection: card_id
 
 ```
-Identity 5: The atom MUST NOT reuse a card id.
+Deleted: Identity 5. Execution Contract Logic confinement 16 owns it.
 ```
 
 Term card code: the random string whose holder may spend a gift card — a [Card Code]; unique for the life of the instance, answered once, by [Issue], and never stored: the gift card carries its card code digest in its place (State 1, State 3).
@@ -67,9 +67,9 @@ Projection: card_code
 Identity 2: The atom MUST find a gift card by the card code digest of the card code presented.
 Identity 3: The card code MUST serve as the bearer secret whose card code digest [Check Balance] accepts.
 Identity 4: The card code MUST serve as the bearer secret whose card code digest [Spend] accepts.
-Identity 6: The atom MUST NOT reuse a card code digest.
-Identity 7: The atom MUST NOT normalize a card code.
-Identity 8: The atom MUST compare two card code digests code point for code point.
+Deleted: Identity 6. Execution Contract Logic confinement 21 owns it.
+Deleted: Identity 7. Execution Contract Input 5 owns it.
+Deleted: Identity 8. Execution Contract Logic confinement 21 owns it.
 ```
 
 Term card code digest: the digest of a card code, computed at the seam (Execution Contract Logic confinement 8) over the card code as supplied or presented, a card code that is not a string included (Capability requirement 16); the gift card carries it in place of the card code (Execution Contract Logic confinement 21).
@@ -105,7 +105,7 @@ Field of:   Gift Card
 Projection: currency
 
 ```
-Identity 9: The atom MUST NOT normalize a currency.
+Deleted: Identity 9. Execution Contract Input 5 owns it.
 Identity 10: The atom MUST compare two currencies code point for code point.
 ```
 
@@ -314,7 +314,7 @@ A deployment that accepts `"USD"` with a card cap of 50000, and gift card `g1`, 
 
 - `spend("7KQ9M2XV4RTP8HNC", 0)` — rejected as [Invalid Amount].
 - `spend("7KQ9M2XV4RTP8HNC", 2000)` — rejected as [Insufficient Balance]; the balance stays 1782 (Invariant 4.1), and a checkout spends 1782 and charges the rest elsewhere.
-- `spend("7kq9m2xv4rtp8hnc", 100)` — rejected as [Not Known]: the digest of the lowercase code is not the digest of the code the gift card carries, since neither the atom nor the deployment normalizes a code (Identity 2, Identity 7, Identity 8, Capability requirement 8).
+- `spend("7kq9m2xv4rtp8hnc", 100)` — rejected as [Not Known]: the digest of the lowercase code is not the digest of the code the gift card carries, since neither the atom nor the deployment normalizes a code (Identity 2, Execution Contract Input 5, Execution Contract Logic confinement 21).
 
 ### Read
 
@@ -382,7 +382,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a gift card readable, and [Issue] answers the card code to its caller alone, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). [Issue] is not undone by this atom, which cancels no gift card (Non-goal 5): State 2 keeps the gift card, and one never spent loses nothing; [Spend] is not undone either, since nothing raises a balance (Invariant 2.1) and the atom refunds nothing to a gift card (Non-goal 4), the composing pattern that knows a purchase was returned owning the refund (Composition note 1; Execution Contract Undo 4).
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a gift card readable, and [Issue] answers the card code to its caller alone, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). [Issue] is not undone by this atom, which cancels no gift card (Non-goal 5): State 2 keeps the gift card, and one never spent loses nothing; [Spend] is not undone either, since nothing raises a balance (Invariant 2.1) and the atom refunds nothing to a gift card (Non-goal 4), the composing pattern that knows a purchase was returned owning the refund (Execution Contract Composition 1; Execution Contract Undo 4).
 
 ## Optional
 
@@ -395,14 +395,14 @@ Capability requirement 4: The code entropy MUST NOT EXCEED the card code's rando
 Capability requirement 5: The deployment MUST supply the accepted currencies, each a currency whose code gives a minor unit.
 Capability requirement 6: The deployment MAY declare the card cap ONLY IF the card cap IS IN the positive amounts PER Execution Contract Input 2.
 Capability requirement 7: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
-Capability requirement 8: The deployment MUST NOT normalize a card code at the seam.
-Capability requirement 9: The deployment MUST NOT normalize a currency at the seam.
+Deleted: Capability requirement 8. Execution Contract Input 5 owns it.
+Deleted: Capability requirement 9. Execution Contract Input 5 owns it.
 Capability requirement 10: The deployment MUST supply each card id PER Execution Contract Logic confinement 16.
 Capability requirement 11: The deployment MUST supply each card code PER Execution Contract Logic confinement 16.
 Capability requirement 12: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents, a card code that is not a string included (Capability requirement 16, Execution Contract Logic confinement 8).
 Capability requirement 16: The deployment MUST NOT supply the card code digest of any string for a card code that is not a string (Operation 7, Execution Contract Logic confinement 8).
 Capability requirement 13: The deployment MAY declare the string cap ONLY IF the code length floor DOES NOT EXCEED the string cap PER Execution Contract Input 2.
-Capability requirement 14: The deployment MUST NOT normalize a card id at the seam PER Execution Contract Logic confinement 22.
+Deleted: Capability requirement 14. Execution Contract Logic confinement 22 owns it.
 ```
 
 Term code entropy: 64 bits, the least random material a card code carries.
@@ -425,7 +425,7 @@ Kind:       Parameter
 Parameter of: Issue
 Projection: card_cap
 
-NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 reaches neither the card id nor the card code nor the card code digest nor the currency (Capability requirement 14, Capability requirement 8, Capability requirement 9).
+NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 reaches neither the card id nor the card code nor the card code digest nor the currency (Execution Contract Logic confinement 22, Execution Contract Input 5, Execution Contract Logic confinement 21).
 
 NOTE: watch the id the host supplies to two calls (Capability requirement 10, Capability requirement 11).
 
@@ -456,7 +456,7 @@ NOTE: the owners — Loyalty Card *(forthcoming)* (Non-goal 1, 2, 3, 5); Payment
 Where the atom breaks down: a gift card meant to be reloaded, shared, or refunded to, which is a loyalty card system; a gift card spent across currencies.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 ```
 
 NOTE: composing patterns — none yet. Forthcoming: Checkout.
@@ -495,8 +495,8 @@ Acceptable when the checks below are provable to an external auditor from the gi
 ```
 Check 1.1: An auditor MUST find EVERY gift card carrying card id, card code digest, currency, value AND balance (State 1).
 Check 1.2: An auditor MUST find no gift card carrying a card code (State 3).
-Check 2.1: An auditor MUST find no two gift cards sharing a card id (Identity 5).
-Check 2.2: An auditor MUST find no two gift cards sharing a card code digest (Identity 6).
+Check 2.1: An auditor MUST find no two gift cards sharing a card id (Execution Contract Logic confinement 16).
+Check 2.2: An auditor MUST find no two gift cards sharing a card code digest (Execution Contract Logic confinement 21).
 Check 3.1: An auditor MUST find EVERY gift card carrying a whole amount as the gift card's balance (Invariant 1.1).
 Check 3.2: An auditor MUST find no version of a gift card other than the gift card's first version whose balance EXCEEDS the balance of the gift card's previous version (Invariant 2.1).
 Check 3.3: An auditor MUST find no gift card whose balance EXCEEDS the gift card's value (Invariant 2.2).
@@ -515,7 +515,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor MUST clear from the deployment's own random source that EVERY card code is drawn from a cryptographically secure random source carrying the code entropy (Capability requirement 3, Capability requirement 4).
-External check 2: An auditor MUST clear from the deployment's own declaration of the card code digest function and of the process that drew each card code that the function meets Execution Contract Logic confinement 21, with the min-entropy in bits of that process as the value's entropy, and takes each card code as supplied or presented with no normalizing, and gives a card code that is not a string a digest no string has (Capability requirement 8, Capability requirement 12, Capability requirement 16).
+External check 2: An auditor MUST clear from the deployment's own declaration of the card code digest function and of the process that drew each card code that the function meets Execution Contract Logic confinement 21, with the min-entropy in bits of that process as the value's entropy, and takes each card code as supplied or presented with no normalizing, and gives a card code that is not a string a digest no string has (Execution Contract Input 5, Capability requirement 12, Capability requirement 16).
 ```
 
 ### Vocabulary
@@ -573,10 +573,10 @@ Term terms: gift card, card id, card code, card code digest, code entropy, code 
 
 ```
 status: done — 2026-11-30
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 says `MAY declare` the card cap, one setting, where it said `MAY supply` the card cap for a currency; Term card cap keeps it one for each currency), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (gift-card.als + 12 twins, gift-card.tla + 16 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 says `MAY declare` the card cap, one setting, where it said `MAY supply` the card cap for a currency; Term card cap keeps it one for each currency; Identity 5 through 9, Capability requirement 8, 9 and 14 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (gift-card.als + 12 twins, gift-card.tla + 16 twins) are left as they were
 last gate: 2026-11-30 — Final Critique 16, a full round, frozen at 18f23bf0 — foundational count 0, clean
 
-retired labels: 2
+retired labels: 11
 open: none
 ```
 
