@@ -18,14 +18,14 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 flowchart TB
   layer3["Layer 3: 6 atoms<br/>Category, Due Date, Favorite, Ordering, Reaction, Tag"]
   layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
-  layer1["Layer 1: 10 atoms"]
+  layer1["Layer 1: 11 atoms"]
   layer0["Layer 0: 10 atoms"]
   layer3 -->|"6 bonds"| layer2
   layer3 -->|"6 bonds"| layer1
   layer3 -->|"12 bonds"| layer0
   layer2 -->|"5 bonds"| layer1
   layer2 -->|"5 bonds"| layer0
-  layer1 -->|"14 bonds"| layer0
+  layer1 -->|"15 bonds"| layer0
 ```
 
 ### Layer 3
@@ -120,6 +120,7 @@ flowchart LR
   b1_retention_window["Retention Window"]
   b1_sealer["Sealer<br/><small>journal</small>"]
   b1_session["Session<br/><small>actor id</small>"]
+  b1_sign_in_attempts["Sign-in Attempts<br/><small>actor id</small>"]
   b1_task["Task<br/><small>actor id · journal</small>"]
   b1_capability["Capability<br/><small>actor id</small>"]
   b1_credential["Credential<br/><small>actor id</small>"]
@@ -143,11 +144,12 @@ flowchart LR
   b1_sealer -->|"seal"| b1_tamper_evidence
   b1_session -->|"credential id"| b1_credential
   b1_session -->|"Issue"| b1_credential
+  b1_sign_in_attempts -->|"Count Failure"| b1_credential
   b1_task -->|"list id"| b1_list
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Erasure Coordination](./atoms/erasure-coordination.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Erasure Coordination](./atoms/erasure-coordination.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Sign-in Attempts](./atoms/sign-in-attempts.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
@@ -180,10 +182,11 @@ flowchart TB
   b0_retention_window["Retention Window"]
   b0_sealer["Sealer<br/><small>journal</small>"]
   b0_session["Session<br/><small>actor id</small>"]
+  b0_sign_in_attempts["Sign-in Attempts<br/><small>actor id</small>"]
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
+  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_sweep,b0_tag,b0_task lower
   b0_category -->|"item"| b0_list
   b0_category -->|"item"| b0_medication_order
   b0_comment -->|"item"| b0_list
@@ -210,6 +213,7 @@ flowchart TB
   b0_sealer -->|"seal"| b0_tamper_evidence
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
+  b0_sign_in_attempts -->|"Count Failure"| b0_credential
   b0_sweep -->|"lock key"| b0_lease
   b0_sweep -->|"owed id"| b0_owed_record
   b0_tag -->|"item"| b0_list
