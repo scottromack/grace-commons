@@ -447,11 +447,11 @@ Deleted: Non-goal 19. Non-goal 18 owns it: the atom bounds no retention, and whi
 Non-goal 20: The atom MUST NOT decide whether a disclosure to the subject stands as a disclosure.
 Non-goal 21: The atom MUST NOT bound disclosure instant from below.
 Non-goal 22: The atom MUST NOT offer a filter axis over an authority reference.
-Non-goal 23: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 23. Execution Contract Composition 1 owns it.
 Deleted: Non-goal 24. State 10 owns it: the atom records no receipt instant, and a composing event log pattern's receipt instant detects a backdated disclosure instant (External check 3).
 ```
 
-NOTE: the owners — the calling system (Non-goal 1, Non-goal 2, Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6); a consent pattern and a legal-hold pattern, and for a regulatory citation the calling system, since no pattern holds one (Non-goal 7, Non-goal 8, Non-goal 9); the app's permission (Bonds permission 7, Non-goal 11); an attestation pattern (Non-goal 12, Non-goal 13); an idempotency pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a retention pattern (Non-goal 18, Non-goal 19); the compliance team, and a data-rights pattern for an access request (Non-goal 20); an event log pattern (Non-goal 21, External check 3); Trusted Timestamping *(forthcoming)* (Non-goal 23); the deployment's own query over the records State 1 defines (Non-goal 22).
+NOTE: the owners — the calling system (Non-goal 1, Non-goal 2, Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6); a consent pattern and a legal-hold pattern, and for a regulatory citation the calling system, since no pattern holds one (Non-goal 7, Non-goal 8, Non-goal 9); the app's permission (Bonds permission 7, Non-goal 11); an attestation pattern (Non-goal 12, Non-goal 13); an idempotency pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a retention pattern (Non-goal 18, Non-goal 19); the compliance team, and a data-rights pattern for an access request (Non-goal 20); an event log pattern (Non-goal 21, External check 3); Trusted Timestamping *(forthcoming)* (a verifiable time anchor, Execution Contract Composition 1); the deployment's own query over the records State 1 defines (Non-goal 22).
 
 ---
 
@@ -605,10 +605,10 @@ Term cited: now, resolved disclosure instant, reference, string cap, committed v
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded to declare the clock allowance in the one form a setting takes; Identity 11, 13 and 14, Operation 14, String 2 through 4, Non-goal 10, Identity 12, Operation 16, 30 and 44, and Capability requirement 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (selective-disclosure.als + 19 twins, selective-disclosure.tla + 18 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded to declare the clock allowance in the one form a setting takes; Identity 11, 13 and 14, Operation 14, String 2 through 4, Non-goal 10, Identity 12, Operation 16, 30 and 44, and Capability requirement 1 deleted, each owned by the line its tombstone names, and then Non-goal 23 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (selective-disclosure.als + 19 twins, selective-disclosure.tla + 18 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 31, a delta round, frozen at 74e941f8 — foundational count 0, clean
 
-retired labels: 64
+retired labels: 65
 open: none
 ```
 
@@ -626,7 +626,7 @@ Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 4. State 10 owns it.
-Deleted: Clock semantics 5. Non-goal 23 owns it.
+Deleted: Clock semantics 5. Execution Contract Composition 1 owns it.
 Deleted: Operation 8. Execution Contract Refusal 1 owns it.
 Deleted: Operation 15. Execution Contract Refusal 1 owns it.
 Deleted: Operation 21. Execution Contract Query 4 and Operation 27 own it.
