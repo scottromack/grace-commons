@@ -53,7 +53,7 @@ Projection: post_id
 Identity 2: The atom MUST assign EVERY post a post id no other post carries.
 ```
 
-Term author reference: the string naming the person who wrote a post, in the deployment's own scheme — an [Author Reference]; the atom reads no scheme in it.
+Term author reference: the string naming the person who wrote a post, in the deployment's own scheme — an [Author Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Author Reference
 
@@ -64,8 +64,8 @@ Field of:   Post
 Projection: author_reference
 
 ```
-Identity 3: The atom MUST NOT normalize an author reference.
-Identity 4: The atom MUST compare two author references code point for code point.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term title: the post's heading as the author wrote it — a [Title].
@@ -159,7 +159,7 @@ Term reading action: [Look Up] | [List Published] | [List By Author] — the act
 Operation 2: IF the title EQUALS blank OR the title EXCEEDS the string cap THEN a text action MUST answer invalid-title.
 Operation 3: IF the body EQUALS blank OR the body EXCEEDS the body cap THEN a text action MUST answer invalid-body.
 Operation 4: IF the post id is malformed OR no post carries the post id THEN a post action MUST answer unknown-post (Execution Contract Input 3).
-Operation 23: A reading action MUST NOT write.
+Deleted: Operation 23. Execution Contract Primitive 1 owns it.
 Operation 25: IF the title is malformed THEN a text action MUST answer invalid-title (Execution Contract Input 1).
 Operation 26: IF the body is malformed THEN a text action MUST answer invalid-body (Execution Contract Input 1).
 ```
@@ -354,7 +354,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
-| [Look Up] | the post exists | the post, its published instant blank where no [Publish] call has stood it in published | none (Operation 19, Operation 23, Operation 31) |
+| [Look Up] | the post exists | the post, its published instant blank where no [Publish] call has stood it in published | none (Operation 19, Execution Contract Primitive 1, Operation 31) |
 | [Look Up] | no post carries the post id, or the post id is not a string | an empty list | none (Operation 20, Operation 28) |
 
 - `look_up("p-999")` — answers an empty list: no post carries the post id (Operation 20).
@@ -378,7 +378,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
-| [List Published] | any | every published post, oldest published first | none (Operation 21, Operation 23) |
+| [List Published] | any | every published post, oldest published first | none (Operation 21, Execution Contract Primitive 1) |
 
 ### List By Author
 
@@ -400,8 +400,8 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
-| [List By Author] | the author reference is valid | every post by the author, drafts included, oldest written first | none (Operation 22, Operation 23) |
-| [List By Author] | the author reference is blank, over the string cap, or not a string | an empty list | none (Operation 27, Operation 23) |
+| [List By Author] | the author reference is valid | every post by the author, drafts included, oldest written first | none (Operation 22, Execution Contract Primitive 1) |
+| [List By Author] | the author reference is blank, over the string cap, or not a string | an empty list | none (Operation 27, Execution Contract Primitive 1) |
 
 ## What is and what should never be (Invariants)
 
@@ -438,7 +438,7 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the body cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 5: The deployment MUST NOT normalize an author reference at the seam.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
 Capability requirement 6: The deployment MUST supply EVERY post id PER Execution Contract Logic confinement 16.
 ```
 
@@ -447,8 +447,6 @@ Term string cap: the bound on an author reference's length and on a title's leng
 Term body cap: the bound on a body's length in Unicode code points; 100,000 code points where a deployment declares none.
 
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, at the seam.
-
-NOTE: Capability requirement 5 is the atom's own rule for the canonical form of an author reference, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so an author reference is recorded as the call carries it (Execution Contract Input 4; Identity 3 and 4).
 
 ## Left to others
 
@@ -474,7 +472,7 @@ NOTE: the owners — the composing pattern that knows the caller, such as one bu
 Where the atom breaks down: an answer in a person's own words to someone else's post, which is a [comment](./comment.idd); a message to one person, which is a communication.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the author reference of the caller the composing pattern authenticated.
 ```
 
@@ -580,10 +578,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-23
-formal: pending — no model yet
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 23, Capability requirement 5 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at 5f7b3dce — foundational count 0, clean
 
-retired labels: 0
+retired labels: 5
 open: none
 ```
 
