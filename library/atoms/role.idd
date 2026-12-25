@@ -29,10 +29,10 @@ Giving each person each permission one by one works for a handful of people and 
 
 ```
 Identity 1: The atom MUST identify a holding by the holding's holding id.
-Identity 2: The atom MUST NOT normalize a person reference.
-Identity 3: The atom MUST compare two person references code point for code point.
-Identity 4: The atom MUST compare two role names code point for code point.
-Identity 5: The atom MUST compare two action names code point for code point.
+Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Input 5 owns it.
+Deleted: Identity 5. Execution Contract Input 5 owns it.
 ```
 
 Term holding: one person in one role, from a grant, kept after the person leaves the role — a [Holding].
@@ -168,9 +168,7 @@ Term decision: what [Ask] answers where its read answers, allow or deny — a [D
 
 Term holding id: the string the host supplies at the seam for the [Grant] that records a holding — a [Holding Id].
 
-Term person reference: the string naming a person, in the deployment's own scheme — a [Person Reference]; the atom reads no scheme in it.
-
-NOTE: Capability requirement 7 is the atom's own rule for the canonical form of the person reference, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so it is recorded as the call carries it (Execution Contract Input 4; Identity 2).
+Term person reference: the string naming a person, in the deployment's own scheme — a [Person Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 ## What people do
 
@@ -182,7 +180,7 @@ Operation 2: IF the granter reference EQUALS blank OR the granter reference EXCE
 Operation 3: IF the role name is malformed OR the role table holds no role carrying the role name THEN a holding action MUST answer invalid-role.
 Operation 6: IF the granter reference EQUALS the person reference AND the holding action of the call IS NOT IN the self-grant THEN a holding action MUST answer not-authorized.
 Operation 14: A holding action MUST answer ok.
-Operation 20: A reading action MUST NOT write.
+Deleted: Operation 20. Execution Contract Primitive 1 owns it.
 Operation 22: IF the person reference OR the granter reference is malformed THEN a holding action MUST answer invalid-person-reference (Execution Contract Input 1).
 ```
 
@@ -403,7 +401,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Read Holding] | a holding carries the holding id | the holding, every field | none (Operation 30, Operation 20) |
+| [Read Holding] | a holding carries the holding id | the holding, every field | none (Operation 30, Execution Contract Primitive 1) |
 | [Read Holding] | the holding id is malformed or names no holding | [Not Known] | none (Operation 31) |
 
 #### Not Known
@@ -463,7 +461,7 @@ Capability requirement 2: The deployment MUST supply now at the seam PER Executi
 Capability requirement 3: The deployment MUST declare the role table PER Execution Contract Logic confinement 17.
 Capability requirement 5: The deployment MAY declare the self-grant ONLY IF EVERY member of the self-grant IS IN the holding actions AND no two members of the self-grant name the same holding action PER Execution Contract Logic confinement 17.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 7: The deployment MUST NOT normalize a person reference at the seam.
+Deleted: Capability requirement 7. Execution Contract Logic confinement 13 owns it.
 Capability requirement 8: The deployment MUST NOT declare a role table in which a role is the role's own parent role through any chain of parent roles.
 Capability requirement 9: The deployment MUST supply at the seam a holding id no holding has carried PER Execution Contract Logic confinement 3.
 Capability requirement 10: The deployment MUST NOT declare a role table in which a role names a parent role the role table does not hold.
@@ -501,7 +499,7 @@ NOTE: the owners — an attestation pattern and a session pattern (Non-goal 1); 
 Where the atom breaks down: a permission on one item — this post, this cart — which is the app's permission; a right that anyone holding a link may use, which is a bearer-token pattern's.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the granter reference of the caller the composing pattern authenticated.
 Composition note 3: A composing pattern MUST call [Ask] once per action, at the start of the action.
 ```
@@ -619,15 +617,15 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-27
-formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 5 makes the self-grant a list of holding actions, which Operation 6 reads, and Capability requirement 4, the hierarchy, is deleted), so its models and proofs are generated in the rewrite's last stage
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 5 makes the self-grant a list of holding actions, which Operation 6 reads, and Capability requirement 4, the hierarchy, is deleted; Identity 2 through 5, Operation 20, Capability requirement 7 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at b8f65e6b — foundational count 0, clean
 
-retired labels: 2
+retired labels: 9
 open: none
 ```
 
 ```
-Deleted: Operation 32. Operation 20 owns it: [Read Holding] is a reading action (Term reading action).
+Deleted: Operation 32. Execution Contract Primitive 1 owns it: [Read Holding] is a reading action (Term reading action).
 Deleted: Capability requirement 4. Term role table owns it: a role table that names no parent role declares no hierarchy.
 ```
 
