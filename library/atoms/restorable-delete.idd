@@ -394,7 +394,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 4: The deployment MAY declare the restore window PER Execution Contract Logic confinement 17.
+Capability requirement 4: The deployment MAY declare the restore window ONLY IF the restore window EXCEEDS 0 AND the restore window DOES NOT EXCEED 365 days PER Execution Contract Logic confinement 17.
 Capability requirement 5: The deployment MUST NOT normalize an item reference at the seam.
 ```
 
@@ -404,7 +404,7 @@ Term string cap: the bound on an item reference's length in Unicode code points;
 
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, at the seam.
 
-Term restore window: how long a deleted item may be restored, a whole number of days of 86,400 seconds each, one or more; 30 days where a deployment declares none.
+Term restore window: how long a deleted item may be restored, a whole number of days of 86,400 seconds each, one or more; 30 days where a deployment declares none, and from 1 to 365 days where it declares one (Capability requirement 4).
 
 ### A restore window that changes
 
@@ -422,7 +422,7 @@ Non-goal 6: The atom MUST NOT purge an item on a schedule.
 Non-goal 7: The atom MUST NOT check an item reference against a catalog.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); the composing pattern that shows the item, reading [Look Up] (Non-goal 3); Shred *(forthcoming)*, with [Deletion Record](./deletion-record.idd) recording the destruction (Non-goal 4; External check 1); [Legal Hold](./legal-hold.idd) and Defensible Retention (Non-goal 5); the composing pattern whose nightly job reads [List Expired] (Non-goal 6); Catalog *(forthcoming)* (Non-goal 7).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); the composing pattern that shows the item, reading [Look Up] (Non-goal 3); Shred *(forthcoming)*, with [Deletion Record](./deletion-record.idd) recording the destruction (Non-goal 4; External check 1); [Legal Hold](./legal-hold.idd) (Non-goal 5); the composing pattern whose nightly job reads [List Expired] (Non-goal 6); Catalog *(forthcoming)* (Non-goal 7).
 
 Where the atom breaks down: a record kept for a set time by law and then destroyed, which is [Retention Window](./retention-window.idd); a person's own take-back of a comment, which is a comment's retraction *(forthcoming)*.
 
@@ -484,7 +484,7 @@ Term record verbs: identify, normalize, compare, carry, stand, remove, supply, d
 
 Term value sets: writing action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — present | deleted | purged; action rejection — invalid-item-reference | item-purged | restore-window-closed | not-deleted | storage-failure.
 
-Term bounds: string cap (the bound on an item reference's length in Unicode code points, 1,024 where a deployment declares none); restore window (a whole number of days of 86,400 seconds each, one or more; 30 days where a deployment declares none).
+Term bounds: string cap (the bound on an item reference's length in Unicode code points, 1,024 where a deployment declares none); restore window (a whole number of days of 86,400 seconds each, from 1 to 365; 30 days where a deployment declares none).
 
 Term cadences: empty.
 
@@ -528,7 +528,7 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-19
-formal: pending — no model yet
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 gives the restore window its bound, as a setting states one), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at 63a426a6 — foundational count 0, clean
 
 retired labels: 0

@@ -461,8 +461,8 @@ A deployment that removes an action from a role, or a role from the table, chang
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MUST declare the role table PER Execution Contract Logic confinement 17.
-Capability requirement 4: The deployment MAY declare the hierarchy PER Execution Contract Logic confinement 17.
-Capability requirement 5: The deployment MAY declare the self-grant PER Execution Contract Logic confinement 17.
+Capability requirement 4: The deployment MAY declare the hierarchy ONLY IF the hierarchy EQUALS on OR the hierarchy EQUALS off PER Execution Contract Logic confinement 17.
+Capability requirement 5: The deployment MAY declare the self-grant ONLY IF the self-grant EQUALS on OR the self-grant EQUALS off PER Execution Contract Logic confinement 17.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 7: The deployment MUST NOT normalize a person reference at the seam.
 Capability requirement 8: The deployment MUST NOT declare a role table in which a role is the role's own parent role through any chain of parent roles.
@@ -499,7 +499,7 @@ Non-goal 5: The atom MUST NOT name the first holders of grant.
 Non-goal 6: The atom MUST NOT hold a person's job in a thing.
 ```
 
-NOTE: the owners — an attestation pattern and a session pattern (Non-goal 1); the app's permission for one person and one item, Capability-Backed Sharing for an outsider holding a link (Non-goal 2); [Lease](./lease.idd) (Non-goal 3); an onboarding pattern and the forthcoming Forum, which seeds the deployment (Non-goal 4, 5); [Tenure](./tenure.idd), whose "role" is a person's position in a customer, a deal or a club, not a set of allowed actions (Non-goal 6).
+NOTE: the owners — an attestation pattern and a session pattern (Non-goal 1); the app's permission for one person and one item, [Capability](./capability.idd) for an outsider holding a link (Non-goal 2); [Lease](./lease.idd) (Non-goal 3); an onboarding pattern and the forthcoming Forum, which seeds the deployment (Non-goal 4, 5); [Tenure](./tenure.idd), whose "role" is a person's position in a customer, a deal or a club, not a set of allowed actions (Non-goal 6).
 
 Where the atom breaks down: a permission on one item — this post, this cart — which is the app's permission; a right that anyone holding a link may use, which is a bearer-token pattern's.
 
@@ -622,7 +622,7 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-27
-formal: pending — no model yet
+formal: pending — no model yet; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 and 5 now state the values the hierarchy and the self-grant may take), so its models and proofs are generated in the rewrite's last stage
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at b8f65e6b — foundational count 0, clean
 
 retired labels: 1
@@ -640,7 +640,7 @@ Deleted: Operation 32. Operation 20 owns it: [Read Holding] is a reading action 
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — From GLM's rough draft, drafted through the Grace connector mirroring Reaction.** *Chose:* GLM's shape — a role table the deployment declares, holdings with who and when, an ask that only reads and answers allow or deny, deny by default under every setting, grant and revoke governed by the same table, an optional parent role and an optional self-grant. *Over:* resolving roles into Permissions grants, as the forum sketch first had it. *Because:* an atom stands alone; Permissions answers for one person on one item and Role for a whole class of action, and the composing pattern chooses which to ask. Changed from the rough draft: the first holders and a new person's roles go to External Onboarding, not Customer Onboarding; a cycle in parent roles is refused when the deployment declares the table, since the table is the deployment's and grant never writes it; Tenure is named so its other sense of "role" stays apart.
+- **2026-11-18 — From GLM's rough draft, drafted through the Grace connector mirroring Reaction.** *Chose:* GLM's shape — a role table the deployment declares, holdings with who and when, an ask that only reads and answers allow or deny, deny by default under every setting, grant and revoke governed by the same table, an optional parent role and an optional self-grant. *Over:* resolving roles into Permissions grants, as the forum sketch first had it. *Because:* an atom stands alone; Permissions answers for one person on one item and Role for a whole class of action, and the composing pattern chooses which to ask. Changed from the rough draft: a cycle in parent roles is refused when the deployment declares the table, since the table is the deployment's and grant never writes it; Tenure is named so its other sense of "role" stays apart.
 
 </details>
 
