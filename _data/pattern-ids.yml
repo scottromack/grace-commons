@@ -239,3 +239,5 @@ patterns:
     file: library/atoms/compensating-workflow.idd
   - id: 95
     file: library/atoms/rate-limit.idd
+  - id: 96
+    file: library/atoms/signing-key-ring.idd
