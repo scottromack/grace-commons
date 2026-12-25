@@ -123,6 +123,37 @@ the atom must not record who called [a]: each copy names its own action, and its
 the atom must not record who called an action: a scope line, each owners line names its own owner, an event log pattern or a pattern that attests actors
 the n must not supply n: each copy names its own instant, which the rule beside it stamps from the injected now, as the copies of `[a] must stamp n from the injected n` do
 two n must not share a n id: each copy is the standard sentence written for its own key, as the copies of `two n must not share a n` are
+# Planning's too, by the same rule, from the council's assets/asks/shape-homes-3.answer.md (ranks 85 to 125),
+# 2026-12-25: each shape is not one shape, or its home exists and every copy is its page's own. A shape that waits on
+# Scott, or has a copy that goes, is not here.
+if the n is not in the n then [a] must answer invalid-n: each copy states its input's type as a membership and names its own page's refusal of a malformed input, the own answer Input 1 and Input 3 keep
+an auditor must find every n carrying a n as the n's n: each is the check of its own page's range rule, cited on the line, with its own record and its own range field
+an auditor must find every n carrying n id, n and n: each is the check of its own page's State rule, cited on the line, and lists its own record's fields
+every n must carry n id, n and n: each lists its own record's fields, which Standard sentence 5 asks a page to declare
+if a member of the n equals blank or a member of the n exceeds the n then the deployment must not declare the n: each names its own declared set, and no line of the shared pages says it of a declared set's members
+if the n equals blank or the n exceeds the n then a n must answer invalid-person-reference: each states its page's own answer for a blank or over-cap reference, which Input 2 and Input 8 keep in place of invalid-request
+[a] must not answer not-known: each holds not-known off its own creating action, as Refusal 1 lets a rule do by naming the refusal
+[a] must stand the n in active: each is the creation of the atom's own record in its first state
+a guard must not read n: each says of its own guards that none uses the clock reading, a scope line no line can say of every atom
+a rejection must not rest on n: each says of its own refusals that none rests on the clock reading, a scope line no line can say of every atom
+an auditor must find no n carrying a n: each names its own record and the field no record of it carries, and cites the rule of its own page it checks
+an auditor must find no two n sharing a n id: each is the check of its own key and cites that key's rule on its own page
+an auditor must find no two n sharing an n: each is the check of its own key and cites that key's rule on its own page
+if the n equals blank or the n exceeds the n then a n must answer invalid-item-reference: each states its page's own answer for a blank or over-cap item reference, which Input 2 and Input 8 keep in place of invalid-request
+the atom must identify an n by the n: each names its own record and its own key
+the atom must not attest an n: each declines the attestation of its own reference, another pattern's record, and the atom's own rule stands
+the atom must not bind an n to an actor: each is a scope line naming its own reference, and no line of the shared pages says it
+the atom must not bound how long a n is kept: each leaves its own record's keeping to a composing pattern, and Retention Window and Legal Hold bound retention themselves
+the atom must not draw a n: each names its own record's content, the render's and not the atom's, and no line of the shared pages says it of an atom
+the atom must not hold a n's owner: each is a scope line about its own record's owner
+the atom must not offer a n removal surface: each is a scope line about its own atom's surface, three State rules and one Operation rule
+the atom must not offer an edit surface: each is a scope line about its own atom, and an atom may offer edit actions
+the atom must not offer an expire action: each is a scope line about its own atom's actions, and an atom may declare one
+the atom must not record a n history: each atom declines to record a transition history, and by Composition 1 the atom's own rule stands
+the atom must not record an answer the atom gave: each atom declines to record an answer it gave, and by Composition 1 the atom's own rule stands
+the atom must not remove an n from the database: each is about its own record, three Invariants and one State rule
+the deployment must supply the n: each names another value its own page needs, time zone rules, token digests, accepted currencies or a card code digest
+two n must not share an n: each copy is the standard sentence written for its own key
 
 ## Stays
 # Lines of the joining files that are not joining lines printed from a page, by top-level declaration
