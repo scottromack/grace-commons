@@ -1240,9 +1240,20 @@ def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict
         # since the unit `app: the designs' moves that need no ruling`, chain.md: App answer 4 and App answer 15 are
         # gone, their answers written into the rows; App answer 3 and App answer 16 leave out the actions whose row
         # names the action's answer)
-        if (m := re.search(r"\bthe action answers (.+?)(?=, |; |\.(?:\s|$)|$)", lx.actions[name].row)):
+        row, depth, bare = lx.actions[name].row, 0, []
+        for ch in row:      # the row's words with every parenthesis taken out, as call_words reads a call's
+            depth += (ch == "(") - (ch == ")")
+            if depth == 0 and ch != ")":
+                bare.append(ch)
+        row = re.sub(r"\s+", " ", "".join(bare))
+        if (m := re.search(r"\bthe action answers (.+?)\s*(?=; |\.(?:\s|$)|\|?$)", row)):
             said, answer, success = m.group(1).strip(), None, None
-            hit = re.fullmatch(r"the [a-z ]+? (?:(.+?)'s? )?([A-Z][A-Za-z ]+?) answers", said)
+            # `the task id Add answers`, `the actor id Mint Actor Id answers`: an earlier call's answer, the last such
+            # call of the row; `ok, Task's Move's answer`: that call's answer, the arm said first; `the issued answer of
+            # that Session's Issue`: the answer of the row's last such call
+            hit = (re.fullmatch(r"the [a-z ]+? (?:(.+?)'s? )?([A-Z][A-Za-z ]+?) answers(?:, .*)?", said)
+                   or re.fullmatch(r"(?:[a-z][a-z-]*, )?(.+?)'s? ([A-Z][A-Za-z ]+?)'s answer", said)
+                   or re.fullmatch(r"the [a-z-]+ answer of that (.+?)'s? ([A-Z][A-Za-z ]+)", said))
             at = [i for i, c in enumerate(calls) if hit and c["action"] == hit.group(2)
                   and (hit.group(1) is None or c["atom"] == hit.group(1))]
             if re.fullmatch(r"[a-z][a-z-]*", said):
