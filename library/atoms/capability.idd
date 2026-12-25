@@ -41,7 +41,7 @@ Identity 4: The host MUST supply the token material at the seam.
 Identity 17: The atom MUST assign the token material the seam supplies as the capability token, unchanged.
 Identity 6: The atom MUST NOT reuse a capability token digest any retained capability carries.
 Identity 7: The atom MUST NOT change a capability token digest.
-Identity 9: The deployment MUST draw a capability token from a cryptographically secure random source.
+Deleted: Identity 9. Execution Contract Standard 2 owns it.
 Identity 10: The deployment MUST NOT draw a capability token from the capability's public properties.
 Identity 12: The atom MUST NOT interpret an allocator reference.
 Identity 14: The host MUST allocate a capability id for [Allocate] at the atom's seam.
@@ -252,7 +252,7 @@ Term revocation reason: the stated ground for the cancellation — a [Revocation
 
 Term capability token: the opaque value naming one capability — a [Capability Token]; unguessable, assigned from the token material the seam supplies, and the bearer credential [Redeem] and [Revoke] accept; the record carries its token digest in its place (State 17).
 
-Term token material: the random value the deployment draws from a cryptographically secure random source (Identity 9) and supplies at the seam for one [Allocate] call; the atom answers that value, unchanged, as the capability token; a value whose digest another retained capability carries is refused by the database's write (Invariant 12.2), so [Allocate] answers storage-failure and writes none (Identity 6, Identity 17, Execution Contract Read 4).
+Term token material: the random value the deployment draws from a cryptographically secure random source (Execution Contract Standard 2) and supplies at the seam for one [Allocate] call; the atom answers that value, unchanged, as the capability token; a value whose digest another retained capability carries is refused by the database's write (Invariant 12.2), so [Allocate] answers storage-failure and writes none (Identity 6, Identity 17, Execution Contract Read 4).
 
 Term token digest: the digest of a capability token, computed at the seam (Execution Contract Logic confinement 8); the record carries it in place of the token and every rule that keys, compares or refuses by the capability token reads it, so no stored field and no answer of a read is the live bearer credential (Execution Contract Logic confinement 21).
 
@@ -888,10 +888,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-21
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and 9, Identity 15 and Operation 50 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capability.als + 12 twins, capability.tla + 12 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and 9, Identity 9 and 15, and Operation 50 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capability.als + 12 twins, capability.tla + 12 twins) are left as they were
 last gate: 2026-12-21 — Final Critique 26, a delta round, frozen at 94435dad — foundational count 0, clean
 
-retired labels: 73
+retired labels: 74
 open: none
 ```
 
