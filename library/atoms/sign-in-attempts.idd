@@ -274,7 +274,7 @@ Non-goal 7: The atom MUST NOT count a failed sign-in by network address.
 Non-goal 8: The atom MUST NOT tell anyone that a principal is locked.
 ```
 
-NOTE: the owners — [Credential](./credential.idd) (Non-goal 1); the composing pattern's sign-in action, on the answer of [Check Lock] (Non-goal 2, Composition note 1); [Session](./session.idd) (Non-goal 3, Non-goal 4); the app's own journal and Session's record (Non-goal 5); no pattern in the smallest version: a lock ends when its span passes (Non-goal 6); the deployment's own rate limit (Non-goal 7); the app's answers and checks (Non-goal 8).
+NOTE: the owners — [Credential](./credential.idd) (Non-goal 1); the composing pattern's sign-in action, on the answer of [Check Lock] (Non-goal 2, Composition note 1); [Session](./session.idd) (Non-goal 3, Non-goal 4); the app's own journal and Session's record (Non-goal 5); no pattern in the smallest version: a lock ends when its span passes (Non-goal 6); [Rate Limit](./rate-limit.idd), whose bucket for each source reference, such as a client address, throttles calls by where they come from (Non-goal 7); the app's answers and checks (Non-goal 8).
 
 ```
 Composition note 1: IF [Check Lock] answers locked for a principal THEN a composing pattern MUST NOT call Credential's verify for the principal.
