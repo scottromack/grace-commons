@@ -178,7 +178,7 @@ Term commitment id: the opaque value naming one commitment — a [Commitment Id]
 ```
 Operation 14: IF the commitment id names no commitment OR the commitment id EXCEEDS the string cap THEN a resolving action MUST answer not-known.
 Operation 15: IF the commitment's state IS IN the terminal states THEN a resolving action MUST answer not-held.
-Operation 30: A refused action MUST leave the commitment as the call found the commitment.
+Deleted: Operation 30. Execution Contract Read 4 owns it.
 Operation 33: A resolving action MUST NOT accept a resource.
 Operation 34: A resolving action MUST NOT accept a requester.
 Operation 35: A resolving action MUST NOT accept a window length.
@@ -187,8 +187,6 @@ Operation 45: A commitment events record an admitted [Place Hold] appends MUST c
 Operation 46: A commitment events record an admitted [Confirm], [Release] and [Expire] appends MUST carry the commitment id, the state the call set and the terminal instant the call stamped.
 NOTE: watch an events record's content (Operation 43, Operation 45, Operation 46)
 ```
-
-NOTE: watch the state a refusal leaves (Operation 30).
 
 Term resolving action: [Confirm] | [Release] | [Expire] — every action taking a held commitment to a terminal state.
 
@@ -278,7 +276,7 @@ Operation 10: An admitted place hold MUST stamp placement instant from the injec
 Operation 11: An admitted place hold MUST stamp expiry instant from the window bound.
 Operation 12: An admitted place hold MUST stand the commitment in held.
 Operation 13: An admitted place hold MUST answer the commitment id.
-Operation 31: A refused [Place Hold] MUST NOT record a commitment.
+Deleted: Operation 31. Execution Contract Read 4 owns it.
 ```
 
 #### Window Length
@@ -482,7 +480,7 @@ Term string input: resource, requester OR commitment id — every caller-supplie
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 7.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the id material at the seam.
 Capability requirement 16: The deployment MUST supply the registry's availability verdict at the seam.
 Capability requirement 29: The registry MUST NOT return the resource to availability BEFORE the database has written the releasing action's terminal state.
@@ -798,10 +796,10 @@ Term cited: The section titled Logic Confinement Principle in `execution-contrac
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (String 2 through 4 and Non-goal 16 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provisional-commitment.tla + 4 twins, provisional-commitment.als + 13 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (String 2 through 4, Non-goal 16, Operation 30 and 31 and Capability requirement 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provisional-commitment.tla + 4 twins, provisional-commitment.als + 13 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 28, a delta round, frozen at f84beac1 — foundational count 0, clean
 
-retired labels: 61
+retired labels: 64
 open: none
 ```
 
@@ -834,7 +832,7 @@ Deleted: Operation 20. Execution Contract Refusal 1 owns it.
 Deleted: Operation 27. Execution Contract Database 1 owns it.
 Deleted: Operation 28. Execution Contract Read 4 owns it.
 Deleted: Operation 29. Execution Contract Refusal 1 owns it.
-Deleted: Operation 32. Operation 30 owns it.
+Deleted: Operation 32. Execution Contract Read 4 owns it.
 Deleted: Operation 36. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 37. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 42. Non-goal 30 owns it.
