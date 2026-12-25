@@ -18,7 +18,7 @@ NOTE: self-classification — this document obeys itself: fences classify by fir
 
 ### 1. Core Principles
 
-NOTE: What the grammar admits, who decides, and why it stays small: a form joins only when real patterns keep needing it, so hard behaviour is built from many short rules. The shortest rule in the library, from Recoverable Invocation: `yield 1: [Yield] MUST NOT write.`
+NOTE: What the grammar admits, who decides, and why it stays small: a form joins only when real patterns keep needing it, so hard behaviour is built from many short rules. The shortest rule in the library, from Durable Intent: `yield 1: [Yield] MUST NOT write.`
 
 ```
 Principle 1: The grammar MUST contain only forms earned by repeated use in real specifications.
@@ -437,13 +437,13 @@ Earned vocabulary 27 and 28 are v0.77's, the maintainer's ruling of 2026-11-28, 
 
 Earned vocabulary 23 through 26 are v0.76's, the maintainer's ruling of 2026-11-27, 8:02 to 8:06 AM Central. A predicate is the corpus's commonest condition, `IF the database refuses the write`, 382 rules when the grammar first read the corpus: a declared verb reads one way, and rephrasing each as a comparison buys nothing. A relative comparison names a thing by a test, `a value that DOES NOT EQUAL blank`; one to a subject, an object or a clause, because the phrase *a field whose value EQUALS blank* reads the same as the comparison of *a field whose value* with blank, and a second operator in one phrase has two readings. Could and cannot inside a phrase say what is possible, `every code that could land on more than one side of the commit`, and the three modals stay the only obligations. A proper name is the dictionary's, never minted: *European* in *the European Union*; a negative number stays a named term (Closed vocabulary 34).
 
-One operator, one sense, each sense its line under Keywords (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, Audit Trail's *tail*, bare *section* beside *critical section*) are history, in the Changes section.
+One operator, one sense, each sense its line under Keywords (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, bare *section* beside *critical section*) are history, kept in git, as [the NOTE at the page's head](#changes) says.
 
 ---
 
 ### 5. Earned Tails
 
-NOTE: The endings that narrow a rule: ONLY AFTER, ONLY IF, WITHIN, PER and BEFORE. From Audit Trail: `Invariant 1.2: [Record Action] MUST NOT append BEFORE attesting.`
+NOTE: The endings that narrow a rule: ONLY AFTER, ONLY IF, WITHIN, PER and BEFORE. From Credential: `Operation 20: [Verify] MUST NOT check presented material BEFORE the window reading.`
 
 Term tail: `ONLY AFTER term` | `ONLY IF condition` | `WITHIN term` | `PER term` | `BEFORE term` (under MUST NOT only, Timing 5) — each word's meaning its line under Keywords.
 
@@ -482,13 +482,13 @@ Timing 13: A reader MUST NOT infer timing from rule order.
 WHY:
 `run_floor MUST NOT EXCEED run_bound` means `run_bound ≥ run_floor`. Timing 12 is no new form — a permission gated on a condition. A bound whose two readings, at or past, make different rules real is written by Timing 9 or Timing 12, so equality falls on a named side and no specification restates it. Positive `MUST … BEFORE` smuggles a liveness claim into an ordering claim; liveness goes through WITHIN.
 
-Term run_floor: `(hold_bound + closure_latency)` — Recoverable Invocation's declaration, borrowed with the name.
+Term run_floor: `(hold_bound + closure_latency)` — declared here for the example, over hold_bound and closure_latency.
 
 ---
 
 ### 7. WHEN Blocks
 
-NOTE: One condition over several rules: a WHEN line, then the rules it governs, indented under it. From Recoverable Invocation, a block's first line: `resolve 14: WHEN no closing stands:`
+NOTE: One condition over several rules: a WHEN line, then the rules it governs, indented under it. From Escalation, a block's first line: `resolve 14: WHEN no closing stands:`
 
 ```
 WHEN block 1: The parser MUST read EVERY child of a WHEN block as an independent rule.
@@ -555,7 +555,7 @@ Hard invariant 37: The parser MUST reject a division whose definition names no r
 Hard invariant 25: The parser MUST reserve the label a tombstone carries, wherever the tombstone stands in the spec, whatever the spec's status.
 Hard invariant 26: A writer MUST NOT renumber an invariant.
 Hard invariant 27: A writer MUST NOT reuse a tombstoned label.
-Hard invariant 28: A normative block MUST name another spec by the spec's name alone, written before the label in a cross-spec reference — `Lease Operation 2`, `Audit Trail Invariant 1.2`.
+Hard invariant 28: A normative block MUST name another spec by the spec's name alone, written before the label in a cross-spec reference — `Lease Operation 2`, `Sweep Invariant 4.2`.
 Hard invariant 29: The parser MUST read a range citation as a cross-rule reference to EVERY label of the cited family from the first number through the last number.
 Hard invariant 30: The parser MUST reject a range citation whose last number does not follow the first number.
 Hard invariant 31: The parser MUST reject a run of labels written in a form other than the range citation.
@@ -643,11 +643,11 @@ Term agent: an actor that can perform a rule's verb — the grammar; the lock li
 WHY:
 Closed vocabulary 35 and Term effect verbs are v0.77's, the maintainer's ruling of 2026-11-28, 2:44 PM Central. The 190 rules of the to-do app's ten atoms that step an action's records carry 27 verbs after the modal, and these ten carry 158 of them: record 46, answer 32, write 29, stand 18, stamp 16, take out 6, append 6, give 2, leave 2, replace 1. Each specification's Term record verbs still lists the verbs flat and stays as it is. The other seventeen, carry first among them, which states what a record holds rather than a change, keep the sense their specification gives them.
 
-A named expression has one owner, and a diff can match it by name. Closed vocabulary 8 is what rejects the passive — no declared record verb after the modal. A citation form lets a composition use a constituent's term without restating it.
+A named expression has one owner, and a diff can match it by name. Closed vocabulary 8 is what rejects the passive — no declared record verb after the modal. A citation form lets a specification use another page's term without restating it.
 
 ```
 NOTE:
-record verb record_action: Audit Trail
+Term cited: malformed, omitted, event id: Shared vocabulary
 ```
 
 #### This document's own vocabulary
@@ -664,7 +664,7 @@ Term bounds: empty.
 
 Term cadences: empty.
 
-Term terms: contested, hold_bound, run_floor and the bounds the examples compute over — completion_bound, closure_latency, journal_write_bound, read_bound, borrowed from Recoverable Invocation and exemplars here, never citations (Hard invariant 28 does not reach an example) — and every other name declared in this document — a comprehension over the document's `Term` lines, determinate by construction.
+Term terms: contested, hold_bound, run_floor and the bounds the examples compute over — completion_bound, closure_latency, journal_write_bound, read_bound, borrowed, under their spaced names, from Durable Intent's and Sweep's bounds (invocation completion bound, closure latency, journal write bound, read bound) and exemplars here, never citations (Hard invariant 28 does not reach an example) — and every other name declared in this document — a comprehension over the document's `Term` lines, determinate by construction.
 
 Term value sets: force; quantifier, modal, condition operator; tail; diff result — ADDED | REMOVED | CHANGED; category (declared once, at `Term category`; cited here by Closed vocabulary 15).
 
@@ -712,7 +712,7 @@ Reverse diff 5: The reverse diff MUST NOT report a change to WHY: or UX:.
 
 ### 14. Candidate Forms
 
-NOTE: Forms on trial, which carry no force until the grammar admits them; the Watch list of cures the rounds keep making is in [governance](governance.md#watch-list). From Recoverable Invocation: `service identity 2: PROVISIONAL: Invariant 4's liveness arm DEGRADES TO surfaced under service identity EQUALS none.`
+NOTE: Forms on trial, which carry no force until the grammar admits them; the Watch list of cures the rounds keep making is in [governance](governance.md#watch-list). From Escalation: `Invariant 4.7: PROVISIONAL: Sweep Invariant 4.2 DEGRADES TO Invariant 4.6, and to Invariant 4.11 for a kind whose credential-refused stands.`
 
 ```
 Candidate form 1: The parser MUST treat a form as provisional until the lock list admits the form.
