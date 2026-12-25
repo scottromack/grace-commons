@@ -17,14 +17,14 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
   layer3["Layer 3: 6 atoms<br/>Category, Due Date, Favorite, Ordering, Reaction, Tag"]
-  layer2["Layer 2: 6 atoms<br/>Assignment, Comment, Escalation, Permissions, Sign-in Attempts, Sweep"]
+  layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
   layer1["Layer 1: 10 atoms"]
   layer0["Layer 0: 9 atoms"]
   layer3 -->|"6 bonds"| layer2
   layer3 -->|"6 bonds"| layer1
   layer3 -->|"12 bonds"| layer0
-  layer2 -->|"6 bonds"| layer1
-  layer2 -->|"6 bonds"| layer0
+  layer2 -->|"5 bonds"| layer1
+  layer2 -->|"5 bonds"| layer0
   layer1 -->|"12 bonds"| layer0
 ```
 
@@ -82,9 +82,7 @@ flowchart LR
   b2_comment["Comment<br/><small>actor id</small>"]
   b2_escalation["Escalation<br/><small>journal</small>"]
   b2_permissions["Permissions<br/><small>actor id</small>"]
-  b2_sign_in_attempts["Sign-in Attempts<br/><small>actor id</small>"]
   b2_sweep["Sweep<br/><small>journal</small>"]
-  b2_credential["Credential<br/><small>actor id</small>"]
   b2_durable_intent["Durable Intent<br/><small>journal</small>"]
   b2_invitation["Invitation<br/><small>actor id · journal</small>"]
   b2_lease["Lease"]
@@ -92,7 +90,7 @@ flowchart LR
   b2_medication_order["Medication Order<br/><small>actor id · journal</small>"]
   b2_owed_record["Owed Record"]
   b2_task["Task<br/><small>actor id · journal</small>"]
-  class b2_credential,b2_durable_intent,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_owed_record,b2_task lower
+  class b2_durable_intent,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_owed_record,b2_task lower
   b2_assignment -->|"task id"| b2_task
   b2_comment -->|"item"| b2_list
   b2_comment -->|"item"| b2_medication_order
@@ -100,15 +98,13 @@ flowchart LR
   b2_escalation -->|"lock key"| b2_lease
   b2_escalation -->|"invocation id"| b2_durable_intent
   b2_permissions -->|"Grant"| b2_invitation
-  b2_sign_in_attempts -->|"Count Failure"| b2_credential
-  b2_sign_in_attempts -->|"Count Failure"| b2_invitation
   b2_sweep -->|"lock key"| b2_lease
   b2_sweep -->|"invocation id"| b2_durable_intent
   b2_sweep -->|"owed id"| b2_owed_record
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 2: [Assignment](./atoms/assignment.idd), [Comment](./atoms/comment.idd), [Escalation](./atoms/escalation.idd), [Permissions](./atoms/permissions.idd), [Sign-in Attempts](./atoms/sign-in-attempts.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
+Layer 2: [Assignment](./atoms/assignment.idd), [Comment](./atoms/comment.idd), [Escalation](./atoms/escalation.idd), [Permissions](./atoms/permissions.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 1
 
@@ -180,11 +176,10 @@ flowchart TB
   b0_retention_window["Retention Window"]
   b0_sealer["Sealer<br/><small>journal</small>"]
   b0_session["Session<br/><small>actor id</small>"]
-  b0_sign_in_attempts["Sign-in Attempts<br/><small>actor id</small>"]
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_sweep,b0_tag,b0_task lower
+  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
   b0_category -->|"item"| b0_list
   b0_category -->|"item"| b0_medication_order
   b0_comment -->|"item"| b0_list
@@ -209,7 +204,6 @@ flowchart TB
   b0_sealer -->|"opaque"| b0_lease
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
-  b0_sign_in_attempts -->|"Count Failure"| b0_credential
   b0_sweep -->|"lock key"| b0_lease
   b0_sweep -->|"owed id"| b0_owed_record
   b0_tag -->|"item"| b0_list
