@@ -103,6 +103,7 @@ import check  # noqa: E402
 import cites  # noqa: E402
 import layout  # noqa: E402
 import normalize  # noqa: E402
+import resolve as resolver  # noqa: E402  (ir.py has a resolve of its own, a citation's)
 from lint import CONTRACT_CITE, PATTERN_DIRS, contract_label_set, status_token_of  # noqa: E402
 from ir_walk import outline, repo_path, section_lines, split_label, walk_checks, walk_composes, walk_non_goals, walk_rules, walk_signatures, walk_tables, walk_terms  # noqa: E402
 from ir_keys import IDENTIFY, actions_of, bracketed_head, cited_meaning, cited_texts, completed_by, contract_of, key_of, predicates, transitions_of, unresolved_set  # noqa: E402
@@ -140,6 +141,7 @@ def parse(path: Path, root: Path) -> dict:
     where = outline(lines)
     spec = cites.parse(path)
     rules, tombstones = walk_rules(lines, where)
+    rules = one_answers(path, root, rules, where)
     tombstones = [dict(t, file=rel or path.as_posix()) for t in tombstones]
     terms, vocabulary, entries = walk_terms(spec, lines, where)
     summary = "\n".join(lines[k].strip() for k in summary_lines(lines) if lines[k].strip() != "---")
@@ -166,6 +168,20 @@ def parse(path: Path, root: Path) -> dict:
     doc["normalized"] = normalize.lower_doc(doc)
     carry(doc, root)
     return doc
+
+
+def one_answers(path: Path, root: Path, rules: list[dict], where) -> list[dict]:
+    """The rules GRACE-lang Closed vocabulary 36 reads from a signature whose one arm no rule of the page answers
+    (resolve.py's `one_answers`, the one reading of it), each in place where the page would write it, marked `implied`:
+    of the family the page's rule would be, Operation, with no number of the page's. The proof counts the page's own
+    rules without them."""
+    for r in resolver.one_answers(resolver.build_lexicon(path, root)):
+        line = r["before"] - 1
+        heads, _ = where[line - 1]
+        k = next((i for i, x in enumerate(rules) if x["line"] > line), len(rules))
+        rules.insert(k, {"label": r["label"], "family": "Operation", "number": "", "text": r["text"],
+                         "section": list(heads), "line": line, "parent": None, "implied": resolver.ONE_ANSWER})
+    return rules
 
 
 def summary_lines(lines: list[str]) -> range:
@@ -301,11 +317,12 @@ def prove(root: Path, docs: list[dict]) -> list[tuple[str, int, str, str]]:
     for d in docs:
         rel = d["spec"]
         counted = cites.parse(root / rel).rules
-        mine = {r["label"] for r in d["rules"]}
-        if len(d["rules"]) != len(counted) or mine != set(counted):
+        own = [r for r in d["rules"] if not r.get("implied")]
+        mine = {r["label"] for r in own}
+        if len(own) != len(counted) or mine != set(counted):
             gone, extra = sorted(set(counted) - mine), sorted(mine - set(counted))
             findings.append((rel, 1, "IR-count",
-                             f"{len(d['rules'])} rules in the IR, {len(counted)} by cites.py's count; "
+                             f"{len(own)} rules in the IR, {len(counted)} by cites.py's count; "
                              f"cites.py only: {', '.join(gone) or 'none'}; IR only: {', '.join(extra) or 'none'}"))
         if [x["rule"] for x in d["projectable"]] != [r["label"] for r in d["rules"]] or any(x["as"] not in PROJECTABLE for x in d["projectable"]):
             findings.append((rel, 1, "IR-projectable", "the projectable table is not one entry of a known class for each rule, in the pattern's order"))
@@ -321,6 +338,17 @@ def prove(root: Path, docs: list[dict]) -> list[tuple[str, int, str, str]]:
             if seen[x["label"]] == 2:
                 findings.append((x.get("file", rel), x["line"], "IR-label",
                                  f"label {x['label']} is used more than once on the pattern"))
+        # GRACE-lang Closed vocabulary 36: an action whose answers line carries one arm answers that arm, so a rule
+        # answering it another member contradicts the signature
+        sigs = {s["action"]: s for s in d["signatures"]}
+        for r in d["rules"]:
+            m = re.fullmatch(r"\[[^\]]+\] MUST answer ([a-z]+(?:-[a-z]+)*)\.", r["text"])
+            for a in (r.get("actions") or []) if m else []:
+                s = sigs.get(a)
+                if s and len(s["answers"]) == 1 and m.group(1) != s["answers"][0] and m.group(1) not in s["refuses"]:
+                    findings.append((rel, r["line"], "IR-one-answer",
+                                     f"{r['label']} answers {m.group(1)}, and {a}'s answers line carries the one arm "
+                                     f"{s['answers'][0]}, which every call it admits answers (GRACE-lang Closed vocabulary 36)"))
         for c in d["checks"]:
             for cited in c["tests"]:
                 why = unresolved(cited, d["name"], live, dead, contract)
