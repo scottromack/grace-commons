@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-63 atoms, 54 with bond lines; 2 app(s).
+64 atoms, 54 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -111,6 +111,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Needs key actor id; key item.
 
 **[Gift Card](./atoms/gift-card.idd)** (600 lines). Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
+
+- No bond lines yet.
+
+**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (391 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo window has passed.
 
 - No bond lines yet.
 
