@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-61 atoms, 53 with bond lines; 2 app(s).
+62 atoms, 54 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -93,6 +93,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Durable Intent](./atoms/durable-intent.idd)** (949 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
 
 - Mints invocation id. Needs lock lock key; journal closing record, intent record. Offers key invocation id.
+
+**[Erasure Coordination](./atoms/erasure-coordination.idd)** (417 lines). Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, every read of its content answers erased, with the instant, and before that every read answers the content as it was kept.
+
+- Needs key event id.
 
 **[Escalation](./atoms/escalation.idd)** (338 lines). Escalation is how a person finishes what the sweep could not: the findings the instance leaves on the deployment's compliance surface (the place an auditor and an operator read what the system reports about itself: what the sweep, the background run that closes the acts it can prove and escalates the rest, could not close, and what the instance could not do), the closure-at-risk finding that tells a person an act's window is running out, and [Resolve], the operator's own closing of an act under the same critical section (the one hold on an act that only one of the invocation, the sweep and the operator has at a time) the invocation and the sweep use.
 
