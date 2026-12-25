@@ -631,9 +631,9 @@ An [Initiate] is undone by a [Revoke] or a [Revoke List Invitations], which stan
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
 String 3: The atom MUST NOT normalize a string input, the canonical form the seam gives a reference excepted (Execution Contract Logic confinement 13).
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
 Term string input: a reference, context, offered scope OR reason — every caller-supplied string this atom accepts, the invitation id excepted (Operation 69).
@@ -920,10 +920,10 @@ Term cited: malformed, list id, actor id, invitation id, invitation events, acti
 
 ```
 status: done — 2026-12-10
-formal: pending — the rule text changed at the rewrite's final shape (Capability requirement 4, which now bounds the default lifespan by the lifespan bounds, 2026-12-25); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/invitation/proof); no model; the hand-written models and their 17 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rule text changed at the rewrite's final shape (Capability requirement 4, which now bounds the default lifespan by the lifespan bounds, 2026-12-25; String 2 and String 4 deleted the same day, each owned by the line its tombstone names); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/invitation/proof); no model; the hand-written models and their 17 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-12-10 — Final Critique 31, a delta round, frozen at 8f0d4de2 — foundational count 0, clean
 
-retired labels: 59
+retired labels: 61
 open: none
 ```
 
