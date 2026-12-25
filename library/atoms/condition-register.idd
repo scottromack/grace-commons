@@ -573,9 +573,9 @@ Clock dependence 2: A writing action MUST NOT accept a caller-supplied instant.
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 String 6: The atom MUST read EVERY blank scope as one scope.
 ```
 
@@ -585,8 +585,8 @@ String 6: The atom MUST read EVERY blank scope as one scope.
 Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 11 and Execution Contract Logic confinement 20.
 Capability requirement 2: The deployment MUST supply the atom's records PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Input 2.
 Capability requirement 3: The deployment MUST declare EVERY condition a composing pattern declares, with the condition's shape.
-Capability requirement 4: The deployment MAY override the name cap.
-Capability requirement 5: The deployment MAY override the id cap.
+Deleted: Capability requirement 4. Execution Contract Input 2 owns it.
+Deleted: Capability requirement 5. Execution Contract Input 2 owns it.
 Capability requirement 6: The deployment MAY override the page size.
 Capability requirement 7: The deployment MAY override a bound ONLY IF the override EXCEEDS zero.
 Capability requirement 8: IF a record of a declared condition EXISTS THEN the deployment MUST NOT remove the declared condition.
@@ -782,10 +782,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 deleted, owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (condition-register.als + 14 twins, condition-register.tla + 10 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, String 2 through 4, and Capability requirement 4 and 5 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (condition-register.als + 14 twins, condition-register.tla + 10 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at 486a3730 — foundational count 0, clean
 
-retired labels: 11
+retired labels: 16
 open: none
 ```
 
