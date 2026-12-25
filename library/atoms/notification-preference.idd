@@ -658,16 +658,16 @@ Clock dependence 2: A rejection MUST NOT rest on now.
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 6: The deployment MUST supply the preference records PER Execution Contract Database 1 through 4, Execution Contract Database 6, Execution Contract Database 7, Execution Contract Read 5, Execution Contract Read 6, Execution Contract Refusal 1 and Execution Contract Conformance 9.
 Capability requirement 7: The deployment MUST disclose the fan-out-on-no-record policy.
 Capability requirement 8: The deployment MUST supply the declared channel set at the seam.
 Capability requirement 9: The deployment MUST supply at the seam a preference id no preference record in the database instance has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Capability requirement 10: The deployment MUST declare which composing patterns the deployment wired in PER Execution Contract Conformance 9.
+Deleted: Capability requirement 10. Execution Contract Conformance 9 owns it.
 Capability requirement 11: The deployment MUST disclose the default a composing pattern applies for a preference field the preference record does not carry.
 ```
 
-NOTE: watch the deployment's composition note (Capability requirement 10).
+NOTE: watch the deployment's composition note (Execution Contract Conformance 9).
 
 Term database instance: one named database a call is routed to; preference id uniqueness ranges over one instance.
 
@@ -890,10 +890,10 @@ Term terms: preference record, database instance, database name, declared channe
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 8 and 9, Operation 23 and 29 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (notification-preference.als + 22 twins, notification-preference.tla + 1 twin) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 8 and 9, Operation 23 and 29 deleted, and Capability requirement 1 and 10 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (notification-preference.als + 22 twins, notification-preference.tla + 1 twin) are left as they were
 last gate: 2026-11-28 — Final Critique 18, a delta round, frozen at b34e69f0 — foundational count 0, clean
 
-retired labels: 64
+retired labels: 66
 open: none
 ```
 
@@ -906,14 +906,14 @@ Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns i
 Deleted: Capability requirement 5. State 11 and State 12 own it: one injected now stamps both instants of a supersession.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 3. Capability requirement 1 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 11 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
 Deleted: Clock semantics 4. Capability requirement 5 owns it.
 Deleted: Operation 6. State 4 owns it: an empty channel preferences map EQUALS blank.
 Deleted: Operation 7. State 4 owns it: an empty channel preferences map EQUALS blank.
 Deleted: Operation 9. Execution Contract Refusal 1 owns it.
 Deleted: Operation 15. Execution Contract Database 1 owns it.
 Deleted: Operation 30. Execution Contract Database 1 and Execution Contract Database 3 own it.
-Deleted: Operation 39. Capability requirement 1 owns it.
+Deleted: Operation 39. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 40. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 41. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 42. Clock dependence 1 owns it.
@@ -949,7 +949,7 @@ Deleted: Supersession atomicity 5. Execution Contract Database 1 and Execution C
 Deleted: Supersession atomicity 6. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Supersession atomicity 7. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Supersession atomicity 8. Execution Contract Database 3 owns it.
-Deleted: Composition note 1. Capability requirement 10 owns it.
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
 Deleted: Composition note 13. Channel set evolution 1 owns it: the declared channel set and its change history are the deployment's.
 ```
 

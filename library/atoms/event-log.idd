@@ -339,7 +339,7 @@ Erasure 3: A deployment under an erasure obligation MUST NOT read this atom as s
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 4, Execution Contract Read 6 and Execution Contract Query 1 through 4.
 Capability requirement 3: The deployment MUST supply EVERY event id PER Execution Contract Logic confinement 16.
 Capability requirement 4: The deployment MAY declare the max payload size PER Execution Contract Input 2.
@@ -391,7 +391,7 @@ Composition note 1: A composing pattern MUST append on every state change.
 Composition note 1a: A composing pattern MAY derive state by replay.
 Composition note 2: A composing pattern MUST own what an event means.
 Composition note 3: A composing pattern MUST own the payload's schema.
-Composition note 4: This atom's invariant numbers MUST stand as a frozen contract surface.
+Deleted: Composition note 4. GRACE-lang Hard invariant 26 owns it.
 Composition note 5: A composing pattern MUST cite this atom's invariants by number.
 ```
 
@@ -523,10 +523,10 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: verified — event-log.tla + 3 twins (2026-06-03); event-log.als + 11 twins (the static data model, 2026-11-12: State 2 through 5, Invariant 3.1, 3.2, 4.1, 5.1, 5.2 and 6.1 and Operation 5 and 16 checked on every log a fresh instance and admitted [Append] calls leave and on every answer an admitted [Read] gives over such a log, Invariant 3.1, 4.1 and 6.1 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1.1, 1.2 and 2.1: each compares the log or an event with a later version of it, which a single state cannot show, so they are the TLA+ model's; nor for Invariant 7.2, which names the field that is the order, a definition no state can break, the Invariant 5.2 check holding a read to it); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes a TLA+ check of Invariant 2 (across steps); owed rows: Invariant 2, 2026-11-12; model redraw deferred to Rocq: event-log.als and event-log.tla, Identity 11, State 1, State 2, State 4, State 5, State 6, State 10, Operation 3, Operation 24, Operation 25, Operation 26, Operation 27, Invariant 3.1, Invariant 3.2, Invariant 4.1, Invariant 5.1, Invariant 5.4, Invariant 7.2, Non-goal 17, Check 1.1, Check 2.1, Check 2.3, Check 3.2, Check 3.6, Check 3.7, Check 4.1 and Check 4.2 (the models hold one sequence per instance, and the pattern keeps one per stream, unit `atom: Event Log keeps a stream per need (Bonds journal 8)`), 2026-11-28
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and Composition note 4 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (event-log.tla + 3 twins, event-log.als + 11 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 27, a delta round, frozen at 2f76b083 — foundational count 0, clean
 
-retired labels: 32
+retired labels: 34
 open: none
 ```
 
@@ -543,7 +543,7 @@ Deleted: Operation 12. Execution Contract Database 2 owns it.
 Deleted: Operation 13. Invariant 5.1 owns it.
 Deleted: Operation 14. Invariant 5.2 owns it.
 Deleted: Operation 18. Term query and Execution Contract Query 1 through 4 own it: what a query holds and when it is malformed is one thing in every build.
-Deleted: Operation 19. Capability requirement 1 owns it.
+Deleted: Operation 19. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 20. Execution Contract Logic confinement 3 owns it.
   Deleted: Invariant 5.3. Execution Contract Database 1 owns it: a refused append writes nothing, so no sequence number is consumed.
   Deleted: Invariant 7.1. Invariant 7.2 owns it: two appends the database serializes can land in the order opposite to their clock readings, so recording instant can fall along append order under a non-decreasing clock.

@@ -512,7 +512,7 @@ Capability requirement 4: The deployment MAY declare the number cap ONLY IF the 
 Capability requirement 5: The deployment MAY declare the part cap ONLY IF the part cap EXCEEDS 0.
 Capability requirement 6: The deployment MAY declare the currency cap PER Execution Contract Input 2.
 Capability requirement 7: The deployment MUST NOT declare a currency cap that the length of a currency a composing pattern holds EXCEEDS.
-Capability requirement 8: The deployment MAY declare the currency cap ONLY IF the currency cap EXCEEDS 0.
+Deleted: Capability requirement 8. Execution Contract Input 2 owns it.
 Capability requirement 9: The deployment MUST NOT declare a part cap that the share count of a list of shares a composing pattern holds EXCEEDS.
 ```
 
@@ -696,7 +696,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor needing the number cap confirmed against the moneys, the numerators, the denominators and the shares held MUST read the number cap the deployment declares and the records of the composing patterns that hold a money, a numerator, a denominator or a share, as the records stood at the declaration (Capability requirement 3).
-External check 2: An auditor needing the number cap, the part cap and the currency cap confirmed above zero MUST read the caps the deployment declares (Capability requirement 4, Capability requirement 5, Capability requirement 8).
+External check 2: An auditor needing the number cap, the part cap and the currency cap confirmed above zero MUST read the caps the deployment declares (Capability requirement 4, Capability requirement 5, Execution Contract Input 2).
 External check 3: An auditor needing a money's currency and amount confirmed held together MUST read the records of the composing patterns that hold a money (Composition note 3).
 External check 4: An auditor needing every action confirmed to write and read no record MUST read the committed versions the database keeps across the calls of the actions for a write, and the deployment's own declaration of what the actions read for a read (Execution Contract Database 5, Operation 23, Operation 24).
 External check 5: An auditor needing the currency cap confirmed against the currencies held MUST read the currency cap the deployment declares and the records of the composing patterns that hold a currency, as the records stood at the declaration (Capability requirement 7).
@@ -765,10 +765,10 @@ Term terms: money, currency, amount, minor unit, whole number, positive count, s
 
 ```
 status: done — 2026-11-27
-formal: verified — money.als + 6 twins (the static data model, one call and its answer: State 1, Identity 2, Invariant 1.1, 1.2 and 7.1 checked, Identity 3 caught by the Invariant 1.1 and 1.2 checks); money.tla + 28 twins (each action as a function of the call's inputs, and the calls around it: Operation 1 through 24 and Invariant 2.1, 3.1, 4.1, 5.1, 6.1 and 6.2 checked, Identity 2 cross-checked by the Operation 3 check, State 2 by the Operation 23 check), with TLAPS proofs over the same model that discharge Invariant 2.1, 3.1, 4.1, 6.1 and 6.2 at every size (tlapm --strict, 714 obligations, none owed); the vote yes of 2026-11-13, on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed, 2026-11-13
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 8 deleted, owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (money.als + 6 twins, money.tla + 28 twins, with TLAPS proofs over the same model) are left as they were
 last gate: 2026-11-28 — Final Critique 9, a delta round, frozen at bf855a8b — foundational count 0, clean
 
-retired labels: 0
+retired labels: 1
 open: none
 ```
 
