@@ -656,7 +656,7 @@ Term offer key: key step id; carried by steps; calls Read.
 Non-goal 1: The atom MUST NOT read two [Submit] calls carrying one field set as one step.
 Deleted: Non-goal 2. Non-goal 1 owns it: the atom reads two submits of one field set as two steps, and which pattern makes a submission at-most-once is the app's choice.
 Non-goal 3: The atom MUST NOT decide whether a subject's open gates are enough.
-Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no quorum over a subject's gates, and which pattern does is the app's choice.
+Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no quorum over a subject's gates, and Quorum does, where the app picks it.
 Non-goal 5: The atom MUST NOT bind a second actor to stand in for an approver reference.
 Non-goal 6: A deployment needing delegation MUST compose a delegation pattern.
 Non-goal 7: The atom MUST NOT confirm that a subject stands in a state ready for approval.
@@ -677,7 +677,7 @@ Non-goal 21: A deployment needing a verifiable time anchor MUST compose a truste
 Non-goal 22: The atom MUST NOT own the guarantee that the clock never goes backward (Execution Contract Logic confinement 7).
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a quorum pattern (Non-goal 3, Non-goal 4; Non-goal 13, Composition note 3); Delegation *(forthcoming)* (Non-goal 5, Non-goal 6); the app's permission (Bonds permission 7, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20, Non-goal 21).
+NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); [Quorum](./quorum.idd) (Non-goal 3, Non-goal 4; Composition note 6); Delegation *(forthcoming)* (Non-goal 5, Non-goal 6); the app's permission (Bonds permission 7, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20, Non-goal 21).
 
 ---
 
@@ -687,7 +687,7 @@ Deleted: Composition note 2. Bonds permission 7 owns it.
 Composition note 3: A composing pattern MUST own the segregation policy over a submitter reference and an approver reference.
 Composition note 4: A composing pattern MUST own the attestation binding a deciding actor.
 Composition note 5: A composing pattern MUST own the notification of an approver reference.
-Composition note 6: A composing pattern MUST own a quorum rule over two steps.
+Composition note 6: A composing pattern MUST own a quorum rule over two steps (Quorum Operation 15 through 17).
 Composition note 7: A composing pattern MUST own the delegation of an approver reference.
 Composition note 8: A composing pattern MUST own the tamper seal over the step records.
 Composition note 9: A composing pattern MUST own at-most-once submission.
