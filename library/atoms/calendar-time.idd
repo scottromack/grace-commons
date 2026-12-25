@@ -30,7 +30,7 @@ Software gets dates wrong in a few recurring ways, and each is a question of wha
 ```
 Identity 1: The atom MUST identify a place by the place id.
 Identity 2: The atom MUST NOT reuse a place id.
-Identity 3: The atom MUST NOT normalize a time zone.
+Deleted: Identity 3. Execution Contract Input 5 owns it.
 Identity 4: The atom MUST compare a time zone code point for code point, with the zone names and with the place's time zone.
 ```
 
@@ -171,7 +171,7 @@ Operation 2: IF the week start IS NOT IN the days of the week THEN a zone action
 Operation 5: IF no place EXISTS for the place id THEN a place action MUST answer not-known.
 Operation 10: IF the local date IS NOT IN the calendar dates THEN a date action MUST answer invalid-date.
 Operation 11: IF the local date IS NOT IN the date range THEN a date action MUST answer out-of-range.
-Operation 38: A query action MUST NOT write.
+Deleted: Operation 38. Execution Contract Primitive 1 owns it.
 ```
 
 Term zone action: [Open] | [Change] — the actions that take a time zone and a week start.
@@ -701,7 +701,7 @@ NOTE: the owners — a pattern that repeats dates (Non-goal 1); a business-calen
 Where the atom breaks down: a date with no time of day, such as a due date or a birthday, has no instant for [Show] to read; a reader whose place is not where the reader is, such as a traveller whose place is still home; a local time kept for a future date in a zone whose rules then change (Edge cases).
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A pattern that shows a person an instant MUST show the reading [Show] answers for the person's place.
 ```
 
@@ -908,10 +908,10 @@ Term terms: place, time zone, time zone rules, zone names, seam, week start, day
 
 ```
 status: done — 2026-11-28
-formal: verified — calendar-time.als + 6 twins (the static data model: State 1, Invariant 1.1, 1.2, Identity 2 and 3 checked on every place an admitted [Open] or [Change] leaves, Identity 4 through Invariant 1.1); calendar-time.tla + 6 twins (across steps: Invariant 2.1 and State 2 over [Open] and [Change]; Invariant 3.1 and Operation 28 through 36 as now moves an hour a step over a window crossing midnight in every zone; Invariant 4.1 and Operation 24 over one [Shift] call on a date range scaled to 2027 and 2028); the vote no of 2026-11-08 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 7; Operation 12 through 21, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, Operation 38 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (calendar-time.als + 6 twins, calendar-time.tla + 6 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 6, a delta round, frozen at 3d8a37e7 — foundational count 0, clean
 
-retired labels: 0
+retired labels: 3
 open: none
 ```
 
