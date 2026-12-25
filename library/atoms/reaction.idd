@@ -43,7 +43,7 @@ Term triple: the person reference, the item reference and the reaction name a re
 
 Term pair: the person reference and the item reference a reaction carries, or a call names.
 
-Term person reference: the string naming the person a reaction belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads no scheme in it; malformed where it is no string.
+Term person reference: the string naming the person a reaction belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads no scheme in it; malformed where it is no string — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Person Reference
 
@@ -54,11 +54,11 @@ Field of:   Reaction
 Projection: person_reference
 
 ```
-Identity 2: The atom MUST NOT normalize a person reference.
-Identity 3: The atom MUST compare two person references code point for code point.
+Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
 ```
 
-Term item reference: the string naming the item a reaction answers, such as a post, a review or a message, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it; malformed where it is no string.
+Term item reference: the string naming the item a reaction answers, such as a post, a review or a message, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it; malformed where it is no string — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Item Reference
 
@@ -69,8 +69,8 @@ Field of:   Reaction
 Projection: item_reference
 
 ```
-Identity 4: The atom MUST NOT normalize an item reference.
-Identity 5: The atom MUST compare two item references code point for code point.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term reaction name: the string naming which reaction a person chose, such as like — a [Reaction Name]; a word, never a picture; the atom reads no glyph or script in it; malformed where it is no string.
@@ -84,8 +84,8 @@ Field of:   Reaction
 Projection: reaction_name
 
 ```
-Identity 6: The atom MUST NOT normalize a reaction name.
-Identity 7: The atom MUST compare two reaction names code point for code point.
+Deleted: Identity 6. Execution Contract Input 5 owns it.
+Deleted: Identity 7. Execution Contract Input 5 owns it.
 ```
 
 Term first reacted instant: the instant of the first [React] call that recorded a reaction — the [First Reacted Instant]; set once, never changed.
@@ -247,7 +247,7 @@ The case space, and the rule that owns each case:
 - `react("", "post-41", "like")` — rejected as [Invalid Person Reference]: the reference is blank.
 - `react("ana", "   ", "like")` — rejected as [Invalid Item Reference]: the reference is blank.
 - `react("ana", "post-41", "wow")` — rejected as [Invalid Reaction Name]: the forum's reaction set has no wow (Operation 4).
-- `react("ana", "post-41", "Like")` — rejected as [Invalid Reaction Name]: two reaction names are compared codepoint for codepoint, and the set holds like (Identity 7, Operation 4).
+- `react("ana", "post-41", "Like")` — rejected as [Invalid Reaction Name]: two reaction names are compared codepoint for codepoint, and the set holds like (Execution Contract Input 5, Operation 4).
 - `react("", "", "")` — rejected as [Invalid Person Reference]: three refusals apply, and the one listed first on [React]'s refuses line answers (Execution Contract Refusal 1).
 - `react(42, "post-41", "like")` — rejected as [Invalid Person Reference]: the reference is not a string (Operation 23).
 
@@ -377,9 +377,9 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 4: The deployment MUST NOT normalize a person reference at the seam.
-Capability requirement 5: The deployment MUST NOT normalize an item reference at the seam.
-Capability requirement 6: The deployment MUST NOT normalize a reaction name at the seam.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 6. Execution Contract Input 5 owns it.
 Capability requirement 7: The deployment MAY declare the reaction set PER Execution Contract Logic confinement 17.
 Capability requirement 8: The deployment MAY declare the holding rule PER Execution Contract Logic confinement 17.
 Capability requirement 9: IF a member of the reaction set EQUALS blank OR a member of the reaction set EXCEEDS the string cap THEN the deployment MUST NOT declare the reaction set.
@@ -389,8 +389,6 @@ Capability requirement 10: IF a member of the reaction set EXCEEDS the string ca
 Term string cap: the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, at the seam.
-
-NOTE: Capability requirement 4 through 6 are the atom's own rule for the canonical form of each reference and of the reaction name, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 2 through 7).
 
 Term reaction set: the reaction names a deployment offers; the single name like where a deployment declares none.
 
@@ -439,7 +437,7 @@ NOTE: the owners — the composing pattern that knows the caller, such as one bu
 Where the atom breaks down: a mark a person keeps for themselves to find an item again, which is a favorite; a choice that is counted to decide something, which is a vote; an answer in the person's own words, which is a [comment](./comment.idd).
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the person reference of the caller the composing pattern authenticated.
 ```
 
@@ -539,10 +537,10 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: verified — reaction.als + 8 twins (the static data model: State 1 and 2, Identity 3, 5 and 7, Operation 4 through 7, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2, 4 and 6 by the Operation 5 check); reaction.tla + 30 twins (across steps, under either holding rule and a reaction set the deployment may change between calls: State 3, Invariant 2.1 through 2.4, Operation 1 through 5 and 8 through 30, the other half of Operation 17 and 20 read from the terms Look Up and Count); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-15
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 8, a delta round, frozen at d84be3fa — foundational count 0, clean
 
-retired labels: 0
+retired labels: 10
 open: none
 ```
 
