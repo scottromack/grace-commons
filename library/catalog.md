@@ -102,7 +102,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints event id. Offers journal; key event id; follow-up Append.
 
-**[Favorite](./atoms/favorite.idd)** (489 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
+**[Favorite](./atoms/favorite.idd)** (487 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
 - Needs key actor id; key item.
 

@@ -43,7 +43,7 @@ Term pair: the person reference and the item reference a favorite carries, or a 
 
 Term another person reference: a person reference that does not equal the person reference a call names.
 
-Term person reference: the string naming the person a favorite belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads nothing in it.
+Term person reference: the string naming the person a favorite belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Person Reference
 
@@ -58,7 +58,7 @@ Identity 2: The atom MUST NOT normalize a person reference.
 Identity 3: The atom MUST compare two person references code point for code point.
 ```
 
-Term item reference: the string naming the item a favorite is for, such as a product, a recipe or an article, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it.
+Term item reference: the string naming the item a favorite is for, such as a product, a recipe or an article, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Item Reference
 
@@ -231,7 +231,7 @@ The case space, and the rule that owns each case:
 | [Unmark] | both references valid, the favorite stands marked | ok | the favorite stands unmarked; its person reference and item reference stand; nothing is removed (Operation 9, State 3, Invariant 2.2, Invariant 2.3) |
 | [Unmark] | both references valid, the favorite stands unmarked or no favorite for the pair | ok | none, no write (Operation 10, Operation 11) |
 
-- `unmark("ana", "Kettle-Blue")` — answers ok and writes nothing: two item references are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one, so `ana` holds no favorite for that one (Identity 5, Capability requirement 5, Operation 11).
+- `unmark("ana", "Kettle-Blue")` — answers ok and writes nothing: two item references are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one, so `ana` holds no favorite for that one (Identity 5, Execution Contract Logic confinement 13, Operation 11).
 
 ### Look Up
 
@@ -331,15 +331,13 @@ The atom keeps a favorite whatever becomes of the item (State 3, Non-goal 4). Th
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 4: The deployment MUST NOT normalize a person reference at the seam.
-Capability requirement 5: The deployment MUST NOT normalize an item reference at the seam.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term string cap: the bound on a person reference's length and on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term seam: the atom's I/O boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, at the seam.
-
-NOTE: Capability requirement 4 and Capability requirement 5 are the atom's own rule for the canonical form of each reference, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each person reference and each item reference is recorded as the call carries it (Execution Contract Input 4; Identity 2 through 5).
 
 ## Needs
 
@@ -371,7 +369,7 @@ NOTE: watch the order an atom forbids — [List]'s answer comes in the order Ope
 Where the atom breaks down: a list an item leaves when the person is done with it, which is save for later; a mark other people are meant to see and count, which is a reaction.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the person reference of the caller the composing pattern authenticated.
 ```
 
@@ -467,10 +465,10 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-09
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/favorite/proof); the hand-written models and their 31 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/favorite/proof); the hand-written models and their 31 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 and 5 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage
 last gate: 2026-12-09 — Final Critique 11, a delta round, frozen at c6cd8e3e — foundational count 0, clean
 
-retired labels: 0
+retired labels: 3
 open: none
 ```
 
