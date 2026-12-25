@@ -49,7 +49,7 @@ Identity 8: The atom MUST NOT change an entry id.
 Identity 9: The atom MUST NOT identify a chain by the artifact reference.
 Identity 10: The atom MUST admit a second chain carrying a recorded artifact reference.
 Identity 11: The atom MUST match a custodian reference byte for byte.
-Identity 12: The atom MUST NOT normalize a custodian reference.
+Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
 Identity 13: The atom MUST NOT interpret an artifact reference.
 Identity 14: The atom MUST NOT confirm that an artifact reference names a known artifact.
 Identity 15: Two chains in one database instance MUST NOT share a chain id.
@@ -66,7 +66,7 @@ Term artifact reference: the opaque reference naming what a chain tracks — an 
 
 Term entry id: the opaque value naming one entry — an [Entry Id]; host-allocated at the seam.
 
-Term custodian reference: the opaque reference naming who holds the artifact — a [Custodian Reference]; compared by exact byte identity.
+Term custodian reference: the opaque reference naming who holds the artifact — a [Custodian Reference]; compared by exact byte identity — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term database instance: one named database a call is routed to; chain id uniqueness ranges over one instance.
 
@@ -592,7 +592,7 @@ Operation 47: [Read] MUST answer an empty entry sequence for a well-formed query
 Operation 48: IF a sequence number range's start EXCEEDS the range's end THEN [Read] MUST answer invalid-query.
 Operation 49: IF a query's event type IS NOT IN the event types THEN [Read] MUST answer invalid-query.
 Operation 50: [Read] MUST NOT write.
-Operation 51: [Read] MUST NOT answer storage-failure.
+Deleted: Operation 51. GRACE-lang Closed vocabulary 22 owns it.
 Operation 53: [Read] MUST NOT answer archived.
 Operation 59: IF the query is malformed THEN [Read] MUST answer invalid-query.
 Operation 60: IF a recording instant range's end PRECEDES the range's start THEN [Read] MUST answer invalid-query.
@@ -711,9 +711,9 @@ Clock semantics 4: A guard MUST NOT rest on recording instant.
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 String 7: IF a reference EXCEEDS the maximum length THEN the action MUST answer invalid-ref.
 String 8: IF transformation descriptor EXCEEDS the maximum length THEN [Transform] MUST answer invalid-descriptor.
 String 9: IF metadata EXCEEDS the maximum length THEN [Originate] MUST answer invalid-ref.
@@ -724,13 +724,13 @@ Term reference: artifact reference, custodian reference, to custodian reference 
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the chain records PER Execution Contract Database 1 through 4, Execution Contract Database 7, Execution Contract Read 1 through 4, Execution Contract Refusal 1 and Execution Contract Query 1 through 4.
 Capability requirement 6: The deployment MAY declare a maximum length per string input PER Execution Contract Input 2.
-Capability requirement 7: The deployment MUST declare which composing patterns the deployment wired in.
+Deleted: Capability requirement 7. Execution Contract Conformance 9 owns it.
 ```
 
-NOTE: watch the deployment's composition note (Capability requirement 7).
+NOTE: watch the deployment's composition note (Execution Contract Conformance 9).
 
 Term seam: the atom's I/O (input and output) boundary; the host injects the clock reading, the chain id and the entry id here.
 
@@ -761,8 +761,8 @@ Term offer key: key chain id; carried by chains; calls Read.
 ```
 Non-goal 1: The atom MUST NOT confirm that a custodian reference names a verified party.
 Deleted: Non-goal 2. Non-goal 1 owns it: the atom confirms no custodian, and which pattern attests an actor is the app's choice.
-Non-goal 3: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 3. Bonds permission 7 owns it.
+Deleted: Non-goal 4. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 5: The atom MUST NOT record a disclosure's scope.
 Non-goal 6: The atom MUST NOT record a disclosure's authority.
 Deleted: Non-goal 7. Non-goal 5 owns it: the atom records no disclosure's scope, and which pattern does is the app's choice.
@@ -781,18 +781,18 @@ Non-goal 19: The atom MUST NOT dispose of a chain.
 Deleted: Non-goal 20. Non-goal 19 owns it: the atom disposes of no chain, and which pattern disposes lawfully is the app's choice.
 Non-goal 21: The atom MUST NOT offer a read keyed by artifact reference.
 Non-goal 22: The atom MUST NOT offer a compare-and-swap arm on [Transfer].
-Non-goal 23: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 23. Execution Contract Composition 1 owns it.
 ```
 
-NOTE: the owners — a pattern that attests actors (Non-goal 1, Composition note 3); the app's permission (Non-goal 3, Composition note 2); a pattern that records a disclosure's scope and authority (Non-goal 5, Non-goal 6, Composition note 6); a separate chain, or an external record the host links through the genesis metadata (Non-goal 8, State 9); Correction 3 and Correction 4, a correction appended as a transformed entry naming the corrected entry's sequence number (Non-goal 9 through 11); a pattern that makes records tamper-evident (Non-goal 12, Composition note 4); a pattern that bounds retention (Non-goal 14, Composition note 5); a composing pattern (Non-goal 16, Composition note 7); a pattern that disposes of records lawfully (Non-goal 19); the host (Non-goal 18, Non-goal 21; Non-goal 22, Concurrency 4).
+NOTE: the owners — a pattern that attests actors (Non-goal 1, Composition note 3); the app's permission (Bonds permission 7); a pattern that records a disclosure's scope and authority (Non-goal 5, Non-goal 6, Composition note 6); a separate chain, or an external record the host links through the genesis metadata (Non-goal 8, State 9); Correction 3 and Correction 4, a correction appended as a transformed entry naming the corrected entry's sequence number (Non-goal 9 through 11); a pattern that makes records tamper-evident (Non-goal 12, Composition note 4); a pattern that bounds retention (Non-goal 14, Execution Contract Composition 1); a composing pattern (Non-goal 16, Composition note 7); a pattern that disposes of records lawfully (Non-goal 19); a trusted time-stamping pattern, for a verifiable time anchor (Execution Contract Composition 1); the host (Non-goal 18, Non-goal 21; Non-goal 22, Concurrency 4).
 
 ---
 
 ```
-Composition note 2: A composing pattern MUST own the authorization of a call.
+Deleted: Composition note 2. Bonds permission 7 owns it.
 Composition note 3: A composing pattern MUST own the attestation binding a custodian reference to an actor.
 Composition note 4: A composing pattern MUST own the tamper seal over the chain's entries.
-Composition note 5: A composing pattern MUST own the retention of the chain records.
+Deleted: Composition note 5. Execution Contract Composition 1 owns it.
 Composition note 6: A composing pattern MUST own a disclosure's scope and authority.
 Composition note 7: A composing pattern MUST own the relationship between two chains.
 ```
@@ -839,7 +839,7 @@ Provenance is an infrastructure primitive with regulatory anchoring across pharm
 
 - **Federal Rules of Evidence 901(b)(9) (Authenticating or Identifying Evidence — Process or System)** — the US evidentiary rule for authenticating physical or electronic evidence via chain-of-custody records. The atom's custody-continuity invariant is the structural basis for authenticating evidence under 901(b)(9): a chain whose [From Custodian Reference] values match the prior [Current Custodian] at every transfer step produces the unbroken sequence courts require for authentication.
 
-- **RFC (Request for Comments) 3161 (Time-Stamp Protocol)** — the standard for trusted timestamping. Where a custodial timestamp carries legal force — a chain-of-custody stamp in court proceedings, a pharmaceutical distribution record — RFC 3161 trusted timestamping supplies the verifiable anchor, through a composed trusted timestamping pattern (Non-goal 23).
+- **RFC (Request for Comments) 3161 (Time-Stamp Protocol)** — the standard for trusted timestamping. Where a custodial timestamp carries legal force — a chain-of-custody stamp in court proceedings, a pharmaceutical distribution record — RFC 3161 trusted timestamping supplies the verifiable anchor, through a composed trusted timestamping pattern (Execution Contract Composition 1).
 
 The cross-domain structural identity is the atom's core thesis: the pharmaceutical chain of custody, the legal evidence chain, the financial instrument custody record, and the Drug Enforcement Administration controlled-substance custody log are all instances of the same primitive — one artifact, one current custodian, append-only entries, custody never gaps.
 
@@ -959,10 +959,10 @@ Term terms: chain, entry, artifact reference, entry id, custodian reference, dat
 
 ```
 status: done — 2026-11-28
-formal: verified — provenance.als + 6 twins (the static data model, re-derived 2026-11-12 as the entries and chain record versions an ordered sequence of admitted calls leaves, custody replayed by sequence number as Check 3.1 reads it; the 2026-06-04 fact CustodyContinuity, which its checks restated, and its 2 twins gone: Invariant 4.2, 4.3, 4.4, 5.1, 7.1 and 7.2); provenance.tla + 13 twins (the operation sequences, 2026-11-12, while the clock reads any instant, backwards included: Invariant 1.1, 2.1, 2.2, 3.1, 3.2, 3.3, 4.1, 5.2, 5.3, 6.1, 6.2, 8.2, 8.3, 8.4 and 10.1, Operation 42 through 44, with State 11 and 18 checked through them); Invariant 8.1 holds by both models' typing; coverage 2026-11-12 (unit `atoms/provenance.md formal layer`): owed rows: none, 2026-11-12
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, String 2, 3 and 4, Non-goal 3, Capability requirement 1 and 7, Composition note 2 and 5, Operation 51 and Non-goal 23 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provenance.als + 6 twins, provenance.tla + 13 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 18, a delta round, frozen at c324a7e6 — foundational count 0, clean
 
-retired labels: 45
+retired labels: 56
 open: none
 ```
 
@@ -981,7 +981,7 @@ Deleted: Operation 35. Operation 34 owns it.
 Deleted: Operation 38. Execution Contract Database 1 owns it.
 Deleted: Operation 45. Execution Contract Refusal 1 owns it.
 Deleted: Operation 52. Execution Contract Read 1 owns it.
-Deleted: Operation 54. Capability requirement 1 owns it.
+Deleted: Operation 54. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 55. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 56. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 57. Clock dependence 2 owns it.
@@ -999,11 +999,11 @@ Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 5. Clock dependence 1 owns it.
-Deleted: Clock semantics 6. Non-goal 23 owns it.
+Deleted: Clock semantics 6. Execution Contract Composition 1 owns it.
 Deleted: Concurrency 1. Execution Contract Database 2 owns it.
 Deleted: Concurrency 3. Execution Contract Database 2 owns it.
 Deleted: String 6. Capability requirement 6 owns it.
-Deleted: Composition note 1. Capability requirement 7 owns it.
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
 Deleted: Composition note 8. Execution Contract Atom interface 1 owns it.
 Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
 ```

@@ -178,7 +178,7 @@ Term commitment id: the opaque value naming one commitment — a [Commitment Id]
 ```
 Operation 14: IF the commitment id names no commitment OR the commitment id EXCEEDS the string cap THEN a resolving action MUST answer not-known.
 Operation 15: IF the commitment's state IS IN the terminal states THEN a resolving action MUST answer not-held.
-Operation 30: A refused action MUST leave the commitment as the call found the commitment.
+Deleted: Operation 30. Execution Contract Read 4 owns it.
 Operation 33: A resolving action MUST NOT accept a resource.
 Operation 34: A resolving action MUST NOT accept a requester.
 Operation 35: A resolving action MUST NOT accept a window length.
@@ -187,8 +187,6 @@ Operation 45: A commitment events record an admitted [Place Hold] appends MUST c
 Operation 46: A commitment events record an admitted [Confirm], [Release] and [Expire] appends MUST carry the commitment id, the state the call set and the terminal instant the call stamped.
 NOTE: watch an events record's content (Operation 43, Operation 45, Operation 46)
 ```
-
-NOTE: watch the state a refusal leaves (Operation 30).
 
 Term resolving action: [Confirm] | [Release] | [Expire] — every action taking a held commitment to a terminal state.
 
@@ -278,7 +276,7 @@ Operation 10: An admitted place hold MUST stamp placement instant from the injec
 Operation 11: An admitted place hold MUST stamp expiry instant from the window bound.
 Operation 12: An admitted place hold MUST stand the commitment in held.
 Operation 13: An admitted place hold MUST answer the commitment id.
-Operation 31: A refused [Place Hold] MUST NOT record a commitment.
+Deleted: Operation 31. Execution Contract Read 4 owns it.
 ```
 
 #### Window Length
@@ -470,9 +468,9 @@ Concurrency 3: A losing [Place Hold] racing on one resource MUST answer resource
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
 Term string input: resource, requester OR commitment id — every caller-supplied string this atom accepts.
@@ -482,7 +480,7 @@ Term string input: resource, requester OR commitment id — every caller-supplie
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 7.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the id material at the seam.
 Capability requirement 16: The deployment MUST supply the registry's availability verdict at the seam.
 Capability requirement 29: The registry MUST NOT return the resource to availability BEFORE the database has written the releasing action's terminal state.
@@ -590,8 +588,8 @@ Non-goal 12: The atom MUST NOT decide whether a resource is hold-able.
 Non-goal 13: The atom MUST NOT decide when [Expire] fires.
 Non-goal 14: The atom MUST NOT bind a requester to an actor.
 Deleted: Non-goal 15. Non-goal 14 owns it: the atom binds no requester to an actor, and which pattern attests an actor is the app's choice.
-Non-goal 16: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 17. Non-goal 16 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 16. Bonds permission 7 owns it.
+Deleted: Non-goal 17. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 18: The atom MUST NOT decide what a confirmation means to the host.
 Non-goal 19: The atom MUST NOT bound a commitment's retention.
 Deleted: Non-goal 20. Non-goal 19 owns it: the atom bounds no retention, and which pattern does is the app's choice.
@@ -607,7 +605,7 @@ Non-goal 29: The atom MUST NOT hold exclusive standing over a resource for the s
 Deleted: Non-goal 30. Non-goal 29 owns it: the atom holds no exclusive standing over a resource, and which pattern makes the availability read and the hold write one critical section is the app's choice.
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a capacity constraint pattern (Non-goal 5, Non-goal 6); a reversal pattern *(forthcoming)* (Non-goal 9, Non-goal 10); an erasure-record pattern (Non-goal 27, Non-goal 28); a lease pattern (Non-goal 29, Non-goal 30); the registry (Non-goal 11, Non-goal 12, External check 1); the deployment (Non-goal 13, Capability requirement 7; Non-goal 25 for a lapse awaiting the deployment's next read of the commitment OR met by an [Expire] call answering storage-failure, and Capability requirement 12 and Capability requirement 30 for a cadence's firings); a composition of two tiers of commitment (Non-goal 24).
+NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a capacity constraint pattern (Non-goal 5, Non-goal 6); a reversal pattern, such as [Compensating Workflow](./compensating-workflow.idd) (Non-goal 9, Non-goal 10); an erasure-record pattern (Non-goal 27, Non-goal 28); a lease pattern (Non-goal 29, Non-goal 30); the registry (Non-goal 11, Non-goal 12, External check 1); the deployment (Non-goal 13, Capability requirement 7; Non-goal 25 for a lapse awaiting the deployment's next read of the commitment OR met by an [Expire] call answering storage-failure, and Capability requirement 12 and Capability requirement 30 for a cadence's firings); a composition of two tiers of commitment (Non-goal 24).
 
 ---
 
@@ -798,17 +796,17 @@ Term cited: The section titled Logic Confinement Principle in `execution-contrac
 
 ```
 status: done — 2026-12-10
-formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (String 2 through 4, Non-goal 16, Operation 30 and 31 and Capability requirement 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provisional-commitment.tla + 4 twins, provisional-commitment.als + 13 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 28, a delta round, frozen at f84beac1 — foundational count 0, clean
 
-retired labels: 57
+retired labels: 64
 open: none
 ```
 
 ```
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
 Deleted: Identity 8. String 1 owns it: every reference is a string input, compared byte for byte.
-Deleted: Identity 9. String 3 owns it: every reference is a string input, never normalized by the atom.
+Deleted: Identity 9. Execution Contract Input 5 owns it: every reference is a string input, never normalized by the atom.
 Deleted: Identity 13. Execution Contract Database 7 owns it.
 Deleted: Capability requirement 3. Non-goal 30 owns it.
 Deleted: Capability requirement 4. Non-goal 30 owns it.
@@ -834,7 +832,7 @@ Deleted: Operation 20. Execution Contract Refusal 1 owns it.
 Deleted: Operation 27. Execution Contract Database 1 owns it.
 Deleted: Operation 28. Execution Contract Read 4 owns it.
 Deleted: Operation 29. Execution Contract Refusal 1 owns it.
-Deleted: Operation 32. Operation 30 owns it.
+Deleted: Operation 32. Execution Contract Read 4 owns it.
 Deleted: Operation 36. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 37. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 42. Non-goal 30 owns it.

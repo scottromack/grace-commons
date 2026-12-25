@@ -42,7 +42,7 @@ Identity 5: Two orders in one database instance MUST NOT share an order id.
 Identity 6: The atom MUST NOT reuse an order's order id.
 Identity 7: The atom MUST NOT identify an order by a core field.
 Identity 8: The atom MUST compare a reference byte for byte.
-Identity 9: The atom MUST NOT normalize a reference.
+Deleted: Identity 9. Execution Contract Logic confinement 13 owns it.
 Identity 10: The atom MUST NOT confirm that a patient reference names a known patient.
 Identity 11: The atom MUST NOT confirm that a medication reference names a known medication.
 Identity 12: The atom MUST NOT confirm that an attribution reference names a known actor.
@@ -476,7 +476,7 @@ Operation 62: IF the database refuses the write THEN an action MUST answer stora
 Operation 88: [Order], [Amend], [Verify], [Hold], [Reinstate], [Dispense], [Administer], [Complete], [Cancel] and [Discontinue] MUST append one order events record through the atom's journal need for EVERY admitted call.
 Operation 90: An order events record an admitted hold appends MUST carry the order id, prior state, holding actor, hold reason and hold instant the hold recorded.
 Operation 91: An order events record an admitted reinstate appends MUST carry the order id, reinstating actor and reinstatement instant the reinstate recorded.
-Operation 64: A refused action MUST leave the order as the call found the order.
+Deleted: Operation 64. Execution Contract Read 4 owns it.
 Operation 67: The atom MUST NOT offer an order removal surface.
 Operation 68: The atom MUST NOT offer a core field update surface.
 Operation 69: The atom MUST NOT offer a second dose event surface.
@@ -994,7 +994,7 @@ Operation 74: An admitted read MUST answer the matching orders by order instant 
 Operation 82: An admitted read MUST order two orders sharing an order instant by order id ascending (Execution Contract Logic confinement 10).
 Operation 75: An admitted read MUST answer EVERY field group the order carries.
 Operation 76: An admitted read MUST answer an empty sequence where no order matches.
-Operation 77: [Read] MUST NOT record a field.
+Deleted: Operation 77. Execution Contract Primitive 1 owns it.
 ```
 
 #### Invalid Query
@@ -1101,9 +1101,9 @@ Term event instant: dispensing instant | administration instant | completion ins
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 String 7: IF a required string input EXCEEDS the length bound THEN an action MUST answer a blank-input rejection.
 ```
 
@@ -1118,7 +1118,7 @@ Term numeric input: a [Dose] OR a [Quantity] — every caller-supplied number th
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the id material at the seam.
 Capability requirement 3: The deployment MAY declare the clock allowance PER Execution Contract Logic confinement 18.
 Capability requirement 12: The deployment MAY declare the length bound PER Execution Contract Input 2.
@@ -1179,10 +1179,10 @@ Non-goal 21: The atom MUST NOT model a refill.
 Non-goal 22: The atom MUST NOT bound an order's retention.
 Non-goal 23: The atom MUST NOT record an answer the atom gave.
 Non-goal 24: The atom MUST NOT guarantee that an order reaches a terminal state.
-Non-goal 25: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 25. Execution Contract Composition 1 owns it.
 ```
 
-NOTE: the owners — a decision-support pattern *(forthcoming)* (Non-goal 4 through 7); a dose-event pattern *(forthcoming)* (Non-goal 11, Non-goal 12, External check 2; Operation 69); [Tamper Evidence](./tamper-evidence.idd) (Non-goal 18, External check 4); the atom's journal need, met by [Event Log](./event-log.idd) (Non-goal 19, External check 1; Operation 88, Operation 90, Operation 91); a new order or a layer above (Non-goal 21; Operation 70); an idempotency pattern such as [Duplicate Prevention](./duplicate-prevention.idd) (Non-goal 8, Composition note 8, External check 6); [Retention Window](./retention-window.idd) (Non-goal 22, External check 7); [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) (State 14); a formulary pattern *(forthcoming)* (Non-goal 17, External check 5; Identity 13); a trusted timestamping pattern *(forthcoming)* (Non-goal 25).
+NOTE: the owners — a decision-support pattern *(forthcoming)* (Non-goal 4 through 7); a dose-event pattern *(forthcoming)* (Non-goal 11, Non-goal 12, External check 2; Operation 69); [Tamper Evidence](./tamper-evidence.idd) (Non-goal 18, External check 4); the atom's journal need, met by [Event Log](./event-log.idd) (Non-goal 19, External check 1; Operation 88, Operation 90, Operation 91); a new order or a layer above (Non-goal 21; Operation 70); an idempotency pattern such as [Duplicate Prevention](./duplicate-prevention.idd) (Non-goal 8, Composition note 8, External check 6); [Retention Window](./retention-window.idd) (Non-goal 22, External check 7); [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) (State 14); a formulary pattern *(forthcoming)* (Non-goal 17, External check 5; Identity 13); a trusted timestamping pattern *(forthcoming)* (a verifiable time anchor, Execution Contract Composition 1).
 
 ---
 
@@ -1417,10 +1417,10 @@ Term cited: `execution-contract.md` Logic confinement — the seam and the trans
 
 ```
 status: done — 2026-11-29
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 retired, since Capability requirement 3 declares the clock allowance, the one setting it named twice), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (medication-order.als + 3 twins, medication-order.tla + 17 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 4 retired, since Capability requirement 3 declares the clock allowance, the one setting it named twice; Identity 9, String 2 through 4, Operation 64, Operation 77 and Capability requirement 1 deleted, each owned by the line its tombstone names, and then Non-goal 25 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (medication-order.als + 3 twins, medication-order.tla + 17 twins) are left as they were
 last gate: 2026-11-29 — Final Critique 13, a delta round, frozen at d4a8cd97 — foundational count 0, clean
 
-retired labels: 56
+retired labels: 64
 open: none
 ```
 
@@ -1457,13 +1457,13 @@ Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
-Deleted: Atomic writes 5. Operation 64 and Execution Contract Database 1 own it.
+Deleted: Atomic writes 5. Execution Contract Read 4 and Execution Contract Database 1 own it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 12 owns it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 3 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 3 owns it.
 Deleted: Clock semantics 6. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 7. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 8. Non-goal 25 owns it.
+Deleted: Clock semantics 8. Execution Contract Composition 1 owns it.
 Deleted: Concurrency 1. Execution Contract Database 2 owns it.
 Deleted: Concurrency 2. Execution Contract Database 2 owns it.
 Deleted: Concurrency 3. Execution Contract Database 2 owns it.

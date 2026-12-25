@@ -1,0 +1,384 @@
+---
+title: Sign-in Attempts
+id: 89
+audience: common
+---
+
+# Sign-in Attempts
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Sign-in Attempts counts a principal's failed sign-ins and answers whether the principal is locked: once the count reaches the attempt limit inside one attempt span, the principal stays locked until that span has passed. The app asks [Check Lock] before it checks a credential, and calls [Count Failure] after each check that fails. The atom checks no credential, refuses no sign-in itself, and keeps nothing of a sign-in that succeeded.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Every app with a sign-in wants a limit on failed attempts, and no atom counted them: Credential counts no failed verify (Credential Non-goal 7) and leaves the lockout above itself (Credential Non-goal 8), so the dissolve's gap row for sign-in named a count of failed verifies for one principal over a span, and a refusal when it passes a limit the app sets. This atom is that count, at its smallest: one tally per principal, a fixed span opened by the first failure, and no reset, unlock or journal.
+
+</details>
+
+## What it keeps
+
+### The tallies
+
+Term tally: one principal's count of failed sign-ins inside one attempt span — a [Tally].
+
+#### Tally
+
+Kind: Type
+
+Term principal reference: the actor id naming whose failed sign-ins a tally counts — a [Principal Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### Principal Reference
+
+Kind:       Field
+Field of:   Tally
+Projection: principal_ref
+
+```
+Identity 1: The atom MUST identify a tally by the tally's principal reference.
+```
+
+Term failure count: the number of failed sign-ins a tally counts inside its span — a [Failure Count]; a positive count.
+
+#### Failure Count
+
+Kind:       Field
+Field of:   Tally
+Projection: failure_count
+
+Term span opened instant: the now of the [Count Failure] call that stood the tally's failure count at 1 — a [Span Opened Instant].
+
+#### Span Opened Instant
+
+Kind:       Field
+Field of:   Tally
+Projection: span_opened_at
+
+Term span end: (the tally's span opened instant + the attempt span) — the instant at which a tally's span has passed.
+
+Term positive count: a whole number of one or more.
+
+```
+State 1: EVERY tally MUST carry principal reference, failure count and span opened instant.
+State 2: The atom MUST NOT remove a tally.
+```
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the principal reference EQUALS blank THEN [Count Failure] and [Check Lock] MUST answer invalid-request.
+```
+
+NOTE: Operation 1 is the blank required input every pattern still states until the contract's line is read by the tools; it leaves with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the tallies |
+|---|---|---|---|
+| any call | the principal reference is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Execution Contract Input 3, Execution Contract Input 2) |
+| [Count Failure] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Request
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Count Failure
+
+Kind: Operation
+
+```
+count_failure(principal_ref)
+  answers ok
+  refuses invalid-request | storage-failure
+```
+
+Term raised count: (the tally's failure count + 1) — the failure count a [Count Failure] call leaves on a tally whose span has not passed.
+
+```
+Operation 2: IF no tally carries the principal reference THEN [Count Failure] MUST record EXACTLY ONE tally carrying the principal reference, a failure count of 1 and now as the span opened instant.
+Operation 3: IF now DOES NOT PRECEDE the tally's span end THEN [Count Failure] MUST set the tally's failure count to 1 AND the tally's span opened instant to now.
+Operation 4: IF now PRECEDES the tally's span end THEN [Count Failure] MUST set the tally's failure count to the raised count PER Execution Contract Logic confinement 9.
+Operation 5: [Count Failure] MUST answer ok.
+```
+
+Term ok: an answer that carries nothing.
+
+| Call | Case | Answer | Effect on the tallies |
+|---|---|---|---|
+| [Count Failure] | no tally for the principal | [Ok] | one tally lands, its failure count 1, its span opened at now (Operation 2, Operation 5) |
+| [Count Failure] | the tally's span has passed | [Ok] | the failure count goes back to 1 and the span opens at now (Operation 3, Operation 5) |
+| [Count Failure] | the tally's span has not passed | [Ok] | the failure count rises by one; the span opened instant stands (Operation 4, Invariant 2.1, Operation 5) |
+
+#### Ok
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+### Check Lock
+
+Kind: Operation
+
+```
+check_lock(principal_ref)
+  answers open | locked
+  refuses invalid-request
+```
+
+```
+Operation 6: IF no tally carries the principal reference THEN [Check Lock] MUST answer open.
+Operation 7: IF now DOES NOT PRECEDE the tally's span end THEN [Check Lock] MUST answer open.
+Operation 8: IF the attempt limit EXCEEDS the tally's failure count THEN [Check Lock] MUST answer open.
+Operation 9: IF the tally IS a full tally AND now PRECEDES the tally's span end THEN [Check Lock] MUST answer locked.
+Operation 10: [Check Lock] MUST NOT write.
+```
+
+Term full tally: a tally whose failure count the attempt limit DOES NOT EXCEED — a tally at or over the attempt limit.
+
+| Call | Case | Answer | Effect on the tallies |
+|---|---|---|---|
+| [Check Lock] | no tally for the principal | [Open] | none (Operation 6, Operation 10) |
+| [Check Lock] | the tally's span has passed | [Open] | none, no write (Operation 7, Operation 10, Invariant 3.1) |
+| [Check Lock] | the count below the attempt limit | [Open] | none (Operation 8, Operation 10) |
+| [Check Lock] | the span has not passed, the count at or over the attempt limit | [Locked] | none (Operation 9, Operation 10) |
+
+With the attempt limit at 10 and the attempt span at 30 minutes, a principal `u1` mistypes ten times between 10:00 and 10:04:
+
+- `check_lock("u1")` at 10:05 — answers locked: ten failures inside the span opened at 10:00 (Operation 9).
+- `check_lock("u1")` at 10:30 — answers open: the span has passed (Operation 7), and the next failure opens a new one (Operation 3).
+
+#### Open
+
+Kind:       Member
+Member of:  the Check Lock answer
+Role:       Outcome
+Projection: open
+
+#### Locked
+
+Kind:       Member
+Member of:  the Check Lock answer
+Role:       Outcome
+Projection: locked
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — A principal has one tally.**
+  ```
+  Invariant 1.1: A principal reference MUST NOT name two tallies.
+  Invariant 1.2: EVERY tally MUST carry a positive count as the tally's failure count.
+  ```
+
+- **Invariant 2 — A span opens only at a failure that finds none open.**
+  ```
+  Invariant 2.1: IF now PRECEDES a tally's span end THEN the atom MUST NOT change the tally's span opened instant.
+  ```
+
+- **Invariant 3 — A span passes with no write.**
+  ```
+  Invariant 3.1: The atom MUST NOT write when a tally's span passes.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two calls for one principal are serialized in the commit order (Execution Contract Database 2): two failures at one instant raise the failure count by two, and a check after a failure reads the count that failure left.
+
+### What undoes a write
+
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a tally readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). A [Count Failure] is not undone by this atom: a counted failure stays counted until its span passes, and no action lowers a failure count (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
+Capability requirement 2: The deployment MUST supply now at the seam.
+Capability requirement 3: The deployment MAY declare the attempt limit ONLY IF the attempt limit IS IN the attempt limits.
+Capability requirement 4: The deployment MAY declare the attempt span ONLY IF the attempt span EXCEEDS the zero duration.
+Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
+```
+
+NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
+
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
+
+Term attempt limit: the failure count inside one attempt span that locks a principal — an [Attempt Limit]; one of the attempt limits; 10 where a deployment declares none, the most invalid attempts PCI DSS v4.0 Requirement 8.3.4 lets one user id take before it is locked.
+
+#### Attempt Limit
+
+Kind:       Parameter
+Parameter of: Check Lock
+Projection: attempt_limit
+
+Term attempt limits: the whole numbers no less than 1 and no more than 100, the most consecutive failed attempts NIST SP 800-63B lets one account take.
+
+Term attempt span: the window length a tally counts over, from the failure that opened it — an [Attempt Span]; 30 minutes where a deployment declares none, the least lockout PCI DSS v4.0 Requirement 8.3.4 asks.
+
+#### Attempt Span
+
+Kind:       Parameter
+Parameter of: Count Failure
+Projection: attempt_span
+
+Term window length: a whole number of seconds — what an attempt span carries.
+
+Term zero duration: a duration of no length.
+
+Term string cap: the bound on a principal reference's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. The app's sign-in row calls [Count Failure] after a credential check that failed, with the principal reference, an actor id, that the check named.
+
+Term need key: key actor id; pairs tallies.
+
+NOTE: why no follow-up need — Credential offers a follow-up on its verify's verified answer alone, and a need that takes an actor id would meet that offer and Invitation's on its accept, so an app that lists them would owe [Count Failure] after a sign-in that succeeded; the need comes back when an offer on a failed check stands.
+
+## Offers
+
+The atom offers no bond: it mints no id another record carries, and the app calls [Check Lock] itself.
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT verify a credential.
+Non-goal 2: The atom MUST NOT refuse a sign-in.
+Non-goal 3: The atom MUST NOT issue a session.
+Non-goal 4: The atom MUST NOT end a session.
+Non-goal 5: The atom MUST NOT record a sign-in that succeeded.
+Non-goal 6: The atom MUST NOT unlock a principal.
+Non-goal 7: The atom MUST NOT count a failed sign-in by network address.
+Non-goal 8: The atom MUST NOT tell anyone that a principal is locked.
+```
+
+NOTE: the owners — [Credential](./credential.idd) (Non-goal 1); the composing pattern's sign-in action, on the answer of [Check Lock] (Non-goal 2, Composition note 1); [Session](./session.idd) (Non-goal 3, Non-goal 4); the app's own journal and Session's record (Non-goal 5); no pattern in the smallest version: a lock ends when its span passes (Non-goal 6); the deployment's own rate limit (Non-goal 7); the app's answers and checks (Non-goal 8).
+
+```
+Composition note 1: IF [Check Lock] answers locked for a principal THEN a composing pattern MUST NOT call Credential's verify for the principal.
+```
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### Ten wrong passwords, then the span passes
+
+With the attempt limit at 10 and the attempt span at 30 minutes: at 10:00 `check_lock("u1")` answers open, Credential's verify fails, and `count_failure("u1")` answers ok, recording a tally for u1 with a failure count of 1 and its span opened at 10:00. Nine more failures by 10:04 raise the count to 10. At 10:05 `check_lock("u1")` answers locked, and the sign-in action calls no verify. At 10:30 the span has passed: `check_lock("u1")` answers open, and a failure then opens a new span, its count 1. `count_failure("")` answers invalid-request and records nothing.
+
+## Source
+
+Sign-in Attempts counts failed sign-ins toward a lockout:
+
+- **NIST SP 800-63B (Digital Identity Guidelines: Authentication and Lifecycle Management)** — a verifier limits the consecutive failed authentication attempts on one account to no more than 100: the bound of the attempt limits.
+- **PCI DSS v4.0 (the Payment Card Industry Data Security Standard) Requirement 8.3.4** — invalid authentication attempts lock out the user id after not more than 10 attempts, for at least 30 minutes: the two defaults.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the credential, the session and the refusal to concepts of their own.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the tallies the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1).
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY tally carrying principal reference, failure count AND span opened instant (State 1).
+Check 1.2: An auditor MUST find no two tallies sharing a principal reference (Invariant 1.1).
+Check 1.3: An auditor MUST find EVERY tally carrying a positive count as the tally's failure count (Invariant 1.2).
+Check 2.1: An auditor MUST find EVERY principal reference a tally carries in a committed version carried by a tally in EVERY later committed version (State 2).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor.
+
+Term records: tally — one principal's count of failed sign-ins inside one attempt span, carrying principal reference, failure count and span opened instant.
+
+Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, verify, refuse, issue, end, unlock, count, tell, call, share, take out.
+
+Term value sets: action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: attempt limits (no less than 1 and no more than 100, the bound of the attempt limit, 10 where a deployment declares none); zero duration (the floor an attempt span exceeds, 30 minutes where a deployment declares none); string cap (the bound on a principal reference's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
+
+Term terms: tally, principal reference, failure count, span opened instant, span end, positive count, raised count, full tally, ok, now, attempt limit, attempt limits, attempt span, window length, zero duration, string cap.
+
+Term cited: actor id: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Count Failure]: #count-failure
+[Check Lock]: #check-lock
+[Tally]: #tally
+[Principal Reference]: #principal-reference
+[Failure Count]: #failure-count
+[Span Opened Instant]: #span-opened-instant
+[Invalid Request]: #invalid-request
+[Storage Failure]: #storage-failure
+[Ok]: #ok
+[Open]: #open
+[Locked]: #locked
+[Attempt Limit]: #attempt-limit
+[Attempt Span]: #attempt-span
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/sign-in-attempts.idd`.
+
+</details>
+
+NOTE: End of Sign-in Attempts.

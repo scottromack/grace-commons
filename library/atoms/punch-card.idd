@@ -50,11 +50,11 @@ Identity 1: The atom MUST identify a punch card by the card id.
 Identity 6: The atom MUST NOT reuse a card id.
 ```
 
-Term card code: the random value whose holder collects stamps on a punch card and claims its free item — a [Card Code]; unique for the instance's life, answered at most once, by [Issue], and never stored: the punch card carries its card code digest in its place (State 1, State 3, Execution Contract Logic confinement 16).
+Term card code: the random value whose holder collects stamps on a punch card and claims its free item — a [Card Code]; unique for the instance's life, answered at most once, by [Issue], and never stored: the punch card carries its card code digest in its place (State 1, Execution Contract Logic confinement 16, Execution Contract Logic confinement 21).
 
 #### Card Code
 
-Allocated by the host at the seam on [Issue] from a cryptographically secure random source, with at least 64 bits of random material; never changed, answered only by [Issue] and never stored (State 3); the punch card carries its card code digest in its place, computed over the card code exactly as the seam supplied or a call presented it.
+Allocated by the host at the seam on [Issue] from a cryptographically secure random source, with at least 64 bits of random material; never changed, answered only by [Issue] and never stored (Execution Contract Logic confinement 21); the punch card carries its card code digest in its place, computed over the card code exactly as the seam supplied or a call presented it.
 
 Kind:       Field
 Field of:   Punch Card
@@ -65,9 +65,9 @@ Identity 2: The atom MUST find a punch card by the card code digest of the card 
 Identity 3: The card code MUST serve as the bearer secret whose card code digest [Check Stamps] accepts.
 Identity 4: The card code MUST serve as the bearer secret whose card code digest [Stamp] accepts.
 Identity 5: The card code MUST serve as the bearer secret whose card code digest [Redeem] accepts.
-Identity 7: The atom MUST NOT reuse a card code digest.
-Identity 8: The atom MUST NOT normalize a card code.
-Identity 9: The atom MUST compare two card code digests code point for code point.
+Deleted: Identity 7. Execution Contract Logic confinement 21 owns it.
+Deleted: Identity 8. Execution Contract Input 5 owns it.
+Deleted: Identity 9. Execution Contract Logic confinement 21 owns it.
 ```
 
 Term card code digest: the digest of a card code, a string, computed at the seam (Execution Contract Logic confinement 8) over the card code as supplied or presented; the punch card carries it in place of the card code (Execution Contract Logic confinement 21).
@@ -109,7 +109,7 @@ Projection: redemptions
 ```
 State 1: EVERY punch card MUST carry card id, card code digest, goal, stamps and redemptions PER Execution Contract Logic confinement 21.
 State 2: The atom MUST NOT remove a punch card.
-State 3: The atom MUST NOT store a card code.
+Deleted: State 3. Execution Contract Logic confinement 21 owns it.
 ```
 
 ## What people do
@@ -251,7 +251,7 @@ A thrift store, with punch card `p1` holding 5 stamps of a goal of 5, and punch 
 
 - `stamp("7KQ9M2XV4RTP8HNC")` — rejected as [Full]; the stamps stay 5 (Invariant 3.1), and the till redeems the punch card, then stamps it.
 
-- `stamp("7kq9m2xv4rtp8hnc")` — rejected as [Not Known]: two codes are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one (Identity 8, Identity 9, Capability requirement 7).
+- `stamp("7kq9m2xv4rtp8hnc")` — rejected as [Not Known]: two codes are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one (Execution Contract Input 5, Execution Contract Logic confinement 21).
 
 ### Redeem
 
@@ -350,11 +350,11 @@ Two stamps on one punch card are serialized (Execution Contract Database 2): the
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Stamp] where the first landed adds a second stamp, or is refused as [Full]; the atom tells a caller's own stamp from another's no more than a repeated stamp from a new one (Non-goal 13), so [Check Stamps] answers a stamp count and no more, and a composing pattern needing a repeat to stamp once, or needing to know that its own call landed, composes Duplicate Prevention (Non-goal 13). A repeated [Redeem] where the first landed is refused as [Not Full] and gives nothing more, unless the punch card's stamps stand at the goal when the repeat is decided, stamps having reached it again in between, when the repeat redeems that second full round (Operation 12, Execution Contract Error model 1). A repeated [Issue] where the first landed records a second punch card; the first stays at zero stamps and zero redemptions, its card code lost with the answer, since the record keeps only the digest, the code reaches a caller only in [Issue]'s answer, and the only actions that write stamps or redemptions are code actions, which name a punch card by its card code (Term code action; State 3, Operation 5, Operation 18, Operation 20).
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Stamp] where the first landed adds a second stamp, or is refused as [Full]; the atom tells a caller's own stamp from another's no more than a repeated stamp from a new one (Non-goal 13), so [Check Stamps] answers a stamp count and no more, and a composing pattern needing a repeat to stamp once, or needing to know that its own call landed, composes Duplicate Prevention (Non-goal 13). A repeated [Redeem] where the first landed is refused as [Not Full] and gives nothing more, unless the punch card's stamps stand at the goal when the repeat is decided, stamps having reached it again in between, when the repeat redeems that second full round (Operation 12, Execution Contract Error model 1). A repeated [Issue] where the first landed records a second punch card; the first stays at zero stamps and zero redemptions, its card code lost with the answer, since the record keeps only the digest, the code reaches a caller only in [Issue]'s answer, and the only actions that write stamps or redemptions are code actions, which name a punch card by its card code (Term code action; Execution Contract Logic confinement 21, Operation 5, Operation 18, Operation 20).
 
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a punch card readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). No undo is owed for [Issue], since State 2 keeps the punch card and one at no stamps asks nothing of the shop; [Stamp] is not undone by this atom, which takes no stamp back (Non-goal 2), the composing pattern that knows a purchase was returned owning the stamp's return (Composition note 1); [Redeem] is not undone either, since it sets the stamps to zero and adds one redemption that Invariant 2.3 never lowers (Operation 13, Operation 14), and the same punch card starts again from no stamps (Execution Contract Undo 4).
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a punch card readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). No undo is owed for [Issue], since State 2 keeps the punch card and one at no stamps asks nothing of the shop; [Stamp] is not undone by this atom, which takes no stamp back (Non-goal 2), the composing pattern that knows a purchase was returned owning the stamp's return (Execution Contract Composition 1); [Redeem] is not undone either, since it sets the stamps to zero and adds one redemption that Invariant 2.3 never lowers (Operation 13, Operation 14), and the same punch card starts again from no stamps (Execution Contract Undo 4).
 
 ## Optional
 
@@ -365,14 +365,14 @@ Capability requirement 3: The deployment MUST draw a card code from a cryptograp
 Capability requirement 4: The card code's random material MUST NOT fall below the code entropy.
 Capability requirement 5: The deployment MAY declare the stamp goal ONLY IF the stamp goal IS IN the positive counts PER Execution Contract Input 2.
 Capability requirement 6: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
-Capability requirement 7: The deployment MUST NOT normalize a card code at the seam.
+Deleted: Capability requirement 7. Execution Contract Input 5 owns it.
 Capability requirement 8: The deployment MUST supply each card id PER Execution Contract Logic confinement 16.
 Capability requirement 9: The deployment MUST supply each card code PER Execution Contract Logic confinement 16.
 Capability requirement 10: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents that is a string (Execution Contract Logic confinement 8).
 Capability requirement 11: The deployment MUST supply the card code digest PER Execution Contract Logic confinement 21.
 ```
 
-NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the card code (Capability requirement 7).
+NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the card code (Execution Contract Input 5).
 
 NOTE: watch the id the host supplies to two calls (Capability requirement 8, Capability requirement 9).
 
@@ -415,7 +415,7 @@ NOTE: the owners — Loyalty Card *(forthcoming)* (Non-goal 1, 2, 3, 4, 5); Chec
 Where the atom breaks down: a reward that grows with the money spent, a double-stamp day, or a stamp that must come back off when a purchase is returned, which is a loyalty card system.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST stamp a punch card once per purchase.
 ```
 
@@ -441,9 +441,9 @@ Acceptable when the checks below are provable to an external auditor from the pu
 
 ```
 Check 1.1: An auditor MUST find EVERY punch card carrying card id, card code digest, goal, stamps AND redemptions (State 1).
-Check 1.2: An auditor MUST find no punch card carrying a card code (State 3).
+Check 1.2: An auditor MUST find no punch card carrying a card code (Execution Contract Logic confinement 21).
 Check 2.1: An auditor MUST find no two punch cards sharing a card id (Identity 6).
-Check 2.2: An auditor MUST find no two punch cards sharing a card code digest (Identity 7).
+Check 2.2: An auditor MUST find no two punch cards sharing a card code digest (Execution Contract Logic confinement 21).
 Check 3.1: An auditor MUST find EVERY punch card carrying a whole count as the punch card's stamps (Invariant 1.1).
 Check 3.2: An auditor MUST find no punch card whose stamps EXCEEDS the punch card's goal (Invariant 1.2).
 Check 4.1: An auditor MUST find EVERY version of a punch card carrying the card code digest of the punch card's first version (Invariant 2.1).
@@ -459,7 +459,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor MUST clear from the deployment's own random source that EVERY card code is drawn from a cryptographically secure random source carrying the code entropy (Capability requirement 3, Capability requirement 4).
-External check 2: An auditor MUST clear from the deployment's own declaration of the card code digest function and of the process that drew each card code that the function meets Execution Contract Logic confinement 21, with the min-entropy in bits of that process as the value's entropy, and takes each card code as supplied or presented with no normalizing (Capability requirement 7, Capability requirement 11).
+External check 2: An auditor MUST clear from the deployment's own declaration of the card code digest function and of the process that drew each card code that the function meets Execution Contract Logic confinement 21, with the min-entropy in bits of that process as the value's entropy, and takes each card code as supplied or presented with no normalizing (Execution Contract Input 5, Capability requirement 11).
 ```
 
 ### Vocabulary
@@ -514,10 +514,10 @@ Term terms: punch card, card id, card code, card code digest, code entropy, seam
 
 ```
 status: done — 2026-11-30
-formal: verified — punch-card.als + 11 twins and punch-card.tla + 23 twins, run again on the rewrite's final shape after Capability requirement 5's one word changed: 2 hold, 34 twins caught, 0 red, 2026-12-24
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 7 through 9, State 3, Capability requirement 7 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (punch-card.als + 11 twins, punch-card.tla + 23 twins, run again on 2026-12-24) are left as they were
 last gate: 2026-11-30 — Final Critique 11, a delta round, frozen at 05bf7689 — foundational count 0, clean
 
-retired labels: 1
+retired labels: 7
 open: none
 ```
 

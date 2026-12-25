@@ -359,7 +359,7 @@ Operation 48: A state-changing action MUST answer the event id.
 Operation 49: A state-changing action MUST NOT change allocated.
 Operation 50: A state-changing action MUST NOT change capacity.
 Operation 57: IF the database refuses a write THEN a writing action MUST answer storage-failure.
-Operation 58: A refused action MUST leave the pool as the call found the pool.
+Deleted: Operation 58. Execution Contract Read 4 owns it.
 Operation 59: A refused action MUST NOT append an audit event.
 Operation 69: EVERY admitted call of an addressed writing action MUST append one pool events record through the atom's journal need.
 Operation 70: IF the journal refuses the append THEN the writing action MUST answer storage-failure (Execution Contract Partial failure 1).
@@ -388,7 +388,7 @@ The case space, and the rule that owns each case:
 | any state change | already in the target state, or [Closed] | [Not Open], [Not Suspended], [Already Closed] | none (Operation 39, Operation 40, Operation 42, Operation 43, Operation 45) |
 | any addressed action | id names nothing | [Not Known] | none (Operation 8) |
 | any writing action | a required string field blank, or a string field over its cap, or carrying a control, zero-width or bidi-override character | [Invalid Request] | none (String 2, String 5 through 8) |
-| any writing action | database refuses the write, or the journal refuses the append | [Storage Failure] | none (Operation 57 through 59, Operation 70) |
+| any writing action | database refuses the write, or the journal refuses the append | [Storage Failure] | none (Operation 57, Operation 59, Operation 70, Execution Contract Read 4) |
 
 #### Not Known
 
@@ -419,7 +419,7 @@ Projection: invalid-request
 
 #### Storage Failure
 
-The refusal any action returns when the durable write fails, or the journal refuses the append, after all preconditions pass. No partial record, no audit event, no running-total change (Operation 58, Operation 59, Operation 70).
+The refusal any action returns when the durable write fails, or the journal refuses the append, after all preconditions pass. No partial record, no audit event, no running-total change (Execution Contract Read 4, Operation 59, Operation 70).
 
 Kind:       Member
 Member of:  the action rejection
@@ -864,7 +864,7 @@ Term bidi-override character: a codepoint in `U+202A` to `U+202E`, or `U+2066` t
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the pool records PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Read 1 through 3, Execution Contract Refusal 1 and Execution Contract Conformance 9.
 Capability requirement 6: The deployment MAY declare the actor reference cap PER Execution Contract Input 2.
 Capability requirement 9: The deployment MAY declare the reason cap PER Execution Contract Input 2.
@@ -919,8 +919,8 @@ Non-goal 1: The atom MUST NOT hold a per-allocation life cycle.
 Deleted: Non-goal 2. Non-goal 1 owns it: the atom holds no allocation as a record of its own, and which pattern does is the app's choice.
 Non-goal 3: The atom MUST NOT order two contending calls by fairness.
 Non-goal 4: A deployment needing fairness MUST compose a queueing pattern.
-Non-goal 5: The atom MUST NOT gate an action on a caller's authority.
-Deleted: Non-goal 6. Non-goal 5 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 5. Bonds permission 7 owns it.
+Deleted: Non-goal 6. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 7: The atom MUST NOT evict an allocation to admit another.
 Non-goal 8: The atom MUST NOT admit an allocation beyond capacity.
 Non-goal 9: A deployment needing overcommit MUST compose a soft-limit pattern.
@@ -948,7 +948,7 @@ Non-goal 30: The atom MUST NOT distinguish a call sent again from a new call.
 Deleted: Non-goal 31. Non-goal 30 owns it: the atom answers a retried call as a new call, and which pattern answers a retry once is the app's choice.
 ```
 
-NOTE: the owners — a composing pattern (Non-goal 7, Non-goal 14, Composition note 2, Composition note 3); a pattern that holds each allocation as a record of its own (Non-goal 1, External check 2; Identity 18); a soft-limit pattern (Non-goal 8, Non-goal 9); an attestation pattern (Non-goal 12, External check 3); a pattern that makes the records tamper-evident (Non-goal 21); a retention pattern (Non-goal 23); the deployment (Non-goal 25, Execution Contract Conformance 9, External check 6); an event log of refused calls (Non-goal 26, External check 1, Composition note 6); a composed erasure mechanism (Invariant 8.4, Execution Contract Database 6); a pattern that answers a retried call once (Non-goal 30).
+NOTE: the owners — a composing pattern (Non-goal 7, Non-goal 14, Composition note 2, Composition note 3); a pattern that holds each allocation as a record of its own (Non-goal 1, External check 2; Identity 18); a soft-limit pattern (Non-goal 8, Non-goal 9); an attestation pattern (Non-goal 12, External check 3); a pattern that makes the records tamper-evident (Non-goal 21); a retention pattern (Non-goal 23, Execution Contract Composition 1); the deployment (Non-goal 25, Execution Contract Conformance 9, External check 6); an event log of refused calls (Non-goal 26, External check 1, Composition note 6); a composed erasure mechanism (Invariant 8.4, Execution Contract Database 6); a pattern that answers a retried call once (Non-goal 30).
 
 NOTE: no pattern of the library owns Non-goal 15 through 17, Non-goal 20 or Non-goal 28. A composing pattern that moves units between pools, merges or splits pools, or bounds several pools together makes this atom's calls and owns the result (Composition note 2), and a capacity of several dimensions is a multi-dimensional capacity atom *(forthcoming)* (Non-goal 28).
 
@@ -960,7 +960,7 @@ Composition note 3: A composing pattern MUST call [Release] when the pattern's o
 Composition note 4: A composing pattern MUST record the event id the atom answered.
 Composition note 5: A composing pattern MUST own the authority to call an action.
 Composition note 6: A composing pattern MUST own the refusal record.
-Composition note 7: A composing pattern MUST own the retention of the pool records.
+Deleted: Composition note 7. Execution Contract Composition 1 owns it.
 ```
 
 ## Example
@@ -1000,7 +1000,7 @@ Capacity Constraint Enforcement is a utility primitive; no single regulator owns
 - **The Joint Commission, *Provision of Care, Treatment, and Services*** — healthcare bed-management and ward-capacity standards require capacity changes (closures for renovation, surge expansions) to be auditable with attribution and reason. The atom's adjust_capacity event-recording discipline is the operational form.
 - **GDPR (European Union General Data Protection Regulation) Article 17** — the right to erasure: where an actor reference or a reason carries personal data, a deployment may have to erase it. The attribution surface is what a composed erasure mechanism scrubs, and the arithmetic still verifies once the actor no longer resolves, since no arithmetic reconstruction rests on it (Invariant 8.4, Invariant 8.5).
 - **GDPR Article 30 (Records of processing)** — where the pool's allocation events touch personal data (per-customer credit-line pools, per-patient bed allocations referencing the patient by id), the audit events the journal keeps are themselves a processing activity subject to controller-records obligations. Composed with an audit trail and a retention bound, it meets the full obligation surface.
-- **Authorization-related standards (SOX section 404 segregation-of-duties, Health Insurance Portability and Accountability Act (HIPAA) Privacy Rule section 164.508 minimum-necessary, PCI DSS Requirement 7 restrict access by business need-to-know)** — these regimes require enforcement of *who may act*, not merely attribution of *who did act*. This atom records the attribution surface (`*_actor_ref`) for every successful action but does not constrain who may invoke which action; the authorization decision is the app's permission (see Non-goal 5 and Composition note 5). A permission and an attestation pattern together produce the *was-permitted-and-was-attested* surface these standards require — the permission for the decision that admitted the call, the attestation for the non-repudiable record of who the decision admitted.
+- **Authorization-related standards (SOX section 404 segregation-of-duties, Health Insurance Portability and Accountability Act (HIPAA) Privacy Rule section 164.508 minimum-necessary, PCI DSS Requirement 7 restrict access by business need-to-know)** — these regimes require enforcement of *who may act*, not merely attribution of *who did act*. This atom records the attribution surface (`*_actor_ref`) for every successful action but does not constrain who may invoke which action; the authorization decision is the app's permission (see Bonds permission 7 and Composition note 5). A permission and an attestation pattern together produce the *was-permitted-and-was-attested* surface these standards require — the permission for the decision that admitted the call, the attestation for the non-repudiable record of who the decision admitted.
 
 The atom inherits from:
 
@@ -1141,10 +1141,10 @@ Term cited: pool events, event id: Shared vocabulary.
 
 ```
 status: done — 2026-11-27
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 reworded to name one setting, the actor reference cap, and Capability requirement 9 added for the reason cap), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capacity-constraint-enforcement.tla, capacity-constraint-enforcement.als and their twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 6 reworded to name one setting, the actor reference cap, and Capability requirement 9 added for the reason cap; Capability requirement 1, Operation 58, Non-goal 5 and Composition note 7 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capacity-constraint-enforcement.tla, capacity-constraint-enforcement.als and their twins) are left as they were
 last gate: 2026-12-10 — Final Critique 17, a delta round, frozen at 77281330 — foundational count 0, clean
 
-retired labels: 87
+retired labels: 91
 open: none
 ```
 
@@ -1156,7 +1156,7 @@ Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns i
 Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 3. Capability requirement 1 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 11 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
 Deleted: Clock semantics 4. Clock dependence 1 owns it.
 Deleted: Clock semantics 5. Clock dependence 2 owns it.
 Deleted: Clock semantics 6. Non-goal 29 owns it.
@@ -1164,7 +1164,7 @@ Deleted: Operation 14. Execution Contract Refusal 1 owns it.
 Deleted: Operation 55. Operation 51 and Execution Contract Read 1 own it.
 Deleted: Operation 56. Execution Contract Read 1 owns it.
 Deleted: Operation 60. Execution Contract Refusal 1 owns it.
-Deleted: Operation 61. Capability requirement 1 owns it.
+Deleted: Operation 61. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 62. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 63. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 64. Clock dependence 1 owns it.

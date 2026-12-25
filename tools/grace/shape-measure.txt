@@ -44,6 +44,116 @@ the atom must not bound a n's retention: each atom leaves its own record's reten
 the atom must not detect a rewrite under the database: each copy is a scope line on the atom's own records, and Event Log and Tamper Evidence detect rewrites themselves
 the atom must not offer a removal surface: a State rule on four pages and an Invariant on four, which claim different things
 if the n's n equals n then [a] must stand the n in n: each copy is one transition of its own record, from its own state to its own state
+# Planning's too, by the same rule (*The homes, as settled*), from the council's assets/asks/shape-homes-2.answer.md
+# (ranks 41 to 84), -4 (126 to 164) and -5 (165 to 203), 2026-12-25: each shape is not one shape, or its home exists
+# and every copy is its page's own. A shape that waits on a line not yet written, or has a copy that goes, is not here.
+the atom must not change a n: each copy names its own record or field, as the copies of `the atom must not change a n's n` do
+an auditor must find every n standing in exactly one of n, n: each is the check of its own State rule, citing it on its own page, with its own record and two states
+every n must stand in exactly one of n, n: each copy is the atom's declared states, its own record and the states it stands in
+the atom must not seal a n against modification: each copy is a scope line about its own record
+if the n's n equals n then [a] must not write: each copy is one precondition of the atom's own action, its record and the state it reads
+if no n exists for the n id then [a] must answer not-known: each copy names its own record, its key and its action, and the answer not-known is each page's own
+every n must carry n and n: each copy lists its own record's fields
+an auditor must find every n carrying n, n, n, n and n: each is the check of its own State line, citing it on its own page
+an auditor must find every n carrying n, n, n, n, n and n: each is the check of its own State line, citing it on its own page
+an n must record exactly one n: each copy names its own record and the action that makes it, as the copies of `[a] must record exactly one n per successful call` do
+the atom must identify a n by the n id: each copy names its own record and its own key, as the copies of `the atom must identify a n by the n` do
+the atom must not expire a n: each copy is a scope line about its own record, and Execution Contract Database 4 says the database expires none, not that an atom's actions expire none
+a recorded n must not change: each copy names its own field
+[a] must not change a n: each copy names its own action and the field it leaves
+a n must not carry a n: each copy names its own record and the field it declines, in three families that share no rule but the word carry
+an auditor must find every n carrying n and n: each is the check of its own State line, citing it on its own page
+every n must carry n, n, n and n: each copy lists its own record's fields
+every revoked n must carry a n: each copy names its own record, and no line of the three pages says a revoked record carries a revocation instant
+the atom must admit a second n carrying a recorded n: each copy says of its own reference that it is no key
+an auditor needing an n confirmed as naming a real item must read the deployment's catalog: each copy names the evidence, the deployment's catalog, which no line of the three pages names; Execution Contract Boundary 1 says whose the check is
+a composing pattern must supply the n of the caller the composing pattern authenticated: each copy names the one field of its own record that carries the caller's id; Bonds Term known caller says who gives the call its actor id and obliges no one
+the atom must compare a string input byte for byte: the copies say byte where Execution Contract Input 5 says code point
+if n does not equal blank then n must not precede n: each copy names two of the atom's own instants; Execution Contract Logic confinement 24 says the clock never goes back, and which instant an atom stamps first is its own
+every n must carry a n as the n's n: each copy is GRACE-lang Standard sentence 4 written for its own field, as Standard sentence 7 asks
+[a] must answer an empty list for a n no n carries: each copy lands the empty answer for a value of its own axis; Execution Contract Read 6 and Query 3 imply it and neither writes it
+[a] must give the n the n id the host allocated for the call: each copy names its own action and record, and the verb give already says the value is the host's
+two n in one n must not share a n: each copy is the standard sentence written for its own key, as Standard sentence 7 asks
+a n may carry n: each copy names its own record and one field of its own, and no line of the three pages says a record may carry a field
+an auditor must find no n whose n precedes the n's n: each is the check of one ordering invariant of its own page, citing it there
+[a] must set n to the n: each copy is its action's own write, the field of its record and the term it is set to
+an auditor must find no n carrying two n: each is the check of one invariant of its own page, citing it there
+if n precedes the n then [a] must answer invalid-request: each copy refuses its own instant, and the contract names that refusal as the specification's own
+if no n exists for the n then a n must answer not-known: each copy names its own record, its own key and the actions that share the precondition
+the atom must identify an n by the n id: each copy names its own record and its own id, as the copies of `the atom must identify a n by the n` do
+the atom must not change an n: each copy names a field of its own record, as the copies of `the atom must not change a n` do
+the atom must not identify an n by the n: each copy names its own record and the value that is no key to it, as the copies of `the atom must not identify a n by the n` do
+the deployment must declare the n: each copy names another thing the deployment declares, and Execution Contract Logic confinement 15 makes a setting required only where the page states no answer for a blank one
+[a] must carry the n id on every answered n: each copy says what its own read's answer carries
+[a] must not answer a n: the copies read alike and say three different things, a verifier, a token digest and a withdrawn tenure
+[a] must not answer a n that is not a n: each copy is the other half of its page's own match term
+[a] must not consult a source outside the n: each copy names the set its own action decides on, declared by its own page
+[a] must stand the n in revoked: each copy is one transition of its own record, as the copies of `if the n's n equals n then [a] must stand the n in n` are
+a recorded n's fields must not change: each copy says it of its own record
+a revoked n must not leave revoked: each copy is one move of its own record that may not happen
+an auditor must find a n on every revoked n: each is the check of one invariant of its own page, citing it there
+an auditor must find every n carrying n, n and n: each is the check of its own page's first State rule, citing it there
+an auditor must find every n carrying the n of a n the database holds: each is the check of its own page's link rule, citing it there
+an auditor must find no n whose n, n, n or n equals blank: each is the check of rules of its own page, citing them there; Execution Contract Input 8 refuses a call, and this checks records
+two n must not share an n id: each copy is the standard sentence written for its own key, as Standard sentence 7 asks
+every n must carry an n: each copy names one field of its own record
+every n must carry n id, n, n, n and n: each copy lists its own record's fields
+every n must carry n, n and n: each copy lists its own record's fields
+every n must carry n, n, n, n, n, n and n: each copy lists its own record's fields
+if n does not equal blank and the n is malformed then [a] must answer invalid-request: each page's Term continuation key says what a malformed one is, and the three are reads, whose inputs the Input family does not reach
+if n equals n then [a] must answer invalid-request: each copy names its own two values, a count of zero, a change to the value the record holds, an expiry at now
+if n precedes n then [a] must answer invalid-request: two name a read's window that ends before it starts and one an expiry in the past, and no line of the Query family calls an inverted window malformed
+if no n exists for the n then [a] must answer not-known: each copy names its own record and the value that finds it
+if no n exists for the n then [a] must not write: each copy names its own record and the key that finds it
+if the n equals blank or the n exceeds the n then [a] must answer invalid-n: each copy names its own input and its own refusal, which Execution Contract Input 2 and Input 8 each keep in place of their own answer
+if the n equals the n's n then [a] must not write: each copy names the field a call would leave unchanged, a quantity, a place, a user name
+if the n's n equals revoked then [a] must answer already-terminal: each copy names its own record, and the answer is the atom's own
+the atom must assign every n a n no other n carries: each copy names its own record and id, and Execution Contract Logic confinement 16 says such a rule stands beside it
+the atom must match a n byte for byte: the copies say byte where Execution Contract Input 5 says code point, as the copies of `the atom must compare a n byte for byte` do
+the atom must not bound an n's retention: each atom leaves its own record's retention to its own owner, as the copies of `the atom must not bound a n's retention` do
+the atom must not change a n's n id: each copy names its own record's id, as the copies of `the atom must not change a n's n` do
+the atom must not convert a n: a scope line, each atom leaves the conversion to its own owner, a currency pattern named on its owners line
+the atom must not delete a n: each copy is about its own record, as the copies of `the atom must not remove a n` are, a State rule on two pages and an Invariant on one
+the atom must not delete a n record: each copy is about its own record, under an Invariant of its own page
+the atom must not identify a n by the n and the n: each copy names its own record and the pair that is no key to it, as the copies of `the atom must not identify a n by the n` do
+the atom must not offer a removal action: each copy is about its own record's removal, as the copies of `the atom must not remove a n` are; Execution Contract Database 6 says what such a rule binds and not that an atom has none
+the atom must not offer a window extension surface: each copy is about its own record's window, a credential's, an invitation's, a commitment's
+the atom must not purge a n: each copy names its own record, and its owners line names its own owner
+the atom must not record who called [a]: each copy names its own action, and its owners line names an attestation pattern
+the atom must not record who called an action: a scope line, each owners line names its own owner, an event log pattern or a pattern that attests actors
+the n must not supply n: each copy names its own instant, which the rule beside it stamps from the injected now, as the copies of `[a] must stamp n from the injected n` do
+two n must not share a n id: each copy is the standard sentence written for its own key, as the copies of `two n must not share a n` are
+# Planning's too, by the same rule, from the council's assets/asks/shape-homes-3.answer.md (ranks 85 to 125),
+# 2026-12-25: each shape is not one shape, or its home exists and every copy is its page's own. A shape that waits on
+# Scott, or has a copy that goes, is not here.
+if the n is not in the n then [a] must answer invalid-n: each copy states its input's type as a membership and names its own page's refusal of a malformed input, the own answer Input 1 and Input 3 keep
+an auditor must find every n carrying a n as the n's n: each is the check of its own page's range rule, cited on the line, with its own record and its own range field
+an auditor must find every n carrying n id, n and n: each is the check of its own page's State rule, cited on the line, and lists its own record's fields
+every n must carry n id, n and n: each lists its own record's fields, which Standard sentence 5 asks a page to declare
+if a member of the n equals blank or a member of the n exceeds the n then the deployment must not declare the n: each names its own declared set, and no line of the shared pages says it of a declared set's members
+if the n equals blank or the n exceeds the n then a n must answer invalid-person-reference: each states its page's own answer for a blank or over-cap reference, which Input 2 and Input 8 keep in place of invalid-request
+[a] must not answer not-known: each holds not-known off its own creating action, as Refusal 1 lets a rule do by naming the refusal
+[a] must stand the n in active: each is the creation of the atom's own record in its first state
+a guard must not read n: each says of its own guards that none uses the clock reading, a scope line no line can say of every atom
+a rejection must not rest on n: each says of its own refusals that none rests on the clock reading, a scope line no line can say of every atom
+an auditor must find no n carrying a n: each names its own record and the field no record of it carries, and cites the rule of its own page it checks
+an auditor must find no two n sharing a n id: each is the check of its own key and cites that key's rule on its own page
+an auditor must find no two n sharing an n: each is the check of its own key and cites that key's rule on its own page
+if the n equals blank or the n exceeds the n then a n must answer invalid-item-reference: each states its page's own answer for a blank or over-cap item reference, which Input 2 and Input 8 keep in place of invalid-request
+the atom must identify an n by the n: each names its own record and its own key
+the atom must not attest an n: each declines the attestation of its own reference, another pattern's record, and the atom's own rule stands
+the atom must not bind an n to an actor: each is a scope line naming its own reference, and no line of the shared pages says it
+the atom must not bound how long a n is kept: each leaves its own record's keeping to a composing pattern, and Retention Window and Legal Hold bound retention themselves
+the atom must not draw a n: each names its own record's content, the render's and not the atom's, and no line of the shared pages says it of an atom
+the atom must not hold a n's owner: each is a scope line about its own record's owner
+the atom must not offer a n removal surface: each is a scope line about its own atom's surface, three State rules and one Operation rule
+the atom must not offer an edit surface: each is a scope line about its own atom, and an atom may offer edit actions
+the atom must not offer an expire action: each is a scope line about its own atom's actions, and an atom may declare one
+the atom must not record a n history: each atom declines to record a transition history, and by Composition 1 the atom's own rule stands
+the atom must not record an answer the atom gave: each atom declines to record an answer it gave, and by Composition 1 the atom's own rule stands
+the atom must not remove an n from the database: each is about its own record, three Invariants and one State rule
+the deployment must supply the n: each names another value its own page needs, time zone rules, token digests, accepted currencies or a card code digest
+two n must not share an n: each copy is the standard sentence written for its own key
 
 ## Stays
 # Lines of the joining files that are not joining lines printed from a page, by top-level declaration

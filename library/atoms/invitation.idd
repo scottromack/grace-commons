@@ -49,8 +49,8 @@ Identity 5: Two invitations MUST NOT share a token digest.
 Deleted: Identity 6. Execution Contract Logic confinement 21 owns it: a write that would give an invitation a token digest another invitation carries does not commit, and [Initiate] answers storage-failure.
 Identity 7: The atom MUST NOT identify an invitation by a property.
 Identity 9: The atom MUST NOT normalize a reference beyond the canonical form the seam gives the reference (Execution Contract Logic confinement 13).
-Identity 10: The atom MUST NOT confirm that an inviter reference names a known actor.
-Identity 11: The atom MUST NOT confirm that an invitee reference names a known actor.
+Deleted: Identity 10. Bonds Key 22 and Bonds Key 23 own it.
+Deleted: Identity 11. Execution Contract Boundary 1 owns it.
 Identity 12: The atom MUST NOT confirm that an accepting identity reference names a known identity.
 Identity 13: The atom MUST NOT match an accepting identity reference against an invitee reference.
 Identity 15: The host MUST allocate an invitation id for [Initiate] at the atom's seam.
@@ -631,9 +631,9 @@ An [Initiate] is undone by a [Revoke] or a [Revoke List Invitations], which stan
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
 String 3: The atom MUST NOT normalize a string input, the canonical form the seam gives a reference excepted (Execution Contract Logic confinement 13).
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
 Term string input: a reference, context, offered scope OR reason — every caller-supplied string this atom accepts, the invitation id excepted (Operation 69).
@@ -645,7 +645,7 @@ NOTE: watch the cap's measure (Term string cap).
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the token material at the seam.
 Capability requirement 3: The deployment MUST supply token material drawn from a cryptographically random source.
 Capability requirement 4: The deployment MAY declare the default lifespan ONLY IF the default lifespan IS IN the lifespan bounds.
@@ -920,10 +920,10 @@ Term cited: malformed, list id, actor id, invitation id, invitation events, acti
 
 ```
 status: done — 2026-12-10
-formal: pending — the rule text changed at the rewrite's final shape (Capability requirement 4, which now bounds the default lifespan by the lifespan bounds, 2026-12-25); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/invitation/proof); no model; the hand-written models and their 17 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rule text changed at the rewrite's final shape (Capability requirement 4, which now bounds the default lifespan by the lifespan bounds, 2026-12-25; String 2 and String 4 deleted the same day, and Identity 10, Identity 11 and Capability requirement 1 deleted with the copies of wave 3, each owned by the line its tombstone names); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/invitation/proof); no model; the hand-written models and their 17 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-12-10 — Final Critique 31, a delta round, frozen at 8f0d4de2 — foundational count 0, clean
 
-retired labels: 59
+retired labels: 64
 open: none
 ```
 

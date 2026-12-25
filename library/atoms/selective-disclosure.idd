@@ -50,10 +50,10 @@ Identity 7: The atom MUST NOT identify a disclosure record by the subject refere
 Identity 8: The atom MUST admit a second disclosure record carrying a recorded subject reference.
 Identity 9: The atom MUST match a subject reference byte for byte, in the canonical form the seam gives the subject reference (Execution Contract Logic confinement 13).
 Identity 10: The atom MUST match a recipient exactly.
-Identity 11: The atom MUST NOT normalize a subject reference.
-Identity 12: The atom MUST NOT confirm that a subject reference names a known subject.
-Identity 13: The atom MUST NOT interpret a scope.
-Identity 14: The atom MUST NOT interpret a recipient.
+Deleted: Identity 11. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 12. Execution Contract Boundary 1 owns it.
+Deleted: Identity 13. Execution Contract Logic confinement 26 owns it.
+Deleted: Identity 14. Execution Contract Logic confinement 26 owns it.
 ```
 
 NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
@@ -62,7 +62,7 @@ NOTE: watch the id's length against the cap (Identity 2, Execution Contract Inpu
 
 Term disclosure record: one recorded disclosure of one subject's data to one recipient under one authority — the record this atom holds.
 
-Term subject reference: the opaque reference naming the data subject whose data was disclosed — a [Subject Reference]; a property of the record, never the record's identity.
+Term subject reference: the opaque reference naming the data subject whose data was disclosed — a [Subject Reference]; a property of the record, never the record's identity — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term recipient: the opaque string naming the party the data reached — a [Recipient].
 
@@ -165,7 +165,7 @@ Term disclosure id: the opaque string naming one disclosure record — a [Disclo
 
 NOTE: watch the required input no rule records (Execution Contract Input 4, Operation 42, Operation 43).
 
-NOTE: watch the cap's refusal (Operation 44, Operation 45).
+NOTE: watch the cap's refusal (Execution Contract Input 2, Operation 45).
 
 Term authority types: the members of authority type, cited here from that declaration (GRACE-lang Closed vocabulary 15).
 
@@ -219,7 +219,7 @@ Projection: unknown-authority-type
 
 #### Storage Failure
 
-The rejection [Record] returns when the database write fails after all preconditions pass; guarantees no partial record was persisted (Operation 16).
+The rejection [Record] returns when the database write fails after all preconditions pass; guarantees no partial record was persisted (Execution Contract Read 4).
 
 Kind:       Member
 Member of:  the record rejection
@@ -262,13 +262,13 @@ Operation 10: An admitted record MUST record EXACTLY ONE disclosure record.
 Operation 11: An admitted record MUST take the disclosure record's disclosure id from the injected disclosure id.
 Operation 12: An admitted record MUST stamp the disclosure record's disclosure instant from the resolved disclosure instant.
 Operation 13: An admitted record MUST answer the disclosure id.
-Operation 14: IF the database refuses the write THEN [Record] MUST answer storage-failure.
-Operation 16: A refused [Record] MUST NOT record a disclosure record.
+Deleted: Operation 14. Execution Contract Read 4 owns it.
+Deleted: Operation 16. Execution Contract Read 4 owns it.
 Operation 17: A refused [Record] MUST leave the database as the call found the database.
 Operation 38: IF the resolved disclosure instant is malformed THEN [Record] MUST answer invalid-request (Execution Contract Input 1).
 Operation 42: An admitted record MUST take the disclosure record's authority type from the call's authority type.
 Operation 43: An admitted record MUST take the disclosure record's authority reference from the call's authority reference.
-Operation 44: IF a string input EXCEEDS the string cap THEN [Record] MUST answer invalid-request.
+Deleted: Operation 44. Execution Contract Input 2 owns it.
 ```
 
 `record("", "Northgate Research Institute", "medical-record:summary", {type: consent, reference: "consent-3301"})` → invalid-request. An empty subject reference EQUALS blank (Operation 1; GRACE-lang Term blank).
@@ -277,7 +277,7 @@ Operation 44: IF a string input EXCEEDS the string cap THEN [Record] MUST answer
 
 `record("patient-88213", "Northgate", "summary", {type: consent, reference: "   "})` → invalid-request. A whitespace-only reference is blank, and a reference nobody can follow defeats the record's purpose (Operation 6).
 
-`record(..., disclosed_at: "2027-01-01T00:00:00Z")` against `now: 2026-03-04T16:40:00Z` → invalid-request. Nothing is written (Operation 7, Operation 16).
+`record(..., disclosed_at: "2027-01-01T00:00:00Z")` against `now: 2026-03-04T16:40:00Z` → invalid-request. Nothing is written (Operation 7, Execution Contract Read 4).
 
 ### Read
 
@@ -304,7 +304,7 @@ Operation 25: IF a disclosure instant range's before PRECEDES the range's after 
 Operation 27: An admitted read MUST answer EVERY disclosure record matching the supplied filters.
 Operation 28: An admitted read MUST NOT answer a disclosure record failing a supplied filter.
 Operation 29: [Read] MUST NOT write.
-Operation 30: [Read] MUST NOT answer storage-failure.
+Deleted: Operation 30. GRACE-lang Closed vocabulary 22 owns it.
 Operation 36: IF a filter is malformed THEN [Read] MUST answer invalid-query.
 Operation 45: IF a string input EXCEEDS the string cap THEN [Read] MUST answer invalid-query (Execution Contract Query 5).
 ```
@@ -381,12 +381,10 @@ Term correction narrative: the prose a correcting disclosure record's scope OR a
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
-
-NOTE: the canonicalization Logic confinement 13 carries at the seam is the deployment's, not a normalization of a string input the atom makes.
 
 Term string input: subject reference, recipient, scope, authority type, authority reference OR a filter's key OR a filter's value on an axis other than disclosure instant — every caller-supplied string this atom accepts, but not a further field a call's authority carries.
 
@@ -395,7 +393,7 @@ Term reference: subject reference — the one opaque reference this atom records
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the disclosure records PER Execution Contract Database 1, Execution Contract Database 2, Execution Contract Database 3, Execution Contract Database 4, Execution Contract Database 5, Execution Contract Database 6, Execution Contract Database 7, Execution Contract Database 8, Execution Contract Read 1 through 4, Execution Contract Read 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 and Execution Contract Input 4.
 Capability requirement 6: The deployment MUST call [Record] for EVERY transmission of a subject's data to a party beside the subject.
 Capability requirement 8: The deployment MAY declare the string cap PER Execution Contract Input 2.
@@ -436,8 +434,8 @@ Non-goal 6: The atom MUST NOT bound a recipient's vocabulary.
 Non-goal 7: The atom MUST NOT confirm that an authority reference names a live authority.
 Non-goal 8: The atom MUST NOT confirm that an authority reference agrees with the authority type.
 Non-goal 9: A deployment needing an authority's legitimacy confirmed MUST compose the authority's own pattern.
-Non-goal 10: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 11. Non-goal 10 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 10. Bonds permission 7 owns it.
+Deleted: Non-goal 11. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 12: The atom MUST NOT record who called [Record].
 Deleted: Non-goal 13. Non-goal 12 owns it: the atom binds no recording actor, and which pattern attests one is the app's choice.
 Non-goal 14: The atom MUST NOT read two [Record] calls carrying one field set as one disclosure.
@@ -449,11 +447,11 @@ Deleted: Non-goal 19. Non-goal 18 owns it: the atom bounds no retention, and whi
 Non-goal 20: The atom MUST NOT decide whether a disclosure to the subject stands as a disclosure.
 Non-goal 21: The atom MUST NOT bound disclosure instant from below.
 Non-goal 22: The atom MUST NOT offer a filter axis over an authority reference.
-Non-goal 23: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 23. Execution Contract Composition 1 owns it.
 Deleted: Non-goal 24. State 10 owns it: the atom records no receipt instant, and a composing event log pattern's receipt instant detects a backdated disclosure instant (External check 3).
 ```
 
-NOTE: the owners — the calling system (Non-goal 1, Non-goal 2, Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6); a consent pattern and a legal-hold pattern, and for a regulatory citation the calling system, since no pattern holds one (Non-goal 7, Non-goal 8, Non-goal 9); the app's permission (Non-goal 10, Non-goal 11); an attestation pattern (Non-goal 12, Non-goal 13); an idempotency pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a retention pattern (Non-goal 18, Non-goal 19); the compliance team, and a data-rights pattern for an access request (Non-goal 20); an event log pattern (Non-goal 21, External check 3); Trusted Timestamping *(forthcoming)* (Non-goal 23); the deployment's own query over the records State 1 defines (Non-goal 22).
+NOTE: the owners — the calling system (Non-goal 1, Non-goal 2, Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6); a consent pattern and a legal-hold pattern, and for a regulatory citation the calling system, since no pattern holds one (Non-goal 7, Non-goal 8, Non-goal 9); the app's permission (Bonds permission 7, Non-goal 11); an attestation pattern (Non-goal 12, Non-goal 13); an idempotency pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a retention pattern (Non-goal 18, Non-goal 19); the compliance team, and a data-rights pattern for an access request (Non-goal 20); an event log pattern (Non-goal 21, External check 3); Trusted Timestamping *(forthcoming)* (a verifiable time anchor, Execution Contract Composition 1); the deployment's own query over the records State 1 defines (Non-goal 22).
 
 ---
 
@@ -544,7 +542,7 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 External check 1: A deployment needing a disclosure's authority legitimacy cleared MUST read the composing pattern's authority records (Non-goal 7, Non-goal 8).
 External check 2: A deployment needing Capability requirement 6 cleared MUST read the egress record beside the disclosure records.
 External check 3: A deployment needing a backdated disclosure instant detected, and Invariant 4.1 cleared, MUST read the composing event log pattern's receipt instant beside the disclosure record's disclosure instant and the clock allowance the record's creation read (State 10; Invariant 4.1; Execution Contract Logic confinement 17).
-External check 6: A deployment needing a correction's narrative cleared MUST read the correcting disclosure record's scope and authority reference, the two fields a correction narrative stands in, beside the corrected disclosure record (Correction 4; Identity 13).
+External check 6: A deployment needing a correction's narrative cleared MUST read the correcting disclosure record's scope and authority reference, the two fields a correction narrative stands in, beside the corrected disclosure record (Correction 4; Execution Contract Logic confinement 26).
 ```
 
 Term authority records: the composing pattern's own records of the authorities a disclosure's authority reference names (Non-goal 7, Non-goal 8).
@@ -607,10 +605,10 @@ Term cited: now, resolved disclosure instant, reference, string cap, committed v
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded to declare the clock allowance in the one form a setting takes), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (selective-disclosure.als + 19 twins, selective-disclosure.tla + 18 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded to declare the clock allowance in the one form a setting takes; Identity 11, 13 and 14, Operation 14, String 2 through 4, Non-goal 10, Identity 12, Operation 16, 30 and 44, and Capability requirement 1 deleted, each owned by the line its tombstone names, and then Non-goal 23 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (selective-disclosure.als + 19 twins, selective-disclosure.tla + 18 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 31, a delta round, frozen at 74e941f8 — foundational count 0, clean
 
-retired labels: 51
+retired labels: 65
 open: none
 ```
 
@@ -628,12 +626,12 @@ Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 4. State 10 owns it.
-Deleted: Clock semantics 5. Non-goal 23 owns it.
+Deleted: Clock semantics 5. Execution Contract Composition 1 owns it.
 Deleted: Operation 8. Execution Contract Refusal 1 owns it.
 Deleted: Operation 15. Execution Contract Refusal 1 owns it.
 Deleted: Operation 21. Execution Contract Query 4 and Operation 27 own it.
 Deleted: Operation 26. Execution Contract Query 2 owns it.
-Deleted: Operation 31. Capability requirement 1 owns it.
+Deleted: Operation 31. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 32. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 33. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 34. Execution Contract Logic confinement 3 owns it.
@@ -649,7 +647,7 @@ Deleted: Operation 41. Execution Contract Input 4 owns it.
   Deleted: Invariant 6.3. Execution Contract Database 3 owns it.
 Deleted: Check 3.2. Execution Contract Database 6 owns it.
 Deleted: Check 4.1. Operation 9 owns it.
-Deleted: Check 4.2. Operation 16 owns it.
+Deleted: Check 4.2. Execution Contract Read 4 owns it.
 Deleted: Check 6.1. Operation 7 owns it.
 Deleted: Check 6.2. Operation 7 owns it.
 Deleted: External check 4. Execution Contract Database 3 owns it.

@@ -18,14 +18,14 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 flowchart TB
   layer3["Layer 3: 6 atoms<br/>Category, Due Date, Favorite, Ordering, Reaction, Tag"]
   layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
-  layer1["Layer 1: 9 atoms"]
-  layer0["Layer 0: 9 atoms"]
+  layer1["Layer 1: 10 atoms"]
+  layer0["Layer 0: 10 atoms"]
   layer3 -->|"6 bonds"| layer2
   layer3 -->|"6 bonds"| layer1
   layer3 -->|"12 bonds"| layer0
   layer2 -->|"5 bonds"| layer1
   layer2 -->|"5 bonds"| layer0
-  layer1 -->|"11 bonds"| layer0
+  layer1 -->|"14 bonds"| layer0
 ```
 
 ### Layer 3
@@ -114,6 +114,7 @@ flowchart LR
   b1_contact_layer["Contact Layer"]
   b1_delegation["Delegation<br/><small>actor id</small>"]
   b1_durable_intent["Durable Intent<br/><small>journal</small>"]
+  b1_erasure_coordination["Erasure Coordination"]
   b1_invitation["Invitation<br/><small>actor id · journal</small>"]
   b1_notification["Notification<br/><small>actor id</small>"]
   b1_retention_window["Retention Window"]
@@ -127,22 +128,26 @@ flowchart LR
   b1_lease["Lease"]
   b1_list["List<br/><small>actor id</small>"]
   b1_party_identity["Party Identity<br/><small>actor id · journal</small>"]
-  class b1_capability,b1_credential,b1_dropped_connection,b1_event_log,b1_lease,b1_list,b1_party_identity lower
+  b1_tamper_evidence["Tamper Evidence"]
+  class b1_capability,b1_credential,b1_dropped_connection,b1_event_log,b1_lease,b1_list,b1_party_identity,b1_tamper_evidence lower
   b1_contact_layer -->|"outcome"| b1_dropped_connection
   b1_delegation -->|"credential id"| b1_credential
   b1_delegation -->|"capability id"| b1_capability
   b1_durable_intent -->|"lock key"| b1_lease
+  b1_durable_intent -->|"seal"| b1_tamper_evidence
+  b1_erasure_coordination -->|"event id"| b1_event_log
   b1_invitation -->|"list id"| b1_list
   b1_notification -->|"party"| b1_party_identity
   b1_retention_window -->|"Place Under Retention"| b1_event_log
   b1_sealer -->|"opaque"| b1_lease
+  b1_sealer -->|"seal"| b1_tamper_evidence
   b1_session -->|"credential id"| b1_credential
   b1_session -->|"Issue"| b1_credential
   b1_task -->|"list id"| b1_list
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Erasure Coordination](./atoms/erasure-coordination.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
@@ -158,12 +163,14 @@ flowchart TB
   b0_medication_order["Medication Order<br/><small>actor id · journal</small>"]
   b0_owed_record["Owed Record"]
   b0_party_identity["Party Identity<br/><small>actor id · journal</small>"]
+  b0_tamper_evidence["Tamper Evidence"]
   b0_category["Category"]
   b0_comment["Comment<br/><small>actor id</small>"]
   b0_contact_layer["Contact Layer"]
   b0_delegation["Delegation<br/><small>actor id</small>"]
   b0_due_date["Due Date"]
   b0_durable_intent["Durable Intent<br/><small>journal</small>"]
+  b0_erasure_coordination["Erasure Coordination"]
   b0_escalation["Escalation<br/><small>journal</small>"]
   b0_favorite["Favorite<br/><small>actor id</small>"]
   b0_invitation["Invitation<br/><small>actor id · journal</small>"]
@@ -176,7 +183,7 @@ flowchart TB
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
+  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
   b0_category -->|"item"| b0_list
   b0_category -->|"item"| b0_medication_order
   b0_comment -->|"item"| b0_list
@@ -187,6 +194,8 @@ flowchart TB
   b0_due_date -->|"item"| b0_list
   b0_due_date -->|"item"| b0_medication_order
   b0_durable_intent -->|"lock key"| b0_lease
+  b0_durable_intent -->|"seal"| b0_tamper_evidence
+  b0_erasure_coordination -->|"event id"| b0_event_log
   b0_escalation -->|"lock key"| b0_lease
   b0_favorite -->|"item"| b0_list
   b0_favorite -->|"item"| b0_medication_order
@@ -198,6 +207,7 @@ flowchart TB
   b0_reaction -->|"item"| b0_medication_order
   b0_retention_window -->|"Place Under Retention"| b0_event_log
   b0_sealer -->|"opaque"| b0_lease
+  b0_sealer -->|"seal"| b0_tamper_evidence
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
   b0_sweep -->|"lock key"| b0_lease
@@ -208,11 +218,9 @@ flowchart TB
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Owed Record](./atoms/owed-record.idd), [Party Identity](./atoms/party-identity.idd). A dashed box is an atom of a higher layer that needs one of them.
+Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Owed Record](./atoms/owed-record.idd), [Party Identity](./atoms/party-identity.idd), [Tamper Evidence](./atoms/tamper-evidence.idd). A dashed box is an atom of a higher layer that needs one of them.
 
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
 Ordering holds a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
-
-Needs no atom's offer meets: Sealer (seal).
 

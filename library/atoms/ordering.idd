@@ -323,7 +323,7 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Move Item] takes no caller and checks none (Non-goal 1): who may move an item is the app's permission, gated before the call.
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Move Item] takes no caller and checks none (Bonds permission 7): who may move an item is the app's permission, gated before the call.
 
 Term need key: key item; pairs entries; on end Remove Item Everywhere.
 
@@ -334,18 +334,18 @@ NOTE: why the sequence need keys on opaque and on no kind — a sequence key nam
 ## Left to others
 
 ```
-Non-goal 1: The atom MUST NOT tell who may change a sequence.
+Deleted: Non-goal 1. Bonds permission 7 owns it.
 Non-goal 2: The atom MUST NOT hold what an item is.
 Non-goal 3: The atom MUST NOT detect that an item is deleted elsewhere.
 Non-goal 4: The atom MUST NOT give an order a meaning.
 Non-goal 5: The atom MUST NOT keep one sequence's order per person.
 ```
 
-NOTE: the owners — the app's permission, gated before the call (Non-goal 1); the atom that holds the items (Non-goal 2); the item key need's on end, which the app calls when an action the parent key's ends names ends an item (Non-goal 3); whoever arranges the sequence, such as the author of a list (Non-goal 4); the app, which gives each person a sequence of their own under a sequence key of their own where it keeps one order per person (Non-goal 5).
+NOTE: the owners — the app's permission, gated before the call (Bonds permission 7); the atom that holds the items (Non-goal 2); the item key need's on end, which the app calls when an action the parent key's ends names ends an item (Non-goal 3); whoever arranges the sequence, such as the author of a list (Non-goal 4); the app, which gives each person a sequence of their own under a sequence key of their own where it keeps one order per person (Non-goal 5).
 
 ```
 Deleted: Composition note 1. The item key need's on end owns it: the app calls [Remove Item Everywhere] when an action the parent key's ends names ends the item (Bonds Key 3).
-Composition note 2: A composing pattern MUST decide who may change a sequence, since no action of the atom checks a caller (Non-goal 1).
+Composition note 2: A composing pattern MUST decide who may change a sequence, since no action of the atom checks a caller (Bonds permission 7).
 ```
 
 NOTE: composing patterns — none yet.
@@ -435,10 +435,10 @@ Term cited: list id, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-09
-formal: pending — no model; the proof of record is Rocq against the generated code
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 1 deleted, owned by the line its tombstone names), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code
 last gate: 2026-12-09 — Final Critique 11, a delta round, frozen at 547fc74d — foundational count 0, clean
 
-retired labels: 4
+retired labels: 5
 open: none
 ```
 

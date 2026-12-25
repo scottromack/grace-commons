@@ -54,10 +54,10 @@ Identity 7: The atom MUST NOT identify an observation by the subject reference.
 Identity 8: The atom MUST admit a second observation carrying a recorded subject reference.
 Identity 9: A subject reference MUST carry one meaning across EVERY database instance (Execution Contract Logic confinement 13; Composition note 9; Composition note 11).
 Identity 10: An observation id MUST carry one meaning within one database instance.
-Identity 12: The atom MUST NOT normalize a reference.
-Identity 13: The atom MUST NOT confirm that a subject reference names a known subject.
+Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 13. Execution Contract Boundary 1 owns it.
 Identity 14: The atom MUST NOT interpret an observation type.
-Identity 15: The atom MUST NOT interpret a unit.
+Deleted: Identity 15. Execution Contract Logic confinement 26 owns it.
 Identity 16: An action MUST NOT accept a database name.
 ```
 
@@ -448,7 +448,7 @@ Operation 57: An admitted amend MUST record value and unit on the successor.
 
 #### Already Amended
 
-The refusal [Amend] returns when the target is already [Amended] — it has a successor, and amending it again would branch the chain, which Invariant 3 prohibits. A retry of an [Amend] whose answer was lost meets this refusal where the first call committed and no [Retract] of the observation committed in between, and meets [Already Retracted] where one did (Operation 13, Execution Contract Error model 1); the original then carries the successor id, which `read({observation_id: …})` answers (State 9, Operation 44).
+The refusal [Amend] returns when the target is already [Amended] — it has a successor, and amending it again would branch the chain, which Invariant 3 prohibits. A retry of an [Amend] whose answer was lost meets this refusal where the first call committed and no [Retract] of the observation committed in between, and meets [Already Retracted] where one did (Operation 13, Execution Contract Error model 1); the original then carries the successor id, which `read({observation_id: …})` answers (State 9, Execution Contract Read 6).
 
 Kind:       Member
 Member of:  the Amend rejection
@@ -497,7 +497,7 @@ read(query)
 ```
 Operation 42: An admitted read MUST answer the matching observations in recording instant ascending order.
 Operation 43: An admitted read MUST order two observations sharing a recording instant in observation id order, each id compared as a string PER Execution Contract Logic confinement 10.
-Operation 44: An admitted read MUST answer EVERY observation matching the supplied filters.
+Deleted: Operation 44. Execution Contract Read 6 owns it.
 Operation 45: An admitted read MUST NOT answer an observation failing a supplied filter.
 Operation 46: IF no observation matches THEN an admitted read MUST answer no matching observations.
 Operation 47: IF a filter's axis IS NOT IN the filter axes THEN [Read] MUST answer invalid-query.
@@ -590,9 +590,9 @@ Concurrency 8: The atom MUST admit two concurrent [Record] calls against one sub
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
 Term string input: a reference, observation type, unit, reason OR a filter's value on the observation id, subject reference, observation type or state axis — every caller-supplied string this atom accepts; a range's start and end on recording instant are instants (Execution Contract Query 1).
@@ -647,7 +647,7 @@ Term offer key: key observation id; carried by observations; calls Read.
 ```
 Non-goal 1: The atom MUST NOT define a value constraint.
 Non-goal 3: The atom MUST NOT bound the look-back on a recording instant.
-Non-goal 4: The atom MUST NOT interpret a value.
+Deleted: Non-goal 4. Execution Contract Logic confinement 26 owns it.
 Non-goal 5: The atom MUST NOT confirm that a value stands correct.
 Non-goal 6: The atom MUST NOT map an observation type to a controlled vocabulary.
 Non-goal 7: The atom MUST NOT map a unit to a controlled vocabulary.
@@ -666,20 +666,20 @@ Non-goal 19: The atom MUST NOT read two [Record] calls carrying one field set as
 Deleted: Non-goal 20. Non-goal 19 owns it: the atom reads two records of one field set as two observations, and which pattern makes recording at-most-once is the app's choice.
 Non-goal 21: The atom MUST NOT derive a trend across two observations.
 Non-goal 22: The atom MUST NOT route a call across two database instances.
-Non-goal 23: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 23. Execution Contract Composition 1 owns it.
 ```
 
-NOTE: the owners — an attestation pattern (Non-goal 10, Non-goal 11, External check 3); the app's permission (Non-goal 12, Non-goal 13, External check 2); a retention pattern and a legal-hold pattern (Non-goal 14 through 16; State 4; Execution Contract Database 6); a tamper-evidence pattern (Non-goal 17, Non-goal 18); an at-most-once recording pattern (Non-goal 19, Composition note 7, External check 6); a trusted time-stamping pattern *(forthcoming)* (Non-goal 23); a composing pattern (Non-goal 1, Composition note 2; Non-goal 21, Composition note 8; Non-goal 22, Composition note 9; Identity 9, Composition note 11).
+NOTE: the owners — an attestation pattern (Non-goal 10, Non-goal 11, External check 3); the app's permission (Non-goal 12, Non-goal 13, External check 2); a retention pattern and a legal-hold pattern (Non-goal 14 through 16; State 4; Execution Contract Database 6; Execution Contract Composition 1); a tamper-evidence pattern (Non-goal 17, Non-goal 18); an at-most-once recording pattern (Non-goal 19, Composition note 7, External check 6); a trusted time-stamping pattern *(forthcoming)* (Execution Contract Composition 1); a composing pattern (Non-goal 1, Composition note 2; Non-goal 21, Composition note 8; Non-goal 22, Composition note 9; Identity 9, Composition note 11).
 
 ---
 
 ```
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it: every deployment declares which composing patterns it wired in.
 Composition note 2: A composing pattern owning the value constraint per observation type MUST supply the value constraint to the deployment, which declares the value constraint PER Capability requirement 7.
-Composition note 3: A composing pattern MUST own the authorization of a call.
+Deleted: Composition note 3. Bonds permission 7 owns it.
 Composition note 4: A composing pattern MUST own the attestation binding a reference.
 Composition note 5: A composing pattern MUST own the tamper seal over the observation records.
-Composition note 6: A composing pattern MUST own the retention of the observation records.
+Deleted: Composition note 6. Execution Contract Composition 1 owns it.
 Composition note 7: A composing pattern MUST own at-most-once recording.
 Composition note 8: A composing pattern MUST own a trend across two observations.
 Composition note 9: A composing pattern MUST own the routing across two database instances.
@@ -839,10 +839,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: verified — observation.als + 3 twins (the static data model: the amendment chain's shape, Invariant 2 through 6 in one state, 2026-06-03; coverage 2026-11-10, unit formal: more coverage for the yes votes); observation.tla + 14 twins (across steps, 2026-11-11, the retraction instant 2026-11-20: one observation's amendment chain under [Record], [Amend] and [Retract], refusals in each refuses line's order, while the clock moves: Invariant 1.1, 2.1, 2.2, 3.1, 3.2, 4.1, 5.1, 6.1, 7.1, 8.1, 8.2, 9.1 and 10.1, Invariant 3.1, 3.2, 4.1 and 5.1 a cross-check with the Alloy model); nothing testable in Alloy for Invariant 1, 7, 8, 9 and 10: each compares an observation with a later version of it, which a single state cannot show, so they are the TLA+ model's; coverage 2026-11-11 (unit `atoms/observation.md formal layer`): no owed rows, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, 13 and 15, String 2 through 4, Operation 44, Non-goal 4 and 23, and Composition note 3 and 6 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (observation.als + 3 twins, observation.tla + 14 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 16, a delta round, frozen at eb06d338 — foundational count 0, clean
 
-retired labels: 52
+retired labels: 63
 open: none
 ```
 
@@ -860,7 +860,7 @@ Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 4. Capability requirement 5 owns it.
 Deleted: Clock semantics 5. State 13 owns it.
 Deleted: Clock semantics 6. State 14 owns it.
-Deleted: Clock semantics 7. Non-goal 23 owns it.
+Deleted: Clock semantics 7. Execution Contract Composition 1 owns it.
 Deleted: Operation 15. Execution Contract Refusal 1 owns it.
 Deleted: Operation 19. Execution Contract Refusal 1 owns it.
 Deleted: Operation 20. Execution Contract Refusal 1 owns it.

@@ -43,7 +43,7 @@ Term triple: the person reference, the item reference and the reaction name a re
 
 Term pair: the person reference and the item reference a reaction carries, or a call names.
 
-Term person reference: the string naming the person a reaction belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads no scheme in it; malformed where it is no string.
+Term person reference: the string naming the person a reaction belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads no scheme in it; malformed where it is no string — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Person Reference
 
@@ -54,11 +54,11 @@ Field of:   Reaction
 Projection: person_reference
 
 ```
-Identity 2: The atom MUST NOT normalize a person reference.
-Identity 3: The atom MUST compare two person references code point for code point.
+Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
 ```
 
-Term item reference: the string naming the item a reaction answers, such as a post, a review or a message, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it; malformed where it is no string.
+Term item reference: the string naming the item a reaction answers, such as a post, a review or a message, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it; malformed where it is no string — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Item Reference
 
@@ -69,8 +69,8 @@ Field of:   Reaction
 Projection: item_reference
 
 ```
-Identity 4: The atom MUST NOT normalize an item reference.
-Identity 5: The atom MUST compare two item references code point for code point.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term reaction name: the string naming which reaction a person chose, such as like — a [Reaction Name]; a word, never a picture; the atom reads no glyph or script in it; malformed where it is no string.
@@ -84,8 +84,8 @@ Field of:   Reaction
 Projection: reaction_name
 
 ```
-Identity 6: The atom MUST NOT normalize a reaction name.
-Identity 7: The atom MUST compare two reaction names code point for code point.
+Deleted: Identity 6. Execution Contract Input 5 owns it.
+Deleted: Identity 7. Execution Contract Input 5 owns it.
 ```
 
 Term first reacted instant: the instant of the first [React] call that recorded a reaction — the [First Reacted Instant]; set once, never changed.
@@ -138,7 +138,7 @@ State 3: The atom MUST NOT remove a reaction.
 
 ### Every action
 
-Term writing action: [React] | [Withdraw] — the actions that change a reaction, each answering [Ok] once admitted.
+Term writing action: [React] | [Withdraw] — the actions that take a triple, each answering [Ok] once admitted.
 
 ```
 Operation 1: IF the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN a writing action MUST answer invalid-person-reference.
@@ -171,12 +171,21 @@ Projection: invalid-person-reference
 
 #### Invalid Item Reference
 
-The refusal of a blank [Item Reference], one over the string cap, or one that is not a string, on [React] or [Withdraw] (Operation 2, Operation 24).
+The refusal of a blank [Item Reference], one over the string cap, or one that is not a string, on [React] or [Withdraw] (Operation 2, Operation 24), and on [Clear] (Operation 33, Operation 34).
 
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-item-reference
+
+#### Already Reacted
+
+The refusal [React] answers where the held reactions carrying the item reference number the [Item Cap] or more and none of them carries the call's triple (Operation 36).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: already-reacted
 
 #### Invalid Reaction Name
 
@@ -189,7 +198,7 @@ Projection: invalid-reaction-name
 
 #### Storage Failure
 
-The refusal [React] or [Withdraw] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
+The refusal [React], [Withdraw] or [Clear] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
 
 Kind:       Member
 Member of:  the action rejection
@@ -200,7 +209,7 @@ This covers every refusal but [Storage Failure], which answers when the database
 
 #### Ok
 
-The answer [React] and [Withdraw] give once the call is admitted (Operation 12, Operation 16), whether or not the call changed the reaction; it carries nothing.
+The answer [React], [Withdraw] and [Clear] give once the call is admitted (Operation 12, Operation 16, Operation 35), whether or not the call changed a reaction; it carries nothing.
 
 Kind:       Member
 Member of:  the action answer
@@ -216,7 +225,7 @@ Kind: Operation
 ```
 react(person_reference, item_reference, reaction_name)
   answers ok
-  refuses invalid-person-reference | invalid-item-reference | invalid-reaction-name | storage-failure
+  refuses invalid-person-reference | invalid-item-reference | already-reacted | invalid-reaction-name | storage-failure
 ```
 
 ```
@@ -229,6 +238,7 @@ Operation 9: IF the reaction's status EQUALS held THEN [React] MUST NOT change t
 Operation 10: IF the holding rule EQUALS one-per-item THEN [React] MUST stand EVERY rival in withdrawn.
 Operation 11: IF the holding rule EQUALS one-of-each THEN [React] MUST NOT change a rival.
 Operation 12: [React] MUST answer ok.
+Operation 36: IF the held reactions carrying the item reference of the call number the item cap or more AND no held reaction carries the triple of the call THEN [React] MUST answer already-reacted.
 ```
 
 Term rival: a held reaction carrying the pair of the call and a reaction name other than the reaction name of the call.
@@ -243,11 +253,13 @@ The case space, and the rule that owns each case:
 | [React] | the holding rule is one-per-item and the person holds another reaction on the item | ok | every rival stands withdrawn, in the same commit (Operation 10, Execution Contract Database 1) |
 | [React] | the holding rule is one-of-each and the person holds another reaction on the item | ok | the rivals are left as they are (Operation 11) |
 | [React] | the reaction name is not in the reaction set | [Invalid Reaction Name] | none (Operation 4) |
+| [React] | the item holds the item cap of held reactions, none of them the call's triple | [Already Reacted] | none (Operation 36) |
+| [React] | the item holds the item cap of held reactions, the call's triple held among them | ok | the reaction is left as it is (Operation 9; Operation 36 does not reach it) |
 
 - `react("", "post-41", "like")` — rejected as [Invalid Person Reference]: the reference is blank.
 - `react("ana", "   ", "like")` — rejected as [Invalid Item Reference]: the reference is blank.
 - `react("ana", "post-41", "wow")` — rejected as [Invalid Reaction Name]: the forum's reaction set has no wow (Operation 4).
-- `react("ana", "post-41", "Like")` — rejected as [Invalid Reaction Name]: two reaction names are compared codepoint for codepoint, and the set holds like (Identity 7, Operation 4).
+- `react("ana", "post-41", "Like")` — rejected as [Invalid Reaction Name]: two reaction names are compared codepoint for codepoint, and the set holds like (Execution Contract Input 5, Operation 4).
 - `react("", "", "")` — rejected as [Invalid Person Reference]: three refusals apply, and the one listed first on [React]'s refuses line answers (Execution Contract Refusal 1).
 - `react(42, "post-41", "like")` — rejected as [Invalid Person Reference]: the reference is not a string (Operation 23).
 
@@ -278,6 +290,34 @@ The case space, and the rule that owns each case:
 | [Withdraw] | all three valid, the reaction stands withdrawn or no reaction for the triple | ok | none, no write (Operation 14, Operation 15) |
 
 - `withdraw("ana", "post-41", "angry")` — answers ok and writes nothing: `ana` holds no angry reaction on the post (Operation 15).
+
+### Clear
+
+Takes back every reaction held on one item, whoever holds it: stands each [Held] reaction carrying the item reference in [Withdrawn] and removes nothing. An item with no held reaction is left as it is. It takes no person reference and lists no person (Non-goal 10). Answers ok.
+
+Kind: Operation
+
+```
+clear(item_reference)
+  answers ok
+  refuses invalid-item-reference | storage-failure
+```
+
+```
+Operation 31: [Clear] MUST stand EVERY held reaction carrying the item reference in withdrawn.
+Operation 32: IF no held reaction carries the item reference THEN [Clear] MUST NOT write.
+Operation 33: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Clear] MUST answer invalid-item-reference.
+Operation 34: IF the item reference is malformed THEN [Clear] MUST answer invalid-item-reference (Execution Contract Input 1).
+Operation 35: [Clear] MUST answer ok.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the reactions |
+|---|---|---|---|
+| [Clear] | the item reference valid, held reactions carry it | ok | every held reaction carrying it stands withdrawn; nothing is removed (Operation 31, State 3) |
+| [Clear] | the item reference valid, no held reaction carries it | ok | none, no write (Operation 32) |
+| [Clear] | the item reference blank, over the string cap, or not a string | [Invalid Item Reference] | none (Operation 33, Operation 34) |
 
 ### Look Up
 
@@ -369,7 +409,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### What undoes a write
 
-[Withdraw] undoes [React] and [React] undoes [Withdraw], and State 3 keeps the reaction either way. A [React] that withdrew a rival is undone by a [React] in the rival's reaction name, so no undo is owed beyond the two calls (Execution Contract Undo 4).
+[Withdraw] undoes [React] and [React] undoes [Withdraw], and State 3 keeps the reaction either way. A [React] that withdrew a rival is undone by a [React] in the rival's reaction name. A [Clear] erases nothing (State 3), and a [React] of a person in a reaction name stands that person's reaction there held again (Operation 8), which undoes the [Clear] for that person alone: the atom lists no person (Non-goal 10), so the persons and the names come from the versions the database keeps (Execution Contract Database 5), and a [React] the item cap refuses (Operation 36) stays refused. No undo is owed beyond these calls (Execution Contract Undo 4).
 
 ## Optional
 
@@ -377,20 +417,19 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 4: The deployment MUST NOT normalize a person reference at the seam.
-Capability requirement 5: The deployment MUST NOT normalize an item reference at the seam.
-Capability requirement 6: The deployment MUST NOT normalize a reaction name at the seam.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 6. Execution Contract Input 5 owns it.
 Capability requirement 7: The deployment MAY declare the reaction set PER Execution Contract Logic confinement 17.
 Capability requirement 8: The deployment MAY declare the holding rule PER Execution Contract Logic confinement 17.
 Capability requirement 9: IF a member of the reaction set EQUALS blank OR a member of the reaction set EXCEEDS the string cap THEN the deployment MUST NOT declare the reaction set.
 Capability requirement 10: IF a member of the reaction set EXCEEDS the string cap THEN the deployment MUST NOT declare the string cap (Execution Contract Input 2).
+Capability requirement 11: The deployment MAY declare the item cap PER Execution Contract Logic confinement 17.
 ```
 
 Term string cap: the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, at the seam.
-
-NOTE: Capability requirement 4 through 6 are the atom's own rule for the canonical form of each reference and of the reaction name, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 2 through 7).
 
 Term reaction set: the reaction names a deployment offers; the single name like where a deployment declares none.
 
@@ -402,6 +441,15 @@ One in all on an item (one-per-item) or one in each reaction name (one-of-each).
 
 Kind:       Type
 Projection: holding_rule
+
+Term item cap: the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none — the [Item Cap].
+
+#### Item Cap
+
+The most held reactions one item carries, whoever holds them; a [React] that would hold one more answers already-reacted (Operation 36).
+
+Kind:       Type
+Projection: item_cap
 
 ### A reaction set or a holding rule that changes
 
@@ -415,9 +463,9 @@ Term need key: key actor id; pairs reactions.
 
 Term need key: key item; pairs reactions.
 
-No on end is needed: a reaction names its item by reference only, [Look Up] and [Count] answer the reference as recorded, and an app that wants an ended item's reactions gone calls [Withdraw] for each person it knows to have reacted (the atom lists none, Non-goal 10).
+No on end is needed: a reaction names its item by reference only, [Look Up] and [Count] answer the reference as recorded, and an app that wants an ended item's reactions gone calls [Clear] of the item.
 
-The app's referential integrity check (Bonds Key 21 to 24) is made on the recording of a new reaction alone (Operation 5). That recording is the one write of the person reference and the item reference. [Withdraw], and a [React] that records no new reaction, write neither reference (Invariant 2.2, Invariant 2.3). So a withdrawal of a reaction on an ended item is never refused for its key.
+The app's referential integrity check (Bonds Key 21 to 24) is made on the recording of a new reaction alone (Operation 5). That recording is the one write of the person reference and the item reference. [Withdraw], [Clear], and a [React] that records no new reaction, write neither reference (Invariant 2.2, Invariant 2.3). So a withdrawal or a clear of a reaction on an ended item is never refused for its key.
 
 ## Left to others
 
@@ -439,7 +487,7 @@ NOTE: the owners — the composing pattern that knows the caller, such as one bu
 Where the atom breaks down: a mark a person keeps for themselves to find an item again, which is a favorite; a choice that is counted to decide something, which is a vote; an answer in the person's own words, which is a [comment](./comment.idd).
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the person reference of the caller the composing pattern authenticated.
 ```
 
@@ -493,15 +541,15 @@ Term records: reaction — one person's answer to one item in one reaction name,
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, write, change, share, find, read, tell, check, notify, score, decide, hold, draw, list, own, refuse.
 
-Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; holding rule — one-per-item | one-of-each; action rejection — invalid-person-reference | invalid-item-reference | invalid-reaction-name | storage-failure.
+Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; holding rule — one-per-item | one-of-each; action rejection — invalid-person-reference | invalid-item-reference | already-reacted | invalid-reaction-name | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none); item cap (the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-14) through the Grace connector.
 
-Term terms: reaction, reactions, triple, pair, person reference, item reference, reaction name, reaction names, reaction set, holding rule, string cap, seam, first reacted instant, status, held, withdrawn, writing action, rival, tally, tallies, version.
+Term terms: reaction, reactions, triple, pair, person reference, item reference, reaction name, reaction names, reaction set, holding rule, item cap, string cap, seam, first reacted instant, status, held, withdrawn, writing action, rival, tally, tallies, version.
 
 Term cited: malformed, actor id: Shared vocabulary.
 
@@ -510,6 +558,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 [React]: #react
 [Withdraw]: #withdraw
+[Clear]: #clear
 [Look Up]: #look-up
 [Count]: #count
 [Reaction]: #reaction
@@ -521,10 +570,12 @@ Term cited: malformed, actor id: Shared vocabulary.
 [Held]: #held
 [Withdrawn]: #withdrawn
 [Holding Rule]: #holding-rule
+[Item Cap]: #item-cap
 [Tally]: #tally
 [Ok]: #ok
 [Invalid Person Reference]: #invalid-person-reference
 [Invalid Item Reference]: #invalid-item-reference
+[Already Reacted]: #already-reacted
 [Invalid Reaction Name]: #invalid-reaction-name
 [Storage Failure]: #storage-failure
 
@@ -539,10 +590,10 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: verified — reaction.als + 8 twins (the static data model: State 1 and 2, Identity 3, 5 and 7, Operation 4 through 7, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2, 4 and 6 by the Operation 5 check); reaction.tla + 30 twins (across steps, under either holding rule and a reaction set the deployment may change between calls: State 3, Invariant 2.1 through 2.4, Operation 1 through 5 and 8 through 30, the other half of Operation 17 and 20 read from the terms Look Up and Count); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-15
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 2 through 7, Capability requirement 4 through 6 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the action Clear with Operation 31 through 35 added by the designs' wave; the item cap with Capability requirement 11 and Operation 36, its refusal already-reacted, added with the cap's bound planning decided), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (reaction.als + 8 twins, reaction.tla + 30 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 8, a delta round, frozen at d84be3fa — foundational count 0, clean
 
-retired labels: 0
+retired labels: 10
 open: none
 ```
 

@@ -40,8 +40,8 @@ Identity 4: The atom MUST NOT reuse a preference id in one database instance (In
 Identity 5: The atom MUST NOT change a preference id.
 Identity 6: The atom MUST NOT identify a preference record by the principal reference.
 Identity 7: The atom MUST NOT identify a preference record by the principal reference and the set instant.
-Identity 8: The atom MUST NOT interpret a principal reference.
-Identity 9: The atom MUST NOT normalize a principal reference.
+Deleted: Identity 8. Execution Contract Logic confinement 26 owns it.
+Deleted: Identity 9. Execution Contract Logic confinement 13 owns it.
 Identity 10: The atom MUST match a principal reference byte for byte.
 ```
 
@@ -272,7 +272,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | either write | id names nothing, or is malformed | [Not Known] | none (Operation 17, Operation 24, Operation 46, Operation 47) |
-| any write | database refuses | [Storage Failure] | none (Operation 16, Operation 23, Operation 29) |
+| any write | database refuses | [Storage Failure] | none (Operation 16, Execution Contract Read 4) |
 
 A set carrying nothing: `set(principal_ref: user_u)` → invalid-request. No id is issued, no record enters the database (Operation 5).
 
@@ -390,7 +390,7 @@ Operation 19: IF the preference record's status EQUALS deleted THEN [Suspend] MU
 Operation 20: [Suspend] MUST stand the preference record in suspended.
 Operation 21: [Suspend] MUST NOT change a preference field.
 Operation 22: [Suspend] MUST accept the preference id as the whole authorization.
-Operation 23: IF the database refuses the write THEN [Suspend] MUST answer storage-failure.
+Deleted: Operation 23. Execution Contract Read 4 owns it.
 Operation 46: IF a preference id is malformed THEN [Suspend] MUST answer not-known (Execution Contract Input 1).
 ```
 
@@ -430,7 +430,7 @@ Operation 25: IF the preference record's status EQUALS deleted THEN [Delete] MUS
 Operation 26: [Delete] MUST stand the preference record in deleted.
 Operation 27: [Delete] MUST NOT remove the preference record from the database.
 Operation 28: [Delete] MUST accept the preference id as the whole authorization.
-Operation 29: IF the database refuses the write THEN [Delete] MUST answer storage-failure.
+Deleted: Operation 29. Execution Contract Read 4 owns it.
 Operation 47: IF a preference id is malformed THEN [Delete] MUST answer not-known (Execution Contract Input 1).
 ```
 
@@ -658,16 +658,16 @@ Clock dependence 2: A rejection MUST NOT rest on now.
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 6: The deployment MUST supply the preference records PER Execution Contract Database 1 through 4, Execution Contract Database 6, Execution Contract Database 7, Execution Contract Read 5, Execution Contract Read 6, Execution Contract Refusal 1 and Execution Contract Conformance 9.
 Capability requirement 7: The deployment MUST disclose the fan-out-on-no-record policy.
 Capability requirement 8: The deployment MUST supply the declared channel set at the seam.
 Capability requirement 9: The deployment MUST supply at the seam a preference id no preference record in the database instance has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Capability requirement 10: The deployment MUST declare which composing patterns the deployment wired in PER Execution Contract Conformance 9.
+Deleted: Capability requirement 10. Execution Contract Conformance 9 owns it.
 Capability requirement 11: The deployment MUST disclose the default a composing pattern applies for a preference field the preference record does not carry.
 ```
 
-NOTE: watch the deployment's composition note (Capability requirement 10).
+NOTE: watch the deployment's composition note (Execution Contract Conformance 9).
 
 Term database instance: one named database a call is routed to; preference id uniqueness ranges over one instance.
 
@@ -890,10 +890,10 @@ Term terms: preference record, database instance, database name, declared channe
 
 ```
 status: done — 2026-11-28
-formal: verified — notification-preference.tla + 1 twin (2026-06-03); notification-preference.als + 22 twins (the static data model, 2026-11-11: State 1, 4, 6, 8 and 21, Invariant 2.3, 2.4, 2.5, 5.1, 7.1, 7.2, 7.3, 9.3, 10.1 and 10.2, Temporal property 1, 2 and 3, Operation 4 and 5 and Instance 2 and 14 checked on every record an admitted [Set], [Suspend] or [Delete] leaves and on every answer [Current For] and [Read] give over such records, Invariant 2.3 through 2.5 read off one record through its suspension and deletion instants, Invariant 7.1 and 7.3 where the records hold one record in effect for the principal (Invariant 3.1, the TLA+ model's), Temporal property 1 through 3 resting on a clock that never goes backward (Execution Contract Logic confinement 7) and Instance 2 on the host supplying each id to one call (Execution Contract Logic confinement 16); nothing testable in Alloy for Invariant 1, 5.3, 6, 9.1 and 10.4: 1, 5.3 and 6 compare a record with a later version of it, which a single state cannot show, 9.1 names the surface the atom offers and a removed record leaves nothing to read, and 10.4 names what the atom holds, not a field, so 1, 5.3, 6 and 9.1 are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1, 5.3, 6 and 9.1 (across steps); owed rows: Invariant 1; Invariant 5.3; Invariant 6; Invariant 9.1, 2026-11-11; Operation 48, 2026-11-20; Operation 50 through 56, 2026-11-20
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 8 and 9, Operation 23 and 29 deleted, and Capability requirement 1 and 10 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (notification-preference.als + 22 twins, notification-preference.tla + 1 twin) are left as they were
 last gate: 2026-11-28 — Final Critique 18, a delta round, frozen at b34e69f0 — foundational count 0, clean
 
-retired labels: 60
+retired labels: 66
 open: none
 ```
 
@@ -906,14 +906,14 @@ Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns i
 Deleted: Capability requirement 5. State 11 and State 12 own it: one injected now stamps both instants of a supersession.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 3. Capability requirement 1 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 11 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
 Deleted: Clock semantics 4. Capability requirement 5 owns it.
 Deleted: Operation 6. State 4 owns it: an empty channel preferences map EQUALS blank.
 Deleted: Operation 7. State 4 owns it: an empty channel preferences map EQUALS blank.
 Deleted: Operation 9. Execution Contract Refusal 1 owns it.
 Deleted: Operation 15. Execution Contract Database 1 owns it.
 Deleted: Operation 30. Execution Contract Database 1 and Execution Contract Database 3 own it.
-Deleted: Operation 39. Capability requirement 1 owns it.
+Deleted: Operation 39. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 40. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 41. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 42. Clock dependence 1 owns it.
@@ -949,7 +949,7 @@ Deleted: Supersession atomicity 5. Execution Contract Database 1 and Execution C
 Deleted: Supersession atomicity 6. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Supersession atomicity 7. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Supersession atomicity 8. Execution Contract Database 3 owns it.
-Deleted: Composition note 1. Capability requirement 10 owns it.
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
 Deleted: Composition note 13. Channel set evolution 1 owns it: the declared channel set and its change history are the deployment's.
 ```
 

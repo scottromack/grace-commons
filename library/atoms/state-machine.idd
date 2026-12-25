@@ -18,7 +18,7 @@ State Machine records a single named workflow — think of it as a token moving 
 
 When the workflow is created, the deployer provides the complete map: every state, every allowed move between states (each move is a named action, optionally gated by a condition the calling system must assert is satisfied), the starting state, and any states that are permanent endpoints. From that moment forward the map is frozen — it cannot be changed for this workflow.
 
-State Machine then enforces three guarantees for the lifetime of the workflow: only declared moves are allowed (an undeclared move is refused); exactly one current state exists at all times; and every move that succeeds is appended to the app's journal, in order, with enough context to replay the moves and arrive at the current state; the journal, not the atom, keeps that record.
+State Machine then enforces three guarantees for the lifetime of the workflow: only declared moves are allowed (an undeclared move is refused); exactly one current state exists at all times; and every move that succeeds is appended to the app's journal, in order, with enough context to replay the moves and arrive at the current state; the journal, not the atom, keeps that record. The workflow's own record is what is true: the reads answer from it alone, so it still answers once the journal lets the workflow's events go, which the deployment may let happen only after the workflow has reached a final state.
 
 These guarantees make it useful for regulated processes (a pharmaceutical batch that must prove it moved only through the approved sequence of quality-control states) and for any process that needs an unambiguous, auditable record of what happened and in what order. It holds every workflow id recorded for it.
 
@@ -44,7 +44,7 @@ Identity 7: The atom MUST NOT change a workflow id.
 Identity 9: Two workflows in one database instance MUST NOT share a workflow id.
 Identity 13: The atom MUST NOT identify a workflow by the subject reference.
 Identity 14: The atom MUST admit a second workflow carrying a recorded subject reference.
-Identity 15: The atom MUST NOT confirm that a subject reference names a known subject.
+Deleted: Identity 15. Execution Contract Boundary 1 owns it.
 Identity 16: The atom MUST NOT interpret an instance metadata.
 ```
 
@@ -128,7 +128,7 @@ Projection: workflow_id
 
 #### Subject Reference
 
-The optional opaque reference to the entity whose lifecycle the workflow governs (a batch id, document id, work item id). Set on [Instantiate], immutable; the atom does not confirm it names a known subject (Identity 15), and its absence is valid. [Workflows About] finds the workflows carrying it.
+The optional opaque reference to the entity whose lifecycle the workflow governs (a batch id, document id, work item id). Set on [Instantiate], immutable; the atom does not confirm it names a known subject (Execution Contract Boundary 1), and its absence is valid. [Workflows About] finds the workflows carrying it.
 
 Kind:       Field
 Field of:   the workflow
@@ -144,7 +144,7 @@ Projection: instance_metadata
 
 #### Current State
 
-The workflow's current state — a member of the declared [States] (Invariant 2). Set to [Initial State] on [Instantiate]; updated to the fired transition's [To State] on each [Fire]. Always replay-derivable from the workflow's fire records in the app's journal (Invariant 7).
+The workflow's current state — a member of the declared [States] (Invariant 2). Set to [Initial State] on [Instantiate]; updated to the fired transition's [To State] on each [Fire]. Replay-derivable from the workflow's fire records in the app's journal while the journal keeps them from the workflow's first (Invariant 7, Term kept from birth); the reads answer it from the workflow's record alone (Invariant 10.4).
 
 Kind:       Field
 Field of:   the workflow
@@ -299,9 +299,9 @@ Operation 29: An admitted fire over a guarded declared transition MUST record gu
 Operation 30: An admitted fire over an unguarded declared transition MUST NOT record guard satisfied on the fire record.
 Operation 61: IF actor reference DOES NOT EQUAL blank THEN an admitted fire MUST record actor reference on the fire record.
 Operation 68: An admitted fire MUST record the resolved firing instant on the fire record.
-Operation 33: IF the database refuses the write THEN a writing action MUST answer storage-failure.
-Operation 35: A refused action MUST leave the workflow as the call found the workflow.
-Operation 50: A reading action MUST NOT write.
+Deleted: Operation 33. Execution Contract Read 4 owns it.
+Deleted: Operation 35. Execution Contract Read 4 owns it.
+Deleted: Operation 50. Execution Contract Primitive 1 owns it.
 ```
 
 NOTE: watch the optional field no rule records (Operation 56, Operation 59, Operation 60, Operation 61).
@@ -347,7 +347,7 @@ The case space, and the rule that owns each case:
 | 5 | the current state is not terminal, no declared transition matches | invalid-transition | Operation 15 |
 | 6 | a declared transition matches, it carries a guard, guard satisfied is not true, a value neither true nor false included | guard-not-satisfied | Operation 17 |
 | 7 | the call is a cleared fire, a firing check fails | invalid-request | Operation 64; Operation 2, Operation 19, Operation 20, Operation 66, Operation 69, Operation 77; Execution Contract Input 1, Execution Contract Input 3 |
-| 8 | every precondition passes, the database or the journal refuses the write | storage-failure | Operation 33; Execution Contract Partial failure 1 |
+| 8 | every precondition passes, the database or the journal refuses the write | storage-failure | Execution Contract Read 4, Execution Contract Partial failure 1 |
 | 9 | every precondition passes, the database accepts the write | new_state | Operation 28, Operation 94; Invariant 1.1 |
 
 Where two rows hold at once, the earlier row answers: row 1 answers ahead of every refusal, since in an atom every guard runs after the read (Execution Contract Read 1); the other rows follow the refuses line (Execution Contract Refusal 1), except that row 7 answers only on a cleared fire (Operation 64) and so stands below rows 3 through 6.
@@ -363,7 +363,7 @@ The case space, and the rule that owns each case:
 
 Where two rows hold at once, the earlier row answers: row 1 answers a malformed subject reference whatever the workflow records hold or fail to answer (Operation 86; Execution Contract Query 5).
 
-[Workflows About] writes nothing (Operation 50), and its refuses line lists invalid-request alone: row 1 refuses, row 2 is the answer Execution Contract Read 1 gives every action whose read fails, and rows 3 and 4 answer.
+[Workflows About] writes nothing (Execution Contract Primitive 1), and its refuses line lists invalid-request alone: row 1 refuses, row 2 is the answer Execution Contract Read 1 gives every action whose read fails, and rows 3 and 4 answer.
 
 NOTE: watch condition negation — invalid-request occupies two rows of one precedence chain (row 2 and row 7), so the answer alone does not say which guard refused.
 
@@ -378,7 +378,7 @@ Projection: invalid-request
 
 #### Storage Failure
 
-The rejection any write action returns when the database refuses the write, or the journal refuses the append of Operation 94 (Execution Contract Partial failure 1), after all preconditions pass; guarantees no partial record and an unchanged [Current State] (Operation 33, Operation 35).
+The rejection any write action returns when the database refuses the write, or the journal refuses the append of Operation 94 (Execution Contract Partial failure 1), after all preconditions pass; guarantees no partial record and an unchanged [Current State] (Execution Contract Read 4).
 
 Kind:       Member
 Member of:  the action rejection
@@ -409,7 +409,7 @@ instantiate(declaration, optional subject_ref, optional actor_ref, optional inst
 ```
 
 ```
-Operation 78: IF subject reference EXCEEDS the string cap THEN [Instantiate] MUST answer invalid-request (Execution Contract Input 2).
+Deleted: Operation 78. Execution Contract Input 2 owns it.
 Operation 3: IF now PRECEDES the resolved instantiation instant THEN [Instantiate] MUST answer invalid-request.
 ```
 
@@ -418,8 +418,8 @@ The case space, and the rule that owns each case:
 | # | Condition | [Instantiate] answers | Owner |
 |---|---|---|---|
 | 1 | the declaration is malformed or not well-formed | invalid-declaration | Declaration 5 through 15, Declaration 18 through 20 |
-| 2 | the call carries an actor reference that is blank, over the string cap or not a string, a subject reference over the string cap or not a string, or an instantiation instant that is malformed or later than now | invalid-request | Operation 2, Operation 3, Operation 77, Operation 78; Execution Contract Input 1, Execution Contract Input 3 |
-| 3 | every precondition passes, the database or the journal refuses the write | storage-failure | Operation 33; Execution Contract Partial failure 1 |
+| 2 | the call carries an actor reference that is blank, over the string cap or not a string, a subject reference over the string cap or not a string, or an instantiation instant that is malformed or later than now | invalid-request | Operation 2, Operation 3, Operation 77; Execution Contract Input 1, Execution Contract Input 2, Execution Contract Input 3 |
+| 3 | every precondition passes, the database or the journal refuses the write | storage-failure | Execution Contract Read 4, Execution Contract Partial failure 1 |
 | 4 | every precondition passes, the database accepts the write | the workflow id | Operation 4, Operation 5, Operation 8, Operation 72, Operation 94, Operation 95 |
 
 Where two rows hold at once, the earlier row answers (Execution Contract Refusal 1). [Instantiate] decides on no record it reads, so no read-failure row stands.
@@ -592,7 +592,7 @@ Operation 80: [Workflows About] MUST answer the workflow id of EVERY workflow ca
 Operation 82: [Workflows About] MUST order the answer by instantiation instant, earliest first.
 Operation 83: [Workflows About] MUST order two workflows sharing an instantiation instant by recording commit, earliest first.
 Operation 93: [Workflows About] MUST order two workflows sharing an instantiation instant and a recording commit by workflow id, ascending (Execution Contract Logic confinement 10).
-Operation 84: [Workflows About] MUST answer an empty list for a subject reference no workflow carries (Identity 15).
+Operation 84: [Workflows About] MUST answer an empty list for a subject reference no workflow carries (Execution Contract Boundary 1).
 Operation 85: IF the subject reference is malformed THEN [Workflows About] MUST answer invalid-request (Execution Contract Query 1, Execution Contract Query 5).
 Operation 86: IF the subject reference is malformed AND the read of the workflow records fails THEN [Workflows About] MUST answer invalid-request (Execution Contract Read 1).
 ```
@@ -620,9 +620,9 @@ Operation 86: IF the subject reference is malformed AND the read of the workflow
   ```
 - **Invariant 7 — Replay determinism.**
   ```
-  Invariant 7.1: A workflow a fire record names MUST stand in the to state of the last fire record naming the workflow in journal order.
-  Invariant 7.2: A workflow no fire record names MUST stand in the initial state.
-  Invariant 7.3: A replay of the fire records naming a workflow from the initial state in journal order MUST reach the workflow's current state.
+  Invariant 7.1: A workflow kept from birth that a fire record names MUST stand in the to state of the last fire record naming the workflow in journal order.
+  Invariant 7.2: A workflow kept from birth that no fire record names MUST stand in the initial state.
+  Invariant 7.3: A replay of the fire records naming a workflow kept from birth, from the initial state in journal order, MUST reach the workflow's current state.
   ```
 - **Invariant 8 — Guard gating without evaluation.**
   ```
@@ -637,6 +637,7 @@ Operation 86: IF the subject reference is malformed AND the read of the workflow
 - **Invariant 10 — Record durability.**
   ```
   Invariant 10.1: The atom MUST NOT remove a workflow from the database.
+  Invariant 10.4: [Current], [Read Declaration] and [Read Workflow] MUST answer from the workflow's record alone.
   ```
 
 ## While something is so
@@ -651,12 +652,12 @@ Clock semantics 4: A firing instant MUST NOT bound a later fire's firing instant
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
-NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the subject reference, which is opaque and which String 1 through 4 keep as the call carries it.
+NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the subject reference, which is opaque and which String 1 and Execution Contract Input 5 keep as the call carries it.
 
 Term string input: workflow id, action, actor reference, subject reference, a state name OR a guard — every caller-supplied string this atom accepts.
 
@@ -664,17 +665,20 @@ Term whitespace strings: every string holding no code point outside the Unicode 
 
 NOTE: watch the cap's measure (Term string cap, Term bounds).
 
-NOTE: watch the cap's floor (Capability requirement 7).
-
 ---
 
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the workflow records PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Read 1 through 4, Execution Contract Read 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 4 and Execution Contract Conformance 9.
-Capability requirement 7: The deployment MAY declare the string cap ONLY IF the string cap EXCEEDS 0 PER Execution Contract Input 2.
+Deleted: Capability requirement 7. Execution Contract Input 2 owns it.
+Capability requirement 9: IF a workflow carries no confirmed final state THEN the deployment MUST NOT remove a workflow events record naming the workflow.
 ```
+
+Term kept from birth: of a workflow, that the journal keeps every workflow events record naming the workflow, the one its admitted instantiate appended among them (Bonds journal 1); Invariant 7.1 through 7.3 and Check 6.1 hold for such a workflow.
+
+Term confirmed final state: a terminal state a committed version of the workflow carried before the removal (Term committed version); Invariant 4.1 holds the workflow there, so its record answers what is true once its workflow events are gone.
 
 Term seam: the atom's I/O (input and output) boundary; the host injects the clock reading and the workflow id here.
 
@@ -717,26 +721,26 @@ Non-goal 13: The atom MUST NOT detect a rewrite under the database.
 Deleted: Non-goal 14. Non-goal 13 owns it: the atom detects no rewrite, and which pattern makes records tamper-evident is the app's choice.
 Non-goal 15: The atom MUST NOT bound a workflow's retention.
 Deleted: Non-goal 16. Non-goal 15 owns it: the atom bounds no retention, and which pattern does is the app's choice.
-Non-goal 17: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 18. Non-goal 17 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 17. Bonds permission 7 owns it.
+Deleted: Non-goal 18. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 19: The atom MUST NOT decide the right state for a workflow.
 Non-goal 20: The atom MUST NOT read two [Fire] calls carrying one workflow id and one action as one fire.
 Non-goal 21: A deployment needing at-most-once firing MUST supply the deployment's own idempotency key.
-Non-goal 22: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 22. Execution Contract Composition 1 owns it.
 Non-goal 23: The atom MUST NOT record a transition history.
 ```
 
-NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15); the app's permission (Non-goal 17); the composing system (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
+NOTE: the owners — a pattern that evaluates the guard (Non-goal 1, External check 1, Composition note 2, Composition note 3); a fork-join pattern (Non-goal 3 through 5); a definition registry pattern and the calling system (Non-goal 8 through 10); a pattern that attests an actor (Non-goal 11, External check 3); a pattern that makes records tamper-evident (Non-goal 13); a pattern that bounds retention (Non-goal 15; the retention of the workflow records, Execution Contract Composition 1); a trusted time-stamping pattern (a verifiable time anchor, Execution Contract Composition 1); the app's permission (Bonds permission 7); the composing system, and [Compensating Workflow](./compensating-workflow.idd) where a failed act's finished steps are to be undone (Non-goal 19); the atom's journal need, which the app's journal meets (Non-goal 23, Operation 94).
 
 ---
 
 ```
 Composition note 2: A composing pattern MUST own a guard's evaluation.
 Composition note 3: A composing pattern asserting guard satisfied MUST own the evidence.
-Composition note 4: A composing pattern MUST own the authorization of a call.
+Deleted: Composition note 4. Bonds permission 7 owns it.
 Composition note 5: A composing pattern MUST own the attestation binding an actor reference.
 Composition note 6: A composing pattern MUST own the tamper seal over the workflow events.
-Composition note 7: A composing pattern MUST own the retention of the workflow records.
+Deleted: Composition note 7. Execution Contract Composition 1 owns it.
 Composition note 8: A composing pattern MUST own an idempotency key.
 Composition note 9: A composing pattern MUST own a declaration template.
 ```
@@ -755,7 +759,7 @@ A quality system instantiates a batch-release workflow. The declaration names `s
 
 ### Workflows about one subject
 
-A re-test of the batch starts a second workflow: `instantiate(declaration, subject_ref: "batch-x91")` → `wf_01HR…`. `workflows_about("batch-x91")` → `["wf_01HQ…", "wf_01HR…"]`: the first workflow, which stands in the terminal state `released`, is listed because it carries the subject reference and comes first because it began first (Operation 80 through 83). `workflows_about("batch-x00")` → `[]`, as it would for a batch that exists and has no workflow, since the atom does not confirm a subject (Identity 15, Operation 84); `workflows_about("")` → invalid-request, not `[]`: a blank subject reference is malformed, as a blank workflow id is for the actions that address a workflow (Operation 85, Operation 9).
+A re-test of the batch starts a second workflow: `instantiate(declaration, subject_ref: "batch-x91")` → `wf_01HR…`. `workflows_about("batch-x91")` → `["wf_01HQ…", "wf_01HR…"]`: the first workflow, which stands in the terminal state `released`, is listed because it carries the subject reference and comes first because it began first (Operation 80 through 83). `workflows_about("batch-x00")` → `[]`, as it would for a batch that exists and has no workflow, since the atom does not confirm a subject (Execution Contract Boundary 1, Operation 84); `workflows_about("")` → invalid-request, not `[]`: a blank subject reference is malformed, as a blank workflow id is for the actions that address a workflow (Operation 85, Operation 9).
 
 ### The audit question
 
@@ -804,7 +808,7 @@ Check 2.2: An auditor MUST find no two declared transitions in one declaration s
 Check 3.1: An auditor MUST find EVERY workflow whose current state EQUALS EXACTLY ONE member of the workflow's states (Invariant 2.1).
 Check 4.1: An auditor MUST find no fire record in the app's journal following a fire record of the same workflow whose to state IS IN the workflow's terminal states (Invariant 4.1).
 Check 4.2: An auditor MUST find no declared transition whose from state IS IN the terminal states (Invariant 4.2).
-Check 6.1: An auditor MUST reach the workflow's current state by replaying the fire records naming the workflow in the app's journal from the initial state in journal order (Invariant 7.3).
+Check 6.1: An auditor MUST reach the current state of EVERY workflow kept from birth by replaying the fire records naming the workflow in the app's journal from the initial state in journal order (Invariant 7.3).
 Check 7.1: An auditor MUST find guard satisfied recorded as true on EVERY guarded declared transition's fire record in the app's journal (Invariant 8.1, Invariant 8.3).
 Check 7.2: An auditor MUST find no guard satisfied recorded on an unguarded declared transition's fire record in the app's journal (Operation 30).
 Check 8.2: An auditor MUST find no recorded actor reference that EQUALS blank (Invariant 9.1).
@@ -841,7 +845,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-12); converted to the bond shape in GRACE lang v0.75 (2026-11-26).
 
-Term terms: workflow, fire record, journal order, subject reference, instance metadata, database instance, seam, transition, declared transition, declaration, states, initial state, terminal states, well-formed declaration, now, addressed action, writing action, reading action, current state, firing instant, instantiation instant, resolved firing instant, resolved instantiation instant, actor reference, guard, guard satisfied, matched transition, cleared fire, firing check, firing fault, admitted instantiate, admitted fire, recording commit, committed version, string input, string cap, whitespace strings.
+Term terms: workflow, fire record, journal order, subject reference, instance metadata, database instance, seam, transition, declared transition, declaration, states, initial state, terminal states, well-formed declaration, now, addressed action, writing action, reading action, current state, firing instant, instantiation instant, resolved firing instant, resolved instantiation instant, actor reference, guard, guard satisfied, matched transition, cleared fire, firing check, firing fault, admitted instantiate, admitted fire, recording commit, committed version, kept from birth, confirmed final state, string input, string cap, whitespace strings.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -893,10 +897,10 @@ Term terms: workflow, fire record, journal order, subject reference, instance me
 
 ```
 status: done — 2026-11-28
-formal: verified — state-machine.als + 2 twins; coverage 2026-11-10 (unit formal: more coverage for the yes votes); state-machine.tla + 21 twins (across steps, 2026-11-11: one workflow under [Instantiate], offered every declaration of two state names, two actions and one guard with up to two declared transitions, and up to two admitted [Fire] calls, refusals in each refuses line's order, with what History (a read since retired to the journal need) and [Read Declaration] answer in every state they leave: Invariant 1.1 through 7.3, 8.1, 8.3, 9.1, 10.1 and 10.2); nothing testable in TLA+ for Invariant 8.2: it states a computation the atom does not make, and no model holds the condition a guard names; coverage 2026-11-11 (unit `atoms/state-machine.md formal layer`): no owed rows, 2026-11-11; [Workflows About] (Operation 80 through 86, Operation 93, Check 9.1) is not yet modelled: both models hold one workflow and the read ranges over several, so a model of two workflows under one subject reference is owed, 2026-11-17; model redraw deferred to Rocq: state-machine.tla, Operation 87 through 89 (the History refusals' cases), 2026-11-26; model redraw deferred to Rocq: state-machine.tla, Operation 90 through 92 ([Read Workflow]), 2026-11-26; model redraw deferred to Rocq: state-machine.als and state-machine.tla, Identity 4, Operation 6, Operation 7, Operation 21, Operation 23, Operation 24, Operation 29, Operation 39, Invariant 3.1, Invariant 5.1, Invariant 5.2, Invariant 6.1, Invariant 6.2, Invariant 6.3, Invariant 7.1, Invariant 7.2, Invariant 7.3, Invariant 8.3, Invariant 10.2, Clock semantics 4, Check 6.1 and External check 2 (the transition history the models hold is the journal need's, unit `atom: State Machine, the transition history is a journal need`), 2026-11-28
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Invariant 10.4 and Capability requirement 9 added and Invariant 7.1 through 7.3 and Check 6.1 narrowed to a workflow kept from birth, on Scott's yes of 2026-12-25 that a workflow's record is what is true; and String 2 through 4, Operation 50 and Non-goal 17 deleted, and Identity 15, Operation 33, Operation 35, Operation 78, Capability requirement 1, Capability requirement 7, Composition note 4, Non-goal 22 and Composition note 7, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (state-machine.als + 2 twins, state-machine.tla + 21 twins, with the redraws deferred to Rocq on 2026-11-26 and 2026-11-28) are left as they were
 last gate: 2026-11-29 — Final Critique 32, a delta round, frozen at ec958dfb — foundational count 0, clean
 
-retired labels: 100
+retired labels: 114
 open: none
 ```
 
@@ -932,7 +936,7 @@ Deleted: Operation 41. Execution Contract Query 3 through 4 own it.
 Deleted: Operation 44. Execution Contract Query 5 owns it.
 Deleted: Operation 79. Execution Contract Query 5 owns it.
 Deleted: Operation 46. Execution Contract Refusal 1 owns it.
-Deleted: Operation 51. Capability requirement 1 owns it.
+Deleted: Operation 51. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 52. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 53. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 54. Execution Contract Logic confinement 3 owns it.
@@ -949,7 +953,7 @@ Deleted: Atomic writes 5. Execution Contract Database 1 owns it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 5. Non-goal 22 owns it.
+Deleted: Clock semantics 5. Execution Contract Composition 1 owns it.
 Deleted: Concurrency 1. Execution Contract Database 2 owns it.
 Deleted: Concurrency 2. Execution Contract Database 2 owns it.
 Deleted: String 7. Execution Contract Logic confinement 13 owns it.

@@ -31,12 +31,12 @@ A shop lets a person gather what they mean to buy before they buy it, and the sh
 Identity 1: The atom MUST identify a cart by the cart id.
 Identity 2: The atom MUST identify a line by the line id.
 Identity 3: The atom MUST NOT reuse a cart id.
-Identity 4: The atom MUST NOT reuse a line id.
+Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT identify a line by the line's item reference.
-Identity 6: The atom MUST NOT normalize an item reference.
-Identity 7: The atom MUST compare two item references code point for code point.
-Identity 8: The atom MUST NOT normalize a currency.
-Identity 9: The atom MUST compare two currencies code point for code point.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 8. Execution Contract Input 5 owns it.
+Deleted: Identity 9. Execution Contract Input 5 owns it.
 ```
 
 Term cart: a set of lines gathered toward one purchase, named by its cart id, with the currency their prices are counted in — a [Cart].
@@ -44,8 +44,6 @@ Term cart: a set of lines gathered toward one purchase, named by its cart id, wi
 NOTE: watch the order an atom forbids — [Read]'s answer comes in the order Operation 25 states, which stands in place of Execution Contract Read 5's default order, and any other order a cart is shown in is the composing pattern's (Non-goal 14).
 
 Term line: one item on a cart, named by its line id, with how many of the item it holds and the unit price taken when the line was added — a [Line].
-
-NOTE: Capability requirement 8 and Capability requirement 9 are the atom's own rule for the canonical form of the item reference and of the currency, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 6 through 9); Capability requirement 10 and Capability requirement 11 give the cart id and the line id the same rule, neither being a reference this atom declares, so Execution Contract Logic confinement 13 reaches neither and the seam leaves each as the call carries it (Execution Contract Logic confinement 22).
 
 ```
 State 1: EVERY cart MUST carry cart id and currency.
@@ -101,7 +99,7 @@ Term cart id: the opaque string naming one cart, held to the string cap — a [C
 
 Term line id: the opaque string naming one line, held to the string cap — a [Line Id]; unique for the instance's life, so an item added again after its line was taken out gets a new line id.
 
-Term item reference: the value naming the item a line is for — a product or a service with the options chosen for it, such as a size, a color, oat milk or a gift wrap, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it.
+Term item reference: the value naming the item a line is for — a product or a service with the options chosen for it, such as a size, a color, oat milk or a gift wrap, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term currency: the unit of account a cart's prices and total are counted in, such as a code from ISO 4217 (the International Organization for Standardization's standard for currency codes) — a [Currency]; set when the cart is opened.
 
@@ -383,7 +381,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
-| [Remove] | the line is on a cart | ok | the line leaves the cart; its line id is retired (Operation 16, Identity 4) |
+| [Remove] | the line is on a cart | ok | the line leaves the cart; its line id is retired (Operation 16, Execution Contract Logic confinement 16) |
 
 On a deployment that declares a line cap of 2, a cart `c10` carrying lines for `"pen"` and `"ink"`: `add(c10, "cap", 1, 100)` is rejected as [Cart Full] (Operation 24); [Remove] of either line, and the same call is then accepted.
 
@@ -410,7 +408,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
-| [Clear] | the cart exists | ok | every line leaves the cart and its line id is retired; the cart stays, its currency standing (Operation 18, Identity 4, State 3, Invariant 4.1) |
+| [Clear] | the cart exists | ok | every line leaves the cart and its line id is retired; the cart stays, its currency standing (Operation 18, Execution Contract Logic confinement 16, State 3, Invariant 4.1) |
 
 ### Read
 
@@ -509,7 +507,7 @@ The line keeps the unit price taken at [Add] (Invariant 2.1). To charge an item'
 
 ### What undoes a write
 
-No action of the atom erases a record: [Remove] and [Clear] take a line off its cart and Execution Contract Database 5 keeps every earlier version of it readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). [Remove] undoes [Add], and so does [Clear], which takes every line off; [Add] of the same item undoes [Remove], recording a new line with a new line id (Operation 9, Identity 4); [Change Quantity] undoes [Change Quantity], by a call carrying the quantity the line's earlier version holds (Execution Contract Database 5). [Add] of the lines [Clear] took off undoes [Clear], a line at a time, and no undo is owed for [Open], since State 3 keeps the cart and a cart carrying no line adds nothing to any total (Execution Contract Undo 4).
+No action of the atom erases a record: [Remove] and [Clear] take a line off its cart and Execution Contract Database 5 keeps every earlier version of it readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). [Remove] undoes [Add], and so does [Clear], which takes every line off; [Add] of the same item undoes [Remove], recording a new line with a new line id (Operation 9, Execution Contract Logic confinement 16); [Change Quantity] undoes [Change Quantity], by a call carrying the quantity the line's earlier version holds (Execution Contract Database 5). [Add] of the lines [Clear] took off undoes [Clear], a line at a time, and no undo is owed for [Open], since State 3 keeps the cart and a cart carrying no line adds nothing to any total (Execution Contract Undo 4).
 
 ## Optional
 
@@ -520,10 +518,10 @@ Capability requirement 3: The deployment MUST supply the accepted currencies PER
 Capability requirement 5: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 7: The deployment MAY declare the line cap PER Execution Contract Input 2.
-Capability requirement 8: The deployment MUST NOT normalize an item reference at the seam.
-Capability requirement 9: The deployment MUST NOT normalize a currency at the seam.
-Capability requirement 10: The deployment MUST NOT normalize a cart id at the seam.
-Capability requirement 11: The deployment MUST NOT normalize a line id at the seam.
+Deleted: Capability requirement 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 9. Execution Contract Input 5 owns it.
+Deleted: Capability requirement 10. Execution Contract Logic confinement 22 owns it.
+Deleted: Capability requirement 11. Execution Contract Logic confinement 22 owns it.
 ```
 
 Term accepted currencies: the currencies the deployment sells in — the set [Open] checks a currency against.
@@ -554,7 +552,7 @@ Non-goal 6: The atom MUST NOT take a payment.
 Non-goal 7: The atom MUST NOT turn a cart into an order.
 Non-goal 8: The atom MUST NOT close a cart.
 Non-goal 9: The atom MUST NOT hold a cart's owner.
-Non-goal 10: The atom MUST NOT check an item reference against a catalog.
+Deleted: Non-goal 10. Execution Contract Boundary 1 owns it.
 Non-goal 11: The atom MUST NOT convert a currency.
 Non-goal 12: The atom MUST NOT expire a cart.
 Non-goal 13: The atom MUST NOT merge two carts.
@@ -564,12 +562,12 @@ Non-goal 16: The atom MUST NOT read an item reference's options.
 Non-goal 17: The atom MUST NOT apply a delivery charge.
 ```
 
-NOTE: the owners — a pricing pattern *(forthcoming)* (Non-goal 1, 2; External check 1); a tax pattern *(forthcoming)* (Non-goal 3); a hold pattern (Non-goal 4); a payment pattern *(forthcoming)* (Non-goal 6); a checkout pattern *(forthcoming)* (Non-goal 7, 8, 13); the composing pattern that knows the shopper, such as one built on a session or a party pattern (Non-goal 9); a catalog pattern *(forthcoming)* (Non-goal 10, 16; External check 2); a currency pattern *(forthcoming)* (Non-goal 11); a cart-expiry pattern *(forthcoming)* (Non-goal 12); the composing pattern that shows the cart (Non-goal 14); a purchase-limit pattern *(forthcoming)* (Non-goal 15); a delivery pattern *(forthcoming)* (Non-goal 17).
+NOTE: the owners — a pricing pattern *(forthcoming)* (Non-goal 1, 2; External check 1); a tax pattern *(forthcoming)* (Non-goal 3); a hold pattern (Non-goal 4); a payment pattern *(forthcoming)* (Non-goal 6); a checkout pattern *(forthcoming)* (Non-goal 7, 8, 13); the composing pattern that knows the shopper, such as one built on a session or a party pattern (Non-goal 9); a catalog pattern *(forthcoming)* (Execution Contract Boundary 1, Non-goal 16; External check 2); a currency pattern *(forthcoming)* (Non-goal 11); a cart-expiry pattern *(forthcoming)* (Non-goal 12); the composing pattern that shows the cart (Non-goal 14); a purchase-limit pattern *(forthcoming)* (Non-goal 15); a delivery pattern *(forthcoming)* (Non-goal 17).
 
 Where the atom breaks down: a purchase whose lines are priced in more than one currency; a cart whose prices must follow the catalog as it changes.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply a unit price in the cart's currency.
 ```
 
@@ -614,7 +612,7 @@ Acceptable when the checks below are provable to an external auditor from the ca
 Check 1.1: An auditor MUST find EVERY cart carrying cart id AND currency (State 1).
 Check 1.2: An auditor MUST find EVERY line carrying line id, cart id, item reference, quantity AND unit price (State 2).
 Check 2.1: An auditor MUST find no cart id carried by two carts in the committed versions Execution Contract Database 5 keeps readable, a cart a composing pattern removed included (Identity 3).
-Check 2.2: An auditor MUST find no line id carried by two lines in the committed versions Execution Contract Database 5 keeps readable, a line taken off a cart included (Identity 4).
+Check 2.2: An auditor MUST find no line id carried by two lines in the committed versions Execution Contract Database 5 keeps readable, a line taken off a cart included (Execution Contract Logic confinement 16).
 Check 2.3: An auditor MUST find no two lines one cart carries sharing an item reference (Invariant 1.1).
 Check 2.4: An auditor MUST find EVERY line's cart id naming a cart (Invariant 5.1).
 Check 3.1: An auditor MUST find EVERY version of a line carrying the unit price of the line's first version (Invariant 2.1).
@@ -634,8 +632,8 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor needing a line's unit price confirmed as the item's price when the line was added MUST read the records of the pattern that priced the item (Non-goal 1).
-External check 2: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Non-goal 10).
-External check 3: An auditor needing an item reference, a currency, a cart id and a line id confirmed as the value the seam carried MUST compare the records with the calls the deployment's seam received and the cart ids and line ids the deployment supplied at the seam (Identity 6, Identity 8, Execution Contract Logic confinement 22; Capability requirement 8 through 11).
+External check 2: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Execution Contract Boundary 1).
+External check 3: An auditor needing an item reference, a currency, a cart id and a line id confirmed as the value the seam carried MUST compare the records with the calls the deployment's seam received and the cart ids and line ids the deployment supplied at the seam (Execution Contract Logic confinement 13, Execution Contract Input 5, Execution Contract Logic confinement 22).
 ```
 
 ### Vocabulary
@@ -702,10 +700,10 @@ Term terms: cart, line, cart id, line id, item reference, seam, quantity, new qu
 
 ```
 status: done — 2026-11-27
-formal: verified — cart.als + 14 twins (the static data model: State 1 and 2, Identity 3, 4, 6 and 8, Invariant 1.1, 5.1, 6.1 and 6.2, Operation 1, 5 and 24 checked on every state an ordered sequence of admitted calls leaves, Identity 5 caught by the Identity 4 check and Identity 9 by the Operation 1 check); cart.tla + 9 twins (across steps, while the shop's price moves: Invariant 2.1, 3.1, 3.2 and 4.1, State 3, Identity 7, Operation 14, 18 and 23); the vote no of 2026-10-23 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 21, 22 and 25, 2026-11-11; Capability requirement 10 and 11, Check 2.2 and the cart id Operation 2 records, 2026-11-20
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4 and 6 through 9, Capability requirement 8 through 11, Non-goal 10 and Composition note 1 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (cart.als + 14 twins, cart.tla + 9 twins) are left as they were
 last gate: 2026-11-27 — Final Critique 12, a delta round, frozen at 29e021c7 — foundational count 0, clean
 
-retired labels: 7
+retired labels: 18
 open: none
 ```
 

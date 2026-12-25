@@ -890,7 +890,7 @@ def main() -> int:
     # assignment for the task reference, a refusal and Assign's guard; the old and the new [Reassign] writes (State 7,
     # Operation 18, 19, 30b, 38) under Capability requirement 5; Operation 50 and 53 under the call's own stand;
     # Operation 12 and 25 under Invariant 1.1 owed; Operation 26's condition kept; Operation 27's list and 28's order
-    apage = ROOT / "library" / "atoms" / "assignment.idd"
+    apage = built_page.page("assignment", proof=True)  # Assignment as its proof folder was printed from it
     aproof = ROOT / "demos" / "todo" / "assignment" / "proof"
     ap_ = RS.Printer(apage, pretest(apage), aproof / "printed")
     ast_, aun = ap_.run()

@@ -47,8 +47,8 @@ Identity 4: The atom MUST NOT reuse a consent id.
 Identity 5: The atom MUST NOT change a consent id.
 Identity 6: The atom MUST NOT identify a consent record by the subject reference and the purpose.
 Identity 7: EVERY consent id MUST stand as a value that DOES NOT EQUAL blank.
-Identity 9: The atom MUST NOT interpret a subject reference.
-Identity 10: The atom MUST NOT interpret a purpose.
+Deleted: Identity 9. Execution Contract Logic confinement 26 owns it.
+Deleted: Identity 10. Execution Contract Logic confinement 26 owns it.
 Identity 11: The atom MUST NOT confirm that a subject reference names a known data subject.
 ```
 
@@ -259,7 +259,7 @@ NOTE: watch the filter value over the cap (Operation 76).
 
 NOTE: watch condition negation — invalid-request occupies two rows of [Revoke]'s precedence chain, a blank consent id's ahead of not-known (Operation 15) and a granted record's attribution and instant faults after already-expired (Operation 22 through 25, Operation 67), and Operation 77 keeps the over-cap and malformed faults of the granted record's inputs off a call that finds no record, a withdrawn one or an elapsed one, so the answer alone does not say which guard refused.
 
-NOTE: a withdrawal whose [Revoke] write the database refuses (Operation 31), or whose answer is lost (Execution Contract Error model 1), and whose retry finds the consent record elapsed answers already-expired (Operation 19) and is recorded on no consent record: [Check] still answers granted for an at time between the attempt and the expiry instant. A first [Revoke] that finds the consent record elapsed answers already-expired as well, whatever revocation instant the call carries, so a withdrawal made after the expiry instant and backdated before it is recorded on no consent record either: [Check] answers granted for an at time between that revocation instant and the expiry instant. What the caller does with either withdrawal is the composing pattern's, as is the suppression of a processing act (Composition note 3).
+NOTE: a withdrawal whose [Revoke] write the database refuses (Execution Contract Read 4), or whose answer is lost (Execution Contract Error model 1), and whose retry finds the consent record elapsed answers already-expired (Operation 19) and is recorded on no consent record: [Check] still answers granted for an at time between the attempt and the expiry instant. A first [Revoke] that finds the consent record elapsed answers already-expired as well, whatever revocation instant the call carries, so a withdrawal made after the expiry instant and backdated before it is recorded on no consent record either: [Check] answers granted for an at time between that revocation instant and the expiry instant. What the caller does with either withdrawal is the composing pattern's, as is the suppression of a processing act (Composition note 3).
 
 Term at time: the instant a [Check] evaluates against — an [At Time]; a caller-supplied query input, as Execution Contract Logic confinement 12 resolves it.
 
@@ -287,7 +287,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| either write | database refuses | [Storage Failure] | none (Operation 13, Operation 31, Operation 32) |
+| either write | database refuses | [Storage Failure] | none (Execution Contract Read 4, Operation 32) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1 through 3) |
 
 #### Not Known
@@ -340,13 +340,13 @@ Operation 5: IF purpose EQUALS blank THEN [Grant] MUST answer invalid-request.
 Operation 6: IF granting actor EQUALS blank THEN [Grant] MUST answer invalid-request.
 Operation 8: IF expiry instant PRECEDES now THEN [Grant] MUST answer invalid-request.
 Operation 9: IF expiry instant EQUALS now THEN [Grant] MUST answer invalid-request.
-Operation 66: IF a supplied expiry instant is malformed THEN [Grant] MUST answer invalid-request (Execution Contract Input 1).
-Operation 70: IF subject reference EXCEEDS the string cap THEN [Grant] MUST answer invalid-request (Execution Contract Input 2).
-Operation 71: IF purpose EXCEEDS the string cap THEN [Grant] MUST answer invalid-request (Execution Contract Input 2).
-Operation 72: IF granting actor EXCEEDS the string cap THEN [Grant] MUST answer invalid-request (Execution Contract Input 2).
+Deleted: Operation 66. Execution Contract Input 1 owns it.
+Deleted: Operation 70. Execution Contract Input 2 owns it.
+Deleted: Operation 71. Execution Contract Input 2 owns it.
+Deleted: Operation 72. Execution Contract Input 2 owns it.
 Operation 10: [Grant] MUST stamp grant instant from the injected now.
 Operation 12: [Grant] MUST NOT interpret metadata.
-Operation 13: IF the database refuses the write THEN [Grant] MUST answer storage-failure.
+Deleted: Operation 13. Execution Contract Read 4 owns it.
 ```
 
 The case space, and the rule that owns each case:
@@ -355,7 +355,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Grant] | three references present, no expiry instant, database accepts | the new consent id | one record lands in [Granted] (Operation 1, Operation 2) |
 | [Grant] | as above with an expiry instant after [Now] | the new consent id | as above, with [Expiry Instant] recorded (State 4) |
-| [Grant] | a blank, over-cap or non-string subject reference, purpose or granting actor, or an expiry instant at or before [Now] or malformed | [Invalid Request] | none (Operation 4 through 6, Operation 8, Operation 9, Operation 66, Operation 70 through 72, Execution Contract Input 1, Execution Contract Input 2) |
+| [Grant] | a blank, over-cap or non-string subject reference, purpose or granting actor, or an expiry instant at or before [Now] or malformed | [Invalid Request] | none (Operation 4 through 6, Operation 8, Operation 9, Execution Contract Input 1, Execution Contract Input 2) |
 
 `grant(subject_ref: user-8823, purpose: "  ", granted_by: consent_ui)` → invalid-request. A whitespace-only purpose is blank (Operation 5).
 
@@ -377,7 +377,7 @@ revoke(consent_id, revoked_by, reason, optional revoked_at)
 
 ```
 Operation 15: IF consent id EQUALS blank THEN [Revoke] MUST answer invalid-request.
-Operation 73: IF consent id EXCEEDS the string cap THEN [Revoke] MUST answer invalid-request (Execution Contract Input 2).
+Deleted: Operation 73. Execution Contract Input 2 owns it.
 Operation 16: IF the consent id names no consent record THEN [Revoke] MUST answer not-known.
 Operation 18: IF the consent record is withdrawn THEN [Revoke] MUST answer already-revoked.
 Operation 19: IF the consent record is elapsed AND the consent record is not withdrawn THEN [Revoke] MUST answer already-expired.
@@ -397,7 +397,7 @@ Operation 27: [Revoke] MUST record revoking actor on the consent record.
 Operation 28: [Revoke] MUST record the reason as the revocation reason.
 Operation 29: [Revoke] MUST record the resolved revocation instant on the consent record.
 Operation 30: [Revoke] MUST answer revoked.
-Operation 31: IF the database refuses the write THEN [Revoke] MUST answer storage-failure.
+Deleted: Operation 31. Execution Contract Read 4 owns it.
 Operation 32: IF the database refuses the [Revoke] write THEN the consent record MUST stand in granted.
 ```
 
@@ -406,7 +406,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Revoke] | id names a record in [Granted], attribution present, times ordered | revoked | [Granted] → [Revoked], three fields stamped; every grant field stands (Operation 26 through 29, Invariant 1.1, Invariant 9.1) |
-| [Revoke] | a blank, over-cap or non-string consent id | [Invalid Request] | none — answered ahead of not-known (Operation 15, Operation 73, Execution Contract Input 1, Execution Contract Input 2, Execution Contract Refusal 1) |
+| [Revoke] | a blank, over-cap or non-string consent id | [Invalid Request] | none — answered ahead of not-known (Operation 15, Execution Contract Input 1, Execution Contract Input 2, Execution Contract Refusal 1) |
 | [Revoke] | id names nothing | [Not Known] | none (Operation 16, Operation 77) |
 | [Revoke] | id names a record in [Revoked] | [Already Revoked] | none (Operation 18, Operation 77) |
 | [Revoke] | id names a record in [Expired] | [Already Expired] | none (Operation 19, Operation 77) |
@@ -499,7 +499,7 @@ read(query)
 ```
 
 ```
-Operation 47: [Read] MUST answer EVERY consent record the query matches.
+Deleted: Operation 47. Execution Contract Read 6 owns it.
 Operation 48: [Read] MUST order the answer by grant instant ascending.
 Operation 49: [Read] MUST NOT write.
 Operation 50: [Read] MUST order two consent records sharing a grant instant by consent id ascending (Execution Contract Logic confinement 10).
@@ -519,7 +519,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Read] | a well-formed query | the matching records, oldest first, each carrying its state at [Now] | none (Operation 47, Operation 48, Invariant 2.2) |
+| [Read] | a well-formed query | the matching records, oldest first, each carrying its state at [Now] | none (Execution Contract Read 6, Operation 48, Invariant 2.2) |
 | [Read] | a well-formed query matching nothing | an empty sequence | none (Operation 51) |
 | [Read] | a blank or over-cap filter value, a bad state, an inverted range, a range missing its start or its end, an unknown key, a query that is not a selection of filters | [Invalid Query] | none (Operation 55 through 59, Operation 65, Operation 76) |
 
@@ -533,7 +533,7 @@ Projection:   query
 
 #### Consent Records
 
-The answer [Read] returns for a well-formed query: every consent record the query matches, each carrying its [State] derived at [Now], ordered by [Grant Instant] ascending then [Consent Id] ascending (Operation 47, Operation 48, Operation 50); an empty sequence where none matches (Operation 51).
+The answer [Read] returns for a well-formed query: every consent record the query matches, each carrying its [State] derived at [Now], ordered by [Grant Instant] ascending then [Consent Id] ascending (Execution Contract Read 6, Operation 48, Operation 50); an empty sequence where none matches (Operation 51).
 
 Kind:       Member
 Member of:  the Read answer
@@ -615,7 +615,7 @@ Term string input: a [Subject Reference], [Purpose], [Granting Actor], [Consent 
 
 NOTE: watch the cap's measure (Term string cap, Term bounds).
 
-NOTE: watch the cap's refusal (Operation 68, Operation 69, Operation 70, Operation 71, Operation 72, Operation 73).
+NOTE: watch the cap's refusal (Operation 68, Operation 69, Execution Contract Input 2).
 
 ### What undoes a write
 
@@ -634,7 +634,7 @@ NOTE: a revocation instant earlier than now ends the agreement from that instant
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the consent records PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 3 and Execution Contract Conformance 9.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 7: The deployment MUST supply EVERY consent id PER Execution Contract Logic confinement 16.
@@ -686,8 +686,8 @@ Non-goal 8: A deployment needing required metadata content MUST NOT call [Grant]
 Non-goal 9: The atom MUST NOT propagate a withdrawal downstream.
 Non-goal 10: A deployment needing propagation MUST own the propagation above this atom.
 Non-goal 11: The atom MUST NOT hold a lawful basis the data subject never gave.
-Non-goal 12: The atom MUST NOT gate an action on a caller's authority.
-Deleted: Non-goal 13. Non-goal 12 owns it: the atom gates no action on a caller's authority; the app's permission does.
+Deleted: Non-goal 12. Bonds permission 7 owns it.
+Deleted: Non-goal 13. Bonds permission 7 owns it: the atom gates no action on a caller's authority; the app's permission does.
 Non-goal 14: The atom MUST NOT establish that a granting actor may agree for the data subject.
 Non-goal 15: A deployment needing proxy consent MUST compose a guardian-relationship pattern.
 Non-goal 16: The atom MUST NOT seal a consent record against modification.
@@ -702,7 +702,7 @@ Non-goal 23: The atom MUST NOT suppress a processing act.
 Non-goal 24: The atom MUST NOT hold a purpose taxonomy.
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 9, Non-goal 10, Non-goal 11, Non-goal 22); the app's permission (Non-goal 12); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
+NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 9, Non-goal 10, Non-goal 11, Non-goal 22); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
 
 ```
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
@@ -739,7 +739,7 @@ Before queuing a 30-day campaign: `check(subject_ref: user-5120, purpose: market
 - **Regulator audit — GDPR Article 7 validity challenge.** A data protection authority investigates whether a controller held valid consent for `analytics:behavioral` processing on a given date. The controller runs `read({subject_ref: user-4491, purpose: analytics:behavioral})` and three things are provable to the authority: whether a [Granted] record was in effect on the date, from [Grant Instant] against [Revocation Instant] and [Expiry Instant]; whether the agreement was specific and informed, from [Granting Actor] naming the collection point, [Purpose] naming the scope, and [Metadata] carrying the form version; and whether the [Granted] record's grant fields have stood unchanged since the grant, from its committed versions (Invariant 1.1; Execution Contract Database 5).
 - **Disputed revocation — the data subject claims non-compliance.** A complaint says marketing continued after withdrawal. `read({subject_ref: user-4491, purpose: marketing:email})` shows `cns-0042` granted `2025-03-01` and revoked `2026-01-15` by `privacy_portal`, with the stated ground. The atom's records fix exactly when the withdrawal took effect and which system recorded it; whether the sending system called [Check] first is the composing layer's conformance question, not this atom's (Non-goal 23, Composition note 2).
 - **Cross-purpose audit — HIPAA Authorization review.** A US Department of Health and Human Services (the federal agency that enforces HIPAA) inquiry of `2026-03-01` asks whether patient `patient-7712` authorized disclosure of protected health information (individually identifiable health data covered by HIPAA) under `hipaa:research:partner-univ-cardiology`. `read(...)` on that date returns a [Granted] record with `granted_at: 2025-09-01`, `expires_at: 2026-09-01`, `granted_by: clinical_consent_kiosk`. The disclosure occurred `2026-01-10`, and `check(..., at_time: 2026-01-10T00:00:00Z)` → granted settles it provably.
-- **Incident investigation — a consent banner that pre-ticked its box.** A security review finds that a release of the web consent banner, which records its grants as `cookie_banner_v3`, pre-ticked the marketing box from `2026-02-03T14:00:00Z` until the fix at `2026-02-11T09:00:00Z`, so what it recorded in that window may not be valid consent. The investigator runs `read({granted_by: cookie_banner_v3, granted_at: {start: 2026-02-03T14:00:00Z, end: 2026-02-11T09:00:00Z}})`, and the records alone bound the incident: every consent record naming the banner as [Granting Actor] and granted inside the window, both ends included, oldest first, each with its state at [Now], those since revoked or expired among them (Operation 47, Operation 48, Invariant 2.2, Invariant 8.1, Execution Contract Query 2). [Grant Instant] is the deployment's clock reading at each [Grant], never a value the banner supplied (Operation 10), so the window selects on when each agreement was recorded. Suspending processing on those records and asking each data subject again is the composing layer's (Composition note 3), and a fresh agreement is a fresh [Grant] (Composition note 10).
+- **Incident investigation — a consent banner that pre-ticked its box.** A security review finds that a release of the web consent banner, which records its grants as `cookie_banner_v3`, pre-ticked the marketing box from `2026-02-03T14:00:00Z` until the fix at `2026-02-11T09:00:00Z`, so what it recorded in that window may not be valid consent. The investigator runs `read({granted_by: cookie_banner_v3, granted_at: {start: 2026-02-03T14:00:00Z, end: 2026-02-11T09:00:00Z}})`, and the records alone bound the incident: every consent record naming the banner as [Granting Actor] and granted inside the window, both ends included, oldest first, each with its state at [Now], those since revoked or expired among them (Execution Contract Read 6, Operation 48, Invariant 2.2, Invariant 8.1, Execution Contract Query 2). [Grant Instant] is the deployment's clock reading at each [Grant], never a value the banner supplied (Operation 10), so the window selects on when each agreement was recorded. Suspending processing on those records and asking each data subject again is the composing layer's (Composition note 3), and a fresh agreement is a fresh [Grant] (Composition note 10).
 
 ---
 
@@ -858,10 +858,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 10 reworded, as it named a retired composition), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (consent.als + 21 twins, consent.tla + 9 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 10 reworded, as it named a retired composition; Identity 9 and 10 and Operation 13 and 31 deleted, and Capability requirement 1 and Operation 47, 66 and 70 through 73 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names, and Non-goal 12 the same day, owned by Bonds permission 7), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (consent.als + 21 twins, consent.tla + 9 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 28, a delta round, frozen at 858cddcd — foundational count 0, clean
 
-retired labels: 61
+retired labels: 73
 open: none
 ```
 
@@ -890,10 +890,10 @@ Deleted: Operation 21. Execution Contract Logic confinement 12 owns it.
 Deleted: Operation 33. Execution Contract Database 3 owns it.
 Deleted: Operation 38. Execution Contract Logic confinement 12 owns it.
 Deleted: Operation 46. Term evaluation instant owns it: the evaluation instant is the resolved at time in [Check].
-Deleted: Operation 53. Execution Contract Query 4 and Operation 47 own it.
-Deleted: Operation 54. Instance 2, Operation 47 and Execution Contract Query 3 own it.
+Deleted: Operation 53. Execution Contract Query 4 and Execution Contract Read 6 own it.
+Deleted: Operation 54. Instance 2, Execution Contract Read 6 and Execution Contract Query 3 own it.
 Deleted: Operation 60. Execution Contract Query 3 owns it.
-Deleted: Operation 61. Capability requirement 1 owns it.
+Deleted: Operation 61. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 62. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 63. Execution Contract Logic confinement 3 owns it.
   Deleted: Invariant 6.1. Operation 42 and Invariant 6.2 own it.
@@ -912,7 +912,7 @@ Deleted: Clock dependence 1. Execution Contract Logic confinement 11 owns it.
 Deleted: Clock semantics 5. Operation 8 and Operation 9 own it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 3. Capability requirement 1 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 11 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
 Deleted: Clock semantics 4. Execution Contract Logic confinement 11 owns it.
 Deleted: Clock semantics 7. Operation 10 owns it: `now` is never supplied by the business caller, so a grant instant stamped from the injected now is never a caller-supplied instant.
 Deleted: Clock semantics 6. Operation 24 owns it.

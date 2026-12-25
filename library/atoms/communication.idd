@@ -33,14 +33,14 @@ Identity 2: The host MUST allocate a communication id at the atom's seam.
 Identity 3: [Record] MUST NOT take a communication id from the business caller.
 Identity 4: The atom MUST NOT reuse a communication id.
 Identity 5: The implementation MUST own the communication id's scheme.
-Identity 6: The atom MUST NOT normalize a person reference.
-Identity 7: The atom MUST compare two person references code point for code point.
-Identity 8: The atom MUST NOT normalize an item reference.
-Identity 9: The atom MUST compare two item references code point for code point.
-Identity 10: The atom MUST NOT normalize a medium.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 9. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 10. Execution Contract Input 5 owns it.
 Identity 11: The atom MUST compare two media code point for code point.
-Identity 12: The atom MUST NOT normalize an outcome.
-Identity 13: The atom MUST compare two outcomes code point for code point.
+Deleted: Identity 12. Execution Contract Input 5 owns it.
+Deleted: Identity 13. Execution Contract Input 5 owns it.
 Identity 14: The atom MUST compare two occurred instants as instants.
 ```
 
@@ -57,8 +57,6 @@ Term inside participant: a person of the business who took part in an exchange, 
 Term inside participants: the inside participants a communication carries — the [Inside Participants]; an empty list where the [Record] call names none.
 
 Term item references: the item references a communication carries — the [Item References]; an empty list where the [Record] call names none.
-
-NOTE: Capability requirement 4 through 7 are the atom's own rule for the canonical form of each reference, of a medium and of an outcome, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 6 through 13).
 
 ```
 State 1: EVERY communication MUST carry communication id, medium, occurred instant, outside participants, inside participants, item references and status.
@@ -115,7 +113,7 @@ Projection: occurred_instant
 
 #### Outside Participants
 
-The person references of the people outside the business who took part; never an empty list. Each is stored as the call carries it (Capability requirement 4), and compared code point for code point.
+The person references of the people outside the business who took part; never an empty list. Each is stored as the call carries it (Execution Contract Logic confinement 13), and compared code point for code point.
 
 Kind:       Field
 Field of:   Communication
@@ -163,7 +161,7 @@ Projection: summary
 
 #### Item References
 
-The references of the items the exchange was about, such as a customer or a deal; an empty list where the call named none. Each is stored as the call carries it (Capability requirement 5), and compared code point for code point; whether a reference names a real item is a catalog's question.
+The references of the items the exchange was about, such as a customer or a deal; an empty list where the call named none. Each is stored as the call carries it (Execution Contract Logic confinement 13), and compared code point for code point; whether a reference names a real item is a catalog's question.
 
 Kind:       Field
 Field of:   Communication
@@ -522,7 +520,7 @@ history_for(reference, optional start_instant, optional end_instant)
 ```
 
 ```
-Operation 36: [History For] MUST answer EVERY match.
+Deleted: Operation 36. Execution Contract Read 6 owns it.
 Operation 37: [History For] MUST NOT answer a withdrawn communication.
 Operation 38: [History For] MUST answer an empty list for a reference no match carries.
 Operation 39: [History For] MUST answer matches in order of occurred instant, earliest first (Execution Contract Read 5, Execution Contract Logic confinement 10).
@@ -539,7 +537,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the communications |
 |---|---|---|---|
-| [History For] | active communications match the reference inside the range | each match, in order of occurred instant, earliest first, ties in code point order of communication id | none (Operation 36, Operation 37, Operation 39, Operation 40, Operation 43, Operation 46, Operation 47, Operation 48) |
+| [History For] | active communications match the reference inside the range | each match, in order of occurred instant, earliest first, ties in code point order of communication id | none (Execution Contract Read 6, Operation 37, Operation 39, Operation 40, Operation 43, Operation 46, Operation 47, Operation 48) |
 | [History For] | no match, a range ending earlier than the range starts, the reference blank, over the string cap or not a string, or an instant not an instant | an empty list | none (Operation 38, Operation 41, Operation 42) |
 
 ## What is and what should never be (Invariants)
@@ -589,10 +587,10 @@ A range whose end instant is earlier than its start instant holds no occurred in
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1, Execution Contract Query 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 4: The deployment MUST NOT normalize a person reference at the seam.
-Capability requirement 5: The deployment MUST NOT normalize an item reference at the seam.
-Capability requirement 6: The deployment MUST NOT normalize a medium at the seam.
-Capability requirement 7: The deployment MUST NOT normalize an outcome at the seam.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 6. Execution Contract Input 5 owns it.
+Deleted: Capability requirement 7. Execution Contract Input 5 owns it.
 Capability requirement 8: The deployment MAY declare the medium set PER Execution Contract Logic confinement 17.
 Capability requirement 9: The deployment MAY declare the outcome set PER Execution Contract Logic confinement 17.
 Capability requirement 10: IF a member of the medium set EQUALS blank OR a member of the medium set EXCEEDS the string cap THEN the deployment MUST NOT declare the medium set.
@@ -605,9 +603,9 @@ Term medium set: the media a deployment offers; phone, email, meeting, message, 
 
 Term outcome set: the outcomes a deployment offers; none where a deployment declares none.
 
-Term person reference: the string naming one person who took part in an exchange, in the deployment's own scheme; the atom reads no scheme in it.
+Term person reference: the string naming one person who took part in an exchange, in the deployment's own scheme; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
-Term item reference: the string naming one item an exchange was about, such as a customer, a deal or a repair, in the deployment's own scheme; the atom reads no scheme in it.
+Term item reference: the string naming one item an exchange was about, such as a customer, a deal or a repair, in the deployment's own scheme; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term string cap: the bound on the length of a communication id, a person reference, an item reference, a medium, an outcome and a summary in Unicode code points; 1,024 code points where a deployment declares none; a communication id over the cap names no communication (Operation 24).
 
@@ -638,19 +636,19 @@ Non-goal 6: The atom MUST NOT link a reply to an earlier communication.
 Non-goal 7: The atom MUST NOT tell who may call an action.
 Non-goal 8: The atom MUST NOT record who called an action.
 Non-goal 9: The atom MUST NOT check a person reference against a directory.
-Non-goal 10: The atom MUST NOT check an item reference against a catalog.
+Deleted: Non-goal 10. Execution Contract Boundary 1 owns it.
 Non-goal 11: The atom MUST NOT find a communication by a word in a summary.
 Non-goal 12: The atom MUST NOT bound a communication's retention.
 Non-goal 13: The atom MUST NOT destroy a communication.
 Non-goal 14: The atom MUST NOT seal a communication against modification.
 ```
 
-NOTE: the owners — the deployment's transport, with a notification pattern recording each delivery (Non-goal 1); Calendar Event *(forthcoming)* (Non-goal 2); Note *(forthcoming)* (Non-goal 3); Attachment *(forthcoming)*, which holds recordings and files (Non-goal 4); an idempotency pattern (Non-goal 5); Conversation *(forthcoming)* (Non-goal 6); the composing pattern that knows the caller, such as one built on a session or the app's permission (Non-goal 7); an event log pattern (Non-goal 8); a party pattern and an attestation pattern (Non-goal 9; External check 1); Catalog *(forthcoming)* (Non-goal 10; External check 2); Reverse Index *(forthcoming)* (Non-goal 11); a retention pattern (Non-goal 12); a lawful-disposal pattern and an erasure-record pattern (Non-goal 13); a tamper-evidence pattern (Non-goal 14).
+NOTE: the owners — the deployment's transport, with a notification pattern recording each delivery (Non-goal 1); Calendar Event *(forthcoming)* (Non-goal 2); Note *(forthcoming)* (Non-goal 3); Attachment *(forthcoming)*, which holds recordings and files (Non-goal 4); an idempotency pattern (Non-goal 5); Conversation *(forthcoming)* (Non-goal 6); the composing pattern that knows the caller, such as one built on a session or the app's permission (Non-goal 7); an event log pattern (Non-goal 8); a party pattern and an attestation pattern (Non-goal 9; External check 1); Catalog *(forthcoming)* (Execution Contract Boundary 1; External check 2); Reverse Index *(forthcoming)* (Non-goal 11); a retention pattern (Non-goal 12); a lawful-disposal pattern and an erasure-record pattern (Non-goal 13); a tamper-evidence pattern (Non-goal 14).
 
 Where the atom breaks down: a meeting still to come, which is a calendar event *(forthcoming)*; words kept only for the team, which is a note *(forthcoming)*; one message the system sends to many people, which is a notification fanout.
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST keep person references apart from item references.
 ```
 
@@ -702,7 +700,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor needing a person reference confirmed as naming a real person MUST read the deployment's directory (Non-goal 9).
-External check 2: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Non-goal 10).
+External check 2: An auditor needing an item reference confirmed as naming a real item MUST read the deployment's catalog (Execution Contract Boundary 1).
 ```
 
 ### Vocabulary
@@ -775,10 +773,10 @@ Term cited: malformed, omitted: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: verified — communication.als + 15 twins (the static data model: State 1 and 3, Identity 3 and 4, Operation 2, 3 and 10 read as what every version carries, Operation 19 through 22, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 and 2 caught by the Identity 3 and 4 checks, Identity 6, 8, 10 and 12 by the Operation 19 check); communication.tla + 45 twins (across steps, under medium and outcome sets the deployment may change between calls: State 4, Invariant 2.1 and 3.1, Operation 2 through 8, 10 through 19 and 23 through 46, State 2 read through Operation 19, Identity 7, 9, 11 and 13 through Operation 2, 10 and 38, deleted Operation 1 and 9 read through Operation 2 and 10); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed; Identity 5 (the implementation's id scheme) cannot be stated, 2026-11-19; model redraw deferred to Rocq: the communication models, Operation 3 (the occurred instant is checked against the future bound, now and the clock allowance), Identity 14, 2026-11-26
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 6 through 10, 12 and 13, Operation 36, Capability requirement 4 through 7, Non-goal 10 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (communication.als + 15 twins, communication.tla + 45 twins) are left as they were
 last gate: 2026-12-11 — Final Critique 10, a delta round, frozen at ee186847 — foundational count 0, clean
 
-retired labels: 2
+retired labels: 16
 open: none
 ```
 
