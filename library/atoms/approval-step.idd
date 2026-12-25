@@ -280,7 +280,7 @@ Term resolving action: [Approve] | [Reject] | [Withdraw] — the three actions t
 
 Term deciding action: [Approve] | [Reject] — the two a guard on approver reference covers.
 
-Term writing action: [Submit] | [Approve] | [Reject] | [Withdraw] — every action but [Read].
+Term writing action: [Submit] | [Approve] | [Reject] | [Withdraw] — every action but [Read] and [Read Pending].
 
 Term deciding reference: deciding actor on a deciding action, and withdrawing actor on [Withdraw] — the actor reference a resolving action carries.
 
@@ -538,6 +538,41 @@ Member of:  the Read rejection
 Role:       Outcome
 Projection: invalid-query
 
+### Read Pending
+
+#### Read Pending
+
+The read-only behavior that answers the step a [Step Id] names while the step stands in [Pending], and none once the step is approved, rejected or withdrawn, or where no step carries the id. It is the existence check of the step id this atom offers, so a decided step's id is one no record carries. It changes nothing: [Read] still answers a decided step.
+
+Kind: Operation
+
+```
+read_pending(step_id)
+  answers step | none
+```
+
+```
+Operation 67: IF a pending step carries the step id THEN [Read Pending] MUST answer the step.
+Operation 68: IF no pending step carries the step id THEN [Read Pending] MUST answer none.
+Operation 69: [Read Pending] MUST NOT write.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the steps |
+|---|---|---|---|
+| [Read Pending] | a step carries the id and stands in pending | that step | none (Operation 67, Operation 69) |
+| [Read Pending] | no step carries the id, a blank or malformed one included, or the step stands in a terminal state | [None] | none (Operation 68, Operation 69) |
+
+`read_pending("step-001")` → answers `step-001` while it stands in pending, and none once it is approved (Operation 67, Operation 68); `read({step_id: "step-001"})` still answers it, approved, for the auditor (Operation 38).
+
+#### None
+
+Kind:       Member
+Member of:  the Read Pending answer
+Role:       Outcome
+Projection: none
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 1 — Submission immutability.**
@@ -648,7 +683,7 @@ Term need key: key actor id; pairs steps.
 
 The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
-Term offer key: key step id; carried by steps; calls Read.
+Term offer key: key step id; carried by steps; ends Approve, Reject, Withdraw; calls Read Pending.
 
 ## Left to others
 
@@ -805,6 +840,7 @@ Term cited: malformed: Shared vocabulary.
 [Reject]: #reject
 [Withdraw]: #withdraw
 [Read]: #read
+[Read Pending]: #read-pending
 [Step Id]: #step-id
 [Subject Reference]: #subject-reference
 [Approver Reference]: #approver-reference
@@ -830,6 +866,7 @@ Term cited: malformed: Shared vocabulary.
 [Unauthorized]: #unauthorized
 [Storage Failure]: #storage-failure
 [Invalid Query]: #invalid-query
+[None]: #none
 
 ---
 
@@ -844,7 +881,7 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 11 and 13, String 2 through 4 and Non-goal 9 deleted, then Capability requirement 1, Operation 34, 36 and 40 and Composition note 2, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (approval-step.tla + 3 twins, approval-step.als + 10 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 11 and 13, String 2 through 4 and Non-goal 9 deleted, then Capability requirement 1, Operation 34, 36 and 40 and Composition note 2, each owned by the line its tombstone names, and then the key offer's ends and [Read Pending], Operation 67 through 69, added), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (approval-step.tla + 3 twins, approval-step.als + 10 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 23, a delta round, frozen at 3e7d0434 — foundational count 0, clean
 
 retired labels: 63
