@@ -94,9 +94,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Durable Intent](./atoms/durable-intent.idd)** (949 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
+**[Durable Intent](./atoms/durable-intent.idd)** (952 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
 
-- Mints invocation id. Needs lock lock key; journal closing record, intent record. Offers key invocation id.
+- Mints invocation id. Needs lock lock key; journal closing record, intent record; seal. Offers key invocation id.
 
 **[Erasure Coordination](./atoms/erasure-coordination.idd)** (417 lines). Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, every read of its content answers erased, with the instant, and before that every read answers the content as it was kept.
 
