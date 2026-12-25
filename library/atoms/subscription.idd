@@ -164,7 +164,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| either write | database refuses | [Storage Failure] | none (Operation 13, Operation 14) |
+| either write | database refuses | [Storage Failure] | none (Execution Contract Read 4) |
 
 #### Storage Failure
 
@@ -197,7 +197,7 @@ Operation 4: IF subscriber reference EQUALS blank THEN [Subscribe] MUST answer i
 Operation 5: IF event scope EQUALS blank THEN [Subscribe] MUST answer invalid-request.
 Operation 6: IF an active subscription EXISTS for the pair THEN [Subscribe] MUST answer already-subscribed.
 Operation 33: IF the audience cap DOES NOT EXCEED the audience size of the event scope THEN [Subscribe] MUST answer scope-full.
-Operation 13: IF the database refuses the write THEN [Subscribe] MUST answer storage-failure.
+Deleted: Operation 13. Execution Contract Read 4 owns it.
 Operation 29: IF a string input EXCEEDS the string cap THEN [Subscribe] MUST answer invalid-request.
 Operation 30: IF a subscriber reference is malformed OR an event scope is malformed THEN [Subscribe] MUST answer invalid-request (Execution Contract Input 1).
 ```
@@ -257,7 +257,7 @@ Operation 9: IF no subscription EXISTS for the subscription id THEN [Cancel] MUS
 Operation 10: IF the subscription's status EQUALS cancelled THEN [Cancel] MUST answer not-active.
 Operation 11: [Cancel] MUST stand the subscription in cancelled.
 Deleted: Operation 12. Bonds Key 19 owns it: an id names and never authorizes, and who may cancel is the app's permission (Non-goal 15).
-Operation 14: IF the database refuses the write THEN [Cancel] MUST answer storage-failure.
+Deleted: Operation 14. Execution Contract Read 4 owns it.
 Operation 31: IF a subscription id is malformed THEN [Cancel] MUST answer not-known (Execution Contract Input 1).
 Operation 32: [Cancel] MUST answer ok.
 ```
@@ -631,10 +631,10 @@ Term terms: now, subscription, subscription id, subscriber reference, event scop
 
 ```
 status: done — 2026-11-28
-formal: verified — subscription.als + 2 twins (the static data model: Invariant 6.1 pairwise and State 3 with its converse, 2026-06-03); coverage 2026-11-10 (unit formal: more coverage for the yes votes); subscription.tla + 32 twins (across steps, 2026-11-11: Invariant 1.1, 2.2, 4.1, 4.2, 5.1, 6.1, 7.1, 7.2, 8.1, 9.1, Identity 2, State 3, 4, 5, 7, Operation 1 through 14, 16 through 20, 22, 24, 25, 29 through 32, Non-goal 16 and Check 1.1 at the read; Invariant 6.1 and State 3 a cross-check with the Alloy model; and, by way of those checks, Identity 1 (Non-goal 16) and Identity 4 and 5 (Invariant 5.1 and 4.1); 2026-11-20, with an audience cap of 2: Operation 33 (Op33_FullScopeRefused, broken by subscription-buggy-subscribe-ignores-audience-cap.tla), its order behind Operation 6 (Op6_ActivePairRefused, broken by subscription-buggy-subscribe-full-before-already.tla) and Term audience cap at the read (AudienceCap_ReadWithinCap)); nothing testable for the answer's order, which Execution Contract Read 5 owns (Operation 23 deleted 2026-11-27); owed rows: none, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 13 and 14 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (subscription.als + 2 twins, subscription.tla + 32 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 19, a delta round, frozen at 364d6403 — foundational count 0, clean
 
-retired labels: 35
+retired labels: 37
 open: none
 ```
 
