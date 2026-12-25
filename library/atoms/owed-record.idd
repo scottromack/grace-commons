@@ -212,7 +212,7 @@ Term listing key: an owed record's due-by instant paired with its owed id, compa
 
 Term continuation key: the listing key of the last owed record a previous [List Owed] call answered — a [Continuation Key], malformed where it is not an instant paired with an owed id that is not blank and does not EXCEED the id cap, whether or not an owed record carries that owed id; its instant is compared only with listing keys, never with now.
 
-Term matching owed record: an owed record of the owing pattern whose status EQUALS the listed status and, where continuation key DOES NOT EQUAL blank, whose listing key EXCEEDS the continuation key. Where no owed record matches, [List Owed] answers an empty page. An owing pattern that DOES NOT EQUAL blank and EXCEEDS the pattern name cap names no owed record, since [Record Owed] refuses one (Execution Contract Input 2), so [List Owed] answers it an empty page and not invalid-request; this answer stands in place of the refusal Execution Contract Input 2 and Execution Contract Query 5 give a value over the cap.
+Term matching owed record: an owed record of the owing pattern whose status EQUALS the listed status and, where continuation key DOES NOT EQUAL blank, whose listing key EXCEEDS the continuation key. Where no owed record matches, [List Owed] answers an empty page. An owing pattern that DOES NOT EQUAL blank and EXCEEDS the pattern name cap names no owed record, since [Record Owed] refuses one (Operation 9), so [List Owed] answers it an empty page and not invalid-request; this answer stands in place of the refusal Execution Contract Input 2 and Execution Contract Query 5 give a value over the cap.
 
 #### Not Known
 
@@ -290,7 +290,7 @@ Operation 4: [Record Owed] MUST stamp due-by instant from the due-by deadline.
 Operation 5: [Record Owed] MUST answer the owed id the host allocated.
 Operation 7: IF owing pattern EQUALS blank OR cause id EQUALS blank OR due-by window EQUALS blank THEN [Record Owed] MUST answer invalid-request.
 Operation 8: IF due-by window DOES NOT EXCEED zero THEN [Record Owed] MUST answer invalid-request.
-Deleted: Operation 9. Execution Contract Input 2 owns it.
+Operation 9: IF owing pattern EXCEEDS the pattern name cap THEN [Record Owed] MUST answer invalid-request.
 Deleted: Operation 10. Execution Contract Input 2 owns it.
 Deleted: Operation 11. Execution Contract Read 4 owns it.
 Operation 41: IF a due-by window is malformed THEN [Record Owed] MUST answer invalid-request (Execution Contract Input 1).
@@ -303,7 +303,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Record Owed] | a pattern and a cause id present and within their caps, a whole-number window above zero and within the window cap, database accepts | the owed id | one owed record lands in [Open] under the owed id the host allocated, recording instant and due-by instant stamped (Operation 1 through 5, Operation 51) |
-| [Record Owed] | a blank or over-long owing pattern or cause id, a blank or malformed window, a window of zero or less, or a window past the window cap | [Invalid Request] | none (Operation 7, Operation 8, Operation 41, Execution Contract Input 2) |
+| [Record Owed] | a blank or over-long owing pattern or cause id, a blank or malformed window, a window of zero or less, or a window past the window cap | [Invalid Request] | none (Operation 7 through 9, Operation 41, Execution Contract Input 2) |
 | [Record Owed], [Discharge], [Flag] | database refuses the write | [Storage Failure] | none, and the caller's transaction rolls back with it (Execution Contract Read 4) |
 
 `record_owed(..., due_by_window: 0)` → invalid-request (Operation 8).
@@ -726,10 +726,10 @@ Term cited: malformed, owed id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 9, 10, 11, 20, 30, 34 and 48, String 2 through 4, and Capability requirement 1, 3, 4 and 7 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (owed-record.als + 18 twins, owed-record.tla + 14 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 10, 11, 20, 30, 34 and 48, String 2 through 4, and Capability requirement 1, 3, 4 and 7 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (owed-record.als + 18 twins, owed-record.tla + 14 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 11, a delta round, frozen at 4a5cb5af — foundational count 0, clean
 
-retired labels: 24
+retired labels: 23
 open: none
 ```
 
