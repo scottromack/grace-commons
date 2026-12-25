@@ -335,7 +335,10 @@ ADVISORY_CODES: frozenset[str] = frozenset({"Z-vague", "Z-unit", "Z-pronoun", "O
                                             "Y-record-type",
                                             # a case table's rows true to the rules they cite: advisory until it reads clean across the corpus
                                             # (unit `format: the last reorganisation rules`, 2026-11-21)
-                                            "Y-case-row"})
+                                            "Y-case-row",
+                                            # a count typed by hand: advisory until the pages that fail are cured
+                                            # (unit `lint: a typed count is written ~N`, part (2); docs are paused)
+                                            "N-typed-count"})
 
 
 @dataclass
@@ -2963,10 +2966,15 @@ _RANGE_NOT_FAMILY = {"NOTE", "WHY", "UX", "PROVISIONAL"}
 
 
 def label_families(root: Path) -> set[str]:
-    fams: set[str] = set()
     sources = [root / "how" / "GRACE-lang.md"]
     for d in PATTERN_DIRS:
         sources += sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")])
+    return families_of(sources)
+
+
+def families_of(sources: list[Path]) -> set[str]:
+    """The label families the rule lines of the files name, each read from a fenced rule line `<Family> <N>:`."""
+    fams: set[str] = set()
     for src in sources:
         if not src.exists():
             continue
@@ -3623,6 +3631,78 @@ def check_live_counts(root: Path) -> list[Finding]:
     return out
 
 
+# N-typed-count (advisory): a count of the corpus's own things is printed by a tool or written ~N (unit `lint: a typed
+# count is written ~N`, its parts (1) and (3), which landed with `tooling: the shape check`; the council's assets/plan.md,
+# *Counting*, Scott 2026-12-24 11:04 AM Central: "Just make a flippin' law that any hard coded number is ~N"). A count is
+# a number before atoms, patterns, compositions, rules, proofs, theorems, statements, models, twins, states, tests,
+# pages, specs, invariants, files or lines, with at most two words between that are not a verb or a function word
+# (`172 reachable states`, `16 of its rules`), the noun plural but after 1, and a percentage of them (`30% of each
+# spec`); a number after a dash of a range or a section sign is neither (`2024–26 spec-driven`). Printed: a generated view
+# (GENERATED_VIEWS), a `{{ site.data.stats.* }}` tag, and the lines between `<!-- printed by <the command> -->` and
+# `<!-- end printed -->`. Not a count: a number inside a rule line (a fence holds the rules; a Term declaration's line),
+# a label (`Operation 7 states`, `Bond 20 states`, read from the families the rule lines name), a code span, and a
+# number written in words. Advisory until the pages that fail today are cured (that unit's part (2), which waits while
+# docs are paused); tools/grace/shape_check.py counts each one on an atom's page as that page's finding (change 11).
+_COUNT_NOUNS = (r"(?:atoms?|patterns?|compositions?|rules?|proofs?|theorems?|statements?|models?|twins?|states?|tests?"
+                r"|pag(?:es?)|specs?|specifications?|invariants?|files?|lines?)")
+_COUNT_NOT_BETWEEN = (r"(?:is|are|was|were|has|have|had|the|a|an|as|in|on|at|of|to|and|or|but|its|this|that|these|those"
+                      r"|it|they|be|by|for|with|from|into|no|not|binds|holds|lets|names|read|reads|keep|keeps|says|say"
+                      r"|states|state)")
+_TYPED_COUNT = re.compile(
+    r"(?<![~\w.,#/$\u00a7\u2013-])(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+)"
+    r"(?:%\s+of\s+(?:the\s+|its\s+|their\s+|each\s+)?|\s+(?:of\s+(?:its|the|their|these|those)\s+)?)"
+    r"(?:(?!" + _COUNT_NOT_BETWEEN + r"\b)[a-z-]+\s+){0,2}?" + _COUNT_NOUNS + r"\b")
+_PRINTED_OPEN = re.compile(r"^\s*<!--\s*printed by\b.*-->\s*$")
+_PRINTED_CLOSE = re.compile(r"^\s*<!--\s*end printed\s*-->\s*$")
+_LIQUID = re.compile(r"\{\{.*?\}\}|\{%.*?%\}")
+
+
+def _count_labels(root: Path) -> re.Pattern:
+    """A label and the numbers a run of it names (`Invariant 2.1, 3.1 and 4.1`, `Standard label 4 through 8`)."""
+    fams = label_families(root) | families_of([root / "library" / "bonds.md",
+                                               *sorted((root / "library" / "apps").glob("*/index.md"))])
+    fams |= {lab.rsplit(" ", 1)[0] for lab in (contract_label_set(root) or ())}
+    heads = "|".join(sorted((re.escape(f) for f in fams), key=len, reverse=True)) or "(?!)"
+    num = r"\d+(?:\.\d+)*[a-z]?"
+    return re.compile(r"\b(?:" + heads + r") " + num + r"(?:(?:,| and| or| through)\s+" + num + r")*")
+
+
+def typed_counts(root: Path, pages: list[Path] | None = None) -> list[Finding]:
+    """N-typed-count (advisory): each typed count on a published page, or on the pages named."""
+    labels = _count_labels(root)
+    views = {root / v for v in GENERATED_VIEWS}
+    out: list[Finding] = []
+    for path in (pages if pages is not None else published_pages(root)):
+        if path in views:
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        fence = printed = False
+        for i, raw in enumerate(lines, 1):
+            if raw.lstrip().startswith(("```", "~~~")):
+                fence = not fence
+                continue
+            if _PRINTED_OPEN.match(raw) or _PRINTED_CLOSE.match(raw):
+                printed = bool(_PRINTED_OPEN.match(raw))
+                continue
+            if fence or printed or raw.startswith("Term "):
+                continue
+            text = labels.sub("L", _LIQUID.sub("", _SPANS.sub("", raw)))
+            for m in _TYPED_COUNT.finditer(text):
+                if not m.group(0).endswith("s") and m.group(1) != "1" and "%" not in m.group(0):
+                    continue          # a count is plural: `Alloy 6 temporal model` names a version
+                out.append(Finding(path, i, "N-typed-count",
+                    f"'{m.group(0)}' is a count typed by hand: print it from the measure (between "
+                    f"`<!-- printed by <the command> -->` and `<!-- end printed -->`), or write ~{m.group(1)}"))
+    return out
+
+
+def check_typed_counts(root: Path) -> list[Finding]:
+    return typed_counts(root)
+
+
 def check_audit_claim(root: Path) -> list[Finding]:
     """S-audit-claim: why.md says the machine checks found "zero failures", and that is
     true only while the latest whole-library audit is green (unit `site: Why says less`,
@@ -3655,6 +3735,12 @@ def check_audit_claim(root: Path) -> list[Finding]:
             if c[2] in want and c[11] != want[c[2]]]
 
 
+# the views generate_graph.py writes from the corpus: a tool prints each whole
+GENERATED_VIEWS = ("library/graph.md", "library/catalog.md", "_data/patterns.json", "_data/stats.json",
+                   "evidence/enforcement.md", "library/apps/shared-todo/connections.md",
+                   "library/apps/todo/connections.md")
+
+
 def check_views_current(root: Path) -> list[Finding]:
     """V-views-current: the generated views — `graph.md`, `catalog.md` (which generate_graph.py writes
     with it, unit `tooling: the catalog`), each app's `connections.md` (unit `site: an app's connector
@@ -3666,9 +3752,7 @@ def check_views_current(root: Path) -> list[Finding]:
     import shutil
     import subprocess
     import tempfile
-    views = ["library/graph.md", "library/catalog.md", "_data/patterns.json", "_data/stats.json",
-             "evidence/enforcement.md", "library/apps/shared-todo/connections.md",
-             "library/apps/todo/connections.md"]
+    views = list(GENERATED_VIEWS)
 
     def view_text(path: Path, name: str) -> str:
         text = path.read_text(encoding="utf-8")
@@ -4145,6 +4229,7 @@ def main(argv: list[str]) -> int:
     findings += check_page_citations(root)
     findings += check_views_current(root)
     findings += check_live_counts(root)
+    findings += check_typed_counts(root)
     findings += check_audit_claim(root)
     findings += check_term_kind(root, patterns)
     findings += check_term_prose(root, patterns)

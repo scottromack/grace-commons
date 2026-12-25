@@ -44,6 +44,7 @@ from lint import (  # noqa: E402
     check_page_citations,
     check_views_current,
     check_live_counts,
+    typed_counts,
     check_audit_claim,
     check_term_kind,
     check_term_prose,
@@ -727,6 +728,44 @@ def check_pattern_not_page_synthetic(problems: list[str]) -> int:
         got = run(text, "library/atoms/a.md")
         if got != want:
             problems.append(f"Y-pattern-not-page: {label}: {got} finding(s), want {want}")
+    return len(cases)
+
+
+# ── N-typed-count, pinned synthetically ──────────────────────────────────── #
+# A count of the corpus's own things is printed by a tool or written ~N (unit `lint: a typed count is written ~N`, parts
+# (1) and (3), landed with `tooling: the shape check`): a bare typed count fires on a published page; the same count
+# with ~, inside a printed block, a rule line, a Term's line, a label, a code span, a site tag or a version stays silent.
+def check_typed_counts_synthetic(problems: list[str]) -> int:
+    import tempfile
+
+    def run(text: str) -> int:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _w(root / "library" / "atoms" / "a.idd").write_text(
+                "---\ntitle: A\n---\n\n# A\n\n```\nOperation 1: [A] MUST answer ok.\n```\n", encoding="utf-8")
+            (root / "readme.md").write_text("---\ntitle: Start\n---\n\n" + text, encoding="utf-8")
+            (root / "notes.md").write_text("No front matter, so no page: 60 atoms.\n", encoding="utf-8")
+            return sum(1 for f in typed_counts(root) if f.path.name in ("readme.md", "notes.md"))
+
+    cases = [
+        ("a bare count", "The library held 60 atoms.\n", 1),
+        ("a count of its rules", "~20 theorems proved, over 16 of its rules.\n", 1),
+        ("a percentage of them", "It covers 30% of the rules.\n", 1),
+        ("two words between", "TLC explored 172 reachable states.\n", 1),
+        ("two counts on a line", "18 compositions and 27 atoms.\n", 2),
+        ("written ~N", "The library holds ~60 atoms, ~20 theorems over ~16 of its rules.\n", 0),
+        ("a printed block", "<!-- printed by python3 tools/grace/shape_check.py -->\n60 atoms, 261 findings\n<!-- end printed -->\n", 0),
+        ("a rule line", "```\nOperation 3: [A] MUST NOT answer more than 5 rules.\n```\n", 0),
+        ("a Term's line", "Term line cap: the most lines a cart holds; 500 lines where a deployment declares none.\n", 0),
+        ("a label", "Operation 7 states the answer, and Operation 2 and 3 rules say why.\n", 0),
+        ("a code span and a site tag", "`60 atoms` is quoted; {{ site.data.stats.patterns }} patterns.\n", 0),
+        ("a version, a year range and a section", "Alloy 6 temporal model; the 2024\u201326 spec-driven wave; \u00a74 invariant.\n", 0),
+        ("one, singular", "1 rule stands.\n", 1),
+    ]
+    for label, text, want in cases:
+        got = run(text)
+        if got != want:
+            problems.append(f"N-typed-count: {label}: {got} finding(s), want {want}")
     return len(cases)
 
 
@@ -4630,6 +4669,14 @@ def main(argv: list[str]) -> int:
         print(f"Y-pattern-not-page: {n_page} synthetic fixtures hold (a pattern, a rule and this pattern said to be a "
               "page each fire; GitHub Pages, a page size, a screen in an example, the Ledger, Decisions, "
               "a dated open note and a history file stay silent) \u2713")
+
+    count_problems: list[str] = []
+    n_count = check_typed_counts_synthetic(count_problems)
+    failures.extend(count_problems)
+    if not count_problems:
+        print(f"N-typed-count: {n_count} synthetic fixtures hold (a bare count, a count of its rules, a percentage of them, "
+              "two words between and one, singular, each fire; ~N, a printed block, a rule line, a Term's line, a label, a "
+              "code span, a site tag, a version, a year range, a section sign and a file with no front matter stay silent) \u2713")
 
     order_problems: list[str] = []
     n_order = check_part_order_synthetic(order_problems)
