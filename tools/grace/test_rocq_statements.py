@@ -360,8 +360,19 @@ def main() -> int:
     eans, eans_un = ep.run_form(ep.answers, ep.answer_statement)
     enots, enots_un = ep.run_form(ep.nots, ep.frame_statement)
     held = sorted(u["label"] for u in eun + eeff_un + eans_un + enots_un)
-    check("Event Log: 18 of 18 stated, none stopped",
-          len(est) == 5 and len(eeff) == 5 and len(eans) == 5 and len(enots) == 3 and not held, held)
+    check("Event Log: 20 of 20 stated, none stopped",
+          len(est) == 5 and len(eeff) == 5 and len(eans) == 5 and len(enots) == 5 and not held, held)
+    # `The business caller MUST NOT supply <field>`, naming no action (unit `lane: a form for "The business caller MUST
+    # NOT supply <x> [to [A]]"`): the caller form over the one action whose printed function writes an event
+    e26 = next((s for s in enots if s.label == "Operation 26"), None)
+    check("Event Log: Operation 26, the caller form over [Append], the one writer of an event: every event written "
+          "carries one stream",
+          e26 is not None
+          and "match grace.event_log_service.append rt reads data, grace.event_log_service.append rt reads data' with"
+              in e26.text
+          and "grace.event_log_seam.Write_Record r, grace.event_log_seam.Write_Record r' => "
+              "grace.event_log.event_stream r = grace.event_log.event_stream r' | _, _ => True end" in e26.text
+          and any(s.label == "Operation 21" for s in enots), e26.text if e26 else [s.label for s in enots])
     o15 = next(s for s in est if s.label == "Operation 15")
     check("an input of no string whose Term says what makes it malformed: the runtime's piece for it",
           "grace.event_log_seam.runtime_isMalformedQuery rt query = true" in o15.hyps, o15.hyps)
@@ -521,6 +532,13 @@ def main() -> int:
     pinv = RS.Invariants(pp)
     pkept, pkept_un = pinv.run({n for s in pans for n in s.owed})
     ptext = {s.name: s.text for s in pst + peff + pans + pnots}
+    # `The business caller MUST NOT supply a grant id to [Grant]` (unit `lane: a form for "The business caller MUST NOT
+    # supply <x> [to [A]]"`): the caller form over the action named
+    check("Permissions: Identity 4, the caller form over [Grant]: every grant the two calls write carries one grant id",
+          "match grace.permissions_service.grant rt reads subjectRef actionScope, grace.permissions_service.grant rt "
+          "reads subjectRef' actionScope' with" in ptext.get("identity_4", "")
+          and "grace.permissions.grant_grantId r = grace.permissions.grant_grantId r'" in ptext.get("identity_4", ""),
+          ptext.get("identity_4", ""))
     pair = ("grace.permissions.grant_status o = (grace.permissions.GrantState_Active tt) /\\ "
             "grace.permissions.grant_subjectRef o = subjectRef /\\ grace.permissions.grant_actionScope o = actionScope")
     check("Permissions: every refusal stated; String 6 over each string input, the seam's malformed guard after the "
@@ -628,8 +646,8 @@ def main() -> int:
     ainv = RS.Invariants(ap)
     akept, _ = ainv.run({n for s in aans for n in s.owed})
     atext = {s.name: s.text for s in ast + aeff + aans + anots}
-    check("Actor Identity: 9 refusals, 6 effects, 13 answers, 4 frames, 2 invariants kept",
-          (len(ast), len(aeff), len(aans), len(anots), len(akept)) == (9, 6, 13, 4, 2),
+    check("Actor Identity: 9 refusals, 6 effects, 13 answers, 6 frames, 2 invariants kept",
+          (len(ast), len(aeff), len(aans), len(anots), len(akept)) == (9, 6, 13, 6, 2),
           (len(ast), len(aeff), len(aans), len(anots), len(akept)))
     check("Actor Identity: the registry answer and the checks read off the seam; Operation 32 reads the proof check",
           "grace.actor_identity_seam.read_registryAnswer reads = (grace.actor_identity_seam.RegistryAnswer_Material tt)"

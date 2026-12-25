@@ -35,8 +35,10 @@ writes the first alone):
 - `[Action] MUST NOT <verb>`: for every call where the condition holds, if the function answers its right side,
   that answer writes nothing (write), or every record it writes keeps the field the record had (stamp). A refusal
   writes nothing by its form, so the statement ranges over every call. `[Action] MUST NOT take|accept a <field> from
-  the business caller` (unit `lane: a frame form for "an action takes no <field> from its caller"`) is stated over two
-  calls on one read, each carrying any inputs: every record either writes carries one <field> (caller_statement).
+  the business caller` (unit `lane: a frame form for "an action takes no <field> from its caller"`), and `The business
+  caller MUST NOT supply <field> [to [Action]]` (unit `lane: a form for "The business caller MUST NOT supply <x> [to
+  [A]]"`), is stated over two calls on one read, each carrying any inputs: every record either writes carries one
+  <field> (caller_statement).
 
 - `IF <invariant> holds of the read THEN it holds of the read after the call's writes` (unit `proof: the invariants
   are kept by every action`): for each invariant read as a property of one read and each action that writes, a call
@@ -338,6 +340,39 @@ class Printer:
                   "shapes": [{"shape": "effect", "text": "take", "detail": {"modal": "MustNot", "verb": "take"}},
                              {"shape": "field", "text": m.group(2), "detail": {"record": self.lx.record,
                               "field": m.group(2), "which": "new", "from": "business caller"}}]}
+            self.nots.insert(next((i for i, n in enumerate(self.nots) if n["line"] > nr["line"]), len(self.nots)), nr)
+
+        # `The business caller MUST NOT supply <field> [to [A]]` (Actor Identity Identity 4 and Operation 26, Permissions
+        # Identity 4, Event Log Operation 21 and 26; unit `lane: a form for "The business caller MUST NOT supply <x> [to
+        # [A]]"`): the caller form with the caller as subject. The resolver reads the business caller's rules as the
+        # contract's, not lowered here; read by the same wording, over the action named, or where none is named the one
+        # action whose printed function writes a record carrying the <field> (none or several: no statement, as before)
+        for lab, txt in rule_text.items():
+            m = re.match(r"The business caller MUST NOT supply (?:a |an |the )?(.+?)(?: to \[([^\]]+)\])?\.$", txt)
+            if not (m and (resolved.get(lab) or {}).get("kind") == "contract" and m.group(1) in self.lx.fields):
+                continue
+            f0, named = m.group(1), m.group(2)
+            if named:
+                acts = [a] if (a := self.lx.actions.get(named)) else []
+            else:
+                owner = next((o for o, (_, fs) in LT.other_records(self.lx).items() if f0 in fs), None)
+                ctor = f"Write_{camel(owner) if owner else 'Record'}"
+                acts = []
+                for a in self.lx.actions.values():
+                    try:
+                        fn, _ = self.function(a)
+                    except Unstated:
+                        continue
+                    body = re.search(rf"^Definition {re.escape(fn)} :.*?\.$", self.pr.text[f"{self.atom}_service"],
+                                     re.M | re.S)
+                    if body and re.search(rf"{re.escape(self.seam)}\.{ctor}\b", body.group(0)):
+                        acts.append(a)
+            if len(acts) != 1 or f0 in acts[0].inputs:
+                continue
+            nr = {"label": lab, "text": txt, "acts": acts, "cond": None, "line": lines.get(lab, 0),
+                  "shapes": [{"shape": "effect", "text": "supply", "detail": {"modal": "MustNot", "verb": "supply"}},
+                             {"shape": "field", "text": f0, "detail": {"record": self.lx.record, "field": f0,
+                              "which": "new", "from": "business caller"}}]}
             self.nots.insert(next((i for i, n in enumerate(self.nots) if n["line"] > nr["line"]), len(self.nots)), nr)
 
     # ---- which form a rule stands in ------------------------------------------------------------------
@@ -4039,7 +4074,7 @@ class Printer:
             concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> ({sv}) -> "
                      f"~ In ({self.fld(self.key, 't')}) ({acc} out))"]
             what = f"no {' or '.join(sts)} {self.lx.record}'s {self.key} is among those the call answers"
-        elif verb in ("accept", "take") and len(objs) == 1 and objs[0]["shape"] == "field" \
+        elif verb in ("accept", "take", "supply") and len(objs) == 1 and objs[0]["shape"] == "field" \
                 and (objs[0].get("detail") or {}).get("which") == "new" and objs[0]["detail"].get("from") \
                 and lower_camel(objs[0]["detail"].get("field", "")) not in env["params"]:
             # `[Make List] MUST NOT take a list id from the business caller` (List Identity 3), `[Create] MUST NOT accept
@@ -4128,7 +4163,8 @@ class Printer:
         return self.emit(er, act, fn, params, bound, hyps, concl, what, shape, head="every call", env=env)
 
     def caller_statement(self, er: dict, act: R.Action, fn: str, params, f0: str, verb: str) -> Statement:
-        """`[A] MUST NOT take a <field> from the business caller` (and `accept`, `accept a caller-supplied <field>`): the
+        """`[A] MUST NOT take a <field> from the business caller` (and `accept`, `accept a caller-supplied <field>`, and
+        `The business caller MUST NOT supply <field> [to [A]]`): the
         call takes no <field> from its caller where the <field> every record it writes carries is the same whatever the
         caller carries. Two calls on one runtime and one read, each carrying any inputs, that both answer their right
         side: every record the one writes carries the <field> every record the other writes carries (unit `lane: a frame
