@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-62 atoms, 54 with bond lines; 2 app(s).
+63 atoms, 54 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -237,6 +237,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Subscription](./atoms/subscription.idd)** (685 lines). Subscription records who wants to be told about what.
 
 - Mints subscription id. Offers key subscription id.
+
+**[Subset Proof](./atoms/subset-proof.idd)** (331 lines). Subset Proof answers one question for a party holding only part of a sealed record set: were these records in the set the seal sealed, unchanged since?
+
+- No bond lines yet.
 
 **[Sweep](./atoms/sweep.idd)** (464 lines). Sweep finishes the account of an act whose invocation (the one running call that makes the act) died or yielded (gave the act up with its result unknown): a clean-up run, started at every restart and on a set cadence, that looks only at intents (records written before an act, saying what the act is about to do) whose time limit has passed, acquires the same critical section (a hold on the act that one process has at a time) the invocation held, asks the database of the adopter (the system that makes the act) whether the act happened, and writes only what it can read back from that database.
 

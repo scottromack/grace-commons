@@ -839,6 +839,21 @@
   "status": "done \u2014 2026-11-28",
   "title": "Subscription"
  },
+ "subset-proof": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": true,
+  "status": "todo",
+  "title": "Subset Proof"
+ },
  "sweep": {
   "audience": "common",
   "domain": null,
