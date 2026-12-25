@@ -329,9 +329,19 @@ def main() -> int:
     ai = RS.Printer(ROOT / "library" / "atoms" / "actor-identity.idd",
                     pretest(ROOT / "library" / "atoms" / "actor-identity.idd"),
                     ROOT / "demos" / "todo" / "actor-identity" / "proof" / "printed")
-    _, ai_un = ai.run_form(ai.nots, ai.frame_statement)
-    check("Actor Identity: Identity 12 unstated, [Mint Actor Id] writing no attestation, only an actor row",
-          any(u["label"] == "Identity 12" and "writes no attestation" in u["why"] for u in ai_un), ai_un)
+    ai_nots, ai_un = ai.run_form(ai.nots, ai.frame_statement)
+    # the record the field is a field of, and a call that carries no input (unit `lane: Actor Identity's Identity 12
+    # stated, Mint Actor Id writing an actor row`): [Mint Actor Id] writes an actor row, the record the page keeps beside
+    # its attestation, and takes nothing from its caller, so its two calls are one
+    i12 = next((s for s in ai_nots if s.label == "Identity 12"), None)
+    check("Actor Identity: Identity 12, the caller form over the actor row [Mint Actor Id] writes, a call of no input",
+          i12 is not None
+          and "forall (rt : grace.actor_identity_seam.Runtime) (reads : grace.actor_identity_seam.Read)," in i12.text
+          and "match grace.actor_identity_service.mintActorId rt reads, grace.actor_identity_service.mintActorId rt reads "
+              "with" in i12.text
+          and "grace.actor_identity_seam.Write_Actor r, grace.actor_identity_seam.Write_Actor r' => "
+              "grace.actor_identity.actor_actorId r = grace.actor_identity.actor_actorId r' | _, _ => True end" in i12.text
+          and not any(u["label"] == "Identity 12" for u in ai_un), i12.text if i12 else ai_un)
     lp.rules = [r for r in lp.rules if r.label != "Operation 1"]
     _, un8 = lp.run_form(lp.answers, lp.answer_statement)
     check("a refusal the function can answer with no stated rule stops every admitted statement of the action",
@@ -618,8 +628,8 @@ def main() -> int:
     ainv = RS.Invariants(ap)
     akept, _ = ainv.run({n for s in aans for n in s.owed})
     atext = {s.name: s.text for s in ast + aeff + aans + anots}
-    check("Actor Identity: 9 refusals, 6 effects, 13 answers, 3 frames, 2 invariants kept",
-          (len(ast), len(aeff), len(aans), len(anots), len(akept)) == (9, 6, 13, 3, 2),
+    check("Actor Identity: 9 refusals, 6 effects, 13 answers, 4 frames, 2 invariants kept",
+          (len(ast), len(aeff), len(aans), len(anots), len(akept)) == (9, 6, 13, 4, 2),
           (len(ast), len(aeff), len(aans), len(anots), len(akept)))
     check("Actor Identity: the registry answer and the checks read off the seam; Operation 32 reads the proof check",
           "grace.actor_identity_seam.read_registryAnswer reads = (grace.actor_identity_seam.RegistryAnswer_Material tt)"
