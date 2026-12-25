@@ -174,8 +174,9 @@ def one_answers(path: Path, root: Path, rules: list[dict], where) -> list[dict]:
     """The rules GRACE-lang Closed vocabulary 36 reads from a signature whose one arm no rule of the page answers
     (resolve.py's `one_answers`, the one reading of it), each in place where the page would write it, marked `implied`:
     of the family the page's rule would be, Operation, with no number of the page's. The proof counts the page's own
-    rules without them."""
-    for r in resolver.one_answers(resolver.build_lexicon(path, root)):
+    rules without them. The lexicon reads the shared vocabulary of the tools' own tree, as the resolver does, so a
+    draft or a fixture read under another root reads the same."""
+    for r in resolver.one_answers(resolver.build_lexicon(path)):
         line = r["before"] - 1
         heads, _ = where[line - 1]
         k = next((i for i, x in enumerate(rules) if x["line"] > line), len(rules))

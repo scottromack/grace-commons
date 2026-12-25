@@ -2335,7 +2335,11 @@ RULE_LINE = re.compile(r"^([A-Z][\w ]*? \d+[a-z]?): (.+)$", re.M)
 
 
 def one_arm(lx: Lexicon, act: Action) -> str | None:
-    """The action's one arm where it is a member; None where its answers line carries more, or a record, a field or a Type."""
+    """The action's one arm where it is a member; None where its answers line carries more, or a record, a field or a Type,
+    or where the name the lexicon read is not the signature's (a page in the section shape, whose `### Operations` heading
+    stands over several signatures)."""
+    if re.sub(r"[^a-z0-9]+", "_", act.name.lower()).strip("_") != act.sig:
+        return None
     if len(act.answers) != 1 or not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", arm := act.answers[0]):
         return None
     if not (arm == "ok" or arm in lx.members) or arm in (lx.record, lx.records) or arm in lx.fields:

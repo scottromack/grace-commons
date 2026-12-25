@@ -53,6 +53,7 @@ set and a value that is not blank; and the lowering the statements are about, lo
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -1129,6 +1130,40 @@ def main() -> int:
            fp_.module(fans, RS.ANSWER) == (fproof / "favorite_answer_statements.v").read_text(),
            fp_.module(fnots, RS.FRAME) == (fproof / "favorite_frame_statements.v").read_text(),
            fmod == (fproof / "favorite_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+    # GRACE-lang Closed vocabulary 36 (unit `tooling: an action's one answer is read from its signature`): Favorite with
+    # Operation 8 and 12 (`[Mark] MUST answer ok`, `[Unmark] MUST answer ok`) cut reads each from its signature, and
+    # its refusal, effect, answer and frame modules print as the proof folder's but for the two labels; with the rules
+    # on the page none is read
+    cut_rules = ("Operation 8: [Mark] MUST answer ok.\n", "Operation 12: [Unmark] MUST answer ok.\n")
+    fpre = RS.R.with_one_answers(RS.R.build_lexicon(fpage), pretest(fpage))
+    check("Favorite: with Operation 8 and 12 on the page, no answer is read from a signature",
+          fpre["one answers"] == [] and not any(r.get("implied") for r in fpre["rows"]), fpre["one answers"])
+    with tempfile.TemporaryDirectory() as tmp:
+        cut = Path(tmp) / "favorite.idd"
+        ctext = fpage.read_text()
+        for r in cut_rules:
+            ctext = ctext.replace(r, "")
+        cut.write_text(ctext)
+        cpre = pretest(fpage)
+        cpre["rows"] = [r for r in cpre["rows"] if r["label"] not in ("Operation 8", "Operation 12")]
+        cp_ = RS.Printer(cut, cpre, fproof / "printed")
+        cmods = (cp_.module(cp_.run()[0]), cp_.module(cp_.run_effects()[0], RS.EFFECT),
+                 cp_.module(cp_.run_form(cp_.answers, cp_.answer_statement)[0], RS.ANSWER),
+                 cp_.module(cp_.run_form(cp_.nots, cp_.frame_statement)[0], RS.FRAME))
+        swap = {"Operation 8": "Mark signature 1", "operation_8": "mark_signature_1",
+                "Operation 12": "Unmark signature 1", "operation_12": "unmark_signature_1"}
+        want = []
+        for f in ("favorite_statements.v", "favorite_effect_statements.v", "favorite_answer_statements.v",
+                  "favorite_frame_statements.v"):
+            w = (fproof / f).read_text()
+            for a, b in swap.items():
+                w = re.sub(rf"\b{a}\b", b, w)
+            want.append(w)
+        check("Favorite cut of Operation 8 and 12: Mark and Unmark answer ok from their signatures, stated the same "
+              "but for the two labels",
+              cpre["one answers"] == ["Mark signature 1", "Unmark signature 1"]
+              and tuple(want) == cmods and "Definition mark_signature_1 " in cmods[2],
+              [i for i, (a, b) in enumerate(zip(want, cmods)) if a != b])
 
     # Due Date, the fourteenth (unit `proof: generated checks for Due Date`): the key of one field (Identity 1), its
     # absence (Operation 5, 10, 14) and its found record (6, 7, 13), [Set]'s record of the call's key and due day under
