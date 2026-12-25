@@ -394,7 +394,7 @@ String 4: The atom MUST NOT case-fold a string input.
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 2: The deployment MUST supply the deletion records PER Execution Contract Database 1 through 8, Execution Contract Order 2, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1, Execution Contract Query 3, Execution Contract Query 4, Execution Contract Query 5, Execution Contract Input 1 and Execution Contract Input 2.
-Capability requirement 3: The deployment MAY declare a deployment kind.
+Capability requirement 3: The deployment MAY declare a deployment kind ONLY IF the deployment kind DOES NOT EQUAL blank.
 Capability requirement 4: The deployment MUST NOT remove retention-purge from the recognized kinds.
 Capability requirement 5: The deployment MUST NOT remove erasure-request from the recognized kinds.
 Capability requirement 6: The deployment MAY override the reference cap.
@@ -417,7 +417,7 @@ Term zero: the count of nothing — the floor an overriding bound must exceed.
 
 Term seam: the atom's I/O (input and output) boundary, as Execution Contract Logic confinement 14 declares it; the host injects the clock reading here.
 
-Term deployment kind: an authority kind the deployment declares beside retention-purge and erasure-request, such as a court order; a deployment that declares none leaves the recognized kinds at those two (Execution Contract Logic confinement 15).
+Term deployment kind: an authority kind the deployment declares beside retention-purge and erasure-request, such as a court order; no deployment kind where a deployment declares none, which leaves the recognized kinds at those two (Execution Contract Logic confinement 15).
 
 Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it.
 
@@ -587,7 +587,7 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-11
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-11 — Final Critique 11, a delta round, frozen at 1256e6b7 — foundational count 0, clean
 
 retired labels: 8
