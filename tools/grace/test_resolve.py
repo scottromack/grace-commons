@@ -847,22 +847,25 @@ def main() -> int:
     # App answer 3's exception reads `the actions whose row names the action's answer and the action App answer 28 names`
     # since the unit `app: the designs' moves that need no ruling` (2026-12-25, chain.md): issue agent key is out by App
     # answer 28's stopped subject, as before, and move to list by its row's `the action answers`
-    # App check 6 names its grants by `Permissions' active grant set`, which no one read of every grant answers since
+    # App check 6 named its grants by `Permissions' active grant set`, which no one read of every grant answers since
     # Permissions' Read takes a filter (unit `tooling: the tools read Permissions' Read of a filter, and its designs
-    # land`, 2026-12-25, read.md *Tools*): resolve.py stops on it, and read my lists' records come from its row, below
-    check("App check 6 stops: Permissions' Read answers the grants a filter matches; App answer 3 excludes a stopped "
+    # land`, 2026-12-25, read.md *Tools*); it retired with the rules that filter covers (unit `app: the designs' moves
+    # Scott ruled yes`, 2026-12-25), read my lists' records coming from its row, below, and the stop stays pinned on
+    # Todo's page's App check 6 above
+    check("App check 6 retired: Permissions' Read answers the grants a filter matches; App answer 3 excludes a stopped "
           "rule's actions and the actions whose row names their answer",
-          sres["App check 6"].get("verdict") == "stop" and "Permissions: no one read of every grant" in sres["App check 6"]["why"]
+          "App check 6" not in sres and "App check 11" not in sres
           and sres["App answer 3"].get("verdict") == "resolved"
           and "issue agent key" in sres["App answer 3"]["but"] and "move to list" in sres["App answer 3"]["but"]
-          and sres["App answer 16"].get("but") == sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
+          and sres["App answer 16"].get("but") == sres["App answer 3"]["but"], sres["App answer 3"])
     # the need line names each action's scopes (unit `bonds: the permission need names each action's scopes`,
     # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
     # every action outside it is ungated
     scov = R.gate_cover(slx, list(sres.values()))
     check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
           "ungated, and none gated twice",
-          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 26
+          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 27
+          and slx.gates["read invitations"] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
           and scov["need"]["move to list"] == ["<list id>:author", "<new list id>:author"]
           and scov["need"]["add agent"] == ["<list id>:author", "<agent>:keeper"]
           and scov["need"]["who I act for"] == ["<caller>:is-agent"]
