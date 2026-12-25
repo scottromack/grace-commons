@@ -18,11 +18,13 @@ It reads a page only through what exists and is a second reader of none:
   holds at da67c463^ (`library: the compositions retire`), never typed; a name a live page under library/ still carries
   as its title (`Shared Todo as an app`) names that page, not the composition, and is not read.
 - change 11: each typed count, by the linter's N-typed-count (tools/linter/lint.py `typed_counts`), an advisory there.
-- change 13, where the atom has demos/todo/<atom>/proof/printed: each rule tools/grace/rocq_statements.py states no
-  statement for (shape_measure.py `rocq_refusals`, the generator alone; no Rocq runs) that no why line names, in the
-  form how/spec-format.md gives: `NOTE: why <label>[, <label> and <label>] has no statement — <the reason>`. A rule
-  unstated only because the printed code lacks a name (`the printed modules define no ...`) is printed apart, as
-  waiting for stage F, and is no finding. Where the atom is not printed, one line says change 13 is not checked.
+- change 13 is the generator's backlog and no page's debt (unit `tooling: the shape check prints change 13 apart`;
+  the-rewrite.md, section 1, change 13, settled 2026-12-24 7:06 PM Central). Where the atom has
+  demos/todo/<atom>/proof/printed, each rule tools/grace/rocq_statements.py states no statement for
+  (shape_measure.py `rocq_refusals`, the generator alone; no Rocq runs) is printed apart and counted apart, as change
+  8's shapes are, with the generator's own reason, a rule the printed code lacks a name for among them. It is no
+  finding, in no total and no exit code. Where the atom is not printed, one line says the generator has not read the
+  page. The check reads no `NOTE: why` line and asks for none.
 
 A setting the page requires (`The deployment MUST declare ...`) prints under its own heading and is not counted
 (shape_measure.py, line 7). It stands beside the gate: tools/grace/check.py --gate does not call it. A unit of stage D
@@ -44,10 +46,9 @@ import shape_measure as sm  # noqa: E402
 import lint  # noqa: E402
 
 RETIRED_AT = "da67c463^"
-CHANGES = (2, 3, 9, 11, 13)
-WHY_LINE = re.compile(r"^NOTE: why (.+?) ha(?:s|ve) no statement —")
+CHANGES = (2, 3, 9, 11)
+APART = ("shapes", "unstated", "required")
 LABEL = re.compile(r"^(.*?\d+(?:\.\d+)*[a-z]?)\b")
-STAGE_F = "the printed modules define no "
 
 
 # --- what the check reads ----------------------------------------------------------------------------------------------
@@ -73,22 +74,6 @@ def retired_compositions(root: Path, at: str = RETIRED_AT) -> list[str]:
     live = [m[1] for p in sorted((root / "library").rglob("*")) if p.suffix in (".md", ".idd")
             for m in [re.search(r"^title:\s*(.+?)\s*$", p.read_text(encoding="utf-8"), re.M)] if m]
     return sorted(n for n in names if not any(t.startswith(n) for t in live))
-
-
-def why_labels(text: str) -> set[str]:
-    """Every label a `NOTE: why <label> ... has no statement —` line names; `Operation 4 through 6` names each."""
-    out: set[str] = set()
-    for line in text.splitlines():
-        m = WHY_LINE.match(line)
-        if not m:
-            continue
-        for part in re.split(r",\s*|\s+and\s+", m[1]):
-            r = re.fullmatch(r"(.+?) (\d+) through (\d+)", part.strip())
-            if r:
-                out |= {f"{r[1]} {n}" for n in range(int(r[2]), int(r[3]) + 1)}
-            elif part.strip():
-                out.add(part.strip())
-    return out
 
 
 def label_of(raw: str) -> str:
@@ -135,25 +120,20 @@ def shapes_apart(slug: str, w: dict, lib: dict, lines: dict[str, int]) -> list[d
     return out
 
 
-def statement_findings(root: Path, slug: str, text: str, lines: dict[str, int], run=sm.rocq_refusals) -> dict:
+def unstated(root: Path, slug: str, lines: dict[str, int], run=sm.rocq_refusals) -> dict:
+    """The generator's list for one atom: each rule it states no statement for, once, with its own reason."""
     printed = root / "demos" / "todo" / slug / "proof" / "printed"
     if not printed.is_dir():
-        return {"printed": False, "findings": [], "stage_f": [], "error": None}
+        return {"printed": False, "unstated": [], "error": None}
     js = run(root, slug, printed)
     if js.get("error"):
-        return {"printed": True, "findings": [], "stage_f": [], "error": js["error"]}
-    named = why_labels(text)
+        return {"printed": True, "unstated": [], "error": js["error"]}
     seen: dict[str, str] = {}
     for u in sm.refusals_of(js):
         seen.setdefault(label_of(u["label"]), u["why"])
-    found, waiting = [], []
-    for lab, why in seen.items():
-        if why.startswith(STAGE_F):
-            waiting.append(finding(13, f"waits for stage F: {why}", lines.get(lab), lab))
-        elif lab not in named:
-            found.append(finding(13, f"no statement and no why line naming it: {why}", lines.get(lab), lab))
-    waiting.sort(key=lambda f: f["line"] or 0)
-    return {"printed": True, "findings": found, "stage_f": waiting, "error": None}
+    out = [finding(13, why, lines.get(lab), lab) for lab, why in seen.items()]
+    out.sort(key=lambda f: f["line"] or 0)
+    return {"printed": True, "unstated": out, "error": None}
 
 
 def check_page(root: Path, slug: str, lib: dict, w: dict, retired: list[str], run=sm.rocq_refusals) -> dict:
@@ -171,11 +151,10 @@ def check_page(root: Path, slug: str, lib: dict, w: dict, retired: list[str], ru
                     found.append(finding(9, f"names the retired composition {name}", i))
                     break
     found += [finding(11, f.message, f.line) for f in lint.typed_counts(root, [page])]
-    st = statement_findings(root, slug, text, lines, run)
-    found += st["findings"]
+    st = unstated(root, slug, lines, run)
     found.sort(key=lambda f: (f["change"], f["line"] or 0))
     return {"atom": slug, "page": str(page.relative_to(root)), "findings": found,
-            "apart": {"shapes": shapes_apart(slug, w, lib, lines), "stage_f": st["stage_f"], "required": required},
+            "apart": {"shapes": shapes_apart(slug, w, lib, lines), "unstated": st["unstated"], "required": required},
             "printed": st["printed"], "statements_error": st["error"],
             "by_change": {c: sum(1 for f in found if f["change"] == c) for c in CHANGES}}
 
@@ -187,7 +166,7 @@ def check(root: Path = ROOT, slugs: list[str] | None = None, run=sm.rocq_refusal
     retired = retired_compositions(root) if retired is None else retired
     pages = [check_page(root, s, lib, w, retired, run) for s in (slugs or atoms_of(root))]
     total = {c: sum(p["by_change"][c] for p in pages) for c in CHANGES}
-    apart = {k: sum(len(p["apart"][k]) for p in pages) for k in ("shapes", "stage_f", "required")}
+    apart = {k: sum(len(p["apart"][k]) for p in pages) for k in APART}
     return {"pages": pages, "by_change": total, "total": sum(total.values()), "apart": apart,
             "clean": [p["atom"] for p in pages if not p["findings"]], "retired": retired}
 
@@ -204,13 +183,13 @@ def render_page(p: dict) -> list[str]:
     for f in p["findings"]:
         out.append(f"   change {f['change']:<2} {where(f)}: {f['what']}")
     if not p["printed"]:
-        out.append("   change 13 is not checked: the atom has no printed code (demos/todo/<atom>/proof/printed)")
+        out.append("   the generator has not read the page: the atom has no printed code (demos/todo/<atom>/proof/printed)")
     elif p["statements_error"]:
-        out.append(f"   change 13 is not checked: rocq_statements.py stopped: {p['statements_error']}")
+        out.append(f"   the generator stopped on the page: rocq_statements.py: {p['statements_error']}")
     heads = {"shapes": "Printed apart, the lane's (change 8): shapes three or more atoms state that name this page and "
                        "cite no home",
-             "stage_f": "Printed apart, waiting for stage F (change 13): rules unstated only because the printed code "
-                        "lacks a name",
+             "unstated": "Printed apart, the generator's (change 13): rules tools/grace/rocq_statements.py states no "
+                         "statement for, with its reason",
              "required": "Printed apart, not counted (change 2): settings the page requires with no default"}
     for k, head in heads.items():
         if p["apart"][k]:
@@ -224,16 +203,18 @@ def render_library(m: dict) -> list[str]:
     out = [f"The shape check over library/atoms: {len(m['pages'])} atoms, {m['total']} findings the final shape owes.",
            "   By change: " + ", ".join(f"change {c} {n}" for c, n in m["by_change"].items()),
            f"   Printed apart: change 8's shapes with no home {m['apart']['shapes']} (the lane's), change 13's rules "
-           f"waiting for stage F {m['apart']['stage_f']}, required settings {m['apart']['required']} (not counted).",
+           f"the generator states nothing for {m['apart']['unstated']} (the generator's, on "
+           f"{sum(1 for p in m['pages'] if p['printed'])} printed atoms), required settings {m['apart']['required']} "
+           "(not counted).",
            f"   Atoms with nothing found: {len(m['clean'])} ({', '.join(m['clean']) or 'none'})",
            f"   Retired names read from git at {RETIRED_AT}: {len(m['retired'])}", ""]
     for p in sorted(m["pages"], key=lambda p: (-len(p["findings"]), p["atom"])):
         out.append(f"   {p['atom']:<36} {len(p['findings']):3d}  ("
                    + ", ".join(f"{c}: {n}" for c, n in p["by_change"].items() if n)
                    + (")" if p["findings"] else "nothing)")
-                   + f"; apart: shapes {len(p['apart']['shapes'])}, stage F {len(p['apart']['stage_f'])}, "
+                   + f"; apart: shapes {len(p['apart']['shapes'])}, unstated {len(p['apart']['unstated'])}, "
                      f"required {len(p['apart']['required'])}"
-                   + ("" if p["printed"] else "; change 13 not checked (not printed)"))
+                   + ("" if p["printed"] else "; the generator has not read the page (not printed)"))
     return out
 
 
