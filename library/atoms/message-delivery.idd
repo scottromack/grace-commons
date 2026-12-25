@@ -1,0 +1,651 @@
+---
+title: Message Delivery
+id: 97
+audience: common
+---
+
+# Message Delivery
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried. A worker takes a due head with [Take Due], sends the message, and reports the attempt with [Acknowledge] or [Report Miss]; each miss doubles the wait before the next attempt, up to the longest wait, and at the attempt limit the delivery ends failed and the next one in its queue is tried. [Drop Queue] ends a queue's pending deliveries when its receiver is gone. The atom sends nothing, reads no answer of a receiver, and holds no message: what is sent, to where, and whether the receiver acknowledged it are the app's and the host's.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Notification records the outcome of one message and holds no retry: a composing pattern that retries creates a second notification for each attempt (Notification State 12, Non-goal 3, Non-goal 4), and no atom was that composing pattern. This atom is the trade's retried, ordered delivery at its smallest: one record, a head that alone is tried, an attempt counted when it is taken, a wait that doubles to a longest wait, and four end states with nothing kept of the message itself.
+
+</details>
+
+## What it keeps
+
+### The deliveries
+
+Term delivery: one message an app owes the receiver of one queue, tried until it ends — a [Delivery Record].
+
+#### Delivery Record
+
+Kind: Type
+
+```
+Identity 1: The atom MUST identify a delivery by the delivery's delivery id.
+```
+
+Term queue reference: the opaque value naming the one ordered line a delivery waits in, which the app supplies (an envelope and a receiver, as the app builds it) — a [Queue Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### Queue Reference
+
+Kind:       Field
+Field of:   Delivery Record
+Projection: queue_ref
+
+Term place number: the place a delivery took in its queue's order — a [Place Number]; a positive count, one more than the queue's highest place number when the delivery was enqueued, never changed, so the order never rests on a clock.
+
+#### Place Number
+
+Kind:       Field
+Field of:   Delivery Record
+Projection: place_number
+
+Term highest place number: the greatest place number any delivery of a queue carries, an ended delivery's included; zero for a queue no delivery carries.
+
+Term next place number: (the highest place number + 1) — the place number [Enqueue] gives a new delivery.
+
+Term delivery state: pending | delivered | failed | dropped — where a delivery stands: [Pending] while it may still be tried, [Delivered] once an attempt was acknowledged, [Failed] once its last attempt was spent with no acknowledgment, [Dropped] once its queue was dropped — a [Delivery State]. Delivered here is the host's report that the receiver acknowledged the message, not Notification's delivered, which is the transport's report on one notification.
+
+#### Delivery State
+
+Kind:       Field
+Field of:   Delivery Record
+Projection: delivery_state
+
+#### Pending
+
+Kind:       Member
+Member of:  the delivery state
+Projection: pending
+
+#### Delivered
+
+Kind:       Member
+Member of:  the delivery state
+Projection: delivered
+
+#### Failed
+
+Kind:       Member
+Member of:  the delivery state
+Projection: failed
+
+#### Dropped
+
+Kind:       Member
+Member of:  the delivery state
+Projection: dropped
+
+Term ended: a delivery whose delivery state DOES NOT EQUAL pending.
+
+Term attempt count: the number of attempts taken on a delivery — an [Attempt Count]; zero when the delivery is enqueued, one more at each [Take Due] that takes it.
+
+#### Attempt Count
+
+Kind:       Field
+Field of:   Delivery Record
+Projection: attempt_count
+
+Term next attempt instant: the instant from which a delivery may be taken — a [Next Attempt Instant]; now when the delivery is enqueued, the end of the attempt hold while an attempt is out, and the end of the wait after a miss.
+
+#### Next Attempt Instant
+
+Kind:       Field
+Field of:   Delivery Record
+Projection: next_attempt_at
+
+Term wait: the time a delivery waits after its next miss — a [Wait]; the first wait when the delivery is enqueued, doubled at each miss, and never more than the longest wait, so the wait after the n-th miss is the smaller of the first wait times 2 to the n − 1 and the longest wait.
+
+#### Wait
+
+Kind:       Field
+Field of:   Delivery Record
+Projection: wait
+
+```
+State 1: EVERY delivery MUST carry delivery id, queue reference, place number, delivery state, attempt count, next attempt instant and wait.
+State 2: The atom MUST NOT remove a delivery.
+```
+
+Term head: the pending delivery of a queue carrying the lowest place number among the queue's pending deliveries — the one delivery of the queue that may be tried.
+
+Term due head: a head whose next attempt instant has come — now DOES NOT PRECEDE the head's next attempt instant.
+
+Term chosen head: the due head carrying the earliest next attempt instant of every due head, and among due heads carrying that instant, the one whose delivery id comes first in code-point order.
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the queue reference EQUALS blank THEN [Enqueue] and [Drop Queue] MUST answer invalid-request.
+Operation 2: IF the delivery id EQUALS blank THEN [Acknowledge] and [Report Miss] MUST answer invalid-request.
+```
+
+NOTE: Operation 1 and Operation 2 are the blank required input every pattern still states until the contract's line is read by the tools; they leave with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the deliveries |
+|---|---|---|---|
+| a writing action | an input is no string, or over the string cap, or a required input is blank | [Invalid Request] | none (Operation 1, Operation 2, Execution Contract Input 3, Execution Contract Input 2) |
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Request
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Enqueue
+
+Kind: Operation
+
+```
+enqueue(queue_ref)
+  answers delivery id
+  refuses invalid-request | storage-failure
+```
+
+```
+Operation 3: [Enqueue] MUST record EXACTLY ONE delivery carrying the delivery id the host supplied for the call, the queue reference, the next place number as the place number, pending as the delivery state, zero as the attempt count, now as the next attempt instant AND the first wait as the wait.
+Operation 4: [Enqueue] MUST answer the delivery's delivery id.
+```
+
+| Call | Case | Answer | Effect on the deliveries |
+|---|---|---|---|
+| [Enqueue] | the queue reference is a string within the cap | the new delivery id | one pending delivery lands, last in its queue, with no attempt, due now (Operation 3, Execution Contract Input 4, Operation 4) |
+
+### Take Due
+
+Kind: Operation
+
+```
+take_due()
+  answers taken(delivery_id, attempt_count) | exhausted(delivery_id) | none
+  refuses storage-failure
+```
+
+Term raised attempt count: (the chosen head's attempt count + 1).
+
+Term held instant: (now + the attempt hold) — the instant until which an attempt taken now is the worker's alone.
+
+```
+Operation 5: IF no due head EXISTS THEN [Take Due] MUST answer none.
+Operation 6: IF no due head EXISTS THEN [Take Due] MUST NOT write.
+Operation 7: IF the chosen head's attempt count EQUALS the attempt limit THEN [Take Due] MUST set the chosen head's delivery state to failed.
+Operation 8: IF the chosen head's attempt count EQUALS the attempt limit THEN [Take Due] MUST answer exhausted carrying the chosen head's delivery id.
+Operation 9: IF the attempt limit EXCEEDS the chosen head's attempt count THEN [Take Due] MUST set the chosen head's attempt count to the raised attempt count.
+Operation 10: IF the attempt limit EXCEEDS the chosen head's attempt count THEN [Take Due] MUST set the chosen head's next attempt instant to the held instant.
+Operation 11: IF the attempt limit EXCEEDS the chosen head's attempt count THEN [Take Due] MUST answer taken carrying the chosen head's delivery id AND the raised attempt count.
+```
+
+Term taken: an answer that carries a delivery id and the attempt number it was taken for — the worker sends the delivery's message now and reports the attempt by that number.
+
+Term exhausted: an answer that says a delivery's last attempt is spent, so the delivery has ended failed and the next of its queue is the head; from [Take Due] it carries the delivery id, of a head whose last attempt was taken and never reported.
+
+| Call | Case | Answer | Effect on the deliveries |
+|---|---|---|---|
+| [Take Due] | no head is due | [None] | none, no write (Operation 5, Operation 6) |
+| [Take Due] | the chosen head has attempts left | [Taken], its delivery id and its attempt number | the attempt is counted, and the head is held until the attempt hold ends (Operation 9, Operation 10, Operation 11) |
+| [Take Due] | the chosen head's last attempt was taken and its hold has passed with no report | [Exhausted], its delivery id | the head ends failed (Operation 7, Operation 8) |
+
+#### Taken
+
+Kind:       Member
+Member of:  the Take Due answer
+Role:       Outcome
+Projection: taken
+
+#### Exhausted
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: exhausted
+
+#### None
+
+Kind:       Member
+Member of:  the Take Due answer
+Role:       Outcome
+Projection: none
+
+### Acknowledge
+
+Kind: Operation
+
+```
+acknowledge(delivery_id, attempt)
+  answers ok
+  refuses invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure
+```
+
+```
+Operation 12: IF no delivery EXISTS for the delivery id THEN [Acknowledge] and [Report Miss] MUST answer unknown-delivery.
+Operation 13: IF the delivery's delivery state DOES NOT EQUAL pending THEN [Acknowledge] and [Report Miss] MUST answer already-ended.
+Operation 14: IF the attempt DOES NOT EQUAL the delivery's attempt count THEN [Acknowledge] and [Report Miss] MUST answer not-current-attempt.
+Operation 15: IF the delivery's attempt count EQUALS zero THEN [Acknowledge] and [Report Miss] MUST answer not-current-attempt.
+Operation 16: [Acknowledge] MUST set the delivery's delivery state to delivered.
+Operation 17: [Acknowledge] MUST answer ok.
+```
+
+Term attempt: the number of the attempt a worker reports — an [Attempt]; a whole number, the attempt count [Take Due] answered when it took the attempt.
+
+#### Attempt
+
+Kind:         Parameter
+Parameter of: Acknowledge and Report Miss
+Projection:   attempt
+
+Term ok: an answer that carries nothing.
+
+| Call | Case | Answer | Effect on the deliveries |
+|---|---|---|---|
+| [Acknowledge] | the delivery is pending and the attempt is its latest taken attempt | [Ok] | the delivery ends delivered, and the next of its queue is the head (Operation 16, Operation 17) |
+| [Acknowledge] | no delivery carries the delivery id | [Unknown Delivery] | none (Operation 12) |
+| [Acknowledge] | the delivery has ended | [Already Ended] | none (Operation 13, Invariant 3.1) |
+| [Acknowledge] | the attempt is not the latest taken, or none was taken | [Not Current Attempt] | none (Operation 14, Operation 15) |
+
+#### Ok
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+#### Unknown Delivery
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: unknown-delivery
+
+#### Already Ended
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: already-ended
+
+#### Not Current Attempt
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: not-current-attempt
+
+### Report Miss
+
+Kind: Operation
+
+```
+report_miss(delivery_id, attempt)
+  answers exhausted | waiting(next_attempt_at)
+  refuses invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure
+```
+
+Term retry instant: (now + the delivery's wait) — the next attempt instant a miss leaves.
+
+Term doubled wait: (the delivery's wait * 2).
+
+```
+Operation 18: IF the delivery's attempt count EQUALS the attempt limit THEN [Report Miss] MUST set the delivery's delivery state to failed.
+Operation 19: IF the delivery's attempt count EQUALS the attempt limit THEN [Report Miss] MUST answer exhausted.
+Operation 20: IF the attempt limit EXCEEDS the delivery's attempt count THEN [Report Miss] MUST set the delivery's next attempt instant to the retry instant.
+Operation 21: IF the attempt limit EXCEEDS the delivery's attempt count AND the doubled wait DOES NOT EXCEED the longest wait THEN [Report Miss] MUST set the delivery's wait to the doubled wait.
+Operation 22: IF the attempt limit EXCEEDS the delivery's attempt count AND the doubled wait EXCEEDS the longest wait THEN [Report Miss] MUST set the delivery's wait to the longest wait.
+Operation 23: IF the attempt limit EXCEEDS the delivery's attempt count THEN [Report Miss] MUST answer waiting carrying the retry instant.
+```
+
+Term waiting: an answer that carries the delivery's next attempt instant — the delivery stays the head of its queue and is due again then.
+
+| Call | Case | Answer | Effect on the deliveries |
+|---|---|---|---|
+| [Report Miss] | the delivery has attempts left | [Waiting], the retry instant | the next attempt instant is now plus the wait, and the wait doubles, up to the longest wait (Operation 20, Operation 21, Operation 22, Operation 23) |
+| [Report Miss] | the attempt was the last the attempt limit allows | [Exhausted] | the delivery ends failed, and the next of its queue is the head (Operation 18, Operation 19) |
+| [Report Miss] | no delivery, an ended one, or not the latest taken attempt | [Unknown Delivery], [Already Ended] or [Not Current Attempt], as for [Acknowledge] | none (Operation 12, Operation 13, Operation 14, Operation 15) |
+
+With the attempt limit at 3, the first wait at 5 seconds and the longest wait at 12 seconds, a delivery `d1` enqueued at 10:00:00, each miss reported at once:
+
+- `take_due()` at 10:00:00 — answers taken carrying `d1` and 1; `report_miss("d1", 1)` answers waiting carrying 10:00:05, and the wait doubles to 10 seconds (Operation 20, Operation 21).
+- `take_due()` at 10:00:05 — answers taken carrying `d1` and 2; `report_miss("d1", 2)` answers waiting carrying 10:00:15, and the wait becomes 12 seconds, since 20 exceeds the longest wait (Operation 22).
+- `take_due()` at 10:00:15 — answers taken carrying `d1` and 3; `report_miss("d1", 3)` answers exhausted, and `d1` has failed (Operation 18, Operation 19).
+
+#### Waiting
+
+Kind:       Member
+Member of:  the Report Miss answer
+Role:       Outcome
+Projection: waiting
+
+### Drop Queue
+
+Kind: Operation
+
+```
+drop_queue(queue_ref)
+  answers ok
+  refuses invalid-request | storage-failure
+```
+
+```
+Operation 24: [Drop Queue] MUST set the delivery state of EVERY pending delivery carrying the queue reference to dropped.
+Operation 25: [Drop Queue] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the deliveries |
+|---|---|---|---|
+| [Drop Queue] | the queue holds pending deliveries | [Ok] | each ends dropped, at one commit, a held head included (Operation 24, Operation 25) |
+| [Drop Queue] | the queue holds no pending delivery | [Ok] | none (Operation 24, Operation 25) |
+
+### Read Delivery
+
+Kind: Operation
+
+```
+read_delivery(delivery_id)
+  answers found(queue_ref, place_number, delivery_state, attempt_count, next_attempt_at) | absent
+```
+
+Term found: the queue reference, place number, delivery state, attempt count and next attempt instant of one delivery.
+
+Term absent: the answer of [Read Delivery] that carries nothing.
+
+```
+Operation 26: IF a delivery carries the delivery id THEN [Read Delivery] MUST answer the delivery's queue reference, place number, delivery state, attempt count AND next attempt instant.
+Operation 27: IF no delivery EXISTS for the delivery id THEN [Read Delivery] MUST answer absent.
+Operation 28: [Read Delivery] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the deliveries |
+|---|---|---|---|
+| [Read Delivery] | the delivery exists | [Found], its fields | none (Operation 26, Operation 28) |
+| [Read Delivery] | no delivery exists for the delivery id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included | [Absent] | none (Operation 27, Operation 28) |
+
+#### Found
+
+Kind:       Member
+Member of:  the Read Delivery answer
+Role:       Outcome
+Projection: found
+
+#### Absent
+
+Kind:       Member
+Member of:  the Read Delivery answer
+Role:       Outcome
+Projection: absent
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — A delivery keeps its place.**
+  ```
+  Invariant 1.1: A delivery id MUST NOT name two delivery records.
+  Invariant 1.2: Two deliveries MUST NOT share a queue reference AND a place number.
+  Invariant 1.3: A delivery's queue reference MUST NOT change between two versions of the delivery.
+  Invariant 1.4: A delivery's place number MUST NOT change between two versions of the delivery.
+  ```
+
+- **Invariant 2 — Only the head is tried.**
+  ```
+  Invariant 2.1: IF a pending delivery carrying a delivery's queue reference carries a lower place number THEN the atom MUST NOT raise the delivery's attempt count.
+  Invariant 2.2: IF now PRECEDES a delivery's next attempt instant THEN the atom MUST NOT raise the delivery's attempt count.
+  ```
+
+- **Invariant 3 — An ended delivery stays as it ended.**
+  ```
+  Invariant 3.1: The atom MUST NOT change an ended delivery.
+  ```
+
+- **Invariant 4 — No delivery is tried past its limit.**
+  ```
+  Invariant 4.1: EVERY delivery MUST carry an attempt count that DOES NOT EXCEED the attempt limit.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two calls are serialized in the commit order (Execution Contract Database 2, Order 2): two workers that call [Take Due] at one instant are answered different heads, or the second none, since the second reads the attempt count and the held instant the first left; a report after a second [Take Due] took the same delivery again carries the earlier attempt number and is refused not-current-attempt (Operation 14), so a worker that lost its hold writes nothing.
+
+### What undoes a write
+
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a delivery readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). An ended delivery is not undone by this atom (Invariant 3.1): an app that must send a message again enqueues a new delivery (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
+Capability requirement 2: The deployment MUST supply now at the seam.
+Capability requirement 3: The deployment MUST supply at the seam, for each [Enqueue] call, a delivery id no delivery has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
+Capability requirement 4: The deployment MAY declare the attempt limit ONLY IF the attempt limit IS IN the attempt limits.
+Capability requirement 5: The deployment MAY declare the first wait ONLY IF the first wait IS IN the wait lengths.
+Capability requirement 6: The deployment MAY declare the longest wait ONLY IF the longest wait IS IN the wait lengths AND the first wait DOES NOT EXCEED the longest wait.
+Capability requirement 7: The deployment MAY declare the attempt hold ONLY IF the attempt hold IS IN the wait lengths.
+Capability requirement 8: The deployment MAY declare the string cap PER Execution Contract Input 2.
+```
+
+NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
+
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
+
+Term attempt limit: the most attempts a delivery takes before it ends failed — an [Attempt Limit]; one of the attempt limits; 33 where a deployment declares none, signxline's limit.
+
+#### Attempt Limit
+
+Kind:         Parameter
+Parameter of: Take Due
+Projection:   attempt_limit
+
+Term attempt limits: the whole numbers no less than 1, counted in attempts; 1 is a delivery tried once and never again.
+
+Term first wait: the wait after a delivery's first miss — a [First Wait]; one of the wait lengths; 5 seconds where a deployment declares none, signxline's first wait.
+
+#### First Wait
+
+Kind:         Parameter
+Parameter of: Enqueue
+Projection:   first_wait
+
+Term longest wait: the most a delivery waits after a miss — a [Longest Wait]; one of the wait lengths, no less than the first wait; 3,600 seconds where a deployment declares none, signxline's longest wait.
+
+#### Longest Wait
+
+Kind:         Parameter
+Parameter of: Report Miss
+Projection:   longest_wait
+
+Term attempt hold: how long a taken attempt holds its head before the head is due again with no report — an [Attempt Hold]; one of the wait lengths; 30 seconds where a deployment declares none, signxline's time for one attempt and the most Standard Webhooks' timeout of 15 to 30 seconds names.
+
+#### Attempt Hold
+
+Kind:         Parameter
+Parameter of: Take Due
+Projection:   attempt_hold
+
+Term wait lengths: the whole numbers of seconds no less than 1.
+
+Term string cap: the bound on a queue reference's length and on a delivery id's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, on every call, and the delivery id an [Enqueue] records, here (Capability requirement 2, Capability requirement 3).
+
+## Needs
+
+The atom needs no bond: a queue reference is the app's own value and no atom mints it (Bonds Key 27). The app's action calls [Enqueue] where it owes a message, and the host's worker calls [Take Due], then [Acknowledge] or [Report Miss], as each attempt goes out and comes back.
+
+## Offers
+
+Term offer key: key delivery id; carried by deliveries; calls Read Delivery.
+
+What is sent is not the atom's: the app's own record of the message carries the delivery id, and the host sends the same delivery id with every attempt, so a receiver that has seen it once knows the message again. Who may drop a queue is the app's permission (Bonds permission 7).
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT send a message.
+Non-goal 2: The atom MUST NOT judge whether a receiver acknowledged a message.
+Non-goal 3: The atom MUST NOT hold a message.
+Non-goal 4: The atom MUST NOT record an attempt's outcome for a recipient.
+Non-goal 5: The atom MUST NOT record a receiver.
+Non-goal 6: The atom MUST NOT add a random amount to a wait.
+Non-goal 7: The atom MUST NOT end a delivery for the delivery's age.
+Non-goal 8: The atom MUST NOT tell anyone that a delivery failed.
+```
+
+NOTE: the owners — the host, which sends each taken attempt and times it (Non-goal 1); the host, which reads the receiver's answer, any 2xx as acknowledged in every source read (Non-goal 2); the app's own record, which carries the delivery id (Non-goal 3); [Notification](./notification.idd), one notification for each attempt (Non-goal 4, Notification Non-goal 4); the app, and [Subscription](./subscription.idd) for who wants which events (Non-goal 5); the host, which may take a due head later than its next attempt instant, by a random amount or by a receiver's retry-after, since core holds no randomness (Non-goal 6, Execution Contract Logic confinement 1); no pattern in the smallest version: a queue whose receiver is gone is dropped (Non-goal 7); the app's answers and [Notification](./notification.idd) (Non-goal 8).
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### A receiver down for an hour
+
+With the defaults, an e-signature app enqueues two messages for one envelope and one receiver, queue `env-7/recv-2`: `enqueue("env-7/recv-2")` answers `d1` at 14:00:00, then `d2` at 14:00:04. The worker's `take_due()` answers taken carrying `d1` and 1; the receiver is down, so the host calls `report_miss("d1", 1)`, which answers waiting carrying 14:00:05. `d2` is due but is not the head, so `take_due()` answers none until 14:00:05, then taken carrying `d1` and 2. Each miss doubles the wait: 10 seconds, 20, 40, and on to an hour, so the tenth attempt goes at 14:42:35 and the eleventh at 15:25:15. The receiver is back at 15:10:00; the eleventh attempt is acknowledged, `acknowledge("d1", 11)` answers ok, and `take_due()` answers taken carrying `d2` and 1. A message for another envelope, in queue `env-8/recv-2`, was never held behind `d1`. Had the receiver answered gone, the app would have called `drop_queue("env-7/recv-2")`, and `d1` and `d2` would have ended dropped.
+
+## Source
+
+Message Delivery keeps the retried, ordered delivery of messages:
+
+- **signxline, its Connect design** (https://github.com/occupysaas/signxline, Apache-2.0; some of this is based on it, and no code is copied) — a delivery per message with the states pending, delivered, failed and dropped; one ordered line per envelope and receiver, of which only the head is tried; any 2xx delivered; an attempt counted before it is sent; the wait doubling from 5 seconds to an hour, for 33 attempts; the next message going on after a failed one; pending messages dropped when their receiver is deleted or changed. These are the record, the head, [Take Due], [Report Miss], [Drop Queue] and the three schedule defaults.
+- **Standard Webhooks, its specification** — retry until an attempt succeeds, on an exponential backoff, the message's identifier the same on every retry, success as a 2xx, and a 410 that stops sending to the receiver: the wait, the delivery id carried by every attempt, and [Drop Queue]. Its jitter and its retry-after are the host's (Non-goal 6).
+- **DocuSign, Connect** — a failed message retried at most ten times, later messages queued behind it untried, and the queue sent in order once it succeeds: the head.
+- **Amazon Simple Queue Service, its first-in, first-out queues** — strict order within a message group the sender names, and no later message of a group given out while an earlier one is out: the queue reference and the attempt hold. **Amazon Simple Notification Service, its delivery policy** — a least delay, a most delay and a number of retries, the most delay no less than the least: the bounds of the wait lengths.
+- **W3C WebSub, Stripe and Shopify** — a 2xx as success, retries to a limit, and order kept by none of them: an app that needs no order gives each message a queue of its own.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the sending, the receiver and each attempt's record to concepts of their own.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the deliveries the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY delivery carrying delivery id, queue reference, place number, delivery state, attempt count, next attempt instant AND wait (State 1).
+Check 1.2: An auditor MUST find EVERY delivery id a delivery carries in a committed version carried by a delivery in EVERY later committed version (State 2).
+Check 1.3: An auditor MUST find no two delivery records sharing a delivery id across the committed versions (Invariant 1.1).
+Check 1.4: An auditor MUST find no two deliveries sharing a queue reference AND a place number (Invariant 1.2).
+Check 1.5: An auditor MUST find every delivery's queue reference AND place number the same in every version of the delivery (Invariant 1.3, Invariant 1.4).
+Check 2.1: An auditor MUST find no version in which a delivery's attempt count rose AND a pending delivery of the delivery's queue carried a lower place number (Invariant 2.1).
+Check 2.2: An auditor MUST find no version in which a delivery's attempt count rose at a commit that PRECEDES the next attempt instant the earlier version carried (Invariant 2.2).
+Check 3.1: An auditor MUST find every ended delivery the same in every later version of the delivery (Invariant 3.1).
+Check 4.1: An auditor MUST find EVERY delivery carrying an attempt count that DOES NOT EXCEED the attempt limit (Invariant 4.1).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; a worker.
+
+Term records: delivery — one message an app owes the receiver of one queue, carrying delivery id, queue reference, place number, delivery state, attempt count, next attempt instant and wait.
+
+Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, share, change, raise, send, judge, hold, add, end, tell, take, report, drop, enqueue.
+
+Term value sets: delivery state = pending | delivered | failed | dropped; action rejection — invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: attempt limits (no less than 1, 33 where a deployment declares none); wait lengths (whole seconds no less than 1; the first wait 5, the longest wait 3,600 and no less than the first wait, the attempt hold 30, where a deployment declares none); string cap (the bound on a queue reference's length and on a delivery id's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+
+Term terms: delivery, queue reference, place number, highest place number, next place number, delivery state, ended, attempt count, next attempt instant, wait, head, due head, chosen head, raised attempt count, held instant, taken, exhausted, attempt, ok, retry instant, doubled wait, waiting, found, absent, now, attempt limit, attempt limits, first wait, longest wait, attempt hold, wait lengths, string cap, seam.
+
+Term cited: delivery id: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Enqueue]: #enqueue
+[Take Due]: #take-due
+[Acknowledge]: #acknowledge
+[Report Miss]: #report-miss
+[Drop Queue]: #drop-queue
+[Read Delivery]: #read-delivery
+[Delivery Record]: #delivery-record
+[Queue Reference]: #queue-reference
+[Place Number]: #place-number
+[Delivery State]: #delivery-state
+[Attempt Count]: #attempt-count
+[Next Attempt Instant]: #next-attempt-instant
+[Wait]: #wait
+[Invalid Request]: #invalid-request
+[Storage Failure]: #storage-failure
+[Taken]: #taken
+[Exhausted]: #exhausted
+[None]: #none
+[Ok]: #ok
+[Unknown Delivery]: #unknown-delivery
+[Already Ended]: #already-ended
+[Not Current Attempt]: #not-current-attempt
+[Waiting]: #waiting
+[Pending]: #pending
+[Delivered]: #delivered
+[Failed]: #failed
+[Dropped]: #dropped
+[Found]: #found
+[Absent]: #absent
+[Attempt Limit]: #attempt-limit
+[First Wait]: #first-wait
+[Longest Wait]: #longest-wait
+[Attempt Hold]: #attempt-hold
+[Attempt]: #attempt
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/message-delivery.idd`.
+
+</details>
+
+NOTE: End of Message Delivery.
