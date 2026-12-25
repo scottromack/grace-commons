@@ -1007,7 +1007,7 @@ The atom inherits from:
 - **Daniel Jackson, *The Essence of Software*** — the freestanding-atom posture and the explicit refusal to absorb per-allocation identity, fairness policy, preemption, and overcommit.
 - **Eiffel's design-by-contract** — preconditions on each action, named rejection reasons, and the *preserve-by-precondition* discipline (rejecting actions that would violate an invariant rather than silently clamping).
 - **Database connection pooling and operating-system semaphore conventions** — the count-up / count-down arithmetic the atom abstracts; here exposed as visible business state rather than hidden inside a transactional or kernel primitive.
-- **Token-bucket and leaky-bucket rate-limiter constructions** — for the kinship the atom has with rate-limit enforcement; the rate-limit pattern is a sibling primitive with time-varying capacity rather than a fixed bound.
+- **Token-bucket and leaky-bucket rate-limiter constructions** — for the kinship the atom has with rate-limit enforcement; [Rate Limit](./rate-limit.idd) is the sibling primitive, with time-varying capacity rather than a fixed bound.
 
 ---
 
