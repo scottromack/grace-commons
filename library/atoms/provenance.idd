@@ -49,7 +49,7 @@ Identity 8: The atom MUST NOT change an entry id.
 Identity 9: The atom MUST NOT identify a chain by the artifact reference.
 Identity 10: The atom MUST admit a second chain carrying a recorded artifact reference.
 Identity 11: The atom MUST match a custodian reference byte for byte.
-Identity 12: The atom MUST NOT normalize a custodian reference.
+Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
 Identity 13: The atom MUST NOT interpret an artifact reference.
 Identity 14: The atom MUST NOT confirm that an artifact reference names a known artifact.
 Identity 15: Two chains in one database instance MUST NOT share a chain id.
@@ -66,7 +66,7 @@ Term artifact reference: the opaque reference naming what a chain tracks — an 
 
 Term entry id: the opaque value naming one entry — an [Entry Id]; host-allocated at the seam.
 
-Term custodian reference: the opaque reference naming who holds the artifact — a [Custodian Reference]; compared by exact byte identity.
+Term custodian reference: the opaque reference naming who holds the artifact — a [Custodian Reference]; compared by exact byte identity — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 Term database instance: one named database a call is routed to; chain id uniqueness ranges over one instance.
 
@@ -711,9 +711,9 @@ Clock semantics 4: A guard MUST NOT rest on recording instant.
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 String 7: IF a reference EXCEEDS the maximum length THEN the action MUST answer invalid-ref.
 String 8: IF transformation descriptor EXCEEDS the maximum length THEN [Transform] MUST answer invalid-descriptor.
 String 9: IF metadata EXCEEDS the maximum length THEN [Originate] MUST answer invalid-ref.
@@ -761,8 +761,8 @@ Term offer key: key chain id; carried by chains; calls Read.
 ```
 Non-goal 1: The atom MUST NOT confirm that a custodian reference names a verified party.
 Deleted: Non-goal 2. Non-goal 1 owns it: the atom confirms no custodian, and which pattern attests an actor is the app's choice.
-Non-goal 3: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 3. Bonds permission 7 owns it.
+Deleted: Non-goal 4. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 5: The atom MUST NOT record a disclosure's scope.
 Non-goal 6: The atom MUST NOT record a disclosure's authority.
 Deleted: Non-goal 7. Non-goal 5 owns it: the atom records no disclosure's scope, and which pattern does is the app's choice.
@@ -784,7 +784,7 @@ Non-goal 22: The atom MUST NOT offer a compare-and-swap arm on [Transfer].
 Non-goal 23: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
 ```
 
-NOTE: the owners — a pattern that attests actors (Non-goal 1, Composition note 3); the app's permission (Non-goal 3, Composition note 2); a pattern that records a disclosure's scope and authority (Non-goal 5, Non-goal 6, Composition note 6); a separate chain, or an external record the host links through the genesis metadata (Non-goal 8, State 9); Correction 3 and Correction 4, a correction appended as a transformed entry naming the corrected entry's sequence number (Non-goal 9 through 11); a pattern that makes records tamper-evident (Non-goal 12, Composition note 4); a pattern that bounds retention (Non-goal 14, Composition note 5); a composing pattern (Non-goal 16, Composition note 7); a pattern that disposes of records lawfully (Non-goal 19); the host (Non-goal 18, Non-goal 21; Non-goal 22, Concurrency 4).
+NOTE: the owners — a pattern that attests actors (Non-goal 1, Composition note 3); the app's permission (Bonds permission 7, Composition note 2); a pattern that records a disclosure's scope and authority (Non-goal 5, Non-goal 6, Composition note 6); a separate chain, or an external record the host links through the genesis metadata (Non-goal 8, State 9); Correction 3 and Correction 4, a correction appended as a transformed entry naming the corrected entry's sequence number (Non-goal 9 through 11); a pattern that makes records tamper-evident (Non-goal 12, Composition note 4); a pattern that bounds retention (Non-goal 14, Composition note 5); a composing pattern (Non-goal 16, Composition note 7); a pattern that disposes of records lawfully (Non-goal 19); the host (Non-goal 18, Non-goal 21; Non-goal 22, Concurrency 4).
 
 ---
 
@@ -959,10 +959,10 @@ Term terms: chain, entry, artifact reference, entry id, custodian reference, dat
 
 ```
 status: done — 2026-11-28
-formal: verified — provenance.als + 6 twins (the static data model, re-derived 2026-11-12 as the entries and chain record versions an ordered sequence of admitted calls leaves, custody replayed by sequence number as Check 3.1 reads it; the 2026-06-04 fact CustodyContinuity, which its checks restated, and its 2 twins gone: Invariant 4.2, 4.3, 4.4, 5.1, 7.1 and 7.2); provenance.tla + 13 twins (the operation sequences, 2026-11-12, while the clock reads any instant, backwards included: Invariant 1.1, 2.1, 2.2, 3.1, 3.2, 3.3, 4.1, 5.2, 5.3, 6.1, 6.2, 8.2, 8.3, 8.4 and 10.1, Operation 42 through 44, with State 11 and 18 checked through them); Invariant 8.1 holds by both models' typing; coverage 2026-11-12 (unit `atoms/provenance.md formal layer`): owed rows: none, 2026-11-12
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 12, String 2, 3 and 4 and Non-goal 3 deleted, each owned by the Execution Contract or Bonds line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provenance.als + 6 twins, provenance.tla + 13 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 18, a delta round, frozen at c324a7e6 — foundational count 0, clean
 
-retired labels: 45
+retired labels: 50
 open: none
 ```
 

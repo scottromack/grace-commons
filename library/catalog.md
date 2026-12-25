@@ -82,7 +82,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Offers outcome.
 
-**[Due Date](./atoms/due-date.idd)** (390 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
+**[Due Date](./atoms/due-date.idd)** (388 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
 
 - Needs key item.
 
@@ -166,7 +166,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints grant id. Needs key actor id; follow-up Grant. Offers permission opaque; key grant id.
 
-**[Post](./atoms/post.idd)** (602 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
+**[Post](./atoms/post.idd)** (600 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
 
 - No bond lines yet.
 
@@ -198,7 +198,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints client id. Needs key actor id. Offers key client id.
 
-**[Restorable Delete](./atoms/restorable-delete.idd)** (552 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
+**[Restorable Delete](./atoms/restorable-delete.idd)** (550 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
 
 - No bond lines yet.
 

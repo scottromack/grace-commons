@@ -470,9 +470,9 @@ Concurrency 3: A losing [Place Hold] racing on one resource MUST answer resource
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
 Term string input: resource, requester OR commitment id — every caller-supplied string this atom accepts.
@@ -590,8 +590,8 @@ Non-goal 12: The atom MUST NOT decide whether a resource is hold-able.
 Non-goal 13: The atom MUST NOT decide when [Expire] fires.
 Non-goal 14: The atom MUST NOT bind a requester to an actor.
 Deleted: Non-goal 15. Non-goal 14 owns it: the atom binds no requester to an actor, and which pattern attests an actor is the app's choice.
-Non-goal 16: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 17. Non-goal 16 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 16. Bonds permission 7 owns it.
+Deleted: Non-goal 17. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 18: The atom MUST NOT decide what a confirmation means to the host.
 Non-goal 19: The atom MUST NOT bound a commitment's retention.
 Deleted: Non-goal 20. Non-goal 19 owns it: the atom bounds no retention, and which pattern does is the app's choice.
@@ -798,17 +798,17 @@ Term cited: The section titled Logic Confinement Principle in `execution-contrac
 
 ```
 status: done — 2026-12-10
-formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (String 2 through 4 and Non-goal 16 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (provisional-commitment.tla + 4 twins, provisional-commitment.als + 13 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 28, a delta round, frozen at f84beac1 — foundational count 0, clean
 
-retired labels: 57
+retired labels: 61
 open: none
 ```
 
 ```
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
 Deleted: Identity 8. String 1 owns it: every reference is a string input, compared byte for byte.
-Deleted: Identity 9. String 3 owns it: every reference is a string input, never normalized by the atom.
+Deleted: Identity 9. Execution Contract Input 5 owns it: every reference is a string input, never normalized by the atom.
 Deleted: Identity 13. Execution Contract Database 7 owns it.
 Deleted: Capability requirement 3. Non-goal 30 owns it.
 Deleted: Capability requirement 4. Non-goal 30 owns it.
