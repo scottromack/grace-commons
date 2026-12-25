@@ -161,7 +161,7 @@ A rule that the deployment MUST set a setting is met by the setting's default wh
   Term chained mechanism: a mechanism under which each seal commits to its predecessor.
 
 - **mechanism credential**
-  Term mechanism credential: the material [Seal] passes to the seal's Seal on every seal: a signing key for a keyed mechanism, a client credential of a time-stamp authority for an anchored one. *Default:* empty (unkeyed).
+  Term mechanism credential: the material [Seal] passes to the seal's Seal on every seal: a signing key for a keyed mechanism, a client credential of a time-stamp authority for an anchored one. Where the deployment rotates the signing key, the key id that signs is the one Signing Key Ring answers as the ring's current key (Signing Key Ring Operation 11). *Default:* empty (unkeyed).
   ```
   mechanism credential 1: The atom MUST pass mechanism credential to the seal's Seal on every seal.
   mechanism credential 2: The atom MUST pass mechanism credential through unchanged.
