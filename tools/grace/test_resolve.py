@@ -830,14 +830,14 @@ def main() -> int:
     stp = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(st)],
                                     capture_output=True, text=True, check=True).stdout)
     sres = {r["label"]: r for r in R.run_app(st, stp)}
-    # App answer 3's and App answer 16's exception reads `the actions whose row names the action's answer` since the unit
-    # `app: the designs' moves that need no ruling` (2026-12-25, chain.md); no form reads it yet, so both stop, naming the
-    # subject (Todo as an app's App answer 3 keeps the form that answers the first writing call's answer, above)
-    check("App check 6 read in the active grant set's words; App answer 3's exception by the rows that name an answer "
-          "stops, naming its subject",
-          sres["App check 6"].get("form") == "answer every"
-          and all(sres[l].get("verdict") == "stop" and "a subject that is no action" in sres[l]["why"]
-                  for l in ("App answer 3", "App answer 16")), (sres["App check 6"], sres["App answer 3"]))
+    # App answer 3's exception reads `the actions whose row names the action's answer and the action App answer 28 names`
+    # since the unit `app: the designs' moves that need no ruling` (2026-12-25, chain.md): issue agent key is out by App
+    # answer 28's stopped subject, as before, and move to list by its row's `the action answers`
+    check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions and the "
+          "actions whose row names their answer",
+          sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
+          and "issue agent key" in sres["App answer 3"]["but"] and "move to list" in sres["App answer 3"]["but"]
+          and sres["App answer 16"].get("but") == sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
     # the need line names each action's scopes (unit `bonds: the permission need names each action's scopes`,
     # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
     # every action outside it is ungated
