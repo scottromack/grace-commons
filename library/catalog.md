@@ -38,15 +38,15 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints pool id. Needs journal pool events. Offers key pool id.
 
-**[Cart](./atoms/cart.idd)** (733 lines). Cart is a shopping cart: it holds what a person means to buy, one line per item, each line saying how many of the item and the price it had when it was added, and it adds the lines up to a total.
+**[Cart](./atoms/cart.idd)** (731 lines). Cart is a shopping cart: it holds what a person means to buy, one line per item, each line saying how many of the item and the price it had when it was added, and it adds the lines up to a total.
 
 - Mints cart id, line id. Offers key cart id; key line id.
 
-**[Category](./atoms/category.idd)** (813 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category.
+**[Category](./atoms/category.idd)** (811 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category.
 
 - Mints category id. Needs key item. Offers key category id.
 
-**[Comment](./atoms/comment.idd)** (651 lines). Comment lets people answer an item in their own words — a post, a product, a photo — and answer each other, so the comments on an item form a tree of replies.
+**[Comment](./atoms/comment.idd)** (649 lines). Comment lets people answer an item in their own words — a post, a product, a photo — and answer each other, so the comments on an item form a tree of replies.
 
 - Mints comment id. Needs key actor id; key item. Offers key comment id.
 
