@@ -90,11 +90,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Durable Intent](./atoms/durable-intent.idd)** (950 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
+**[Durable Intent](./atoms/durable-intent.idd)** (949 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
 
 - Mints invocation id. Needs lock lock key; journal closing record, intent record. Offers key invocation id.
 
-**[Escalation](./atoms/escalation.idd)** (339 lines). Escalation is how a person finishes what the sweep could not: the findings the instance leaves on the deployment's compliance surface (the place an auditor and an operator read what the system reports about itself: what the sweep, the background run that closes the acts it can prove and escalates the rest, could not close, and what the instance could not do), the closure-at-risk finding that tells a person an act's window is running out, and [Resolve], the operator's own closing of an act under the same critical section (the one hold on an act that only one of the invocation, the sweep and the operator has at a time) the invocation and the sweep use.
+**[Escalation](./atoms/escalation.idd)** (338 lines). Escalation is how a person finishes what the sweep could not: the findings the instance leaves on the deployment's compliance surface (the place an auditor and an operator read what the system reports about itself: what the sweep, the background run that closes the acts it can prove and escalates the rest, could not close, and what the instance could not do), the closure-at-risk finding that tells a person an act's window is running out, and [Resolve], the operator's own closing of an act under the same critical section (the one hold on an act that only one of the invocation, the sweep and the operator has at a time) the invocation and the sweep use.
 
 - Needs lock lock key; key invocation id; journal closing record.
 
@@ -218,7 +218,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints disclosure id. Offers key disclosure id.
 
-**[Session](./atoms/session.idd)** (968 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
+**[Session](./atoms/session.idd)** (970 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
