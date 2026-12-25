@@ -671,7 +671,7 @@ A wall time in a gap that opens at midnight, resolved earlier, lands on the date
 ```
 Capability requirement 1: The deployment MUST supply at the seam, for each [Open] call, a place id no place has carried PER Execution Contract Logic confinement 3.
 Capability requirement 2: The deployment MUST supply the time zone rules.
-Capability requirement 3: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 11 owns it.
 Capability requirement 4: The deployment MUST supply the database PER Execution Contract Database 1 through 6, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 Capability requirement 5: The deployment MUST keep EVERY zone name a place has carried among the zone names (Invariant 1.1).
 Capability requirement 6: The deployment MAY declare the default place ONLY IF the default place's time zone IS IN the zone names AND the default place's week start IS IN the days of the week.
@@ -916,10 +916,10 @@ Term terms: place, time zone, time zone rules, zone names, seam, default place, 
 
 ```
 status: done — 2026-11-28
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, Operation 38 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names; the default place added, Capability requirement 6 with Operation 39 and Operation 40, Operation 5 and Operation 9 narrowed), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (calendar-time.als + 6 twins, calendar-time.tla + 6 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3, Operation 38, Composition note 1 and Capability requirement 3 deleted, each owned by the Execution Contract line its tombstone names; the default place added, Capability requirement 6 with Operation 39 and Operation 40, Operation 5 and Operation 9 narrowed), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (calendar-time.als + 6 twins, calendar-time.tla + 6 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 6, a delta round, frozen at 3d8a37e7 — foundational count 0, clean
 
-retired labels: 3
+retired labels: 4
 open: none
 ```
 
