@@ -25,7 +25,7 @@ flowchart TB
   layer3 -->|"12 bonds"| layer0
   layer2 -->|"5 bonds"| layer1
   layer2 -->|"5 bonds"| layer0
-  layer1 -->|"13 bonds"| layer0
+  layer1 -->|"14 bonds"| layer0
 ```
 
 ### Layer 3
@@ -140,6 +140,7 @@ flowchart LR
   b1_notification -->|"party"| b1_party_identity
   b1_retention_window -->|"Place Under Retention"| b1_event_log
   b1_sealer -->|"opaque"| b1_lease
+  b1_sealer -->|"seal"| b1_tamper_evidence
   b1_session -->|"credential id"| b1_credential
   b1_session -->|"Issue"| b1_credential
   b1_task -->|"list id"| b1_list
@@ -206,6 +207,7 @@ flowchart TB
   b0_reaction -->|"item"| b0_medication_order
   b0_retention_window -->|"Place Under Retention"| b0_event_log
   b0_sealer -->|"opaque"| b0_lease
+  b0_sealer -->|"seal"| b0_tamper_evidence
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
   b0_sweep -->|"lock key"| b0_lease
@@ -221,6 +223,4 @@ Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.i
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
 Ordering holds a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
-
-Needs no atom's offer meets: Sealer (seal).
 
