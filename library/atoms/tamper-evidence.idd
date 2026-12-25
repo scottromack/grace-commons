@@ -557,7 +557,7 @@ Composition note 3: A deployment needing attributable evidence MUST supply an ac
 Composition note 4: A composing pattern MUST own the decision to purge an evidence alongside the records the evidence commits to.
 ```
 
-NOTE: composing patterns — an audit pattern. Forthcoming: External Anchoring, Trusted Timestamping, Forensic Attribution, Mechanism Registry.
+NOTE: composing patterns — an audit pattern; [Subset Proof](./subset-proof.idd), which proves part of a sealed record set to a verifier who holds only that part, since [Verify] takes the whole set and the atom defines no record set (Operation 13, Non-goal 11). Forthcoming: External Anchoring, Trusted Timestamping, Forensic Attribution, Mechanism Registry.
 
 ## Example
 
