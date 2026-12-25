@@ -367,7 +367,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Allocate] | allocator reference and scope present, count and duration positive or defaulted, or the duration no expiry, database accepts | the new capability token and capability id | one record lands in [Allocated], the counter set to [Max Redemptions], carrying the expiry deadline as its expiry instant or, for no expiry, none (Operation 1, Operation 15, Operation 17, Operation 81) |
-| [Allocate] | a blank or over-long allocator reference or scope, a count that is not a whole number above zero, or a duration other than no expiry that is no window length or is not positive | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 13, Execution Contract Input 2, Operation 70) |
+| [Allocate] | a blank or over-long allocator reference or scope, a count that is not a whole number above zero, or a duration other than no expiry that is no window length or is not positive | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 13, String 7, Operation 70) |
 | [Allocate], [Redeem], [Revoke] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
 `allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 0, lifespan: 3600)` → invalid-request. A capability redeemable zero times authorizes nothing (Operation 9).
@@ -628,7 +628,7 @@ String 2: The atom MUST NOT trim a string input.
 String 3: The atom MUST NOT normalize a string input.
 String 4: The atom MUST NOT case-fold a string input.
 String 6: The deployment MAY declare a maximum length per string input PER Execution Contract Input 2.
-Deleted: String 7. Execution Contract Input 2 owns it.
+String 7: IF a string input EXCEEDS the maximum length THEN [Allocate] MUST answer invalid-request.
 String 9: IF the capability is revocable AND revoked by reference EXCEEDS the maximum length THEN [Revoke] MUST answer invalid-request.
 String 10: IF the capability is revocable AND reason EXCEEDS the maximum length THEN [Revoke] MUST answer invalid-request.
 ```
@@ -888,10 +888,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-21
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and 9, Identity 15, Operation 50 and String 7 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capability.als + 12 twins, capability.tla + 12 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and 9, Identity 15 and Operation 50 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capability.als + 12 twins, capability.tla + 12 twins) are left as they were
 last gate: 2026-12-21 — Final Critique 26, a delta round, frozen at 94435dad — foundational count 0, clean
 
-retired labels: 74
+retired labels: 73
 open: none
 ```
 
