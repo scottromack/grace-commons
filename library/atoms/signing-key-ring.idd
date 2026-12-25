@@ -1,0 +1,448 @@
+---
+title: Signing Key Ring
+id: 96
+audience: common
+---
+
+# Signing Key Ring
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Signing Key Ring keeps, for each ring of signing keys an app names, which key signs now and which keys that stepped back may still check what they signed. [Rotate Key] makes a new key the ring's current key, and the key that was current steps back: it stays checkable until the retired window has passed, then is checkable no more. [Revoke Key] ends a key that stepped back at once. [Read Current Key] answers the key to sign with, and [Read Checkable Keys] answers the keys another party may check a signature against. The atom names keys and holds no key material: the host makes each key pair under the key id it mints, signs and checks at the seam (Execution Contract Logic confinement 8), and builds the published set of keys from the key ids the atom answers.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+A server that signs its tokens changes its key from time to time, and a token signed a minute before the change must still check afterwards, so the old key stays published for a while and then goes; a key found to be leaked goes at once. No atom kept which key signs now: Credential holds one active credential for a principal and a rotated one stops verifying at once, and Tamper Evidence and Sealer say whether records changed. This atom is that rotation at its smallest: one current key for each ring, a key that steps back never signs again, one window after which it is checkable no more, and a revoke for a key that must go sooner.
+
+</details>
+
+## What it keeps
+
+### The keys
+
+Term key: one signing key of a ring, named by its key id — a [Key Record].
+
+#### Key Record
+
+Kind: Type
+
+```
+Identity 1: The atom MUST identify a key by the key's key id.
+Identity 2: The host MUST allocate the key id for [Rotate Key] at the atom's seam.
+Identity 3: [Rotate Key] MUST NOT take a key id from the business caller.
+Identity 4: The host MUST NOT reuse a key id.
+```
+
+Term key id: the id naming a key, allocated at the seam by the host with the key pair, which a signed token's header names (RFC 7515, the key id header) — a [Key Id].
+
+#### Key Id
+
+Kind:       Field
+Field of:   Key Record
+Projection: key_id
+
+Term ring reference: the opaque value naming one set of keys, which the app supplies (a tenant, or a purpose such as access tokens, as the app builds it) — a [Ring Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### Ring Reference
+
+Kind:       Field
+Field of:   Key Record
+Projection: ring_ref
+
+Term end instant: the instant from which a key that stepped back is checkable no more, blank while the key is current — an [End Instant].
+
+#### End Instant
+
+Kind:       Field
+Field of:   Key Record
+Projection: end_at
+
+Term current key: the key carrying the ring reference whose end instant EQUALS blank — the key the ring signs with.
+
+```
+State 1: EVERY key MUST carry key id and ring reference.
+State 2: The atom MUST NOT remove a key.
+```
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the ring reference EQUALS blank THEN [Rotate Key] MUST answer invalid-request.
+```
+
+NOTE: Operation 1 is the blank required input every pattern still states until the contract's line is read by the tools; it leaves with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the keys |
+|---|---|---|---|
+| [Rotate Key] | the ring reference is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Execution Contract Input 3, Execution Contract Input 2) |
+| [Revoke Key] | the key id is no string, or over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Request
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Rotate Key
+
+Kind: Operation
+
+```
+rotate_key(ring_ref)
+  answers key_id
+  refuses invalid-request | storage-failure
+```
+
+Term stepped-back end instant: (now + the retired window) — the end instant a call leaves on the key that was current.
+
+```
+Operation 2: [Rotate Key] MUST record EXACTLY ONE key carrying the ring reference and a blank end instant.
+Operation 3: [Rotate Key] MUST give the key the key id the host allocated for the call.
+Operation 4: IF a current key EXISTS for the ring reference THEN [Rotate Key] MUST set the current key's end instant to the stepped-back end instant.
+Operation 5: [Rotate Key] MUST answer the key's key id.
+```
+
+| Call | Case | Answer | Effect on the keys |
+|---|---|---|---|
+| [Rotate Key] | the ring has no key | the new key id | one key lands, current, under the key id the host allocated (Operation 2, Operation 3, Operation 5) |
+| [Rotate Key] | the ring has a current key | the new key id | one key lands, current, and the key that was current takes now plus the retired window as its end instant, in the same write (Operation 2, Operation 3, Operation 4, Operation 5) |
+
+With the retired window at 8 hours:
+
+- `rotate_key("access")` at 09:00 — answers a key id, say `k1`: `k1` is the ring's current key (Operation 2).
+- `rotate_key("access")` at 09:30 — answers `k2`: `k2` is current, and `k1` takes 17:30 as its end instant (Operation 4).
+
+### Revoke Key
+
+Kind: Operation
+
+```
+revoke_key(key_id)
+  answers ok
+  refuses invalid-request | not-known | key-is-current | storage-failure
+```
+
+```
+Operation 6: IF no key carries the key id THEN [Revoke Key] MUST answer not-known.
+Operation 7: IF the key's end instant EQUALS blank THEN [Revoke Key] MUST answer key-is-current.
+Operation 8: IF now PRECEDES the key's end instant THEN [Revoke Key] MUST set the key's end instant to now.
+Operation 9: IF now DOES NOT PRECEDE the key's end instant THEN [Revoke Key] MUST NOT write.
+Operation 10: [Revoke Key] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the keys |
+|---|---|---|---|
+| [Revoke Key] | no key carries the key id, a blank one included | [Not Known] | none (Operation 6) |
+| [Revoke Key] | the key is the ring's current key | [Key Is Current] | none (Operation 7) |
+| [Revoke Key] | the key stepped back and is still checkable | [Ok] | the key's end instant becomes now (Operation 8, Operation 10) |
+| [Revoke Key] | the key is checkable no more, by its window or an earlier revoke | [Ok] | none, no write (Operation 9, Operation 10) |
+
+- `revoke_key("k1")` at 10:00 — answers ok: `k1`'s end instant becomes 10:00, and it is checkable no more (Operation 8).
+- `revoke_key("k1")` again — answers ok and writes nothing (Operation 9).
+- `revoke_key("k2")` — rejected as [Key Is Current]: rotate first, then revoke the key that stepped back.
+
+#### Not Known
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: not-known
+
+#### Key Is Current
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: key-is-current
+
+#### Ok
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+### Read Current Key
+
+Kind: Operation
+
+```
+read_current_key(ring_ref)
+  answers found(key_id) | none
+```
+
+Term found: the key id of the ring's current key.
+
+Term none: the answer of [Read Current Key] that carries nothing.
+
+```
+Operation 11: IF a current key EXISTS for the ring reference THEN [Read Current Key] MUST answer found carrying the current key's key id.
+Operation 12: IF no current key EXISTS for the ring reference THEN [Read Current Key] MUST answer none.
+Operation 13: [Read Current Key] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the keys |
+|---|---|---|---|
+| [Read Current Key] | the ring has a current key | [Found], its key id | none (Operation 11, Operation 13) |
+| [Read Current Key] | the ring has no key, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string ring reference included | [None] | none (Operation 12, Operation 13) |
+
+#### Found
+
+Kind:       Member
+Member of:  the Read Current Key answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the Read Current Key answer
+Role:       Outcome
+Projection: none
+
+### Read Checkable Keys
+
+Kind: Operation
+
+```
+read_checkable_keys(ring_ref)
+  answers key ids
+```
+
+Term key ids: the key ids [Read Checkable Keys] answers, in an order that means nothing (RFC 7517, section 5.1) — the [Key Ids].
+
+#### Key Ids
+
+Kind: Type
+
+```
+Operation 14: IF a current key EXISTS for the ring reference THEN [Read Checkable Keys] MUST answer the current key's key id.
+Operation 15: IF now PRECEDES the end instant of a key carrying the ring reference THEN [Read Checkable Keys] MUST answer the key's key id.
+Operation 16: IF the end instant of a key carrying the ring reference DOES NOT EQUAL blank AND now DOES NOT PRECEDE the key's end instant THEN [Read Checkable Keys] MUST NOT answer the key's key id.
+Operation 17: [Read Checkable Keys] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the keys |
+|---|---|---|---|
+| [Read Checkable Keys] | any ring reference | the ring's current key and every key of the ring whose end instant is after now, none for a blank one | none (Operation 14, Operation 15, Operation 16, Operation 17) |
+
+- `read_checkable_keys("access")` at 12:00, after the two rotations above and no revoke — answers `k2` and `k1`.
+- The same at 17:30 — answers `k2` alone: now does not precede `k1`'s end instant.
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — A ring has one current key at most.**
+  ```
+  Invariant 1.1: A ring reference MUST NOT name two current keys.
+  ```
+
+- **Invariant 2 — A key that stepped back never signs again.**
+  ```
+  Invariant 2.1: IF a key's end instant DOES NOT EQUAL blank THEN the atom MUST NOT set the key's end instant to blank.
+  Invariant 2.2: IF a key's end instant DOES NOT EQUAL blank THEN the atom MUST NOT set the key's end instant to a later instant.
+  ```
+
+- **Invariant 3 — A window ends with no write.**
+  ```
+  Invariant 3.1: The atom MUST NOT write when now reaches a key's end instant.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two calls on one ring are serialized in the commit order (Execution Contract Database 2): two servers that start at once, find no key and each call [Rotate Key] land two keys, the first stepping back as the second is recorded, so one current key holds (Invariant 1.1) and a token the first signed in that instant still checks for the retired window.
+
+### What undoes a write
+
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a key readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). A [Rotate Key] is not undone by this atom: the key that stepped back is never current again (Invariant 2.1), and a further [Rotate Key] makes a fresh key current. A [Revoke Key] is not undone: a revoked key's end instant never moves later (Invariant 2.2) (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
+Capability requirement 2: The deployment MUST supply now at the seam.
+Capability requirement 3: The deployment MAY declare the retired window ONLY IF the retired window EXCEEDS the zero duration.
+Capability requirement 4: The deployment MAY declare the string cap PER Execution Contract Input 2.
+```
+
+NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
+
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
+
+Term retired window: how long a key stays checkable after it steps back — a [Retired Window]; 8 hours where a deployment declares none, the window signxline keeps a retired key verifying, which is also the longest life of its access tokens.
+
+#### Retired Window
+
+Kind:       Parameter
+Parameter of: Rotate Key
+Projection: retired_window
+
+Term window length: a whole number of seconds — what a retired window carries.
+
+Term zero duration: a duration of no length.
+
+Term string cap: the bound on a ring reference's length and on a key id's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The atom needs no bond: a ring reference is the app's own value and a key id the host's, and no atom mints either (Bonds Key 27). The app's action calls [Rotate Key] and [Revoke Key], and the host calls [Read Current Key] before it signs and [Read Checkable Keys] to build the published set of keys.
+
+## Offers
+
+The atom offers no bond: no record of another atom carries a key id, and a signed token carries it only in its header, which the host reads at the seam.
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT hold key material.
+Non-goal 2: The atom MUST NOT sign a token.
+Non-goal 3: The atom MUST NOT check a signature.
+Non-goal 4: The atom MUST NOT rotate a key when a span passes.
+Non-goal 5: The atom MUST NOT publish the set of keys.
+Non-goal 6: The atom MUST NOT tell who may rotate a key.
+Non-goal 7: The atom MUST NOT record who rotated a key.
+```
+
+NOTE: the owners — the host, at the seam, which makes each key pair under the key id it mints and seals its private half (Non-goal 1, Execution Contract Logic confinement 8); the host's signing mechanism, with the key [Read Current Key] answers (Non-goal 2, Composition note 1); the host's checking mechanism and every party that checks against the published set (Non-goal 3); the app's own row or a person, who calls [Rotate Key] when they choose, as no source rotates by the clock (Non-goal 4); the app's answer at its published address, built from [Read Checkable Keys] (Non-goal 5); the app's permission, gated before the call (Non-goal 6, Composition note 2); the app's own journal of its action, where it keeps one (Non-goal 7).
+
+```
+Composition note 1: A composing pattern MUST sign with the key [Read Current Key] answers for the ring.
+Composition note 2: A composing pattern MUST decide who may rotate a key AND who may revoke a key, since [Rotate Key] and [Revoke Key] check no caller (Non-goal 6).
+```
+
+NOTE: the retired window and a token's life — a token signed just before a rotation checks until the retired window has passed, so a composing pattern that wants every token it signs to check for its whole life declares a retired window no shorter than the longest life of a token it signs, as signxline keeps 8 hours against its 8-hour tokens and as NIST SP 800-57 gives a verification key the period in which its signatures need to be verified.
+
+NOTE: a leaked key — [Revoke Key] refuses the current key, so the order is [Rotate Key], then [Revoke Key] of the key that stepped back, as zeroauthy's emergency rotation does; a verifier that cached the published set may still accept the revoked key until its own cache ends, which is the verifier's to bound.
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### A rotation, a check, and a revoke
+
+With the retired window at 8 hours: a server's first start calls `rotate_key("access")` at 08:00, which answers `k1`, and each token it signs names `k1`. At 09:30 an administrator rotates: `rotate_key("access")` answers `k2`, new tokens name `k2`, and `k1` takes 17:30 as its end instant. At 12:00 a shop's server fetches the published set, which the host builds from `read_checkable_keys("access")`, answered `k2` and `k1`, and the token Ana was given at 09:00 still checks against `k1`. At 17:30 the same call answers `k2` alone, and nothing was written. Had `k1` been found leaked at 10:00, `revoke_key("k1")` would have answered ok, and from 10:00 the call answers `k2` alone. `revoke_key("k2")` answers key-is-current, and `rotate_key("")` answers invalid-request and records nothing.
+
+## Source
+
+Signing Key Ring keeps the rotation of signing keys:
+
+- **OpenID Connect Core 1.0, sections 10.1 and 10.1.1 (OpenID Foundation)** — the signer publishes its keys as a set, names the signing key by its key id in each token, starts a new key at its discretion, and keeps recently decommissioned keys for "a reasonable period": the ring, [Rotate Key] and the retired window, which the source gives no number for.
+- **RFC 7517 (JSON Web Key), sections 4.5, 5 and 5.1, and RFC 7515 (JSON Web Signature), section 4.1.4** — a set of keys told apart by distinct key ids during rollover, in an order that means nothing, and the key id as the hint that signals a change of key: the key id and [Read Checkable Keys].
+- **NIST SP 800-57 Part 1 Revision 5, sections 5.3.4, 5.3.6 and 7** — a signing key's period of signing and its verification key's period of checking, the second running beyond the first; key states that only move forward, a deactivated key never active again; a compromised key no longer used: the end instant, Invariant 2 and [Revoke Key].
+- **zeroauthy, docs/signing-keys.md, and signxline, its overview file and its Plan 1.2 design, section 7.6** (https://github.com/occupysaas/zeroauthy and https://github.com/occupysaas/signxline, Apache-2.0; some of this is based on them, and no code is copied) — one current key for each tenant or purpose, made safe when servers start together; a rotation that retires the old key in the same write; a retired key that verifies for 8 hours, then is ignored; a revoke of a previous key only, never of the current one: Invariant 1, [Rotate Key], the default and [Revoke Key].
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the key material, the signing and the checking to the host.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the keys the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1).
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY key carrying key id AND ring reference (State 1).
+Check 1.2: An auditor MUST find EVERY key id a key carries in a committed version carried by a key in EVERY later committed version (State 2).
+Check 1.3: An auditor MUST find no committed version in which two keys carrying one ring reference both carry a blank end instant (Invariant 1.1).
+Check 2.1: An auditor MUST find no key whose end instant EQUALS blank in a committed version that follows a version in which the key's end instant DOES NOT EQUAL blank (Invariant 2.1).
+Check 2.2: An auditor MUST find no key whose end instant in a committed version follows the key's end instant in an earlier committed version where that end instant DOES NOT EQUAL blank (Invariant 2.2).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
+
+Term records: key — one signing key of a ring, carrying key id, ring reference and end instant.
+
+Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, allocate, take, reuse, hold, sign, check, rotate, publish, tell, decide, revoke, give.
+
+Term value sets: action rejection — invalid-request | not-known | key-is-current | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: zero duration (the floor a retired window exceeds, 8 hours where a deployment declares none); string cap (the bound on a ring reference's length and on a key id's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+
+Term terms: key, key id, ring reference, end instant, current key, stepped-back end instant, found, none, key ids, now, retired window, window length, zero duration, string cap.
+
+Term cited: none.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Rotate Key]: #rotate-key
+[Revoke Key]: #revoke-key
+[Read Current Key]: #read-current-key
+[Read Checkable Keys]: #read-checkable-keys
+[Key Record]: #key-record
+[Key Id]: #key-id
+[Ring Reference]: #ring-reference
+[End Instant]: #end-instant
+[Invalid Request]: #invalid-request
+[Storage Failure]: #storage-failure
+[Not Known]: #not-known
+[Key Is Current]: #key-is-current
+[Ok]: #ok
+[Found]: #found
+[None]: #none
+[Key Ids]: #key-ids
+[Retired Window]: #retired-window
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/signing-key-ring.idd`.
+
+</details>
+
+NOTE: End of Signing Key Ring.
