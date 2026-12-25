@@ -542,7 +542,7 @@ Capability requirement 2: The deployment MUST supply the owed records PER Execut
 Deleted: Capability requirement 3. Execution Contract Input 2 owns it.
 Deleted: Capability requirement 4. Execution Contract Input 2 owns it.
 Capability requirement 5: The deployment MAY override the page size.
-Capability requirement 6: The deployment MAY override a bound ONLY IF the override EXCEEDS zero.
+Deleted: Capability requirement 6. Execution Contract Input 9 owns it.
 Deleted: Capability requirement 7. Execution Contract Input 2 owns it.
 ```
 
@@ -726,10 +726,10 @@ Term cited: malformed, owed id: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 10, 11, 20, 30, 34 and 48, String 2 through 4, and Capability requirement 1, 3, 4 and 7 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (owed-record.als + 18 twins, owed-record.tla + 14 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 10, 11, 20, 30, 34 and 48, String 2 through 4, and Capability requirement 1, 3, 4, 6 and 7 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (owed-record.als + 18 twins, owed-record.tla + 14 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 11, a delta round, frozen at 4a5cb5af — foundational count 0, clean
 
-retired labels: 23
+retired labels: 24
 open: none
 ```
 
