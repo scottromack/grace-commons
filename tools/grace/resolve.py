@@ -3099,15 +3099,23 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
     if acts and v == "answer" and not cond and (r := resolve_app_read(acts, modal, ow, lx, done)):
         return r
     # the answers: `an action that writes, but the actions <rules> name, MUST answer the answer of the first atom action
-    # the action's row names that writes[, or, in <action>, the answer of <call> whether or not <Action> wrote]`
-    if (m := re.fullmatch(r"an action that writes , but the actions ((?:App answer \d+(?: and | , )?)+) name", " ".join(sw))):
-        but = re.findall(r"App answer \d+", m.group(1))
+    # the action's row names that writes[, or, in <action>, the answer of <call> whether or not <Action> wrote]`; or,
+    # `but the actions whose row names the action's answer[ and the action(s) <rules> name(s)]`: a row that names its
+    # action's answer says `the action answers ...` in its calls cell (unit `app: the designs' moves that need no
+    # ruling`, chain.md: App answer 4 and App answer 15 deleted, their answers written into the rows)
+    if (m := re.fullmatch(r"an action that writes , but the actions ((?:App answer \d+(?: and | , )?)+) name", " ".join(sw))
+            or re.fullmatch(r"an action that writes , but the actions whose row names the action 's answer"
+                            r"(?: and the actions? ((?:App answer \d+(?: and | , )?)+) names?)?", " ".join(sw))):
+        by_row = "whose row names" in m.group(0)
+        but = re.findall(r"App answer \d+", m.group(1) or "")
         # a rule named that stopped on its object still names its actions where its subject is a list of them
         # (App answer 28: `issue agent key MUST answer the bearer key ...`): those actions are excluded all the same
         named = {b: (done[b].get("actions", []) if b in done else getattr(lx, "stopped_subjects", {}).get(b)) for b in but}
         if missing := [b for b in but if named[b] is None]:
             raise Stop(", ".join(missing), "an action that writes, but ...: the rules named are not resolved, so their actions are not known")
         excluded = {a for b in but for a in named[b]}
+        if by_row:
+            excluded |= {n for n, a in lx.actions.items() if re.search(r"\bthe action answers\b", a.row)}
         writes = {n: [c for c in a.calls if writes_records(lx, c)] for n, a in lx.actions.items()}
         acts = [n for n, w in writes.items() if w and n not in excluded]
         o = " ".join(ow)

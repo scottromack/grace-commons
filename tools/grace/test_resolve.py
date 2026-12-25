@@ -830,9 +830,14 @@ def main() -> int:
     stp = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(st)],
                                     capture_output=True, text=True, check=True).stdout)
     sres = {r["label"]: r for r in R.run_app(st, stp)}
-    check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions",
-          sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
-          and "issue agent key" in sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
+    # App answer 3's and App answer 16's exception reads `the actions whose row names the action's answer` since the unit
+    # `app: the designs' moves that need no ruling` (2026-12-25, chain.md); no form reads it yet, so both stop, naming the
+    # subject (Todo as an app's App answer 3 keeps the form that answers the first writing call's answer, above)
+    check("App check 6 read in the active grant set's words; App answer 3's exception by the rows that name an answer "
+          "stops, naming its subject",
+          sres["App check 6"].get("form") == "answer every"
+          and all(sres[l].get("verdict") == "stop" and "a subject that is no action" in sres[l]["why"]
+                  for l in ("App answer 3", "App answer 16")), (sres["App check 6"], sres["App answer 3"]))
     # the need line names each action's scopes (unit `bonds: the permission need names each action's scopes`,
     # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
     # every action outside it is ungated
@@ -847,19 +852,26 @@ def main() -> int:
           and "make list" in scov["ungated"] and "who I act for" not in scov["ungated"]
           and scov["none"] == [] and scov["twice"] == [] and scov["faults"] == [],
           (slx.gates, scov))
-    sp3 = sres["App permission 3"]
+    # App permission 3 (the app MUST NOT gate ...) retired into Bonds Bond 22 (b) with the unit `app: the designs' moves
+    # that need no ruling` (gate.md): an ungating rule is made here, of the form resolve.py reads
+    sp3 = {"label": "again", "verdict": "resolved", "form": "ungated", "actions": ["who I act for"]}
     check("a rule that ungates an action the need gates names it twice; a need entry over an input its row lacks is a "
           "fault",
-          R.gate_cover(slx, list(sres.values()) + [{**sp3, "label": "again", "actions": ["who I act for"]}])["twice"]
-          == ["who I act for"]
+          "App permission 3" not in sres
+          and not any(r.get("form") in ("gate", "ungated") for r in sres.values())
+          and R.gate_cover(slx, list(sres.values()) + [sp3])["twice"] == ["who I act for"]
           and R.gate_cover(type(slx)(**{**slx.__dict__, "gates": {**slx.gates, "take": [
               {"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]}}), list(sres.values()))["faults"]
           == ["take: <agent>:keeper names no input of the take row"], sp3)
-    s1, s5 = sres["App check 1"], sres["App check 5"]
-    check("a confirm's answered value set off by a comma from words saying what the read is (App check 1), and the "
-          "check that reads its answer (App check 5)",
-          s1.get("form") == "confirm" and s1["answers"] == {"record carrying": "task id", "value": "the call's", "of": "task"}
-          and s5.get("where") == {"read of": "App check 1", "record": "task", "state": "done"}, (s1, s5))
+    # App check 1 confirms `the read of Task the action's row names` (Task's Read Active, or Task's Read with a window of
+    # one week) since the unit `app: the designs' moves that need no ruling` (cross.md, C5's home), and App check 5 is gone:
+    # Read Active answers no done task. No form reads a call the row names yet, so App check 1 stops (Todo as an app's
+    # App check 1 and App check 5 keep the forms, above)
+    s1 = sres["App check 1"]
+    check("App check 1 confirms the read of Task each row names, a form no rule reads yet, and App check 5 is gone",
+          s1.get("verdict") == "stop" and "after `that`" in s1["why"] and "App check 5" not in sres
+          and "Task's Read Active of the list id (App check 1)" in next(c for a, c, _ in R.app_rows(st.read_text(
+              encoding="utf-8")) if a == "take"), s1)
     # Shared Todo's reads come from the bonds (unit `app: Shared Todo's reads come from the bonds`, 2026-12-23): where
     # a read's rules no longer say its join or its fields, lower_app.py takes them from the bonds and the read's row
     import lower_app as LA
