@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-60 atoms, 52 with bond lines; 2 app(s).
+61 atoms, 53 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -221,6 +221,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Session](./atoms/session.idd)** (970 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
+
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (384 lines). Sign-in Attempts counts a principal's failed sign-ins and answers whether the principal is locked: once the count reaches the attempt limit inside one attempt span, the principal stays locked until that span has passed.
+
+- Needs key actor id; follow-up Count Failure.
 
 **[State Machine](./atoms/state-machine.idd)** (1013 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
 

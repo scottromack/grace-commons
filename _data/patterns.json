@@ -779,6 +779,21 @@
   "status": "done \u2014 2026-12-02",
   "title": "Session"
  },
+ "sign-in-attempts": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Sign-in Attempts"
+ },
  "state-machine": {
   "audience": "common",
   "domain": null,
