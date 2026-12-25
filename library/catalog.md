@@ -14,7 +14,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Atoms
 
-**[Actor Identity](./atoms/actor-identity.idd)** (798 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
+**[Actor Identity](./atoms/actor-identity.idd)** (795 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
 
 - Mints actor id, attestation id. Offers key actor id; key attestation id.
 
@@ -150,7 +150,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints preference id. Needs key actor id. Offers key preference id.
 
-**[Notification](./atoms/notification.idd)** (775 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
+**[Notification](./atoms/notification.idd)** (773 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
 
 - Mints notification id. Needs key party. Offers key notification id.
 
