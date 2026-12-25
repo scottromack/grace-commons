@@ -46,7 +46,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints category id. Needs key item. Offers key category id.
 
-**[Comment](./atoms/comment.idd)** (651 lines). Comment lets people answer an item in their own words — a post, a product, a photo — and answer each other, so the comments on an item form a tree of replies.
+**[Comment](./atoms/comment.idd)** (649 lines). Comment lets people answer an item in their own words — a post, a product, a photo — and answer each other, so the comments on an item form a tree of replies.
 
 - Mints comment id. Needs key actor id; key item. Offers key comment id.
 
@@ -102,7 +102,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints event id. Offers journal; key event id; follow-up Append.
 
-**[Favorite](./atoms/favorite.idd)** (489 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
+**[Favorite](./atoms/favorite.idd)** (487 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
 - Needs key actor id; key item.
 
