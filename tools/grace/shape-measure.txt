@@ -176,8 +176,6 @@ demos/todo/app/app.ts TABLES: host — every table for a store, generic
 demos/todo/app/app.ts fn: host — the name-to-module map, generic
 demos/todo/app/app.ts callOf: host — the name-to-module map, generic
 demos/todo/app/app.ts tokenSeam: host — the seam's digest function (Invitation Term token digest)
-demos/todo/app/app.ts SIGN_UP_LINK_LIFE: host — the deployment's declarations, read at start
-demos/todo/app/app.ts RESET_LINK_LIFE: host — the deployment's declarations, read at start
 demos/todo/app/app.ts PASSWORD_MINIMUM: host — the deployment's declarations, read at start
 demos/todo/app/app.ts PROVIDERS: host — the deployment's declarations, read at start
 demos/todo/app/app.ts SEAM: host — the deployment's derivation registry and token draws, keyed by the atom's call
@@ -189,8 +187,6 @@ demos/todo/app/app.ts deploymentCall: host — the driver of the deployment's ow
 demos/todo/app/app.ts stepName: host — an action's printed step by its name, generic
 demos/todo/app/app.ts drive: host — the driver: ask the printed step, make the call it names, keep its answer, ask again; generic (join.md, design item 4)
 demos/todo/app/app.ts CALL_SEAM: host — what the host supplies at the seam, keyed by the atom's call and never by an app action (join.md's SEAM row)
-demos/todo/app/app.ts callerOf: outside — the render reads Term caller by Session's Validate, outside every app action; no row answers the caller
-demos/todo/app/app.ts openAppPlace: outside — Calendar Time's Read, then Open, of the build's app place before the app's first action; the page declares no place since App permission 38 was deleted (Calendar Time's Read and Day answer a place id no Open answered in Calendar Time's default place, Operation 39 and 40), and no row prints it; it stays while demos/todo/screen/serve.ts, the build's file, calls it
 demos/todo/app/app.ts openAgentSession: host — calls the deployment action App permission 49 names by its name, as the connector calls an app action; its printed step (gen/shared_todo_service.ts appPermission49) is run by drive
 demos/todo/app/app.ts sessionOf: outside — the connector's record of the session it opened, which the Connector section calls a derived index, a cache outside every action's atomicity (App permission 94); it answers the session's token digest, or the failing call's answer (App permission 71, 81)
 demos/todo/app/app.ts openTokenSession: outside — Term access token's session, a Term and no rule that names a run, so no deployment action prints it
@@ -199,10 +195,8 @@ demos/todo/app/connector.ts import hono/http-exception: host — the transport's
 demos/todo/app/connector.ts import @hono/mcp/auth: host — the authorization module (App permission 106)
 demos/todo/app/connector.ts import ./app.js: host — imports the driver
 demos/todo/app/connector.ts import ./oauth.js: host — imports the sign-in's router address
-demos/todo/app/connector.ts import ./gen/shared_todo_flow.js: host — imports the printed module
 demos/todo/app/connector.ts import ../store/store.js: host — the host's machine
 demos/todo/app/connector.ts import ../store/runner.js: host — the host's machine
-demos/todo/app/connector.ts toolName: host — a tool's name by its action's, generic
 demos/todo/app/connector.ts propName: host — an input's name as the tool schema spells it, generic
 demos/todo/app/connector.ts actionOf: host — a tool's action by its name, over Term agent's actions, generic
 demos/todo/app/connector.ts tools: host — the tool list read from the printed module, generic
@@ -241,5 +235,4 @@ demos/todo/app/host.ts verifyPasswordSeam: host — the deployment's derivation 
 demos/todo/app/host.ts drawLinkToken: host — the token draws at the seam (App permission 13, 29, 44, 82)
 demos/todo/app/host.ts Mail: host — the hand-off to the mail transport after commit (App answer 19)
 demos/todo/app/host.ts declarations: host — the deployment's declarations, read at start
-demos/todo/app/host.ts ACTOR_ID: host — the deployment's declarations held against the runtime's bounds at start
 demos/todo/app/host.ts deploymentFails: host — the deployment's declarations held against the runtime's bounds at start
