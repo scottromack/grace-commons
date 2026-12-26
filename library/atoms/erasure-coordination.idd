@@ -14,12 +14,12 @@ audience: common
 
 ## What it is
 
-Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, every read of its content answers erased, with the instant, and before that every read answers the content as it was kept. The app keeps a person's data here, under the event id an event log minted, and puts none of it in the event itself. The atom erases no event, weighs no erasure request against a retention or a hold, and records no one who asked.
+Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept. The app keeps a person's data here, under the event id an event log minted, and puts none of it in the event itself. The atom erases no event, weighs no erasure request against a retention or a hold, and records no one who asked.
 
 <details markdown="block">
 <summary>WHY</summary>
 
-An event log never erases an event (Event Log Erasure 1), and a shred removes no version of what it shreds (Execution Contract Database 5), so content kept inside an event outlives every request to erase it, and no rule said what a read answers over content that is gone. Event Log leaves erasure to a pattern a deployment under an erasure obligation composes (Event Log Erasure 2, Erasure 3). This atom is that place, at its smallest: one kept content per event, erased every version at once, and read back as erased rather than as missing.
+An event log never erases an event (Event Log Erasure 1), and a shred removes no version of what it shreds (Execution Contract Database 5), so content kept inside an event outlives every request to erase it, and no rule said what a read answers over content that is gone. Event Log leaves erasure to a pattern a deployment under an erasure obligation composes (Event Log Erasure 2, Erasure 3). This atom is that place, at its smallest: one kept content per event, erased every version at once, and read back as erased rather than as missing. The default content cap, 65,536 bytes, is Event Log's default cap on an event's data, since a kept content holds what an event's data would otherwise carry.
 
 </details>
 
@@ -33,7 +33,7 @@ Term kept content: the content of one event, kept apart from the event — a [Ke
 
 Kind: Type
 
-Term event reference: the event id of the event whose content a kept content holds — an [Event Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+Term event reference: the event id of the event whose content a kept content holds — an [Event Reference]; an id stored as the seam carried it (Execution Contract Logic confinement 22).
 
 #### Event Reference
 
@@ -45,7 +45,7 @@ Projection: event_ref
 Identity 1: The atom MUST identify a kept content by the kept content's event reference.
 ```
 
-Term content: the opaque sequence of bytes a composing pattern keeps here in place of putting it in the event — a [Content].
+Term content: the opaque sequence of bytes a composing pattern keeps here in place of putting it in the event, opaque as Execution Contract Logic confinement 26 reads a value declared opaque — a [Content].
 
 #### Content
 
@@ -116,7 +116,7 @@ keep_content(event_ref, content)
 ```
 
 ```
-Operation 2: IF the content EQUALS blank OR the content EXCEEDS the content cap THEN [Keep Content] MUST answer invalid-request.
+Operation 2: IF the content carries no byte OR the content EXCEEDS the content cap THEN [Keep Content] MUST answer invalid-request.
 Operation 3: IF a kept content carries the event reference THEN [Keep Content] MUST answer duplicate.
 Operation 4: [Keep Content] MUST record EXACTLY ONE kept content carrying the event reference and the content.
 Operation 5: [Keep Content] MUST answer ok.
@@ -126,7 +126,7 @@ Term ok: an answer that carries nothing.
 
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
-| [Keep Content] | the content is blank or over the content cap | [Invalid Request] | none (Operation 2) |
+| [Keep Content] | the content carries no byte or is over the content cap | [Invalid Request] | none (Operation 2) |
 | [Keep Content] | a kept content, standing or erased, carries the event reference | [Duplicate] | none (Operation 3) |
 | [Keep Content] | no kept content carries the event reference | [Ok] | one standing content lands, carrying the event reference and the content (Operation 4, Operation 5) |
 
@@ -162,8 +162,8 @@ Term none: the answer of [Read Content] that carries nothing.
 
 ```
 Operation 6: IF no kept content carries the event reference THEN [Read Content] MUST answer none.
-Operation 7: IF the kept content IS a standing content THEN [Read Content] MUST answer kept.
-Operation 8: IF the kept content IS an erased content THEN [Read Content] MUST answer erased.
+Operation 7: IF a standing content carries the event reference THEN [Read Content] MUST answer kept.
+Operation 8: IF an erased content carries the event reference THEN [Read Content] MUST answer erased.
 Operation 9: [Read Content] MUST NOT write.
 ```
 
@@ -206,17 +206,18 @@ erase_content(event_ref)
 
 ```
 Operation 10: IF no kept content carries the event reference THEN [Erase Content] MUST answer unknown-content.
-Operation 11: IF the kept content IS a standing content THEN [Erase Content] MUST erase EVERY version of the kept content's content (Execution Contract Database 5) AND MUST set the kept content's erasure instant to now.
-Operation 12: IF the kept content IS an erased content THEN [Erase Content] MUST NOT write.
-Operation 13: [Erase Content] MUST answer ok.
-Operation 14: The atom MUST declare [Erase Content] an irreversible action (Execution Contract Undo 1, Execution Contract Undo 2).
+Operation 11: IF a standing content carries the event reference THEN [Erase Content] MUST erase EVERY version of the kept content that carries content, each removed whole (Execution Contract Database 5).
+Operation 12: IF a standing content carries the event reference THEN [Erase Content] MUST set the kept content's erasure instant to now.
+Operation 13: IF an erased content carries the event reference THEN [Erase Content] MUST NOT write.
+Operation 14: [Erase Content] MUST answer ok.
+Operation 15: The atom MUST declare [Erase Content] an irreversible action (Execution Contract Undo 1, Execution Contract Undo 2).
 ```
 
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
 | [Erase Content] | no kept content for the event | [Unknown Content] | none (Operation 10) |
-| [Erase Content] | a standing content for the event | [Ok] | the content leaves every version, and the kept content carries the erasure instant now (Operation 11, Operation 13) |
-| [Erase Content] | an erased content for the event | [Ok] | none, no write; the first erasure instant stands (Operation 12, Operation 13, Invariant 2.2) |
+| [Erase Content] | a standing content for the event | [Ok] | every version that carried the content is removed whole, and the kept content carries the erasure instant now (Operation 11, Operation 12, Operation 14) |
+| [Erase Content] | an erased content for the event | [Ok] | none, no write; the first erasure instant stands (Operation 13, Operation 14, Invariant 2.2) |
 
 #### Unknown Content
 
@@ -229,7 +230,7 @@ Projection: unknown-content
 
 - **Invariant 1 — An event has one kept content.**
   ```
-  Invariant 1.1: An event reference MUST NOT name two kept contents.
+  Invariant 1.1: Two kept content records MUST NOT share an event reference.
   ```
 
 - **Invariant 2 — An erasure is for good.**
@@ -252,7 +253,7 @@ Two calls for one event are serialized in the commit order (Execution Contract D
 
 ### What undoes a write
 
-[Erase Content] is irreversible (Operation 14). A [Keep Content] is not undone by this atom: a kept content stays until [Erase Content] erases it, and an erased content never takes content again (Invariant 2.3, Execution Contract Undo 4).
+[Erase Content] is irreversible (Operation 15). A [Keep Content] is not undone by this atom: a kept content stays until [Erase Content] erases it, and an erased content never takes content again (Invariant 2.3, Execution Contract Undo 4).
 
 ## Optional
 
@@ -267,7 +268,7 @@ NOTE: Capability requirement 2 is the clock's supply line every pattern still st
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
 
-Term content cap: the bound on a content's length in bytes — a [Content Cap]; one of the content caps; 65,536 bytes where a deployment declares none, Event Log's own default cap on an event's data, since a kept content holds what an event's data would otherwise carry.
+Term content cap: the bound on a content's length in bytes — a [Content Cap]; one of the content caps; 65,536 bytes where a deployment declares none.
 
 #### Content Cap
 
@@ -298,11 +299,11 @@ Non-goal 3: The atom MUST NOT erase an event.
 Non-goal 4: The atom MUST NOT shred a key or a copy outside the database.
 Non-goal 5: The atom MUST NOT record who asked for an erasure.
 Non-goal 6: The atom MUST NOT decide which content is a person's data.
-Non-goal 7: The atom MUST NOT answer an erasure request within a deadline.
-Non-goal 8: The atom MUST NOT tell anyone that a content was erased.
+Non-goal 7: The atom MUST NOT promise an erasure request within a deadline.
+Non-goal 8: The atom MUST NOT notify anyone of an erasure.
 ```
 
-NOTE: the owners — the composing pattern's erasure action, which reads [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) before it calls [Erase Content], as Legal Hold leaves the check for holds to the system that deletes (Non-goal 1, Non-goal 2); [Event Log](./event-log.idd), which keeps every event (Non-goal 3); Shred *(forthcoming)* (Non-goal 4); the app's own journal (Non-goal 5); the composing pattern, which chooses what it keeps here (Non-goal 6); no pattern in the smallest version (Non-goal 7); the app's answers and checks (Non-goal 8).
+NOTE: the owners, each a thing the atom declines, named in place of the rule (Execution Contract Composition 1) — the composing pattern's erasure action, which reads [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) before it calls [Erase Content], as Legal Hold leaves the check for holds to the system that deletes (Non-goal 1, Non-goal 2); [Event Log](./event-log.idd), which keeps every event (Non-goal 3); Shred *(forthcoming)* (Non-goal 4); the app's own journal (Non-goal 5); the composing pattern, which chooses what it keeps here (Non-goal 6); no pattern in the smallest version (Non-goal 7); the app's notices (Non-goal 8).
 
 ```
 Composition note 1: A composing pattern MUST NOT carry a kept content's content in a record of another atom.
@@ -338,6 +339,8 @@ Check 1.2: An auditor MUST find no two kept contents sharing an event reference 
 Check 1.3: An auditor MUST find EVERY standing content carrying content (State 2).
 Check 2.1: An auditor MUST find no version of an erased content carrying content (State 3, Invariant 2.1).
 Check 2.2: An auditor MUST find EVERY event reference a kept content carries in a committed version carried by a kept content in EVERY later committed version (State 4).
+Check 2.3: An auditor MUST find EVERY erasure instant a kept content carries in a committed version carried by the kept content in EVERY later committed version (Invariant 2.2, Invariant 2.3).
+Check 3.1: An auditor MUST find EVERY content a standing content carries in a committed version carried by the kept content in EVERY later committed version in which the kept content is a standing content (Invariant 3.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -350,9 +353,9 @@ Term actors: the atom; the deployment (also: a deployment); a composing pattern;
 
 Term records: kept content — the content of one event, kept apart from the event, carrying event reference, and content until it is erased, then erasure instant.
 
-Term record verbs: identify, carry, remove, answer, record, write, erase, set, declare, supply, name, change, become, weigh, refuse, shred, decide, tell, find, share.
+Term record verbs: identify, carry, remove, answer, record, write, erase, set, declare, supply, name, change, become, weigh, refuse, shred, decide, notify, promise, find, share.
 
-Term value sets: action rejection — invalid-request | duplicate | unknown-content | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: the Read Content answer — kept | erased | none; the action answer — ok; action rejection — invalid-request | duplicate | unknown-content | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
 Term bounds: content caps (no less than 1 byte, the bound of the content cap, 65,536 bytes where a deployment declares none); string cap (the bound on an event reference's length in Unicode code points, 1,024 where a deployment declares none).
 
@@ -386,7 +389,7 @@ Term cited: event id: Shared vocabulary.
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -394,9 +397,13 @@ Term cited: event id: Shared vocabulary.
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: none
+last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 51f40b40 — foundational count 4, not clean
+foundational: 2026-12-25 — Final Critique 1 — Non-goal 8 forbade telling anyone a content was erased while Operation 8 made a read answer erased, so no build obeyed both; the Non-goal now forbids a notice
+foundational: 2026-12-25 — Final Critique 1 — an earlier version stripped of its content at an erasure was a standing content with no content under Check 1.3 at its own commit; Operation 11 now removes each version that carries content whole
+foundational: 2026-12-25 — Final Critique 1 — Operation 2 read a whitespace blank into an opaque byte sequence, so two builds answered one byte of white space differently; the content is refused only where it carries no byte (Execution Contract Logic confinement 26)
+foundational: 2026-12-25 — Final Critique 1 — the event reference was both an id stored as carried and a reference the deployment canonicalizes, so a case-folding deployment erased another event's content; it is an id (Execution Contract Logic confinement 22)
 
 retired labels: 0
 open: none
