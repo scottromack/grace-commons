@@ -98,7 +98,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints invocation id. Needs lock lock key; journal closing record, intent record; seal. Offers key invocation id.
 
-**[Erasure Coordination](./atoms/erasure-coordination.idd)** (425 lines). Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept.
+**[Erasable Content](./atoms/erasable-content.idd)** (425 lines). Erasable Content keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept.
 
 - Needs key event id.
 
