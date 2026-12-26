@@ -37,7 +37,7 @@ Kind: Type
 Identity 1: The atom MUST identify a quorum by the quorum's quorum id.
 ```
 
-Term members: the actor ids whose votes a quorum counts, no actor id twice — the [Members]; each actor id a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+Term members: the actor ids whose votes a quorum counts, no actor id twice — the [Members]; carried as a list of actor ids and never as text (Execution Contract Input 1), each actor id a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Members
 
@@ -47,7 +47,7 @@ Projection: members
 
 Term member count: the number of actor ids a quorum's members carry, or an [Open Quorum] call names.
 
-Term threshold: the number of members who must agree for the quorum to be met — a [Threshold]; one of the quorum's valid thresholds, carried as a whole number and never as text (Execution Contract Input 1).
+Term threshold: the number of members who must agree for the quorum to be met — a [Threshold]; one of the quorum's valid thresholds, carried as an integer, a negative one included, and never as text (Execution Contract Input 1).
 
 #### Threshold
 
@@ -149,14 +149,14 @@ Operation 2: IF the members EQUALS blank OR the member count EQUALS zero THEN [O
 Operation 3: IF an actor id of the members EQUALS blank THEN [Open Quorum] MUST answer invalid-quorum.
 Operation 4: IF the members carry one actor id twice THEN [Open Quorum] MUST answer invalid-quorum.
 Operation 5: IF the threshold EQUALS blank OR the threshold IS NOT IN the valid thresholds THEN [Open Quorum] MUST answer invalid-quorum.
-Operation 6: [Open Quorum] MUST give the quorum the quorum id the host supplied for the call.
+Operation 6: [Open Quorum] MUST record EXACTLY ONE quorum carrying the quorum id the host supplied for the call.
 Operation 7: [Open Quorum] MUST answer the quorum's quorum id.
 ```
 
 | Call | Case | Answer | Effect on the quorums |
 |---|---|---|---|
 | [Open Quorum] | the members name one actor id or more, none blank, none twice, and the threshold is among the valid thresholds | the new quorum id | one quorum lands, carrying the members and the threshold, with no vote (Operation 6, Execution Contract Input 4, Operation 7) |
-| [Open Quorum] | no members, a blank actor id, an actor id named twice, a blank threshold, or a threshold of 0 or over the member count | [Invalid Quorum] | none (Operation 2, Operation 3, Operation 4, Operation 5) |
+| [Open Quorum] | no members, a blank actor id, an actor id named twice, a blank threshold, or a threshold under 1 or over the member count | [Invalid Quorum] | none (Operation 2, Operation 3, Operation 4, Operation 5) |
 
 - `open_quorum(["a1", "a2", "a3"], 2)` — answers a quorum id, say `q1`: two of three must agree.
 - `open_quorum(["a1", "a1"], 1)` — rejected as [Invalid Quorum]: a1 is named twice.
@@ -255,7 +255,7 @@ Operation 17: IF the threshold EXCEEDS the agree count AND the threshold DOES NO
 Operation 18: [Read Quorum] MUST NOT write.
 ```
 
-NOTE: Operation 15 and Operation 16 never both hold: the agree count never exceeds the reachable count, since a member votes once.
+NOTE: Operation 15 and Operation 16 never both hold: the agree count never exceeds the reachable count, since a member votes once and only a member votes (Invariant 2.1, Invariant 2.2).
 
 | Call | Case | Answer | Effect on the quorums |
 |---|---|---|---|
@@ -317,8 +317,8 @@ Projection: none
 
 - **Invariant 3 — A met quorum stays met, and a lost quorum stays lost.**
   ```
-  Invariant 3.1: IF [Read Quorum] answers met for a quorum THEN [Read Quorum] MUST answer met for the quorum at EVERY later commit.
-  Invariant 3.2: IF [Read Quorum] answers lost for a quorum THEN [Read Quorum] MUST answer lost for the quorum at EVERY later commit.
+  Invariant 3.1: IF the threshold DOES NOT EXCEED the agree count of a quorum in one committed version THEN the threshold MUST NOT EXCEED the agree count of the quorum in EVERY later committed version.
+  Invariant 3.2: IF the threshold EXCEEDS the reachable count of a quorum in one committed version THEN the atom MUST NOT hold the quorum in a later committed version whose threshold DOES NOT EXCEED the reachable count of the quorum.
   ```
 
 - **Invariant 4 — A quorum's members are named and distinct.**
@@ -327,11 +327,16 @@ Projection: none
   Invariant 4.2: A quorum's members MUST NOT carry a blank actor id.
   ```
 
+- **Invariant 5 — A vote belongs to a quorum.**
+  ```
+  Invariant 5.1: EVERY vote's quorum id MUST name a quorum.
+  ```
+
 ## When something happens
 
 ### Concurrency
 
-Two calls on one quorum are serialized in the commit order (Execution Contract Database 2, Order 2): two votes of one member at one instant record the first and answer already-counted to the second (Operation 10), and a read after a vote reads the counts that vote left.
+Two calls that name one quorum and one member are serialized in the commit order (Execution Contract Database 2, Order 2): two votes of one member at one instant record the first and answer already-counted to the second (Operation 10), and a read after a vote reads the counts that vote left (Execution Contract Order 1).
 
 ### What undoes a write
 
@@ -340,12 +345,12 @@ No action of the atom erases a record: Execution Contract Database 5 keeps every
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4, Execution Contract Input 8 AND Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply at the seam, for each [Open Quorum] call, a quorum id no quorum has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
 
-Term string cap: the bound on a quorum id's length and on a member's length in Unicode code points; 1,024 code points where a deployment declares none.
+Term string cap: the bound on a quorum id's length and on a member's length, an actor id of a quorum's members included, in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the quorum id an [Open Quorum] records here (Capability requirement 2).
 
@@ -411,8 +416,9 @@ Check 2.2: An auditor MUST find no two votes sharing a quorum id AND a member (I
 Check 2.3: An auditor MUST find no vote whose member IS NOT IN the members of the vote's quorum (Invariant 2.2).
 Check 2.4: An auditor MUST find every vote's side the same in every version of the vote (Invariant 2.3).
 Check 2.5: An auditor MUST find every vote of one committed version in every later committed version (State 4, Execution Contract Generation acceptance 1).
-Check 3.1: IF the threshold DOES NOT EXCEED the agree count of a quorum in one committed version THEN an auditor MUST find the threshold DOES NOT EXCEED the agree count of the quorum in every later committed version (Invariant 3.1, Execution Contract Generation acceptance 1).
-Check 3.2: IF the threshold EXCEEDS the reachable count of a quorum in one committed version THEN an auditor MUST find the threshold EXCEEDS the reachable count of the quorum in every later committed version (Invariant 3.2, Execution Contract Generation acceptance 1).
+Check 3.1: IF the threshold DOES NOT EXCEED the agree count of a quorum in one committed version THEN an auditor MUST find the threshold DOES NOT EXCEED the agree count of the quorum in every later committed version (Invariant 3.1; Execution Contract Database 6, Execution Contract Generation acceptance 1).
+Check 3.2: IF the threshold EXCEEDS the reachable count of a quorum in one committed version THEN an auditor MUST find the threshold EXCEEDS the reachable count of the quorum in every later committed version (Invariant 3.2; Execution Contract Database 6, Execution Contract Generation acceptance 1).
+Check 5.1: An auditor MUST find EVERY vote's quorum id naming a quorum (Invariant 5.1; Execution Contract Database 6).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -429,7 +435,7 @@ Term record verbs: identify, carry, hold, remove, answer, record, give, supply, 
 
 Term value sets: action rejection — invalid-request | invalid-quorum | unknown-quorum | not-a-member | already-counted | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. Side — agree | decline.
 
-Term bounds: valid thresholds (no less than 1 and no more than the member count); string cap (the bound on a quorum id's length and on a member's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: valid thresholds (no less than 1 and no more than the member count); string cap (the bound on a quorum id's length and on a member's length, an actor id of a quorum's members included, in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
@@ -475,8 +481,10 @@ Term cited: quorum id, actor id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 61860d15 — foundational count 1, not clean
-foundational: 2026-12-25 — Final Critique 1 — Open Quorum's blank members or threshold is answered by two rules, Input 8's invalid-request and the page's invalid-quorum, and no rule says which (Operation 2, Operation 5, Execution Contract Input 8, Execution Contract Refusal 1)
+last gate: 2026-12-25 — Final Critique 2, a delta round, frozen at f1f18f20 — foundational count 3, not clean
+foundational: 2026-12-25 — Final Critique 2 — A negative threshold is a whole number to one build and another type to another, so Open Quorum answers invalid-quorum or invalid-request (Term threshold, Operation 5, the Open Quorum case row, Execution Contract Input 1, Execution Contract Refusal 1)
+foundational: 2026-12-25 — Final Critique 2 — No rule says Open Quorum records a quorum, so a build that writes nothing answers a quorum id and every later agree answers unknown-quorum (Operation 6, Operation 7, Operation 8, State 1)
+foundational: 2026-12-25 — Final Critique 2 — Members has no declared type, so Execution Contract Input 3 reads it as a string and the page's own example is malformed to one build and a list to another (Term members, Operation 2, Execution Contract Input 3)
 
 retired labels: 0
 open: none

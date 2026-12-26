@@ -218,7 +218,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Quorum](./atoms/quorum.idd)** (497 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
+**[Quorum](./atoms/quorum.idd)** (505 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
 
 - Mints quorum id. Needs key actor id. Offers key quorum id.
 
