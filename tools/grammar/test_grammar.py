@@ -106,7 +106,7 @@ class Lexicon(unittest.TestCase):
     def test_an_app_page_takes_its_atoms_names(self):
         # unit `app: Todo's rules drafted in GRACE lang, one tree each, nothing landed`, step 3: an app page's
         # lexicon takes the action and outcome names of the atoms under its `## Atoms`, as their pages write them
-        app = ROOT / "library" / "apps" / "todo" / "index.md"
+        app = ROOT / "library" / "apps" / "shared-todo" / "index.md"   # the plain Todo's page left at a7d4b40e
         names = grammar.atom_names(app, app.read_text(encoding="utf-8"))
         self.assertIn("Profile's Find By Email", names)       # an action: a heading that opens a signature block
         self.assertIn("Session's Not Known", names)           # an outcome: a heading that is a refuses line's arm

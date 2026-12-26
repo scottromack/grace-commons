@@ -22,22 +22,18 @@ class AppRuleChecks(unittest.TestCase):
             self.assertEqual(bad, [], rel)
 
     def test_the_checks_fire_on_the_old_wording(self):
-        # App permission 3 in the passive App permission 2 stood in before the rewording (App permission 2 is retired
-        # into Term need permission since 2026-12-24), and App answer 6 as it stood: a passive, a pronoun, an OR obligation
-        text = (ROOT / "library/apps/todo/index.md").read_text(encoding="utf-8").replace(
-            "App permission 3: The app MUST NOT gate make list, sign in, sign out, read my lists, read my email, "
-            "request sign up, finish sign up, request reset and finish reset.",
-            "App permission 3: make list, sign in, sign out, read my lists, read my email, request sign up, finish "
-            "sign up, request reset and finish reset MUST NOT be gated.").replace(
-            "App answer 6: request sign up and request reset MUST NOT answer the caller with the link the action "
+        # Shared Todo's App answer 6 as the plain Todo's stood (a7d4b40e took that page): a pronoun and an OR obligation.
+        # Shared Todo's App permission 3 is `Deleted:` and no rule of the page carries a passive the copula check flags,
+        # so C-copula is not fired here (unit `tooling: the tests that read the plain Todo's page read Shared Todo's`, step 4 (b))
+        text = (ROOT / "library/apps/shared-todo/index.md").read_text(encoding="utf-8").replace(
+            "App answer 6: request sign up, request reset and invite MUST NOT answer the caller with the link the action "
             "issues or the link token.",
             "App answer 6: An action that issues a link MUST NOT answer its caller with the link OR the link token.")
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "index.md"
             p.write_text(text, encoding="utf-8")
             codes = {f.code for f in check.scan(p)} & check.APP_RULE_CHECKS
-        self.assertEqual(codes, {"C-copula", "P-pronoun", "V-or-obligation"})
-
+        self.assertEqual(codes, {"P-pronoun", "V-or-obligation"})
 
 if __name__ == "__main__":
     unittest.main()
