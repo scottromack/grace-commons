@@ -182,6 +182,8 @@ Term memo id: opaque — the one value naming one memo, minted by the host when 
 
 Term delivery id: opaque — the one value naming one delivery, minted by the host when the delivery is enqueued and never reused; the same on every attempt of the delivery.
 
+Term span id: opaque — the one value naming one span of a subject's taken time, minted by the host when the span is taken and never reused.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.
