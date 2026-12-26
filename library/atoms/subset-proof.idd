@@ -74,7 +74,7 @@ cut(seal, subset_ref)
 
 Term proof: the artifact the deployment's mechanism cuts at the seam over the sealed records a subset reference names, against one seal — a [Proof]; opaque content.
 
-Term cut failure: not-covered | mechanism-fault — the reason the deployment's mechanism gives at the seam where it cuts no proof: not-covered where the seal is the seal of no sealing, the subset reference names no sealed record or the host cannot canonicalize it (Execution Contract Logic confinement 13), or a record it names is no sealed record, mechanism-fault where the cut cannot run to a result for another cause, a named record whose content has been erased among them (Term sealed record); blank where the mechanism cuts a proof.
+Term cut failure: not-covered | mechanism-fault — the reason the deployment's mechanism gives at the seam where it cuts no proof: not-covered where the seal is the seal of no sealing, the subset reference names no sealed record or the host cannot canonicalize it (Execution Contract Logic confinement 13), or a record it names is no sealed record, mechanism-fault where the cut cannot run to a result for another cause, a named record whose content has been erased among them (Term sealed record), and a seal sealed under a mechanism declared before the last start, other than the deployment's mechanism, which the declared mechanism cannot run to a result over; blank where the mechanism cuts a proof.
 
 ```
 Operation 2: IF the subset reference EQUALS blank THEN [Cut] MUST answer invalid-request.
@@ -88,6 +88,7 @@ Operation 5: IF the cut failure EQUALS blank THEN [Cut] MUST answer the proof th
 | [Cut] | the subset reference is blank, or over the string cap, counted as Execution Contract Input 2 counts it | [Invalid Request] | none (Operation 2, Operation 3) |
 | [Cut] | the seal is the seal of no sealing, the subset names no sealed record or cannot be canonicalized, or a record it names is no sealed record | [Mechanism Failure] carrying not-covered | none (Operation 4) |
 | [Cut] | the mechanism cannot cut | [Mechanism Failure] carrying mechanism-fault | none (Operation 4) |
+| [Cut] | the seal was sealed under a mechanism declared before the last start, other than the deployment's mechanism | [Mechanism Failure] carrying mechanism-fault | none (Operation 4, Capability requirement 9) |
 | [Cut] | the mechanism cuts a proof | the [Proof] | none (Operation 5, Invariant 3.1) |
 
 #### Subset Reference
@@ -120,7 +121,7 @@ verify(presented_records, proof, seal)
 
 Term presented records: the records a verifier presents to [Verify], each with its content — opaque content.
 
-Term subset check: held | failed | faulted — the result the deployment's mechanism supplies at the seam from running the mechanism's verification function over the presented records against the proof and the seal; faulted where that function cannot run to a result.
+Term subset check: held | failed | faulted — the result the deployment's mechanism supplies at the seam from running the mechanism's verification function over the presented records against the proof and the seal; faulted where that function cannot run to a result, as over a seal sealed under a mechanism declared before the last start, other than the deployment's mechanism.
 
 Term verification failure: proof-invalid | mechanism-verification-failure — the reasons [Verify] gives for a failed verification.
 
@@ -143,6 +144,7 @@ Operation 12: IF the proof EQUALS blank THEN [Verify] MUST NOT answer invalid-re
 | [Verify] | the subset check held | [Verified] | none (Operation 8, Operation 11) |
 | [Verify] | the subset check failed: a presented record is no sealed record, or the presented records are not those the proof was cut over, or the proof was cut against another seal, or the seal is the seal of no sealing | [Failed Verification] carrying proof-invalid | none (Operation 9) |
 | [Verify] | the subset check faulted | [Failed Verification] carrying mechanism-verification-failure | none (Operation 10) |
+| [Verify] | the seal was sealed under a mechanism declared before the last start, other than the deployment's mechanism | [Failed Verification] carrying mechanism-verification-failure | none (Operation 10, Capability requirement 9) |
 
 #### Verified
 
@@ -194,8 +196,9 @@ Capability requirement 3: The deployment MUST supply, at the seam, a subset chec
 Capability requirement 4: The deployment MUST declare a mechanism whose proof carries no content of a sealed record that the subset reference does not name, and no value from which that content can be read back, by inverting the value or by testing guesses against the value.
 Capability requirement 5: The deployment MUST declare a mechanism whose verification function consults no source outside the verification set (Invariant 2.1).
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
-Capability requirement 7: IF the subset check of a mechanism the deployment declared before never answers held over a presented record that is no sealed record THEN the deployment MUST declare a mechanism that cuts a proof over sealed records against a seal sealed under that earlier mechanism, and verifies as held such a proof, cut under that earlier mechanism or under the declared one (Capability requirement 1).
+Deleted: Capability requirement 7. A mechanism-registry pattern owns it (Non-goal 1), as Tamper Evidence Non-goal 17 names one: re-sealing a sealed record set under a sound mechanism, since the atom claims nothing across a change of the deployment's mechanism.
 Capability requirement 8: IF the seal is the seal of no sealing OR the subset reference names no sealed record OR the host cannot canonicalize the subset reference OR a record the subset reference names is no sealed record THEN the deployment's mechanism MUST supply the cut failure not-covered at the seam (Operation 4).
+Capability requirement 9: IF the seal is the seal of a sealing under a mechanism other than the deployment's mechanism THEN the deployment's mechanism MUST supply the cut failure mechanism-fault and the subset check faulted at the seam (Operation 4, Operation 10).
 ```
 
 Term string cap: the bound on a subset reference's length in Unicode code points, counted as Execution Contract Input 2 counts it; 4,096 code points where a deployment declares none.
@@ -222,7 +225,7 @@ Non-goal 8: The atom MUST NOT keep a proof.
 Non-goal 9: The atom MUST NOT decide who may be given a proof.
 ```
 
-NOTE: the owners, a composing pattern's by Execution Contract Composition 1 where a pattern is named — [Tamper Evidence](./tamper-evidence.idd) (Non-goal 1, Non-goal 2), and [Sealer](./sealer.idd) for when a sealing runs (Non-goal 1); the host, which owns what a subset is, as Tamper Evidence Non-goal 11 leaves a record set to it (Non-goal 3); [Selective Disclosure](./selective-disclosure.idd) (Non-goal 4); the app (Non-goal 5); an external-anchoring pattern, as Tamper Evidence Non-goal 2 names one, since a verifier handed the seal beside the proof learns only that the two agree (Non-goal 6); the deployment's mechanism (Non-goal 7); no one: a proof wanted again is cut again (Non-goal 8); the app's permission, gated before the call (Non-goal 9).
+NOTE: the owners, a composing pattern's by Execution Contract Composition 1 where a pattern is named — [Tamper Evidence](./tamper-evidence.idd) (Non-goal 1, Non-goal 2), with a mechanism-registry pattern beside it, as Tamper Evidence Non-goal 17 names one, for re-sealing a sealed record set under a new mechanism, since this atom claims nothing across a change of the deployment's mechanism (Non-goal 1), and [Sealer](./sealer.idd) for when a sealing runs (Non-goal 1); the host, which owns what a subset is, as Tamper Evidence Non-goal 11 leaves a record set to it (Non-goal 3); [Selective Disclosure](./selective-disclosure.idd) (Non-goal 4); the app (Non-goal 5); an external-anchoring pattern, as Tamper Evidence Non-goal 2 names one, since a verifier handed the seal beside the proof learns only that the two agree (Non-goal 6); the deployment's mechanism (Non-goal 7); no one: a proof wanted again is cut again (Non-goal 8); the app's permission, gated before the call (Non-goal 9).
 
 NOTE: composing patterns — none yet.
 
@@ -240,6 +243,7 @@ A desk's ledger holds eight trade confirmations, sealed by a mechanism that buil
 - `cut(root, "trade-5")` with the mechanism unable to run to a result — answers mechanism-failure carrying mechanism-fault (Operation 4).
 - `verify([trade 5], proof, root)` with the mechanism unable to run to a result — answers failed-verification carrying mechanism-verification-failure (Operation 10).
 - A desk whose ledger holds one trade seals it, and `cut(seal, "trade-1")` answers a blank proof, since no hash lies beside the path from the only leaf to the root: `verify([trade 1], blank, seal)` answers verified (Operation 8, Operation 12).
+- The desk restarts under a new mechanism: `verify([trade 5], proof, root)` over the old root answers failed-verification carrying mechanism-verification-failure (Operation 10, Capability requirement 9), not proof-invalid, since trade 5 is genuine.
 
 Had the desk sent the root beside the proof, a verified answer would show only that the trade, the proof and that root agree: a desk that rewrote the ledger could cut a proof over the rewritten one and send its root. That is why the verifier holds the seal, and why vouching for it is an external anchor's (Non-goal 6).
 
@@ -270,7 +274,7 @@ Check 3.1: An auditor MUST read verified and failed-verification as two distinct
 ```
 External check 1: An auditor MUST read whether a proof carries no content of a record the subset reference does not name, and no value from which that content can be read back, by inverting the value or by testing guesses against the value, from the deployment's security review of the mechanism (Capability requirement 4).
 External check 2: An auditor MUST read whether a [Verify] answered verified over a presented record that is no sealed record from the sealed record set the owner of the seal holds (Invariant 1.1).
-External check 3: An auditor MUST read whether the declared mechanism cuts and verifies as held a proof over sealed records, a proof cut under an earlier declared mechanism included, against a seal sealed under an earlier declared mechanism whose subset check never answered held over a presented record that is no sealed record, from the deployment's security review of the mechanism (Capability requirement 7).
+Deleted: External check 3. A mechanism-registry pattern owns it (Non-goal 1), as Tamper Evidence Non-goal 17 names one: re-sealing a sealed record set under a sound mechanism, since the atom claims nothing across a change of the deployment's mechanism.
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -330,7 +334,7 @@ foundational: 2026-12-26 — Final Critique 2 — no rule obliged the mechanism 
 foundational: 2026-12-26 — Final Critique 2 — Operation 3 counted the subset reference's length in no stated form, so a reference longer once canonicalized was admitted by one build and refused by another (Term string cap, Execution Contract Input 2)
 foundational: 2026-12-26 — Final Critique 2 — Capability requirement 7 obliged a later mechanism to verify as held the proofs of an earlier mechanism whose hash had been broken, which Capability requirement 3 forbids, so no deployment met both (Capability requirement 3, Capability requirement 7, External check 3)
 
-retired labels: 2
+retired labels: 4
 open: none
 ```
 
