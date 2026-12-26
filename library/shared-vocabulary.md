@@ -128,6 +128,10 @@ Term tag id: opaque — the one value naming one tag, minted when the tag is cre
 
 Term cart id: opaque — the one value naming one cart, minted when the cart is opened and never reused.
 
+Term shipping zone id: opaque — the one value naming one shipping zone, minted when the zone is made and never reused.
+
+Term shipping option id: opaque — the one value naming one way of shipping, minted when the option is made and never reused.
+
 Term line id: opaque — the one value naming one line on a cart, minted when the line is added and never reused.
 
 Term standing id: opaque — the one value naming one span of a standing condition, minted by the host when the standing record opens and never reused.
@@ -181,6 +185,10 @@ Term saga id: opaque — the one value naming one saga, minted by the host when 
 Term memo id: opaque — the one value naming one memo, minted by the host when the memo is recorded and never reused.
 
 Term delivery id: opaque — the one value naming one delivery, minted by the host when the delivery is enqueued and never reused; the same on every attempt of the delivery.
+
+Term product id: item — the one value naming a product a shop sells, minted by the host when the product is added and never reused.
+
+Term variant id: item — the one value naming one variant of a product, the version a person buys, minted by the host when the variant is added and never reused.
 
 Term event type id: opaque — the one value naming one event type, allocated by the host when the event type is made and never reused.
 

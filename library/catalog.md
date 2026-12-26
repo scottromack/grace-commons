@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-70 atoms, 59 with bond lines; 2 app(s).
+72 atoms, 61 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -186,6 +186,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
+**[Product Catalog](./atoms/product-catalog.idd)** (505 lines). Product Catalog keeps what a shop sells: each product, with its name, and each variant of it, the one version of a product a person buys, such as the small navy shirt of a shirt.
+
+- Mints product id, variant id. Offers key product id; key variant id.
+
 **[Profile](./atoms/profile.idd)** (514 lines). Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by.
 
 - Needs key actor id.
@@ -245,6 +249,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Session](./atoms/session.idd)** (970 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
+
+**[Shipping Option](./atoms/shipping-option.idd)** (559 lines). Shipping Option keeps a shop's ways of shipping and where each may go: a shipping zone is a named set of countries, a shipping option is a named way of shipping, such as Standard or Express, that serves one zone, and an option is listed for a destination only when the option's zone holds the destination's country.
+
+- Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
 **[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (440 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked until that span has passed or an [Unlock] takes its tally out.
 
