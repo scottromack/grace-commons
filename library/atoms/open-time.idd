@@ -72,7 +72,7 @@ Kind:       Field
 Field of:   Span Record
 Projection: limit
 
-Term limits: the whole numbers no less than 1, counted in spans.
+Term limits: the whole numbers no less than 1, counted in spans; the limit a [Take Span] call carries is of the type whole number, which a limit under 1 is.
 
 ```
 State 1: EVERY span MUST carry span id, subject reference, start, end AND limit.
@@ -99,6 +99,7 @@ The case space, and the rule that owns each case:
 | [Take Span] or [Spans Of] | the subject reference blank | [Invalid Subject Reference] | none (Operation 1) |
 | [Release Span] | the span id blank | [Invalid Id] | none (Operation 2) |
 | [Spans Of] | the subject reference over the string cap | [Invalid Subject Reference] | none (Execution Contract Query 5) |
+| [Spans Of] | the from or the to is no instant, a blank one included | [Invalid Request] | none (Operation 18, Operation 19) |
 | a writing action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -146,6 +147,8 @@ Term call's span: the span the call would record, carrying the call's subject re
 Term standing span: a span carrying the call's subject reference.
 
 Term crowded instant: an instant the call's span covers at which the call's span and the standing spans covering the instant EXCEED in number the smallest limit among the call's limit and the limits of the standing spans covering the instant.
+
+Term overfull instant: an instant the spans carrying one subject reference cover and at which they EXCEED in number the smallest limit among them.
 
 ```
 Operation 3: IF the start DOES NOT PRECEDE the end THEN [Take Span] MUST answer invalid-span.
@@ -228,12 +231,14 @@ Kind: Operation
 ```
 spans_of(subject_ref, from, to)
   answers spans(span_id, start, end, limit)
-  refuses invalid-subject-reference
+  refuses invalid-request | invalid-subject-reference
 ```
 
 Term from: the instant a [Spans Of] call reads from.
 
 Term to: the instant a [Spans Of] call reads up to.
+
+Term instants: the points in time the clock a specification reads gives.
 
 Term read span: a span carrying the subject reference that covers an instant that DOES NOT PRECEDE the from AND that PRECEDES the to.
 
@@ -241,6 +246,8 @@ Term read span: a span carrying the subject reference that covers an instant tha
 Operation 12: [Spans Of] MUST answer EVERY read span, as the span's span id, start, end AND limit.
 Operation 13: [Spans Of] MUST answer the read spans in order of start, then of span id in code point order (Execution Contract Logic confinement 10).
 Operation 14: [Spans Of] MUST NOT write.
+Operation 18: IF the from IS NOT IN the instants THEN [Spans Of] MUST answer invalid-request.
+Operation 19: IF the to IS NOT IN the instants THEN [Spans Of] MUST answer invalid-request.
 ```
 
 | Call | Case | Answer | Effect on the spans |
@@ -302,7 +309,7 @@ Projection: none
 
 ### Concurrency
 
-Two [Take Span] calls for one subject are serialized in the commit order (Execution Contract Database 2): two calls for the last room at one instant are answered a span id and then time-unavailable, since the second reads the span the first recorded.
+Two [Take Span] calls for one subject write two different records, so the first sentence of Execution Contract Database 2 is what serializes them in the commit order, the later call reading what the earlier one committed (Execution Contract Database 2): two calls for the last room at one instant are answered a span id and then time-unavailable, since the second reads the span the first recorded.
 
 ### Indeterminate outcome
 
@@ -310,7 +317,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### A limit that changes
 
-A span carries the limit it was taken under, and a later take with another limit leaves it as recorded (Execution Contract Input 6). A span of limit 1 is exclusive whichever span comes first: a later take of a larger limit is refused over it, and it is refused over a span of a larger limit that already shares its time with another.
+A span carries the limit it was taken under, and a later take with another limit leaves it as recorded (each take carries its own limit, and no span's limit is changed by a later take). A span of limit 1 is exclusive whichever span comes first: a later take of a larger limit is refused over it, and a take of limit 1 is refused over any span standing at an instant it covers.
 
 ### What undoes a write
 
@@ -319,7 +326,7 @@ A span carries the limit it was taken under, and a later take with another limit
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4, Execution Contract Input 6, Execution Contract Input 8 AND Execution Contract Query 5.
 Capability requirement 2: The host MUST supply EVERY span id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
@@ -332,7 +339,7 @@ The atom needs one bond: a span holds a subject reference, a reference to a reco
 
 Term need key: key opaque; pairs spans.
 
-No on end is needed: a span names its subject by reference only, and an app that ends a subject and wants its spans gone reads [Spans Of] and calls [Release Span] for each.
+No on end is needed: a span names its subject by reference only, and an app that ends a subject and wants its spans gone reads [Spans Of] from the earliest start and up to the latest end it has taken for the subject, and calls [Release Span] for each.
 
 ## Offers
 
@@ -397,8 +404,11 @@ Acceptable when the checks below are provable to an external auditor from the sp
 
 ```
 Check 1.1: An auditor MUST find EVERY span carrying span id, subject reference, start, end AND limit (State 1).
-Check 1.2: An auditor MUST find no committed version in which the spans carrying one subject reference that cover one instant EXCEED in number the smallest limit among the spans carrying the subject reference that cover the instant (Invariant 1.1).
+Check 1.2: An auditor MUST find no overfull instant in any committed version (Invariant 1.1).
 Check 1.3: An auditor MUST find no two spans sharing a span id (Invariant 2.1).
+Check 1.4: An auditor MUST find no span id a released span carried naming a span in any later committed version (Invariant 2.2, Execution Contract Generation acceptance 1).
+Check 1.5: An auditor MUST find no span whose start DOES NOT PRECEDE the span's end (Operation 3).
+Check 1.6: An auditor MUST find no span whose limit IS NOT IN the limits (Operation 4).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -411,11 +421,11 @@ Term actors: the atom; the host; the deployment (also: a deployment); the app; a
 
 Term records: span — one stretch of one subject's time, taken, carrying span id, subject reference, start, end and limit.
 
-Term record verbs: identify, allocate, take, reuse, carry, cover, answer, record, give, write, supply, declare, find, read, name, tell, offer, end, keep, count, check, call, exceed.
+Term record verbs: identify, allocate, take, reuse, carry, cover, answer, record, give, write, supply, declare, find, read, name, tell, offer, end, keep, count, check, call.
 
 Term value sets: action rejection — invalid-request | invalid-subject-reference | invalid-id | invalid-span | invalid-limit | time-unavailable | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
-Term bounds: limits (whole numbers no less than 1, counted in spans; the take's own input, with no default); string cap (the bound on a subject reference's length and on a span id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: limits (whole numbers no less than 1, counted in spans; the bound Operation 4 holds the take's limit input to, with no default); string cap (the bound on a subject reference's length and on a span id's length in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
@@ -450,7 +460,7 @@ Term cited: span id: Shared vocabulary.
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -458,9 +468,11 @@ Term cited: span id: Shared vocabulary.
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: none
+last gate: 2026-12-26 — Final Critique 1, a full round, frozen at e38d8fa9 — foundational count 2, not clean
+foundational: 2026-12-26 — Final Critique 1 — [Spans Of] had no owner for a from or a to that is blank or no instant, and four builds answered four ways (Spans Of, Operation 12, Execution Contract Input 8)
+foundational: 2026-12-26 — Final Critique 1 — the limit input of [Take Span] was typed two ways, so invalid-limit had no reachable case (Operation 4, Term bounds, Execution Contract Input 1)
 
 retired labels: 0
 open: none
