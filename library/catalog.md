@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-72 atoms, 61 with bond lines; 2 app(s).
+73 atoms, 62 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -110,6 +110,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints event id. Offers journal; key event id; follow-up Append.
 
+**[Event Type](./atoms/event-type.idd)** (556 lines). Event Type keeps the kinds of booking a business offers, such as a clinic's new patient visit or a salon's haircut, each with the terms a new booking of it is made under: a name, a length, a buffer before and a buffer after, a slot interval that start times fall on, a capacity of bookings one start takes, and whether it stands open or retired.
+
+- Mints event type id. Offers key event type id.
+
 **[Favorite](./atoms/favorite.idd)** (487 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
 - Needs key actor id; key item.
@@ -142,7 +146,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints order id. Needs key actor id; journal order events. Offers key order id.
 
-**[Message Delivery](./atoms/message-delivery.idd)** (652 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
+**[Message Delivery](./atoms/message-delivery.idd)** (658 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
 
 - Mints delivery id. Offers key delivery id.
 

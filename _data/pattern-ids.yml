@@ -249,3 +249,5 @@ patterns:
     file: library/atoms/product-catalog.idd
   - id: 100
     file: library/atoms/shipping-option.idd
+  - id: 101
+    file: library/atoms/event-type.idd

@@ -21,26 +21,27 @@ flowchart LR
   c_actor_identity["Actor Identity<br/><small>serves the actor id tags</small>"]
   c_credential["Credential<br/><small>actor id</small>"]
   c_dropped_connection["Dropped Connection"]
-  c_event_log["Event Log<br/><small>serves the journal tags</small>"]
+  c_event_log["Event Log"]
   c_list["List<br/><small>actor id</small>"]
   c_notification["Notification<br/><small>actor id</small>"]
   c_ordering["Ordering"]
   c_permissions["Permissions<br/><small>actor id</small>"]
   c_profile["Profile<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
-  c_task["Task<br/><small>actor id · journal</small>"]
+  c_task["Task<br/><small>actor id</small>"]
   c_session -->|"credential id"| c_credential
   c_session -->|"follow-up: Issue after Verify"| c_credential
   c_task -->|"list id"| c_list
+  c_task -->|"task events"| c_event_log
   c_ordering -->|"instance 3: task id (task Ordering)"| c_task
   c_ordering -->|"instance 4: list id (task Ordering)"| c_list
   c_ordering -->|"instance 5: list id (list Ordering)"| c_list
   c_ordering -->|"instance 6: actor id (list Ordering)"| c_actor_identity
   linkStyle 1 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 3 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 4 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 5 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 6 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 7 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
 - **Solid arrow:** a foreign key that wires itself; the needing atom points at the atom whose offer meets it.
@@ -50,7 +51,7 @@ flowchart LR
 
 ## Tally
 
-**15 bonds**: 1 follow-up arrow, 2 key arrows, 8 tags (actor id 7, journal 1), and 4 bond instances. **No glue lines.**
+**15 bonds**: 1 follow-up arrow, 1 journal arrow, 2 key arrows, 7 tags (actor id 7), and 4 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -63,6 +64,7 @@ Needs no offer of the app's atoms meets: Permissions (follow-up Grant).
 | Session | Credential | key | credential id | arrow |
 | Session | Credential | follow-up | Issue | arrow |
 | Task | List | key | list id | arrow |
+| Task | Event Log | journal | task events | arrow |
 | Credential | Actor Identity | key | actor id | tag |
 | List | Actor Identity | key | actor id | tag |
 | Notification | Actor Identity | key | party | tag |
@@ -70,7 +72,6 @@ Needs no offer of the app's atoms meets: Permissions (follow-up Grant).
 | Profile | Actor Identity | key | actor id | tag |
 | Session | Actor Identity | key | actor id | tag |
 | Task | Actor Identity | key | actor id | tag |
-| Task | Event Log | journal | task events | tag |
 | Ordering | Task | key | task id (task Ordering) | bond instance 3 |
 | Ordering | List | key | list id (task Ordering) | bond instance 4 |
 | Ordering | List | key | list id (list Ordering) | bond instance 5 |
