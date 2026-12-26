@@ -1,0 +1,504 @@
+---
+title: Product Catalog
+id: 99
+audience: common
+---
+
+# Product Catalog
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Product Catalog keeps what a shop sells: each product, with its name, and each variant of it, the one version of a product a person buys, such as the small navy shirt of a shirt. Every variant belongs to exactly one product, so a variant is added only to a product the catalog holds, and removing a product removes its variants with it. The app calls [Add Product], [Rename Product] and [Remove Product] for a product, [Add Variant] and [Remove Variant] for a variant, and [Read Product] and [Read Variant] to read them. A variant's price, its stock, whether a product is shown, its options and its codes, and who may change the catalog belong to other patterns.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Category, Tag, Favorite, Reaction and Cart each hold an item reference and leave to a catalog whether it names a real item, and no catalog stood. Three shop systems keep the same split: the product is the listing, and the variant is what is bought. This atom is that split at its smallest: two records, one name, and no option, code, status, price or stock.
+
+</details>
+
+## What it keeps
+
+### The products
+
+Term product: one thing a shop sells, named by its product id, with its name — a [Product].
+
+#### Product
+
+Kind: Type
+
+```
+Identity 1: The atom MUST identify a product by the product's product id.
+Identity 2: The host MUST allocate the product id for [Add Product] at the atom's seam.
+Identity 3: [Add Product] MUST NOT take a product id from the business caller.
+Identity 4: The host MUST NOT reuse a product id.
+```
+
+Term name: the text a product is called by — a [Name].
+
+#### Name
+
+Kind:       Field
+Field of:   Product
+Projection: name
+
+NOTE: no rule asks a name to be unique, so two products may carry one name.
+
+```
+State 1: EVERY product MUST carry product id AND name.
+```
+
+### The variants
+
+Term variant: one version of a product, the thing a person buys, named by its variant id, carrying the product id of the one product it belongs to — a [Variant].
+
+#### Variant
+
+Kind: Type
+
+```
+Identity 5: The atom MUST identify a variant by the variant's variant id.
+Identity 6: The host MUST allocate the variant id for [Add Variant] at the atom's seam.
+Identity 7: [Add Variant] MUST NOT take a variant id from the business caller.
+Identity 8: The host MUST NOT reuse a variant id.
+```
+
+Term variant's product: the product id a variant carries — a [Variant Product].
+
+#### Variant Product
+
+Kind:       Field
+Field of:   Variant
+Projection: product_id
+
+```
+State 2: EVERY variant MUST carry variant id AND product id.
+State 3: An action MUST NOT change a variant's product id.
+```
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the product id EQUALS blank THEN [Rename Product], [Remove Product] AND [Add Variant] MUST answer invalid-id.
+Operation 2: IF the variant id EQUALS blank THEN [Remove Variant] MUST answer invalid-id.
+Operation 3: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Add Product] AND [Rename Product] MUST answer invalid-name.
+```
+
+NOTE: Operation 1 to Operation 3 are the blank required inputs every pattern still states until the contract's line is read by the tools; they leave with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| a writing action | an input is no string, or an id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
+| a writing action | an id is blank | [Invalid Id] | none (Operation 1, Operation 2) |
+| [Add Product], [Rename Product] | the name is blank or over the string cap | [Invalid Name] | none (Operation 3) |
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Request
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Invalid Id
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-id
+
+#### Invalid Name
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-name
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Add Product
+
+Kind: Operation
+
+```
+add_product(name)
+  answers product id
+  refuses invalid-request | invalid-name | storage-failure
+```
+
+```
+Operation 4: [Add Product] MUST record EXACTLY ONE product carrying the product id the host allocated for the call AND the name of the call.
+Operation 5: [Add Product] MUST answer the product's product id.
+```
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| [Add Product] | a name | the new product id | one product lands, carrying the name and no variant (Operation 4, Operation 5) |
+
+- `add_product("Linen shirt")` — answers a product id, say `p1`.
+- `add_product("Linen shirt")` again — answers a second product id, `p2`: two products may share a name (Name).
+
+### Rename Product
+
+Kind: Operation
+
+```
+rename_product(product_id, name)
+  answers ok
+  refuses invalid-request | invalid-id | invalid-name | unknown-product | storage-failure
+```
+
+```
+Operation 6: IF no product EXISTS for the product id THEN [Rename Product] MUST answer unknown-product.
+Operation 7: IF the name the call carries DOES NOT EQUAL the product's name THEN [Rename Product] MUST replace the product's name with the name the call carries.
+Operation 8: IF the name the call carries EQUALS the product's name THEN [Rename Product] MUST NOT write.
+Operation 9: [Rename Product] MUST answer ok.
+```
+
+NOTE: why Operation 8 — the product's versions record only real changes.
+
+Term ok: an answer that carries nothing.
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| [Rename Product] | the product exists and the name differs | [Ok] | the product's name becomes the name given; its product id and its variants stay (Operation 7, Operation 9) |
+| [Rename Product] | the product exists and the name is its own | [Ok] | none, no write (Operation 8, Operation 9) |
+| [Rename Product] | no product exists for the product id | [Unknown Product] | none (Operation 6) |
+
+#### Unknown Product
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: unknown-product
+
+#### Ok
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+### Remove Product
+
+Kind: Operation
+
+```
+remove_product(product_id)
+  answers variant ids
+  refuses invalid-request | invalid-id | storage-failure
+```
+
+Term removed variants: the variant ids of the variants that carry the product id when [Remove Product] is called.
+
+```
+Operation 10: [Remove Product] MUST take out the product AND EVERY variant carrying the product id.
+Operation 11: [Remove Product] MUST answer the removed variants in code point order (Execution Contract Logic confinement 10).
+Operation 12: IF no product carries the product id THEN [Remove Product] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| [Remove Product] | the product exists | the variant ids it held, an empty list where none | the product and its variants have ended (Operation 10, Operation 11) |
+| [Remove Product] | no product exists for the product id | an empty list | none, no write (Operation 12, Operation 11) |
+
+### Add Variant
+
+Kind: Operation
+
+```
+add_variant(product_id)
+  answers variant id
+  refuses invalid-request | invalid-id | unknown-product | storage-failure
+```
+
+```
+Operation 13: IF no product EXISTS for the product id THEN [Add Variant] MUST answer unknown-product.
+Operation 14: [Add Variant] MUST record EXACTLY ONE variant carrying the variant id the host allocated for the call AND the product id of the call.
+Operation 15: [Add Variant] MUST answer the variant's variant id.
+```
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| [Add Variant] | the product exists | the new variant id | one variant lands, carrying the product id (Operation 14, Operation 15) |
+| [Add Variant] | no product exists for the product id | [Unknown Product] | none (Operation 13) |
+
+### Remove Variant
+
+Kind: Operation
+
+```
+remove_variant(variant_id)
+  answers ok
+  refuses invalid-request | invalid-id | storage-failure
+```
+
+```
+Operation 16: [Remove Variant] MUST take out the variant.
+Operation 17: IF no variant carries the variant id THEN [Remove Variant] MUST NOT write.
+Operation 18: [Remove Variant] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| [Remove Variant] | the variant exists | [Ok] | the variant has ended; its product stays (Operation 16, Operation 18) |
+| [Remove Variant] | no variant exists for the variant id | [Ok] | none, no write (Operation 17, Operation 18) |
+
+A product may hold no variant: removing its last variant leaves the product standing.
+
+### Read Product
+
+Kind: Operation
+
+```
+read_product(product_id)
+  answers found(name, variant ids) | none
+```
+
+Term found: what one record holds, as a read answers it.
+
+Term none: the answer of a read that carries nothing.
+
+```
+Operation 19: IF a product carries the product id THEN [Read Product] MUST answer the product's name AND the variant ids of EVERY variant carrying the product id, in code point order (Execution Contract Logic confinement 10).
+Operation 20: IF no product EXISTS for the product id THEN [Read Product] MUST answer none.
+Operation 21: [Read Product] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| [Read Product] | the product exists | [Found], its name and its variant ids | none (Operation 19, Operation 21) |
+| [Read Product] | no product exists for the product id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the product was removed | [None] | none (Operation 20, Operation 21) |
+
+### Read Variant
+
+Kind: Operation
+
+```
+read_variant(variant_id)
+  answers found(product id) | none
+```
+
+```
+Operation 22: IF a variant carries the variant id THEN [Read Variant] MUST answer the variant's product id.
+Operation 23: IF no variant EXISTS for the variant id THEN [Read Variant] MUST answer none.
+Operation 24: [Read Variant] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the catalog |
+|---|---|---|---|
+| [Read Variant] | the variant exists | [Found], its product id | none (Operation 22, Operation 24) |
+| [Read Variant] | no variant exists for the variant id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the variant was removed | [None] | none (Operation 23, Operation 24) |
+
+#### Found
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: none
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — Every variant belongs to exactly one product.**
+  ```
+  Invariant 1.1: EVERY variant MUST carry the product id of a product the atom holds.
+  Invariant 1.2: A variant's product id MUST NOT change between two versions of the variant.
+  ```
+
+- **Invariant 2 — An id names one record for good.**
+  ```
+  Invariant 2.1: A product id MUST NOT name two products.
+  Invariant 2.2: A variant id MUST NOT name two variants.
+  Invariant 2.3: A product id a removed product carried MUST NOT name a product again.
+  Invariant 2.4: A variant id a removed variant carried MUST NOT name a variant again.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two calls for one product are serialized in the commit order (Execution Contract Database 2, Execution Contract Order 2): an [Add Variant] after a [Remove Product] of its product answers unknown-product (Operation 13), and a [Remove Product] after an [Add Variant] takes the new variant out with the rest (Operation 10).
+
+### Indeterminate outcome
+
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Product] or [Add Variant] where the first landed records a second record under a new id. A repeated [Rename Product], [Remove Product] or [Remove Variant] where the first landed writes nothing.
+
+### What undoes a write
+
+A [Rename Product] is undone by a [Rename Product] carrying the earlier name, which the product's earlier versions hold. An [Add Variant] is undone by a [Remove Variant], and an [Add Product] by a [Remove Product]. A removal is not undone by this atom: a removed record's id names nothing again (Invariant 2.3, Invariant 2.4), and the shop adds a new one. Execution Contract Database 5 keeps every earlier version readable (Execution Contract Undo 1, Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 2: The host MUST supply EVERY product id AND EVERY variant id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
+Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 AND Execution Contract Logic confinement 17.
+```
+
+Term string cap: the bound on a product id's, a variant id's and a name's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The atom needs no bond: a product and a variant name no record another atom keeps (Bonds Key 27).
+
+## Offers
+
+Term offer key: key product id; carried by products, variants; ends Remove Product; calls Read Product.
+
+Term offer key: key variant id; carried by variants; ends Remove Variant, Remove Product; calls Read Variant.
+
+Both ids are of the kind item (Shared vocabulary Term product id, Term variant id), so an item need of another atom, such as Category's, Tag's or Cart's, may meet either, by the app's bond instance where one need meets both (Bonds Bond 7). [Remove Product] answers the variant ids it ends, for the on end calls the app owes (Bonds Key 3, Key 6).
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT price a variant.
+Non-goal 2: The atom MUST NOT count a variant's stock.
+Non-goal 3: The atom MUST NOT tell whether a product is shown.
+Non-goal 4: The atom MUST NOT keep a product's options or a variant's option values.
+Non-goal 5: The atom MUST NOT keep a code for a variant.
+Non-goal 6: The atom MUST NOT hold a product to at least one variant.
+Non-goal 7: The atom MUST NOT file a product under a category or a tag.
+Non-goal 8: The atom MUST NOT tell who may change the catalog.
+Non-goal 9: The atom MUST NOT keep who changed the catalog.
+```
+
+NOTE: the owners — a pricing pattern *(forthcoming)*, keyed by the variant id (Non-goal 1); an inventory pattern *(forthcoming)*, or [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) keyed by the variant id (Non-goal 2); a publication pattern *(forthcoming)*, showing a product per channel (Non-goal 3); no pattern in the smallest version, which keeps no option, no code and no default variant (Non-goal 4, Non-goal 5, Non-goal 6); [Category](./category.idd) and [Tag](./tag.idd), each by the product id (Non-goal 7); the app's permission, gated before the call (Non-goal 8); [Event Log](./event-log.idd), called by the app (Non-goal 9).
+
+```
+Composition note 1: IF a composing pattern holds a variant id THEN the composing pattern MUST read the variant's product from [Read Variant].
+```
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### A shirt in two sizes
+
+A shop adds its linen shirt: `add_product("Linen shirt")` answers `p1`. It adds two variants, one for each size it sells: `add_variant("p1")` answers `v1`, and again answers `v2`. `read_product("p1")` answers found, Linen shirt, with `v1` and `v2`. A shopper puts `v2` in a cart, and the app's check reads `read_variant("v2")`, which answers found, `p1`. The shop stops selling the small one: `remove_variant("v1")` answers ok, and `read_variant("v1")` answers none. It renames the shirt, `rename_product("p1", "Linen shirt, short sleeve")`, which answers ok and leaves `v2` where it was. When the line is dropped, `remove_product("p1")` answers `v2`, and the shirt and its last variant have ended. `add_variant("p1")` then answers unknown-product.
+
+## Source
+
+Product Catalog keeps a product and its variants as three shop systems' guides keep them:
+
+- **Spree, *Products* and *Variants*** (docs/developer/core-concepts/products.mdx and docs/user/products/variants.mdx in https://github.com/spree/spree; the Spree project; some of this is based on it, and no code is copied): the product the listing and the variant the thing bought, each variant one version of one product; products and variants removed. Its rule that every product holds at least one variant, and its default variant, are its own alone and are left out (Non-goal 6).
+- **Saleor, *Product Overview*, *Products lifecycle*, *Product Configuration guide* and *Channels*** (https://docs.saleor.io/developer/products/overview, /developer/products/lifecycle, /developer/products/configuration and /developer/channels/overview; Saleor Commerce): variants as the variations of a product, a product that may hold no variant, only a variant bought, a product deleted; price and showing a product per channel, left to others (Non-goal 1, Non-goal 3).
+- **Medusa, the *Product Module* and the merchant guide's *Products*, *Create Product*, *Edit Product* and *Manage Product Variants*** (https://docs.medusajs.com/resources/commerce-modules/product and https://docs.medusajs.com/user-guide/products; Medusa): each variant of the product, a product's title edited, a variant and a product deleted; its options, codes and statuses left to others (Non-goal 3, Non-goal 4, Non-goal 5).
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the price, the stock and the permission to concepts of their own.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the products and variants the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1).
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY product carrying product id AND name (State 1).
+Check 1.2: An auditor MUST find EVERY variant carrying variant id AND product id (State 2).
+Check 1.3: An auditor MUST find EVERY variant carrying the product id of a product the database holds (Invariant 1.1).
+Check 1.4: An auditor MUST find no variant whose product id differs between two versions of the variant (Invariant 1.2).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); the app; a composing pattern; the business caller; the database; an auditor.
+
+Term records: product — one thing a shop sells, carrying product id and name; variant — one version of a product, carrying variant id and product id.
+
+Term record verbs: identify, allocate, take, reuse, carry, answer, record, replace, write, change, name, supply, declare, find, read, price, count, tell, keep, hold, file, differ.
+
+Term value sets: action rejection — invalid-request | invalid-id | invalid-name | unknown-product | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: string cap (the bound on a product id's, a variant id's and a name's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+
+Term terms: product, name, variant, variant's product, ok, removed variants, found, none, string cap.
+
+Term cited: product id, variant id, item: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Add Product]: #add-product
+[Rename Product]: #rename-product
+[Remove Product]: #remove-product
+[Add Variant]: #add-variant
+[Remove Variant]: #remove-variant
+[Read Product]: #read-product
+[Read Variant]: #read-variant
+[Product]: #product
+[Name]: #name
+[Variant]: #variant
+[Variant Product]: #variant-product
+[Invalid Request]: #invalid-request
+[Invalid Id]: #invalid-id
+[Invalid Name]: #invalid-name
+[Storage Failure]: #storage-failure
+[Unknown Product]: #unknown-product
+[Ok]: #ok
+[Found]: #found
+[None]: #none
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/product-catalog.idd`.
+
+</details>
+
+NOTE: End of Product Catalog.
