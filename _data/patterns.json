@@ -359,6 +359,21 @@
   "status": "done \u2014 2026-12-10",
   "title": "Event Log"
  },
+ "event-type": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Event Type"
+ },
  "favorite": {
   "audience": "common",
   "domain": null,
@@ -644,6 +659,21 @@
   "status": "done \u2014 2026-11-23",
   "title": "Post"
  },
+ "product-catalog": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Product Catalog"
+ },
  "profile": {
   "audience": "common",
   "domain": null,
@@ -868,6 +898,21 @@
   "recordless": false,
   "status": "done \u2014 2026-12-02",
   "title": "Session"
+ },
+ "shipping-option": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Shipping Option"
  },
  "sign-in-attempts": {
   "audience": "common",

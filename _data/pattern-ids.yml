@@ -245,3 +245,9 @@ patterns:
     file: library/atoms/message-delivery.idd
   - id: 98
     file: library/atoms/task-relation.idd
+  - id: 99
+    file: library/atoms/product-catalog.idd
+  - id: 100
+    file: library/atoms/shipping-option.idd
+  - id: 101
+    file: library/atoms/event-type.idd
