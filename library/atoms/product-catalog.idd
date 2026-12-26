@@ -90,6 +90,7 @@ State 3: The atom MUST NOT change a variant's product id.
 Operation 1: IF the product id EQUALS blank THEN [Rename Product], [Remove Product] and [Add Variant] MUST answer invalid-id.
 Operation 2: IF the variant id EQUALS blank THEN [Remove Variant] MUST answer invalid-id.
 Operation 3: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Add Product] and [Rename Product] MUST answer invalid-name.
+Operation 26: [Add Product], [Rename Product], [Remove Product], [Add Variant] and [Remove Variant] MUST NOT write a product or a variant that no other rule of the action names.
 ```
 
 NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arm of Operation 3 stays as the page's own answer (Execution Contract Input 2).
@@ -99,10 +100,10 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
 | a writing action | an input is no string, or an id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
-| an action that takes an id | the id is blank | [Invalid Id] | none (Operation 1, Operation 2) |
+| a writing action that takes an id | the id is blank | [Invalid Id] | none (Operation 1, Operation 2) |
 | [Add Product], [Rename Product] | the name is blank or over the string cap | [Invalid Name] | none (Operation 3) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
-| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call | a read the call makes of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
 #### Invalid Request
@@ -193,14 +194,14 @@ Kind: Operation
 
 ```
 remove_product(product_id)
-  answers variant ids
+  answers removed variants
   refuses invalid-request | invalid-id | storage-failure
 ```
 
-Term removed variants: the variant ids of the variants that carry the product id when [Remove Product] is called.
+Term removed variants: the variant ids of the variants a call of [Remove Product] takes out with its product.
 
 ```
-Operation 10: [Remove Product] MUST take out the product AND EVERY variant carrying the product id.
+Operation 10: IF a product carries the product id THEN [Remove Product] MUST take out the product AND EVERY variant carrying the product id.
 Operation 11: [Remove Product] MUST answer the removed variants in code point order (Execution Contract Logic confinement 10).
 Operation 12: IF no product carries the product id THEN [Remove Product] MUST NOT write.
 ```
@@ -242,7 +243,7 @@ remove_variant(variant_id)
 ```
 
 ```
-Operation 16: [Remove Variant] MUST take out the variant.
+Operation 16: IF a variant carries the variant id THEN [Remove Variant] MUST take out the variant.
 Operation 17: IF no variant carries the variant id THEN [Remove Variant] MUST NOT write.
 Operation 18: [Remove Variant] MUST answer ok.
 Operation 25: [Remove Variant] MUST NOT take out a product.
@@ -250,7 +251,7 @@ Operation 25: [Remove Variant] MUST NOT take out a product.
 
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
-| [Remove Variant] | the variant exists | ok | the variant has ended; its product stays (Operation 16, Operation 18, Operation 25) |
+| [Remove Variant] | the variant exists | ok | the variant has ended; its product and its other variants stay (Operation 16, Operation 18, Operation 25, Operation 26) |
 | [Remove Variant] | no variant exists for the variant id | ok | none, no write (Operation 17, Operation 18) |
 
 A product may hold no variant: removing its last variant leaves the product standing (Operation 25, Non-goal 6).
@@ -270,7 +271,7 @@ Term none: the answer of a read that carries nothing.
 
 ```
 Operation 19: IF a product carries the product id THEN [Read Product] MUST answer the product's name AND the variant ids of EVERY variant carrying the product id, in code point order (Execution Contract Logic confinement 10).
-Operation 20: IF no product EXISTS for the product id THEN [Read Product] MUST answer none.
+Operation 20: IF no product EXISTS for the product id OR the product id EQUALS blank OR the product id EXCEEDS the string cap THEN [Read Product] MUST answer none.
 Operation 21: [Read Product] MUST NOT write.
 ```
 
@@ -290,7 +291,7 @@ read_variant(variant_id)
 
 ```
 Operation 22: IF a variant carries the variant id THEN [Read Variant] MUST answer the variant's product id.
-Operation 23: IF no variant EXISTS for the variant id THEN [Read Variant] MUST answer none.
+Operation 23: IF no variant EXISTS for the variant id OR the variant id EQUALS blank OR the variant id EXCEEDS the string cap THEN [Read Variant] MUST answer none.
 Operation 24: [Read Variant] MUST NOT write.
 ```
 
@@ -337,21 +338,21 @@ Two calls that name one product are serialized in the commit order (Execution Co
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Product] or [Add Variant] where the first landed records a second record under a new id (Operation 4, Operation 14), and a repeated [Add Variant] answers unknown-product where another call removed the product between the two (Operation 13). A repeated [Remove Product] or [Remove Variant] where the first landed writes nothing (Operation 12), and so does a repeated [Rename Product] (Operation 8), unless another call renamed the product between the two. A repeated [Remove Product] answers an empty list, so the variant ids the first call ended are not read again from the atom: an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1), and a direct caller keeps the ids the first answer carried, or, where the answer was lost, finds the variants that ended among the variant ids it holds, [Read Variant] answering none for each; a direct caller that must clean up for every variant of a product reads the product's variants with [Read Product] before it calls [Remove Product].
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Product] or [Add Variant] where the first landed records a second record under a new id (Operation 4, Operation 14), and a repeated [Add Variant] answers unknown-product where another call removed the product between the two (Operation 13). A repeated [Remove Product] or [Remove Variant] where the first landed writes nothing (Operation 12, Operation 17), and so does a repeated [Rename Product] (Operation 8), unless another call renamed the product between the two. A repeated [Remove Product] answers an empty list, so the variant ids the first call ended are not read again from the atom: an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1), and a direct caller keeps the ids the first answer carried, or, where the answer was lost, finds the variants that ended among the variant ids it holds, [Read Variant] answering none for each; a variant added after the caller's last read of the product and ended by the lost call is named to no one, so the on end calls for every variant of a product are an app action's, whose transaction carries the answer.
 
 ### What undoes a write
 
-A [Rename Product] is undone by a [Rename Product] carrying the earlier name, which the product's earlier versions hold. An [Add Variant] is undone by a [Remove Variant], and an [Add Product] by a [Remove Product]. A removal is not undone by this atom: a removed record's id names nothing again (Invariant 2.3, Invariant 2.4), and the shop adds a new one. Execution Contract Database 5 keeps every earlier version readable (Execution Contract Undo 1, Execution Contract Undo 4).
+A [Rename Product] is undone by a [Rename Product] carrying the earlier name, which the product's earlier versions hold. An [Add Variant] is undone by a [Remove Variant], and an [Add Product] by a [Remove Product]. A removal is not undone by this atom: a removed record's id names nothing again (Invariant 2.3, Invariant 2.4), and the shop adds a new one (Non-goal 10). Execution Contract Database 5 keeps every earlier version readable (Execution Contract Undo 1, Execution Contract Undo 4).
 
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 8 AND Execution Contract Query 5.
 Capability requirement 2: The host MUST supply EVERY product id AND EVERY variant id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 AND Execution Contract Logic confinement 17.
 ```
 
-Term string cap: the bound on a product id's, a variant id's and a name's length in Unicode code points; 1,024 code points where a deployment declares none.
+Term string cap: the one bound on a product id's, a variant id's and a name's length in Unicode code points; 1,024 code points where a deployment declares none, and a deployment declares one value for all three.
 
 ## Needs
 
@@ -363,7 +364,7 @@ Term offer key: key product id; carried by products, variants; ends Remove Produ
 
 Term offer key: key variant id; carried by variants; ends Remove Variant, Remove Product; calls Read Variant.
 
-Both ids are of the kind item (Shared vocabulary Term product id, Term variant id), so an item need of another atom, such as Category's, Tag's or Cart's, may meet either, by the app's bond instance where one need meets both (Bonds Bond 7). [Remove Product] answers the variant ids it ends, for the on end calls the app owes (Bonds Key 3, Key 6).
+Both ids are of the kind item (Shared vocabulary Term product id, Term variant id), so an item need of another atom, such as Category's, Tag's or Cart's, may meet either, by the app's bond instance where one need meets both (Bonds Bond 7); the host supplies no id to two calls, so no product id is also a variant id (Execution Contract Logic confinement 16). [Remove Product] answers the variant ids it ends, for the on end calls the app owes (Bonds Key 3, Key 6).
 
 ## Left to others
 
@@ -377,9 +378,10 @@ Non-goal 6: The atom MUST NOT hold a product to at least one variant.
 Non-goal 7: The atom MUST NOT file a product under a category or a tag.
 Non-goal 8: The atom MUST NOT tell who may change the catalog.
 Non-goal 9: The atom MUST NOT keep who changed the catalog.
+Non-goal 10: The atom MUST NOT record a removed product or a removed variant again.
 ```
 
-NOTE: the owners — a pricing pattern *(forthcoming)*, keyed by the variant id (Non-goal 1); an inventory pattern *(forthcoming)*, or [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) keyed by the variant id (Non-goal 2); a publication pattern *(forthcoming)*, showing a product per channel (Non-goal 3); no pattern in the smallest version, which keeps no option, no code and no default variant (Non-goal 4, Non-goal 5, Non-goal 6); [Category](./category.idd) and [Tag](./tag.idd), each by the product id (Non-goal 7); the app's permission, gated before the call (Non-goal 8); [Event Log](./event-log.idd), called by the app (Non-goal 9).
+NOTE: the owners — a pricing pattern *(forthcoming)*, keyed by the variant id (Non-goal 1); an inventory pattern *(forthcoming)*, or [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) keyed by the variant id (Non-goal 2); a publication pattern *(forthcoming)*, showing a product per channel (Non-goal 3); no pattern in the smallest version, which keeps no option, no code and no default variant (Non-goal 4, Non-goal 5, Non-goal 6); [Category](./category.idd) and [Tag](./tag.idd), each by the product id (Non-goal 7); the app's permission, gated before the call (Non-goal 8); [Event Log](./event-log.idd), called by the app (Non-goal 9); [Restorable Delete](./restorable-delete.idd), which keeps where an item stands and a window to bring it back (Non-goal 10).
 
 ```
 Composition note 1: IF a composing pattern needs the product of a variant id the composing pattern holds THEN the composing pattern MUST read the product from [Read Variant].
@@ -417,8 +419,8 @@ Check 1.3: An auditor MUST find no variant carrying a product id that no product
 Check 1.4: An auditor MUST find no variant whose product id differs between two versions of the variant (Invariant 1.2).
 Check 1.5: An auditor MUST find no two products sharing a product id in any committed version (Invariant 2.1).
 Check 1.6: An auditor MUST find no two variants sharing a variant id in any committed version (Invariant 2.2).
-Check 1.7: An auditor MUST find no product id a product carried in a committed version carried by another product in a later committed version (Invariant 2.3).
-Check 1.8: An auditor MUST find no variant id a variant carried in a committed version carried by another variant in a later committed version (Invariant 2.4).
+Check 1.7: An auditor MUST find no product id that names a product in one committed version, names no product in a later committed version, and names a product in a committed version later than both (Invariant 2.3).
+Check 1.8: An auditor MUST find no variant id that names a variant in one committed version, names no variant in a later committed version, and names a variant in a committed version later than both (Invariant 2.4).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -433,9 +435,9 @@ Term records: product — one thing a shop sells, carrying product id and name; 
 
 Term record verbs: identify, allocate, take, reuse, carry, answer, record, replace, write, change, name, supply, declare, find, read, price, count, tell, keep, hold, file, differ, share.
 
-Term value sets: action rejection — invalid-request | invalid-id | invalid-name | unknown-product | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: read answer — found | none; action rejection — invalid-request | invalid-id | invalid-name | unknown-product | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
-Term bounds: string cap (the bound on a product id's, a variant id's and a name's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap (declared once at Term string cap, cited here under GRACE-lang Closed vocabulary 15).
 
 Term cadences: empty.
 
@@ -479,8 +481,9 @@ Term cited: product id, variant id, item: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at 144afea3 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 3 — Check 1.3 read "in that version" for a variant and a product that keep separate versions, so a deployment that removed a product at one commit and its variants at the next passed; it now reads every commit (Check 1.3, Invariant 1.1, Execution Contract Database 8)
+last gate: 2026-12-26 — Final Critique 4, a full round, frozen at d3af21f6 — foundational count 2, not clean
+foundational: 2026-12-26 — Final Critique 4 — Check 1.7 and Check 1.8 read "carried by another product" and "another variant", but a record is its id (Identity 1, Identity 5), so a deployment that gave a removed id to a new record passed the checks that claim to catch Invariant 2.3 and Invariant 2.4; they now ask for the id's shape across the committed versions: names a record, then none, then a record
+foundational: 2026-12-26 — Final Critique 4 — no rule said a write leaves every other record alone, so a build whose [Remove Variant] also took out the product's other variants obeyed every rule; Operation 26 now bars a write no rule of the action names (Operation 16, Operation 25, Operation 26)
 
 retired labels: 0
 open: none
