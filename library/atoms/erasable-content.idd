@@ -45,7 +45,7 @@ Projection: event_ref
 Identity 1: The atom MUST identify a kept content by the kept content's event reference.
 ```
 
-Term content: the opaque sequence of bytes a composing pattern keeps here in place of putting it in the event, opaque as Execution Contract Logic confinement 26 reads a value declared opaque, and blank only where it carries no byte (Operation 2) — a [Content].
+Term content: the opaque sequence of bytes a composing pattern keeps here in place of putting it in the event, opaque as Execution Contract Logic confinement 26 reads a value declared opaque, so that a content of whitespace alone carries bytes and is kept as any content is, the answer this page states for it (Operation 2) in place of Execution Contract Input 8's — a [Content].
 
 #### Content
 
@@ -127,8 +127,8 @@ Term ok: an answer that carries nothing.
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
 | [Keep Content] | the content carries no byte or is over the content cap | [Invalid Request] | none (Operation 2) |
-| [Keep Content] | a kept content, standing or erased, carries the event reference | [Duplicate] | none (Operation 3) |
-| [Keep Content] | no kept content carries the event reference, and the content carries a byte and does not exceed the content cap | [Ok] | one standing content lands, carrying the event reference and the content (Operation 4, Operation 5) |
+| [Keep Content] | a kept content, standing or erased, carries the event reference, and the content carries a byte and does not exceed the content cap | [Duplicate] | none (Operation 3, Execution Contract Refusal 1) |
+| [Keep Content] | no kept content carries the event reference, and the content carries a byte, whitespace alone included, and does not exceed the content cap | [Ok] | one standing content lands, carrying the event reference and the content (Operation 4, Operation 5) |
 
 #### Duplicate
 
@@ -169,7 +169,7 @@ Operation 9: [Read Content] MUST NOT write.
 
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
-| [Read Content] | no kept content for the event | [None] | none (Operation 6, Operation 9) |
+| [Read Content] | no kept content for the event | [None] | none (Operation 6, Operation 9, Execution Contract Read 4) |
 | [Read Content] | a standing content for the event | [Kept], its content | none (Operation 7, Operation 9) |
 | [Read Content] | an erased content for the event | [Erased], its erasure instant | none (Operation 8, Operation 9) |
 
@@ -303,7 +303,7 @@ Non-goal 7: The atom MUST NOT promise an erasure request within a deadline.
 Non-goal 8: The atom MUST NOT notify anyone of an erasure.
 ```
 
-NOTE: the owners, each a thing the atom declines, named in place of the rule (Execution Contract Composition 1) — the composing pattern's erasure action, which reads [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) before it calls [Erase Content], as Legal Hold leaves the check for holds to the system that deletes (Non-goal 1, Non-goal 2); [Event Log](./event-log.idd), which keeps every event (Non-goal 3); a contract on the outside service that keeps the key or the copy (Non-goal 4); the app's own journal (Non-goal 5), since [Deletion Record](./deletion-record.idd) keeps the record that a record was removed, and under what authority, and an erasure here removes no record, so the record of who asked, and under what authority, is the app's; the composing pattern, which chooses what it keeps here (Non-goal 6); no pattern in the smallest version (Non-goal 7); the app's notices (Non-goal 8).
+NOTE: the owners, each a thing the atom declines, named in place of the rule (Execution Contract Composition 1) — the composing pattern's erasure action, which reads [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) before it calls [Erase Content], as Legal Hold leaves the check for holds to the system that deletes (Non-goal 1, Non-goal 2); [Event Log](./event-log.idd), which keeps every event (Non-goal 3); a contract on the outside service that keeps the key or the copy (Non-goal 4); the app's own journal (Non-goal 5), since [Deletion Record](./deletion-record.idd) keeps the record that a record was removed, and under what authority, and an erasure here removes no record, only the versions of a kept content that carried content (Operation 11, State 4), so the record of who asked, and under what authority, is the app's; the composing pattern, which chooses what it keeps here (Non-goal 6); no pattern in the smallest version (Non-goal 7); the app's notices (Non-goal 8).
 
 ```
 Composition note 1: A composing pattern MUST NOT carry a kept content's content in a record of another atom.
@@ -315,7 +315,7 @@ NOTE: composing patterns — none yet.
 
 ### A patient asks that her chart notes be erased
 
-A clinic's audit log appends an event for each chart note, and keeps the note's text here: `keep_content("e41", <the note>)` answers ok, and `read_content("e41")` answers kept, with the note. The patient asks for erasure; the clinic's erasure action finds no hold in effect over the note and no retention that keeps it, and calls `erase_content("e41")` at 09:00, which answers ok. From then on `read_content("e41")` answers erased, at 09:00, and no earlier version of the kept content holds the note; the event e41 still stands in the log, in its place in the order. A second `erase_content("e41")` answers ok and writes nothing; `keep_content("e41", <the note>)` answers duplicate. `erase_content("e99")`, for an event whose content was never kept here, answers unknown-content.
+A clinic's audit log appends an event for each chart note, and keeps the note's text here: `keep_content("e41", <the note's bytes>)` answers ok, and `read_content("e41")` answers kept, with the note. The patient asks for erasure; the clinic's erasure action finds no hold in effect over the note and no retention that keeps it, and calls `erase_content("e41")` at 09:00, which answers ok. From then on `read_content("e41")` answers erased, at 09:00, and no earlier version of the kept content holds the note; the event e41 still stands in the log, in its place in the order. A second `erase_content("e41")` answers ok and writes nothing; `keep_content("e41", <the note's bytes>)` answers duplicate. `erase_content("e99")`, for an event whose content was never kept here, answers unknown-content.
 
 ## Source
 
@@ -338,14 +338,14 @@ Check 1.1: An auditor MUST find EVERY kept content carrying event reference (Sta
 Check 1.2: An auditor MUST find no two kept contents sharing an event reference (Invariant 1.1).
 Check 1.3: An auditor MUST find EVERY standing content carrying content (State 2).
 Check 2.1: IF a committed version of a kept content carries an erasure instant THEN an auditor MUST find no committed version of the kept content carrying content (State 3, Invariant 2.1).
-Check 2.2: An auditor MUST find EVERY event reference a kept content carries in a committed version carried by a kept content in EVERY later committed version (State 4).
+Check 2.2: An auditor MUST find EVERY event reference a kept content carries in a committed version carried by the kept content in EVERY later committed version (State 4).
 Check 2.3: An auditor MUST find EVERY erasure instant a kept content carries in a committed version carried by the kept content in EVERY later committed version (Invariant 2.2, Invariant 2.3).
 Check 3.1: An auditor MUST find EVERY content a standing content carries in a committed version carried by the kept content in EVERY later committed version in which the kept content is a standing content (Invariant 3.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
 
-NOTE: Check 2.2 tests State 4 on the kept contents the database holds, as Generation acceptance bars an auditor to them; a kept content that no version of the database holds any longer is seen by no check, and the page accepts that limit, since Operation 11 removes the versions that carried content and an auditor cannot tell that removal from a kept content that never was.
+NOTE: Check 2.2 and Check 2.3 test State 4, Invariant 2.2 and Invariant 2.3 on the kept contents the database holds, as Generation acceptance bars an auditor to them; a kept content that no version of the database holds any longer, its erased version too, is seen by no check, and the page accepts that limit, since an auditor cannot tell that removal from a kept content that never was.
 
 ### Vocabulary
 
@@ -401,10 +401,8 @@ Term cited: event id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 826d0081 — foundational count 3, not clean
-foundational: 2026-12-26 — Final Critique 2 — a content of one white-space byte was blank under Term blank and Input 8 and kept under Term content's opacity, so two builds answered it invalid-request and ok; the content is blank only where it carries no byte (Term content, Operation 2)
-foundational: 2026-12-26 — Final Critique 2 — Invariant 2.1 and Check 2.1 read "a version of an erased content" as a version that itself carries an erasure instant, so an earlier version left readable passed every check; they now read every version of a kept content once one version carries the instant
-foundational: 2026-12-26 — Final Critique 2 — Check 2.2 cites State 4 and cannot see a kept content no version of the database holds any longer; the page now states that limit beside the checks (Generation acceptance)
+last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at c2b545ef — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 3 — Term content gave the grammar's word blank a second meaning, so a content of whitespace alone met Input 8 under Term blank (invalid-request) and Term content (ok); the Term no longer redefines blank and states that whitespace alone is kept as the page's own answer in place of Input 8's (Term content, Operation 2)
 
 retired labels: 0
 open: none
