@@ -78,6 +78,11 @@ DATE_IN_TS = ("((s: any) => { const m = typeof s === \"string\" ? /^(\\d{4})-(\\
               "return mo >= 1 && mo <= 12 && d >= 1 && d <= n && s >= LO && s <= HI; })")
 
 
+# the one value the test runtime declares no setting per value for (rt.<bound>For, Credential's defaultValidityFor):
+# a credential type naming no default validity
+NO_SETTING = "a type with no default"
+
+
 class Stop(Exception):
     pass
 
@@ -859,6 +864,8 @@ def form(a: dict) -> str:
         return "class-exists"   # `(no) effective-active credential EXISTS for the pair / the credential id` (Credential)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "exists" and a["pred"]["detail"].get("except") == "addressed":
         return "class-other"    # `a credential beside the credential id is effective-active for the pair` (Operation 65)
+    if "pred" in a and a["pred"]["detail"].get("setting") and a["pred"]["detail"].get("predicate") == "declares":
+        return "setting"        # `the credential type names no default validity` (Credential Operation 87, 88)
     if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in ("declares", "refuses", "answers"):
         return "seam-fn"        # the derivation or check function's answer at the seam (Credential Operation 4, 66)
     if "cmp" in a and a["cmp"] == "IsIn" and a["right"]["shape"] == "derived" and a["right"]["detail"].get("set") \
@@ -1072,6 +1079,10 @@ def truth(w: World, a: dict) -> bool:
         return class_exists(w, a) != a["exists"][0]["text"].startswith("no ")
     if f == "class-other":
         return bool(class_others(w, a)) != bool(a["pred"]["detail"].get("negated"))
+    if f == "setting":
+        # the test runtime's declaration (rt.<bound>For) names none for the one value NO_SETTING, a value for any other
+        d = a["pred"]["detail"]
+        return (value_of(w, d["for"]) == NO_SETTING) == bool(d.get("negated"))
     if f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
@@ -1362,6 +1373,15 @@ def make(w: World, a: dict, want: bool):
         else:
             for t in class_others(w, a):
                 leave_class(w, t, d["term"])
+    elif f == "setting":
+        d, x = a["pred"]["detail"], a["pred"]["detail"]["for"]
+        v = NO_SETTING if want == bool(d.get("negated")) else None
+        if x["shape"] == "input":
+            w.inputs[x["detail"]["input"]] = v or f"a {x['detail']['input']}"
+        elif x["shape"] == "field" and x["detail"].get("which") == "addressed" and w.addressed() is not None:
+            w.addressed()[x["detail"]["field"]] = v or f"a {x['detail']['field']}"
+        else:
+            raise Stop(f"a setting declared for {x.get('text')!r}: no input and no addressed record")
     elif f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
