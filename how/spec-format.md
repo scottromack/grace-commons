@@ -214,6 +214,7 @@ One table, one row a heading, the shape that carries it first. A heading a row n
 | app | Bonds | 2 | | yes | no |
 | app | The app's permission need | 3 | Bonds | no | no |
 | app | The app's checks and answers | 3 | Bonds | no | no |
+| app | Settings | 2 | | no | no |
 | app | Glue | 2 | | no | no |
 | app | Actions | 2 | | yes | no |
 | app | Connector | 2 | | no | no |
