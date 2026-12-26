@@ -57,7 +57,7 @@ Term highest place number: the greatest place number any delivery of a queue car
 
 Term next place number: (the highest place number + 1) — the place number [Enqueue] gives a new delivery.
 
-Term delivery state: pending | delivered | failed | dropped — where a delivery stands: [Pending] while it may still be tried, [Delivered] once an attempt was acknowledged, [Failed] once its last attempt was spent with no acknowledgment, [Dropped] once its queue was dropped — a [Delivery State]. Delivered here is the host's report that the receiver acknowledged the message, not Notification's delivered, which is the transport's report on one notification.
+Term delivery state: pending | delivered | failed | dropped — where a delivery stands: [Pending] while it may still be tried, [Delivered] once an attempt was acknowledged, [Failed] once its last attempt was spent with no acknowledgment, [Dropped] once its queue was dropped while the delivery was pending — a [Delivery State]. Delivered here is the host's report that the receiver acknowledged the message, not Notification's delivered, which is the transport's report on one notification.
 
 #### Delivery State
 
@@ -211,7 +211,7 @@ Term exhausted: an answer that says a delivery's last attempt is spent, so the d
 |---|---|---|---|
 | [Take Due] | no head is due | [None] | none, no write (Operation 5, Operation 6) |
 | [Take Due] | the chosen head has attempts left | [Taken], its delivery id and its attempt | the attempt is counted, and the head is held until the attempt hold ends (Operation 9, Operation 10, Operation 11) |
-| [Take Due] | the chosen head's last attempt was taken and its hold has passed with no report | [Exhausted], its delivery id | the head ends failed (Operation 7, Operation 8) |
+| [Take Due] | the chosen head has no attempt left: its last attempt was taken and its hold has passed with no report, or a lowered attempt limit leaves its attempt count at or past the limit | [Exhausted], its delivery id | the head ends failed (Operation 7, Operation 8) |
 
 #### Taken
 
@@ -412,9 +412,10 @@ Projection: absent
   Invariant 3.1: The atom MUST NOT change an ended delivery.
   ```
 
-- **Invariant 4 — No delivery is tried past its limit.**
+- **Invariant 4 — No delivery is tried past its limit, and no attempt is forgotten.**
   ```
   Invariant 4.1: IF the attempt limit DOES NOT EXCEED a delivery's attempt count THEN the atom MUST NOT raise the delivery's attempt count.
+  Invariant 4.2: The atom MUST NOT lower a delivery's attempt count.
   ```
 
 ## When something happens
@@ -425,7 +426,7 @@ Two calls are serialized in the commit order (Execution Contract Database 2, Ord
 
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a delivery readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). An ended delivery is not undone by this atom (Invariant 3.1): an app that must send a message again enqueues a new delivery (Execution Contract Undo 4). An enqueued delivery is undone by no action of its own: [Drop Queue] ends every pending delivery of its queue, and one left in the queue is tried in its turn. A taken attempt and a reported miss are not undone either: the attempt count only rises (Invariant 4.1) and the next miss sets the wait again.
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a delivery readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). An ended delivery is not undone by this atom (Invariant 3.1): an app that must send a message again enqueues a new delivery (Execution Contract Undo 4). An enqueued delivery is undone by no action of its own: [Drop Queue] ends every pending delivery of its queue, and one left in the queue is tried in its turn. A taken attempt and a reported miss are not undone either: the attempt count only rises (Invariant 4.1, Invariant 4.2), and a miss's wait is not undone, since the next miss sets the wait again.
 
 ## Optional
 
@@ -439,13 +440,14 @@ Capability requirement 6: The deployment MAY declare the longest wait ONLY IF th
 Capability requirement 7: The deployment MAY declare the attempt hold ONLY IF the attempt hold IS IN the wait lengths.
 Capability requirement 8: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 9: The deployment MUST send the delivery id with every attempt of the delivery's message.
+Capability requirement 10: The deployment MUST report each taken attempt to [Acknowledge] or [Report Miss] within the attempt hold.
 ```
 
 NOTE: a changed attempt limit applies from then on (Execution Contract Input 6): a delivery whose attempt count already stands at or past a lowered limit ends failed at its next [Take Due] or [Report Miss] (Operation 7, Operation 18), and no record is judged again: a wait stored above a lowered longest wait stands as recorded, serves the next miss, and is then set to the longest wait (Operation 22).
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a next attempt instant an earlier call stamped, in Operation 5 through 11 through Term due head and in Invariant 2.2, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 18, Logic confinement 7).
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a next attempt instant an earlier call stamped, in Operation 5 through 11, which read Term due head, and in Invariant 2.2, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 18, Logic confinement 7).
 
 Term attempt limit: the most attempts a delivery takes before it ends failed — an [Attempt Limit]; one of the attempt limits; 33 where a deployment declares none, signxline's limit.
 
@@ -455,7 +457,7 @@ Kind:         Parameter
 Parameter of: Take Due and Report Miss
 Projection:   attempt_limit
 
-Term attempt limits: the whole numbers no less than 1, counted in attempts; 1 is a delivery tried once and never again.
+Term attempt limits: the whole numbers no less than 1, counted in attempts; 1 is a delivery taken once and never again.
 
 Term first wait: the wait after a delivery's first miss — a [First Wait]; one of the wait lengths, no more than the longest wait; 5 seconds where a deployment declares none, signxline's first wait.
 
@@ -465,7 +467,7 @@ Kind:         Parameter
 Parameter of: Enqueue
 Projection:   first_wait
 
-Term longest wait: the most a delivery waits after a miss — a [Longest Wait]; one of the wait lengths, no less than the first wait; 3,600 seconds where a deployment declares none, signxline's longest wait.
+Term longest wait: the most a miss sets a delivery's wait to — a [Longest Wait]; one of the wait lengths, no less than the first wait; 3,600 seconds where a deployment declares none, signxline's longest wait.
 
 #### Longest Wait
 
@@ -473,7 +475,7 @@ Kind:         Parameter
 Parameter of: Report Miss
 Projection:   longest_wait
 
-Term attempt hold: how long a taken attempt holds its head before the head is due again with no report — an [Attempt Hold]; one of the wait lengths; 30 seconds where a deployment declares none, signxline's time for one attempt and the most Standard Webhooks' timeout of 15 to 30 seconds names.
+Term attempt hold: how long a taken attempt holds its head before the head is due again with no report — an [Attempt Hold]; one of the wait lengths; 60 seconds where a deployment declares none, which leaves an attempt of the most Standard Webhooks' timeout of 15 to 30 seconds names, and signxline's time for one attempt, the rest of the hold to be reported in.
 
 #### Attempt Hold
 
@@ -503,7 +505,7 @@ What is sent is not the atom's: the app's own record of the message carries the 
 Non-goal 1: The atom MUST NOT send a message.
 Non-goal 2: The atom MUST NOT judge whether a receiver acknowledged a message.
 Non-goal 3: The atom MUST NOT hold a message.
-Non-goal 4: The atom MUST NOT record an attempt's outcome for a recipient.
+Non-goal 4: The atom MUST NOT record an attempt's outcome beside the delivery for a receiver.
 Non-goal 5: The atom MUST NOT record a receiver.
 Non-goal 6: The atom MUST NOT add a random amount to a wait.
 Non-goal 7: The atom MUST NOT end a delivery for the delivery's age.
@@ -544,10 +546,10 @@ Check 1.1: An auditor MUST find EVERY delivery carrying delivery id, queue refer
 Check 1.2: An auditor MUST find EVERY delivery id a delivery carries in a committed version carried by a delivery in EVERY later committed version (State 2).
 Check 1.3: An auditor MUST find no two delivery records sharing a delivery id across the committed versions (Invariant 1.1).
 Check 1.4: An auditor MUST find no two deliveries sharing a queue reference AND a place number (Invariant 1.2).
-Check 1.5: An auditor MUST find every delivery's queue reference AND place number the same in every version of the delivery (Invariant 1.3, Invariant 1.4).
-Check 2.1: An auditor MUST find no version in which a delivery's attempt count rose AND a pending delivery of the delivery's queue carried a lower place number (Invariant 2.1).
-Check 3.1: An auditor MUST find every ended delivery the same in every later version of the delivery (Invariant 3.1).
-Check 4.1: IF a delivery's attempt count rose in a committed version THEN an auditor MUST find the attempt limit EXCEEDS the attempt count the earlier version carried (Invariant 4.1, Execution Contract Generation acceptance 1).
+Check 1.5: An auditor MUST find every delivery's queue reference AND place number the same in every version of the delivery (Invariant 1.3, Invariant 1.4, Execution Contract Generation acceptance 1).
+Check 2.1: An auditor MUST find no version in which a delivery's attempt count rose AND, in the version before the rise, a pending delivery of the delivery's queue carried a lower place number (Invariant 2.1, Execution Contract Generation acceptance 1).
+Check 3.1: An auditor MUST find every ended delivery the same in every later version of the delivery (Invariant 3.1, Execution Contract Generation acceptance 1).
+Check 4.2: An auditor MUST find no delivery carrying in a version an attempt count that EXCEEDS the attempt count the delivery carries in a later version (Invariant 4.2, Execution Contract Generation acceptance 1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -556,6 +558,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: A deployment needing a take confirmed no earlier than the next attempt instant the take found MUST read the clock readings the deployment supplied at the seam (Invariant 2.2, Capability requirement 2).
+External check 2: IF a delivery's attempt count rose in a committed version THEN a deployment's declaration MUST show the attempt limit in force for that version EXCEEDS the attempt count the earlier version carried (Invariant 4.1, Execution Contract Logic confinement 17, Execution Contract Input 6).
 ```
 
 ### Vocabulary
@@ -566,11 +569,11 @@ Term actors: the atom; the host; the deployment (also: a deployment); a composin
 
 Term records: delivery — one message an app owes the receiver of one queue, carrying delivery id, queue reference, place number, delivery state, attempt count, next attempt instant and wait.
 
-Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, share, change, raise, send, judge, hold, add, end, tell, take, report, drop, enqueue, read.
+Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, share, change, raise, lower, show, send, judge, hold, add, end, tell, take, report, drop, enqueue, read.
 
 Term value sets: delivery state = pending | delivered | failed | dropped; action rejection — invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
-Term bounds: attempt limits (no less than 1, 33 where a deployment declares none); wait lengths (whole seconds no less than 1; the first wait 5, the longest wait 3,600 and no less than the first wait, the attempt hold 30, where a deployment declares none); string cap (the bound on a queue reference's length and on a delivery id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: attempt limits (no less than 1, 33 where a deployment declares none); wait lengths (whole seconds no less than 1; the first wait 5, the longest wait 3,600 and no less than the first wait, the attempt hold 60, where a deployment declares none); string cap (the bound on a queue reference's length and on a delivery id's length in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
@@ -629,18 +632,22 @@ Term cited: delivery id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 61860d15 — foundational count 4, not clean
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 4304329a — foundational count 3, not clean
 foundational: 2026-12-25 — Final Critique 1 — a lowered attempt limit leaves a due head whose attempt count is at or past it, and no rule answers it (Operation 7, Operation 8, Operation 9 through 11, Operation 18 through 23, Invariant 4.1, Execution Contract Input 6)
 foundational: 2026-12-25 — Final Critique 1 — a first wait above the default longest wait is admitted, and Operation 20 waits longer than Term longest wait allows (Capability requirement 5, Capability requirement 6, Operation 20, Operation 22)
 foundational: 2026-12-25 — Final Critique 1 — Non-goal 8 forbids telling anyone that a delivery failed, while Operation 8, Operation 19 and Operation 26 oblige the answers that tell it (Non-goal 8, Operation 8, Operation 19, Operation 26)
 foundational: 2026-12-25 — Final Critique 1 — a second Report Miss for one attempt doubles the wait again (Operation 14, Operation 20 through 22), parked: Scott's question MD-5
+foundational: 2026-12-26 — Final Critique 2 — Check 4.1 judged a setting no record carries, so a conforming deployment failed it and a violating one passed (Check 4.1, Invariant 4.1, Capability requirement 4, Execution Contract Input 6, Logic confinement 17)
+foundational: 2026-12-26 — Final Critique 2 — no rule barred an action from lowering a delivery's attempt count, so a build could try a delivery without end (Invariant 4.1, Operation 9, Operation 18 through 23, Term attempt limit)
+foundational: 2026-12-26 — Final Critique 2 — the default attempt hold left no time to report the slowest attempt it was derived from, and no rule obliged the deployment to report in it (Term attempt hold, Operation 11, Operation 14, Capability requirement 9)
 
-retired labels: 1
+retired labels: 2
 open: none
 ```
 
 ```
 Deleted: Check 2.2. External check 1 owns it: no record carries a commit's instant.
+Deleted: Check 4.1. External check 2 owns it: the attempt limit is a setting no record carries.
 ```
 
 </details>
