@@ -52,6 +52,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Provisional Commitment](../../../library/atoms/provisional-commitment.idd)
 - [Punch Card](../../../library/atoms/punch-card.idd)
 - [Quorum](../../../library/atoms/quorum.idd)
+- [Rate Limit](../../../library/atoms/rate-limit.idd)
 - [Reaction](../../../library/atoms/reaction.idd)
 - [Recurrence](../../../library/atoms/recurrence.idd)
 - [Restorable Delete](../../../library/atoms/restorable-delete.idd)

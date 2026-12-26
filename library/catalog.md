@@ -54,7 +54,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints communication id. Offers key communication id.
 
-**[Compensating Workflow](./atoms/compensating-workflow.idd)** (580 lines). Compensating Workflow keeps the account of a multi-step act that has no one transaction around it, so that the act can be undone as a whole: a saga (the literature's name for such an act) is begun, each step is recorded once its effect has committed, together with its compensation, a reference to what undoes the step, and the saga then either commits or is aborted.
+**[Compensating Workflow](./atoms/compensating-workflow.idd)** (574 lines). Compensating Workflow keeps the account of a multi-step act that has no one transaction around it, so that the act can be undone as a whole: a saga (the literature's name for such an act) is begun, each step is recorded once its effect has committed, together with its compensation, a reference to what undoes the step, and the saga then either commits or is aborted.
 
 - Mints saga id. Offers key saga id.
 
@@ -146,7 +146,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints order id. Needs key actor id; journal order events. Offers key order id.
 
-**[Message Delivery](./atoms/message-delivery.idd)** (666 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
+**[Message Delivery](./atoms/message-delivery.idd)** (685 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
 
 - Mints delivery id. Offers key delivery id.
 
@@ -198,7 +198,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Product Catalog](./atoms/product-catalog.idd)** (501 lines). Product Catalog keeps what a shop sells: each product, with its name, and each variant of it, the one version of a product a person buys, such as the small navy shirt of a shirt.
+**[Product Catalog](./atoms/product-catalog.idd)** (504 lines). Product Catalog keeps what a shop sells: each product, with its name, and each variant of it, the one version of a product a person buys, such as the small navy shirt of a shirt.
 
 - Mints product id, variant id. Offers key product id; key variant id.
 
@@ -222,7 +222,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints quorum id. Needs key actor id. Offers key quorum id.
 
-**[Rate Limit](./atoms/rate-limit.idd)** (379 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token, and one token comes back for each refill interval that passes, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
+**[Rate Limit](./atoms/rate-limit.idd)** (371 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token, and one token comes back for each refill interval that passes, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
 
 - No bond lines yet.
 
