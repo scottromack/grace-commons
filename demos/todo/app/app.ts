@@ -673,7 +673,15 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     // the action's own refusals decided on the call's inputs alone (App answer 8, 22, 23, 31), which the refusal order
     // puts after a malformed input's and ahead of the checks (Term refusal order)
     BEFORE[action]?.(ctx, refuse);
-    // the checks, each refuse-where with its call (its confirm the same call): App check 3 and 8, 1 and 7, 5
+    // AI-built: the list id's referential integrity check, List's Read List of the list id the call carries, `not-known`
+    // where it answers none (Bonds Key 21, Key 24; Execution Contract Refusal 3), for the rows run here that name it at
+    // or ahead of their first call (read list, read invitations, remove agent, leave list, before App check 81) and
+    // invite, whose Invitation's Initiate takes the list id as a foreign key (Bonds Key 22, Key 24). Form that replaces
+    // it: the flow's lowering of a row's Bonds Key 21, Key 24, and the foreign key's lowering (Bonds Key 22), which no
+    // tool prints: the flow prints only App checks, and gen/shared_todo_owed.ts only a follow-up call's keys (App check
+    // 8, which named these actions, deleted by 5015a9fb). The printed steps of add task and add agent print none.
+    if (LIST_KEY_CHECK.has(action) && (await c("List", "Read List", [input["list id"]]))?.tag !== "found") refuse("notKnown");
+    // the checks, each refuse-where with its call (its confirm the same call): App check 1, 5
     const read: Record<string, any> = {};
     for (const k of flow.checks.filter((x: any) => x.form === "refuse where")) {
       const w = k.where;
@@ -961,6 +969,8 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
 /** The refusal App answer 9 gives a malformed input that is an input of an atom call one of whose rules answers a
  *  refusal for it, for the actions whose step is not printed yet (a printed step reads it from the atom's rule). Every
  *  other input that is no string answers invalid-request, as before. */
+/** The actions whose list id the referential integrity check reads ahead of their calls (Bonds Key 21, Key 22, Key 24). */
+const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "read invitations", "remove agent", "leave list", "invite"]);
 const MALFORMED_AS: Record<string, Record<string, string>> = {
   // Calendar Time's Operation 1 and 2, decided on the call's inputs alone (App answer 9); set reaction's is printed
   // from Reaction's Operation 25 (lower_app.py --step)

@@ -1,4 +1,6 @@
-# The Delegation atom (library/atoms/delegation.idd at a9190341), AI-built where its form has no lowering yet:
+# The Delegation atom (library/atoms/delegation.idd at bc91ad91, whose change from a9190341 is wording alone: Capability
+# requirement 2, Non-goal 6 and Composition note 1 moved to the Execution Contract, no rule this piece holds changed),
+# AI-built where its form has no lowering yet:
 # tools/grace/lower_build.py lowers Grant alone and stops on the rest of the page (Revoke, Add Token, List Delegations and
 # Read Delegation at an admitted answer it does not build yet; Revoke Delegations For Client, a change over a set with
 # guards; Validate Token, a union answer with guards), and tools/grace/lower_store.py fails on the page. The host calls

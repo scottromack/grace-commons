@@ -568,13 +568,13 @@ test("(s) a list's name edits in place (comp rule 7): a tap on it opens and clos
   } finally { await srv.close(); }
 });
 
-test("(u) set my place on load (comp rule 16): the person's own place, the browser's time zone by Temporal, kept under their actor id", { skip }, async () => {
+test("(u) set my place on load (comp rule 16): the person's own place, the browser's time zone by Temporal, kept under their actor id; no place of the app's own (Term caller's place; App permission 61, 62 deleted)", { skip }, async () => {
   const { store, srv } = await page();
   try {
     const zone = await b.eval<string>(`Temporal.Now.timeZoneId()`);
     const snap = await store.snapshot();
-    const places = (await store.readSet(snap, ATOMS["Calendar Time"].table, [])).map((p: any) => [p.record.placeId === "app place" ? "app place" : "own", p.record.timeZone]);
-    assert.deepEqual(places.sort(), [["app place", "America/Chicago"], ["own", zone]].sort());
+    const places = (await store.readSet(snap, ATOMS["Calendar Time"].table, [])).map((p: any) => p.record.timeZone);
+    assert.deepEqual(places, [zone]);
   } finally { await srv.close(); }
 });
 

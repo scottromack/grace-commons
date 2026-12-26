@@ -107,7 +107,8 @@ export function allocate(rt: any, reads: any, allocatorRef: string, scope: strin
     expiresAt: noExpiry ? none : given(plusSeconds(rt, reads.now, life)),
     status: { tag: "allocated" },                  // Operation 2
     // State 6, State 7: an allocated capability carries no redemption instant and no revocation field; Invariant 6.2,
-    // Invariant 6.5 to 6.7, Invariant 9.1 to 9.3: no action held here writes a revocation field (Revoke is not held)
+    // Invariant 6.5, Invariant 6.6, Invariant 6.7, Invariant 9.1, Invariant 9.2, Invariant 9.3: no action held here
+    // writes a revocation field (Revoke is not held)
     redeemedAt: none, revokedAt: none, revokedByRef: none, revocationReason: none,
   };
   return right({ tag: "allocated", value: { capabilityToken: reads.allocatedCapabilityToken, capabilityId: reads.allocatedCapabilityId } },
@@ -133,8 +134,8 @@ export function redeem(rt: any, reads: any, capabilityToken: string): any {
   if (lapsed(c, reads.now)) return invalid("expired");                   // Operation 26, 27; Operation 31: nothing lowered
   // Operation 28, Operation 69: here the effective status is allocated, so Redeem answers redeemed; Operation 71: the
   // counter falls by one; Operation 32, Operation 33: at zero the capability stands redeemed, stamped from the injected
-  // now (State 4, Invariant 6.1); Invariant 1.1, Invariant 8.1: every other recorded field stands as read; Invariant
-  // 2.1: the counter only falls; Invariant 2.5: a live capability's counter is above zero (Check 2.4), so it stops at
+  // now (State 4, Invariant 6.1); Invariant 1.1, Invariant 8.1: every other recorded field stands as read;
+  // Invariant 2.1: the counter only falls; Invariant 2.5: a live capability's counter is above zero (Check 2.4), so it stops at
   // zero; Invariant 4.4: each success lowers it by one, so the successes never exceed the max; Invariant 11.1,
   // Invariant 11.2, State 13: no action held here removes a capability
   const remaining = c.remainingRedemptions - 1;
