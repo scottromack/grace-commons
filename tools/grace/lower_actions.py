@@ -3640,6 +3640,7 @@ class Lowering:
             raise NoForm(name, "an effect of a filter read other than a carry or the order")
         whole = not self.carries_of(act) or one_stored
         withheld_here: list[str] = []
+        named_whole: list[tuple[str, set[str]]] = []   # (label, fields) of each rule naming the answered record's fields
         admitted = None
         empty: list[str] = []
         order = None
@@ -3664,6 +3665,18 @@ class Lowering:
             elif eff["verb"] == "answer" and eff["modal"] == "Must" and len(objs) == 1 and objs[0]["shape"] == "lookup" \
                     and od.get("matches input") == inp and od.get("every") and not od.get("project") and not r.get("cond"):
                 admitted = lab
+            elif eff["verb"] == "answer" and eff["modal"] == "Must" and len(objs) > 1 and objs[0]["shape"] == "lookup" \
+                    and od.get("matches input") == inp and od.get("every") and not od.get("project") and not r.get("cond") \
+                    and all(o["shape"] == "member" and self.lx.members.get(o["detail"].get("member")) == self.lx.state
+                            for o in objs[1:]) and (objs[-1].get("detail") or {}).get("alike") \
+                    and {o["detail"]["member"] for o in objs[1:]} == {x for x, of in self.lx.members.items()
+                                                                     if of == self.lx.state}:
+                # `[Read] MUST answer EVERY grant the filter matches, active AND revoked alike` (Permissions Operation
+                # 26): every member of the state named alike, so the matcher decides over every record, one arm a
+                # member, as below
+                admitted = lab
+                labels.append(f"{lab} (answer: a {self.lx.record} in each member of its {self.lx.state} alike, "
+                              f"{' and '.join(o['detail']['member'] for o in objs[1:])})")
             elif eff["verb"] in ("answer", "order") and eff["modal"] == "Must" and len(objs) == 1 \
                     and objs[0]["shape"] == "order" and not r.get("cond") \
                     and all(f in self.lx.fields for f in od.get("by", [])) and od.get("ascending"):
@@ -3698,6 +3711,14 @@ class Lowering:
                 empty.append(lab)
                 labels.append(f"{lab} (answer: no {self.lx.records}: a case Term {inp} cites, where its matcher holds "
                               f"of no {self.lx.record})")
+            elif whole and eff["verb"] == "answer" and eff["modal"] == "Must" and objs and not r.get("cond") \
+                    and all(o["shape"] == "field" and (o.get("detail") or {}).get("record") == self.lx.record
+                            and o["detail"].get("which") in ("a", "an", "addressed") for o in objs) \
+                    and (objs[0].get("detail") or {}).get("which") in ("a", "an"):
+                # `[Read] MUST answer a grant's grant id, subject reference, action scope, grant instant, status AND
+                # revocation instant` (Permissions Operation 27), as a query's answer reads it: each record whole, the
+                # fields named its own, checked below
+                named_whole.append((lab, {o["detail"]["field"] for o in objs}))
             else:
                 raise NoForm(lab, "a rule of a filter read in no form the lowering reads")
         if not admitted and act.answers == [f"the matching {self.lx.records}"] \
@@ -3718,6 +3739,10 @@ class Lowering:
                    and not R.never_stored(self.lx, f) and f not in carried
                    and f not in self.unstored]
             carried[:0] = own
+            for lab, fs in named_whole:
+                if fs != set(own):
+                    raise NoForm(lab, f"the fields named are not the {self.lx.record}'s own, {sorted(own)}")
+                labels.append(f"{lab} (answer: each {self.lx.record} whole, the fields named its own)")
         labels.insert(0, f"{admitted} (answer: every {self.lx.record} the {inp} matches, by Term {inp})")
         matches = app(app(project(self.rt_t, self.matcher(inp), V("rt")), V(lower_camel(inp))), V(t))
         # one arm per member of the state's value set, which is exhaustive (Term value sets), so the store reads the

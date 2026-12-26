@@ -532,6 +532,13 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # to ask that ...`), read before the determiners, since its name may open with one
     if (t := asked_value(ws, lx)):
         return Res("constant", phrase, {"constant": "asked value", "term": t[0], "field": t[1]})
+    # `EVERY grant the filter matches , active AND revoked alike` (Permissions Operation 26): the last of the members
+    # named, `alike` saying the answer holds a record in each of them the same way; a member of the record's state
+    if len(ws) > 1 and ws[-1] == "alike":
+        r = resolve(ws[:-1], lx, acts)
+        if r.shape == "member" and lx.members.get(r.detail.get("member")) == lx.state:
+            return Res("member", phrase, {**r.detail, "alike": True})
+        raise Stop(phrase, "`alike` after no member of the record's state")
     core, quant = strip_det(list(ws))
     s = " ".join(core)
     if not core:
@@ -560,6 +567,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                           rf"ascending", s)) \
             and f"matching {lx.record}" in lx.terms and m.group(1) in lx.fields and m.group(2) in lx.fields:
         return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
+    # `the matching grants in grant instant order , earliest first , then by subject reference ascending , then by
+    # action scope ascending , then by grant id ascending` (Permissions Operation 40): the records a structured input
+    # matches, where the input's Term says when a record matches it (Term filter), as `EVERY matching credential` reads,
+    # in the order the page names, each later key breaking the last's ties
+    if (m := re.fullmatch(rf"matching {re.escape(lx.records)} in ([a-z ]+?) order , earliest first((?: , then by [a-z ]+? "
+                          rf"ascending)+)", s)) \
+            and any(f"a {lx.record} matches a {i}" in (lx.terms.get(i) or "") for i in inputs):
+        by = [m.group(1)] + re.findall(r" , then by ([a-z ]+?) ascending", m.group(2))
+        if all(f in lx.fields for f in by):
+            return Res("order", phrase, {"record": lx.record, "by": by, "ascending": True})
     if len(core) > 1 and core[0] == "matching" and core[1] == lx.records and f"matching {lx.record}" in lx.terms:
         # `the matching deletion records with the earliest listing keys , up to the page size` (Deletion Record
         # Operation 15): every record of the page's Term `matching <record>`, the first ones by a Term's key, as many

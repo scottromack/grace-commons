@@ -754,11 +754,17 @@ def grant_predicate(lx: R.Lexicon, body: str) -> str | None:
         return (f"firstBad(h.versionsByKey(), (vs) => vs[vs.length - 1].{sf}.tag === {json.dumps(m['m'])} && "
                 f"new Set(vs.filter((v) => present(v.{f})).map((v) => JSON.stringify(v.{f}))).size > 1)")
     if (m := re.match(rf"^a read answering EVERY {rec} with a committed version$", body)) and "Read" in lx.actions \
-            and not lx.actions["Read"].inputs and key:
-        # Check 5.1 (Invariant 10.1): [Read], which takes no filter, answers every record any commit wrote
+            and key and (not lx.actions["Read"].inputs or (
+                len(lx.actions["Read"].inputs) == 1
+                and re.search(rf"\ban? {re.escape(lx.actions['Read'].inputs[0])} naming no field matches EVERY {rec}\b",
+                              lx.terms.get(lx.actions["Read"].inputs[0], "")))):
+        # Check 5.1 (Invariant 10.1): [Read], which takes no filter, answers every record any commit wrote; where it
+        # takes one (Permissions since its Read took a filter), a filter naming no field, which its Term says matches
+        # every record
         fn = T.lower_camel(lx.actions["Read"].sig)
+        arg = ", {}" if lx.actions["Read"].inputs else ""
         return (f"(async () => {{ const r: any = await FNS[{json.dumps(fn)}](rt, {{ now: \"2026-11-30T12:00:00Z\", "
-                f"{T.lower_camel(lx.records)}: h.records() }}); if (r.tag !== \"right\") return \"the read refused\"; "
+                f"{T.lower_camel(lx.records)}: h.records() }}{arg}); if (r.tag !== \"right\") return \"the read refused\"; "
                 f"return firstBad(h.versionsByKey(), (vs) => !r.value.answer.some((x: any) => x.{key} === vs[0].{key})); }})()")
     if m := re.match(rf"^An auditor MUST reconstruct the {rec}s live at an instant from (?P<a>{F}) and (?P<b>{F}), each "
                      rf"read in the committed version the read answered from(?: \(.*\))?$", body):
