@@ -319,7 +319,12 @@ class Lowering:
         rt += [(lower_camel(b), {"optional": I32} if self.unbounded_bound(b) else I32,
                 f"Term {b}" + (": none where the deployment declares it unbounded" if self.unbounded_bound(b) else ""))
                for b in self.bounds if not self.range_bound(b) and not self.computed_bound(b)
-               and not (self.date_range and b == self.date_range["bound"])]
+               and not (self.date_range and b == self.date_range["bound"]) and not self.per_value(b)]
+        # a bound the deployment declares one value of for each value of a word, some values naming none (Credential's
+        # Term default validity, for a credential type): the declarations hand it as a value for each, the runtime's
+        rt += [(self.per_value_fn(b), fn(S, {"optional": I32}), f"Term {b}: the value the deployment declares for a "
+                f"{self.per_value(b)}; none for a {self.per_value(b)} it declares none for")
+               for b in sorted(self.bounds) if self.per_value(b)]
         # a bound that is a range the deployment admits (Invitation's Term lifespan bounds: `the deployment's admitted
         # range for a lifespan`): whether a value lies in it, the runtime's, at the page's default or the deployment's
         rt += [("in" + camel(b), fn(I32, B), f"Term {b}: whether the value lies in the range") for b in self.bounds
@@ -626,9 +631,37 @@ class Lowering:
         return "EQUALS unbounded" in self.lx.terms.get(b, "")
 
     def now_plus(self, t: str) -> str | None:
-        """A Term of declared arithmetic `(now + <bound>)` (Credential's Term default expiry): the bound."""
+        """A Term of declared arithmetic `(now + <bound>)` (Credential's Term default expiry): the bound; or `(now + the
+        <bound> of the call's <word>)`, the bound a setting per value of the word (per_value)."""
         m = re.match(r"\(now \+ ([a-z ]+)\)", self.lx.terms.get(t or "", ""))
-        return m.group(1) if m and m.group(1) in self.bounds else None
+        if m and m.group(1) in self.bounds:
+            return m.group(1)
+        m = re.match(r"\(now \+ the ([a-z ]+) of the call's ([a-z ]+)\)", self.lx.terms.get(t or "", ""))
+        return m.group(1) if m and m.group(1) in self.bounds and self.per_value(m.group(1)) == m.group(2) else None
+
+    def per_value(self, b: str) -> str | None:
+        """A bound of Term bounds the deployment declares one value of for each value of a word (Credential's `Term
+        default validity: the duration the deployment declares for a credential type, ...`): the word, or None."""
+        m = R.PER_VALUE.match(self.lx.terms.get(b, "")) if b in self.bounds else None
+        return m.group(1) if m and (m.group(1) in self.lx.fields or any(m.group(1) in a.inputs
+                                                                         for a in self.lx.actions.values())) else None
+
+    @staticmethod
+    def per_value_fn(b: str) -> str:
+        """The runtime's piece for a setting per value: `<bound>For`, the bound for a value (`defaultValidityFor`), a name
+        apart from a bound of one value (the unbounded form's `defaultValidity`, which a page at its pin still reads)."""
+        return lower_camel(b) + "For"
+
+    def per_value_of(self, b: str, act: R.Action, addressed: str | None) -> dict:
+        """The value of the word a setting per value is declared for, in a call: the call's input of that word, else
+        the addressed record's field of it (`the call's credential type`: Register takes it, Rotate's credential
+        carries it)."""
+        w = self.per_value(b)
+        if w in act.inputs:
+            return V(lower_camel(w))
+        if addressed and w in self.lx.fields:
+            return project(self.rec_t, lower_camel(self.lx.fields[w]), V(addressed))
+        raise NoForm(act.name, f"the {w} the {b} is declared for: no input and no addressed record carries it")
 
     def plus_seconds(self, d: str) -> tuple[str, str] | None:
         """A Term defined by the declared sum of an instant field and a whole number of seconds, in the page's code
@@ -1104,6 +1137,12 @@ class Lowering:
                 self.rec_t, lower_camel(self.lx.fields[self.key]), V(env["addressed"])))), body)
             x = prim("optionals.isGiven", prim("lists.find", lam("r", V(self.rec_t), body),
                                                 project(self.read_t, lower_camel(self.lx.records), V("reads"))))
+            return prim("logic.not", x) if d.get("negated") else x
+        if d.get("predicate") == "declares" and self.per_value(d.get("setting") or ""):
+            # `the credential type names no default validity` (Credential Operation 87, 88): the deployment's
+            # declaration for the value named holds none
+            x = prim("optionals.isGiven", app(project(self.rt_t, self.per_value_fn(d["setting"]), V("rt")),
+                                              self.value(d["for"], label, env)))
             return prim("logic.not", x) if d.get("negated") else x
         if d.get("function") in self.seam_fns and d.get("predicate") in ("declares", "refuses", "answers"):
             # the deployment's function at the seam (Credential Operation 4, 22, 23, 66, 67, 68): the host's answer,
@@ -2788,12 +2827,18 @@ class Lowering:
             # the supplied value where the call carries one, else the default expiry where the bound is declared,
             # else none (Credential Operation 12, 13, 71; on the successor, 61, 62, 72): each call meets one arm
             into = succ if tgt == "succ" else fields
-            if set(arms) - {"asked"} != {"supplied", "default", "none"} or f in into:
+            per = "default" in arms and self.per_value(arms["default"][1])
+            if set(arms) - {"asked"} != ({"supplied", "default"} if per else {"supplied", "default", "none"}) or f in into:
                 raise NoForm(name, f"the {f}: arms {sorted(arms)}, not supplied, default and none")
             x, slab = arms["supplied"]
             bnd = arms["default"][1]
             now = project(self.read_t, "now", V("reads"))
-            dflt = prim("optionals.match", project(self.rt_t, lower_camel(bnd), V("rt")), BLANK,
+            # (a setting per value, Credential's default validity of the call's credential type: the declaration for
+            # the call's value; a guard has refused the call where it names none, so the none arm is never met)
+            dv = app(project(self.rt_t, self.per_value_fn(bnd), V("rt")),
+                     self.per_value_of(bnd, act, addressed if not creates or tgt == "succ" else None)) if per \
+                else project(self.rt_t, lower_camel(bnd), V("rt"))
+            dflt = prim("optionals.match", dv, BLANK,
                         lam("d", I32, {"optional": app(project(self.rt_t, "instantPlusSeconds", V("rt")), now, V("d"))}))
             v = if_else(prim("logic.not", app(project(self.rt_t, "isBlank", V("rt")), V(lower_camel(x)))),
                         {"optional": V(lower_camel(x))}, dflt)
@@ -2805,8 +2850,9 @@ class Lowering:
             if tgt == "main":
                 opt_ready.add(f)
             labels += [f"{slab} (effect, the {f} as the call supplies it)",
-                       f"{arms['default'][0]} (effect, the {f} where none is supplied: now plus the {bnd})",
-                       f"{arms['none']} (effect, no {f} where none is supplied and the {bnd} is unbounded)"]
+                       f"{arms['default'][0]} (effect, the {f} where none is supplied: now plus the {bnd})"]
+            if not per:
+                labels.append(f"{arms['none']} (effect, no {f} where none is supplied and the {bnd} is unbounded)")
         for f, arms in guarded.items():
             if self.is_required(f) or f in fields:
                 raise NoForm(arms[0][2], f"a field {f!r} given under a condition and also required or given outright")
@@ -6312,6 +6358,15 @@ class Lowering:
         """`IF <field> EQUALS blank AND the <bound> (DOES NOT) EQUAL(S) unbounded THEN ... record <the default Term> / no
         <field>` (Credential Operation 13, 71): (field, ("default", (label, bound)) or "none") where the condition is
         exactly the field's input blank and the bound's unboundedness."""
+        if c.get("cmp") == "Equals" and (c["right"].get("detail") or {}).get("constant") == "blank" \
+                and c["left"]["shape"] == "input" and len(objs) == 1 and objs[0]["shape"] == "constant":
+            # `IF expiry instant EQUALS blank THEN an admitted register MUST record the default expiry` (Credential
+            # Operation 13, 62), the default a setting per value: a guard refuses the call where none is declared
+            f, od = c["left"]["detail"].get("field"), objs[0].get("detail") or {}
+            bnd = self.now_plus(od.get("bound"))
+            if bnd and self.per_value(bnd) and R.held_field(R.Res("constant", "", od), self.lx) == f:
+                return f, "default", bnd
+            return None
         parts = c.get("and") or []
         blank = [x for x in parts if x.get("cmp") == "Equals" and (x["right"].get("detail") or {}).get("constant") == "blank"
                  and x["left"]["shape"] == "input"]
