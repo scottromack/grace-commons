@@ -282,7 +282,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Subset Proof](./atoms/subset-proof.idd)** (369 lines). Subset Proof answers one question for a party holding only part of a sealed record set: were these records in the set the seal sealed, unchanged since?
+**[Subset Proof](./atoms/subset-proof.idd)** (373 lines). Subset Proof answers one question for a party holding only part of a sealed record set: were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since?
 
 - No bond lines yet.
 
@@ -298,7 +298,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints evidence id. Offers key evidence id; seal.
 
-**[Task Relation](./atoms/task-relation.idd)** (395 lines). Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends.
+**[Task Relation](./atoms/task-relation.idd)** (394 lines). Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends.
 
 - Needs key item.
 
