@@ -54,7 +54,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints communication id. Offers key communication id.
 
-**[Compensating Workflow](./atoms/compensating-workflow.idd)** (578 lines). Compensating Workflow keeps the account of a multi-step act that has no one transaction around it, so that the act can be undone as a whole: a saga (the literature's name for such an act) is begun, each step is recorded once its effect has committed, together with its compensation, a reference to what undoes the step, and the saga then either commits or is aborted.
+**[Compensating Workflow](./atoms/compensating-workflow.idd)** (579 lines). Compensating Workflow keeps the account of a multi-step act that has no one transaction around it, so that the act can be undone as a whole: a saga (the literature's name for such an act) is begun, each step is recorded once its effect has committed, together with its compensation, a reference to what undoes the step, and the saga then either commits or is aborted.
 
 - Mints saga id. Offers key saga id.
 

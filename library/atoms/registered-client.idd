@@ -196,7 +196,7 @@ Term none: the answer of [Read Client] and of [Agent For] that carries nothing.
 
 ```
 Operation 5: IF a client carries the client id THEN [Read Client] MUST answer the client's name AND redirect addresses.
-Operation 6: IF no client EXISTS for the client id OR the client id EQUALS blank OR the client id EXCEEDS the string cap THEN [Read Client] MUST answer none.
+Operation 6: IF no client EXISTS for the client id, including a client id that is not a string, OR the client id EQUALS blank OR the client id EXCEEDS the string cap THEN [Read Client] MUST answer none.
 Operation 7: [Read Client] MUST NOT write.
 ```
 
@@ -222,7 +222,7 @@ Operation 10: [Pair] MUST answer ok.
 Operation 11: IF a pairing carries the client id, the person AND the agent the call carries THEN [Pair] MUST NOT write.
 ```
 
-NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pairing there and answers ok again, while the app's check (Bonds Key 22) still finds the person's and the agent's records.
+NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pairing there and answers ok again, while the app's check (Bonds Key 22) still finds the person's and the agent's records, and answers not-known (Execution Contract Refusal 3) once either is gone, the pairing standing.
 
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
@@ -268,15 +268,15 @@ agent_for(client_id, person)
 ```
 
 ```
-Operation 12: IF a pairing carries the client id AND the person the call carries THEN [Agent For] MUST answer the pairing's agent.
-Operation 13: IF no pairing EXISTS for the client id AND the person the call carries THEN [Agent For] MUST answer none.
+Operation 12: IF a pairing carries the client id AND the person the call carries AND the person DOES NOT EXCEED the string cap THEN [Agent For] MUST answer the pairing's agent.
+Operation 13: IF no pairing EXISTS for the client id AND the person the call carries, including a client id or a person that is not a string, THEN [Agent For] MUST answer none.
 Operation 14: [Agent For] MUST NOT write.
 Operation 15: IF the client id EQUALS blank OR the person EQUALS blank OR the client id EXCEEDS the string cap OR the person EXCEEDS the string cap THEN [Agent For] MUST answer none.
 ```
 
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
-| [Agent For] | a pairing carries the client id and the person | [Found], its agent | none (Operation 12, Operation 14) |
+| [Agent For] | a pairing carries the client id and the person, and the person is within the string cap | [Found], its agent | none (Operation 12, Operation 14) |
 | [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 13, Operation 15, Operation 14) |
 
 #### Found
@@ -310,7 +310,7 @@ Projection: none
 
 ### Concurrency
 
-Two calls for one client and one person are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired once the earlier has landed (Operation 9), and an [Agent For] after a pair answers its agent (Operation 12).
+Two calls for one client and one person are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired once the earlier has landed (Operation 9) or, for the same agent, ok with no write (Operation 11), and an [Agent For] after a pair answers its agent (Operation 12).
 
 ### What undoes a write
 
@@ -448,8 +448,8 @@ Term cited: client id, actor id: Shared vocabulary.
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
-last gate: 2026-12-26 — Final Critique 4, a delta round, frozen at 346a9102 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 4 — [Read Client] and [Agent For] answer a blank or over-cap id by no rule: the case cells said none, and Input 8 and Input 2 were not displaced by a rule (Operation 6, Operation 13)
+last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 2fa51403 — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 5 — an over-cap person whose canonical form is within the cap met Operation 12 (answer the agent) and Operation 15 (answer none) at once, and no rule ordered them (Operation 12, Operation 15, Logic confinement 13)
 
 open: none
 ```
