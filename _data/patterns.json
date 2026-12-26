@@ -314,7 +314,7 @@
   "status": "done \u2014 2026-12-12",
   "title": "Durable Intent"
  },
- "erasure-coordination": {
+ "erasable-content": {
   "audience": "common",
   "domain": null,
   "done": false,
@@ -327,7 +327,7 @@
   },
   "recordless": false,
   "status": "doing",
-  "title": "Erasure Coordination"
+  "title": "Erasable Content"
  },
  "escalation": {
   "audience": "common",

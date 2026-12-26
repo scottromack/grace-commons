@@ -170,7 +170,7 @@ flowchart LR
   b1_contact_layer["Contact Layer"]
   b1_delegation["Delegation<br/><small>actor id</small>"]
   b1_durable_intent["Durable Intent"]
-  b1_erasure_coordination["Erasure Coordination"]
+  b1_erasable_content["Erasable Content"]
   b1_invitation["Invitation<br/><small>actor id</small>"]
   b1_medication_order["Medication Order<br/><small>actor id</small>"]
   b1_party_identity["Party Identity<br/><small>actor id</small>"]
@@ -196,7 +196,7 @@ flowchart LR
   b1_durable_intent -->|"lock key"| b1_lease
   b1_durable_intent -->|"closing record, intent record"| b1_event_log
   b1_durable_intent -->|"seal"| b1_tamper_evidence
-  b1_erasure_coordination -->|"event id"| b1_event_log
+  b1_erasable_content -->|"event id"| b1_event_log
   b1_invitation -->|"list id"| b1_list
   b1_invitation -->|"invitation events"| b1_event_log
   b1_medication_order -->|"order events"| b1_event_log
@@ -215,7 +215,7 @@ flowchart LR
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd), [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Erasure Coordination](./atoms/erasure-coordination.idd), [Invitation](./atoms/invitation.idd), [Medication Order](./atoms/medication-order.idd), [Party Identity](./atoms/party-identity.idd), [Provisional Commitment](./atoms/provisional-commitment.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Sign-in Attempts](./atoms/sign-in-attempts.idd), [State Machine](./atoms/state-machine.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd), [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Erasable Content](./atoms/erasable-content.idd), [Invitation](./atoms/invitation.idd), [Medication Order](./atoms/medication-order.idd), [Party Identity](./atoms/party-identity.idd), [Provisional Commitment](./atoms/provisional-commitment.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Sign-in Attempts](./atoms/sign-in-attempts.idd), [State Machine](./atoms/state-machine.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
@@ -240,7 +240,7 @@ flowchart TB
   b0_delegation["Delegation<br/><small>actor id</small>"]
   b0_due_date["Due Date"]
   b0_durable_intent["Durable Intent"]
-  b0_erasure_coordination["Erasure Coordination"]
+  b0_erasable_content["Erasable Content"]
   b0_escalation["Escalation"]
   b0_favorite["Favorite<br/><small>actor id</small>"]
   b0_invitation["Invitation<br/><small>actor id</small>"]
@@ -259,7 +259,7 @@ flowchart TB
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id</small>"]
   b0_task_relation["Task Relation"]
-  class b0_assignment,b0_capacity_constraint_enforcement,b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_medication_order,b0_ordering,b0_parent_link,b0_party_identity,b0_provisional_commitment,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_state_machine,b0_sweep,b0_tag,b0_task,b0_task_relation lower
+  class b0_assignment,b0_capacity_constraint_enforcement,b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasable_content,b0_escalation,b0_favorite,b0_invitation,b0_medication_order,b0_ordering,b0_parent_link,b0_party_identity,b0_provisional_commitment,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_state_machine,b0_sweep,b0_tag,b0_task,b0_task_relation lower
   b0_assignment -->|"item"| b0_approval_step
   b0_assignment -->|"item"| b0_list
   b0_assignment -->|"item"| b0_product_catalog
@@ -284,7 +284,7 @@ flowchart TB
   b0_durable_intent -->|"lock key"| b0_lease
   b0_durable_intent -->|"closing record, intent record"| b0_event_log
   b0_durable_intent -->|"seal"| b0_tamper_evidence
-  b0_erasure_coordination -->|"event id"| b0_event_log
+  b0_erasable_content -->|"event id"| b0_event_log
   b0_escalation -->|"lock key"| b0_lease
   b0_escalation -->|"closing record"| b0_event_log
   b0_favorite -->|"item"| b0_approval_step

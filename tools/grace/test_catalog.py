@@ -82,7 +82,7 @@ class Catalog(unittest.TestCase):
         # no arrow points at a hub; the needing atoms carry its word as a tag
         # unit `audit trail: the residue` (2026-12-09): Event Log's follow-up offer is no hub, so Retention Window's
         # follow-up need draws an arrow to Event Log, labelled with the action it runs; the journal hub drew none
-        # unit `new atom: Erasure Coordination, the smallest version` (129c3ab9): Erasure Coordination's key need on
+        # the unit that made the atom now named Erasable Content (129c3ab9): Erasable Content's key need on
         # event id meets Event Log's key offer, which only it needs and so is no hub, and draws the other arrow
         self.assertFalse(any("-->" in ln and ln.rstrip().endswith("_actor_identity") for ln in lines))
         to_log = [ln for ln in lines if "-->" in ln and ln.rstrip().endswith("_event_log")]
@@ -95,7 +95,7 @@ class Catalog(unittest.TestCase):
         for ln in to_log:
             m = re.search(r'_([a-z_]+) -->\|"([^"]+)"\|', ln)
             self.assertTrue(re.search(r'_retention_window -->\|"Place Under Retention"\|', ln)
-                            or re.search(r'_erasure_coordination -->\|"event id"\|', ln)
+                            or re.search(r'_erasable_content -->\|"event id"\|', ln)
                             or (m and journal.get(m.group(1)) == m.group(2)), ln)
         self.assertTrue(any(ln.startswith('  b1_task["Task<br/><small>actor id') for ln in lines))
 
