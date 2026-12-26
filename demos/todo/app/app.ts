@@ -14,41 +14,8 @@ import * as steps from "./gen/shared_todo_service.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { rt, stepRt } from "../runtime/runtime.js";
-import * as listService from "../list/gen/list_service.js";
-import * as listStore from "../list/gen/list_store.js";
-import * as permService from "../permissions/gen/permissions_service.js";
-import * as permStore from "../permissions/gen/permissions_store.js";
-import * as taskService from "../task/gen/task_service.js";
-import * as taskStore from "../task/gen/task_store.js";
-import * as ordService from "../ordering/gen/ordering_service.js";
-import * as ordStore from "../ordering/gen/ordering_store.js";
-import * as sessService from "../session/gen/session_service.js";
-import * as sessStore from "../session/gen/session_store.js";
-import * as profService from "../profile/gen/profile_service.js";
-import * as profStore from "../profile/gen/profile_store.js";
-import * as credService from "../credential/gen/credential_service.js";
-import * as credStore from "../credential/gen/credential_store.js";
-import * as noteService from "../notification/gen/notification_service.js";
-import * as noteStore from "../notification/gen/notification_store.js";
-import * as actorService from "../actor-identity/gen/actor_identity_service.js";
-import * as actorStore from "../actor-identity/gen/actor_identity_store.js";
-import * as asgService from "../assignment/gen/assignment_service.js";
-import * as asgStore from "../assignment/gen/assignment_store.js";
-import * as invService from "../invitation/gen/invitation_service.js";
-import * as delService from "../deletion-record/gen/deletion_record_service.js";
-import * as delStore from "../deletion-record/gen/deletion_record_store.js";
-import * as invStore from "../invitation/gen/invitation_store.js";
-import * as dueService from "../due-date/gen/due_date_service.js";
-import * as dueStore from "../due-date/gen/due_date_store.js";
-import * as reactService from "../reaction/reaction.service.js";
-import * as reactStore from "../reaction/reaction.store.js";
-import * as calService from "../calendar-time/calendar-time.service.js";
-import * as calStore from "../calendar-time/calendar-time.store.js";
-import * as capService from "../capability/capability.service.js";
-import * as capStore from "../capability/capability.store.js";
-import * as dlgService from "../delegation/delegation.service.js";
-import * as dlgStore from "../delegation/delegation.store.js";
 import * as clients from "./clients.js";
+import { PICKS, SETTINGS } from "./gen/shared_todo_atoms.js";
 import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
@@ -59,41 +26,36 @@ const atom = (service: any, st: any, journal: string): Atom =>
 const instance = (a: Atom, prefix: string): Atom =>
   ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` }, journal: `${prefix}_${a.journal}`,
      ...(a.tables ? { tables: Object.fromEntries(Object.entries(a.tables).map(([k, t]) => [k, { ...t, name: `${prefix}_${t.name}` }])) } : {}) });
-/** The atoms the app calls, by the name the page gives them. task Ordering keeps the records the one Ordering of Todo's
- *  build kept (the table `entries`), so the lists and tasks written before this build read as they stood; list
- *  Ordering, new with the sharing build, keeps its own (`list_entries`). Since Ordering's sequence key (Final Critique
- *  9) both keep a sequence in `sequence_key`, where the builds before kept `list_id`: ./migrate-ordering.ts carries the
- *  entries written before. */
-export const ATOMS: Record<string, Atom> = {
-  List: atom(listService, listStore, "lists_journal"),
-  Permissions: atom(permService, permStore, "grants_journal"),
-  Task: atom(taskService, taskStore, "tasks_journal"),
-  "task Ordering": atom(ordService, ordStore, "entries_journal"),
-  "list Ordering": instance(atom(ordService, ordStore, "entries_journal"), "list"),
-  Session: atom(sessService, sessStore, "sessions_journal"),
-  Profile: atom(profService, profStore, "profiles_journal"),
-  Credential: atom(credService, credStore, "credentials_journal"),
-  Notification: atom(noteService, noteStore, "notifications_journal"),
-  "Actor Identity": atom(actorService, actorStore, "actors_journal"),
-  Assignment: atom(asgService, asgStore, "assignments_journal"),
-  Invitation: atom(invService, invStore, "invitations_journal"),
-  "Deletion Record": atom(delService, delStore, "deletion_records_journal"),
-  // the due-dates module: Due Date lowered by form, Calendar Time AI-built (calendar-time.sdd); the task row's
-  // Reaction AI-built (reaction.sdd), its reaction set and holding rule the deployment's (App permission 58, 59); none
-  // of the three keeps a journal (Due Date, Reaction and Calendar Time need none, Shared Todo's journal paragraph), so
-  // each stand-in journal stays empty. Favorite left the app with the task row: its table is no longer declared, and
-  // the hearts it held are not carried over (no migration: the page has no heart).
-  "Due Date": atom(dueService, dueStore, "due_dates_journal"),
-  Reaction: { ...atom(reactService, reactStore, "reactions_journal"),
-              rt: { ...rt, reactionSet: declarations.reactionSet, holdingRule: declarations.holdingRule } },
-  "Calendar Time": atom(calService, calStore, "places_journal"),
-  // the connector's sign-in: Capability and Delegation AI-built (capability.sdd, delegation.sdd), the calls the host
-  // makes (App permission 87, 89; Term code, Term access token) and the on end call of every Credential's Revoke (Bonds
-  // Key 3); neither keeps a journal the page names, so each stand-in journal stays empty. Delegation's scope set the
-  // deployment's, `all` (App permission 92); Capability's maximum length the runtime's string cap (App permission 93)
-  Capability: atom(capService, capStore, "capabilities_journal"),
-  Delegation: { ...atom(dlgService, dlgStore, "delegations_journal"), rt: { ...rt, scopeSet: declarations.delegationScopeSet } },
+/** The stand-in journals, one of each atom the app picks (runner.ts `Atom.journal`): no journal the page names, each
+ *  table's name as the builds before kept it; they go once Event Log's offer is wired (join.md, lines 59 to 93). */
+const JOURNALS: Record<string, string> = {
+  List: "lists_journal", Permissions: "grants_journal", Task: "tasks_journal", "task Ordering": "entries_journal",
+  "list Ordering": "entries_journal", Session: "sessions_journal", Profile: "profiles_journal",
+  Credential: "credentials_journal", Notification: "notifications_journal", "Actor Identity": "actors_journal",
+  Assignment: "assignments_journal", Invitation: "invitations_journal", "Deletion Record": "deletion_records_journal",
+  "Due Date": "due_dates_journal", Reaction: "reactions_journal", "Calendar Time": "places_journal",
+  Capability: "capabilities_journal", Delegation: "delegations_journal",
 };
+/** task Ordering keeps the records the one Ordering of Todo's build kept (the table `entries`), so the lists and tasks
+ *  written before this build read as they stood; list Ordering, new with the sharing build, keeps its own
+ *  (`list_entries`). Since Ordering's sequence key (Final Critique 9) both keep a sequence in `sequence_key`, where the
+ *  builds before kept `list_id`: ./migrate-ordering.ts carries the entries written before. A migration's, no page's. */
+const KEEPS_TODOS_TABLES = new Set(["task Ordering"]);
+/** A setting the runtime hands an atom's code (Reaction's reaction set, Delegation's scope set: Reaction and Delegation
+ *  Term of each): each row of the settings table whose value is names or a number, by its words in camel case. */
+const settingsOf = (atomName: string) => Object.fromEntries(Object.entries(SETTINGS[atomName] ?? {})
+  .filter(([k, v]) => !k.includes("`") && (Array.isArray(v) || typeof v === "number"))
+  .map(([k, v]) => [k.replace(/[ -](.)/g, (_, x) => x.toUpperCase()), v]));
+/** The pinned Reaction (702c5d43) takes the holding rule App permission 59 declared; main's page declares Reaction's
+ *  person cap instead (the settings table). It goes when the pin moves. */
+const PINNED_RT: Record<string, Record<string, unknown>> = { Reaction: { holdingRule: declarations.holdingRule } };
+/** The atoms the app calls, by the name the page gives them: gen/shared_todo_atoms.ts's picks, each with its settings. */
+export const ATOMS: Record<string, Atom> = Object.fromEntries(PICKS.map((p) => {
+  const a = atom(p.service, p.store, JOURNALS[p.name]);
+  const placed = p.instanceWords && !KEEPS_TODOS_TABLES.has(p.name) ? instance(a, p.instanceWords) : a;
+  const set = { ...settingsOf(p.atom), ...PINNED_RT[p.name] };
+  return [p.name, Object.keys(set).length ? { ...placed, rt: { ...rt, ...set } } : placed];
+}));
 /** The app's one table (Execution Contract, App state, the one app table): the registered clients of the connector's
  *  sign-in and the client's agent of each person (App permission 97, App permission 101; ./clients.ts), run by the runner
  *  as an atom's table is, named `registered clients` in a call. No journal: its stand-in journal stays empty. */

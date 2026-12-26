@@ -1099,6 +1099,83 @@ SEAM_TYPES = {
 }
 
 
+def setting_value(cell: str):
+    """A settings table row's value: the names it gives in backticks, a number of seconds or a bare number, else its
+    words as they stand."""
+    if names := re.findall(r"`([^`]+)`", cell):
+        return names
+    if m := re.fullmatch(r"(\d+)(?: seconds)?", cell.strip()):
+        return int(m.group(1))
+    return cell.strip()
+
+
+def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
+    """The picks and each setting's value (join.md, *Order inside the step*, its first form): `<slug>_atoms.ts`, the
+    atoms the app calls, by the names its Atoms section gives them and in its order, each the module its render builds,
+    and the settings table's rows, by atom and setting.
+
+    - An atom is picked where one of the app's rows calls it, an owed call is made of it (the on end calls, the
+      follow-up calls and their checks) or a deployment action's rule calls it (kitchen_sink.deployment_actions); the
+      atoms the app lists and calls nowhere (Event Log, Dropped Connection, Registered Client: the journal, the render's
+      and the app's table) are not.
+    - Its module: the atom's page link names its folder in the render (`../../atoms/ordering.idd`, `ordering`), the
+      lowered build in its gen/ folder where the render has one, else the folder's own service and store.
+    - An instance of an atom the app lists more than once (Bonds Term instance name) carries the words its name puts
+      before the atom's name (`task`, `list`)."""
+    import kitchen_sink
+    import shape_measure
+    lx = sl["lx"]
+    text = sl["text"]
+    render = out.resolve().parent.parent
+    called = {c.atom for a in lx.actions.values() for c in a.calls}
+    for _, act in kitchen_sink.deployment_actions(page, lx):
+        called |= {c.atom for c in act.calls}
+    ends, follows, _ = owed_calls(page)
+    for v in ends.values():
+        called |= {c["atom"] for c in v["calls"]}
+    for vs in follows.values():
+        for f in vs:
+            called |= {f["atom"], *(c["atom"] for c in f.get("checks", []))}
+    sect = re.search(r"^## Atoms\n(.*?)^## ", text, re.M | re.S)
+    lines = re.findall(r"^- \*\*\[([^\]]+)\]\(\.\./\.\./atoms/([a-z-]+)\.idd\)\*\*", sect.group(1) if sect else "", re.M)
+    imports, picks, unbuilt = [], [], []
+    for name, folder in lines:
+        if name not in called:
+            continue
+        under = folder.replace("-", "_")
+        gen = (render / folder / "gen" / f"{under}_service.ts").is_file()
+        svc, st = ((f"../../{folder}/gen/{under}_service.js", f"../../{folder}/gen/{under}_store.js") if gen
+                   else (f"../../{folder}/{folder}.service.js", f"../../{folder}/{folder}.store.js"))
+        if not (render / svc[len("../../"):].replace(".js", ".ts")).is_file():
+            unbuilt.append(name)
+            continue
+        if f"{under}_service" not in {i[0] for i in imports}:
+            imports += [(f"{under}_service", svc), (f"{under}_store", st)]
+        head = re.search(r"^(?:title: |# )(.+)$", (ROOT / "library" / "atoms" / f"{folder}.idd").read_text(encoding="utf-8"), re.M)
+        base = head.group(1).strip() if head and name.endswith(" " + head.group(1).strip()) else None
+        words = name[: -len(base) - 1] if base else ""
+        picks.append((name, base or name, f"{under}_service", f"{under}_store", words))
+    found = shape_measure.settings_table(text)
+    settings: dict[str, dict] = {}
+    for row in (found[1] if found else []):
+        if len(row) == 3:
+            settings.setdefault(row[0], {})[row[1]] = setting_value(row[2])
+    rel = page.relative_to(ROOT) if page.is_absolute() else page
+    src = (f"// Generated from {rel} by tools/grace/lower_app.py --step; never edited.\n"
+           "/** The atoms the app calls, by the names its Atoms section gives them, each the module its render builds "
+           "(an instance's words before the atom's name, Bonds Term instance name), and each row of the settings table "
+           "by atom and setting. */\n"
+           + "".join(f'import * as {n} from "{p}";\n' for n, p in imports)
+           + "\nexport const PICKS = [\n"
+           + "".join(f'  {{ name: {json.dumps(n)}, atom: {json.dumps(a)}, service: {sv}, store: {st}, instanceWords: '
+                     f'{json.dumps(w)} }},\n' for n, a, sv, st, w in picks)
+           + "] as const;\n\n"
+           f"export const SETTINGS: Record<string, Record<string, unknown>> = {json.dumps(settings, indent=1, ensure_ascii=False)};\n")
+    (out / f"{slug}_atoms.ts").write_text(src, encoding="utf-8")
+    return (f"{len(picks)} atoms picked, {sum(len(v) for v in settings.values())} settings"
+            + (f", {len(unbuilt)} with no build in the render ({', '.join(unbuilt)})" if unbuilt else ""))
+
+
 def print_step(page: Path, hydra: Path, out: Path) -> int:
     """Write the step module as Hydra JSON, print it with Hydra's TypeScript coder (lower_build.py's generate) into
     <out>, beside its import shims. The Value type and the Runtime record are the seam's (lower_actions.py's form)."""
@@ -1336,7 +1413,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         "/** The actions whose step is not printed, each with the rule or the page line the form stops at; app.ts runs "
         "them as before. */\n"
         f"export const left = {json.dumps(left, indent=1)} as const;\n", encoding="utf-8")
-    print(f"{out}: {len(printed)} actions' steps printed, {len(left)} left")
+    picks = print_picks(page, sl, out, slug)
+    print(f"{out}: {len(printed)} actions' steps printed, {len(left)} left; {picks}")
     for n, mv in printed.items():
         print(f"  {n}: " + ", ".join(f"{m['atom']} {m['action']}" for m in mv if m["kind"] == "call"))
     for n, why in left.items():
