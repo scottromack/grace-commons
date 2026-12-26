@@ -681,6 +681,9 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
 const CALL_SEAM: Record<string, (args: readonly unknown[]) => Record<string, unknown>> = {
   "Invitation Accept": (args) => tokenSeam(args[0]),
   "Invitation Decline": (args) => tokenSeam(args[0]),
+  // Credential's Verify: the check function the derivation registry gives the call's credential type (the settings
+  // table's derivation registry row; host.ts), of the material it presents
+  "Credential Verify": (args) => (args[1] === "password" ? verifyPasswordSeam(String(args[2])) : verifySeam(String(args[2]))),
 };
 
 /** The app's irreversible actions (App answer 21; Execution Contract Undo 1, Undo 2): the link each sign-up or reset
@@ -1102,22 +1105,19 @@ function deploymentCall(call: AppCall): DeploymentCall {
   };
 }
 
-/** The connector's session (App permission 49, 50, 51; Term bearer key): Credential's Verify of the actor id and the key
- *  token a bearer key carries and `agent key`, Credential's Read of the credential id Verify answers, then Session's Issue
- *  of the principal and the credential id, `shared todo` as the issued by reference and no session duration, in one
- *  transaction, the calls being one action of the deployment. A bearer with no full stop reads as the blank actor id and
- *  the blank key token (Term bearer key). Answers the session's token digest, which the connector hands to no caller, or
- *  undefined where Verify fails (App permission 50). AI-built; CORNERS.md. */
+/** The connector's session (App permission 49, 50, 54, 71; Term bearer key): the deployment action App permission 49
+ *  names, printed from its rule (lower_app.py --step): Credential's Verify of the actor id and the key token of the
+ *  bearer key and `agent key`, a failed Verify answered carrying its failure (App permission 54), then the referential
+ *  integrity checks and Session's Issue the bonds owe, `shared todo` as the issued by reference and no session duration
+ *  (gen/shared_todo_owed.ts), in one transaction. Answers the session's token digest, which the connector hands to no
+ *  caller (App permission 51), or undefined where Verify fails (App permission 50). */
 export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined | { failure: string }> {
-  const dot = bearer.lastIndexOf(".");
-  const actor = dot < 0 ? "" : bearer.slice(0, dot), key = dot < 0 ? "" : bearer.slice(dot + 1);
+  // the deployment action's printed step (gen/shared_todo_service.ts appPermission49), driven as an app action's is:
+  // its Verify, the referential integrity checks and the Issue `owed` owes after it (Bonds Key 22, Follow-up 1)
+  const action = "App permission 49 (a deployment action)";
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
-    const c = callOf(call);
-    const v = await c("Credential", "Verify", [actor, "agent key", key], { refusal: "answer", seam: verifySeam(key) });
-    if (v?.refused || v?.tag === "failedVerification") refuse("failedVerification");
-    const got = await c("Credential", "Read", [{ credentialId: v.value.credentialId }]);
-    if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
-    return c("Session", "Issue", [v.value.principalRef, v.value.credentialId, "shared todo", null]);
+    OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
+    return drive(call, steps.appPermission49, { "bearer key": bearer }, null, refuse);
   }, []);
   return sessionOf(out);
 }

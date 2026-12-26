@@ -257,6 +257,8 @@ def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
     for e in ends.values():
         e["calls"].sort(key=lambda c: order.index(c["atom"]))
 
+    import kitchen_sink
+    deployed = kitchen_sink.deployment_actions(page, lx)     # the page's deployment actions, read as kitchen_sink.py does
     follows: dict[str, list] = {}
     for n, o, inst in served:
         if n["line"]["kind"] != "follow-up":
@@ -294,15 +296,22 @@ def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
                         checks.append(k)
             rest = r_inputs[len(takes):]
             supplied = {}
-            for name, act in lx.actions.items():
+            for name, act in [*lx.actions.items(), *deployed]:
                 if not any(c.atom == o["instance"] and c.action == after for c in act.calls):
                     continue
                 row = act.row if isinstance(act.row, str) else ""
-                said = " ".join(re.findall(rf"{re.escape(D.possessive(n['atom']))} {runs} follow(?:s|ing)\b([^;()]*)", row))
+                if getattr(act, "deployment", False):
+                    # a deployment action's rule (Bonds Term deployment action) names the values of `the follow-up call
+                    # that <Action> owes` in its own words, the rule standing for its row (Follow-up 8)
+                    said = row if re.search(rf"\bthe follow-up call that {after} owes\b", row) else ""
+                else:
+                    said = " ".join(re.findall(rf"{re.escape(D.possessive(n['atom']))} {runs} follow(?:s|ing)\b([^;()]*)",
+                                               row))
                 vals = []
                 for inp in rest:
-                    words = r"[ _]".join(map(re.escape, inp.split()))
-                    m = re.search(rf"`([^`]*)` as its {words}\b", said)
+                    # `ref` read as `reference` too (`the issued by reference`, an input `issued by ref`)
+                    words = r"[ _]".join(map(re.escape, inp.split())) + (r"(?:erence)?" if inp.endswith(" ref") else "")
+                    m = re.search(rf"`([^`]*)` as (?:its|the) {words}\b", said)
                     if m:
                         vals.append(m.group(1))
                     elif re.search(rf"\bno {words}\b", said):
@@ -459,6 +468,17 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
         hit = [c for c in prior if c["action"] == m.group(2) and (m.group(1) is None or c["atom"] == m.group(1))]
         if hit:
             return ("answer", hit[-1]["place"])
+    if (m := re.fullmatch(r"the ([a-z ]+?) of an? ([a-z ]+?)", w)) and m.group(2) in inputs and lx is not None:
+        # a part of an input the page's Term reads in parts (Term bearer key: `reading as the actor id what precedes the
+        # last full stop and as the key token what follows it`, the full stop `(U+002E)`): the text before, or after,
+        # the input's last such character, blank where it holds none
+        t = lx.terms.get(m.group(2), "")
+        ch = re.search(r"\(U\+([0-9A-F]{4,6})\)", t)
+        side = re.search(rf"\bas the {re.escape(m.group(1))} what (precedes the last|follows it)\b", t)
+        last = re.search(r"\bwhat precedes the last\b", t)
+        if ch and side and last:
+            return ("before last" if side.group(1).startswith("precedes") else "after last", chr(int(ch.group(1), 16)),
+                    ("input", m.group(2)))
     if (m := re.fullmatch(r"the ([a-z ]+?)", w)) and lx is not None:
         # a field of the arm an earlier call answers (`the accepting identity` of Accept's accepted(accepting_identity_ref,
         # offered_scope)): the one field of the latest such call whose name starts with the words
@@ -469,6 +489,24 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
             if len(hits) == 1:
                 return ("field", camel(hits[0]), ("value", ("answer", c["place"])))
     return None
+
+
+def termed_input(item: str, free: list[str], alx, lx) -> str | None:
+    """The one input still unfilled that a Term says the item's value is, where the item's words are not in the inputs'
+    order (App permission 49's `of the actor id and the key token of a bearer key and `agent key``): the input whose own
+    Term on the atom's page begins with the item's noun (Credential's Term principal reference: `the actor id naming
+    whose credential this is`), or the input whose last word the page's Term of the noun says it is (Term key token: `the
+    material of the agent key's credential`, Credential's presented material). None where no one input is."""
+    m = re.fullmatch(r"the ([a-z ]+?)(?: of an? [a-z ]+)?", item.strip())
+    if not m:
+        return None
+    noun, hits = m.group(1), []
+    for i in free:
+        own = alx.terms.get(i) or alx.terms.get(re.sub(r" ref$", " reference", i)) or ""
+        if re.match(rf"the {re.escape(noun)} naming\b", own) \
+                or re.search(rf"\bthe {re.escape(i.split()[-1])} of\b", lx.terms.get(noun, "")):
+            hits.append(i)
+    return hits[0] if len(hits) == 1 else None
 
 
 def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str], each: dict | None = None) -> list:
@@ -597,8 +635,11 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
                       words)):
         # an item that is an `as` clause (`of the caller as the place id`) is read above
         items = [x for x in re.split(r", and |, | and ", m.group(1)) if x and " as " not in x]
-        for it in items:
+        for j, it in enumerate(items):
             v = value_of(it, name, app_inputs, prior, R, lx)
+            if v is None and (tail := next((re.search(r" of an? [a-z ]+$", x) for x in items[j + 1:j + 2]), None)):
+                # `the actor id and the key token of a bearer key`: the `of` of the next item said of both
+                v = value_of(it + tail.group(0), name, app_inputs, prior, R, lx)
             if v is None:
                 raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{it.strip()}`: no value "
                                 "the row's words name")
@@ -608,7 +649,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             if not free:
                 raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{m.group(1).strip()}`: "
                                 f"more values than its inputs ({', '.join(ins)})")
-            got[free[0]] = v
+            got[termed_input(it, free, alx, lx) or free[0]] = v
     for i in ins:
         if i not in got and i in app_inputs:
             got[i] = ("input", i)
@@ -916,6 +957,66 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     return moves
 
 
+def deployment_moves(sl: dict, name: str, act) -> tuple[list[dict], list[str]]:
+    """A deployment action's moves (Bonds Term deployment action), its rule standing for its row (kitchen_sink.py's
+    deployment_actions reads its calls): the input the rule's `for a call carrying a <Term>` names; each call the rule
+    names, its arguments read from the rule's words as a row's are; after each, the refusal a rule of the page gives
+    where the call answers an arm (`IF the <Atom>'s <Action> that <label> names answers <arm> ... THEN ... MUST answer
+    the agent's call <arm> carrying the failure <Atom>'s <Action> answers`), carrying what the arm carries; the
+    follow-up call the rule says the call owes (`the follow-up call that <Action> owes`), which `owed` makes; and the
+    answer of the run's last call. Called with no session: the run is no action of the app."""
+    R, lx = sl["R"], sl["lx"]
+    rule, label = act.row, name.split(" (")[0]
+    m = re.search(r"\bfor a call carrying an? ([a-z ]+?) THEN\b", rule)
+    if not m or m.group(1) not in lx.terms:
+        raise Unprinted(f"{label}: the rule names no input of the run (`for a call carrying a <Term>`)")
+    inputs = [m.group(1)]
+    # the values of the follow-up call the rule names (`, with `shared todo` as the issued by reference and no session
+    # duration of the follow-up call that Verify owes`) are `owed`'s (owed_calls), and no argument of the call before it
+    said = re.sub(r", with [^,;]*? of the follow-up call that [A-Z][A-Za-z ]+? owes", "", rule)
+    # the words that make the calls one action (`, in one transaction, the calls being one action of the deployment`)
+    # end the last call's words
+    said = re.split(r", in one transaction\b|, the calls being one action of the deployment\b", said)[0]
+    calls = []
+    for c in act.calls:       # each call's place in the rule as written
+        at = said.find(f"{R.possessive(c.atom)} {c.action}")
+        calls.append(R.Call(c.atom, c.action, at))
+    pseudo = R.AppAction(name, said, calls)
+    lx.actions[name] = pseudo
+    moves, prior = [], []
+    try:
+        for c in calls:
+            args = call_args(sl, name, c, prior, inputs)
+            mv = {"kind": "call", "place": len(prior), "atom": c.atom, "action": c.action, "args": args, "see": False,
+                  "when": None, "rule": label}
+            moves.append(mv)
+            prior.append(mv)
+            arms = [x.split("(")[0] for x in lx.atoms[c.atom].actions[c.action].answers]
+            refused = []
+            for lab, t in sl["rules"].items():
+                r = re.match(rf"IF the {re.escape(R.possessive(c.atom))} {re.escape(c.action)} that {re.escape(label)} "
+                             rf"names answers ([a-z-]+)\b.*?THEN .*?\bMUST answer the agent's call \1 carrying the "
+                             rf"failure {re.escape(R.possessive(c.atom))} {re.escape(c.action)} answers\b", t)
+                if r and r.group(1) in arms:
+                    moves.append({"kind": "refuse", "code": r.group(1), "carry": ("value", ("answer", mv["place"])),
+                                  "if": ("tag is", mv["place"], r.group(1)), "rule": lab})
+                    refused.append(r.group(1))
+            if re.search(rf"\bthe follow-up call that {re.escape(c.action)} owes\b", rule):
+                for f in sl["follows"].get(f"{c.atom} {c.action}", []):
+                    # where every other arm is refused above, the call answered the arm the follow-up offer names
+                    certain = sorted(refused + [x for x in arms if camel_arm(x) == f["answering"]]) == sorted(arms)
+                    fm = {"kind": "followed", "place": len(prior), "after": mv["place"], "arm": f["answering"],
+                          "atom": f["atom"], "action": f["action"], "args": [], "rule": f["bond"], "certain": certain}
+                    moves.append(fm)
+                    prior.append(fm)
+    finally:
+        del lx.actions[name]
+    if not prior:
+        raise Unprinted(f"{label}: the rule names no call")
+    moves.append({"kind": "answer", "value": ("answer", prior[-1]["place"]), "rule": label})
+    return moves, inputs
+
+
 SEAM_TYPES = {
     "tagOf": ("Value", "string", "the arm a call's answer is in, or the text of an answer that is one word (Permitted's)"),
     "valueOf": ("Value", "Value", "what an answer's arm carries, or a refusal a call answered"),
@@ -933,6 +1034,8 @@ SEAM_TYPES = {
     "join": (("list", "Value"), "Value", "the values' text, one after another (Term list scope: `<list id>:<standing>`)"),
     "find": ("string", ("Value", ("Value", "Value")), "the record of a list an answer holds whose field is the value, or nothing"),
     "seconds": ("int32", "Value", "a duration of that many seconds, as the target's atoms take one"),
+    "beforeLast": ("string", ("Value", "Value"), "the value's text before its last such character, blank where it holds none (Term bearer key)"),
+    "afterLast": ("string", ("Value", "Value"), "the value's text after its last such character, blank where it holds none (Term bearer key)"),
     "nothing": (None, "Value", "no value: an answer not made"),
 }
 
@@ -1032,6 +1135,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
             return r("field", lit(e[1]), V("item"))
         if kind == "drop suffix":
             return r("dropSuffix", lit(e[1]), expr(e[2], env))
+        if kind in ("before last", "after last"):
+            return r("beforeLast" if kind == "before last" else "afterLast", lit(e[1]), expr(e[2], env))
         if kind == "answer":
             k = env["places"].get(e[1])
             if k is None:
@@ -1087,6 +1192,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
             skip = dict(env, places={**env["places"], mv["place"]: None})
             if q is None:
                 return gen(moves, i + 1, k, skip)
+            if mv.get("certain"):     # every other arm of the call it follows is refused above
+                return gen(moves, i + 1, k + 1, dict(env, places={**env["places"], mv["place"]: k}))
             return LA.if_else(LA.prim("equality.equal", r("tagOf", ans(q)), lit(mv["arm"])),
                               gen(moves, i + 1, k + 1, dict(env, places={**env["places"], mv["place"]: k})),
                               gen(moves, i + 1, k, skip))
@@ -1133,6 +1240,23 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         defs.append(LA.term_def(f"{svc}.{lower_camel_words(name)}", params, T("Next"), body,
                                 f"{name}: " + "; ".join(f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] == "call" else "")
                                                         + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
+        printed[name] = moves
+    import kitchen_sink
+    for name, act in kitchen_sink.deployment_actions(page, sl["lx"], sl["text"]):
+        # a deployment action (Bonds Term deployment action): its rule stands for its row; its function is named by the
+        # rule's label, and the driver makes the calls `owed` owes after its calls
+        label = name.split(" (")[0]
+        try:
+            moves, ins = deployment_moves(sl, name, act)
+            body = gen(moves, 0, 0, {"places": {}, "validate": None, "optional": set()})
+        except Unprinted as e:
+            left[name] = str(e)
+            continue
+        params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("answers", {"list": T("Value")})]
+        defs.append(LA.term_def(f"{svc}.{lower_camel_words(label)}", params, T("Next"), body,
+                                f"{name}, its input the {', '.join(ins)}: " + "; ".join(
+                                    f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] in ("call", "followed") else "")
+                                    + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
         printed[name] = moves
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
                "dependencies": [{"module": seam}], "definitions": defs}

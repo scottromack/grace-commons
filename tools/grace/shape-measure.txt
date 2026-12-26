@@ -191,9 +191,9 @@ demos/todo/app/app.ts drive: host — the driver: ask the printed step, make the
 demos/todo/app/app.ts CALL_SEAM: host — what the host supplies at the seam, keyed by the atom's call and never by an app action (join.md's SEAM row)
 demos/todo/app/app.ts callerOf: outside — the render reads Term caller by Session's Validate, outside every app action; no row answers the caller
 demos/todo/app/app.ts openAppPlace: outside — the deployment's own action before the app's first (App permission 38); no row to print it from
-demos/todo/app/app.ts openAgentSession: outside — the connector's sessions, outside every app action
-demos/todo/app/app.ts sessionOf: outside — the connector's sessions, outside every app action
-demos/todo/app/app.ts openTokenSession: outside — the connector's sessions, outside every app action
+demos/todo/app/app.ts openAgentSession: host — calls the deployment action App permission 49 names by its name, as the connector calls an app action; its printed step (gen/shared_todo_service.ts appPermission49) is run by drive
+demos/todo/app/app.ts sessionOf: outside — the connector's record of the session it opened, which the Connector section calls a derived index, a cache outside every action's atomicity (App permission 94); it answers the session's token digest, or the failing call's answer (App permission 71, 81)
+demos/todo/app/app.ts openTokenSession: outside — Term access token's session, a Term and no rule that names a run, so no deployment action prints it
 demos/todo/app/connector.ts import hono: host — the transport's library
 demos/todo/app/connector.ts import hono/http-exception: host — the transport's library
 demos/todo/app/connector.ts import @hono/mcp/auth: host — the authorization module (App permission 106)

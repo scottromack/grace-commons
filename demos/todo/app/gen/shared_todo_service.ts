@@ -117,7 +117,7 @@ export function accept (
 }
 
 /**
- * add agent: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 41); refuse (App permission 41, App answer 33); call Permissions's Permitted (App permission 42); refuse (App permission 42, App answer 33); refuse (App answer 10); refuse (App answer 10); call Permissions's Grant (the add agent row); call list Ordering's Place Item (the add agent row); call list Ordering's Place Item (the add agent row); answer (App answer 4)
+ * add agent: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Permissions's Grant (the add agent row); call list Ordering's Place Item (the add agent row); call list Ordering's Place Item (the add agent row); answer (the add agent row)
  */
 export function addAgent (
   rt: $type_shared_todo_seam.Runtime,
@@ -242,7 +242,7 @@ export function addAgent (
 }
 
 /**
- * add task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call Task's Add (the add task row); call task Ordering's Place Item (the add task row); call list Ordering's Place Item (the add task row); answer (App answer 3)
+ * add task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call Task's Add (the add task row); call task Ordering's Place Item (the add task row); call list Ordering's Place Item (the add task row); answer (the add task row)
  */
 export function addTask (
   rt: $type_shared_todo_seam.Runtime,
@@ -358,7 +358,38 @@ export function addTask (
 }
 
 /**
- * cancel invitation: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 10); call Invitation's Read (the cancel invitation row); refuse (Bonds Key 33, Key 34); call Invitation's Revoke (the cancel invitation row); answer (App answer 4)
+ * App permission 49 (a deployment action), its input the bearer key: call Credential's Verify (App permission 49); refuse (App permission 54); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (App permission 49)
+ */
+export function appPermission49 (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_equality.equal (
+        rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))),
+        "failedVerification"),
+      () => ({
+        tag : "refuseCarrying",
+        value : {
+          code : "failedVerification",
+          carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+      () => ({
+        tag : "answer",
+        value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))} as any)),
+    () => ({
+      tag : "call",
+      value : {
+        atom : "Credential",
+        action : "Verify",
+        args : [rt.beforeLast (".", rt.field ("bearer key", input)), rt.text ("agent key"), rt.afterLast (".", rt.field ("bearer key", input))],
+        answersRefusal : false}} as any));
+}
+
+/**
+ * cancel invitation: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Invitation's Read (the cancel invitation row); refuse (Bonds Key 33, Key 34); call Invitation's Revoke (the cancel invitation row); answer (the cancel invitation row)
  */
 export function cancelInvitation (
   rt: $type_shared_todo_seam.Runtime,
@@ -475,7 +506,106 @@ export function cancelInvitation (
 }
 
 /**
- * clear due date: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); refuse (App check 5); call Due Date's Clear (the clear due date row); call list Ordering's Place Item (the clear due date row); answer (App answer 3)
+ * clear any reaction: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (the clear any reaction row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Reaction's Clear (the clear any reaction row); call list Ordering's Place Item (the clear any reaction row); answer (the clear any reaction row)
+ */
+export function clearAnyReaction (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted")),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+              () => ({
+                tag : "refuse",
+                value : "invalidRequest"} as any),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_logic.not (rt.isText (rt.field ("task id", input))),
+                () => ({
+                  tag : "refuse",
+                  value : "invalidItemReference"} as any),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+                  () => $mod_core_lib_logic.ifElse (
+                    rt.isAbsent (rt.find (
+                      "taskId",
+                      $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)),
+                      rt.field ("task id", input))),
+                    () => ({
+                      tag : "refuse",
+                      value : "notKnown"} as any),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                        () => ({
+                          tag : "answer",
+                          value : rt.arm ("ok")} as any),
+                        () => ({
+                          tag : "call",
+                          value : {
+                            atom : "list Ordering",
+                            action : "Place Item",
+                            args : [rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                            answersRefusal : false}} as any)),
+                      () => ({
+                        tag : "call",
+                        value : {
+                          atom : "Reaction",
+                          action : "Clear",
+                          args : [rt.field ("task id", input)],
+                          answersRefusal : false}} as any))),
+                  () => ({
+                    tag : "call",
+                    value : {
+                      atom : "Task",
+                      action : "Read",
+                      args : [rt.field ("list id", input), rt.seconds (604800)],
+                      answersRefusal : false}} as any))))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
+              answersRefusal : false}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true}} as any)));
+}
+
+/**
+ * clear due date: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Task's Read Active (the clear due date row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Due Date's Clear (the clear due date row); call list Ordering's Place Item (the clear due date row); answer (App answer 3)
  */
 export function clearDueDate (
   rt: $type_shared_todo_seam.Runtime,
@@ -521,7 +651,7 @@ export function clearDueDate (
                     $mod_core_lib_logic.not (rt.isText (rt.field ("task id", input))),
                     () => ({
                       tag : "refuse",
-                      value : "ok"} as any),
+                      value : "invalidRequest"} as any),
                     () => $mod_core_lib_logic.ifElse (
                       $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
                       () => $mod_core_lib_logic.ifElse (
@@ -533,46 +663,34 @@ export function clearDueDate (
                           tag : "refuse",
                           value : "notKnown"} as any),
                         () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_equality.equal (
-                            rt.tagOf (rt.field (
-                              "state",
-                              rt.find (
-                                "taskId",
-                                $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)),
-                                rt.field ("task id", input)))),
-                            "done"),
-                          () => ({
-                            tag : "refuse",
-                            value : "notKnown"} as any),
+                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
                           () => $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
-                            () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
-                              () => ({
-                                tag : "answer",
-                                value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))} as any),
-                              () => ({
-                                tag : "call",
-                                value : {
-                                  atom : "list Ordering",
-                                  action : "Place Item",
-                                  args : [rt.field (
-                                    "principalRef",
-                                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
+                            () => ({
+                              tag : "answer",
+                              value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))} as any),
                             () => ({
                               tag : "call",
                               value : {
-                                atom : "Due Date",
-                                action : "Clear",
-                                args : [rt.field ("task id", input)],
-                                answersRefusal : false}} as any)))),
+                                atom : "list Ordering",
+                                action : "Place Item",
+                                args : [rt.field (
+                                  "principalRef",
+                                  rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                                answersRefusal : false}} as any)),
+                          () => ({
+                            tag : "call",
+                            value : {
+                              atom : "Due Date",
+                              action : "Clear",
+                              args : [rt.field ("task id", input)],
+                              answersRefusal : false}} as any))),
                       () => ({
                         tag : "call",
                         value : {
                           atom : "Task",
-                          action : "Read",
-                          args : [rt.field ("list id", input), rt.seconds (604800)],
+                          action : "Read Active",
+                          args : [rt.field ("list id", input)],
                           answersRefusal : false}} as any))))),
               () => ({
                 tag : "call",
@@ -604,7 +722,7 @@ export function clearDueDate (
 }
 
 /**
- * complete: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App permission 2); refuse (App permission 2, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Complete (the complete row); call list Ordering's Place Item (the complete row); answer (App answer 3)
+ * complete: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (the complete row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Complete (the complete row); call list Ordering's Place Item (the complete row); answer (App answer 3)
  */
 export function complete (
   rt: $type_shared_todo_seam.Runtime,
@@ -773,7 +891,7 @@ export function decline (
 }
 
 /**
- * delete list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); call List's Delete List (the delete list row); answer (App answer 3)
+ * delete list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call List's Delete List (the delete list row); answer (App answer 3)
  */
 export function deleteList (
   rt: $type_shared_todo_seam.Runtime,
@@ -857,7 +975,7 @@ export function deleteList (
 }
 
 /**
- * delete task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Delete (the delete task row); call list Ordering's Place Item (the delete task row); answer (App answer 3)
+ * delete task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (the delete task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Delete (the delete task row); call list Ordering's Place Item (the delete task row); answer (App answer 3)
  */
 export function deleteTask (
   rt: $type_shared_todo_seam.Runtime,
@@ -974,7 +1092,108 @@ export function deleteTask (
 }
 
 /**
- * edit task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Edit (the edit task row); call list Ordering's Place Item (the edit task row); answer (App answer 3)
+ * drop: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Task's Read Active (the drop row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Assignment's Release (the drop row); call list Ordering's Place Item (the drop row); answer (App answer 3)
+ */
+export function drop (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted")),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+              () => ({
+                tag : "refuse",
+                value : "invalidRequest"} as any),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_logic.not (rt.isText (rt.field ("task id", input))),
+                () => ({
+                  tag : "refuse",
+                  value : "invalidRequest"} as any),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+                  () => $mod_core_lib_logic.ifElse (
+                    rt.isAbsent (rt.find (
+                      "taskId",
+                      $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)),
+                      rt.field ("task id", input))),
+                    () => ({
+                      tag : "refuse",
+                      value : "notKnown"} as any),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                        () => ({
+                          tag : "answer",
+                          value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any),
+                        () => ({
+                          tag : "call",
+                          value : {
+                            atom : "list Ordering",
+                            action : "Place Item",
+                            args : [rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                            answersRefusal : false}} as any)),
+                      () => ({
+                        tag : "call",
+                        value : {
+                          atom : "Assignment",
+                          action : "Release",
+                          args : [rt.field ("task id", input), rt.field (
+                            "principalRef",
+                            rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
+                          answersRefusal : false}} as any))),
+                  () => ({
+                    tag : "call",
+                    value : {
+                      atom : "Task",
+                      action : "Read Active",
+                      args : [rt.field ("list id", input)],
+                      answersRefusal : false}} as any))))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
+              answersRefusal : false}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true}} as any)));
+}
+
+/**
+ * edit task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call Task's Read (the edit task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Edit (the edit task row); call list Ordering's Place Item (the edit task row); answer (App answer 3)
  */
 export function editTask (
   rt: $type_shared_todo_seam.Runtime,
@@ -1103,7 +1322,7 @@ export function editTask (
 }
 
 /**
- * move task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); refuse (App check 5); call task Ordering's Move Item (the move task row); call list Ordering's Place Item (the move task row); answer (App answer 3)
+ * move task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); call Task's Read Active (the move task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call task Ordering's Move Item (the move task row); call list Ordering's Place Item (the move task row); answer (App answer 3)
  */
 export function moveTask (
   rt: $type_shared_todo_seam.Runtime,
@@ -1168,46 +1387,34 @@ export function moveTask (
                             tag : "refuse",
                             value : "notKnown"} as any),
                           () => $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_equality.equal (
-                              rt.tagOf (rt.field (
-                                "state",
-                                rt.find (
-                                  "taskId",
-                                  $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)),
-                                  rt.field ("task id", input)))),
-                              "done"),
-                            () => ({
-                              tag : "refuse",
-                              value : "notKnown"} as any),
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
                             () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
-                              () => $mod_core_lib_logic.ifElse (
-                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
-                                () => ({
-                                  tag : "answer",
-                                  value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))} as any),
-                                () => ({
-                                  tag : "call",
-                                  value : {
-                                    atom : "list Ordering",
-                                    action : "Place Item",
-                                    args : [rt.field (
-                                      "principalRef",
-                                      rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                    answersRefusal : false}} as any)),
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
+                              () => ({
+                                tag : "answer",
+                                value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))} as any),
                               () => ({
                                 tag : "call",
                                 value : {
-                                  atom : "task Ordering",
-                                  action : "Move Item",
-                                  args : [rt.field ("list id", input), rt.field ("task id", input), rt.field ("place", input)],
-                                  answersRefusal : false}} as any)))),
+                                  atom : "list Ordering",
+                                  action : "Place Item",
+                                  args : [rt.field (
+                                    "principalRef",
+                                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                                  answersRefusal : false}} as any)),
+                            () => ({
+                              tag : "call",
+                              value : {
+                                atom : "task Ordering",
+                                action : "Move Item",
+                                args : [rt.field ("list id", input), rt.field ("task id", input), rt.field ("place", input)],
+                                answersRefusal : false}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
-                            action : "Read",
-                            args : [rt.field ("list id", input), rt.seconds (604800)],
+                            action : "Read Active",
+                            args : [rt.field ("list id", input)],
                             answersRefusal : false}} as any)))))),
               () => ({
                 tag : "call",
@@ -1239,7 +1446,7 @@ export function moveTask (
 }
 
 /**
- * rename list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Rename List (the rename list row); call list Ordering's Place Item (the rename list row); answer (App answer 3)
+ * rename list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Rename List (the rename list row); call list Ordering's Place Item (the rename list row); answer (App answer 3)
  */
 export function renameList (
   rt: $type_shared_todo_seam.Runtime,
@@ -1339,7 +1546,7 @@ export function renameList (
 }
 
 /**
- * reopen task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App permission 2); refuse (App permission 2, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Reopen (the reopen task row); call list Ordering's Place Item (the reopen task row); answer (App answer 3)
+ * reopen task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read (the reopen task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Reopen (the reopen task row); call list Ordering's Place Item (the reopen task row); answer (App answer 3)
  */
 export function reopenTask (
   rt: $type_shared_todo_seam.Runtime,
@@ -1438,7 +1645,7 @@ export function reopenTask (
 }
 
 /**
- * restore task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read Task (Bonds Key 33, Key 22); refuse (Bonds Key 33, Key 34); call Task's Restore (the restore task row); call list Ordering's Place Item (the restore task row); answer (App answer 3)
+ * restore task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call Task's Read Task (Bonds Key 33, Key 22); refuse (Bonds Key 33, Key 34); call Task's Restore (the restore task row); call list Ordering's Place Item (the restore task row); answer (App answer 3)
  */
 export function restoreTask (
   rt: $type_shared_todo_seam.Runtime,
@@ -1554,7 +1761,7 @@ export function restoreTask (
 }
 
 /**
- * revoke agent key: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 42); refuse (App permission 42, App answer 33); refuse (App answer 10); call Credential's Read (the revoke agent key row); call Credential's Revoke (the revoke agent key row); answer (App answer 4)
+ * revoke agent key: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call Credential's Read (the revoke agent key row); call Credential's Revoke (the revoke agent key row); answer (the revoke agent key row)
  */
 export function revokeAgentKey (
   rt: $type_shared_todo_seam.Runtime,
@@ -1652,7 +1859,7 @@ export function revokeAgentKey (
 }
 
 /**
- * set due date: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (App permission 1); refuse (App permission 1, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); refuse (App check 5); call Due Date's Set (the set due date row); call list Ordering's Place Item (the set due date row); answer (App answer 3)
+ * set due date: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); call Task's Read Active (the set due date row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Due Date's Set (the set due date row); call list Ordering's Place Item (the set due date row); answer (App answer 3)
  */
 export function setDueDate (
   rt: $type_shared_todo_seam.Runtime,
@@ -1715,46 +1922,34 @@ export function setDueDate (
                             tag : "refuse",
                             value : "notKnown"} as any),
                           () => $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_equality.equal (
-                              rt.tagOf (rt.field (
-                                "state",
-                                rt.find (
-                                  "taskId",
-                                  $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)),
-                                  rt.field ("task id", input)))),
-                              "done"),
-                            () => ({
-                              tag : "refuse",
-                              value : "notKnown"} as any),
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
                             () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
-                              () => $mod_core_lib_logic.ifElse (
-                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
-                                () => ({
-                                  tag : "answer",
-                                  value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))} as any),
-                                () => ({
-                                  tag : "call",
-                                  value : {
-                                    atom : "list Ordering",
-                                    action : "Place Item",
-                                    args : [rt.field (
-                                      "principalRef",
-                                      rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                    answersRefusal : false}} as any)),
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
+                              () => ({
+                                tag : "answer",
+                                value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))} as any),
                               () => ({
                                 tag : "call",
                                 value : {
-                                  atom : "Due Date",
-                                  action : "Set",
-                                  args : [rt.field ("task id", input), rt.field ("due day", input)],
-                                  answersRefusal : false}} as any)))),
+                                  atom : "list Ordering",
+                                  action : "Place Item",
+                                  args : [rt.field (
+                                    "principalRef",
+                                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                                  answersRefusal : false}} as any)),
+                            () => ({
+                              tag : "call",
+                              value : {
+                                atom : "Due Date",
+                                action : "Set",
+                                args : [rt.field ("task id", input), rt.field ("due day", input)],
+                                answersRefusal : false}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
-                            action : "Read",
-                            args : [rt.field ("list id", input), rt.seconds (604800)],
+                            action : "Read Active",
+                            args : [rt.field ("list id", input)],
                             answersRefusal : false}} as any)))))),
               () => ({
                 tag : "call",
@@ -1921,7 +2116,7 @@ export function signOut (
 }
 
 /**
- * take: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App permission 2); refuse (App permission 2, App answer 33); refuse (App answer 10); refuse (App answer 10); call Task's Read (App check 1); refuse (App check 1, Bonds Key 24 (the Actions section)); refuse (App check 5); call Assignment's Assign (the take row); call list Ordering's Place Item (the take row); answer (App answer 3)
+ * take: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Task's Read Active (the take row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Assignment's Assign (the take row); call list Ordering's Place Item (the take row); answer (App answer 3)
  */
 export function take (
   rt: $type_shared_todo_seam.Runtime,
@@ -1972,48 +2167,36 @@ export function take (
                       tag : "refuse",
                       value : "notKnown"} as any),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_equality.equal (
-                        rt.tagOf (rt.field (
-                          "state",
-                          rt.find (
-                            "taskId",
-                            $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)),
-                            rt.field ("task id", input)))),
-                        "done"),
-                      () => ({
-                        tag : "refuse",
-                        value : "notKnown"} as any),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
                       () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
-                        () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
-                          () => ({
-                            tag : "answer",
-                            value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any),
-                          () => ({
-                            tag : "call",
-                            value : {
-                              atom : "list Ordering",
-                              action : "Place Item",
-                              args : [rt.field (
-                                "principalRef",
-                                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                              answersRefusal : false}} as any)),
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                        () => ({
+                          tag : "answer",
+                          value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any),
                         () => ({
                           tag : "call",
                           value : {
-                            atom : "Assignment",
-                            action : "Assign",
-                            args : [rt.field ("task id", input), rt.field (
+                            atom : "list Ordering",
+                            action : "Place Item",
+                            args : [rt.field (
                               "principalRef",
-                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                            answersRefusal : false}} as any)))),
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                            answersRefusal : false}} as any)),
+                      () => ({
+                        tag : "call",
+                        value : {
+                          atom : "Assignment",
+                          action : "Assign",
+                          args : [rt.field ("task id", input), rt.field (
+                            "principalRef",
+                            rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
+                          answersRefusal : false}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "Task",
-                      action : "Read",
-                      args : [rt.field ("list id", input), rt.seconds (604800)],
+                      action : "Read Active",
+                      args : [rt.field ("list id", input)],
                       answersRefusal : false}} as any))))),
           () => ({
             tag : "call",
@@ -2023,6 +2206,105 @@ export function take (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
+              answersRefusal : false}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true}} as any)));
+}
+
+/**
+ * unassign: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Task's Read Active (the unassign row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Assignment's Recall For Task (the unassign row); call list Ordering's Place Item (the unassign row); answer (App answer 3)
+ */
+export function unassign (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted")),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+              () => ({
+                tag : "refuse",
+                value : "invalidRequest"} as any),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_logic.not (rt.isText (rt.field ("task id", input))),
+                () => ({
+                  tag : "refuse",
+                  value : "invalidRequest"} as any),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+                  () => $mod_core_lib_logic.ifElse (
+                    rt.isAbsent (rt.find (
+                      "taskId",
+                      $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)),
+                      rt.field ("task id", input))),
+                    () => ({
+                      tag : "refuse",
+                      value : "notKnown"} as any),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                        () => ({
+                          tag : "answer",
+                          value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any),
+                        () => ({
+                          tag : "call",
+                          value : {
+                            atom : "list Ordering",
+                            action : "Place Item",
+                            args : [rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                            answersRefusal : false}} as any)),
+                      () => ({
+                        tag : "call",
+                        value : {
+                          atom : "Assignment",
+                          action : "Recall For Task",
+                          args : [rt.field ("task id", input)],
+                          answersRefusal : false}} as any))),
+                  () => ({
+                    tag : "call",
+                    value : {
+                      atom : "Task",
+                      action : "Read Active",
+                      args : [rt.field ("list id", input)],
+                      answersRefusal : false}} as any))))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
               answersRefusal : false}} as any))),
       () => ({
         tag : "call",

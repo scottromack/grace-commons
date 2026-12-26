@@ -79,6 +79,14 @@ export interface Runtime {
    */
   readonly seconds: ((...args: any[]) => any);
   /**
+   * the value's text before its last such character, blank where it holds none (Term bearer key)
+   */
+  readonly beforeLast: ((...args: any[]) => any);
+  /**
+   * the value's text after its last such character, blank where it holds none (Term bearer key)
+   */
+  readonly afterLast: ((...args: any[]) => any);
+  /**
    * no value: an answer not made
    */
   readonly nothing: Value;
