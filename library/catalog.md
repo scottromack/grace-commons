@@ -182,7 +182,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints owed id. Offers key owed id.
 
-**[Parent Link](./atoms/parent-link.idd)** (368 lines). Parent Link keeps which item stands under which, such as a subtask under its task: each item has one parent or none, and no item ever stands under itself or under one of its own children, however far down.
+**[Parent Link](./atoms/parent-link.idd)** (372 lines). Parent Link keeps which item stands under which, such as a subtask under its task: each item has one parent or none, and no item ever stands under itself or under one of its own children, however far down.
 
 - Needs key item.
 
