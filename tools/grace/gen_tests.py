@@ -861,6 +861,10 @@ def form(a: dict) -> str:
         return "supplied-instant"   # `now DOES NOT PRECEDE a supplied expiry instant` (Credential Operation 5)
     if "exists" in a and field_exists(a):
         return "field-exists"   # `(no) active assignment EXISTS for the task reference` (Assignment Operation 6)
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "carries other" \
+            and all(side_input(v) for v in a["pred"]["detail"]["where"].values()) and side_input(a["pred"]["detail"]["than"]):
+        return "carries-other"  # `the active assignment of the task reference carries an assignee reference other than
+        # the assignee reference of the call` (Assignment Operation 66)
     if "exists" in a and len(a["exists"]) == 2 and a["exists"][1].get("shape") == "key":
         return "key-exists"     # `(no) deletion record EXISTS for the destroyed pattern and the destroyed id` (Op 4, 13)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "malformed" \
@@ -1075,6 +1079,10 @@ def truth(w: World, a: dict) -> bool:
         fld, st, val, neg = field_exists(a)
         x = value_of(w, val)
         return any(t.get(fld) == x and (st is None or t[w.state] == st) for t in w.tasks) != neg
+    if f == "carries-other":
+        d = a["pred"]["detail"]
+        return any(t[w.state] == d["state"] and all(t[x] == value_of(w, v) for x, v in d["where"].items())
+                   and t[d["field"]] != value_of(w, d["than"]) for t in w.tasks)
     if f == "seam-absent":
         return w.addressed() is None
     if f == "key-exists":
@@ -1434,6 +1442,15 @@ def make(w: World, a: dict, want: bool):
             w.inputs[i] = t[fld]   # a record in the state carries it
         else:
             w.inputs[i] = f"a {fld} {w.p}9"   # one no record carries
+    elif f == "carries-other":
+        # a record in the state carrying the values named, and in the field another value than the call's, or the call's
+        d = a["pred"]["detail"]
+        t = next((t for t in w.tasks if t[w.state] == d["state"]), None)
+        if t is None:
+            raise Stop(f"no {d['state']} record in the world")
+        for x, v in d["where"].items():
+            w.inputs[side_input(v)] = t[x]
+        w.inputs[side_input(d["than"])] = f"a {d['field']} {w.p}9" if want else t[d["field"]]
     elif f == "carries-where":
         d = a["pred"]["detail"]
         fld, v = next(iter(d["where"].items()))

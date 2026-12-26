@@ -1260,6 +1260,27 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if a and a in acts and lx.records in a.answers:
             return Res("predicate", phrase, {"predicate": "answers", "action": a.name, "record": lx.record})
         raise Stop(phrase, "answers: the action's signature answers no records")
+    # `the active assignment of the task reference carries the assignee reference of the call` (Assignment Operation
+    # 67): a record in the state carrying the first value and the second, as `an active assignment carries ...` reads;
+    # `... carries an assignee reference other than the assignee reference of the call` (Operation 66): one in the state
+    # carrying the first value and, in the field named, a value other than the call's. `of the call` names the input.
+    if len(ws) > 7 and ws[0] == "the" and lx.members.get(ws[1]) == lx.state and ws[2] == lx.record and ws[3] == "of" \
+            and "carries" in ws and ws[-3:] == ["of", "the", "call"]:
+        k = ws.index("carries")
+        of = as_input(resolve(ws[4:k], lx, acts), lx, acts)
+        rest = ws[k + 1:-3]
+        other = "other" in rest and rest[rest.index("other") + 1:rest.index("other") + 2] == ["than"]
+        i = rest.index("other") if other else None
+        val = as_input(resolve(rest[i + 2:] if other else rest, lx, acts), lx, acts)
+        f1, f2 = held_field(of, lx), held_field(val, lx)
+        named = " ".join(strip_det(rest[:i])[0]) if other else f2
+        if f1 not in lx.fields or f2 not in lx.fields or named != f2 or f1 == f2:
+            raise Stop(phrase, f"carries: {f1!r} and {f2!r} are not two fields of {lx.record!r}")
+        if other:
+            return Res("predicate", phrase, {"predicate": "carries other", "record": lx.record, "state": ws[1],
+                                             "where": {f1: of.__dict__}, "field": f2, "than": val.__dict__})
+        return Res("predicate", phrase, {"predicate": "exists", "negated": False, "record": lx.record, "state": ws[1],
+                                         "where": {f1: of.__dict__, f2: val.__dict__}})
     # `the profile carries a user name` / `carries no user name` (Profile Operation 12, 23): whether the addressed
     # record holds a value in an optional field (State 1 names the fields every record carries; the rest are optional)
     if ws[:3] == ["the", lx.record, "carries"] and len(ws) > 4 and ws[3] in ("a", "an", "no") \

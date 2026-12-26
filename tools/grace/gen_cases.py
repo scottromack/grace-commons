@@ -910,6 +910,18 @@ def assignment_clause_forms(c: Case) -> list:
                 x[fld] == k.w.inputs[inp] and x[k.w.state] == st for x in k.w.tasks) == want))
         return mk
 
+    def carries(f, own):
+        # `the task's active assignment carries the call's assignee reference` / `... carries another assignee
+        # reference` (Assignment's Release rows, Operation 66, 67): the record in the state the input fills, carrying
+        # the call's value in the field named, or another
+        def mk(k):
+            has(True)(k)
+            t, i = k.w.tasks[0], named[f]
+            k.w.inputs[i] = t[f] if own else f"a {f} {k.w.p}9"
+            k.holds.append((f"the {st} {lx.record} carries {'the call' if own else 'another'}'s {f}",
+                            lambda: (t[f] == k.w.inputs[i]) == own))
+        return mk
+
     def any_value(k):
         # `any task reference`: one task's chain of records, in the world's (the read's) order: the first in the state
         # stamped later, the second handed on earlier, the third sharing the first's instant, so the order by the field
@@ -940,6 +952,8 @@ def assignment_clause_forms(c: Case) -> list:
     return [
         (r"(?:the )?task (?:already )?has an? " + re.escape(st) + rf" {rec}", lambda m: [has(True)]),
         (rf"(?:the )?task has no {re.escape(st)} {rec}|(?:the )?task (?:is )?unassigned", lambda m: [has(False)]),
+        (rf"(?:the )?task's {re.escape(st)} {rec} carries the call's (?P<f>{N})", lambda m: [carries(m["f"], True)]),
+        (rf"(?:the )?task's {re.escape(st)} {rec} carries another (?P<f>{N})", lambda m: [carries(m["f"], False)]),
         (rf"blank (?P<f>{N})(?: or (?P<g>{N}))?",
          lambda m: [lambda k, i=named[x]: k.set_form(i, "blank") for x in (m["f"], m["g"]) if x]),
         (rf"(?:the )?(?P<f>{N}) present", lambda m: [lambda k: k.set_form(named[m["f"]], "valid")]),

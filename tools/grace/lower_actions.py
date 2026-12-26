@@ -1067,6 +1067,20 @@ class Lowering:
 
     def pred(self, p: dict, label: str, env: dict) -> dict:
         d = p.get("detail") or {}
+        if d.get("predicate") == "carries other" and d.get("record") == self.lx.record and d.get("state") \
+                and d.get("field") in self.lx.fields and all(f in self.lx.fields for f in d.get("where") or {}):
+            # `the active assignment of the task reference carries an assignee reference other than the assignee
+            # reference of the call` (Assignment Operation 66): a record the call read, in the state, carrying the
+            # values named, whose field holds another value than the call's
+            body = prim("logic.not", prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[d["field"]]),
+                                                                    V("r")), self.value(d["than"], label, env)))
+            for f, val in reversed(list(d["where"].items())):
+                body = prim("logic.and", prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[f]), V("r")),
+                                              self.value(val, label, env)), body)
+            body = prim("logic.and", prim("equality.equal", project(self.rec_t, lower_camel(self.lx.state_proj), V("r")),
+                                          inject(self.state_t, d["state"])), body)
+            return prim("optionals.isGiven", prim("lists.find", lam("r", V(self.rec_t), body),
+                                                  project(self.read_t, lower_camel(self.lx.records), V("reads"))))
         if d.get("predicate") == "exists" and d.get("except") == "addressed" and self.class_term(d.get("term")) \
                 and env.get("addressed"):
             # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65):
@@ -3931,6 +3945,21 @@ class Lowering:
                     and re.search(rf"^\s*Invariant [\d.]+: Two {re.escape(fe[3])} {re.escape(self.lx.records)} MUST NOT "
                                   rf"share an? {re.escape(fe[1])}\.$", self.text, re.M):
                 return e["label"], fe[3], fe[1], objs[1]["detail"]["member"], fe[2]["detail"]["input"]
+            pd = ((r.get("cond") or {}).get("pred") or {}).get("detail") or {}
+            wh = list((pd.get("where") or {}).items())
+            if i >= 0 and sh[i]["detail"].get("verb") == "stand" and pd.get("predicate") == "exists" \
+                    and not pd.get("negated") and pd.get("state") and pd.get("record") == self.lx.record \
+                    and set(pd) <= {"predicate", "negated", "record", "state", "where"} and len(wh) > 1 \
+                    and all(f in self.lx.fields and (v.get("detail") or {}).get("input") for f, v in wh) \
+                    and len(objs) == 2 and objs[1]["shape"] == "member" \
+                    and (objs[1].get("detail") or {}).get("sets") == self.lx.state \
+                    and re.sub(r"^(?:the|an?) ", "", objs[0].get("text", "")) == self.lx.record \
+                    and re.search(rf"^\s*Invariant [\d.]+: Two {re.escape(pd['state'])} {re.escape(self.lx.records)} "
+                                  rf"MUST NOT share an? {re.escape(wh[0][0])}\.$", self.text, re.M):
+                # `IF the active assignment of the task reference carries the assignee reference of the call THEN
+                # [Release] MUST stand the assignment in recalled` (Assignment Operation 67): the same change, over the
+                # records in the state carrying each value named, the first field one no two such records share
+                return e["label"], pd["state"], wh[0][0], objs[1]["detail"]["member"], wh[0][1]["detail"]["input"]
             sh = self.resolved[e["label"]]["shapes"]
             if len(sh) == 3 and sh[0]["shape"] == "effect" and sh[0]["detail"].get("verb") == "stand" \
                     and sh[1]["shape"] == "lookup" and sh[2]["shape"] == "member" and not self.resolved[e["label"]].get("cond"):
@@ -3950,8 +3979,14 @@ class Lowering:
         act = self.lx.actions[name]
         g = self.groups[name]
         lab68, st, fld, mem, inp = self.sweep_of(g)
-        if g["guard"] or g["stopped"] or g["bind"] or inp not in act.inputs or self.answer_kind(act)[0] != "member":
-            raise NoForm(name, "a change over a set with guards, binds, stopped rules, or no member answer")
+        if g["stopped"] or g["bind"] or inp not in act.inputs or self.answer_kind(act)[0] != "member":
+            raise NoForm(name, "a change over a set with binds, stopped rules, or no member answer")
+        # the set's further fields (Assignment Operation 67: the assignee reference beside the task reference), each
+        # filled by an input of its name
+        pd68 = ((self.resolved[lab68].get("cond") or {}).get("pred") or {}).get("detail") or {}
+        more = [(f, v["detail"]["input"]) for f, v in (pd68.get("where") or {}).items() if f != fld]
+        if any(i not in act.inputs for _, i in more):
+            raise NoForm(lab68, "a set carrying a value no input of the action fills")
         # `EVERY pending invitation that carries the context , reads live` (Invitation Operation 53): the set read in a
         # window its Term defines too
         sd = next((x.get("detail") or {} for x in self.resolved[lab68]["shapes"] if x["shape"] == "lookup"), {})
@@ -3960,8 +3995,22 @@ class Lowering:
         if window and not wt:
             raise NoForm(lab68, f"a set read in a window no Term defines: {window}")
         labels = [f"{lab68} (effect: every {st} {self.lx.record} carrying the {fld}"
+                  + "".join(f" and the {f}" for f, _ in more)
                   + (f" that reads {window}" if window else "") + f" stands in {mem})"]
         env: dict = {"lets": {}, "inputs": act.inputs}
+        # guards, in refuses-line order, by the generic chain (Assignment's Release: Operation 64 to 66); none
+        # reads a record the call addresses, since none is addressed
+        steps: list[tuple] = []
+        members: list[str] = []
+        for gd in sorted(g["guard"], key=lambda x: x["order"]):
+            r = gd if gd.get("seam") else self.resolved[gd["label"]]
+            if not r.get("cond"):
+                raise NoForm(gd["label"], "a guard with no IF condition")
+            m = act.refuses[gd["order"]]
+            if m not in members:
+                members.append(m)
+            steps.append(("if", self.cond(r["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {m})")
 
         def the_set_cond(pd: dict, negated: bool) -> bool:
             # `a pending invitation that carries the context reads live` (Invitation Operation 54, 58, 59): the set
@@ -4085,6 +4134,9 @@ class Lowering:
         by_field = prim("lists.filter", lam(t, V(self.rec_t), prim(
             "equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fld]), V(t)), V(lower_camel(inp)))),
             project(self.read_t, lower_camel(self.lx.records), V("reads")))
+        for f, i in more:
+            by_field = prim("lists.filter", lam(t, V(self.rec_t), prim(
+                "equality.equal", project(self.rec_t, lower_camel(self.lx.fields[f]), V(t)), V(lower_camel(i)))), by_field)
         the_set = prim("lists.filter", lam(t, V(self.rec_t), prim(
             "equality.equal", project(self.rec_t, lower_camel(self.lx.state_proj), V(t)), inject(self.state_t, st))),
             by_field)
@@ -4114,14 +4166,17 @@ class Lowering:
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
         body = let([("stood", the_set)], right(record(out_t, [("answer", {"literal": {"string": act.answers[0]}}),
                                                               ("writes", writes)])))
+        rej_t = f"{self.seam}.{camel(act.name)}Rejection"
+        if steps:
+            body = self.chain(steps, body, env["lets"], rej_t)
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
                                                                       for i in act.inputs]
         # no guard: no rejection union (the writing refusal is the runner's, Execution Contract Read 4)
-        result = {"either": {"left": "unit", "right": V(out_t)}}
+        result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
-        return self.outcome_type(act) + [fn_def], labels, []
+        return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
 
     def chosen_arms(self, act: R.Action) -> tuple | None:
         """`answers <arm>(<fields>) | <inv>(<Term>)`, no refuses line and no key input, where an effect of the action
