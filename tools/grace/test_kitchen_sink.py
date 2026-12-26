@@ -4,7 +4,9 @@ grounded atom and is read by derive_bonds; the collision and kindless-id reading
 sins each planted alone, a variant replayed exactly by its seed, and the verdict's caught, flagged and escaped. The
 tests read the live library, never the committed fixtures, which are snapshots a settle may outdate; the gate and
 lint runs of evil.py take minutes and are not run here. The chains of owed calls (unit `tooling: the chain of owed
-calls is printed`) are read from Shared Todo's page, and a fault from a planted pair of owed calls."""
+calls is printed`) are read from Shared Todo's page, and a fault from a planted pair of owed calls; its deployment
+actions (unit `bonds: Bond 15 narrowed, with Term deployment action`) print among its actions, and a planted one owing
+two calls no line orders, and a planted one whose phrase resolves to nothing, each fail the print."""
 import os
 import sys
 import tempfile
@@ -93,7 +95,8 @@ class ChainsTest(unittest.TestCase):
     def test_every_row_call_is_in_its_chain_and_every_owed_call_names_its_bond(self):
         import resolve
         lx = resolve.build_app_lexicon(ks.SHARED_TODO)
-        self.assertEqual(sorted(self.ch["actions"]), sorted(lx.actions))
+        runs = [n for n, _ in ks.deployment_actions(ks.SHARED_TODO, lx)]
+        self.assertEqual(sorted(self.ch["actions"]), sorted(list(lx.actions) + runs))
         for name, a in self.ch["actions"].items():
             self.assertEqual([c["place"] for c in a["calls"]], list(range(1, len(a["calls"]) + 1)), name)
             for c in a["calls"]:
@@ -124,6 +127,50 @@ class ChainsTest(unittest.TestCase):
         self.assertIn("List Delete List owes Invitation two calls no line orders (Bonds Follow-up 11)", faults[0])
         self.assertIn("on end Revoke List Invitations", faults[0])
         self.assertIn("on end Read (a planted need, Bonds Key 3)", faults[0])
+
+    def test_the_deployment_actions_print_with_their_owed_calls(self):
+        a = self.ch["actions"]
+        self.assertEqual([(c["atom"], c["action"], c["kind"]) for c in a["App permission 10 (a deployment action)"]["calls"]],
+                         [("Credential", "Revoke", "row"), ("Session", "Revoke Sessions For Credential", "on end"),
+                          ("Delegation", "Revoke Delegations For Client", "on end")])
+        self.assertEqual([(c["atom"], c["action"], c["kind"]) for c in a["App permission 49 (a deployment action)"]["calls"]],
+                         [("Credential", "Verify", "row"), ("Actor Identity", "Read Actor", "check"),
+                          ("Credential", "Read", "check"), ("Session", "Issue", "follow-up")])
+        self.assertIn("App permission 87 (a deployment action)", a)
+        self.assertIn("App permission 89 (a deployment action)", a)
+
+    def planted(self, rule: str) -> object:
+        """A copy of the page's text with one more rule, read as the page's deployment actions are."""
+        real = ks.deployment_actions
+        text = ks.SHARED_TODO.read_text(encoding="utf-8").replace("\n## Actions\n", f"\n{rule}\n\n## Actions\n", 1)
+        return mock.patch.object(ks, "deployment_actions", lambda page, lx: real(page, lx, text))
+
+    def test_a_planted_deployment_action_owing_two_calls_no_line_orders_fails(self):
+        import lower_app
+        ends, follows, left = lower_app.owed_calls(ks.SHARED_TODO)
+        e = ends["List Delete List"]
+        two = {**ends, "List Delete List": {**e, "calls": e["calls"] + [
+            {"atom": "Invitation", "action": "Read", "bond": "a planted need, Bonds Key 3"}]}}
+        rule = ("App permission 900: IF the deployment ends a list outside the flow of an action of the app THEN the "
+                "deployment MUST call List's Delete List, in one transaction, the calls being one action of the deployment.")
+        with self.planted(rule), mock.patch.object(lower_app, "owed_calls", return_value=(two, follows, left)):
+            ch = ks.chains()
+        faults = ch["actions"]["App permission 900 (a deployment action)"]["faults"]
+        self.assertEqual(len(faults), 1)
+        self.assertIn("List Delete List owes Invitation two calls no line orders (Bonds Follow-up 11)", faults[0])
+        self.assertIn("on end Revoke List Invitations", faults[0])
+        self.assertIn("on end Read (a planted need, Bonds Key 3)", faults[0])
+
+    def test_a_planted_deployment_rule_whose_phrase_resolves_to_nothing_fails(self):
+        rule = ("App permission 901: IF the deployment tidies outside the flow of an action of the app THEN the "
+                "deployment MUST call Task's Tidy Everything, in one transaction, the calls being one action of the "
+                "deployment.")
+        with self.planted(rule):
+            ch = ks.chains()
+        a = ch["actions"]["App permission 901 (a deployment action)"]
+        self.assertEqual(a["calls"], [])
+        self.assertEqual(a["faults"], ["App permission 901 (a deployment action) says its calls are one action of the "
+                                       "deployment, and its phrases resolve to no action of an atom of the page"])
 
     def test_the_print_ends_with_the_longest_chain(self):
         lines = ks.chain_lines(self.ch)
