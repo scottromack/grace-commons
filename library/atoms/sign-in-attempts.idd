@@ -79,7 +79,7 @@ Kind:       Field
 Field of:   Tally
 Projection: span_end
 
-Term locked instant: the now of the [Count Failure] call that brought the tally's failure count to the attempt limit — a [Locked Instant]; a tally no [Count Failure] call has set a locked instant on carries none.
+Term locked instant: the now of the [Count Failure] call that brought the tally's failure count to or past the attempt limit — a [Locked Instant]; a tally no [Count Failure] call has set a locked instant on carries none.
 
 #### Locked Instant
 
@@ -87,7 +87,7 @@ Kind:       Field
 Field of:   Tally
 Projection: locked_at
 
-Term lock end: the instant at which a tally's lock has passed, one full attempt span after the failure that reached the attempt limit, set from the end bound by the [Count Failure] call that set the tally's locked instant and kept in the tally: a change of the attempt span or the attempt limit moves no kept tally's lock end (Execution Contract Input 6); a tally no [Count Failure] call has set a locked instant on carries none — a [Lock End].
+Term lock end: the instant at which a tally's lock has passed, one full attempt span after the failure that brought the count to or past the attempt limit, set from the end bound by the [Count Failure] call that set the tally's locked instant and kept in the tally: a change of the attempt span or the attempt limit moves no kept tally's lock end (Execution Contract Input 6), so a lock set under a shorter attempt span than the tally's span was opened under can end before the span end, and a failure between the two counts inside the same span (Operation 4) and locks again at once (Operation 17); a lock end that has passed stays on the tally until a later [Count Failure] call sets another; a tally no [Count Failure] call has set a locked instant on carries none — a [Lock End].
 
 #### Lock End
 
@@ -216,7 +216,7 @@ With the attempt limit at 10 and the attempt span at 30 minutes, a principal `u1
 - `check_lock("u1", "password")` at 10:05 — answers locked: ten failures inside the span opened at 10:00, the tenth at 10:04 setting the lock (Operation 17, Operation 9).
 - `check_lock("u1", "one-time-code")` at 10:05 — answers open: no tally counts u1's one-time code (Operation 6).
 - `check_lock("u1", "password")` at 10:30 — answers locked: the span opened at 10:00 has passed, but the lock lasts one attempt span from the tenth failure, to 10:34 (Operation 9).
-- `check_lock("u1", "password")` at 10:34 — answers open: the lock has passed (Operation 7), and the next failure opens a new span (Operation 3).
+- `check_lock("u1", "password")` at 10:34 — answers open: the lock has passed (Operation 7), and, the attempt span standing as it was, the next failure opens a new span (Operation 3).
 
 #### Open
 
@@ -268,7 +268,7 @@ Operation 15: [Unlock] MUST answer ok.
 
 - **Invariant 2 — A span opens only at a failure that finds none open.**
   ```
-  Invariant 2.1: IF now PRECEDES a tally's span end OR the tally IS IN the locked tallies THEN the atom MUST NOT change the tally's span opened instant and span end.
+  Invariant 2.1: IF now PRECEDES a tally's span end OR the tally IS IN the locked tallies THEN the atom MUST NOT change the tally's span opened instant and span end on a call other than [Unlock].
   ```
 
 - **Invariant 3 — A span passes with no write.**
@@ -278,14 +278,14 @@ Operation 15: [Unlock] MUST answer ok.
 
 - **Invariant 4 — A lock keeps the instant a [Count Failure] call set.**
   ```
-  Invariant 4.1: IF a tally IS IN the locked tallies THEN the atom MUST NOT change the tally's locked instant and lock end.
+  Invariant 4.1: IF a tally IS IN the locked tallies THEN the atom MUST NOT change the tally's locked instant and lock end on a call other than [Unlock].
   ```
 
 ## When something happens
 
 ### Concurrency
 
-Two calls for one pair are serialized in the commit order (Execution Contract Database 2): two failures at one instant raise the failure count by two, and a check after a failure reads the count that failure left.
+Two calls for one pair are serialized in the commit order (Execution Contract Database 2): two failures at one instant raise the failure count by two, and a check after a failure reads the tally that failure left.
 
 ### What undoes a write
 
@@ -305,7 +305,7 @@ NOTE: Capability requirement 2 is the clock's supply line every pattern still st
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a span end or a lock end an earlier call set, in Operation 3, Operation 4, Operation 7, Operation 9, Operation 16 and Operation 17 and in Invariant 2.1 and Invariant 4.1, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
-Term attempt limit: the failure count inside one attempt span that locks a principal — an [Attempt Limit]; one of the attempt limits; 10 where a deployment declares none, the most invalid attempts PCI DSS v4.0 Requirement 8.3.4 lets one user id take before it is locked, counted inside one attempt span: a failure after the span passed opens a new count; read by each [Count Failure] call and kept in no tally, since the tally keeps the lock end it gave (Execution Contract Input 6).
+Term attempt limit: the failure count inside one attempt span that locks a pair — an [Attempt Limit]; one of the attempt limits; 10 where a deployment declares none, the most invalid attempts PCI DSS v4.0 Requirement 8.3.4 lets one user id take before it is locked, counted inside one attempt span: a failure after the span passed opens a new count; read by each [Count Failure] call and kept in no tally, since the tally keeps the lock end it gave (Execution Contract Input 6).
 
 #### Attempt Limit
 
@@ -381,7 +381,7 @@ Sign-in Attempts counts failed sign-ins toward a lockout:
 - **PCI DSS v4.0 (the Payment Card Industry Data Security Standard) Requirement 8.3.4** — "Invalid authentication attempts are limited by: Locking out the user ID after not more than 10 attempts. Setting the lockout duration to a minimum of 30 minutes or until the user's identity is confirmed.": the two defaults, the 30 minutes the length of a lock, counted from the failure that reaches the attempt limit, and held as the span a count lasts too; and [Unlock] for the lockout that ends once the user's identity is confirmed; the confirming is the app's, and the atom's part is the unlock alone.
 - **Microsoft Learn, *Account lockout duration*** (https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/account-lockout-duration; Microsoft) — "the number of minutes that a locked-out account remains locked out before automatically becoming unlocked": a lock's length counted from the lock, a setting apart from the window the count resets after.
 - **Linux-PAM (Pluggable Authentication Modules), *faillock.conf*** (https://man7.org/linux/man-pages/man5/faillock.conf.5.html; the Linux-PAM project) — `unlock_time`, access "re-enabled after *n* seconds after the lock out": a lock's length counted from the lock, a setting apart from `fail_interval`, the window the failures must fall in.
-- **Devise, *Devise::Models::Lockable*** (https://rubydoc.info/github/heartcombo/devise/Devise/Models/Lockable; the Devise project) — `unlock_in`, "the time you want to unlock the user after lock happens", with the instant of the lock kept on the record: the locked instant. It names no window for the count, as PCI DSS names none, so one attempt span serves both here; a lock length apart stands on two of the four sources.
+- **Devise, *Devise::Models::Lockable*** (https://rubydoc.info/github/heartcombo/devise/Devise/Models/Lockable; the Devise project) — `unlock_in`, "the time you want to unlock the user after lock happens", with the instant of the lock kept on the record: the locked instant. It names no window for the count, as PCI DSS names none, so one attempt span serves both here; a lock length set apart from the count's window stands on two of the four sources, Microsoft and Linux-PAM.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the credential, the session and the refusal to concepts of their own.
 
 ## Proof
@@ -423,7 +423,7 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor.
 
-Term records: tally — one pair's count of failed sign-ins inside one attempt span, carrying principal reference, credential type, failure count, span opened instant and span end, and a locked instant and a lock end once a counted failure brings it to the attempt limit.
+Term records: tally — one pair's count of failed sign-ins inside one attempt span, carrying principal reference, credential type, failure count, span opened instant and span end, and a locked instant and a lock end once a counted failure brings it to or past the attempt limit.
 
 Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, verify, refuse, issue, end, unlock, count, read, tell, call, share, take, take out.
 
@@ -463,7 +463,7 @@ Term cited: actor id, credential failure: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -471,13 +471,9 @@ Term cited: actor id, credential failure: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at 826d0081 — foundational count 2, not clean
-foundational: 2026-12-26 — Final Critique 2 — Operation 3 reset a tally's count and span and left the locked instant of the span before it, so a lowered limit or a longer span read a lock from a dead one (Operation 3, Operation 17, Term locked instant, Term lock end)
-foundational: 2026-12-26 — Final Critique 2 — Check 3.1 ranged over every version of a tally and tested a rising count alone, so it failed a conforming reset and passed a reset inside a lock or a span (Check 3.1, Invariant 2.1, Invariant 4.1)
-foundational: 2026-12-26 — Final Critique 3 — a version's earlier version ran across an Unlock's take-out, so External check 3, External check 4 and External check 5 failed a conforming tally that a failure after the Unlock began anew, or passed it, by the auditor (Generation acceptance, External check 3, External check 4, External check 5, Operation 13, Operation 2, Identity 1)
-foundational: 2026-12-26 — Final Critique 3 — a tally brought to a limit a restart later lowered read as carrying no locked instant to one team and its stored instant to another, so two conforming teams answered locked and open from one tally (Term locked instant, Term lock end, Operation 8, Operation 9)
+last gate: 2026-12-26 — Final Critique 4, a full round, frozen at 346a9102 — foundational count 0, clean
 
 retired labels: 9
 open: none
