@@ -4017,12 +4017,15 @@ class Lowering:
         act = self.lx.actions[name]
         g = self.groups[name]
         lab68, st, fld, mem, inp = self.sweep_of(g)
-        if g["stopped"] or g["bind"] or inp not in act.inputs or self.answer_kind(act)[0] != "member":
-            raise NoForm(name, "a change over a set with binds, stopped rules, or no member answer")
         # the set's further fields (Assignment Operation 67: the assignee reference beside the task reference), each
         # filled by an input of its name
         pd68 = ((self.resolved[lab68].get("cond") or {}).get("pred") or {}).get("detail") or {}
-        more = [(f, v["detail"]["input"]) for f, v in (pd68.get("where") or {}).items() if f != fld]
+        more = [(f, (v.get("detail") or {}).get("input")) for f, v in (pd68.get("where") or {}).items() if f != fld]
+        # guards are read only on a set over further fields, the form that names who holds the record (Release's
+        # Operation 66); a set over one field with guards stays a stop, as it was
+        if g["stopped"] or g["bind"] or (g["guard"] and not more) or inp not in act.inputs \
+                or self.answer_kind(act)[0] != "member":
+            raise NoForm(name, "a change over a set with guards, binds, stopped rules, or no member answer")
         if any(i not in act.inputs for _, i in more):
             raise NoForm(lab68, "a set carrying a value no input of the action fills")
         # `EVERY pending invitation that carries the context , reads live` (Invitation Operation 53): the set read in a

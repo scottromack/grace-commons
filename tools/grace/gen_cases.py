@@ -738,9 +738,13 @@ def clause_forms(c: Case):
         (r"an? (?P<i>[a-z]+) outside the next row's cases", lambda m: [lambda k: filter_value(k, m["i"], "match")]),
         # Permissions' Read rows (Term filter): a filter naming the first field the Term names, at a record's own value,
         # at a value no record carries, or blank, the malformed one (Execution Contract Query 5)
-        (rf"an? (?P<i>{I}) some {rec} matches", lambda m: [term_filter(m["i"], "some")]),
-        (rf"an? (?P<i>{I}) no {rec} matches, a malformed one included",
-         lambda m: [term_filter(m["i"], "none"), term_filter(m["i"], "blank")]),
+        # only an input whose Term names the fields it filters on reads this way; another filter's rows keep their
+        # forms (Credential's and Invitation's Read)
+        *([(rf"an? (?P<i>{FI}) some {rec} matches", lambda m: [term_filter(m["i"], "some")]),
+           (rf"an? (?P<i>{FI}) no {rec} matches, a malformed one included",
+            lambda m: [term_filter(m["i"], "none"), term_filter(m["i"], "blank")])]
+          if (FI := alt([i for i in act.inputs if filter_fields(lx, i)])) and any(filter_fields(lx, i) for i in act.inputs)
+          else []),
         (r"an? (?P<i>[a-z]+) naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than "
          r"one value on a named field, or a field other than [a-z ]+",
          lambda m: [lambda k, v=v: filter_value(k, m["i"], v) for v in ("blank", "long", "two", "other")]),
