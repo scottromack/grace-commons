@@ -246,4 +246,6 @@ patterns:
   - id: 98
     file: library/atoms/task-relation.idd
   - id: 99
+    file: library/atoms/product-catalog.idd
+  - id: 100
     file: library/atoms/shipping-option.idd
