@@ -948,7 +948,7 @@
   "audience": "common",
   "domain": null,
   "done": false,
-  "invariants": 3,
+  "invariants": 5,
   "kind": "atom",
   "models": {
    "als": false,
@@ -956,7 +956,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "todo",
+  "status": "doing",
   "title": "Signing Key Ring"
  },
  "state-machine": {
