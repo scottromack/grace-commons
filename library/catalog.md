@@ -246,7 +246,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
-**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (433 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked until that span has passed or an [Unlock] takes its tally out.
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (440 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked until that span has passed or an [Unlock] takes its tally out.
 
 - Needs key actor id; follow-up Count Failure.
 
@@ -262,7 +262,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Subset Proof](./atoms/subset-proof.idd)** (331 lines). Subset Proof answers one question for a party holding only part of a sealed record set: were these records in the set the seal sealed, unchanged since?
+**[Subset Proof](./atoms/subset-proof.idd)** (339 lines). Subset Proof answers one question for a party holding only part of a sealed record set: were these records in the set the seal sealed, unchanged since?
 
 - No bond lines yet.
 

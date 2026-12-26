@@ -46,7 +46,7 @@ Term seam: the atom's I/O boundary; the host injects the cut failure, the proof 
 Operation 1: IF the seal EQUALS blank THEN [Cut] and [Verify] MUST answer invalid-request.
 ```
 
-NOTE: Operation 1, Operation 2, Operation 3, Operation 6 and Operation 7 are the atom's own: Execution Contract Input 8 speaks of a writing action, and neither action writes.
+NOTE: Operation 1, Operation 2, Operation 3 and Operation 6 are the atom's own: Execution Contract Input 8 speaks of a writing action, and neither action writes.
 
 The case space, and the rule that owns each case:
 
@@ -74,7 +74,7 @@ cut(seal, subset_ref)
 
 Term proof: the artifact the deployment's mechanism cuts at the seam over the sealed records a subset reference names, against one seal — a [Proof]; opaque content.
 
-Term cut failure: not-covered | mechanism-fault — the reason the deployment's mechanism gives at the seam where it cuts no proof: not-covered where a record the subset reference names is no sealed record, mechanism-fault where the cut cannot run to a result for another cause; blank where the mechanism cuts a proof.
+Term cut failure: not-covered | mechanism-fault — the reason the deployment's mechanism gives at the seam where it cuts no proof: not-covered where the seal is the seal of no sealing, the subset reference names no sealed record or the host cannot canonicalize it (Execution Contract Logic confinement 13), or a record it names is no sealed record, mechanism-fault where the cut cannot run to a result for another cause; blank where the mechanism cuts a proof.
 
 ```
 Operation 2: IF the subset reference EQUALS blank THEN [Cut] MUST answer invalid-request.
@@ -86,7 +86,7 @@ Operation 5: IF the cut failure EQUALS blank THEN [Cut] MUST answer the proof th
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Cut] | the subset reference is blank, or over the string cap | [Invalid Request] | none (Operation 2, Operation 3) |
-| [Cut] | a record the subset names is no sealed record | [Mechanism Failure] carrying not-covered | none (Operation 4) |
+| [Cut] | the seal is the seal of no sealing, the subset names no sealed record or cannot be canonicalized, or a record it names is no sealed record | [Mechanism Failure] carrying not-covered | none (Operation 4) |
 | [Cut] | the mechanism cannot cut | [Mechanism Failure] carrying mechanism-fault | none (Operation 4) |
 | [Cut] | the mechanism cuts a proof | the [Proof] | none (Operation 5, Invariant 3.1) |
 
@@ -128,7 +128,6 @@ Term verification set: the presented records, the proof and the seal of the call
 
 ```
 Operation 6: IF the presented records EQUALS blank THEN [Verify] MUST answer invalid-request.
-Operation 7: IF the proof EQUALS blank THEN [Verify] MUST answer invalid-request.
 Operation 8: IF the subset check EQUALS held THEN [Verify] MUST answer verified.
 Operation 9: IF the subset check EQUALS failed THEN [Verify] MUST answer failed-verification carrying proof-invalid.
 Operation 10: IF the subset check EQUALS faulted THEN [Verify] MUST answer failed-verification carrying mechanism-verification-failure.
@@ -137,9 +136,9 @@ Operation 11: [Verify] MUST answer verified ONLY IF the subset check EQUALS held
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Verify] | no record presented, or a blank proof | [Invalid Request] | none (Operation 6, Operation 7) |
+| [Verify] | no record presented | [Invalid Request] | none (Operation 6) |
 | [Verify] | the subset check held | [Verified] | none (Operation 8, Operation 11) |
-| [Verify] | the subset check failed: a presented record is no sealed record, or the proof was cut against another seal | [Failed Verification] carrying proof-invalid | none (Operation 9) |
+| [Verify] | the subset check failed: a presented record is no sealed record, or the proof was cut against another seal, or the seal is the seal of no sealing | [Failed Verification] carrying proof-invalid | none (Operation 9) |
 | [Verify] | the subset check faulted | [Failed Verification] carrying mechanism-verification-failure | none (Operation 10) |
 
 #### Verified
@@ -189,9 +188,10 @@ No action of the atom writes, so there is nothing to undo.
 Capability requirement 1: The deployment MUST declare the deployment's mechanism PER Execution Contract Logic confinement 17.
 Capability requirement 2: The deployment MUST supply the cut failure, the proof and the subset check at the seam PER Execution Contract Logic confinement 8.
 Capability requirement 3: The deployment MUST supply, at the seam, a subset check that never answers held over a presented record that is no sealed record (Invariant 1.1).
-Capability requirement 4: The deployment MUST declare a mechanism whose proof carries no record of the sealed record set that the subset reference does not name.
+Capability requirement 4: The deployment MUST declare a mechanism whose proof carries no content of a sealed record that the subset reference does not name, and no value from which that content can be read back.
 Capability requirement 5: The deployment MUST declare a mechanism whose verification function consults no source outside the verification set (Invariant 2.1).
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
+Capability requirement 7: The deployment MUST declare a mechanism that cuts, and verifies as held, a proof over sealed records against a seal sealed under any mechanism the deployment declared before (Capability requirement 1).
 ```
 
 Term string cap: the bound on a subset reference's length in Unicode code points; 4,096 code points where a deployment declares none.
@@ -252,7 +252,6 @@ Acceptable when the checks below are provable to an external auditor from the ca
 #### Conformance checks
 
 ```
-Check 1.1: An auditor MUST find no [Verify] answering verified over a presented record that is no sealed record (Invariant 1.1).
 Check 2.1: An auditor MUST verify a proof with the auditor's own implementation of the mechanism's verification function (Invariant 2.1, Capability requirement 5).
 Check 2.2: An auditor MUST NOT need privileged access to the system to verify (Invariant 2.1).
 Check 3.1: An auditor MUST read verified and failed-verification as two distinct answers (Operation 8, Operation 9, Operation 10).
@@ -261,7 +260,9 @@ Check 3.1: An auditor MUST read verified and failed-verification as two distinct
 #### External checks
 
 ```
-External check 1: An auditor MUST read whether a proof carries no record the subset reference does not name from the deployment's security review of the mechanism (Capability requirement 4).
+External check 1: An auditor MUST read whether a proof carries no content of a record the subset reference does not name, and no value from which that content can be read back, from the deployment's security review of the mechanism (Capability requirement 4).
+External check 2: An auditor MUST read whether a [Verify] answered verified over a presented record that is no sealed record from the sealed record set the owner of the seal holds (Invariant 1.1).
+External check 3: An auditor MUST read whether the declared mechanism cuts and verifies as held a proof over sealed records against a seal sealed under an earlier declared mechanism from the deployment's security review of the mechanism (Capability requirement 7).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -300,7 +301,7 @@ Term terms: seal, sealed record set, subset reference, sealed record, seam, proo
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -308,12 +309,19 @@ Term terms: seal, sealed record set, subset reference, sealed record, seam, proo
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: none
+last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 61860d15 — foundational count 2, not clean
+foundational: 2026-12-25 — Final Critique 1 — Cut answers a proof, blank for a one-record sealed set, that Verify refuses as a blank proof (Operation 5, Operation 7, Operation 8, Invariant 1.1)
+foundational: 2026-12-25 — Final Critique 1 — a change of mechanism turns every earlier genuine proof into proof-invalid, and no rule owns it (Capability requirement 1, Capability requirement 3, Operation 9)
 
-retired labels: 0
+retired labels: 2
 open: none
+```
+
+```
+Deleted: Operation 7. A proof cut blank is a proof, as the inclusion proof of a one-record set is empty: the subset check owns it (Operation 9).
+Deleted: Check 1.1. External check 2 owns it.
 ```
 
 </details>
