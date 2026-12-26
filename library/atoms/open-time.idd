@@ -1,0 +1,480 @@
+---
+title: Open Time
+id: 102
+audience: common
+---
+
+# Open Time
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the spans standing there, the new one counted, would number more than the smallest limit among them. With every limit at 1, no two spans of one subject overlap. The app calls [Take Span] to take a span, [Release Span] to give it back, [Spans Of] to read a subject's taken spans over a stretch of time, and [Read Span] to read one span. When a subject is open at all, who may take its time, and how long a tentative take lasts belong to other patterns.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Four booking apps drawn from running software ask for one thing no atom keeps: a span of a subject's time, taken so that no one else takes it. Capacity Constraint Enforcement counts units with no place in time, Lease holds one key for one holder until an instant, and Provisional Commitment holds a thing while someone decides. Every scheduling source read keeps busy spans under a subject and refuses a booking that overlaps them past a number, one by default. This atom is that rule at its smallest: one record, a limit stamped on each span with the strictest one winning, no status, no lapse, no hours and no grid.
+
+</details>
+
+## What it keeps
+
+### The spans
+
+Term span: one stretch of one subject's time, taken — a [Span Record].
+
+#### Span Record
+
+Kind: Type
+
+```
+Identity 1: The atom MUST identify a span by the span's span id.
+Identity 2: The host MUST allocate the span id for [Take Span] at the atom's seam.
+Identity 3: [Take Span] MUST NOT take a span id from the business caller.
+Identity 4: The host MUST NOT reuse a span id.
+```
+
+Term subject reference: the opaque value naming whose time a span takes, in the deployment's own scheme — a [Subject Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### Subject Reference
+
+Kind:       Field
+Field of:   Span Record
+Projection: subject_ref
+
+Term start: the instant a span's time begins — a [Start].
+
+#### Start
+
+Kind:       Field
+Field of:   Span Record
+Projection: start
+
+Term end: the instant a span's time ends, after its start — an [End].
+
+#### End
+
+Kind:       Field
+Field of:   Span Record
+Projection: end
+
+Term limit: the most spans that may cover one instant with a span, the span itself counted — a [Limit]; one of the limits.
+
+#### Limit
+
+Kind:       Field
+Field of:   Span Record
+Projection: limit
+
+Term limits: the whole numbers no less than 1, counted in spans.
+
+```
+State 1: EVERY span MUST carry span id, subject reference, start, end AND limit.
+```
+
+Term covers: of a span and an instant, that the instant DOES NOT PRECEDE the span's start AND the instant PRECEDES the span's end; so a span that ends at an instant and a span that starts at that instant cover no instant in common.
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the subject reference EQUALS blank THEN [Take Span] and [Spans Of] MUST answer invalid-subject-reference.
+Operation 2: IF the span id EQUALS blank THEN [Release Span] MUST answer invalid-id.
+```
+
+NOTE: Operation 1 and Operation 2 are the blank required inputs every pattern still states until the contract's line is read by the tools; they leave with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the spans |
+|---|---|---|---|
+| a writing action | an input is not of its type (a start or an end no instant, a limit no whole number, a reference no string), or a reference is over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 2, Execution Contract Input 3) |
+| [Take Span] or [Spans Of] | the subject reference blank | [Invalid Subject Reference] | none (Operation 1) |
+| [Release Span] | the span id blank | [Invalid Id] | none (Operation 2) |
+| [Spans Of] | the subject reference over the string cap | [Invalid Subject Reference] | none (Execution Contract Query 5) |
+| a writing action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Request
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Invalid Subject Reference
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-subject-reference
+
+#### Invalid Id
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-id
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Take Span
+
+Kind: Operation
+
+```
+take_span(subject_ref, start, end, limit)
+  answers span id
+  refuses invalid-request | invalid-subject-reference | invalid-span | invalid-limit | time-unavailable | storage-failure
+```
+
+Term call's span: the span the call would record, carrying the call's subject reference, start, end AND limit.
+
+Term standing span: a span carrying the call's subject reference.
+
+Term crowded instant: an instant the call's span covers at which the call's span and the standing spans covering the instant EXCEED in number the smallest limit among the call's limit and the limits of the standing spans covering the instant.
+
+```
+Operation 3: IF the start DOES NOT PRECEDE the end THEN [Take Span] MUST answer invalid-span.
+Operation 4: IF the limit IS NOT IN the limits THEN [Take Span] MUST answer invalid-limit.
+Operation 5: IF a crowded instant EXISTS THEN [Take Span] MUST answer time-unavailable.
+Operation 6: IF a crowded instant EXISTS THEN [Take Span] MUST NOT write.
+Operation 7: IF no crowded instant EXISTS THEN [Take Span] MUST record EXACTLY ONE span carrying the subject reference, the start, the end AND the limit of the call.
+Span 1: [Take Span] MUST give the span the span id the host allocated for the call.
+Operation 8: IF no crowded instant EXISTS THEN [Take Span] MUST answer the span's span id.
+```
+
+| Call | Case | Answer | Effect on the spans |
+|---|---|---|---|
+| [Take Span] | the start is not before the end | [Invalid Span] | none (Operation 3) |
+| [Take Span] | the limit is under 1 | [Invalid Limit] | none (Operation 4) |
+| [Take Span] | at some instant the span covers, the spans there, this one counted, would outnumber the smallest limit among them | [Time Unavailable] | none, no write (Operation 5, Operation 6) |
+| [Take Span] | no instant the span covers is crowded | the new span id | one span lands, carrying the span id the host allocated (Operation 7, Span 1, Operation 8, Execution Contract Input 4) |
+
+With a subject `dr-lee` holding no span:
+
+- `take_span("dr-lee", 09:00, 09:30, 1)` — answers a span id, say `s1`.
+- `take_span("dr-lee", 09:30, 10:00, 1)` — answers `s2`: it starts where `s1` ends, and the two cover no instant in common.
+- `take_span("dr-lee", 09:15, 09:45, 3)` — answers time-unavailable: at 09:15 two spans would stand where `s1`'s limit allows one.
+
+#### Invalid Span
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-span
+
+#### Invalid Limit
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-limit
+
+#### Time Unavailable
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: time-unavailable
+
+### Release Span
+
+Kind: Operation
+
+```
+release_span(span_id)
+  answers ok
+  refuses invalid-request | invalid-id | storage-failure
+```
+
+```
+Operation 9: [Release Span] MUST take out the span.
+Operation 10: [Release Span] MUST answer ok.
+Operation 11: IF no span carries the span id THEN [Release Span] MUST NOT write.
+```
+
+Term ok: an answer that carries nothing.
+
+| Call | Case | Answer | Effect on the spans |
+|---|---|---|---|
+| [Release Span] | the span stands | [Ok] | the span is taken out, and its time is open to the next take (Operation 9, Operation 10) |
+| [Release Span] | no span carries the span id | [Ok] | none, no write (Operation 11, Operation 10) |
+
+#### Ok
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+### Spans Of
+
+Kind: Operation
+
+```
+spans_of(subject_ref, from, to)
+  answers spans(span_id, start, end, limit)
+  refuses invalid-subject-reference
+```
+
+Term from: the instant a [Spans Of] call reads from.
+
+Term to: the instant a [Spans Of] call reads up to.
+
+Term read span: a span carrying the subject reference that covers an instant that DOES NOT PRECEDE the from AND that PRECEDES the to.
+
+```
+Operation 12: [Spans Of] MUST answer EVERY read span, as the span's span id, start, end AND limit.
+Operation 13: [Spans Of] MUST answer the read spans in order of start, then of span id in code point order (Execution Contract Logic confinement 10).
+Operation 14: [Spans Of] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the spans |
+|---|---|---|---|
+| [Spans Of] | any | every span of the subject that covers an instant from the from up to the to; an empty list where none, and where the from is not before the to | none (Operation 12 to Operation 14) |
+
+### Read Span
+
+Kind: Operation
+
+```
+read_span(span_id)
+  answers found(subject_ref, start, end, limit) | none
+```
+
+Term found: the subject reference, start, end and limit of one span.
+
+Term none: the answer of [Read Span] that carries nothing.
+
+```
+Operation 15: IF a span carries the span id THEN [Read Span] MUST answer the span's subject reference, start, end AND limit.
+Operation 16: IF no span carries the span id THEN [Read Span] MUST answer none.
+Operation 17: [Read Span] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the spans |
+|---|---|---|---|
+| [Read Span] | the span stands | [Found] | none (Operation 15, Operation 17) |
+| [Read Span] | no span carries the span id, a blank, over-cap (Execution Contract Input 2, Execution Contract Query 5) or non-string one included, or the span was released | [None] | none (Operation 16, Operation 17) |
+
+#### Found
+
+Kind:       Member
+Member of:  the Read Span answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the Read Span answer
+Role:       Outcome
+Projection: none
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — No instant of a subject is crowded.**
+  ```
+  Invariant 1.1: At EVERY instant, the spans carrying one subject reference that cover the instant MUST NOT EXCEED in number the smallest limit among the spans carrying the subject reference that cover the instant.
+  ```
+
+- **Invariant 2 — A span id names one span for good.**
+  ```
+  Invariant 2.1: A span id MUST NOT name two spans.
+  Invariant 2.2: A span id a released span carried MUST NOT name a span again.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two [Take Span] calls for one subject are serialized in the commit order (Execution Contract Database 2): two calls for the last room at one instant are answered a span id and then time-unavailable, since the second reads the span the first recorded.
+
+### Indeterminate outcome
+
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Take Span] where the first landed takes a second span or answers time-unavailable; the app that cannot tell reads [Spans Of] over the span first. A repeated [Release Span] changes nothing and answers ok.
+
+### A limit that changes
+
+A span carries the limit it was taken under, and a later take with another limit leaves it as recorded (Execution Contract Input 6). A span of limit 1 is exclusive whichever span comes first: a later take of a larger limit is refused over it, and it is refused over a span of a larger limit that already shares its time with another.
+
+### What undoes a write
+
+[Release Span] undoes [Take Span]. A [Release Span] is not undone by this atom: the released span id names no span again (Invariant 2.2), and the app takes a new span (Execution Contract Undo 4). Execution Contract Database 5 keeps every earlier version of the spans readable (Execution Contract Undo 1, Execution Contract Undo 2).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 2: The host MUST supply EVERY span id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
+Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2.
+```
+
+Term string cap: the bound on a subject reference's length and on a span id's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The atom needs one bond: a span holds a subject reference, a reference to a record another atom keeps, a person, a room or a device, which may be a party or an item (Bonds Key 27). Which atom meets it is the app's choice.
+
+Term need key: key opaque; pairs spans.
+
+No on end is needed: a span names its subject by reference only, and an app that ends a subject and wants its spans gone reads [Spans Of] and calls [Release Span] for each.
+
+## Offers
+
+Term offer key: key span id; carried by spans; ends Release Span; calls Read Span.
+
+The app's flow calls the four actions; the key offer names [Release Span] under ends and [Read Span] under calls, for the app to call, as an appointment or a hold carries the span id of the time it took.
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT tell when a subject is open.
+Non-goal 2: The atom MUST NOT offer the start times a person may pick.
+Non-goal 3: The atom MUST NOT end a span when a stretch of time passes.
+Non-goal 4: The atom MUST NOT keep whether a span is tentative.
+Non-goal 5: The atom MUST NOT count the people one span seats.
+Non-goal 6: The atom MUST NOT count the spans of a subject over a day.
+Non-goal 7: The atom MUST NOT keep a line of people waiting for a span.
+Non-goal 8: The atom MUST NOT take spans of two subjects in one call.
+Non-goal 9: The atom MUST NOT tell who may take a span.
+Non-goal 10: The atom MUST NOT check a subject reference against the records another atom keeps.
+```
+
+NOTE: the owners — Weekly Hours *(forthcoming)*, the hours a subject is open over [Calendar Time](./calendar-time.idd) and [Recurrence](./recurrence.idd) (Non-goal 1); the app, from the hours, the service's length and [Spans Of] (Non-goal 2); [Provisional Commitment](./provisional-commitment.idd), whose expired or released hold the app follows with [Release Span] (Non-goal 3, Non-goal 4, Composition note 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) (Non-goal 5); [Rate Limit](./rate-limit.idd) or the app's own rule over a period (Non-goal 6); [Waitlist](./waitlist.idd), after a time-unavailable (Non-goal 7); the app, one [Take Span] for each subject in one app action that commits nothing if any refuses (Non-goal 8); the app's permission, gated before the call (Non-goal 9); the app's referential integrity check (Non-goal 10, Bonds Key 22).
+
+```
+Composition note 1: IF a composing pattern ends a hold on a span THEN the composing pattern MUST call [Release Span] for the span in the action that ends the hold.
+```
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### A clinic's morning
+
+Dr. Lee sees one patient at a time, and the group class in room 4 seats up to three bookings at once. The app passes a limit of 1 for Dr. Lee's visits and 3 for the class.
+
+- A patient books 09:00 to 09:30: `take_span("dr-lee", 09:00, 09:30, 1)` answers `s1`. A second patient asks for 09:15: `take_span("dr-lee", 09:15, 09:45, 1)` answers time-unavailable, and the app offers 09:30, which `take_span("dr-lee", 09:30, 10:00, 1)` takes as `s2`.
+- Dr. Lee blocks 12:00 to 13:00 for lunch: the app takes it as `take_span("dr-lee", 12:00, 13:00, 1)`, `s3`. An administrator's take at 12:30 with a limit of 5 answers time-unavailable: `s3`'s limit of 1 is the smallest at that instant.
+- Three bookings of the class at 10:00 to 11:00 in `room-4`, each with a limit of 3, are taken. A fourth answers time-unavailable. A one-to-one session in `room-4` at 10:30, limit 1, answers time-unavailable too: four would stand where its own limit allows one.
+- The first patient cancels: `release_span("s1")` answers ok, and `spans_of("dr-lee", 08:00, 18:00)` answers `s2` and `s3`, in that order.
+
+## Source
+
+Open Time keeps busy time under a subject as the scheduling documents and three written standards keep it:
+
+- **Medplum, its scheduling documents: *Defining Availability*, *Appointment $find*, *$hold*, *$book* and *$cancel*** (https://github.com/medplum/medplum; Orangebot, Inc. and Medplum contributors, the Apache License, Version 2.0; some of this is based on it, and no code is copied) — time free by default, a Slot written only for busy or blocked time, and a capacity of 1 by default, "no overbooking"; each booking stamped with the capacity it was made under, the strictest among those sharing a time winning, a capacity-1 booking exclusive whichever comes first, a changed capacity binding only new bookings; one atomic check and write; a cancel that deletes the booking's Slots; a hold that counts against the capacity until it is confirmed or released. These are the limit, Invariant 1, [Take Span], [Release Span] and the changed limit.
+- **Cal.com, *Consider only this booking link's bookings*** (https://cal.com/docs/features/isolated-availability; Cal.com, Inc., the MIT License; some of this is based on it, and no code is copied) — by default a booking on any of one person's booking links blocks that time on all the others: the span is the subject's, not the service's. Its reservation path was read for the names of things alone.
+- **Easy!Appointments, docs/rest-api.md and docs/faq.md** (https://github.com/alextselegidis/easyappointments; Alex Tselegidis, the General Public License, version 3; some of this is based on it, and no code is copied) — appointments and unavailabilities kept alike under a provider with a start and an end, and a service's number of attendants: a blocked time is a span, and the limit is the service's, passed by the app.
+- **LibreBooking, docs/source/ADMINISTRATION.rst** (https://github.com/LibreBooking/librebooking; the LibreBooking contributors, a fork of Booked Scheduler, the General Public License, version 3; some of this is based on it, and no code is copied) — resources not double booked by default, a schedule that allows several reservations at once, and blackout times that no one may book over, administrators included: the limit, and a span of limit 1 that a larger limit does not pass.
+- **RFC 5545, section 3.2.9** — free, busy, busy and unavailable, and tentatively busy time, the default busy: a tentative span counts as taken.
+- **RFC 7953, sections 1 and 5** — availability apart from busy time: free-busy computed by laying busy time over the available periods, so the hours are another pattern's (Non-goal 1).
+- **HL7 FHIR, *Slot*** (https://hl7.org/fhir/R5/slot.html) — a span of a schedule's time with a start and an end, more than one appointment to a slot up to a number of places a system permits, and recurrence kept outside the slot.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the subject, the hours and the hold to concepts of their own.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the spans the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1).
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY span carrying span id, subject reference, start, end AND limit (State 1).
+Check 1.2: An auditor MUST find no committed version in which the spans carrying one subject reference that cover one instant EXCEED in number the smallest limit among the spans carrying the subject reference that cover the instant (Invariant 1.1).
+Check 1.3: An auditor MUST find no two spans sharing a span id (Invariant 2.1).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor.
+
+Term records: span — one stretch of one subject's time, taken, carrying span id, subject reference, start, end and limit.
+
+Term record verbs: identify, allocate, take, reuse, carry, cover, answer, record, give, write, supply, declare, find, read, name, tell, offer, end, keep, count, check, call, exceed.
+
+Term value sets: action rejection — invalid-request | invalid-subject-reference | invalid-id | invalid-span | invalid-limit | time-unavailable | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: limits (whole numbers no less than 1, counted in spans; the take's own input, with no default); string cap (the bound on a subject reference's length and on a span id's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+
+Term terms: span, subject reference, start, end, limit, limits, covers, call's span, standing span, crowded instant, ok, from, to, read span, found, none, string cap.
+
+Term cited: span id: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Take Span]: #take-span
+[Release Span]: #release-span
+[Spans Of]: #spans-of
+[Read Span]: #read-span
+[Span Record]: #span-record
+[Subject Reference]: #subject-reference
+[Start]: #start
+[End]: #end
+[Limit]: #limit
+[Invalid Request]: #invalid-request
+[Invalid Subject Reference]: #invalid-subject-reference
+[Invalid Id]: #invalid-id
+[Invalid Span]: #invalid-span
+[Invalid Limit]: #invalid-limit
+[Time Unavailable]: #time-unavailable
+[Storage Failure]: #storage-failure
+[Ok]: #ok
+[Found]: #found
+[None]: #none
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/open-time.idd`.
+
+</details>
+
+NOTE: End of Open Time.
