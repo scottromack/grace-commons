@@ -19,7 +19,7 @@ title: atomic weight 20 · lines written 6
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
   c_actor_identity["Actor Identity<br/><small>serves the actor id tags</small>"]
-  c_assignment["Assignment<br/><small>actor id · journal</small>"]
+  c_assignment["Assignment<br/><small>actor id</small>"]
   c_calendar_time["Calendar Time"]
   c_capability["Capability<br/><small>actor id</small>"]
   c_credential["Credential<br/><small>actor id</small>"]
@@ -27,8 +27,8 @@ flowchart LR
   c_deletion_record["Deletion Record"]
   c_dropped_connection["Dropped Connection"]
   c_due_date["Due Date"]
-  c_event_log["Event Log<br/><small>serves the journal tags</small>"]
-  c_invitation["Invitation<br/><small>actor id · journal</small>"]
+  c_event_log["Event Log"]
+  c_invitation["Invitation<br/><small>actor id</small>"]
   c_list["List<br/><small>actor id</small>"]
   c_notification["Notification<br/><small>actor id</small>"]
   c_ordering["Ordering"]
@@ -37,29 +37,32 @@ flowchart LR
   c_reaction["Reaction<br/><small>actor id</small>"]
   c_registered_client["Registered Client<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
-  c_task["Task<br/><small>actor id · journal</small>"]
+  c_task["Task<br/><small>actor id</small>"]
   c_assignment -->|"task id"| c_task
+  c_assignment -->|"assignment events"| c_event_log
   c_delegation -->|"credential id"| c_credential
   c_delegation -->|"capability id"| c_capability
   c_invitation -->|"list id"| c_list
+  c_invitation -->|"invitation events"| c_event_log
   c_permissions -->|"follow-up: Grant after Accept"| c_invitation
   c_session -->|"credential id"| c_credential
   c_session -->|"follow-up: Issue after Verify"| c_credential
   c_task -->|"list id"| c_list
+  c_task -->|"task events"| c_event_log
   c_ordering -->|"instance 5: task id (task Ordering)"| c_task
   c_ordering -->|"instance 6: list id (task Ordering)"| c_list
   c_ordering -->|"instance 7: list id (list Ordering)"| c_list
   c_ordering -->|"instance 8: actor id (list Ordering)"| c_actor_identity
   c_due_date -->|"instance 9: task id"| c_task
   c_reaction -->|"instance 10: task id"| c_task
-  linkStyle 4 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 6 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 8 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
-  linkStyle 9 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
-  linkStyle 10 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 8 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 11 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 12 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 13 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 14 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 15 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 16 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
 - **Solid arrow:** a foreign key that wires itself; the needing atom points at the atom whose offer meets it.
@@ -69,7 +72,7 @@ flowchart LR
 
 ## Tally
 
-**30 bonds**: 2 follow-up arrows, 6 key arrows, 16 tags (actor id 13, journal 3), and 6 bond instances. **No glue lines.**
+**30 bonds**: 2 follow-up arrows, 3 journal arrows, 6 key arrows, 13 tags (actor id 13), and 6 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -78,20 +81,21 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | From | To | Kind | Word | Drawn as |
 |---|---|---|---|---|
 | Assignment | Task | key | task id | arrow |
+| Assignment | Event Log | journal | assignment events | arrow |
 | Delegation | Credential | key | credential id | arrow |
 | Delegation | Capability | key | capability id | arrow |
 | Invitation | List | key | list id | arrow |
+| Invitation | Event Log | journal | invitation events | arrow |
 | Permissions | Invitation | follow-up | Grant | arrow |
 | Session | Credential | key | credential id | arrow |
 | Session | Credential | follow-up | Issue | arrow |
 | Task | List | key | list id | arrow |
+| Task | Event Log | journal | task events | arrow |
 | Assignment | Actor Identity | key | actor id | tag |
-| Assignment | Event Log | journal | assignment events | tag |
 | Capability | Actor Identity | key | actor id | tag |
 | Credential | Actor Identity | key | actor id | tag |
 | Delegation | Actor Identity | key | actor id | tag |
 | Invitation | Actor Identity | key | actor id | tag |
-| Invitation | Event Log | journal | invitation events | tag |
 | List | Actor Identity | key | actor id | tag |
 | Notification | Actor Identity | key | party | tag |
 | Permissions | Actor Identity | key | actor id | tag |
@@ -100,7 +104,6 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Registered Client | Actor Identity | key | actor id | tag |
 | Session | Actor Identity | key | actor id | tag |
 | Task | Actor Identity | key | actor id | tag |
-| Task | Event Log | journal | task events | tag |
 | Ordering | Task | key | task id (task Ordering) | bond instance 5 |
 | Ordering | List | key | list id (task Ordering) | bond instance 6 |
 | Ordering | List | key | list id (list Ordering) | bond instance 7 |

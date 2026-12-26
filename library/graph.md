@@ -17,15 +17,15 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
   layer3["Layer 3: 7 atoms"]
-  layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
-  layer1["Layer 1: 11 atoms"]
-  layer0["Layer 0: 11 atoms"]
+  layer2["Layer 2: 6 atoms<br/>Assignment, Comment, Escalation, Notification, Permissions, Sweep"]
+  layer1["Layer 1: 15 atoms"]
+  layer0["Layer 0: 9 atoms"]
   layer3 -->|"7 bonds"| layer2
-  layer3 -->|"7 bonds"| layer1
-  layer3 -->|"28 bonds"| layer0
-  layer2 -->|"5 bonds"| layer1
-  layer2 -->|"7 bonds"| layer0
-  layer1 -->|"15 bonds"| layer0
+  layer3 -->|"14 bonds"| layer1
+  layer3 -->|"21 bonds"| layer0
+  layer2 -->|"7 bonds"| layer1
+  layer2 -->|"9 bonds"| layer0
+  layer1 -->|"23 bonds"| layer0
 ```
 
 ### Layer 3
@@ -42,9 +42,9 @@ flowchart LR
   b3_task_relation["Task Relation"]
   b3_comment["Comment<br/><small>actor id</small>"]
   b3_list["List<br/><small>actor id</small>"]
-  b3_medication_order["Medication Order<br/><small>actor id · journal</small>"]
+  b3_medication_order["Medication Order<br/><small>actor id</small>"]
   b3_product_catalog["Product Catalog"]
-  b3_task["Task<br/><small>actor id · journal</small>"]
+  b3_task["Task<br/><small>actor id</small>"]
   class b3_comment,b3_list,b3_medication_order,b3_product_catalog,b3_task lower
   b3_category -->|"item"| b3_comment
   b3_category -->|"item"| b3_list
@@ -98,21 +98,25 @@ Layer 3: [Category](./atoms/category.idd), [Due Date](./atoms/due-date.idd), [Fa
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
-  b2_assignment["Assignment<br/><small>actor id · journal</small>"]
+  b2_assignment["Assignment<br/><small>actor id</small>"]
   b2_comment["Comment<br/><small>actor id</small>"]
-  b2_escalation["Escalation<br/><small>journal</small>"]
+  b2_escalation["Escalation"]
+  b2_notification["Notification<br/><small>actor id</small>"]
   b2_permissions["Permissions<br/><small>actor id</small>"]
-  b2_sweep["Sweep<br/><small>journal</small>"]
-  b2_durable_intent["Durable Intent<br/><small>journal</small>"]
-  b2_invitation["Invitation<br/><small>actor id · journal</small>"]
+  b2_sweep["Sweep"]
+  b2_durable_intent["Durable Intent"]
+  b2_event_log["Event Log"]
+  b2_invitation["Invitation<br/><small>actor id</small>"]
   b2_lease["Lease"]
   b2_list["List<br/><small>actor id</small>"]
-  b2_medication_order["Medication Order<br/><small>actor id · journal</small>"]
+  b2_medication_order["Medication Order<br/><small>actor id</small>"]
   b2_owed_record["Owed Record"]
+  b2_party_identity["Party Identity<br/><small>actor id</small>"]
   b2_product_catalog["Product Catalog"]
-  b2_task["Task<br/><small>actor id · journal</small>"]
-  class b2_durable_intent,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_owed_record,b2_product_catalog,b2_task lower
+  b2_task["Task<br/><small>actor id</small>"]
+  class b2_durable_intent,b2_event_log,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_owed_record,b2_party_identity,b2_product_catalog,b2_task lower
   b2_assignment -->|"task id"| b2_task
+  b2_assignment -->|"assignment events"| b2_event_log
   b2_comment -->|"item"| b2_list
   b2_comment -->|"item"| b2_medication_order
   b2_comment -->|"item"| b2_product_catalog
@@ -120,59 +124,73 @@ flowchart LR
   b2_comment -->|"item"| b2_task
   b2_escalation -->|"lock key"| b2_lease
   b2_escalation -->|"invocation id"| b2_durable_intent
+  b2_escalation -->|"closing record"| b2_event_log
+  b2_notification -->|"party"| b2_party_identity
   b2_permissions -->|"Grant"| b2_invitation
   b2_sweep -->|"lock key"| b2_lease
   b2_sweep -->|"invocation id"| b2_durable_intent
   b2_sweep -->|"owed id"| b2_owed_record
+  b2_sweep -->|"closing record, owed closing, recovery_intended"| b2_event_log
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 2: [Assignment](./atoms/assignment.idd), [Comment](./atoms/comment.idd), [Escalation](./atoms/escalation.idd), [Permissions](./atoms/permissions.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
+Layer 2: [Assignment](./atoms/assignment.idd), [Comment](./atoms/comment.idd), [Escalation](./atoms/escalation.idd), [Notification](./atoms/notification.idd), [Permissions](./atoms/permissions.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 1
 
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
+  b1_capacity_constraint_enforcement["Capacity Constraint Enforcement"]
   b1_contact_layer["Contact Layer"]
   b1_delegation["Delegation<br/><small>actor id</small>"]
-  b1_durable_intent["Durable Intent<br/><small>journal</small>"]
+  b1_durable_intent["Durable Intent"]
   b1_erasure_coordination["Erasure Coordination"]
-  b1_invitation["Invitation<br/><small>actor id · journal</small>"]
-  b1_notification["Notification<br/><small>actor id</small>"]
+  b1_invitation["Invitation<br/><small>actor id</small>"]
+  b1_medication_order["Medication Order<br/><small>actor id</small>"]
+  b1_party_identity["Party Identity<br/><small>actor id</small>"]
+  b1_provisional_commitment["Provisional Commitment<br/><small>actor id</small>"]
   b1_retention_window["Retention Window"]
-  b1_sealer["Sealer<br/><small>journal</small>"]
+  b1_sealer["Sealer"]
   b1_session["Session<br/><small>actor id</small>"]
   b1_sign_in_attempts["Sign-in Attempts<br/><small>actor id</small>"]
-  b1_task["Task<br/><small>actor id · journal</small>"]
+  b1_state_machine["State Machine<br/><small>actor id</small>"]
+  b1_task["Task<br/><small>actor id</small>"]
   b1_capability["Capability<br/><small>actor id</small>"]
   b1_credential["Credential<br/><small>actor id</small>"]
   b1_dropped_connection["Dropped Connection"]
   b1_event_log["Event Log"]
   b1_lease["Lease"]
   b1_list["List<br/><small>actor id</small>"]
-  b1_party_identity["Party Identity<br/><small>actor id · journal</small>"]
   b1_tamper_evidence["Tamper Evidence"]
-  class b1_capability,b1_credential,b1_dropped_connection,b1_event_log,b1_lease,b1_list,b1_party_identity,b1_tamper_evidence lower
+  class b1_capability,b1_credential,b1_dropped_connection,b1_event_log,b1_lease,b1_list,b1_tamper_evidence lower
+  b1_capacity_constraint_enforcement -->|"pool events"| b1_event_log
   b1_contact_layer -->|"outcome"| b1_dropped_connection
   b1_delegation -->|"credential id"| b1_credential
   b1_delegation -->|"capability id"| b1_capability
   b1_durable_intent -->|"lock key"| b1_lease
+  b1_durable_intent -->|"closing record, intent record"| b1_event_log
   b1_durable_intent -->|"seal"| b1_tamper_evidence
   b1_erasure_coordination -->|"event id"| b1_event_log
   b1_invitation -->|"list id"| b1_list
-  b1_notification -->|"party"| b1_party_identity
+  b1_invitation -->|"invitation events"| b1_event_log
+  b1_medication_order -->|"order events"| b1_event_log
+  b1_party_identity -->|"party events"| b1_event_log
+  b1_provisional_commitment -->|"commitment events"| b1_event_log
   b1_retention_window -->|"Place Under Retention"| b1_event_log
   b1_sealer -->|"opaque"| b1_lease
+  b1_sealer -->|"log record"| b1_event_log
   b1_sealer -->|"seal"| b1_tamper_evidence
   b1_session -->|"credential id"| b1_credential
   b1_session -->|"Issue"| b1_credential
   b1_sign_in_attempts -->|"Count Failure"| b1_credential
+  b1_state_machine -->|"workflow events"| b1_event_log
   b1_task -->|"list id"| b1_list
+  b1_task -->|"task events"| b1_event_log
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Erasure Coordination](./atoms/erasure-coordination.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Sign-in Attempts](./atoms/sign-in-attempts.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd), [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Erasure Coordination](./atoms/erasure-coordination.idd), [Invitation](./atoms/invitation.idd), [Medication Order](./atoms/medication-order.idd), [Party Identity](./atoms/party-identity.idd), [Provisional Commitment](./atoms/provisional-commitment.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Sign-in Attempts](./atoms/sign-in-attempts.idd), [State Machine](./atoms/state-machine.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
@@ -185,89 +203,95 @@ flowchart TB
   b0_event_log["Event Log"]
   b0_lease["Lease"]
   b0_list["List<br/><small>actor id</small>"]
-  b0_medication_order["Medication Order<br/><small>actor id · journal</small>"]
   b0_owed_record["Owed Record"]
-  b0_party_identity["Party Identity<br/><small>actor id · journal</small>"]
   b0_product_catalog["Product Catalog"]
   b0_tamper_evidence["Tamper Evidence"]
+  b0_assignment["Assignment<br/><small>actor id</small>"]
+  b0_capacity_constraint_enforcement["Capacity Constraint Enforcement"]
   b0_category["Category"]
   b0_comment["Comment<br/><small>actor id</small>"]
   b0_contact_layer["Contact Layer"]
   b0_delegation["Delegation<br/><small>actor id</small>"]
   b0_due_date["Due Date"]
-  b0_durable_intent["Durable Intent<br/><small>journal</small>"]
+  b0_durable_intent["Durable Intent"]
   b0_erasure_coordination["Erasure Coordination"]
-  b0_escalation["Escalation<br/><small>journal</small>"]
+  b0_escalation["Escalation"]
   b0_favorite["Favorite<br/><small>actor id</small>"]
-  b0_invitation["Invitation<br/><small>actor id · journal</small>"]
-  b0_notification["Notification<br/><small>actor id</small>"]
+  b0_invitation["Invitation<br/><small>actor id</small>"]
+  b0_medication_order["Medication Order<br/><small>actor id</small>"]
   b0_ordering["Ordering"]
+  b0_party_identity["Party Identity<br/><small>actor id</small>"]
+  b0_provisional_commitment["Provisional Commitment<br/><small>actor id</small>"]
   b0_reaction["Reaction<br/><small>actor id</small>"]
   b0_retention_window["Retention Window"]
-  b0_sealer["Sealer<br/><small>journal</small>"]
+  b0_sealer["Sealer"]
   b0_session["Session<br/><small>actor id</small>"]
   b0_sign_in_attempts["Sign-in Attempts<br/><small>actor id</small>"]
-  b0_sweep["Sweep<br/><small>journal</small>"]
+  b0_state_machine["State Machine<br/><small>actor id</small>"]
+  b0_sweep["Sweep"]
   b0_tag["Tag"]
-  b0_task["Task<br/><small>actor id · journal</small>"]
+  b0_task["Task<br/><small>actor id</small>"]
   b0_task_relation["Task Relation"]
-  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_sweep,b0_tag,b0_task,b0_task_relation lower
+  class b0_assignment,b0_capacity_constraint_enforcement,b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_medication_order,b0_ordering,b0_party_identity,b0_provisional_commitment,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_state_machine,b0_sweep,b0_tag,b0_task,b0_task_relation lower
+  b0_assignment -->|"assignment events"| b0_event_log
+  b0_capacity_constraint_enforcement -->|"pool events"| b0_event_log
   b0_category -->|"item"| b0_list
-  b0_category -->|"item"| b0_medication_order
   b0_category -->|"item"| b0_product_catalog
   b0_category -->|"item"| b0_product_catalog
   b0_comment -->|"item"| b0_list
-  b0_comment -->|"item"| b0_medication_order
   b0_comment -->|"item"| b0_product_catalog
   b0_comment -->|"item"| b0_product_catalog
   b0_contact_layer -->|"outcome"| b0_dropped_connection
   b0_delegation -->|"credential id"| b0_credential
   b0_delegation -->|"capability id"| b0_capability
   b0_due_date -->|"item"| b0_list
-  b0_due_date -->|"item"| b0_medication_order
   b0_due_date -->|"item"| b0_product_catalog
   b0_due_date -->|"item"| b0_product_catalog
   b0_durable_intent -->|"lock key"| b0_lease
+  b0_durable_intent -->|"closing record, intent record"| b0_event_log
   b0_durable_intent -->|"seal"| b0_tamper_evidence
   b0_erasure_coordination -->|"event id"| b0_event_log
   b0_escalation -->|"lock key"| b0_lease
+  b0_escalation -->|"closing record"| b0_event_log
   b0_favorite -->|"item"| b0_list
-  b0_favorite -->|"item"| b0_medication_order
   b0_favorite -->|"item"| b0_product_catalog
   b0_favorite -->|"item"| b0_product_catalog
   b0_invitation -->|"list id"| b0_list
-  b0_notification -->|"party"| b0_party_identity
+  b0_invitation -->|"invitation events"| b0_event_log
+  b0_medication_order -->|"order events"| b0_event_log
   b0_ordering -->|"item"| b0_list
-  b0_ordering -->|"item"| b0_medication_order
   b0_ordering -->|"item"| b0_product_catalog
   b0_ordering -->|"item"| b0_product_catalog
+  b0_party_identity -->|"party events"| b0_event_log
+  b0_provisional_commitment -->|"commitment events"| b0_event_log
   b0_reaction -->|"item"| b0_list
-  b0_reaction -->|"item"| b0_medication_order
   b0_reaction -->|"item"| b0_product_catalog
   b0_reaction -->|"item"| b0_product_catalog
   b0_retention_window -->|"Place Under Retention"| b0_event_log
   b0_sealer -->|"opaque"| b0_lease
+  b0_sealer -->|"log record"| b0_event_log
   b0_sealer -->|"seal"| b0_tamper_evidence
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
   b0_sign_in_attempts -->|"Count Failure"| b0_credential
+  b0_state_machine -->|"workflow events"| b0_event_log
   b0_sweep -->|"lock key"| b0_lease
   b0_sweep -->|"owed id"| b0_owed_record
+  b0_sweep -->|"closing record, owed closing, recovery_intended"| b0_event_log
   b0_tag -->|"item"| b0_list
-  b0_tag -->|"item"| b0_medication_order
   b0_tag -->|"item"| b0_product_catalog
   b0_tag -->|"item"| b0_product_catalog
   b0_task -->|"list id"| b0_list
+  b0_task -->|"task events"| b0_event_log
   b0_task_relation -->|"item"| b0_list
-  b0_task_relation -->|"item"| b0_medication_order
   b0_task_relation -->|"item"| b0_product_catalog
   b0_task_relation -->|"item"| b0_product_catalog
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Owed Record](./atoms/owed-record.idd), [Party Identity](./atoms/party-identity.idd), [Product Catalog](./atoms/product-catalog.idd), [Tamper Evidence](./atoms/tamper-evidence.idd). A dashed box is an atom of a higher layer that needs one of them.
+Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Owed Record](./atoms/owed-record.idd), [Product Catalog](./atoms/product-catalog.idd), [Tamper Evidence](./atoms/tamper-evidence.idd). A dashed box is an atom of a higher layer that needs one of them.
 
-A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
+A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id. An app names the atom that meets it.
 
 Ordering holds a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
 
