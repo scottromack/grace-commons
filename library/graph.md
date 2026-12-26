@@ -16,14 +16,14 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
-  layer3["Layer 3: 7 atoms"]
-  layer2["Layer 2: 6 atoms<br/>Assignment, Comment, Escalation, Notification, Permissions, Sweep"]
+  layer3["Layer 3: 8 atoms"]
+  layer2["Layer 2: 5 atoms<br/>Comment, Escalation, Notification, Permissions, Sweep"]
   layer1["Layer 1: 15 atoms"]
-  layer0["Layer 0: 9 atoms"]
-  layer3 -->|"7 bonds"| layer2
-  layer3 -->|"14 bonds"| layer1
-  layer3 -->|"21 bonds"| layer0
-  layer2 -->|"7 bonds"| layer1
+  layer0["Layer 0: 10 atoms"]
+  layer3 -->|"8 bonds"| layer2
+  layer3 -->|"16 bonds"| layer1
+  layer3 -->|"33 bonds"| layer0
+  layer2 -->|"6 bonds"| layer1
   layer2 -->|"9 bonds"| layer0
   layer1 -->|"23 bonds"| layer0
 ```
@@ -33,6 +33,7 @@ flowchart TB
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
+  b3_assignment["Assignment<br/><small>actor id</small>"]
   b3_category["Category"]
   b3_due_date["Due Date"]
   b3_favorite["Favorite<br/><small>actor id</small>"]
@@ -40,48 +41,65 @@ flowchart LR
   b3_reaction["Reaction<br/><small>actor id</small>"]
   b3_tag["Tag"]
   b3_task_relation["Task Relation"]
+  b3_approval_step["Approval Step<br/><small>actor id</small>"]
   b3_comment["Comment<br/><small>actor id</small>"]
+  b3_event_log["Event Log"]
   b3_list["List<br/><small>actor id</small>"]
   b3_medication_order["Medication Order<br/><small>actor id</small>"]
   b3_product_catalog["Product Catalog"]
   b3_task["Task<br/><small>actor id</small>"]
-  class b3_comment,b3_list,b3_medication_order,b3_product_catalog,b3_task lower
+  class b3_approval_step,b3_comment,b3_event_log,b3_list,b3_medication_order,b3_product_catalog,b3_task lower
+  b3_assignment -->|"item"| b3_approval_step
+  b3_assignment -->|"item"| b3_comment
+  b3_assignment -->|"item"| b3_list
+  b3_assignment -->|"item"| b3_medication_order
+  b3_assignment -->|"item"| b3_product_catalog
+  b3_assignment -->|"item"| b3_product_catalog
+  b3_assignment -->|"item"| b3_task
+  b3_assignment -->|"assignment events"| b3_event_log
+  b3_category -->|"item"| b3_approval_step
   b3_category -->|"item"| b3_comment
   b3_category -->|"item"| b3_list
   b3_category -->|"item"| b3_medication_order
   b3_category -->|"item"| b3_product_catalog
   b3_category -->|"item"| b3_product_catalog
   b3_category -->|"item"| b3_task
+  b3_due_date -->|"item"| b3_approval_step
   b3_due_date -->|"item"| b3_comment
   b3_due_date -->|"item"| b3_list
   b3_due_date -->|"item"| b3_medication_order
   b3_due_date -->|"item"| b3_product_catalog
   b3_due_date -->|"item"| b3_product_catalog
   b3_due_date -->|"item"| b3_task
+  b3_favorite -->|"item"| b3_approval_step
   b3_favorite -->|"item"| b3_comment
   b3_favorite -->|"item"| b3_list
   b3_favorite -->|"item"| b3_medication_order
   b3_favorite -->|"item"| b3_product_catalog
   b3_favorite -->|"item"| b3_product_catalog
   b3_favorite -->|"item"| b3_task
+  b3_ordering -->|"item"| b3_approval_step
   b3_ordering -->|"item"| b3_comment
   b3_ordering -->|"item"| b3_list
   b3_ordering -->|"item"| b3_medication_order
   b3_ordering -->|"item"| b3_product_catalog
   b3_ordering -->|"item"| b3_product_catalog
   b3_ordering -->|"item"| b3_task
+  b3_reaction -->|"item"| b3_approval_step
   b3_reaction -->|"item"| b3_comment
   b3_reaction -->|"item"| b3_list
   b3_reaction -->|"item"| b3_medication_order
   b3_reaction -->|"item"| b3_product_catalog
   b3_reaction -->|"item"| b3_product_catalog
   b3_reaction -->|"item"| b3_task
+  b3_tag -->|"item"| b3_approval_step
   b3_tag -->|"item"| b3_comment
   b3_tag -->|"item"| b3_list
   b3_tag -->|"item"| b3_medication_order
   b3_tag -->|"item"| b3_product_catalog
   b3_tag -->|"item"| b3_product_catalog
   b3_tag -->|"item"| b3_task
+  b3_task_relation -->|"item"| b3_approval_step
   b3_task_relation -->|"item"| b3_comment
   b3_task_relation -->|"item"| b3_list
   b3_task_relation -->|"item"| b3_medication_order
@@ -91,19 +109,19 @@ flowchart LR
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 3: [Category](./atoms/category.idd), [Due Date](./atoms/due-date.idd), [Favorite](./atoms/favorite.idd), [Ordering](./atoms/ordering.idd), [Reaction](./atoms/reaction.idd), [Tag](./atoms/tag.idd), [Task Relation](./atoms/task-relation.idd). A dashed box is an atom of a lower layer.
+Layer 3: [Assignment](./atoms/assignment.idd), [Category](./atoms/category.idd), [Due Date](./atoms/due-date.idd), [Favorite](./atoms/favorite.idd), [Ordering](./atoms/ordering.idd), [Reaction](./atoms/reaction.idd), [Tag](./atoms/tag.idd), [Task Relation](./atoms/task-relation.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 2
 
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
-  b2_assignment["Assignment<br/><small>actor id</small>"]
   b2_comment["Comment<br/><small>actor id</small>"]
   b2_escalation["Escalation"]
   b2_notification["Notification<br/><small>actor id</small>"]
   b2_permissions["Permissions<br/><small>actor id</small>"]
   b2_sweep["Sweep"]
+  b2_approval_step["Approval Step<br/><small>actor id</small>"]
   b2_durable_intent["Durable Intent"]
   b2_event_log["Event Log"]
   b2_invitation["Invitation<br/><small>actor id</small>"]
@@ -114,9 +132,8 @@ flowchart LR
   b2_party_identity["Party Identity<br/><small>actor id</small>"]
   b2_product_catalog["Product Catalog"]
   b2_task["Task<br/><small>actor id</small>"]
-  class b2_durable_intent,b2_event_log,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_owed_record,b2_party_identity,b2_product_catalog,b2_task lower
-  b2_assignment -->|"task id"| b2_task
-  b2_assignment -->|"assignment events"| b2_event_log
+  class b2_approval_step,b2_durable_intent,b2_event_log,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_owed_record,b2_party_identity,b2_product_catalog,b2_task lower
+  b2_comment -->|"item"| b2_approval_step
   b2_comment -->|"item"| b2_list
   b2_comment -->|"item"| b2_medication_order
   b2_comment -->|"item"| b2_product_catalog
@@ -134,7 +151,7 @@ flowchart LR
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 2: [Assignment](./atoms/assignment.idd), [Comment](./atoms/comment.idd), [Escalation](./atoms/escalation.idd), [Notification](./atoms/notification.idd), [Permissions](./atoms/permissions.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
+Layer 2: [Comment](./atoms/comment.idd), [Escalation](./atoms/escalation.idd), [Notification](./atoms/notification.idd), [Permissions](./atoms/permissions.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 1
 
@@ -197,6 +214,7 @@ Layer 1: [Capacity Constraint Enforcement](./atoms/capacity-constraint-enforceme
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
+  b0_approval_step["Approval Step<br/><small>actor id</small>"]
   b0_capability["Capability<br/><small>actor id</small>"]
   b0_credential["Credential<br/><small>actor id</small>"]
   b0_dropped_connection["Dropped Connection"]
@@ -233,17 +251,24 @@ flowchart TB
   b0_task["Task<br/><small>actor id</small>"]
   b0_task_relation["Task Relation"]
   class b0_assignment,b0_capacity_constraint_enforcement,b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_medication_order,b0_ordering,b0_party_identity,b0_provisional_commitment,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_state_machine,b0_sweep,b0_tag,b0_task,b0_task_relation lower
+  b0_assignment -->|"item"| b0_approval_step
+  b0_assignment -->|"item"| b0_list
+  b0_assignment -->|"item"| b0_product_catalog
+  b0_assignment -->|"item"| b0_product_catalog
   b0_assignment -->|"assignment events"| b0_event_log
   b0_capacity_constraint_enforcement -->|"pool events"| b0_event_log
+  b0_category -->|"item"| b0_approval_step
   b0_category -->|"item"| b0_list
   b0_category -->|"item"| b0_product_catalog
   b0_category -->|"item"| b0_product_catalog
+  b0_comment -->|"item"| b0_approval_step
   b0_comment -->|"item"| b0_list
   b0_comment -->|"item"| b0_product_catalog
   b0_comment -->|"item"| b0_product_catalog
   b0_contact_layer -->|"outcome"| b0_dropped_connection
   b0_delegation -->|"credential id"| b0_credential
   b0_delegation -->|"capability id"| b0_capability
+  b0_due_date -->|"item"| b0_approval_step
   b0_due_date -->|"item"| b0_list
   b0_due_date -->|"item"| b0_product_catalog
   b0_due_date -->|"item"| b0_product_catalog
@@ -253,17 +278,20 @@ flowchart TB
   b0_erasure_coordination -->|"event id"| b0_event_log
   b0_escalation -->|"lock key"| b0_lease
   b0_escalation -->|"closing record"| b0_event_log
+  b0_favorite -->|"item"| b0_approval_step
   b0_favorite -->|"item"| b0_list
   b0_favorite -->|"item"| b0_product_catalog
   b0_favorite -->|"item"| b0_product_catalog
   b0_invitation -->|"list id"| b0_list
   b0_invitation -->|"invitation events"| b0_event_log
   b0_medication_order -->|"order events"| b0_event_log
+  b0_ordering -->|"item"| b0_approval_step
   b0_ordering -->|"item"| b0_list
   b0_ordering -->|"item"| b0_product_catalog
   b0_ordering -->|"item"| b0_product_catalog
   b0_party_identity -->|"party events"| b0_event_log
   b0_provisional_commitment -->|"commitment events"| b0_event_log
+  b0_reaction -->|"item"| b0_approval_step
   b0_reaction -->|"item"| b0_list
   b0_reaction -->|"item"| b0_product_catalog
   b0_reaction -->|"item"| b0_product_catalog
@@ -278,18 +306,20 @@ flowchart TB
   b0_sweep -->|"lock key"| b0_lease
   b0_sweep -->|"owed id"| b0_owed_record
   b0_sweep -->|"closing record, owed closing, recovery_intended"| b0_event_log
+  b0_tag -->|"item"| b0_approval_step
   b0_tag -->|"item"| b0_list
   b0_tag -->|"item"| b0_product_catalog
   b0_tag -->|"item"| b0_product_catalog
   b0_task -->|"list id"| b0_list
   b0_task -->|"task events"| b0_event_log
+  b0_task_relation -->|"item"| b0_approval_step
   b0_task_relation -->|"item"| b0_list
   b0_task_relation -->|"item"| b0_product_catalog
   b0_task_relation -->|"item"| b0_product_catalog
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Owed Record](./atoms/owed-record.idd), [Product Catalog](./atoms/product-catalog.idd), [Tamper Evidence](./atoms/tamper-evidence.idd). A dashed box is an atom of a higher layer that needs one of them.
+Layer 0: [Approval Step](./atoms/approval-step.idd), [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Owed Record](./atoms/owed-record.idd), [Product Catalog](./atoms/product-catalog.idd), [Tamper Evidence](./atoms/tamper-evidence.idd). A dashed box is an atom of a higher layer that needs one of them.
 
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id. An app names the atom that meets it.
 

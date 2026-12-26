@@ -120,7 +120,7 @@ class Catalog(unittest.TestCase):
         # an atom that needs nothing is layer 0; an atom is one deeper than the deepest atom it needs
         self.assertEqual(by["List"], 0)
         self.assertEqual(by["Task"], 1)
-        self.assertEqual(by["Assignment"], 2)
+        self.assertEqual(by["Assignment"], 3)   # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): its item need draws from Approval Step too
         for p, arrows in v["arrows"].items():
             for q, _ in arrows:
                 self.assertGreater(v["layer"][p], v["layer"][q])
@@ -202,7 +202,8 @@ class Connections(unittest.TestCase):
         # id and capability id needs two key arrows and the actor id needs of both two tags, so 25 bonds become 29
         # (unit `atom: the assistant's sign-in is an atom`, 2026-12-23): Registered Client joins, its actor id need one more tag, so 30
         # Event Type, the 73rd atom (0e828b2e), left Event Log's journal no hub: its 3 tags are 3 journal arrows, still 30
-        self.assertIn("**30 bonds**: 2 follow-up arrows, 3 journal arrows, 6 key arrows, 13 tags (actor id 13), and 6 bond "
+        # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Assignment's task key arrow is Bond instance 11, so 6 key arrows and 6 instances become 5 and 7
+        self.assertIn("**30 bonds**: 2 follow-up arrows, 3 journal arrows, 5 key arrows, 13 tags (actor id 13), and 7 bond "
                       "instances. **No glue lines.**", page)
         self.assertIn('  c_due_date -->|"instance 9: task id"| c_task', page)
         self.assertIn('  c_reaction -->|"instance 10: task id"| c_task', page)
@@ -219,7 +220,8 @@ class Connections(unittest.TestCase):
         # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
         # Calendar Time join beside Deletion Record, 17; unit `app: Shared Todo's design session` (2026-12-21):
         # Capability and Delegation join, 19
-        self.assertIn("title: atomic weight 20 · lines written 6", page)   # 19 until Registered Client joined (2026-12-23)
+        # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Bond instance 11, 6 lines become 7
+        self.assertIn("title: atomic weight 20 · lines written 7", page)   # 19 until Registered Client joined (2026-12-23)
         self.assertIn('  c_delegation -->|"capability id"| c_capability', page)
         self.assertIn('  c_delegation -->|"credential id"| c_credential', page)
         self.assertNotIn("glue: sign in", page)
@@ -246,7 +248,7 @@ class Connections(unittest.TestCase):
         # unit `app: Recoverable Invocation deleted, it was a test` (Scott 2026-11-28 7:51 AM Central): the to-do
         # app is the one app; a glue line names its atom in the tally
         page = catalog.connections_page(ROOT / "library" / "apps" / "shared-todo" / "index.md", catalog.corpus(ROOT))
-        self.assertIn('  c_assignment -->|"task id"| c_task', page)
+        self.assertIn('  c_assignment -->|"instance 11: task id"| c_task', page)   # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Bond instance 11
         # the one glue line it listed, claim's, died at 96bb3190; a glue line naming one atom is still listed as a tag,
         # which the fixture test above holds
         self.assertNotIn("| glue |", page)

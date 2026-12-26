@@ -521,7 +521,7 @@ Projection:   now
 
 The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Assign], [Recall], [Reassign] and [Reassign For Task] take no caller and check none (Non-goal 5): who may assign is the app's permission, gated before the call, and a claim is an assignment whose assignee the app passes as the caller, a glue line of the app's. [Release] checks no one's authority either (Non-goal 5): it compares an assignee reference the call carries with the one on the record, and the app passes the caller, as it does for [Assign].
 
-Term need key: key task id; pairs assignments; on end Recall For Task.
+Term need key: key item; pairs assignments; on end Recall For Task.
 
 Term need key: key actor id; pairs assignees.
 
