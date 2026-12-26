@@ -56,6 +56,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Rate Limit](../../../library/atoms/rate-limit.idd)
 - [Reaction](../../../library/atoms/reaction.idd)
 - [Recurrence](../../../library/atoms/recurrence.idd)
+- [Registered Client](../../../library/atoms/registered-client.idd)
 - [Restorable Delete](../../../library/atoms/restorable-delete.idd)
 - [Retention Window](../../../library/atoms/retention-window.idd)
 - [Role](../../../library/atoms/role.idd)

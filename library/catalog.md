@@ -234,7 +234,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints series id. Offers key series id.
 
-**[Registered Client](./atoms/registered-client.idd)** (469 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
+**[Registered Client](./atoms/registered-client.idd)** (468 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
 
 - Mints client id. Needs key actor id. Offers key client id.
 
