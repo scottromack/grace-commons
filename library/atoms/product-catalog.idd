@@ -92,7 +92,7 @@ Operation 2: IF the variant id EQUALS blank THEN [Remove Variant] MUST answer in
 Operation 3: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Add Product] and [Rename Product] MUST answer invalid-name.
 ```
 
-NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the blank required inputs every pattern still states until the contract's line (Execution Contract Input 8) is read by the tools; they leave with theirs, and the cap arm of Operation 3 stays as the page's own answer (Execution Contract Input 2).
+NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arm of Operation 3 stays as the page's own answer (Execution Contract Input 2).
 
 The case space, and the rule that owns each case:
 
@@ -333,11 +333,11 @@ Projection: none
 
 ### Concurrency
 
-Two calls that name one product, or a variant of it, are serialized in the commit order (Execution Contract Database 2, Execution Contract Order 2, Execution Contract Conformance 5): an [Add Variant] after a [Remove Product] of its product answers unknown-product (Operation 13), and a [Remove Product] after an [Add Variant] takes the new variant out with the rest (Operation 10).
+Two calls that name one product are serialized in the commit order (Execution Contract Database 2, Execution Contract Order 2): an [Add Variant] after a [Remove Product] of its product answers unknown-product (Operation 13), and a [Remove Product] after an [Add Variant] takes the new variant out with the rest (Operation 10); callers interleaved in any other way keep every invariant (Execution Contract Conformance 5).
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Product] or [Add Variant] where the first landed records a second record under a new id. A repeated [Remove Product] or [Remove Variant] where the first landed writes nothing, and so does a repeated [Rename Product], unless another call renamed the product between the two. A repeated [Remove Product] answers an empty list, so the variant ids the first call ended are not read again from the atom: an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1, Execution Contract Partial failure 1), and a direct caller keeps the ids the first answer carried, or, where the answer was lost, finds the variants that ended among the variant ids it holds, [Read Variant] answering none for each.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Product] or [Add Variant] where the first landed records a second record under a new id (Operation 4, Operation 14), and a repeated [Add Variant] answers unknown-product where another call removed the product between the two (Operation 13). A repeated [Remove Product] or [Remove Variant] where the first landed writes nothing (Operation 12), and so does a repeated [Rename Product] (Operation 8), unless another call renamed the product between the two. A repeated [Remove Product] answers an empty list, so the variant ids the first call ended are not read again from the atom: an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1), and a direct caller keeps the ids the first answer carried, or, where the answer was lost, finds the variants that ended among the variant ids it holds, [Read Variant] answering none for each; a direct caller that must clean up for every variant of a product reads the product's variants with [Read Product] before it calls [Remove Product].
 
 ### What undoes a write
 
@@ -413,7 +413,7 @@ Acceptable when the checks below are provable to an external auditor from the pr
 ```
 Check 1.1: An auditor MUST find EVERY product carrying product id AND name (State 1).
 Check 1.2: An auditor MUST find EVERY variant carrying variant id AND product id (State 2).
-Check 1.3: An auditor MUST find no variant carrying, in any committed version, a product id that no product carries in that version (Invariant 1.1).
+Check 1.3: An auditor MUST find no variant carrying a product id that no product carries (Invariant 1.1, Execution Contract Database 8).
 Check 1.4: An auditor MUST find no variant whose product id differs between two versions of the variant (Invariant 1.2).
 Check 1.5: An auditor MUST find no two products sharing a product id in any committed version (Invariant 2.1).
 Check 1.6: An auditor MUST find no two variants sharing a variant id in any committed version (Invariant 2.2).
@@ -479,9 +479,8 @@ Term cited: product id, variant id, item: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 826d0081 — foundational count 1, not clean
-foundational: 2026-12-25 — Final Critique 1 — no rule said [Remove Variant] leaves its product standing: a build that ended a product on its last variant's removal obeyed every labelled rule, and the sentence and the case row that said otherwise carried no force (Operation 16, Operation 18, Non-goal 6)
-foundational: 2026-12-26 — Final Critique 2 — Check 1.3 read as a list of the variants that carry a held product's id, so a variant carrying the id of no product fell outside it and passed (Check 1.3, Invariant 1.1)
+last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at 144afea3 — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 3 — Check 1.3 read "in that version" for a variant and a product that keep separate versions, so a deployment that removed a product at one commit and its variants at the next passed; it now reads every commit (Check 1.3, Invariant 1.1, Execution Contract Database 8)
 
 retired labels: 0
 open: none
