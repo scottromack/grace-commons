@@ -708,7 +708,7 @@
   "audience": "common",
   "domain": null,
   "done": false,
-  "invariants": 3,
+  "invariants": 4,
   "kind": "atom",
   "models": {
    "als": false,
@@ -716,7 +716,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "todo",
+  "status": "doing",
   "title": "Quorum"
  },
  "rate-limit": {
