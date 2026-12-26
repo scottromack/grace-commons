@@ -262,7 +262,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
-**[Shipping Option](./atoms/shipping-option.idd)** (567 lines). Shipping Option keeps a shop's ways of shipping and where each may go: a shipping zone is a named set of countries, a shipping option is a named way of shipping, such as Standard or Express, that serves one zone, and an option is listed for a destination only when the option's zone holds the destination's country.
+**[Shipping Option](./atoms/shipping-option.idd)** (577 lines). Shipping Option keeps a shop's ways of shipping and where each may go: a shipping zone is a named set of shipping regions, each a country or a part of one, such as a state or a province, a shipping option is a named way of shipping, such as Standard or Express, that serves one zone, and an option is listed for a destination only when the option's zone holds one of the destination's shipping regions.
 
 - Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
