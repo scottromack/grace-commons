@@ -246,7 +246,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints holding id. Offers key holding id.
 
-**[Sealer](./atoms/sealer.idd)** (298 lines). Sealer seals the unsealed tail of an append-only log on a schedule, its cadence.
+**[Sealer](./atoms/sealer.idd)** (303 lines). Sealer seals the unsealed tail of an append-only log on a schedule, its cadence.
 
 - Needs lock opaque; journal log record; seal.
 
