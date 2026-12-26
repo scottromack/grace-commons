@@ -182,6 +182,10 @@ Term memo id: opaque — the one value naming one memo, minted by the host when 
 
 Term delivery id: opaque — the one value naming one delivery, minted by the host when the delivery is enqueued and never reused; the same on every attempt of the delivery.
 
+Term product id: item — the one value naming a product a shop sells, minted by the host when the product is added and never reused.
+
+Term variant id: item — the one value naming one variant of a product, the version a person buys, minted by the host when the variant is added and never reused.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.
