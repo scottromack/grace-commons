@@ -298,10 +298,12 @@ def main() -> int:
           R.is_app_page(apage.read_text(encoding="utf-8")) and not R.is_app_page(PAGE.read_text(encoding="utf-8")), None)
     alx = R.build_app_lexicon(apage)
     names = list(alx.actions)
+    arows = [ln for ln in apage.read_text(encoding="utf-8").split("\n## Actions\n", 1)[1].split("\n## ", 1)[0].splitlines()
+             if ln.startswith("| ") and not ln.startswith("| Action |")]   # the count, read from the page's own table
     dl = [(c.atom, c.action) for c in alx.actions["delete list"].calls]
     ad = [(c.atom, c.action) for c in alx.actions["add task"].calls]
     check("an app's actions are its table's rows, each with its atom calls in the row's order",
-          len(names) == 48 and names[0] == "make list" and dl == [("List", "Delete List")]
+          len(names) == len(arows) and names[0] == "make list" and dl == [("List", "Delete List")]
           and ad == [("Task", "Add"), ("task Ordering", "Place Item"), ("list Ordering", "Place Item")], (names, dl, ad))
     # an atom the page lists twice is two atom instances, each named by its instance name (unit `app: lists keep the
     # person's order, a new list at the bottom`, 2026-12-08: task Ordering and list Ordering)
