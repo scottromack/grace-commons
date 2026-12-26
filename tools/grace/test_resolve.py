@@ -234,9 +234,10 @@ def main() -> int:
           and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
     tcode = [r for r in res if r.get("kind") == "code"]
     # Task at the final shape (bb99f9c8) added Read Active, Operation 93 to 98, in cross.md's words (planning,
-    # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" is a phrase no form reads yet
-    check("Task resolves every code-bearing rule but the seam rule and Read Active's Operation 94", len(tcode) == 93
-          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4", "Operation 94"],
+    # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" reads as a record outside a set
+    # the page's Term defines (unit `tooling: Task, Permissions and Assignment lower whole again`)
+    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 93
+          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
           [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
     # `grant` the rules say; its state is `status` (Term value sets), not `grant state`
