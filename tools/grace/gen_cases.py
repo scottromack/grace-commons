@@ -559,6 +559,14 @@ def clause_forms(c: Case):
                 raise Stop(f"Term {i} names no field of the {lx.record}, or the world holds none")
             f = fs[0]
             v = {"some": k.w.tasks[0][f], "none": f"no such {f}", "blank": GT.BLANK}[how]
+            o = re.search(rf"MUST answer the matching {re.escape(lx.records)} in ([a-z ]+) order, earliest first",
+                          k.w.text)
+            if how == "some" and o and "instant" in o[1] and o[1] in lx.fields and len(k.w.tasks) > 2:
+                # where a rule orders the matching records by an instant (Permissions' Operation 40), the filter matches
+                # two: the second record carries the first's value, the first stamped later, so the order by the
+                # instant is not the world's; the third matches nothing, so the filter's leaving out shows too
+                k.w.tasks[1][f] = v
+                k.w.tasks[0][o[1]] = GT.T1
             k.w.inputs[i] = {T.lower_camel(lx.fields[f]): v}
             k.holds.append((f"a {i} naming the {f}, {how}",
                             lambda: bool(filter_matched(k, i)) == (how == "some")))
