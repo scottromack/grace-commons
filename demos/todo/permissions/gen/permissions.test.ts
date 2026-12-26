@@ -563,24 +563,58 @@ test("case row 243.2: [Permitted] an argument over the string cap as the call ca
   assert.deepEqual(ws, []);
 });
 
-test("case row 280: [Read] any call answers every grant, with its stored fields", async () => {
+test("case row 283: [Read] a filter some grant matches answers the matching grants, each with its stored fields, in grant instant order", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
-      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-25T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
       { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
   const me: any = undefined;
-  const r: any = await read(rt, inj, );
+  const r: any = await read(rt, inj, {"subjectRef": "a subject reference g1"});
   assert.equal(outcome(r), "right");
   const ws: any[] = r.value.writes;
   const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
   const appends = ws.filter((x: any) => x.tag === "append");
   const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
   void me; void recs; void appends; void outs;
-  assert.deepEqual(r.value.answer, [{ subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" }, { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }, { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-25T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);
+  assert.deepEqual(r.value.answer, [{ subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);
   assert.deepEqual(ws, []);
 });
 
-test("case row 301.1: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
+test("case row 284.1: [Read] a filter no grant matches, a malformed one included answers an empty answer, never a refusal", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await read(rt, inj, {"subjectRef": "no such subject reference"});
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.deepEqual(r.value.answer, []);
+  assert.deepEqual(ws, []);
+});
+
+test("case row 284.2: [Read] a filter no grant matches, a malformed one included answers an empty answer, never a refusal", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await read(rt, inj, {"subjectRef": "  "});
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.deepEqual(r.value.answer, []);
+  assert.deepEqual(ws, []);
+});
+
+test("case row 313.1: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -597,7 +631,7 @@ test("case row 301.1: [Read Grant] a grant carries the id, active or revoked ans
   assert.deepEqual(ws, []);
 });
 
-test("case row 301.2: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
+test("case row 313.2: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, status: { tag: "revoked" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -614,7 +648,7 @@ test("case row 301.2: [Read Grant] a grant carries the id, active or revoked ans
   assert.deepEqual(ws, []);
 });
 
-test("case row 302.1: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
+test("case row 314.1: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -631,7 +665,7 @@ test("case row 302.1: [Read Grant] no grant carries the id, a blank or malformed
   assert.deepEqual(ws, []);
 });
 
-test("case row 302.2: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
+test("case row 314.2: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -648,7 +682,7 @@ test("case row 302.2: [Read Grant] no grant carries the id, a blank or malformed
   assert.deepEqual(ws, []);
 });
 
-test("case row 302.3: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
+test("case row 314.3: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -675,7 +709,7 @@ const mulberry32 = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let 
 const SEAM: any = {};
 const ROWS: any = {};
 const bytesOf = (v: any) => (v && typeof v === "object" && "$bytes" in v ? Array(v.$bytes).fill(97) : v);
-const ACTIONS: any = {"Grant": {"fn": "grant", "inputs": ["subject ref", "action scope"], "pools": {"subject ref": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "subject ref one", "subject ref two", "  subject ref one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}, "action scope": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "action scope one", "action scope two", "  action scope one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Revoke": {"fn": "revoke", "inputs": ["grant id"], "pools": {"grant id": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "t99", "x\udc00"], "kinds": ["key"]}}}, "Permitted": {"fn": "permitted", "inputs": ["subject ref", "action scope"], "pools": {"subject ref": {"vals": ["subject ref one", "subject ref two", "  subject ref one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}, "action scope": {"vals": ["action scope one", "action scope two", "  action scope one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Read": {"fn": "read", "inputs": [], "pools": {}}, "Read Grant": {"fn": "readGrant", "inputs": ["grant id"], "pools": {"grant id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}};
+const ACTIONS: any = {"Grant": {"fn": "grant", "inputs": ["subject ref", "action scope"], "pools": {"subject ref": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "subject ref one", "subject ref two", "  subject ref one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}, "action scope": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "action scope one", "action scope two", "  action scope one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Revoke": {"fn": "revoke", "inputs": ["grant id"], "pools": {"grant id": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "t99", "x\udc00"], "kinds": ["key"]}}}, "Permitted": {"fn": "permitted", "inputs": ["subject ref", "action scope"], "pools": {"subject ref": {"vals": ["subject ref one", "subject ref two", "  subject ref one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}, "action scope": {"vals": ["action scope one", "action scope two", "  action scope one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Read": {"fn": "read", "inputs": ["filter"], "pools": {"filter": {"vals": ["filter one", "filter two", "  filter one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Read Grant": {"fn": "readGrant", "inputs": ["grant id"], "pools": {"grant id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}};
 const FNS: any = { "grant": grant, "revoke": revoke, "permitted": permitted, "read": read, "readGrant": readGrant };
 class History {
   store = new Map<string, any>(); versions = new Map<string, any[]>(); deleted = new Set<string>();
@@ -814,7 +848,7 @@ test("Check 4.1 holds over 200 seeded sequences of 40 calls", async () => {
   assert.equal(await property(11), null);
 });
 
-CHECKS.push((h) => (async () => { const r: any = await FNS["read"](rt, { now: "2026-11-30T12:00:00Z", grants: h.records() }); if (r.tag !== "right") return "the read refused"; return firstBad(h.versionsByKey(), (vs) => !r.value.answer.some((x: any) => x.grantId === vs[0].grantId)); })());
+CHECKS.push((h) => (async () => { const r: any = await FNS["read"](rt, { now: "2026-11-30T12:00:00Z", grants: h.records() }, {}); if (r.tag !== "right") return "the read refused"; return firstBad(h.versionsByKey(), (vs) => !r.value.answer.some((x: any) => x.grantId === vs[0].grantId)); })());
 test("Check 5.1 holds over 200 seeded sequences of 40 calls", async () => {
   // Check 5.1: An auditor MUST find a read answering EVERY grant with a committed version (Invariant 10.1; Execution Contract Generation acceptance 1).
   assert.equal(await property(12), null);

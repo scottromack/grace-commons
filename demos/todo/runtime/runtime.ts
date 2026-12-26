@@ -51,8 +51,8 @@ export const rt = {
   defaultWindow: "P7D",
   // Term window: not blank and not a duration
   isMalformedWindow: (w: string) => !blank(w) && ms(w) === null,
-  // Event Log's Term payload cap: 65,536 bytes where a deployment declares none
-  payloadCap: 65536,
+  // Event Log's Term max payload size: 65,536 bytes where a deployment declares none
+  maxPayloadSize: 65536,
   // Term supplied stream: malformed where the seam supplies none, where it is empty, or where it is not bytes
   isMalformedSuppliedStream: (s: unknown) => !isBytes(s) || (s as ArrayLike<number>).length === 0,
   // Shared vocabulary omitted: the call carries no value
@@ -121,6 +121,10 @@ export const rt = {
   // Credential's Term default validity: the test deployment declares 30 days, in whole seconds (Capability requirement
   // 7: the deployment declares it; the page gives no default); none would be unbounded
   defaultValidity: { tag: "given", value: 2592000 } as { tag: "given"; value: number } | { tag: "none" },
+  // Credential's Term default validity as a setting per credential type (Capability requirement 7, PER credential type):
+  // the test deployment declares 30 days for every type but one, gen_tests.py's NO_SETTING, for which it declares none
+  defaultValidityFor: (t: unknown) => (t === "a type with no default" ? { tag: "none" } : { tag: "given", value: 2592000 }) as
+    { tag: "given"; value: number } | { tag: "none" },
   // Credential's Term no expiry: the value a Register or Rotate carries as its expiry instant to ask for none, whatever
   // the default validity (Operation 85, 86); not blank and no instant, so no supplied expiry instant (Term supplied
   // expiry instant)
@@ -179,6 +183,21 @@ export const rt = {
     }
     return true;
   },
+  // Permissions' Term filter: subject reference, action scope and status, any combination or none, each one value; a
+  // grant matches where it carries every value the filter names, its action scope as the seam leaves it (the canonical
+  // value, Execution Contract Logic confinement 13), its status against the stored status; a filter naming a blank
+  // value, a value over the string cap, more than one value or any other field is malformed (Execution Contract Query 1,
+  // Query 5) and matches no grant
+  grantFilterMatches: (f: any, g: any) => {
+    if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
+    for (const [k, v] of Object.entries(f)) {
+      if (typeof v !== "string" || blank(v) || [...v].length > rt.stringCap) return false;
+      if (k === "subjectRef" || k === "actionScope") { if (g[k] !== v) return false; }
+      else if (k === "status") { if (g.status?.tag !== v) return false; }
+      else return false;
+    }
+    return true;
+  },
   // Due Date's Term calendar date: the year, the month and the day a value names, read from it as written, ISO 8601's
   // extended calendar date form `YYYY-MM-DD` (four digits, two, two); a value in no such form names no month (month 0),
   // so whether it makes a date of the date range (generated: inDateRange) answers no
@@ -209,6 +228,8 @@ export const stepRt = {
   same: (a: unknown, b: unknown) => a === b,
   // a filter naming fields' values (an atom's Term filter)
   filter: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),
+  // an answer of named values, each by the name it is held under (the form `answer none where`'s items: who am I)
+  record: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),
   // the records an answer holds, in its order
   items: (v: unknown): unknown[] => (Array.isArray(v) ? v : []),
   // the value's text with the suffix taken off where it ends in it (Term scope length)
@@ -223,5 +244,8 @@ export const stepRt = {
     const d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600), m = (n % 3600) / 60;
     return `P${d ? `${d}D` : ""}${h || m ? `T${h ? `${h}H` : ""}${m ? `${m}M` : ""}` : ""}` || "PT0M";
   },
+  // the value's text before, or after, its last such character, blank where it holds none (Term bearer key)
+  beforeLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(0, i); },
+  afterLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(i + ch.length); },
   nothing: undefined,
 };

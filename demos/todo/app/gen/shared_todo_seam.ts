@@ -79,6 +79,18 @@ export interface Runtime {
    */
   readonly seconds: ((...args: any[]) => any);
   /**
+   * the value's text before its last such character, blank where it holds none (Term bearer key)
+   */
+  readonly beforeLast: ((...args: any[]) => any);
+  /**
+   * the value's text after its last such character, blank where it holds none (Term bearer key)
+   */
+  readonly afterLast: ((...args: any[]) => any);
+  /**
+   * an answer of named values, each by the name it is held under (the form `answer none where`'s items)
+   */
+  readonly record: ((...args: any[]) => any);
+  /**
    * no value: an answer not made
    */
   readonly nothing: Value;

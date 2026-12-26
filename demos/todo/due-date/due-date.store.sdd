@@ -1,4 +1,4 @@
-# Built from library/atoms/due-date.idd at f90c68a5 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/due-date.idd at 190687e3 by tools/grace/emit_demo.py; never edited.
 
 Spec: Due date table and read plans (schema)
 
@@ -13,5 +13,5 @@ Can modify:
   ./due-date.stored.ts
 
 Must:
-  Be built from library/atoms/due-date.idd at f90c68a5 and never edited: change the pattern and build again.
+  Be built from library/atoms/due-date.idd at 190687e3 and never edited: change the pattern and build again.
 

@@ -29,9 +29,9 @@ export interface Runtime {
    */
   readonly normalize: ((...args: any[]) => any);
   /**
-   * Term payload cap
+   * Term max payload size
    */
-  readonly payloadCap: number;
+  readonly maxPayloadSize: number;
   /**
    * Term query: what makes a query malformed
    */

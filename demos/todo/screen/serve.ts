@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { MemoryStore } from "../store/memory.js";
 import { XtdbStore } from "../store/xtdb.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES, openAppPlace } from "../app/app.js";
+import { act, TABLES } from "../app/app.js";
 import { deploymentFails, type Mail } from "../app/host.js";
 import { rt } from "../runtime/runtime.js";
 import { mailer } from "../app/mail.js";
@@ -31,9 +31,6 @@ const deps = (): Deps => ({ clock: () => new Date().toISOString(), id: () => ran
 // no Register or Revoke is made outside one (App permission 6, App permission 8, App permission 10, App permission 12,
 // App permission 32, App permission 33).
 for (const t of TABLES) await store.declare(t);
-// the app place, opened before the app's first action (App permission 38, 39): Calendar Time's Open of the declared time
-// zone and week start under the declared place id, once; a later start finds it standing
-await openAppPlace(store, deps());
 const port = Number(process.env.PORT ?? 3000);
 
 if (process.env.GRACE_DEMO) {

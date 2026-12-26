@@ -3,7 +3,7 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// not the service's: line 226: database refuses the write answers [Storage Failure], the runtime's arm (Operation 10, Execution Contract Constituent failure 1)
+// not the service's: line 226: database refuses the write answers [Storage Failure], the runtime's arm (Operation 10, Execution Contract Partial failure 1)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { listDestroyed, readDeletionRecord, recordDestruction } from "./deletion_record_service.js";

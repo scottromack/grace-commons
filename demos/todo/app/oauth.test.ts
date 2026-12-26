@@ -6,7 +6,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { act, TABLES, deploymentAction, openAppPlace } from "./app.js";
+import { act, TABLES, deploymentAction } from "./app.js";
 import type { Deps } from "../store/runner.js";
 import type { Store } from "../store/store.js";
 import { again, end, fresh } from "../store/fixtures.js";
@@ -20,7 +20,7 @@ const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return
 const CB = "https://claude.ai/api/mcp/auth_callback";
 const verifier = "v".repeat(50), challenge = createHash("sha256").update(verifier).digest("base64url");
 
-const store = async (): Promise<Store> => { const s = fresh(); for (const t of TABLES) await s.declare(t); await openAppPlace(s, deps()); return s; };
+const store = async (): Promise<Store> => { const s = fresh(); for (const t of TABLES) await s.declare(t); return s; };
 const signUp = async (s: Store, email: string, name: string) => {
   const sent: any[] = [];
   ok(await act(s, deps(), "request sign up", null, { email }, (m) => sent.push(m)));

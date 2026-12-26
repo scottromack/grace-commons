@@ -1,4 +1,4 @@
-# Built from library/atoms/permissions.idd at 8ae377b7 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/permissions.idd at cb2c034a by tools/grace/emit_demo.py; never edited.
 
 Spec: Grant actions (service)
 
@@ -13,5 +13,5 @@ Can modify:
   ./gen/permissions_seam.ts
 
 Must:
-  Be built from library/atoms/permissions.idd at 8ae377b7 and never edited: change the pattern and build again.
+  Be built from library/atoms/permissions.idd at cb2c034a and never edited: change the pattern and build again.
 

@@ -1,14 +1,14 @@
-# The Calendar Time atom (library/atoms/calendar-time.idd at ccabad73), AI-built where its form has no lowering yet:
-# tools/grace/lower_build.py stops on every action of the page (Open and Change at Operation 2, `the days of the week`;
-# Day at `an admitted answer of 'day span'`; Read, Resolve, Shift and Show). The app calls Open (the deployment, App
-# permission 38, 39, and set my place), Change and Read (set my place), and Day (read list, read today); this piece
-# holds those four and nothing else of the page (unit `build: the live app takes the task row`).
+# The Calendar Time atom (library/atoms/calendar-time.idd at 35a994e2), AI-built where its form has no lowering yet:
+# tools/grace/lower_build.py stops on the page's actions (Open and Change at Operation 2, `the days of the week`; Read
+# at Operation 39, `the default place 's time zone`). The app calls Open and Change (set my place), Read (set my place,
+# Term caller's place) and Day (read list); this piece holds those four and nothing else of the page (unit
+# `build: the live app takes the task row`; rebuilt from the page at 35a994e2).
 # Counted in ../CORNERS.md (ai-built, and the time zone rules' stand-in).
 
 Spec: Calendar time (module)
 
 Purpose:
-  The places where dates are read, and what a calendar date means in one: Open records a place (a time zone and the day its weeks start on) under the place id the seam supplies; Change gives a place a new time zone or week start, its place id standing; Read answers it; Day answers a local date's day start and day end in it, computed at the call from the time zone rules and never stored (library/atoms/calendar-time.idd, the sections titled Open, Change, Read and Day, and Every action).
+  The places where dates are read, and what a calendar date means in one: Open records a place (a time zone and the day its weeks start on) under the place id the seam supplies; Change gives a place a new time zone or week start, its place id standing; Read answers a place, and for a place id no Open answered, the place id in the default place; Day answers a local date's day start and day end in the place, or on the default place's clock for a place id no Open answered, computed at the call from the time zone rules and never stored (library/atoms/calendar-time.idd, the sections titled Every action, Open, Change, Read and Day, and Optional's Capability requirement 6 and Term default place).
 
 Owns:
   ./calendar-time.service.ts
@@ -29,16 +29,18 @@ Depends on:
   ../store/
 
 Exposes:
-  open(rt, reads, time zone, week start): the place id the seam supplies, one place recorded (Operation 3, 4); unknown-time-zone (Operation 1), invalid-week-start (Operation 2)
-  change(rt, reads, place id, time zone, week start): ok, the place recorded with the call's time zone and week start where either differs, nothing written where both are the place's own (Operation 6, 7, 8); not-known (Operation 5), unknown-time-zone (Operation 1), invalid-week-start (Operation 2), in the refuses line's order
-  read(rt, reads, place id): the place's place id, time zone and week start (Operation 9); not-known (Operation 5)
-  day(rt, reads, place id, local date): the day start and the day end of the local date in the place (Operation 12; Term day start, Term day end); not-known (Operation 5), invalid-date (Operation 10), out-of-range (Operation 11), in the refuses line's order; writes nothing (Operation 38)
+  open(rt, reads, time zone, week start): the place id the seam supplies, one place recorded (Operation 3, 4); unknown-time-zone (Operation 1), invalid-week-start (Operation 2), in the refuses line's order
+  change(rt, reads, place id, time zone, week start): ok, the place recorded with the call's time zone and week start where either differs, nothing written where both are the place's own (Operation 6, 7, 8); not-known (Operation 5, Term known place action), unknown-time-zone (Operation 1), invalid-week-start (Operation 2), in the refuses line's order
+  read(rt, reads, place id): the place's place id, time zone and week start (Operation 9); for a place id no place carries, the place id with the default place's time zone and week start (Operation 39); refuses nothing
+  day(rt, reads, place id, local date): the day start and the day end of the local date in the place (Operation 12; Term day start, Term day end), on the default place's clock where no place carries the place id (Operation 40); invalid-date (Operation 10), out-of-range (Operation 11), in the refuses line's order; writes nothing (Term query action, Execution Contract Primitive 1)
+  defaultPlaceOf(rt): the default place the code reads, rt.defaultPlace ({ timeZone, weekStart }) where the deployment declares one, else the time zone UTC and the week start sunday (Term default place)
   table, plans: the places table and each action's read, in the shape tools/grace/lower_store.py writes, so store/runner.ts runs it as it runs a lowered atom
 
 Must:
-  Take the time zone rules from the runtime's (Bun's and Node's ICU, the IANA Time Zone Database they carry): a time zone is among the zone names where the runtime opens a calendar in it under that name, compared code point for code point with what the call carries (Identity 3, Identity 4).
-  Answer the day start as the earliest instant at which the place's clock shows the local date or a later date, and the day end as the day start of the date that follows, so a day the clock skips whole answers a day start equal to its day end (Term day start, Term day end), each an instant in UTC to the second.
-  Read a local date as ISO 8601's extended calendar date form, `YYYY-MM-DD`, of the Gregorian calendar run back (Term calendar, Term calendar date), the date range 0001-01-01 through 9999-12-31 (Term date range).
+  Take the time zone rules from the runtime's (Bun's and Node's ICU, the IANA Time Zone Database they carry): a time zone is among the zone names where the runtime opens a calendar in it under that name, compared code point for code point with what the call carries (Identity 4), and held as the call carries it (Execution Contract Input 5).
+  Answer the day start as the earliest instant at which the clock shows the local date or a later date, and the day end as the day start of the date that follows, so a day the clock skips whole answers a day start equal to its day end (Term day start, Term day end), each an instant in UTC to the second.
+  Read a local date as ISO 8601's extended calendar date form, `YYYY-MM-DD`, its year of four digits or of more with no leading zero (the page's `day(p1, 10000-01-01)`, out-of-range), of the Gregorian calendar run back (Term calendar, Term calendar date), the date range 0001-01-01 through 9999-12-31 (Term date range).
+  Read the default place from the runtime's setting `defaultPlace`, the page's own (UTC, sunday) where the deployment declares none, and admit a declared one only where its time zone is among the zone names and its week start a day of the week (Capability requirement 6; Term bounds: default place), raising the deployment's fault otherwise.
   Store no day span (Term day span: computed at the call, never stored), and never take a place out (State 2).
 
 Must not:

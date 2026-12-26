@@ -116,23 +116,35 @@ export function permitted (rt: $type_permissions_seam.Runtime, reads: $type_perm
 }
 
 /**
- * Read (read): Operation 27 (answer: each record whole); Operation 28 (frame: the query writes nothing); Operation 26 (answer: admits the records it names); Execution Contract Read 5 (the order the page names: grant instant, then grant id); answer: every grant (Read's signature block)
+ * Read (read): Operation 26 (answer: every grant the filter matches, by Term filter); Operation 26 (answer: a grant in each member of its status alike, active and revoked); Operation 41 (frame: the signature refuses nothing; every filter is answered by the match); Operation 28 (frame: the read writes nothing); Operation 27 (answer: each grant whole, the fields named its own); Operation 40 (the order: grant instant, then subject reference, then action scope, then grant id, rising; instants as instants); answer: the matching grants (Read's signature block)
  */
-export function read (rt: $type_permissions_seam.Runtime, reads: $type_permissions_seam.Read) : any {
+export function read (rt: $type_permissions_seam.Runtime, reads: $type_permissions_seam.Read, filter: $type_permissions_seam.Filter) : any {
   return ({
     tag : "right",
     value : {
-      answer : $mod_core_lib_lists.sortBy (
-        (o: any) => rt.instantKey (o.grantedAt),
+      answer : $mod_core_lib_lists.map (
+        (t: any) => ({
+          subjectRef : t.subjectRef,
+          actionScope : t.actionScope,
+          grantedAt : t.grantedAt,
+          revokedAt : t.revokedAt,
+          status : t.status,
+          grantId : t.grantId}),
         $mod_core_lib_lists.sortBy (
-          (o: any) => o.grantId,
-          $mod_core_lib_lists.filter (
-            (t: any) => $mod_core_lib_logic.or (
-              $mod_core_lib_equality.equal (t.status, ({
-                tag : "active"} as any)),
-              $mod_core_lib_equality.equal (t.status, ({
-                tag : "revoked"} as any))),
-            reads.grants))),
+          (o: any) => rt.instantKey (o.grantedAt),
+          $mod_core_lib_lists.sortBy (
+            (o: any) => o.subjectRef,
+            $mod_core_lib_lists.sortBy (
+              (o: any) => o.actionScope,
+              $mod_core_lib_lists.sortBy (
+                (o: any) => o.grantId,
+                $mod_core_lib_lists.filter (
+                  (t: any) => $mod_core_lib_logic.or (
+                    $mod_core_lib_logic.and ($mod_core_lib_equality.equal (t.status, ({
+                      tag : "active"} as any)), rt.grantFilterMatches (filter, t)),
+                    $mod_core_lib_logic.and ($mod_core_lib_equality.equal (t.status, ({
+                      tag : "revoked"} as any)), rt.grantFilterMatches (filter, t))),
+                  reads.grants)))))),
       writes : ([] as any)}} as any);
 }
 
