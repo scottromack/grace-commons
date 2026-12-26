@@ -277,6 +277,16 @@ class Lowering:
         m = re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", d)
         return [x.strip() for x in m.group(1).split("|")] if m else None
 
+    def cited_set(self, term: str) -> list[str] | None:
+        """The members of a value set the page cites from Shared vocabulary (Term cited) and gives no Term line of its
+        own, as the page's Term value sets line names them (`credential failure = material-mismatch |
+        no-active-credential`, a word Shared vocabulary declares), or None."""
+        if term in self.lx.terms or term not in self.lx.declared \
+                or not re.search(rf"^Term cited:.*\b{re.escape(term)}\b[^.]*: Shared vocabulary\.", self.text, re.M):
+            return None
+        mems = [m for m, s in self.lx.members.items() if s == term]
+        return mems if len(mems) > 1 else None
+
     @classmethod
     def cmps(cls, c: dict) -> list[dict]:
         """Every comparison a condition holds, through AND and OR."""
@@ -1824,7 +1834,8 @@ class Lowering:
         out = []
         for x in act.answers:
             m = re.fullmatch(r"([a-z][a-z-]*)(?:\(([a-z ]+)\))?", x)
-            if not m or (m.group(2) and not self.value_set(self.lx.terms.get(m.group(2), ""))):
+            if not m or (m.group(2) and not (self.value_set(self.lx.terms.get(m.group(2), ""))
+                                             or self.cited_set(m.group(2)))):
                 return None
             out.append((m.group(1), m.group(2)))
         if not self.seam_sets or sum(1 for _, t in out if t) > 1 or all(t for _, t in out):
@@ -4227,14 +4238,15 @@ class Lowering:
             return None
         m1 = re.match(r"^([a-z][a-z-]*)\(([a-z_ ,]+)\)$", act.answers[0])
         m2 = re.match(r"^([a-z][a-z-]*)\(([a-z ]+)\)$", act.answers[1])
-        if not (m1 and m2) or m2.group(2) not in self.lx.terms:
+        if not (m1 and m2) or (m2.group(2) not in self.lx.terms and not self.cited_set(m2.group(2))):
             return None
         if not any(x.get("shape") == "lookup" and (x.get("detail") or {}).get("which") == "checked"
                    and (x.get("detail") or {}).get("latest") for e in self.groups.get(act.name, {}).get("effect", [])
                    for x in (self.resolved.get(e["label"]) or {}).get("shapes", [])):
             return None
         flds = [f.strip() for f in m1.group(2).split(",")]
-        mem = [x.strip() for x in self.lx.terms[m2.group(2)].split(" — ")[0].split("|")]
+        mem = [x.strip() for x in self.lx.terms[m2.group(2)].split(" — ")[0].split("|")] \
+            if m2.group(2) in self.lx.terms else self.cited_set(m2.group(2))
         if not all(f in self.lx.fields.values() for f in flds):
             return None
         return m1.group(1), flds, m2.group(1), m2.group(2), mem
