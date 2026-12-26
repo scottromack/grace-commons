@@ -45,7 +45,7 @@ Projection: event_ref
 Identity 1: The atom MUST identify a kept content by the kept content's event reference.
 ```
 
-Term content: the opaque sequence of bytes a composing pattern keeps here in place of putting it in the event, opaque as Execution Contract Logic confinement 26 reads a value declared opaque — a [Content].
+Term content: the opaque sequence of bytes a composing pattern keeps here in place of putting it in the event, opaque as Execution Contract Logic confinement 26 reads a value declared opaque, and blank only where it carries no byte (Operation 2) — a [Content].
 
 #### Content
 
@@ -86,7 +86,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
-| any call | the event reference is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Execution Contract Input 3, Execution Contract Input 2) |
+| any call | the event reference is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Execution Contract Input 3, Execution Contract Input 2; a read, Execution Contract Query 1) |
 | [Keep Content], [Erase Content] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -128,7 +128,7 @@ Term ok: an answer that carries nothing.
 |---|---|---|---|
 | [Keep Content] | the content carries no byte or is over the content cap | [Invalid Request] | none (Operation 2) |
 | [Keep Content] | a kept content, standing or erased, carries the event reference | [Duplicate] | none (Operation 3) |
-| [Keep Content] | no kept content carries the event reference | [Ok] | one standing content lands, carrying the event reference and the content (Operation 4, Operation 5) |
+| [Keep Content] | no kept content carries the event reference, and the content carries a byte and does not exceed the content cap | [Ok] | one standing content lands, carrying the event reference and the content (Operation 4, Operation 5) |
 
 #### Duplicate
 
@@ -235,7 +235,7 @@ Projection: unknown-content
 
 - **Invariant 2 — An erasure is for good.**
   ```
-  Invariant 2.1: No version of an erased content MUST carry content.
+  Invariant 2.1: IF a version of a kept content carries an erasure instant THEN EVERY version of the kept content MUST NOT carry content.
   Invariant 2.2: An erased content's erasure instant MUST NOT change.
   Invariant 2.3: An erased content MUST NOT become a standing content.
   ```
@@ -337,13 +337,15 @@ Acceptable when the checks below are provable to an external auditor from the ke
 Check 1.1: An auditor MUST find EVERY kept content carrying event reference (State 1).
 Check 1.2: An auditor MUST find no two kept contents sharing an event reference (Invariant 1.1).
 Check 1.3: An auditor MUST find EVERY standing content carrying content (State 2).
-Check 2.1: An auditor MUST find no version of an erased content carrying content (State 3, Invariant 2.1).
+Check 2.1: IF a committed version of a kept content carries an erasure instant THEN an auditor MUST find no committed version of the kept content carrying content (State 3, Invariant 2.1).
 Check 2.2: An auditor MUST find EVERY event reference a kept content carries in a committed version carried by a kept content in EVERY later committed version (State 4).
 Check 2.3: An auditor MUST find EVERY erasure instant a kept content carries in a committed version carried by the kept content in EVERY later committed version (Invariant 2.2, Invariant 2.3).
 Check 3.1: An auditor MUST find EVERY content a standing content carries in a committed version carried by the kept content in EVERY later committed version in which the kept content is a standing content (Invariant 3.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
+
+NOTE: Check 2.2 tests State 4 on the kept contents the database holds, as Generation acceptance bars an auditor to them; a kept content that no version of the database holds any longer is seen by no check, and the page accepts that limit, since Operation 11 removes the versions that carried content and an auditor cannot tell that removal from a kept content that never was.
 
 ### Vocabulary
 
@@ -399,11 +401,10 @@ Term cited: event id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 51f40b40 — foundational count 4, not clean
-foundational: 2026-12-25 — Final Critique 1 — Non-goal 8 forbade telling anyone a content was erased while Operation 8 made a read answer erased, so no build obeyed both; the Non-goal now forbids a notice
-foundational: 2026-12-25 — Final Critique 1 — an earlier version stripped of its content at an erasure was a standing content with no content under Check 1.3 at its own commit; Operation 11 now removes each version that carries content whole
-foundational: 2026-12-25 — Final Critique 1 — Operation 2 read a whitespace blank into an opaque byte sequence, so two builds answered one byte of white space differently; the content is refused only where it carries no byte (Execution Contract Logic confinement 26)
-foundational: 2026-12-25 — Final Critique 1 — the event reference was both an id stored as carried and a reference the deployment canonicalizes, so a case-folding deployment erased another event's content; it is an id (Execution Contract Logic confinement 22)
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 826d0081 — foundational count 3, not clean
+foundational: 2026-12-26 — Final Critique 2 — a content of one white-space byte was blank under Term blank and Input 8 and kept under Term content's opacity, so two builds answered it invalid-request and ok; the content is blank only where it carries no byte (Term content, Operation 2)
+foundational: 2026-12-26 — Final Critique 2 — Invariant 2.1 and Check 2.1 read "a version of an erased content" as a version that itself carries an erasure instant, so an earlier version left readable passed every check; they now read every version of a kept content once one version carries the instant
+foundational: 2026-12-26 — Final Critique 2 — Check 2.2 cites State 4 and cannot see a kept content no version of the database holds any longer; the page now states that limit beside the checks (Generation acceptance)
 
 retired labels: 0
 open: none
