@@ -17,7 +17,7 @@ B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each c
    Due Date.Clear  (item)  <-  several, producers 5, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Task.Delete List Tasks
    Ordering.Remove Item Everywhere  (item)  <-  several, producers 5, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Task.Delete List Tasks
    Ordering.Remove List Sequence  (opaque)  <-  several, producers 43, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Task.Delete List Tasks, Credential.Revoke, Delegation.Revoke, Shipping Option.Remove Option
-C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): 42 key needs; forced 32, several 10, dormant 0, unmet 0; idle offers 0
+C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): 43 key needs; forced 32, several 11, dormant 0, unmet 0; idle offers 0
    Approval Step (actor id; pairs steps)  <-  Actor Identity.Read Actor   read   forced
    Assignment (item; pairs assignments)  <-  several, producers 5: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Task.Read Task
    Assignment (actor id; pairs assignees)  <-  Actor Identity.Read Actor   read   forced
@@ -58,5 +58,6 @@ C. Before (key lines): a write of a key owes the offer's existence check first (
    Sweep (invocation id; pairs closing record, recovery_intended)  <-  Durable Intent.Read Invocation   read   forced
    Sweep (owed id; pairs owed closing)  <-  Owed Record.Read Owed   read   forced
    Tag (item; pairs taggings)  <-  several, producers 5: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Task.Read Task
+   Task Relation (item; pairs relations)  <-  several, producers 5: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Task.Read Task
    Task (list id; pairs tasks)  <-  List.Read List   read   forced
    Task (actor id; pairs completers)  <-  Actor Identity.Read Actor   read   forced

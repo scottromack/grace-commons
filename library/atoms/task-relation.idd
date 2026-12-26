@@ -80,15 +80,15 @@ Operation 2: IF the kind EQUALS blank OR the kind EXCEEDS the string cap OR the 
 Operation 3: A relating action MUST answer ok.
 ```
 
-NOTE: Operation 1 and Operation 2 are the page's own answers for a blank, over-cap or malformed input, which Execution Contract Input 8 and Input 3 keep in place of invalid-request.
+NOTE: Operation 1 through 2 are the page's own answers for a blank, over-cap or malformed input, which Execution Contract Input 2, Input 3 and Input 8 keep in place of invalid-request.
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the relations |
 |---|---|---|---|
-| a relating action | an item reference blank, not a string, or over the string cap | [Invalid Item Reference] | none (Operation 1, Execution Contract Input 2, Execution Contract Input 3) |
-| a relating action | the kind blank, not a string, or over the string cap | [Invalid Kind] | none (Operation 2, Execution Contract Input 2, Execution Contract Input 3) |
-| [Relations Of] | the item reference blank, over the string cap or not a string | [Invalid Item Reference] | none (Operation 15, Execution Contract Query 5) |
+| a relating action | an item reference blank, over the string cap or malformed | [Invalid Item Reference] | none (Operation 1, Execution Contract Input 2, Execution Contract Input 3) |
+| a relating action | the kind blank, over the string cap or malformed | [Invalid Kind] | none (Operation 2, Execution Contract Input 2, Execution Contract Input 3) |
+| [Relations Of] | the item reference blank, over the string cap or malformed | [Invalid Item Reference] | none (Operation 15, Execution Contract Query 5) |
 | a relating action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -184,7 +184,7 @@ Operation 15: IF the item reference EQUALS blank OR the item reference EXCEEDS t
 
 | Call | Case | Answer | Effect on the relations |
 |---|---|---|---|
-| [Relations Of] | the item reference is valid | every relation at either end of the item, once for each end the item stands at, each read from that end; an empty list where none | none (Operation 11 to Operation 14) |
+| [Relations Of] | the item reference is valid | every relation at either end of the item, once for each end the item stands at, each read from that end; an empty list where none | none (Operation 11 through 14) |
 
 A relation of an item to itself is at both ends of the item, so [Relations Of] answers it twice, once as its kind and once as the kind's opposite.
 
@@ -216,7 +216,7 @@ Two [Relate] calls for one relation, one from each end, are serialized in the co
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] or [Unrelate] that finds the relation already recorded, or already taken away, changes nothing and answers ok, while the relation kinds are as they were at the first call.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] that finds the relation recorded, in either reading, and a repeated [Unrelate] that finds none change nothing and answer ok (Operation 6, Operation 7, Operation 10), while the relation kinds are as they were at the first call.
 
 ### A kind set that changes
 
@@ -313,10 +313,10 @@ NOTE: EVERY check names the rule the check tests.
 #### External checks
 
 ```
-External check 1: A deployment's declaration of the relation kinds MUST show no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind (Invariant 2.2, Execution Contract Conformance 9).
+External check 1: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind, the opposite read under the relation kinds the instance read at the instance's last start (Invariant 2.2, Execution Contract Logic confinement 17, Execution Contract Conformance 9).
 ```
 
-NOTE: External check 1 reads each kind's opposite under the relation kinds the instance read at its last start before the commit; no record carries the relation kinds, so that reading is the deployment's own declaration (Execution Contract Conformance 9).
+NOTE: External check 1 is read from the deployment's own declaration, as Execution Contract Conformance 9 reads a deployment's wiring, since no record carries the relation kinds; an instance holding such a pair does not start (Capability requirement 7), so a later change of the kinds judges no earlier relation again (Execution Contract Input 6).
 
 ### Vocabulary
 
@@ -326,7 +326,7 @@ Term actors: the atom; the deployment (also: a deployment); the app; a composing
 
 Term records: relation — one relation of one kind from one item to another, carrying from item, to item and kind.
 
-Term record verbs: identify, carry, answer, record, remove, write, supply, declare, find, read, change, hold, refuse, tell, check, keep, relate, act, share, start, show.
+Term record verbs: identify, carry, answer, record, remove, write, supply, declare, find, read, change, hold, refuse, tell, check, keep, relate, act, share, start.
 
 Term value sets: action rejection — invalid-item-reference | invalid-kind | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
@@ -356,7 +356,7 @@ Term cited: item: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -364,10 +364,9 @@ Term cited: item: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at fb27be59 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 2 — a relation whose from item and to item are one reference stands at both ends of the item, and Operation 11 and Operation 12 answer it twice while Invariant 1.1 barred the answer as its own kind, so builds answered it once or twice (Invariant 1.1, Operation 11, Operation 12)
+last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at 56c0fb0e — foundational count 0, clean
 
 retired labels: 1
 open: none
