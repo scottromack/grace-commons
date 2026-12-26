@@ -362,7 +362,7 @@ Non-goal 7: The atom MUST NOT count the persons marking an item.
 Non-goal 8: The atom MUST NOT hold a save-for-later list.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Non-goal 3, 4; External check 1); Favorite Sharing *(forthcoming)* (Non-goal 5); the composing pattern that shows the list, in whatever order it sets (Non-goal 6); [Reaction](./reaction.idd) (Non-goal 7); Save For Later *(forthcoming)* (Non-goal 8).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Non-goal 3; External check 1); Catalog *(forthcoming)* (Non-goal 4); Favorite Sharing *(forthcoming)* (Non-goal 5); the composing pattern that shows the list, in whatever order it sets (Non-goal 6); [Reaction](./reaction.idd) (Non-goal 7); Save For Later *(forthcoming)* (Non-goal 8).
 
 NOTE: watch the order an atom forbids — [List]'s answer comes in the order Operation 25 states, which stands in place of Execution Contract Read 5's default order, and any other order a page shows is the composing pattern's (Non-goal 6).
 
@@ -373,7 +373,7 @@ Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the person reference of the caller the composing pattern authenticated.
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Catalog, Favorite Sharing.
+NOTE: composing patterns — [Product Catalog](./product-catalog.idd), where the item is a thing a shop sells. Forthcoming: Catalog, Favorite Sharing.
 
 ## Example
 
