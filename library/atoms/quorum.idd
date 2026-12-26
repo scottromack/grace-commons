@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once. The quorum is met once the members who agreed reach the threshold, lost once the members who declined leave too few to reach it, and open until then. All of three is a threshold of three, two of three a threshold of two, and any one of them a threshold of one. The atom records no reason, reads no clock, and moves nothing when a quorum is met: what a met quorum allows is the app's.
+Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once. The quorum is met once the members who agreed reach the threshold, lost once the members who declined leave too few to reach it, and open until then. All of three is a threshold of three, two of three a threshold of two, and one of three a threshold of one. The atom records no reason, reads no clock, and moves nothing when a quorum is met: what a met quorum allows is the app's.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -47,7 +47,7 @@ Projection: members
 
 Term member count: the number of actor ids a quorum's members carry, or an [Open Quorum] call names.
 
-Term threshold: the number of members who must agree for the quorum to be met — a [Threshold]; one of the quorum's valid thresholds.
+Term threshold: the number of members who must agree for the quorum to be met — a [Threshold]; one of the quorum's valid thresholds, carried as a whole number and never as text (Execution Contract Input 1).
 
 #### Threshold
 
@@ -109,15 +109,15 @@ Term reachable count: (the member count - the decline count) — the most member
 Operation 1: IF the quorum id EQUALS blank OR the member EQUALS blank THEN [Agree] and [Decline] MUST answer invalid-request.
 ```
 
-NOTE: Operation 1 is the blank required input every pattern still states until the contract's line is read by the tools; it leaves with theirs.
+NOTE: Operation 1 is the blank required input every pattern still states until the contract's line is read by the tools (Execution Contract Input 8); it leaves when the other patterns' restatements do.
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the quorums |
 |---|---|---|---|
-| a writing action | an input is no string, or over the string cap, or a required input is blank | [Invalid Request] | none (Operation 1, Execution Contract Input 3, Execution Contract Input 2) |
+| a writing action | an input carries a value of another type than its declared one, or a string is over the string cap, or [Agree] or [Decline] leaves a required input blank | [Invalid Request] | none (Operation 1, Execution Contract Input 1, Execution Contract Input 3, Execution Contract Input 2) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
-| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call that reads the database | its read fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
 #### Invalid Request
@@ -145,10 +145,10 @@ open_quorum(members, threshold)
 ```
 
 ```
-Operation 2: IF the member count EQUALS zero THEN [Open Quorum] MUST answer invalid-quorum.
-Operation 3: IF a member of the members EQUALS blank THEN [Open Quorum] MUST answer invalid-quorum.
+Operation 2: IF the members EQUALS blank OR the member count EQUALS zero THEN [Open Quorum] MUST answer invalid-quorum.
+Operation 3: IF an actor id of the members EQUALS blank THEN [Open Quorum] MUST answer invalid-quorum.
 Operation 4: IF the members carry one actor id twice THEN [Open Quorum] MUST answer invalid-quorum.
-Operation 5: IF the threshold IS NOT IN the valid thresholds THEN [Open Quorum] MUST answer invalid-quorum.
+Operation 5: IF the threshold EQUALS blank OR the threshold IS NOT IN the valid thresholds THEN [Open Quorum] MUST answer invalid-quorum.
 Operation 6: [Open Quorum] MUST give the quorum the quorum id the host supplied for the call.
 Operation 7: [Open Quorum] MUST answer the quorum's quorum id.
 ```
@@ -156,7 +156,7 @@ Operation 7: [Open Quorum] MUST answer the quorum's quorum id.
 | Call | Case | Answer | Effect on the quorums |
 |---|---|---|---|
 | [Open Quorum] | the members name one actor id or more, none blank, none twice, and the threshold is among the valid thresholds | the new quorum id | one quorum lands, carrying the members and the threshold, with no vote (Operation 6, Execution Contract Input 4, Operation 7) |
-| [Open Quorum] | no member, a blank member, an actor id named twice, or a threshold of 0 or over the member count | [Invalid Quorum] | none (Operation 2, Operation 3, Operation 4, Operation 5) |
+| [Open Quorum] | no members, a blank actor id, an actor id named twice, a blank threshold, or a threshold of 0 or over the member count | [Invalid Quorum] | none (Operation 2, Operation 3, Operation 4, Operation 5) |
 
 - `open_quorum(["a1", "a2", "a3"], 2)` — answers a quorum id, say `q1`: two of three must agree.
 - `open_quorum(["a1", "a1"], 1)` — rejected as [Invalid Quorum]: a1 is named twice.
@@ -187,11 +187,9 @@ Operation 11: [Agree] MUST record EXACTLY ONE vote carrying the quorum id, the m
 Operation 12: [Agree] and [Decline] MUST answer ok.
 ```
 
-Term ok: an answer that carries nothing.
-
 | Call | Case | Answer | Effect on the quorums |
 |---|---|---|---|
-| [Agree] | the quorum exists, the member is one of its members and has not voted | [Ok] | one vote lands, its side agree (Operation 11, Operation 12) |
+| [Agree] | the quorum exists, the member is one of its members and has not voted | ok | one vote lands, its side agree (Operation 11, Operation 12) |
 | [Agree] | no quorum carries the quorum id | [Unknown Quorum] | none (Operation 8) |
 | [Agree] | the member is not one of the quorum's members | [Not A Member] | none (Operation 9) |
 | [Agree] | the member has voted on the quorum, either side | [Already Counted] | none (Operation 10, Invariant 2.1) |
@@ -219,13 +217,6 @@ Member of:  the action rejection
 Role:       Outcome
 Projection: already-counted
 
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
-
 ### Decline
 
 Kind: Operation
@@ -242,7 +233,7 @@ Operation 13: [Decline] MUST record EXACTLY ONE vote carrying the quorum id, the
 
 | Call | Case | Answer | Effect on the quorums |
 |---|---|---|---|
-| [Decline] | the quorum exists, the member is one of its members and has not voted | [Ok] | one vote lands, its side decline (Operation 13, Operation 12) |
+| [Decline] | the quorum exists, the member is one of its members and has not voted | ok | one vote lands, its side decline (Operation 13, Operation 12) |
 | [Decline] | no quorum, not a member, or the member has voted | [Unknown Quorum], [Not A Member] or [Already Counted], as for [Agree] | none (Operation 8, Operation 9, Operation 10) |
 
 NOTE: a member whose gate was rejected and a member whose gate was withdrawn both decline: neither will now agree. Which of the two it was is read from the gate.
@@ -314,20 +305,26 @@ Projection: none
   Invariant 1.1: A quorum id MUST NOT name two quorum records.
   Invariant 1.2: A quorum's members MUST NOT change between two versions of the quorum.
   Invariant 1.3: A quorum's threshold MUST NOT change between two versions of the quorum.
-  Invariant 1.4: EVERY quorum MUST carry a threshold IN the quorum's valid thresholds.
+  Invariant 1.4: The atom MUST NOT hold a quorum whose threshold IS NOT IN the quorum's valid thresholds.
   ```
 
 - **Invariant 2 — A member counts once.**
   ```
   Invariant 2.1: Two votes MUST NOT share a quorum id AND a member.
-  Invariant 2.2: EVERY vote MUST carry a member IN the members of the vote's quorum.
+  Invariant 2.2: The atom MUST NOT hold a vote whose member IS NOT IN the members of the vote's quorum.
   Invariant 2.3: A vote's side MUST NOT change between two versions of the vote.
   ```
 
 - **Invariant 3 — A met quorum stays met, and a lost quorum stays lost.**
   ```
-  Invariant 3.1: IF [Read Quorum] answers met for a quorum THEN [Read Quorum] MUST answer met for the quorum at EVERY later version.
-  Invariant 3.2: IF [Read Quorum] answers lost for a quorum THEN [Read Quorum] MUST answer lost for the quorum at EVERY later version.
+  Invariant 3.1: IF [Read Quorum] answers met for a quorum THEN [Read Quorum] MUST answer met for the quorum at EVERY later commit.
+  Invariant 3.2: IF [Read Quorum] answers lost for a quorum THEN [Read Quorum] MUST answer lost for the quorum at EVERY later commit.
+  ```
+
+- **Invariant 4 — A quorum's members are named and distinct.**
+  ```
+  Invariant 4.1: A quorum's members MUST NOT carry one actor id twice.
+  Invariant 4.2: A quorum's members MUST NOT carry a blank actor id.
   ```
 
 ## When something happens
@@ -338,7 +335,7 @@ Two calls on one quorum are serialized in the commit order (Execution Contract D
 
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). A vote is not undone by this atom: a counted vote stays counted (Invariant 2.3), and a quorum is not undone either; an app that must count again opens a new quorum (Execution Contract Undo 4).
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). A vote is not undone by this atom: a counted vote stays counted (State 4) and keeps its side (Invariant 2.3), and a quorum is not undone either; an app that must count again opens a new quorum (Execution Contract Undo 4). A purge or scrub another specification declares under Execution Contract Database 4 can remove a vote, and a read after it counts the votes that remain: Invariant 3 binds the atom's own actions, as State 2 and State 4 do (Execution Contract Database 6).
 
 ## Optional
 
@@ -405,11 +402,17 @@ Acceptable when the checks below are provable to an external auditor from the qu
 Check 1.1: An auditor MUST find EVERY quorum carrying quorum id, members AND threshold (State 1).
 Check 1.2: An auditor MUST find no two quorum records sharing a quorum id across the committed versions (Invariant 1.1).
 Check 1.3: An auditor MUST find every quorum's members AND threshold the same in every version of the quorum (Invariant 1.2, Invariant 1.3).
-Check 1.4: An auditor MUST find EVERY quorum's threshold IN the quorum's valid thresholds (Invariant 1.4).
+Check 1.4: An auditor MUST find no quorum whose threshold IS NOT IN the quorum's valid thresholds (Invariant 1.4).
+Check 1.5: An auditor MUST find every quorum of one committed version in every later committed version (State 2, Execution Contract Generation acceptance 1).
+Check 1.6: An auditor MUST find no quorum whose members carry one actor id twice (Invariant 4.1).
+Check 1.7: An auditor MUST find no quorum whose members carry a blank actor id (Invariant 4.2).
 Check 2.1: An auditor MUST find EVERY vote carrying quorum id, member AND side (State 3).
 Check 2.2: An auditor MUST find no two votes sharing a quorum id AND a member (Invariant 2.1).
-Check 2.3: An auditor MUST find EVERY vote's member IN the members of the vote's quorum (Invariant 2.2).
+Check 2.3: An auditor MUST find no vote whose member IS NOT IN the members of the vote's quorum (Invariant 2.2).
 Check 2.4: An auditor MUST find every vote's side the same in every version of the vote (Invariant 2.3).
+Check 2.5: An auditor MUST find every vote of one committed version in every later committed version (State 4, Execution Contract Generation acceptance 1).
+Check 3.1: IF the threshold DOES NOT EXCEED the agree count of a quorum in one committed version THEN an auditor MUST find the threshold DOES NOT EXCEED the agree count of the quorum in every later committed version (Invariant 3.1, Execution Contract Generation acceptance 1).
+Check 3.2: IF the threshold EXCEEDS the reachable count of a quorum in one committed version THEN an auditor MUST find the threshold EXCEEDS the reachable count of the quorum in every later committed version (Invariant 3.2, Execution Contract Generation acceptance 1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -422,7 +425,7 @@ Term actors: the atom; the host; the deployment (also: a deployment); a composin
 
 Term records: quorum — one set of members and one threshold under one quorum id, carrying quorum id, members and threshold; vote — one member's agreement or decline on one quorum, carrying quorum id, member and side.
 
-Term record verbs: identify, carry, remove, answer, record, give, supply, declare, find, name, change, write, put, weigh, end, take, tell, count, share, take out.
+Term record verbs: identify, carry, hold, remove, answer, record, give, supply, declare, find, name, change, write, put, weigh, end, take, tell, count, share, take out.
 
 Term value sets: action rejection — invalid-request | invalid-quorum | unknown-quorum | not-a-member | already-counted | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. Side — agree | decline.
 
@@ -432,7 +435,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
 
-Term terms: quorum, members, member count, threshold, valid thresholds, vote, member, side, agree count, decline count, reachable count, ok, string cap, seam.
+Term terms: quorum, members, member count, threshold, valid thresholds, vote, member, side, agree count, decline count, reachable count, string cap, seam.
 
 Term cited: quorum id, actor id: Shared vocabulary.
 
@@ -455,7 +458,6 @@ Term cited: quorum id, actor id: Shared vocabulary.
 [Not A Member]: #not-a-member
 [Already Counted]: #already-counted
 [Storage Failure]: #storage-failure
-[Ok]: #ok
 [Met]: #met
 [Lost]: #lost
 [Open]: #open
@@ -463,7 +465,7 @@ Term cited: quorum id, actor id: Shared vocabulary.
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -471,9 +473,10 @@ Term cited: quorum id, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: none
+last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 61860d15 — foundational count 1, not clean
+foundational: 2026-12-25 — Final Critique 1 — Open Quorum's blank members or threshold is answered by two rules, Input 8's invalid-request and the page's invalid-quorum, and no rule says which (Operation 2, Operation 5, Execution Contract Input 8, Execution Contract Refusal 1)
 
 retired labels: 0
 open: none
