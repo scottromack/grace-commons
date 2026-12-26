@@ -180,13 +180,14 @@ Operation 12: [Relations Of] MUST answer EVERY relation carrying the item refere
 Operation 13: [Relations Of] MUST answer the relations in code point order of kind, then of other item (Execution Contract Logic confinement 10).
 Operation 14: [Relations Of] MUST NOT write.
 Operation 15: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap OR the item reference is malformed THEN [Relations Of] MUST answer invalid-item-reference (Execution Contract Query 5).
+Operation 16: IF a relation carries the item reference as the from item AND as the to item THEN [Relations Of] MUST answer the relation twice, once under Operation 11 AND once under Operation 12.
 ```
 
 | Call | Case | Answer | Effect on the relations |
 |---|---|---|---|
-| [Relations Of] | the item reference is valid | every relation at either end of the item, once for each end the item stands at, each read from that end; an empty list where none | none (Operation 11 through 14) |
+| [Relations Of] | the item reference is valid | every relation at either end of the item, once for each end the item stands at, each read from that end; an empty list where none | none (Operation 11 through 14, Operation 16) |
 
-A relation of an item to itself is at both ends of the item, so [Relations Of] answers it twice, once as its kind and once as the kind's opposite.
+A relation of an item to itself is at both ends of the item, so [Relations Of] answers it twice, once as its kind and once as the kind's opposite, the two entries one where the kind reads the same from both ends (Operation 16).
 
 With the relation kinds at their default, and a relation recorded as `relate("t-12", "t-9", "blocked by")`:
 
@@ -216,7 +217,7 @@ Two [Relate] calls for one relation, one from each end, are serialized in the co
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] that finds the relation recorded, in either reading, and a repeated [Unrelate] that finds none change nothing and answer ok (Operation 6, Operation 7, Operation 10), while the relation kinds are as they were at the first call.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] that finds the relation recorded, in either reading, and a repeated [Unrelate] that finds none change nothing and answer ok (Operation 6, Operation 7, Operation 10), while the relation kinds and the string cap are as they were at the first call: after a change of either, a repeated [Relate] may answer invalid-kind or invalid-item-reference, and a repeated [Unrelate] invalid-item-reference, though the relation stands or stood (Operation 1, Operation 2, Operation 4).
 
 ### A kind set that changes
 
@@ -236,6 +237,7 @@ Capability requirement 4: IF two kind pairs carry one name THEN the deployment M
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 6: IF a name of a kind pair of the relation kinds EXCEEDS the string cap THEN the instance MUST NOT start (Execution Contract Logic confinement 17).
 Capability requirement 7: IF a relation carries the to item of another relation as the from item, the from item of the other relation as the to item AND the other relation's kind's opposite under the relation kinds as the kind THEN the instance MUST NOT start (Execution Contract Logic confinement 17).
+Capability requirement 8: IF the relation kinds hold no kind pair THEN the deployment MUST NOT declare the relation kinds.
 ```
 
 Term relation kinds: the kind pairs a deployment offers, at least one; where a deployment declares none, the six the guides of three or more trackers list: related to, its own opposite; parent, with child; duplicate of, with duplicates; blocking, with blocked by; precedes, with follows; copied from, with copied to.
@@ -316,10 +318,10 @@ NOTE: EVERY check names the rule the check tests.
 #### External checks
 
 ```
-External check 1: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind, the opposite read under the relation kinds the instance read at the instance's last start (Invariant 2.2, Execution Contract Logic confinement 17, Execution Contract Conformance 9).
+External check 1: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind, the relations read as the database held the relations when the instance last started, and the opposite read under the relation kinds the instance read at that start (Invariant 2.2, Execution Contract Logic confinement 17, Execution Contract Conformance 9).
 ```
 
-NOTE: External check 1 is read from the deployment's own declaration, as Execution Contract Conformance 9 reads a deployment's wiring, since no record carries the relation kinds; an instance holding such a pair does not start (Capability requirement 7), so a later change of the kinds judges no earlier relation again (Execution Contract Input 6).
+NOTE: External check 1 is read from the deployment's own declaration, as Execution Contract Conformance 9 reads a deployment's wiring, since no record carries the relation kinds; an instance holding such a pair does not start (Capability requirement 7), so a change of the kinds is judged at the start it takes effect on, and no earlier commit is judged again under it (Execution Contract Input 6).
 
 ### Vocabulary
 
@@ -359,7 +361,7 @@ Term cited: item: Shared vocabulary.
 
 ## Status
 
-`done — 2026-12-26` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -367,9 +369,11 @@ Term cited: item: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-12-26
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at 56c0fb0e — foundational count 0, clean
+last gate: 2026-12-26 — Final Critique 4, a delta round, frozen at a9fc8a7f — foundational count 2, not clean
+foundational: 2026-12-26 — Final Critique 4 — a relation of an item to itself of a kind that reads the same from both ends met Operation 11 and Operation 12 with one identical entry or two, and only the case row said which (Operation 11, Operation 12)
+foundational: 2026-12-26 — Final Critique 4 — External check 1 judged every commit under the kinds of the last start, so a deployment that followed every rule failed it after a restart changed the kinds (External check 1, Capability requirement 7, Execution Contract Database 8)
 
 retired labels: 1
 open: none

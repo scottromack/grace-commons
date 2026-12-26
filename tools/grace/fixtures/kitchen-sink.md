@@ -70,7 +70,6 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Sweep](../../../library/atoms/sweep.idd)
 - [Tag](../../../library/atoms/tag.idd)
 - [Tamper Evidence](../../../library/atoms/tamper-evidence.idd)
-- [Task Relation](../../../library/atoms/task-relation.idd)
 - [Task](../../../library/atoms/task.idd)
 - [Tenure](../../../library/atoms/tenure.idd)
 - [Waitlist](../../../library/atoms/waitlist.idd)

@@ -1082,7 +1082,7 @@
  "task-relation": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 2,
   "kind": "atom",
   "models": {
@@ -1091,7 +1091,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-26",
+  "status": "doing",
   "title": "Task Relation"
  },
  "tenure": {
