@@ -91,7 +91,6 @@ A retired pattern leaves the library — its file, its models and its demo — a
 |---|---|---|
 | **Actor Registry** | Actor Identity | Actor registration, deactivation and suspension — the actor lifecycle Actor Identity explicitly defers. |
 | **Policy Registry** | [Retention Window](../library/atoms/retention-window.idd) (`Non-goal 7 through 8`) | What a retention policy says, and who attests to it. |
-| **Cryptographic Shredding** | [Retention Window](../library/atoms/retention-window.idd) (`Non-goal 4`) | Purge for records that cannot be deleted; deletion and key destruction as one transition. |
 | **Storage Tier** | [Event Log](../library/atoms/event-log.idd) | Moving cold events off the hot log, which the bare log knows nothing about. |
 | **Sliding Window** | [Duplicate Prevention](../library/atoms/duplicate-prevention.idd) (`Non-goal 9`) | A guard that resets on every sighting — the opposite of Duplicate Prevention's Invariant 2, and therefore a different concept. |
 | **Compromise Disclosure** | [Actor Identity](../library/atoms/actor-identity.idd) (`Non-goal 9`) | Reinterpretation of attestations made under a compromised credential — writing new records rather than editing old ones, since an attestation that could be revoked would prove nothing. |

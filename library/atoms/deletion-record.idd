@@ -431,7 +431,7 @@ Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no destruction's lawfu
 Non-goal 5: The atom MUST NOT weigh an erasure request against a retention obligation.
 Non-goal 6: A deployment facing an erasure request MUST compose an erasable content pattern.
 Non-goal 7: The atom MUST NOT delete a record.
-Non-goal 8: A deployment needing a storage-layer destruction MUST compose a shred pattern.
+Deleted: Non-goal 8. Non-goal 7 owns it: the atom deletes no record, and how a destruction outside the database is done is the app's choice.
 Non-goal 9: The atom MUST NOT attest an actor reference.
 Deleted: Non-goal 10. Non-goal 9 owns it: the atom attests no actor, and which pattern does is the app's choice.
 Non-goal 11: The atom MUST NOT seal a deletion record against modification.
@@ -442,7 +442,7 @@ Deleted: Non-goal 15. Non-goal 14 owns it: the atom gates no read; the app's per
 Non-goal 16: The atom MUST NOT hold the pages of one [List Destroyed] listing to one database state.
 ```
 
-NOTE: the owners — a lawful-disposal pattern (Non-goal 1 through 4); a pattern that weighs an erasure request against a retention obligation (Non-goal 5); [Erasable Content](./erasable-content.idd) (Non-goal 6); Shred *(forthcoming)* (Non-goal 7, Non-goal 8); an attestation pattern (Non-goal 9, Non-goal 10); Tamper Evidence (Non-goal 11, Non-goal 12); the atom's own permanence, Invariant 1.2 (Non-goal 13); the app's permission (Non-goal 14, Non-goal 15); the rebuilding auditor's second listing from the window start, which finds a deletion record that committed under an earlier listing key after a page was read (Non-goal 16, External check 3).
+NOTE: the owners — a lawful-disposal pattern (Non-goal 1 through 4); the composing pattern's erasure action, which reads [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) itself before it erases (Non-goal 5); [Erasable Content](./erasable-content.idd) (Non-goal 6); for a record in the database, the pattern that keeps it, and for a key or a copy an outside service keeps, a contract on that service (Non-goal 7, Non-goal 8); an attestation pattern (Non-goal 9, Non-goal 10); Tamper Evidence (Non-goal 11, Non-goal 12); the atom's own permanence, Invariant 1.2 (Non-goal 13); the app's permission (Non-goal 14, Non-goal 15); the rebuilding auditor's second listing from the window start, which finds a deletion record that committed under an earlier listing key after a page was read (Non-goal 16, External check 3).
 
 ```
 Composition note 1: A composing pattern MUST call [Record Destruction] in the transaction that removes the destroyed record (Execution Contract Database 1).
