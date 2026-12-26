@@ -6,7 +6,9 @@ tests read the live library, never the committed fixtures, which are snapshots a
 lint runs of evil.py take minutes and are not run here. The chains of owed calls (unit `tooling: the chain of owed
 calls is printed`) are read from Shared Todo's page, and a fault from a planted pair of owed calls; its deployment
 actions (unit `bonds: Bond 15 narrowed, with Term deployment action`) print among its actions, and a planted one owing
-two calls no line orders, and a planted one whose phrase resolves to nothing, each fail the print."""
+two calls no line orders, and a planted one whose phrase resolves to nothing, each fail the print. The connector's tools
+(unit `tooling: the connector's table is printed`) print from the page's Connector table, and four faults planted on a
+copy of the page each stop the print, naming the row."""
 import os
 import sys
 import tempfile
@@ -178,6 +180,63 @@ class ChainsTest(unittest.TestCase):
         lines = ks.chain_lines(self.ch)
         top = max(len(a["calls"]) for a in self.ch["actions"].values())
         self.assertTrue(any(l.startswith(f"Longest chain: {top} calls (") for l in lines))
+
+
+class ConnectorTest(unittest.TestCase):
+    """lower_app.py --connector: the page's Connector table, one tool a row; each planted fault stops the print."""
+    @classmethod
+    def setUpClass(cls):
+        cls.text = ks.SHARED_TODO.read_text(encoding="utf-8")
+
+    def stop(self, text: str) -> str:
+        """The print run on a copy of the page holding `text`: the stop's words."""
+        import lower_app
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "index.md"
+            page.write_text(text, encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                lower_app.print_connector(page, Path(tmp) / "connector.ts")
+        return str(e.exception)
+
+    def in_table(self, old: str, new: str) -> str:
+        """The page's text with `old` replaced once inside its Connector section alone."""
+        head, sec = self.text.split("\n## Connector\n", 1)
+        self.assertIn(old, sec)
+        return head + "\n## Connector\n" + sec.replace(old, new, 1)
+
+    def test_the_print_is_the_tables_rows_with_the_actions_inputs(self):
+        import lower_app
+        import resolve
+        tools = lower_app.connector_tools(self.text)
+        lx = resolve.build_app_lexicon(ks.SHARED_TODO)
+        rows = [l.split("|")[1].strip() for l in self.text.split("\n## Connector\n", 1)[1].split("\n## ", 1)[0]
+                .splitlines() if l.startswith("| ") and not l.startswith("| Tool ")]
+        self.assertEqual([t["action"] for t in tools], rows)
+        for t in tools:
+            self.assertEqual(t["name"], t["action"].replace(" ", "_"))
+            self.assertEqual(t["inputs"], lx.actions[t["action"]].inputs, t["action"])
+            self.assertTrue(t["description"].strip(), t["action"])
+        self.assertEqual(next(t for t in tools if t["action"] == "take")["inputs"],
+                         [{"name": "list id", "optional": False}, {"name": "task id", "optional": False}])
+
+    def test_a_row_naming_no_action_stops(self):
+        self.assertEqual(self.stop(self.in_table("\n| take | list id, task id |", "\n| grab | list id, task id |")),
+                         "stop: the Connector row 'grab' names no action of the Actions table")
+
+    def test_rows_and_term_agents_actions_not_the_same_set_stop(self):
+        self.assertEqual(self.stop(self.text.replace("reopen task, set reaction,", "reopen task, rename list, set reaction,", 1)),
+                         "stop: Term agent's actions names 'rename list', and no row of the Connector table is its")
+        self.assertEqual(self.stop(self.text.replace("reopen task, set reaction,", "set reaction,", 1)),
+                         "stop: the Connector row 'reopen task' names an action Term agent's actions does not name")
+
+    def test_a_row_whose_inputs_are_not_its_actions_stops(self):
+        self.assertEqual(self.stop(self.in_table("\n| drop | list id, task id |", "\n| drop | task id, list id |")),
+                         "stop: the Connector row 'drop' names the inputs 'task id, list id', and its action's are "
+                         "'list id, task id' (the Actions table)")
+
+    def test_a_blank_description_stops(self):
+        self.assertEqual(self.stop(self.in_table("| Check a task off. |", "|  |")),
+                         "stop: the Connector row 'complete' has a blank Description")
 
 
 class EvilTest(unittest.TestCase):
