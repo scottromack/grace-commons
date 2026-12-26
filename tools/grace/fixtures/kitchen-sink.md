@@ -26,6 +26,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Durable Intent](../../../library/atoms/durable-intent.idd)
 - [Escalation](../../../library/atoms/escalation.idd)
 - [Event Log](../../../library/atoms/event-log.idd)
+- [Event Type](../../../library/atoms/event-type.idd)
 - [Favorite](../../../library/atoms/favorite.idd)
 - [Gift Card](../../../library/atoms/gift-card.idd)
 - [Invitation](../../../library/atoms/invitation.idd)
