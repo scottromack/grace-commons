@@ -422,11 +422,11 @@ Term needs: none — a compensation is opaque to the atom (Execution Contract Bo
 
 Term offer key: key saga id; carried by sagas; calls Read Saga.
 
-What a step does and how it is undone are not the atom's: the app's action runs the step's effect and then calls [Record Step], and the app's action that runs the compensation calls [Compensate Step]. Who may begin, commit, abort or compensate a saga is the app's permission (Bonds permission 7).
+What a step does and how it is undone are not the atom's: the app's action runs the step's effect and then calls [Record Step], and the app, which runs the compensation, calls [Compensate Step]. Who may begin, commit, abort or compensate a saga is the app's permission (Bonds permission 7).
 
 ```
 Composition note 1: A composing pattern MUST call [Record Step] in the app action in which the step's effect committed.
-Composition note 2: A composing pattern MUST call [Compensate Step] in EVERY app action that finds the compensation of a recorded step committed while the step stands.
+Deleted: Composition note 2. Non-goal 2 owns it: the app runs a step's compensation, and in which of its actions it then calls [Compensate Step] is the app's; until the call, the saga stands compensating at that step (Operation 16, Operation 22).
 Composition note 3: IF [Record Step] answers not-open THEN a composing pattern MUST run the compensation the call carried in the app action that called [Record Step].
 ```
 
@@ -561,7 +561,7 @@ foundational: 2026-12-25 — Final Critique 2 — Non-goal 10 forbade recording 
 foundational: 2026-12-25 — Final Critique 3 — Invariant 2.7 and Check 2.9 compared two versions that both stand past open, so the commit that leaves open could change a saga's step count unchecked (Invariant 2.7, Check 2.9)
 foundational: 2026-12-25 — Final Critique 3 — Composition note 2 named the action in which a compensation committed, which no rule fixes for a compensation that commits at a target outside the app's database or in an action that crashed (Composition note 2, Non-goal 4)
 
-retired labels: 0
+retired labels: 1
 open: none
 ```
 
