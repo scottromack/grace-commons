@@ -262,7 +262,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
-**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (440 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked until that span has passed or an [Unlock] takes its tally out.
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (468 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it, or until an [Unlock] takes its tally out.
 
 - Needs key actor id; follow-up Count Failure.
 
