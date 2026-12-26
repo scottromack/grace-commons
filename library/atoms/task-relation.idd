@@ -187,7 +187,7 @@ Operation 16: IF a relation carries the item reference as the from item AND as t
 |---|---|---|---|
 | [Relations Of] | the item reference is valid | every relation at either end of the item, once for each end the item stands at, each read from that end; an empty list where none | none (Operation 11 through 14, Operation 16) |
 
-A relation of an item to itself is at both ends of the item, so [Relations Of] answers it twice, once as its kind and once as the kind's opposite, the two entries one where the kind reads the same from both ends (Operation 16).
+A relation of an item to itself is at both ends of the item, so [Relations Of] answers it twice, once as its kind and once as the kind's opposite, in the order of Operation 13, the two entries alike where the kind reads the same from both ends (Operation 13, Operation 16).
 
 With the relation kinds at their default, and a relation recorded as `relate("t-12", "t-9", "blocked by")`:
 
@@ -217,7 +217,7 @@ Two [Relate] calls for one relation, one from each end, are serialized in the co
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] that finds the relation recorded, in either reading, and a repeated [Unrelate] that finds none change nothing and answer ok (Operation 6, Operation 7, Operation 10), while the relation kinds and the string cap are as they were at the first call: after a change of either, a repeated [Relate] may answer invalid-kind or invalid-item-reference, and a repeated [Unrelate] invalid-item-reference, though the relation stands or stood (Operation 1, Operation 2, Operation 4).
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] that finds the relation recorded, in either reading, and a repeated [Unrelate] that finds none change nothing and answer ok (Operation 6, Operation 7, Operation 10), while the relation kinds and the string cap are as they were at the first call: after a start that read a change of either, a repeated [Relate] answers invalid-kind or invalid-item-reference, and a repeated [Unrelate] invalid-item-reference or invalid-kind, as a first call would, though the relation stands or stood (Operation 1, Operation 2, Operation 4).
 
 ### A kind set that changes
 
@@ -318,10 +318,10 @@ NOTE: EVERY check names the rule the check tests.
 #### External checks
 
 ```
-External check 1: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind, the relations read as the database held the relations when the instance last started, and the opposite read under the relation kinds the instance read at that start (Invariant 2.2, Execution Contract Logic confinement 17, Execution Contract Conformance 9).
+External check 1: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind, the relations read as the database held the relations at the instance's last start and at every commit since, and the opposite read under the relation kinds the instance read at that start (Invariant 2.2, Execution Contract Database 8, Execution Contract Logic confinement 17, Execution Contract Conformance 9).
 ```
 
-NOTE: External check 1 is read from the deployment's own declaration, as Execution Contract Conformance 9 reads a deployment's wiring, since no record carries the relation kinds; an instance holding such a pair does not start (Capability requirement 7), so a change of the kinds is judged at the start it takes effect on, and no earlier commit is judged again under it (Execution Contract Input 6).
+NOTE: External check 1 is read from the deployment's own declaration, as Execution Contract Conformance 9 reads a deployment's wiring, since no record carries the relation kinds; an instance holding such a pair does not start (Capability requirement 7), so a change of the kinds is judged at the start it takes effect on, each commit from that start on is judged under the kinds that start read, and no earlier commit is judged again under them (Execution Contract Input 6).
 
 ### Vocabulary
 
@@ -371,9 +371,8 @@ Term cited: item: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 4, a delta round, frozen at a9fc8a7f — foundational count 2, not clean
-foundational: 2026-12-26 — Final Critique 4 — a relation of an item to itself of a kind that reads the same from both ends met Operation 11 and Operation 12 with one identical entry or two, and only the case row said which (Operation 11, Operation 12)
-foundational: 2026-12-26 — Final Critique 4 — External check 1 judged every commit under the kinds of the last start, so a deployment that followed every rule failed it after a restart changed the kinds (External check 1, Capability requirement 7, Execution Contract Database 8)
+last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at e7656bbe — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 5 — External check 1 read the relations as the last start held them and no commit since, so a mirror pair written while the instance ran passed it and, the next start refused, was never read (External check 1, Invariant 2.2, Capability requirement 7, Execution Contract Database 8)
 
 retired labels: 1
 open: none
