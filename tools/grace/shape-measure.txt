@@ -190,7 +190,7 @@ demos/todo/app/app.ts stepName: host — an action's printed step by its name, g
 demos/todo/app/app.ts drive: host — the driver: ask the printed step, make the call it names, keep its answer, ask again; generic (join.md, design item 4)
 demos/todo/app/app.ts CALL_SEAM: host — what the host supplies at the seam, keyed by the atom's call and never by an app action (join.md's SEAM row)
 demos/todo/app/app.ts callerOf: outside — the render reads Term caller by Session's Validate, outside every app action; no row answers the caller
-demos/todo/app/app.ts openAppPlace: outside — the deployment's own action before the app's first (App permission 38); no row to print it from
+demos/todo/app/app.ts openAppPlace: outside — Calendar Time's Read, then Open, of the build's app place before the app's first action; the page declares no place since App permission 38 was deleted (Calendar Time's Read and Day answer a place id no Open answered in Calendar Time's default place, Operation 39 and 40), and no row prints it; it stays while demos/todo/screen/serve.ts, the build's file, calls it
 demos/todo/app/app.ts openAgentSession: host — calls the deployment action App permission 49 names by its name, as the connector calls an app action; its printed step (gen/shared_todo_service.ts appPermission49) is run by drive
 demos/todo/app/app.ts sessionOf: outside — the connector's record of the session it opened, which the Connector section calls a derived index, a cache outside every action's atomicity (App permission 94); it answers the session's token digest, or the failing call's answer (App permission 71, 81)
 demos/todo/app/app.ts openTokenSession: outside — Term access token's session, a Term and no rule that names a run, so no deployment action prints it
