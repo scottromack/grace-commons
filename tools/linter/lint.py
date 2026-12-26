@@ -3761,8 +3761,7 @@ def check_audit_claim(root: Path) -> list[Finding]:
 
 # the views generate_graph.py writes from the corpus: a tool prints each whole
 GENERATED_VIEWS = ("library/graph.md", "library/catalog.md", "_data/patterns.json", "_data/stats.json",
-                   "evidence/enforcement.md", "library/apps/shared-todo/connections.md",
-                   "library/apps/todo/connections.md")
+                   "evidence/enforcement.md", "library/apps/shared-todo/connections.md")
 
 
 def check_views_current(root: Path) -> list[Finding]:
