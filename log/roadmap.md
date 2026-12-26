@@ -112,7 +112,6 @@ A retired pattern leaves the library — its file, its models and its demo — a
 | **Category Move** | [Category](../library/atoms/category.idd) (`Non-goal 5`) | Moving a category under another category: Category keeps the tree as it was made and has no move. |
 | **Tag Promotion** | [Category](../library/atoms/category.idd) (`Non-goal 6`), [Tag](../library/atoms/tag.idd) (`Non-goal 6`) | Graduating a busy tag into a category, as communities already do by hand: Category holds the tree and says nothing of tags. |
 | **Weekly Hours** | [Open Time](../library/atoms/open-time.idd) (`Non-goal 1`); [Event Type](../library/atoms/event-type.idd) (`Non-goal 4`) | The hours a subject is open over Calendar Time and Recurrence, and the hours a calendar keeps: Open Time does not tell when a subject is open, and Event Type does not hold when an event type may be booked. |
-| **Parent Link** | [Task Relation](../library/atoms/task-relation.idd) (`Non-goal 2`) | A tree with one parent and no loop: Task Relation does not hold an item to one parent. |
 
 *Sequencing note.* None of these is picked.
 
