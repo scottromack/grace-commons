@@ -36,8 +36,10 @@ def main() -> int:
     lx = R.build_lexicon(PAGE)
     add = [lx.actions["Add"]]
     problems: list[str] = []
+    ran: list[str] = []
 
     def check(name: str, ok: bool, got) -> None:
+        ran.append(name)
         print(("ok   " if ok else "FAIL ") + name)
         if not ok:
             problems.append(f"{name}: {got}")
@@ -291,7 +293,7 @@ def main() -> int:
           (len(pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"]))
     # an app page (unit `tooling: the resolver reads an app page's actions and gates`): its actions are the rows of its
     # Actions table and each row's atom calls; the gate form; the checks and the answers the first slice needs
-    apage = ROOT / "library" / "apps" / "todo" / "index.md"
+    apage = ROOT / "library" / "apps" / "shared-todo" / "index.md"   # the plain Todo's page left at a7d4b40e
     check("an app page is one by its Actions table, and an atom page is not",
           R.is_app_page(apage.read_text(encoding="utf-8")) and not R.is_app_page(PAGE.read_text(encoding="utf-8")), None)
     alx = R.build_app_lexicon(apage)
@@ -299,7 +301,7 @@ def main() -> int:
     dl = [(c.atom, c.action) for c in alx.actions["delete list"].calls]
     ad = [(c.atom, c.action) for c in alx.actions["add task"].calls]
     check("an app's actions are its table's rows, each with its atom calls in the row's order",
-          len(names) == 19 and names[0] == "make list" and dl == [("List", "Delete List")]
+          len(names) == 48 and names[0] == "make list" and dl == [("List", "Delete List")]
           and ad == [("Task", "Add"), ("task Ordering", "Place Item"), ("list Ordering", "Place Item")], (names, dl, ad))
     # an atom the page lists twice is two atom instances, each named by its instance name (unit `app: lists keep the
     # person's order, a new list at the bottom`, 2026-12-08: task Ordering and list Ordering)
@@ -315,57 +317,38 @@ def main() -> int:
           "and `no further call` admits none",
           [c.when for c in rs] == [None, (0, "none"), (0, "none"), (0, "none")]
           and [c.when for c in rr] == [None] + [(0, "found")] * 4
-          and all(c.when is None for n, a in alx.actions.items() if n not in ("request sign up", "request reset")
+          and all(c.when is None for n, a in alx.actions.items()
+                  if n not in ("request sign up", "request reset", "make list", "invite", "sign in with a provider",
+                               "set my place")
                   for c in a.calls), ([c.when for c in rs], [c.when for c in rr]))
     apre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
                                      capture_output=True, text=True, check=True).stdout)
     ares = {r["label"]: r for r in R.run(apage, apre)}
-    # Todo's need line names each action's scopes (unit `lane: Todo as an app's need line in the per-action form`,
-    # 2026-12-24, App permission 1 and 2 retired into it; bonds.md Term per-action field)
-    p3 = ares["App permission 3"]
-    check("MUST NOT gate: the actions ungated", p3.get("form") == "ungated" and "make list" in p3["actions"], p3)
+    # Shared Todo's need line names each action's scopes (bonds.md Term per-action field); the `MUST NOT gate` form
+    # (`ungated`) and the check of it went with the plain Todo's page (a7d4b40e): Shared Todo's App permission 3 left on
+    # 2026-12-25, so no standing page holds the form (report.md, *For planning: code no page reaches*)
     cov = R.gate_cover(alx, list(ares.values()))
-    twice = R.gate_cover(alx, list(ares.values()) + [{**p3, "actions": ["rename list"], "label": "again"}])
     check("the need gates its actions on the scopes it names, every other action ungated, none gated twice",
-          alx.gates is not None and len(alx.gates) == 10
+          alx.gates is not None and len(alx.gates) == 30
           and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
           and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
-          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 7
-          and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == []
-          and "rename list" in twice["twice"],
-          (alx.gates, cov, twice["twice"]))
+          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 16
+          and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == [],
+          (alx.gates, cov))
     c1 = ares["App check 1"]
-    check("a check confirms an atom call's answer: its inputs from the call and a Term, the record it answers",
-          c1.get("form") == "confirm" and c1["call"] == {"atom": "Task", "action": "Read"}
-          and c1["inputs"]["list id"] == {"from": "the call"} and c1["inputs"]["window"]["term"] == "one week"
+    check("a check confirms an atom call's answer: the read each action's row names, the record it answers",
+          c1.get("form") == "confirm" and c1["call"] == {"atom": "Task", "action": "the read the row names"}
+          and c1["per action"]["edit task"] == {"action": "Read"} and c1["per action"]["move task"] == {"action": "Read Active"}
           and c1["answers"]["record carrying"] == "task id", c1)
-    c8, c5 = ares["App check 8"], ares["App check 5"]
-    check("a check's refusal: where the call answers none, or where another check's read answers a state",
-          c8.get("refusal") == "not-known" and c8["where"]["answers"] == {"arm": "none"}
-          and c5["where"] == {"read of": "App check 1", "record": "task", "state": "done"}, (c8, c5))
-    e20, e21 = ares["App check 20"], ares["App check 21"]
-    check("a read answers one field of the record a call of the caller answers found, and none where it answers none",
-          e20.get("form") == "answer a field" and e20["field"] == "email" and e20["arm"] == "found"
-          and e20["call"] == {"atom": "Profile", "action": "Read Profile"} and e20["inputs"] == {"actor id": {"from": "the caller"}}
-          and e21.get("form") == "answer none where" and e21["answers"] == {"arm": "none"} and e21["call"] == e20["call"],
-          (e20, e21))
+    # a check's refusal where a call answers none (App check 8, 5) and `answer a field` / `answer none where` (App check
+    # 20, 21) went with the plain Todo's page (a7d4b40e): Shared Todo holds neither form (report.md)
     a3 = ares["App answer 3"]
     check("an action that writes answers its first writing call's answer, the rules' exceptions out",
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
-          and a3["per action"]["add task"]["whether or not it writes"] is True and "request sign up" in a3["but"]
+          and "add task" in a3["but"] and "request sign up" in a3["but"]
           and "sign in" in a3["actions"], a3)
-    c17 = ares["App check 17"]
-    check("a confirm reads one record's field in a call that answers one record",
-          c17.get("form") == "confirm" and c17["call"] == {"atom": "Task", "action": "Read Task"}
-          and c17["answers"] == {"record carrying": "list id", "value": "the call's", "of": "task"}, c17)
-    # unit `build: the open count and the note`: a count of the records an atom call answers, per record carried
-    c19 = ares["App check 19"]
-    k19 = (c19.get("carries") or [{}])[0]
-    check("carry a count: the pending tasks Task's Read of the carried list's list id answers",
-          c19.get("form") == "carry" and k19.get("count of") == "task" and k19.get("state") == "pending"
-          and k19["in"]["call"] == {"atom": "Task", "action": "Read"}
-          and k19["in"]["inputs"]["list id"] == {"from": "the record", "record": "list", "field": "list id"}
-          and k19["in"]["inputs"]["window"]["term"] == "one week" and k19["projection"] == "pending_task_count", c19)
+    # a confirm of one record's field (App check 17) and carry a count (App check 19) went with the plain Todo's page
+    # (a7d4b40e): Shared Todo holds neither form (report.md)
     check("delete list answers its first writing call's answer, List's Delete List",
           a3["per action"]["delete list"] == {"answer of": ["List", "Delete List"]}, a3["per action"]["delete list"])
     # unit `app: Todo names each action's inputs and answers`: the Inputs column, two calls of one action, the joins
@@ -375,41 +358,26 @@ def main() -> int:
           and alx.actions["finish sign up"].inputs[-1] == {"name": "user name", "optional": True}
           and alx.actions["sign out"].inputs == [], (alx.actions["edit task"].inputs, alx.actions["sign out"].inputs))
     check("a row naming one atom action twice is two calls", [(c.atom, c.action) for c in alx.actions["make list"].calls]
-          == [("List", "Make List"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item")],
+          == [("List", "Make List"), ("Permissions", "Permitted"), ("Permissions", "Read"), ("Permissions", "Grant"),
+              ("Permissions", "Grant"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
+              ("list Ordering", "Place Item")],
           alx.actions["make list"].calls)
-    c6, c13 = ares["App check 6"], ares["App check 13"]
-    # `EVERY <record> whose <key> an active grant of the caller names` reads the grants from the one read of every grant
-    # of the grant's atom; Permissions' Read answers the grants a filter matches since the unit `tooling: the tools read
-    # Permissions' Read of a filter, and its designs land` (2026-12-25, read.md *Tools*), so App check 6 stops, and
-    # read my lists' records come from its row (lower_app.py's from_bonds), the same join as before
+    # read my lists' records come from its row (lower_app.py's from_bonds): Permissions' Read of a filter (unit `tooling:
+    # the tools read Permissions' Read of a filter, and its designs land`, 2026-12-25); the plain Todo's App check 6, the
+    # `EVERY <record> whose <key> an active grant of the caller names` that stopped, went with its page (a7d4b40e), and
+    # Shared Todo's App check 6 left on 2026-12-25 (report.md)
     import lower_app as LA
     trm = LA.from_bonds(R, alx, "read my lists", apage.read_text(encoding="utf-8"), {})
     tnb = trm["every"]["where"][0]["named by"]
-    check("EVERY <record> whose <key> an active grant of the caller names stops where the grant's atom reads by a filter; "
-          "the row's records: Permissions' Read of a filter naming the caller and active, the key the scope `member` "
+    check("the row's records: Permissions' Read of a filter naming the caller and active, the key the scope `member` "
           "names, the record the key's call answers found",
-          c6.get("verdict") == "stop" and "Permissions: no one read of every grant" in c6["why"]
-          and (tnb["atom"], tnb["read"]) == ("Permissions", "Read")
+          (tnb["atom"], tnb["read"]) == ("Permissions", "Read")
           and tnb["filter"] == {"subject reference": "the caller", "status": "active"}
           and tnb["scope"]["standing"] == "member" and tnb["state"]["member"] == "active"
           and trm["every"]["where"][1]["answers"] == {"arm": "found"}
-          and trm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, (c6, trm))
-    check("EVERY <record> that <call> answers AND whose <key> <call> answers",
-          c13.get("form") == "answer every" and c13["where"][0]["source"]["call"] == {"atom": "Task", "action": "Read"}
-          and c13["where"][1]["in answer of"]["call"] == {"atom": "task Ordering", "action": "Read Order"}, c13)
-    c10, c11, c15 = ares["App check 10"], ares["App check 11"], ares["App check 15"]
-    # App check 10 is none outside App check 6, which stops (above): read my lists' none outside is its row's
-    check("none outside, and the order by a field or by a call's answer",
-          c10.get("verdict") == "stop" and "App check 6 is no `EVERY list` this page resolved" in c10["why"]
-          # App check 11 reads the caller's order of lists (unit `app: lists keep the person's order`): the order a
-          # Term of the page defines (`the <records> in the <Term>`), whose evaluation is the interpreter's
-          and c11.get("form") == "order" and c11["by"] == {"term": "caller's order of lists"}
-          and c15["by"]["answer of"]["call"]["action"] == "Read Order" and c15["by"]["field"] == "task id", (c10, c11, c15))
-    c12, c16 = ares["App check 12"], ares["App check 16"]
-    check("carry: the record's fields, a Term of a field with the calls its definition names, a field of a call's answer",
-          [i.get("field") for i in c12["carries"][:3]] == ["list id", "name", "author"]
-          and c12["carries"][3]["calls"] == [{"atom": "Profile", "action": "Read Profile"}]
-          and c16["carries"][0]["field of the call"] == "place" and c16["carries"][1]["of field"] == "completer", (c12, c16))
+          and trm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, trm)
+    # `answer every` (App check 13), none outside and `order` (App check 10, 11, 15) and `carry` (App check 12, 16) went
+    # with the plain Todo's page (a7d4b40e): Shared Todo holds none of the forms (report.md)
     a1 = ares["App answer 1"]
     check("a rule needing a choice the page makes in no form stops and names it",
           a1["verdict"] == "stop" and a1["phrase"] == "the action" and "prose" in a1["why"], a1)
@@ -1009,7 +977,7 @@ def main() -> int:
           all(moves[nm][-1]["kind"] == "answer" and moves[nm][-1]["value"] == ("arm", "ok")
               and moves[nm][-1]["rule"] == f"the {nm} row" for nm in ("cancel invitation", "add agent", "revoke agent key")),
           [moves[nm][-1] for nm in ("cancel invitation", "add agent", "revoke agent key")])
-    n_tests = 213
+    n_tests = len(ran)   # the checks that ran, counted, never typed (213 on the plain Todo's page, before a7d4b40e)
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)
