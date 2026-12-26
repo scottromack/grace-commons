@@ -571,6 +571,128 @@ def settings(root: Path, atoms: list[str]) -> dict:
             "required": [r for r in rows if r["form"] == "required"]}
 
 
+DECLARES = re.compile(r"The deployment (?:MAY|MUST) (?:declare|supply) (?:the |a |an )?(?:deployment's )?(.+?)"
+                      r"(?: PER (?:the |a |an )?(.+?))?(?= PER\b| ONLY IF\b| at the seam\b|[,;.(]|$)")
+WORD_NUM = {"zero": 0, "one": 1}
+NONE_WORDS = re.compile(r"(?:none|never|unbounded|infinite|forever|no limit|no bound)", re.I)
+
+
+def number(s: str) -> int | None:
+    s = s.strip().lower()
+    return WORD_NUM.get(s, int(s.replace(",", "")) if re.fullmatch(r"\d[\d,]*", s) else None)
+
+
+def bound_of(text: str) -> tuple[str, object] | None:
+    """The bound a setting's Term (or its rule) states, where it is numbers or a set of names: ("numbers", (low,
+    low_is_open, high)) or ("names", {names}); None where it states neither."""
+    m = re.match(r"\s*((?:`[^`]+`\s*\|\s*)+`[^`]+`)\s+—", text)
+    if m:
+        return "names", set(re.findall(r"`([^`]+)`", m.group(1)))
+    lo = hi = None
+    open_lo = False
+    if (x := re.search(r"\b(zero|one|\d[\d,]*) or more\b", text)) or (x := re.search(
+            r"\bno (?:less|fewer) than (zero|one|\d[\d,]*)\b|\bat least (zero|one|\d[\d,]*)\b", text)):
+        lo = number(next(g for g in x.groups() if g))
+    if (x := re.search(r"\bEXCEEDS (zero|one|\d[\d,]*)\b", text)):
+        lo, open_lo = number(x.group(1)), True
+    if (x := re.search(r"\bno more than (\d[\d,]*)\b|\bat most (\d[\d,]*)\b", text)):
+        hi = number(next(g for g in x.groups() if g))
+    return ("numbers", (lo, open_lo, hi)) if lo is not None or hi is not None else None
+
+
+def settings_table(text: str) -> tuple[str, list[list[str]]] | None:
+    """The app page's settings table, found by its three columns (Atom, Setting, Value): the prose above it and its
+    rows, each three cells."""
+    lines = text.splitlines()
+    for i, ln in enumerate(lines):
+        cells = [c.strip().lower() for c in ln.strip().strip("|").split("|")]
+        if cells == ["atom", "setting", "value"]:
+            j, rows = i + 2, []
+            while j < len(lines) and lines[j].startswith("|"):
+                rows.append([c.strip() for c in lines[j].strip().strip("|").split("|")])
+                j += 1
+            above = "\n".join(lines[max(0, i - 6):i])
+            return above, rows
+    return None
+
+
+def app_settings(root: Path) -> dict:
+    """The app's settings table (the rewrite's change 2, owed with stage E; unit `build: the join is printed in join.md's
+    order`, step 7). Each row's atom is one the Atoms section lists, or the Execution Contract where the page's sentence
+    above the table says it stands in the atom column; its setting is one that atom's page declares (`The deployment MAY
+    declare <setting>`, MUST declare or supply; a setting declared PER a value names it, `<setting> of `<value>``); its
+    value is inside the bound the declaring page states, where the bound is numbers or a set of names; and no value
+    means none, never or unbounded (change 3). A row the tool cannot read is printed as not read, never passed."""
+    text = (root / APP).read_text(encoding="utf-8")
+    found = settings_table(text)
+    if found is None:
+        return {"rows": [], "findings": [], "not_read": [], "read": [], "unbound": [], "table": False}
+    above, rows = found
+    sec = text.split("\n## Atoms", 1)[1].split("\n## ", 1)[0] if "\n## Atoms" in text else ""
+    named = {n.lower(): s for n, s in re.findall(r"\*\*\[([^\]]+)\]\(\.\./\.\./atoms/([a-z0-9-]+)\.(?:idd|md)\)\*\*", sec)}
+    contract = bool(re.search(r"\bThe Execution Contract stands in the atom column\b", above + text))
+    findings, not_read, read, unbound = [], [], [], []
+    for cells in rows:
+        if len(cells) != 3:
+            not_read.append({"row": " | ".join(cells), "why": "not three cells"})
+            continue
+        atom, setting, value = cells
+        where = f"{atom} | {setting}"
+        if atom == "Execution Contract" and contract:
+            ec = (root / "library" / "execution-contract.md").read_text(encoding="utf-8")
+            stem = re.sub(r"s$", "", setting)
+            if not re.search(rf"^\*\*[^*\n]*\b{re.escape(stem)}", ec, re.M | re.I):
+                findings.append({"row": where, "why": f"no rule of the Execution Contract names the {setting}"})
+            elif NONE_WORDS.fullmatch(value.strip("` ")):
+                findings.append({"row": where, "why": f"the value {value} means none, never or unbounded"})
+            else:
+                unbound.append(where)
+            continue
+        slug = named.get(atom.lower())
+        if slug is None:
+            findings.append({"row": where, "why": f"{atom} is no atom the Atoms section lists"})
+            continue
+        doc = parse(page_of(root, slug), root)
+        terms = {t["name"].lower(): t["definition"] for t in doc["terms"] if t["name"]}
+        declared = {}
+        for r in doc["rules"]:
+            if (m := DECLARES.match(r["text"])):
+                declared[m.group(1).strip().lower()] = (r, m.group(2))
+        m = re.fullmatch(r"(.+?) of `([^`]+)`", setting)
+        key = setting.lower() if setting.lower() in declared else (m.group(1).lower() if m else None)
+        if key not in declared or (key != setting.lower() and not declared[key][1]):
+            findings.append({"row": where, "why": f"no rule of {atom}'s page declares the {setting}"})
+            continue
+        if NONE_WORDS.fullmatch(value.strip("` ")):
+            findings.append({"row": where, "why": f"the value {value} means none, never or unbounded"})
+            continue
+        rule = declared[key][0]
+        b = bound_of(terms.get(key, "")) or bound_of(rule["text"])
+        if b is None:
+            unbound.append(where)    # no bound of numbers or names stated: the value is not held against one
+            continue
+        if b[0] == "numbers":
+            v = re.fullmatch(r"(\d[\d,]*)(?: [a-z]+)?", value.strip())
+            if not v:
+                not_read.append({"row": where, "why": f"the value {value} is no number, and its bound is numbers"})
+                continue
+            n, (lo, open_lo, hi) = number(v.group(1)), b[1]
+            if (lo is not None and (n <= lo if open_lo else n < lo)) or (hi is not None and n > hi):
+                findings.append({"row": where, "why": f"the value {n} is outside the bound {atom}'s page states "
+                                 f"({'above' if open_lo else 'from'} {lo}, to {hi})"})
+                continue
+        else:
+            names = re.findall(r"`([^`]+)`", value)
+            if not names or re.sub(r"`[^`]+`|,|\band\b|\s", "", value):
+                not_read.append({"row": where, "why": f"the value {value} is no list of names, and its bound is names"})
+                continue
+            if (out := [x for x in names if x not in b[1]]):
+                findings.append({"row": where, "why": f"{', '.join(out)} is none of the names {atom}'s page states"})
+                continue
+        read.append(where)
+    return {"rows": rows, "findings": findings, "not_read": not_read, "read": read, "unbound": unbound, "table": True}
+
+
 # --- the print -------------------------------------------------------------------------------------------------------
 
 def measure(root: Path = ROOT, data_path: Path = DATA) -> dict:
@@ -580,7 +702,8 @@ def measure(root: Path = ROOT, data_path: Path = DATA) -> dict:
     kinds = bond_kinds(root)
     return {"atoms": atoms, "rules": app_rules(root, data), "statements": st, "twins": twins(root, atoms, data),
             "bonds": {"kinds": kinds, "proofs": bond_proofs(root, kinds)}, "time": over_time(root, atoms, st),
-            "pages": pages_read(root, atoms), "join": join_lines(root, data), "settings": settings(root, atoms)}
+            "pages": pages_read(root, atoms), "join": join_lines(root, data), "settings": settings(root, atoms),
+            "app_settings": app_settings(root)}
 
 
 def render(m: dict) -> list[str]:
@@ -675,6 +798,17 @@ def render(m: dict) -> list[str]:
         for row in s["required"]:
             out.append(f"   {row['atom']:<18} {row['setting']} ({row['rule']}): bounds "
                        f"{'yes' if row['bounds'] else 'no'}, default {'yes' if row['default'] else 'no'}")
+    a = m.get("app_settings") or {}
+    if a.get("table"):
+        out.append(f"   The app's settings table: {len(a['rows'])} rows; {len(a['read'])} held inside their bound, "
+                   f"{len(a['unbound'])} of a setting with no bound of numbers or names, {len(a['findings'])} findings, "
+                   f"{len(a['not_read'])} not read")
+        for f in a["findings"]:
+            out.append(f"   finding: {f['row']}: {f['why']}")
+        for f in a["not_read"]:
+            out.append(f"   not read: {f['row']}: {f['why']}")
+    else:
+        out.append("   The app's settings table: none found by its three columns (Atom, Setting, Value)")
     return out
 
 

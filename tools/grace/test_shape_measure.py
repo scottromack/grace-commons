@@ -281,6 +281,49 @@ class Lines(unittest.TestCase):
         self.assertEqual(by["limit"]["none_value"], "`unbounded`")
         self.assertIsNone(by["card cap"]["none_value"])
 
+    def test_line_7_the_app_settings_table(self):
+        # unit `build: the join is printed in join.md's order`, step 7: a row whose setting no atom declares and a row
+        # outside its bound each print as a finding; a row the tool cannot read is not read, never passed
+        app = textwrap.dedent(APP) + textwrap.dedent("""
+            The settings table: what the app has the deployment declare.
+
+            | Atom | Setting | Value |
+            |---|---|---|
+            | Alpha | widget cap | 5 |
+            | Alpha | gadget | 3 |
+            | Alpha | widget life | 0 seconds |
+            | Alpha | widget life | `unbounded` |
+            | Alpha | widget cap | many |
+            | Alpha | mode | `fast` |
+            | Alpha | mode | `slow` |
+            | Alpha | default validity of `link` | 60 seconds |
+            | Gamma | widget cap | 5 |
+            """)
+        root = tree({"library/apps/shared-todo/index.md": app,
+                     "library/atoms/alpha.idd": atom_page("Alpha", {
+                         "widget cap": "the bound on a widget's length, no more than 10; 5 where a deployment declares none.",
+                         "widget life": "how long a widget lasts, a whole number of seconds no less than 1.",
+                         "mode": "`fast` | `safe` — the mode the deployment picks.",
+                         "default validity": "the duration the deployment declares for a type, which EXCEEDS zero."}, [
+                         "Capability requirement 1: The deployment MAY declare the widget cap PER Execution Contract Input 2.",
+                         "Capability requirement 2: The deployment MAY declare the widget life.",
+                         "Capability requirement 3: The deployment MAY declare the mode.",
+                         "Capability requirement 4: The deployment MUST declare the default validity PER type."])})
+        a = M.app_settings(root)
+        self.assertTrue(a["table"])
+        found = {}
+        for f in a["findings"]:
+            found[f["row"]] = found.get(f["row"], "") + f["why"] + "; "
+        self.assertEqual(sorted(found), ["Alpha | gadget", "Alpha | mode", "Alpha | widget life", "Gamma | widget cap"])
+        self.assertIn("no rule of Alpha's page declares the gadget", found["Alpha | gadget"])
+        self.assertIn("outside the bound", found["Alpha | widget life"])
+        self.assertIn("`unbounded` means none, never or unbounded", found["Alpha | widget life"])
+        self.assertIn("slow is none of the names", found["Alpha | mode"])
+        self.assertEqual([f["row"] for f in a["not_read"]], ["Alpha | widget cap"])
+        self.assertEqual(a["read"], ["Alpha | widget cap", "Alpha | mode", "Alpha | default validity of `link`"])
+        # `unbounded` is a finding too, and the second widget life row's: two findings under one row's name
+        self.assertEqual(sum(1 for f in a["findings"] if f["row"] == "Alpha | widget life"), 2)
+
     def test_render_marks_each_line(self):
         self.assertEqual(M.gap(0, 0), "at target")
         self.assertEqual(M.gap(3, 0), "gap 3")
