@@ -318,10 +318,8 @@ NOTE: EVERY check names the rule the check tests.
 #### External checks
 
 ```
-External check 1: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind, the relations read as the database held the relations at the instance's last start and at every commit since, and the opposite read under the relation kinds the instance read at that start (Invariant 2.2, Execution Contract Database 8, Execution Contract Logic confinement 17, Execution Contract Conformance 9).
+Deleted: External check 1. Capability requirement 7 owns it: the instance does not start where two relations break Invariant 2.2 under the relation kinds the start reads (Execution Contract Logic confinement 17), and Invariant 2.2 stands.
 ```
-
-NOTE: External check 1 is read from the deployment's own declaration, as Execution Contract Conformance 9 reads a deployment's wiring, since no record carries the relation kinds; an instance holding such a pair does not start (Capability requirement 7), so a change of the kinds is judged at the start it takes effect on, each commit from that start on is judged under the kinds that start read, and no earlier commit is judged again under them (Execution Contract Input 6).
 
 ### Vocabulary
 
@@ -374,12 +372,12 @@ formal: pending — a new atom; its models and proofs are generated in the rewri
 last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at e7656bbe — foundational count 1, not clean
 foundational: 2026-12-26 — Final Critique 5 — External check 1 read the relations as the last start held them and no commit since, so a mirror pair written while the instance ran passed it and, the next start refused, was never read (External check 1, Invariant 2.2, Capability requirement 7, Execution Contract Database 8)
 
-retired labels: 1
+retired labels: 2
 open: none
 ```
 
 ```
-Deleted: Check 1.3. External check 1 owns it: no record carries the relation kinds.
+Deleted: Check 1.3. Capability requirement 7 owns it: no record carries the relation kinds, which the instance reads at its start (Execution Contract Logic confinement 17).
 ```
 
 </details>
