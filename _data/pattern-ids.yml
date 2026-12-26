@@ -251,3 +251,5 @@ patterns:
     file: library/atoms/shipping-option.idd
   - id: 101
     file: library/atoms/event-type.idd
+  - id: 102
+    file: library/atoms/open-time.idd

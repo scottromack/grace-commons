@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-73 atoms, 62 with bond lines; 1 app(s).
+74 atoms, 63 with bond lines; 1 app(s).
 
 ## Atoms
 
@@ -170,6 +170,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
+**[Open Time](./atoms/open-time.idd)** (481 lines). Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the spans standing there, the new one counted, would number more than the smallest limit among them.
+
+- Mints span id. Needs key opaque. Offers key span id.
+
 **[Ordering](./atoms/ordering.idd)** (457 lines). Ordering keeps the sequence of one holder's items, named by a sequence key the app supplies, such as one list's tasks or one person's lists: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
 
 - Needs key item; key opaque.
@@ -258,7 +262,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
-**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (440 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked until that span has passed or an [Unlock] takes its tally out.
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (468 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it, or until an [Unlock] takes its tally out.
 
 - Needs key actor id; follow-up Count Failure.
 

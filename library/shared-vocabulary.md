@@ -192,6 +192,8 @@ Term variant id: item — the one value naming one variant of a product, the ver
 
 Term event type id: opaque — the one value naming one event type, allocated by the host when the event type is made and never reused.
 
+Term span id: opaque — the one value naming one span of a subject's taken time, minted by the host when the span is taken and never reused.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.
