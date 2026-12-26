@@ -493,6 +493,17 @@ def seam_fn(ws: list[str], lx: Lexicon) -> str | None:
     return t if lx.terms.get(t, "").startswith("the deployment's function") else None
 
 
+def per_value_setting(ws: list[str], lx: Lexicon) -> str | None:
+    """`the default validity` (Credential Term default validity: `the duration the deployment declares for a credential
+    type, ...`): a bound of Term bounds the deployment declares one value of for each value of a word, a setting per
+    value. Answers the bound, or None."""
+    t = " ".join(strip_det(list(ws))[0])
+    return t if t in lx.bounds and PER_VALUE.match(lx.terms.get(t, "")) else None
+
+
+PER_VALUE = re.compile(r"the [a-z ]+? the deployment declares for an? ([a-z ]+?)[,;]")
+
+
 def as_field(r: Res, lx: Lexicon) -> Res:
     """Where a field is what the place takes (what `retain ... beyond` keeps, what `record` writes), a member of a value
     set whose members are the record's fields (Credential's `property = principal reference | ... | verifier`) is the
@@ -1406,6 +1417,13 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if sub in inputs and f"a {lx.record} matches a {sub}" in (lx.terms.get(sub) or "") \
             and (ws[2] == "names" or ws[2] == "carries"):
         return Res("predicate", phrase, {"predicate": "term clause", "input": sub, "term": sub, "clause": " ".join(ws[2:])})
+    # a setting the deployment declares for each value of an input, some values naming none (Credential Operation 87
+    # and 88, `the credential type names no default validity`, Term default validity: `the duration the deployment
+    # declares for a credential type, ...`): whether the deployment declares one for the value named
+    if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] == ["no"] \
+            and (b := per_value_setting(ws[ws.index("names") + 2:], lx)):
+        return Res("predicate", phrase, {"predicate": "declares", "negated": True, "setting": b,
+                                         "for": resolve(ws[:ws.index("names")], lx, acts).__dict__})
     # the seam's functions (Credential Operation 4, 22, 23, 66, 67, 68): whether the deployment declares one for the
     # value the call carries, what it answers, and its refusal
     if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] == ["no"] \
