@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-73 atoms, 62 with bond lines; 2 app(s).
+73 atoms, 62 with bond lines; 1 app(s).
 
 ## Atoms
 
@@ -66,7 +66,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (913 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is left, by an outcome bond (a bond of Bonds by which an app picks an atom to show that one case), to an atom an app may pick, and an app that picks none declares a message of its own.
+**[Contact Layer](./atoms/contact-layer.idd)** (911 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is left, by an outcome bond (a bond of Bonds by which an app picks an atom to show that one case), to an atom an app may pick, and an app that picks none declares a message of its own.
 
 - Needs outcome.
 
@@ -339,21 +339,3 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Task needs key actor id: met by Actor Identity.
 - Task needs journal task events: met by Event Log.
 - Shared Todo as an app needs permission actor id: met by Permissions.
-
-**[Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Credential, Dropped Connection, Event Log, List, Notification, Ordering, Permissions, Profile, Session, Task.
-
-- Credential needs key actor id: met by Actor Identity.
-- List needs key actor id: met by Actor Identity.
-- Notification needs key party: met by Actor Identity.
-- Ordering needs key item: met by List, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Credential, Event Log, List, Notification, Permissions, Session, Task.
-- Permissions needs key actor id: met by Actor Identity.
-- Permissions needs follow-up Grant: met by no offer of the app's atoms.
-- Profile needs key actor id: met by Actor Identity.
-- Session needs key actor id: met by Actor Identity.
-- Session needs key credential id: met by Credential.
-- Session needs follow-up Issue: met by Credential.
-- Task needs key list id: met by List.
-- Task needs key actor id: met by Actor Identity.
-- Task needs journal task events: met by Event Log.
-- Todo as an app needs permission actor id: met by Permissions.

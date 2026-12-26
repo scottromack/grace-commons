@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lower an app page's actions to their flows, as data (unit `build: the to-do app's actions, a first slice`, step 3).
 
-    python3 tools/grace/lower_app.py library/apps/todo/index.md demos/todo/app/gen/todo_flow.ts [--built a,b,...]
+    python3 tools/grace/lower_app.py library/apps/shared-todo/index.md demos/todo/app/gen/shared_todo_flow.ts [--built a,b,...]
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --owed demos/todo/app/gen/shared_todo_owed.ts
 
 `--owed` prints the calls the bonds owe after a call instead (owed_calls below): the on end calls, the follow-up calls
@@ -1288,7 +1288,7 @@ def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict
         for lab, r in rules.items():
             if r.get("verdict") != "resolved" or name not in r.get("actions", []):
                 continue
-            if r.get("form") == "answer on success":      # `<actions> MUST answer ok on success` (Todo as an app's)
+            if r.get("form") == "answer on success":      # `<actions> MUST answer ok on success` (no app page holds it now)
                 success, answer_rule = r["answer"], lab
             elif r.get("form") == "answer of a call":     # the answer of one call of the row, by place (Todo's)
                 if (pa := (r.get("per action") or {}).get(name, {})).get("call") is not None:
@@ -1336,11 +1336,11 @@ def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict
                 elif f == "carry":
                     read["carries"] = {"rule": lab, "items": r["carries"]}
                 elif f == "answer a field":
-                    # one field of the record a call answers in its found arm (App check 20)
+                    # one field of the record a call answers in its found arm (no app page holds it now)
                     read["field"] = {"rule": lab, "call": r["call"], "inputs": r["inputs"], "arm": r["arm"],
                                      "record": r["record"], "field": r["field"], "projection": r["projection"]}
                 elif f == "answer none where":
-                    # the call's none arm answered as none (App check 21)
+                    # the call's none arm answered as none (no app page holds it now)
                     read["none where"] = {"rule": lab, "call": r["call"], "inputs": r["inputs"], "answers": r["answers"]}
         read = from_bonds(R, lx, name, text, read)
         if a.get("inputs") is None:
