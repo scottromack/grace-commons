@@ -37,7 +37,7 @@ Kind: Type
 Identity 1: The atom MUST identify a quorum by the quorum's quorum id.
 ```
 
-Term members: the actor ids whose votes a quorum counts, no actor id twice — the [Members]; carried as a list of actor ids and never as text (Execution Contract Input 1), each actor id a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+Term members: the actor ids whose votes a quorum counts — the [Members]; carried as a list of actor ids and never as text (Execution Contract Input 1), each actor id a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Members
 
@@ -47,7 +47,7 @@ Projection: members
 
 Term member count: the number of actor ids a quorum's members carry, or an [Open Quorum] call names.
 
-Term threshold: the number of members who must agree for the quorum to be met — a [Threshold]; one of the quorum's valid thresholds, carried as an integer, a negative one included, and never as text (Execution Contract Input 1).
+Term threshold: the number of members who must agree for the quorum to be met — a [Threshold]; carried as an integer, a negative one included, and never as text (Execution Contract Input 1).
 
 #### Threshold
 
@@ -336,7 +336,7 @@ Projection: none
 
 ### Concurrency
 
-Two calls that name one quorum and one member are serialized in the commit order (Execution Contract Database 2, Order 2): two votes of one member at one instant record the first and answer already-counted to the second (Operation 10), and a read after a vote reads the counts that vote left (Execution Contract Order 1).
+Two calls that name one quorum and one member are serialized in the commit order (Execution Contract Database 2, Order 2): two votes of one member at one instant record the first and answer already-counted to the second (Operation 10), and a read after a vote reads the counts that vote left (Execution Contract Database 7).
 
 ### What undoes a write
 
@@ -378,7 +378,7 @@ Non-goal 6: The atom MUST NOT take a vote back.
 Non-goal 7: The atom MUST NOT tell a member that a quorum waits on the member.
 ```
 
-NOTE: the owners — [Approval Step](./approval-step.idd), each member's own gate, with its deciding actor, reason and instant (Non-goal 1); [Assignment](./assignment.idd) (Non-goal 2); the app's flow on the answer of [Read Quorum], and [State Machine](./state-machine.idd) where the thing has declared states (Non-goal 3); no pattern in the smallest version: every member counts one (Non-goal 4); the escalation and sweep patterns, which act on a deadline (Non-goal 5); no pattern: a vote stands, and the app opens a new quorum (Non-goal 6); a notification pattern (Non-goal 7).
+NOTE: the owners — [Approval Step](./approval-step.idd), each member's own gate, with its deciding actor, reason and instant (Non-goal 1); [Assignment](./assignment.idd) (Non-goal 2); the app's flow on the answer of [Read Quorum], and [State Machine](./state-machine.idd) where the thing has declared states (Non-goal 3); no pattern in the smallest version: every member counts one (Non-goal 4); no pattern in the smallest version: the app's own flow, which reads [Read Quorum] on its own clock (Non-goal 5); no pattern: a vote stands, and the app opens a new quorum (Non-goal 6); [Message Delivery](./message-delivery.idd), which keeps what an app owes a receiver (Non-goal 7).
 
 NOTE: composing patterns — none yet.
 
@@ -471,7 +471,7 @@ Term cited: quorum id, actor id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -479,12 +479,9 @@ Term cited: quorum id, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 2, a delta round, frozen at f1f18f20 — foundational count 3, not clean
-foundational: 2026-12-25 — Final Critique 2 — A negative threshold is a whole number to one build and another type to another, so Open Quorum answers invalid-quorum or invalid-request (Term threshold, Operation 5, the Open Quorum case row, Execution Contract Input 1, Execution Contract Refusal 1)
-foundational: 2026-12-25 — Final Critique 2 — No rule says Open Quorum records a quorum, so a build that writes nothing answers a quorum id and every later agree answers unknown-quorum (Operation 6, Operation 7, Operation 8, State 1)
-foundational: 2026-12-25 — Final Critique 2 — Members has no declared type, so Execution Contract Input 3 reads it as a string and the page's own example is malformed to one build and a list to another (Term members, Operation 2, Execution Contract Input 3)
+last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at fb27be59 — foundational count 0, clean
 
 retired labels: 0
 open: none
