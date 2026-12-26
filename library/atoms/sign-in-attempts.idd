@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it, or until an [Unlock] takes its tally out. Ten wrong one-time codes lock the principal's one-time code and leave the password open, and the reverse. The app asks [Check Lock] before it checks a credential; [Count Failure] follows each check that answers a failure, by the bond on that failed answer. The atom checks no credential, refuses no sign-in itself, confirms no one's identity, and keeps nothing of a sign-in that succeeded.
+Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it (to the end of its span where a restart's lower limit made the tally full), or until an [Unlock] takes its tally out. Ten wrong one-time codes lock the principal's one-time code and leave the password open, and the reverse. The app asks [Check Lock] before it checks a credential; [Count Failure] follows each check that answers a failure, by the bond on that failed answer. The atom checks no credential, refuses no sign-in itself, confirms no one's identity, and keeps nothing of a sign-in that succeeded.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -55,7 +55,7 @@ Term pair: the principal reference and the credential type a tally carries, or a
 Identity 1: The atom MUST identify a tally by the tally's pair.
 ```
 
-Term failure count: the number of failed sign-ins a tally counts inside its span — a [Failure Count]; a positive count; a failed sign-in is one [Count Failure] call whose credential failure is material-mismatch, so a sign-in that checks two credential types counts once for each.
+Term failure count: the number of failed sign-ins a tally counts inside its span — a [Failure Count]; a positive count; a failed sign-in is counted by one [Count Failure] call that writes and whose credential failure is material-mismatch, so a sign-in that checks two credential types counts once for each.
 
 #### Failure Count
 
@@ -73,7 +73,7 @@ Projection: span_opened_at
 
 Term span end: (the tally's span opened instant + the attempt span) — the instant at which a tally's span has passed; the attempt span is the one the instance holds (Execution Contract Logic confinement 17), so a restart with another attempt span moves the span end of every standing tally with it.
 
-Term locked instant: the now of the [Count Failure] call that brought the tally's failure count to the attempt limit — a [Locked Instant]; a tally no counted failure has brought to the attempt limit carries none.
+Term locked instant: the now of the [Count Failure] call that brought the tally's failure count to the attempt limit — a [Locked Instant]; a tally no counted failure has brought to the attempt limit carries none, and so does a tally whose locked instant PRECEDES its span opened instant, that locked instant being of a span a reset has since passed.
 
 #### Locked Instant
 
@@ -81,7 +81,7 @@ Kind:       Field
 Field of:   Tally
 Projection: locked_at
 
-Term lock end: (the tally's locked instant + the attempt span) — the instant at which a tally's lock has passed, one full attempt span after the failure that reached the attempt limit; the tally's span end where the tally carries no locked instant, as a full tally does after a restart lowers the attempt limit. A restart with another attempt span moves the lock end as it moves the span end.
+Term lock end: (the tally's locked instant + the attempt span) — the instant at which a tally's lock has passed, one full attempt span after the failure that reached the attempt limit; the tally's span end where the tally carries no locked instant (Term locked instant), as a full tally does after a restart lowers the attempt limit. A restart with another attempt span moves the lock end as it moves the span end.
 
 Term positive count: a whole number of one or more.
 
@@ -141,7 +141,7 @@ Term raised count: (the tally's failure count + 1) — the failure count a [Coun
 
 Term left count: the failure count a [Count Failure] call that writes leaves on the pair's tally — 1 under Operation 2 and Operation 3, the raised count under Operation 4.
 
-Term locked tallies: the full tallies whose lock end now PRECEDES — those a lock stands on.
+Term locked tallies: the full tallies for which now PRECEDES the lock end — those a lock stands on.
 
 ```
 Operation 2: IF the credential failure EQUALS material-mismatch AND no tally carries the pair THEN [Count Failure] MUST record EXACTLY ONE tally carrying the principal reference, the credential type, a failure count of 1 and now as the span opened instant.
@@ -185,7 +185,7 @@ check_lock(principal_ref, credential_type)
 Operation 6: IF no tally carries the pair THEN [Check Lock] MUST answer open.
 Operation 7: IF now DOES NOT PRECEDE the tally's lock end THEN [Check Lock] MUST answer open.
 Operation 8: IF the attempt limit EXCEEDS the tally's failure count THEN [Check Lock] MUST answer open.
-Operation 9: IF the tally IS IN the full tallies AND now PRECEDES the tally's lock end THEN [Check Lock] MUST answer locked.
+Operation 9: IF the tally IS IN the locked tallies THEN [Check Lock] MUST answer locked.
 Operation 10: [Check Lock] MUST NOT write.
 ```
 
@@ -263,7 +263,7 @@ Operation 15: [Unlock] MUST answer ok.
   Invariant 3.1: The atom MUST NOT write because a tally's span passes.
   ```
 
-- **Invariant 4 — A lock lasts one full attempt span from the failure that reaches the attempt limit.**
+- **Invariant 4 — A lock keeps the instant of the failure that reaches the attempt limit.**
   ```
   Invariant 4.1: IF a tally IS IN the locked tallies THEN the atom MUST NOT change the tally's locked instant.
   ```
@@ -290,7 +290,7 @@ Capability requirement 5: The deployment MAY declare the string cap PER Executio
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a span end an earlier call's stamp set, in Operation 3, Operation 4, Operation 7, Operation 9, Operation 16 and Operation 17 and in Invariant 2.1 and Invariant 4.1, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a span end or a lock end an earlier call's stamp set, in Operation 3, Operation 4, Operation 7, Operation 9, Operation 16 and Operation 17 and in Invariant 2.1 and Invariant 4.1, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term attempt limit: the failure count inside one attempt span that locks a principal — an [Attempt Limit]; one of the attempt limits; 10 where a deployment declares none, the most invalid attempts PCI DSS v4.0 Requirement 8.3.4 lets one user id take before it is locked.
 
@@ -302,7 +302,7 @@ Projection: attempt_limit
 
 Term attempt limits: the whole numbers no less than 1 and no more than 100, the most failed attempts NIST SP 800-63B lets one account take, which it states as consecutive ones: the atom counts the failures inside a span, a sign-in that works leaving the count as it is.
 
-Term attempt span: the window length a tally counts over, from the failure that opened it, and the length of a lock, from the failure that reaches the attempt limit — an [Attempt Span]; 30 minutes where a deployment declares none, the lockout length PCI DSS v4.0 Requirement 8.3.4 names as its least, so a lock lasts no less.
+Term attempt span: the window length a tally counts over, from the failure that opened it, and the length of a lock, from the failure that reaches the attempt limit — an [Attempt Span]; 30 minutes where a deployment declares none, the lockout length PCI DSS v4.0 Requirement 8.3.4 names as its least, so at the default a lock lasts no less.
 
 #### Attempt Span
 
@@ -375,7 +375,7 @@ Sign-in Attempts counts failed sign-ins toward a lockout:
 
 ### Generation acceptance
 
-Acceptable when the checks below are provable to an external auditor from the tallies the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1).
+Acceptable when the checks below are provable to an external auditor from the tallies the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1); a version's earlier version is the one immediately before it. External check 1 and External check 2 read the attempt span and the attempt limit the instance held from the instance, since no tally carries either and a change of either does not take effect before the next start (Execution Contract Logic confinement 17), and External check 3 to External check 5 test against them.
 
 #### Conformance checks
 
@@ -384,10 +384,20 @@ Check 1.1: An auditor MUST find EVERY tally carrying principal reference, creden
 Check 1.2: An auditor MUST find no two tallies sharing a pair (Invariant 1.1).
 Check 1.3: An auditor MUST find EVERY tally carrying a positive count as the tally's failure count (Invariant 1.2).
 Deleted: Check 2.1. State 2 is deleted; [Unlock] takes a tally out (Operation 13).
-Check 3.1: IF a version of a tally carries a failure count that EXCEEDS the failure count of the tally's earlier version THEN an auditor MUST find no version whose span opened instant DOES NOT EQUAL the span opened instant of the tally's earlier version (Invariant 2.1).
+Check 3.1: IF a version of a tally carries a failure count that EXCEEDS the failure count of the tally's earlier version THEN an auditor MUST find the span opened instant of that version EQUALS the span opened instant of the tally's earlier version (Invariant 2.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
+
+#### External checks
+
+```
+External check 1: An auditor needing the attempt span the instance held at a commit MUST read the attempt span from the instance (Term span end; Execution Contract Logic confinement 17).
+External check 2: An auditor needing the attempt limit the instance held at a commit MUST read the attempt limit from the instance (Term full tallies; Execution Contract Logic confinement 17).
+External check 3: IF a version of a tally carries a span opened instant that DOES NOT EQUAL the span opened instant of the tally's earlier version THEN an auditor MUST find the span opened instant of that version DOES NOT PRECEDE the span end of the tally's earlier version, the attempt span being the one External check 1 reads for that version's commit (Invariant 2.1).
+External check 4: IF a version of a tally carries a span opened instant that DOES NOT EQUAL the span opened instant of the tally's earlier version AND the tally's earlier version IS IN the full tallies THEN an auditor MUST find the span opened instant of that version DOES NOT PRECEDE the lock end of the tally's earlier version, the attempt span being the one External check 1 reads and the attempt limit the one External check 2 reads for that version's commit (Invariant 2.1).
+External check 5: IF a version of a tally carries a locked instant that DOES NOT EQUAL the locked instant of the tally's earlier version AND the tally's earlier version IS IN the full tallies THEN an auditor MUST find the locked instant of that version DOES NOT PRECEDE the lock end of the tally's earlier version, the attempt span being the one External check 1 reads and the attempt limit the one External check 2 reads for that version's commit (Invariant 4.1).
+```
 
 ### Vocabulary
 
@@ -397,7 +407,7 @@ Term actors: the atom; the host; the deployment (also: a deployment); a composin
 
 Term records: tally — one pair's count of failed sign-ins inside one attempt span, carrying principal reference, credential type, failure count and span opened instant, and a locked instant once a counted failure brings it to the attempt limit.
 
-Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, verify, refuse, issue, end, unlock, count, tell, call, share, take, take out.
+Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, verify, refuse, issue, end, unlock, count, read, tell, call, share, take, take out.
 
 Term value sets: the Check Lock answer — open | locked; the action answer — ok; action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
@@ -443,11 +453,9 @@ Term cited: actor id, credential failure: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 61860d15 — foundational count 4, not clean
-foundational: 2026-12-25 — Final Critique 1 — Operation 6 keyed an open answer on the principal and not the pair, so a full tally of one credential type left another type's check without an answer
-foundational: 2026-12-25 — Final Critique 1 — Non-goal 8 forbade telling anyone a principal is locked, while Operation 9 answers locked to the caller of Check Lock
-foundational: 2026-12-25 — Final Critique 1 — the default attempt span was claimed as PCI's lockout length, but a lock runs only from the failure that reaches the limit to the span end
-foundational: 2026-12-25 — Final Critique 1 — Term now stated no clock allowance for the comparisons of now with a span end another call stamped (Execution Contract Logic confinement 18)
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 515b9082 — foundational count 2, not clean
+foundational: 2026-12-26 — Final Critique 2 — Operation 3 reset a tally's count and span and left the locked instant of the span before it, so a lowered limit or a longer span read a lock from a dead one (Operation 3, Operation 17, Term locked instant, Term lock end)
+foundational: 2026-12-26 — Final Critique 2 — Check 3.1 ranged over every version of a tally and tested a rising count alone, so it failed a conforming reset and passed a reset inside a lock or a span (Check 3.1, Invariant 2.1, Invariant 4.1)
 
 retired labels: 3
 open: none
