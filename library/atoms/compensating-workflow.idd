@@ -95,6 +95,8 @@ State 4: The atom MUST NOT remove a step.
 
 Term step count: the number of steps a saga carries.
 
+Term positive step number: a whole number, one or more.
+
 Term standing count: the number of a saga's steps whose step state EQUALS standing.
 
 Term next number: (the step count + 1) — the step number the saga's next recorded step carries.
@@ -376,8 +378,8 @@ Projection: none
   Invariant 2.3: A step's compensation MUST NOT change between two versions of the step.
   Invariant 2.4: An undone step's step state MUST NOT change between two versions of the step.
   Invariant 2.5: EVERY step's saga id MUST name a saga.
-  Invariant 2.6: EVERY step MUST carry a step number that EXCEEDS zero.
-  Invariant 2.7: A saga's step count MUST NOT change between two versions of the saga in which the saga's phase DOES NOT EQUAL open.
+  Invariant 2.6: EVERY step MUST carry a positive step number as the step's step number.
+  Invariant 2.7: A saga's step count MUST NOT change in a commit that writes a version of the saga in which the saga's phase DOES NOT EQUAL open.
   ```
 
 - **Invariant 3 — Every step a saga recorded is undone once, newest first, before the saga stands compensated.**
@@ -396,7 +398,7 @@ Two calls on one saga are serialized in the commit order (Execution Contract Dat
 
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). An undone step is not made standing again, and a final saga is not reopened (Invariant 1.2, Invariant 1.3, Invariant 2.4); an app that must run the act again begins a new saga (Execution Contract Undo 4). What undoes the rest: [Begin Saga] and [Record Step] are undone by [Abort Saga], which stands the saga compensating, and [Compensate Step], which stands each step undone, newest first (Operation 13, Operation 17); [Commit Saga] and [Abort Saga] are undone by none, since no action stands a saga open again (Invariant 1.2, Invariant 1.3, Invariant 1.5); [Compensate Step] is undone by none (Invariant 2.4).
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). An undone step is not made standing again, and a final saga is not reopened (Invariant 1.2, Invariant 1.3, Invariant 2.4); an app that must run the act again begins a new saga (Execution Contract Undo 4). What undoes the rest, while the saga stands open: [Begin Saga] and [Record Step] are undone by [Abort Saga], which stands the saga compensating, and [Compensate Step], which stands each step undone, newest first (Operation 13, Operation 17); [Commit Saga] and [Abort Saga] are undone by none, since no action stands a saga open again (Invariant 1.2, Invariant 1.3, Invariant 1.5); [Compensate Step] is undone by none (Invariant 2.4).
 
 ## Optional
 
@@ -424,7 +426,7 @@ What a step does and how it is undone are not the atom's: the app's action runs 
 
 ```
 Composition note 1: A composing pattern MUST call [Record Step] in the app action in which the step's effect committed.
-Composition note 2: A composing pattern MUST call [Compensate Step] in the app action in which the compensation of a recorded step committed.
+Composition note 2: A composing pattern MUST call [Compensate Step] in EVERY app action that finds the compensation of a recorded step committed while the step stands.
 Composition note 3: IF [Record Step] answers not-open THEN a composing pattern MUST run the compensation the call carried in the app action that called [Record Step].
 ```
 
@@ -482,8 +484,8 @@ Check 2.4: An auditor MUST find every step's compensation the same in every vers
 Check 2.5: An auditor MUST find every undone step undone in every later version of the step (Invariant 2.4).
 Check 2.6: An auditor MUST find every step a committed version carries carried by a step with the same saga id AND step number in every later committed version (State 4).
 Check 2.7: An auditor MUST find every step's saga id naming a saga (Invariant 2.5).
-Check 2.8: An auditor MUST find EVERY step carrying a step number that EXCEEDS zero (Invariant 2.6).
-Check 2.9: An auditor MUST find no saga whose step count changes between two versions of the saga in which the saga's phase DOES NOT EQUAL open (Invariant 2.7).
+Check 2.8: An auditor MUST find no step carrying a step number that DOES NOT EXCEED zero (Invariant 2.6).
+Check 2.9: An auditor MUST find no saga whose step count changes in a commit that writes a version of the saga in which the saga's phase DOES NOT EQUAL open (Invariant 2.7).
 Check 3.1: An auditor MUST find every step of a saga numbered above an undone step undone as well (Invariant 3.1).
 Check 3.2: An auditor MUST find no compensated saga carrying a standing step (Invariant 3.2).
 Check 3.3: An auditor MUST find every compensating saga carrying a standing step (Invariant 3.3).
@@ -510,7 +512,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
 
-Term terms: saga, phase, phases, step, step number, compensation, step state, step count, standing count, next number, next step, next step answer, ok, none, string cap, seam.
+Term terms: saga, phase, phases, step, step number, compensation, step state, step count, positive step number, standing count, next number, next step, next step answer, ok, none, string cap, seam.
 
 Term cited: saga id: Shared vocabulary.
 
@@ -554,8 +556,10 @@ Term cited: saga id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 2, a delta round, frozen at f1f18f20 — foundational count 1, not clean
+last gate: 2026-12-25 — Final Critique 3, a delta round, frozen at b4a79153 — foundational count 2, not clean
 foundational: 2026-12-25 — Final Critique 2 — Non-goal 10 forbade recording one step for a repeated [Record Step] call, which Operation 8 obliges for every admitted call
+foundational: 2026-12-25 — Final Critique 3 — Invariant 2.7 and Check 2.9 compared two versions that both stand past open, so the commit that leaves open could change a saga's step count unchecked (Invariant 2.7, Check 2.9)
+foundational: 2026-12-25 — Final Critique 3 — Composition note 2 named the action in which a compensation committed, which no rule fixes for a compensation that commits at a target outside the app's database or in an action that crashed (Composition note 2, Non-goal 4)
 
 retired labels: 0
 open: none
