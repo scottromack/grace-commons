@@ -38,8 +38,8 @@ that stay and why) is in tools/grace/shape-measure.txt, a judgment a reader made
 5. Pages read once on final text and grounded, of the twenty, the app and Bonds. Grounded: the Status says done.
    Read on final text: the last round the Status names was clean, and the page's rules are, label and text, the
    rules of the first commit after the round's freeze that touched the page (its settle). Target: every page.
-6. Joining lines not printed from a page, by file (demos/todo/app/app.ts, demos/todo/store/runner.ts). A code line
-   is one neither blank nor a comment. A file under a `gen/` folder is printed. Every top-level declaration of a
+6. Joining lines not printed from a page, by file (demos/todo/app/app.ts, connector.ts, oauth.ts, clients.ts and
+   host.ts, and demos/todo/store/runner.ts). A code line is one neither blank nor a comment. A file under a `gen/` folder is printed. Every top-level declaration of a
    file the stays list does not name is joining lines not printed; a named one is the host's own, or outside every
    app action, stays and is printed with its reason. Target: 0, the stays named.
 7. Settings. Each `The deployment MAY declare <setting>` rule of the twenty is a setting. Its default is stated
@@ -78,7 +78,8 @@ BONDS = Path("library/bonds.md")
 DATA = HERE / "shape-measure.txt"
 FIXTURE_PAIR = (HERE / "fixtures" / "twin-due-date.txt", HERE / "fixtures" / "twin-scheduled-publish.txt")
 MUST_NOT_PAIR = ("delegation", "registered-client")
-JOIN_FILES = ("demos/todo/app/app.ts", "demos/todo/store/runner.ts")
+JOIN_FILES = ("demos/todo/app/app.ts", "demos/todo/store/runner.ts", "demos/todo/app/connector.ts",
+              "demos/todo/app/oauth.ts", "demos/todo/app/clients.ts", "demos/todo/app/host.ts")
 FAMILY = {"permission": "P", "check": "C", "answer": "A"}
 STATEMENT_MODULES = ("statements", "effect_statements", "answer_statements", "frame_statements",
                      "invariant_statements")
