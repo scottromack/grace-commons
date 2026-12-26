@@ -54,7 +54,7 @@ PIECES = [
     ("isMalformedWindow", "Term window", "a lowering of Term window's malformed clause (not blank and not a duration, or below zero)"),
     ("instantKey", "Execution Contract Logic confinement 10; PRECEDES", "the runtime layer's instant type and its order"),
     ("instantMinus", "Term window start (now - the window)", "the runtime layer's declared instant arithmetic"),
-    ("payloadCap", "Event Log: Term max payload size; Operation 5", "a bound read from the deployment's declarations"),
+    ("maxPayloadSize", "Event Log: Term max payload size; Operation 5", "a bound read from the deployment's declarations"),
     ("isMalformedSuppliedStream", "Event Log: Term supplied stream; Operation 25",
      "a lowering of Term supplied stream's malformed clause (none, empty, or not bytes) to a predicate"),
     ("isOmittedBytes", "Shared vocabulary: Term omitted, of bytes; Event Log Operation 22",
