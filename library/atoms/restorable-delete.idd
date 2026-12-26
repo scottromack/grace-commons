@@ -386,7 +386,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### What undoes a write
 
-[Restore] undoes [Delete] inside the restore window, and [Delete] undoes [Restore]. A [Purge] is irreversible (Operation 25) and is never undone: that is the point of the act, and the item's history in the database stays until Shred *(forthcoming)* destroys it.
+[Restore] undoes [Delete] inside the restore window, and [Delete] undoes [Restore]. A [Purge] is irreversible (Operation 25) and is never undone: that is the point of the act, and the item's history in the database stays until the pattern that keeps the item erases it.
 
 ## Optional
 
@@ -420,7 +420,7 @@ Non-goal 6: The atom MUST NOT purge an item on a schedule.
 Deleted: Non-goal 7. Execution Contract Boundary 1 owns it.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); the composing pattern that shows the item, reading [Look Up] (Non-goal 3); Shred *(forthcoming)*, with [Deletion Record](./deletion-record.idd) recording the destruction (Non-goal 4; External check 1); [Legal Hold](./legal-hold.idd) (Non-goal 5); the composing pattern whose nightly job reads [List Expired] (Non-goal 6); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Execution Contract Boundary 1).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); the composing pattern that shows the item, reading [Look Up] (Non-goal 3); for the item's record in the database, the pattern that keeps the item, and for a key or a copy an outside service keeps, a contract on that service, with [Deletion Record](./deletion-record.idd) recording the destruction (Non-goal 4; External check 1); [Legal Hold](./legal-hold.idd) (Non-goal 5); the composing pattern whose nightly job reads [List Expired] (Non-goal 6); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Execution Contract Boundary 1).
 
 Where the atom breaks down: a record kept for a set time by law and then destroyed, which is [Retention Window](./retention-window.idd); a person's own take-back of a comment, which is a comment's retraction *(forthcoming)*.
 
