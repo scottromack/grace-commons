@@ -3,9 +3,11 @@
 
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md demos/todo/app/gen/shared_todo_flow.ts [--built a,b,...]
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --owed demos/todo/app/gen/shared_todo_owed.ts
+    python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --connector demos/todo/app/gen/shared_todo_connector.ts
 
 `--owed` prints the calls the bonds owe after a call instead (owed_calls below): the on end calls, the follow-up calls
 and the referential integrity checks of the keys a follow-up call takes, from the atoms' need and offer lines.
+`--connector` prints the connector's tools from the page's Connector table instead (connector_tools below).
 
 Reads what tools/grace/resolve.py hands the build for an app page (run_app: the Actions table's rows, each row's atom
 calls in the row's order; the gate rules; the checks; the answers) and prints one flow per action whose row calls only
@@ -1467,7 +1469,90 @@ def lower_camel_words(name: str) -> str:
     return w[0].lower() + "".join(x[:1].upper() + x[1:] for x in w[1:])
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# `--connector`: the connector's tools, printed from the page's `## Connector` table (unit `tooling: the connector's
+# table is printed`; Shared Todo's Connector section: a build generates the connector's tool list from the table, and no
+# line of the connector is written apart from the page). One entry a row, in the table's order: the tool's name, made
+# from the action's as the connector names it (an action's spaces as `_`), the action, its inputs as the Actions table
+# names them, and the row's Description cell whole. The answer is not printed here: it is the printed flow's.
+
+def tool_name(action: str) -> str:
+    """An action's name as its tool's: `read my lists` as read_my_lists (demos/todo/app/connector.ts, toolName)."""
+    return action.replace(" ", "_")
+
+
+def connector_tools(text: str) -> list[dict]:
+    """The Connector table's rows as tools; a stop, naming the row, where a row names no action of the Actions table,
+    where Term agent's actions and the rows are not the same set, where a row's inputs are not its action's, or where
+    a Description is blank."""
+    sys.path.insert(0, str(HERE))
+    import resolve as R
+    actions = {name: R.row_inputs(cell) for name, _, cell in R.app_rows(text)}
+    m = re.search(r"^## Connector\n((?:(?!^## ).*\n)*)", text, re.M)
+    if not m:
+        raise SystemExit("stop: the page has no ## Connector section")
+    rows, head = [], None
+    for line in m.group(1).splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if head is None:
+            head = cells
+            if not {"Tool", "Inputs", "Description"} <= set(head):
+                raise SystemExit(f"stop: the Connector table's columns are {head}, with no Tool, Inputs or Description")
+            continue
+        if set("".join(cells)) <= set("-: "):
+            continue
+        rows.append(dict(zip(head, cells)))
+    if not rows:
+        raise SystemExit("stop: the Connector section holds no table rows")
+    tools = []
+    for r in rows:
+        name = r["Tool"]
+        if name not in actions:
+            raise SystemExit(f"stop: the Connector row {name!r} names no action of the Actions table")
+        try:
+            inputs = R.row_inputs(r["Inputs"])
+        except SystemExit as e:
+            raise SystemExit(f"stop: the Connector row {name!r}: {e}") from None
+        if inputs != actions[name]:
+            said = ", ".join(i["name"] + (" (optional)" if i["optional"] else "") for i in actions[name]) or "none"
+            raise SystemExit(f"stop: the Connector row {name!r} names the inputs {r['Inputs']!r}, and its action's are "
+                             f"{said!r} (the Actions table)")
+        if not r.get("Description", "").strip():
+            raise SystemExit(f"stop: the Connector row {name!r} has a blank Description")
+        tools.append({"name": tool_name(name), "action": name, "inputs": inputs, "description": r["Description"]})
+    t = re.search(r"^Term agent's actions: (.+?): ", text, re.M)
+    if not t:
+        raise SystemExit("stop: the page has no Term agent's actions")
+    said = (R.name_list(t.group(1).replace(",", " ,").split(), actions)
+            or [x.strip() for x in re.split(r",(?: and)? | and ", t.group(1))])
+    if extra := [x["action"] for x in tools if x["action"] not in said]:
+        raise SystemExit(f"stop: the Connector row {extra[0]!r} names an action Term agent's actions does not name")
+    if missing := [x for x in said if x not in {y["action"] for y in tools}]:
+        raise SystemExit(f"stop: Term agent's actions names {missing[0]!r}, and no row of the Connector table is its")
+    return tools
+
+
+def print_connector(page: Path, out: Path) -> int:
+    tools = connector_tools(page.read_text(encoding="utf-8"))
+    rel = str(page.relative_to(ROOT) if page.is_absolute() else page)
+    src = (f"// Generated from {rel} by tools/grace/lower_app.py --connector; never edited.\n"
+           "// The connector's tools, one for each row of the page's Connector table, in its order: the tool's name, its "
+           "action,\n// its inputs as the Actions table names them and the row's Description; a tool's answer is its "
+           "action's flow's.\n"
+           f"export const tools = {json.dumps(tools, indent=1)} as const;\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(src, encoding="utf-8")
+    print(f"{out}: {len(tools)} tools")
+    for x in tools:
+        print(f"  {x['name']}: {', '.join(i['name'] + ('?' if i['optional'] else '') for i in x['inputs']) or 'none'}; "
+              f"{x['description']}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--connector" in argv: return print_connector(Path(argv[1]), Path(argv[argv.index("--connector") + 1]))  # noqa: E701
     if "--owed" in argv:
         return print_owed(Path(argv[1]), Path(argv[argv.index("--owed") + 1]))
     if "--step" in argv:

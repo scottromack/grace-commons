@@ -234,9 +234,10 @@ def main() -> int:
           and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
     tcode = [r for r in res if r.get("kind") == "code"]
     # Task at the final shape (bb99f9c8) added Read Active, Operation 93 to 98, in cross.md's words (planning,
-    # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" is a phrase no form reads yet
-    check("Task resolves every code-bearing rule but the seam rule and Read Active's Operation 94", len(tcode) == 93
-          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4", "Operation 94"],
+    # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" reads as a record outside a set
+    # the page's Term defines (unit `tooling: Task, Permissions and Assignment lower whole again`)
+    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 93
+          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
           [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
     # `grant` the rules say; its state is `status` (Term value sets), not `grant state`
@@ -618,13 +619,21 @@ def main() -> int:
     ccode = [r for r in cres.values() if r["kind"] == "code"]
     check("a rule addressed to the deployment is contract", cres["External check 12"]["kind"] == "contract",
           cres["External check 12"])
-    # Credential at the final shape (7605cb33): Operation 87 and 88 ask for the credential type's own default validity,
-    # and Composition note 12, 14 and 15 say "EVERY call of [Register] MUST come ...", read as the atom's own code; the
-    # credential-shape unit left all five unresolved for stage F, not reworded
-    check("Credential resolves every code-bearing rule but Operation 87, 88 and Composition note 12, 14 and 15",
+    # Credential at the final shape (7605cb33): Composition note 12, 14 and 15 say "EVERY call of [Register] MUST come
+    # ...", read as the atom's own code and left unresolved, the lowering holding each as the caller's (held_stopped);
+    # Operation 87 and 88 ask for the credential type's own default validity, a setting per value (unit `tooling:
+    # Credential lowers whole again`)
+    check("Credential resolves every code-bearing rule but Composition note 12, 14 and 15",
           [r["label"] for r in ccode if r["verdict"] != "resolved"]
-          == ["Operation 87", "Operation 88", "Composition note 12", "Composition note 14", "Composition note 15"],
+          == ["Composition note 12", "Composition note 14", "Composition note 15"],
           [(r["label"], r.get("phrase")) for r in ccode if r["verdict"] != "resolved"])
+    p87 = next(x for x in cres["Operation 87"]["shapes"] if x["shape"] == "predicate")["detail"]
+    check("<input> names no <bound declared for each value of a word> is a setting per value",
+          p87.get("predicate") == "declares" and p87.get("negated") and p87.get("setting") == "default validity"
+          and p87["for"]["detail"].get("input") == "credential type", p87)
+    p88 = next(x for x in cres["Operation 88"]["shapes"] if x["shape"] == "predicate")["detail"]
+    check("<record>'s <field> names no <setting per value>: the addressed record's field", p88.get("setting")
+          == "default validity" and p88["for"]["detail"].get("which") == "addressed", p88)
     # Notification (build: Notification lowers by form)
     nlx = R.build_lexicon(ROOT / "library" / "atoms" / "notification.idd")
     nres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "notification.idd", json.loads(subprocess.run(

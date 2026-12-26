@@ -196,14 +196,14 @@ Term none: the answer of [Read Client] and of [Agent For] that carries nothing.
 
 ```
 Operation 5: IF a client carries the client id THEN [Read Client] MUST answer the client's name AND redirect addresses.
-Operation 6: IF no client EXISTS for the client id THEN [Read Client] MUST answer none.
+Operation 6: IF no client EXISTS for the client id, including a client id that is not a string, OR the client id EQUALS blank OR the client id EXCEEDS the string cap THEN [Read Client] MUST answer none.
 Operation 7: [Read Client] MUST NOT write.
 ```
 
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Read Client] | the client exists | [Found], its name and redirect addresses | none (Operation 5, Operation 7) |
-| [Read Client] | no client exists for the client id, a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Query 1 and Execution Contract Query 5 (Operation 6, Operation 7) |
+| [Read Client] | no client exists for the client id, a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 6, Operation 7) |
 
 ### Pair
 
@@ -222,7 +222,7 @@ Operation 10: [Pair] MUST answer ok.
 Operation 11: IF a pairing carries the client id, the person AND the agent the call carries THEN [Pair] MUST NOT write.
 ```
 
-NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pairing there and answers ok again.
+NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pairing there and answers ok again, while the app's check (Bonds Key 22) still finds the person's and the agent's records, and answers not-known (Execution Contract Refusal 3) once either is gone, the pairing standing.
 
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
@@ -234,6 +234,8 @@ NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pa
 - `pair("c1", "a1", "g1")` — answers ok: client c1 acts as agent g1 for person a1.
 - `pair("c1", "a1", "g1")` again — answers ok and writes nothing.
 - `pair("c1", "a1", "g2")` — rejected as [Already Paired]: c1 already acts as g1 for a1.
+- `pair("zz", "a1", "g1")` — rejected as [Unknown Client]: no client carries zz.
+- `pair("c1", "", "g1")` — rejected as [Invalid Id]: the person is blank.
 
 #### Unknown Client
 
@@ -266,15 +268,16 @@ agent_for(client_id, person)
 ```
 
 ```
-Operation 12: IF a pairing carries the client id AND the person the call carries THEN [Agent For] MUST answer the pairing's agent.
-Operation 13: IF no pairing carries the client id AND the person the call carries THEN [Agent For] MUST answer none.
+Operation 12: IF a pairing carries the client id AND the person the call carries AND the person DOES NOT EXCEED the string cap THEN [Agent For] MUST answer the pairing's agent.
+Operation 13: IF no pairing EXISTS for the client id AND the person the call carries, including a client id or a person that is not a string, THEN [Agent For] MUST answer none.
 Operation 14: [Agent For] MUST NOT write.
+Operation 15: IF the client id EQUALS blank OR the person EQUALS blank OR the client id EXCEEDS the string cap OR the person EXCEEDS the string cap THEN [Agent For] MUST answer none.
 ```
 
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
-| [Agent For] | a pairing carries the client id and the person | [Found], its agent | none (Operation 12, Operation 14) |
-| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Query 1 and Execution Contract Query 5 (Operation 13, Operation 14) |
+| [Agent For] | a pairing carries the client id and the person, and the person is within the string cap | [Found], its agent | none (Operation 12, Operation 14) |
+| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 13, Operation 15, Operation 14) |
 
 #### Found
 
@@ -307,7 +310,7 @@ Projection: none
 
 ### Concurrency
 
-Two calls on one pairing are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired (Operation 9), and an [Agent For] after a pair answers its agent (Operation 12).
+Two calls for one client and one person are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired once the earlier has landed (Operation 9) or, for the same agent, ok with no write (Operation 11), and an [Agent For] after a pair answers its agent (Operation 12).
 
 ### What undoes a write
 
@@ -316,7 +319,7 @@ No write of this atom is undone by it: no action of this atom takes out a client
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 5, Execution Contract Input 7, Execution Contract Logic confinement 13 AND Execution Contract Logic confinement 22.
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 7, Execution Contract Logic confinement 13 AND Execution Contract Logic confinement 22.
 Capability requirement 2: The host MUST supply EVERY client id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 ```
@@ -325,7 +328,7 @@ Term string cap: the bound on a client id's length, on a name's length, on each 
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27). A pairing holds two references to records another atom keeps, the person and the agent, both actor ids; [Pair] is the one write of either, so the app's referential integrity check (Bonds Key 21 to Key 26) is made on that call alone.
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27). A pairing holds two references to records another atom keeps, the person and the agent, both actor ids; [Pair] is the one write of either, so the app's referential integrity check (Bonds Key 22, Key 24 and Key 25) is made on that call alone.
 
 Term need key: key actor id; pairs pairings.
 
@@ -348,8 +351,8 @@ Non-goal 5: The atom MUST NOT make the agent.
 NOTE: the owners — the sign-in standard the app names (Non-goal 1); the atoms that keep a person's yes and the tokens under it, such as Delegation and Capability (Non-goal 2); the atom that names parties, through the need for an actor id (Non-goal 3); the app's host, which registers a client for the standard's registration request and pairs an agent at a person's first sign-in (Non-goal 4); the app, whose action makes the agent before [Pair] names it (Non-goal 5).
 
 ```
-Composition note 1: A composing pattern MUST decide when a client is registered AND when an agent is paired, since [Register] and [Pair] check no caller (Non-goal 4).
-Composition note 2: A composing pattern MUST NOT pair BEFORE the agent [Pair] names is made, since the atom makes no party (Non-goal 5).
+Composition note 1: A composing pattern MUST decide when a client is registered AND when an agent is paired, since [Register] and [Pair] check no caller (Non-goal 4, Execution Contract Composition 1).
+Composition note 2: A composing pattern MUST supply the agent [Pair] names, since the atom makes no party (Non-goal 5, Execution Contract Composition 1).
 ```
 
 NOTE: composing patterns — Shared Todo as an app.
@@ -399,7 +402,7 @@ Term record verbs: identify, carry, hold, keep, tell, give, register, read, pair
 
 Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-redirect | unknown-client | already-paired | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member; action answer — ok; read answer — found | none.
 
-Term bounds: string cap (the bound on a client id's length, on a name's length, on each redirect address's length and on a person's and an agent's length in Unicode code points; 1,024 code points where a deployment declares none).
+Term bounds: string cap (declared once at Term string cap, cited here under GRACE-lang Closed vocabulary 15).
 
 Term cadences: empty.
 
@@ -445,7 +448,8 @@ Term cited: client id, actor id: Shared vocabulary.
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
-last gate: 2026-12-23 — Final Critique 3, a delta round, frozen at 8d90cea4 — foundational count 0, not clean
+last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 2fa51403 — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 5 — an over-cap person whose canonical form is within the cap met Operation 12 (answer the agent) and Operation 15 (answer none) at once, and no rule ordered them (Operation 12, Operation 15, Logic confinement 13)
 
 open: none
 ```

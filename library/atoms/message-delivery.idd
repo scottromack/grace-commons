@@ -115,7 +115,7 @@ Kind:       Field
 Field of:   Delivery Record
 Projection: next_attempt_at
 
-Term wait: the time a delivery waits after its next miss — a [Wait]; the first wait when the delivery is enqueued, doubled at each miss, and, when a miss sets it, never more than the longest wait, so the wait after each reported miss is twice the wait before it, or the longest wait where twice exceeds it; an attempt no one reports leaves the wait as it stood.
+Term wait: the time a delivery waits after its next miss — a [Wait]; the first wait when the delivery is enqueued, doubled at each miss, and, when a miss sets it, never more than the longest wait, so the wait after each reported miss is twice the wait before it, or the longest wait where twice exceeds it.
 
 #### Wait
 
@@ -211,7 +211,7 @@ Operation 10: IF the attempt limit EXCEEDS the chosen head's attempt count THEN 
 Operation 11: IF the attempt limit EXCEEDS the chosen head's attempt count THEN [Take Due] MUST answer taken carrying the chosen head's delivery id AND the raised attempt count.
 ```
 
-Term taken: an answer that carries a delivery id and the attempt it was taken for — the worker sends the delivery's message now and reports the attempt by that number.
+Term taken: an answer that carries a delivery id and the attempt it was taken for.
 
 Term exhausted: an answer that says a delivery's last attempt is spent, so the delivery has ended failed and the next of its queue is the head; from [Take Due] it carries the delivery id of the head it ended failed, and from [Report Miss] it carries nothing.
 
@@ -231,7 +231,7 @@ Projection: taken
 #### Exhausted
 
 Kind:       Member
-Member of:  the action answer
+Member of:  the Take Due answer and the Report Miss answer
 Role:       Outcome
 Projection: exhausted
 
@@ -327,9 +327,9 @@ Term waiting: an answer that carries the delivery's next attempt instant — the
 | Call | Case | Answer | Effect on the deliveries |
 |---|---|---|---|
 | [Report Miss] | the delivery has attempts left | [Waiting], the retry instant | the next attempt instant is now plus the wait, the wait doubles, up to the longest wait, and the attempt is marked reported (Operation 20, Operation 21, Operation 22, Operation 23, Operation 30) |
-| [Report Miss] | the attempt was the last the attempt limit allows, or the limit now stands at or under it | [Exhausted] | the delivery ends failed, and the next of its queue is the head (Operation 18, Operation 19, Operation 30) |
+| [Report Miss] | the attempt was the last the attempt limit allows, or the limit now stands at or under it, and its miss was not reported before | [Exhausted] | the delivery ends failed, and the next of its queue is the head (Operation 18, Operation 19, Operation 30) |
 | [Report Miss] | no delivery, an ended one, or not the latest taken attempt | [Unknown Delivery], [Already Ended] or [Not Current Attempt], as for [Acknowledge] | none (Operation 12, Operation 13, Operation 14, Operation 15) |
-| [Report Miss] | the attempt's miss was already reported | [Not Current Attempt] | none: the wait, the next attempt instant and the delivery state stand as the first report left them (Operation 29) |
+| [Report Miss] | the attempt's miss was already reported, the attempt limit now standing at or under the attempt included | [Not Current Attempt] | none: the wait, the next attempt instant and the delivery state stand as the first report left them, and a lowered limit ends the delivery at its next [Take Due] (Operation 29, Operation 7, Execution Contract Read 4) |
 
 With the attempt limit at 3, the first wait at 5 seconds and the longest wait at 12 seconds, a delivery `d1` enqueued at 10:00:00, each miss reported at once:
 
@@ -422,6 +422,7 @@ Projection: absent
 - **Invariant 3 — An ended delivery stays as it ended.**
   ```
   Invariant 3.1: The atom MUST NOT change an ended delivery.
+  Invariant 3.2: A delivery's attempt count, wait and next attempt instant MUST NOT change between a pending version of the delivery and the ended version next after the pending version.
   ```
 
 - **Invariant 4 — No delivery is tried past its limit, and no attempt is forgotten.**
@@ -432,14 +433,14 @@ Projection: absent
 
 - **Invariant 5 — A miss is taken once for each attempt.**
   ```
-  Invariant 5.1: IF a delivery's reported attempt EQUALS the delivery's attempt count THEN the atom MUST NOT change the delivery's wait.
+  Invariant 5.1: A delivery's wait MUST NOT change between two versions of the delivery that carry one reported attempt.
   ```
 
 ## When something happens
 
 ### Concurrency
 
-Two calls are serialized in the commit order (Execution Contract Database 2, Order 2): two workers that call [Take Due] at one instant are answered different heads, or the second none, since the second reads the attempt count and the held instant the first left; a report after a second [Take Due] took the same delivery again carries the earlier attempt and is refused not-current-attempt (Operation 14), so a worker that lost its hold to a second take writes nothing. A miss reported twice for one attempt, the first answer lost, is refused not-current-attempt the second time (Operation 29), so the wait doubles once for each attempt; an [Acknowledge] of that attempt after its miss was reported still ends the delivery delivered, since the receiver has the message (Operation 14, Operation 16). A report that comes after [Take Due] has ended the delivery failed, its last attempt's hold having passed with no report, is refused already-ended (Operation 13) though the receiver has the message: the record says failed, and what the app does about it is the app's.
+Two calls are serialized in the commit order (Execution Contract Database 2, Order 2): two workers that call [Take Due] at one instant are answered for different heads, or the second none, since the second reads the attempt count and the held instant the first left; a report after a second [Take Due] took the same delivery again carries the earlier attempt and is refused not-current-attempt (Operation 14), so a worker that lost its hold to a second take writes nothing. A miss reported twice for one attempt, the first answer lost, is refused not-current-attempt the second time (Operation 29), so the wait doubles once for each attempt; an [Acknowledge] of that attempt after its miss was reported still ends the delivery delivered, since the receiver has the message (Operation 14, Operation 16). A report that comes after [Take Due] has ended the delivery failed, its last attempt's hold having passed with no report, is refused already-ended (Operation 13) though the receiver has the message: the record says failed, and what the app does about it is the app's. A [Take Due] whose answer is lost, or a worker that stops before it sends, spends the attempt all the same: the attempt count was raised and the hold passes with no report (Operation 9, Operation 10), so the next [Take Due] takes the next attempt, or ends the delivery failed where the limit is spent (Operation 7).
 
 ### What undoes a write
 
@@ -522,14 +523,15 @@ What is sent is not the atom's: the app's own record of the message carries the 
 Non-goal 1: The atom MUST NOT send a message.
 Non-goal 2: The atom MUST NOT judge whether a receiver acknowledged a message.
 Non-goal 3: The atom MUST NOT hold a message.
-Non-goal 4: The atom MUST NOT record an attempt's outcome beside the delivery for a receiver.
+Non-goal 4: The atom MUST NOT record each attempt's outcome beside the delivery for a receiver.
 Non-goal 5: The atom MUST NOT record a receiver.
 Non-goal 6: The atom MUST NOT add a random amount to a wait.
 Non-goal 7: The atom MUST NOT end a delivery for the delivery's age.
 Non-goal 8: The atom MUST NOT tell any party other than a caller of [Take Due], [Report Miss] or [Read Delivery] that a delivery failed.
+Non-goal 9: The atom MUST NOT tell a repeated [Enqueue] of one message from the enqueue of a new message.
 ```
 
-NOTE: the owners — the host, which sends each taken attempt and times it (Non-goal 1); the host, which reads the receiver's answer, any 2xx as acknowledged in every source read (Non-goal 2); the app's own record, which carries the delivery id (Non-goal 3); [Notification](./notification.idd), one notification for each attempt (Non-goal 4, Notification Non-goal 4); the app, and [Subscription](./subscription.idd) for who wants which events (Non-goal 5); the host, which may take a due head later than its next attempt instant, by a random amount or by a receiver's retry-after, since core holds no randomness (Non-goal 6, Execution Contract Logic confinement 1); no pattern in the smallest version: a queue whose receiver is gone is dropped (Non-goal 7); the app's answers and [Notification](./notification.idd) (Non-goal 8).
+NOTE: the owners — the host, which sends each taken attempt and times it (Non-goal 1); the host, which reads the receiver's answer, any 2xx as acknowledged in every source read (Non-goal 2); the app's own record, which carries the delivery id (Non-goal 3); [Notification](./notification.idd), one notification for each attempt (Non-goal 4, Notification Non-goal 4); the app, and [Subscription](./subscription.idd) for who wants which events (Non-goal 5); the host, which may take a due head later than its next attempt instant, by a random amount or by a receiver's retry-after, since core holds no randomness (Non-goal 6, Execution Contract Logic confinement 1); no pattern in the smallest version: a queue whose receiver is gone is dropped (Non-goal 7); the app's answers and [Notification](./notification.idd) (Non-goal 8); [Idempotency Result Memo](./idempotency-result-memo.idd), called by the app before its [Enqueue], so a call sent again after a lost answer gets the delivery id the first call got (Non-goal 9).
 
 NOTE: composing patterns — none yet.
 
@@ -537,7 +539,7 @@ NOTE: composing patterns — none yet.
 
 ### A receiver down for an hour
 
-With the defaults, an e-signature app enqueues two messages for one envelope and one receiver, queue `env-7/recv-2`: `enqueue("env-7/recv-2")` answers `d1` at 14:00:00, then `d2` at 14:00:04. The worker's `take_due()` answers taken carrying `d1` and 1; the receiver is down, so the host calls `report_miss("d1", 1)`, which answers waiting carrying 14:00:05. `d2` is due but is not the head, so `take_due()` answers none until 14:00:05, then taken carrying `d1` and 2. Each miss doubles the wait: 10 seconds, 20, 40, and on to an hour, so the tenth attempt goes at 14:42:35 and the eleventh at 15:25:15. The receiver is back at 15:10:00; the eleventh attempt is acknowledged, `acknowledge("d1", 11)` answers ok, and `take_due()` answers taken carrying `d2` and 1; a second `acknowledge("d1", 11)` answers already-ended, since `d1` has ended. A message for another envelope, in queue `env-8/recv-2`, was never held behind `d1`. Had the receiver answered gone, the app would have called `drop_queue("env-7/recv-2")`, and `d1` and `d2` would have ended dropped.
+With the defaults, each attempt taken at its due instant and each miss reported at once, an e-signature app enqueues two messages for one envelope and one receiver, queue `env-7/recv-2`: `enqueue("env-7/recv-2")` answers `d1` at 14:00:00, then `d2` at 14:00:04. The worker's `take_due()` answers taken carrying `d1` and 1; the receiver is down, so the host calls `report_miss("d1", 1)`, which answers waiting carrying 14:00:05. `d2` is due but is not the head, so `take_due()` answers none until 14:00:05, then taken carrying `d1` and 2. Each miss doubles the wait: 10 seconds, 20, 40, and on to an hour, so the tenth attempt goes at 14:42:35 and the eleventh at 15:25:15. The receiver is back at 15:10:00; the eleventh attempt is acknowledged, `acknowledge("d1", 11)` answers ok, and `take_due()` answers taken carrying `d2` and 1; a second `acknowledge("d1", 11)` answers already-ended, since `d1` has ended. A message for another envelope, in queue `env-8/recv-2`, was never held behind `d1`. Had the receiver answered gone, the app would have called `drop_queue("env-7/recv-2")`, and `d1` and `d2` would have ended dropped.
 
 ## Source
 
@@ -566,8 +568,9 @@ Check 1.4: An auditor MUST find no two deliveries sharing a queue reference AND 
 Check 1.5: An auditor MUST find every delivery's queue reference AND place number the same in every version of the delivery (Invariant 1.3, Invariant 1.4, Execution Contract Generation acceptance 1).
 Check 2.1: An auditor MUST find no version in which a delivery's attempt count rose AND, in the records at the commit before the commit that wrote the rise, a pending delivery of the delivery's queue carried a lower place number (Invariant 2.1, Execution Contract Generation acceptance 1, Execution Contract Database 8).
 Check 3.1: An auditor MUST find every ended delivery the same in every later version of the delivery (Invariant 3.1, Execution Contract Generation acceptance 1).
+Check 3.2: An auditor MUST find no ended version of a delivery in which the delivery's attempt count, wait or next attempt instant differs from the pending version before (Invariant 3.2, Execution Contract Generation acceptance 1).
 Check 4.2: An auditor MUST find no delivery carrying in a version an attempt count that EXCEEDS the attempt count the delivery carries in a later version (Invariant 4.2, Execution Contract Generation acceptance 1).
-Check 5.1: An auditor MUST find no version in which a delivery's wait differs from the wait the delivery carries in the version before AND the delivery's reported attempt EQUALS the reported attempt the delivery carries in the version before (Invariant 5.1, Operation 30, Execution Contract Generation acceptance 1).
+Check 5.1: An auditor MUST find no delivery whose wait differs between two versions carrying one reported attempt (Invariant 5.1, Operation 30, Execution Contract Generation acceptance 1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -589,7 +592,7 @@ Term records: delivery — one message an app owes the receiver of one queue, ca
 
 Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, share, change, raise, lower, show, send, judge, hold, add, end, tell, take, report, drop, enqueue, read.
 
-Term value sets: delivery state = pending | delivered | failed | dropped; action rejection — invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: delivery state = pending | delivered | failed | dropped; the Take Due answer — taken | exhausted | none; the Report Miss answer — exhausted | waiting; the Read Delivery answer — found | absent; action rejection — invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
 Term bounds: attempt limits (no less than 1, 33 where a deployment declares none); wait lengths (whole seconds no less than 1; the first wait 5, the longest wait 3,600 and no less than the first wait, the attempt hold 60, where a deployment declares none); string cap (the bound on a queue reference's length and on a delivery id's length in Unicode code points, 1,024 where a deployment declares none).
 
@@ -651,7 +654,7 @@ Term cited: delivery id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at e38d8fa9 — foundational count 1, not clean
+last gate: 2026-12-26 — Final Critique 4, a full round, frozen at 1b67945e — foundational count 1, not clean
 foundational: 2026-12-25 — Final Critique 1 — a lowered attempt limit leaves a due head whose attempt count is at or past it, and no rule answers it (Operation 7, Operation 8, Operation 9 through 11, Operation 18 through 23, Invariant 4.1, Execution Contract Input 6)
 foundational: 2026-12-25 — Final Critique 1 — a first wait above the default longest wait is admitted, and Operation 20 waits longer than Term longest wait allows (Capability requirement 5, Capability requirement 6, Operation 20, Operation 22)
 foundational: 2026-12-25 — Final Critique 1 — Non-goal 8 forbids telling anyone that a delivery failed, while Operation 8, Operation 19 and Operation 26 oblige the answers that tell it (Non-goal 8, Operation 8, Operation 19, Operation 26)
@@ -660,6 +663,7 @@ foundational: 2026-12-26 — Final Critique 2 — Check 4.1 judged a setting no 
 foundational: 2026-12-26 — Final Critique 2 — no rule barred an action from lowering a delivery's attempt count, so a build could try a delivery without end (Invariant 4.1, Operation 9, Operation 18 through 23, Term attempt limit)
 foundational: 2026-12-26 — Final Critique 2 — the default attempt hold left no time to report the slowest attempt it was derived from, and no rule obliged the deployment to report in it (Term attempt hold, Operation 11, Operation 14, Capability requirement 9)
 foundational: 2026-12-26 — Final Critique 3 — Check 2.1 read "the version before the rise" as the raised delivery's own earlier version or as the records at the commit before, and a conforming deployment failed the first reading (Check 2.1, Invariant 2.1, Execution Contract Database 8)
+foundational: 2026-12-26 — Final Critique 4 — Invariant 5.1 forbade a wait change only where the reported attempt equalled the attempt count, so a build whose Take Due doubled the wait of an attempt no one reported obeyed every rule while Check 5.1 failed it; it now forbids a wait change between two versions that carry one reported attempt (Invariant 5.1, Check 5.1, Operation 9 through 11, Operation 30)
 
 retired labels: 2
 open: none

@@ -78,6 +78,11 @@ DATE_IN_TS = ("((s: any) => { const m = typeof s === \"string\" ? /^(\\d{4})-(\\
               "return mo >= 1 && mo <= 12 && d >= 1 && d <= n && s >= LO && s <= HI; })")
 
 
+# the one value the test runtime declares no setting per value for (rt.<bound>For, Credential's defaultValidityFor):
+# a credential type naming no default validity
+NO_SETTING = "a type with no default"
+
+
 class Stop(Exception):
     pass
 
@@ -295,6 +300,14 @@ class World:
                 self.inputs[i] = f"{self.p}4"  # an action refusing a key a record carries (Create): a fresh one
             elif i in key_in:
                 self.inputs[i] = self.tasks[0][key_in[i]]  # the input that fills the key: the first record's
+            elif (fld := next((f for f, pj in lx.fields.items() if pj == i.replace(" ", "_")), None)) \
+                    and (m_ := re.search(rf"^\w+ [\d.]+: IF no ([a-z-]+) {re.escape(lx.record)} EXISTS for the "
+                                         rf"{re.escape(fld)} THEN \[{re.escape(act.name)}\] MUST answer", text, re.M)) \
+                    and self.tasks[0].get(self.state) == m_.group(1):
+                # the input an absence guard looks its record up by, a field no two records in the state share
+                # (Assignment's Reassign For Task, Operation 57): the first record's, so the call is admitted unless a
+                # test makes it otherwise
+                self.inputs[i] = self.tasks[0][fld]
             elif i in self.example_fields:
                 self.inputs[i] = EXAMPLES[self.example_fields[i]][0](f"{self.p}4")  # a member no record holds
             elif date_input(lx, i):
@@ -851,6 +864,8 @@ def form(a: dict) -> str:
         return "class-exists"   # `(no) effective-active credential EXISTS for the pair / the credential id` (Credential)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "exists" and a["pred"]["detail"].get("except") == "addressed":
         return "class-other"    # `a credential beside the credential id is effective-active for the pair` (Operation 65)
+    if "pred" in a and a["pred"]["detail"].get("setting") and a["pred"]["detail"].get("predicate") == "declares":
+        return "setting"        # `the credential type names no default validity` (Credential Operation 87, 88)
     if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in ("declares", "refuses", "answers"):
         return "seam-fn"        # the derivation or check function's answer at the seam (Credential Operation 4, 66)
     if "cmp" in a and a["cmp"] == "IsIn" and a["right"]["shape"] == "derived" and a["right"]["detail"].get("set") \
@@ -861,6 +876,10 @@ def form(a: dict) -> str:
         return "supplied-instant"   # `now DOES NOT PRECEDE a supplied expiry instant` (Credential Operation 5)
     if "exists" in a and field_exists(a):
         return "field-exists"   # `(no) active assignment EXISTS for the task reference` (Assignment Operation 6)
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "carries other" \
+            and all(side_input(v) for v in a["pred"]["detail"]["where"].values()) and side_input(a["pred"]["detail"]["than"]):
+        return "carries-other"  # `the active assignment of the task reference carries an assignee reference other than
+        # the assignee reference of the call` (Assignment Operation 66)
     if "exists" in a and len(a["exists"]) == 2 and a["exists"][1].get("shape") == "key":
         return "key-exists"     # `(no) deletion record EXISTS for the destroyed pattern and the destroyed id` (Op 4, 13)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "malformed" \
@@ -1060,6 +1079,10 @@ def truth(w: World, a: dict) -> bool:
         return class_exists(w, a) != a["exists"][0]["text"].startswith("no ")
     if f == "class-other":
         return bool(class_others(w, a)) != bool(a["pred"]["detail"].get("negated"))
+    if f == "setting":
+        # the test runtime's declaration (rt.<bound>For) names none for the one value NO_SETTING, a value for any other
+        d = a["pred"]["detail"]
+        return (value_of(w, d["for"]) == NO_SETTING) == bool(d.get("negated"))
     if f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
@@ -1075,6 +1098,10 @@ def truth(w: World, a: dict) -> bool:
         fld, st, val, neg = field_exists(a)
         x = value_of(w, val)
         return any(t.get(fld) == x and (st is None or t[w.state] == st) for t in w.tasks) != neg
+    if f == "carries-other":
+        d = a["pred"]["detail"]
+        return any(t[w.state] == d["state"] and all(t[x] == value_of(w, v) for x, v in d["where"].items())
+                   and t[d["field"]] != value_of(w, d["than"]) for t in w.tasks)
     if f == "seam-absent":
         return w.addressed() is None
     if f == "key-exists":
@@ -1346,6 +1373,15 @@ def make(w: World, a: dict, want: bool):
         else:
             for t in class_others(w, a):
                 leave_class(w, t, d["term"])
+    elif f == "setting":
+        d, x = a["pred"]["detail"], a["pred"]["detail"]["for"]
+        v = NO_SETTING if want == bool(d.get("negated")) else None
+        if x["shape"] == "input":
+            w.inputs[x["detail"]["input"]] = v or f"a {x['detail']['input']}"
+        elif x["shape"] == "field" and x["detail"].get("which") == "addressed" and w.addressed() is not None:
+            w.addressed()[x["detail"]["field"]] = v or f"a {x['detail']['field']}"
+        else:
+            raise Stop(f"a setting declared for {x.get('text')!r}: no input and no addressed record")
     elif f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
@@ -1434,6 +1470,15 @@ def make(w: World, a: dict, want: bool):
             w.inputs[i] = t[fld]   # a record in the state carries it
         else:
             w.inputs[i] = f"a {fld} {w.p}9"   # one no record carries
+    elif f == "carries-other":
+        # a record in the state carrying the values named, and in the field another value than the call's, or the call's
+        d = a["pred"]["detail"]
+        t = next((t for t in w.tasks if t[w.state] == d["state"]), None)
+        if t is None:
+            raise Stop(f"no {d['state']} record in the world")
+        for x, v in d["where"].items():
+            w.inputs[side_input(v)] = t[x]
+        w.inputs[side_input(d["than"])] = f"a {d['field']} {w.p}9" if want else t[d["field"]]
     elif f == "carries-where":
         d = a["pred"]["detail"]
         fld, v = next(iter(d["where"].items()))
@@ -1546,15 +1591,23 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                 if holds(held, r["cond"]):
                     raise Stop("the guard still holds with each disjunct's last condition made false")
                 kept = []
+                # the inputs an absence guard earlier in the refuses line looks its record up by: the key, or a field an
+                # invariant keeps unique in a state (Assignment's Reassign For Task, by the task reference, Operation 57)
+                looked = [held.key] if held.key else []
+                for o, o2 in guards:
+                    fe = field_exists(o2.get("cond") or {}) if o["order"] < g["order"] else None
+                    if fe and fe[1] and fe[3] and side_input(fe[2]) and side_input(fe[2]) not in looked:
+                        looked.append(side_input(fe[2]))
                 for (w, how), conj in zip(worlds, ds + [None] * (len(worlds) - len(ds))):
                     exp = expected(w, guards)
-                    if exp != f"left:{want}" and conj and len(ds) > 1 and w.key and all(
-                            side_input(x.get("left") or (x.get("pred") or {}).get("detail", {}).get("of") or {}) == w.key
-                            for x in conj) and w.addressed() is None:
+                    on = {side_input(x.get("left") or (x.get("pred") or {}).get("detail", {}).get("of") or {}) for x in conj} \
+                        if exp != f"left:{want}" and conj and len(ds) > 1 and looked else set()
+                    if len(on) == 1 and next(iter(on)) in looked and w.addressed() is None:
                         # an arm on the key itself (`a string input`, the seam's malformed: an over-long or malformed
-                        # credential id): it names no record, so the absence guard, earlier in the refuses line, answers
-                        # (Execution Contract Refusal 1); the world stays, with that answer
-                        kept.append((w, how + f" (on the {w.key}: {exp[5:]} answers first)"))
+                        # credential id), or on the field the record is looked up by: it names no record, so the absence
+                        # guard, earlier in the refuses line, answers (Execution Contract Refusal 1); the world stays,
+                        # with that answer
+                        kept.append((w, how + f" (on the {next(iter(on))}: {exp[5:]} answers first)"))
                         continue
                     kept.append((w, how))
                 worlds = kept

@@ -562,7 +562,7 @@ Non-goal 16: The atom MUST NOT read an item reference's options.
 Non-goal 17: The atom MUST NOT apply a delivery charge.
 ```
 
-NOTE: the owners — a pricing pattern *(forthcoming)* (Non-goal 1, 2; External check 1); a tax pattern *(forthcoming)* (Non-goal 3); a hold pattern (Non-goal 4); a payment pattern *(forthcoming)* (Non-goal 6); a checkout pattern *(forthcoming)* (Non-goal 7, 8, 13); the composing pattern that knows the shopper, such as one built on a session or a party pattern (Non-goal 9); [Product Catalog](./product-catalog.idd) (Execution Contract Boundary 1; External check 2); a catalog pattern *(forthcoming)* (Non-goal 16); a currency pattern *(forthcoming)* (Non-goal 11); a cart-expiry pattern *(forthcoming)* (Non-goal 12); the composing pattern that shows the cart (Non-goal 14); a purchase-limit pattern *(forthcoming)* (Non-goal 15); a delivery pattern *(forthcoming)* (Non-goal 17).
+NOTE: the owners — a pricing pattern *(forthcoming)* (Non-goal 1, 2; External check 1); a tax pattern *(forthcoming)* (Non-goal 3); a hold pattern (Non-goal 4); a payment pattern *(forthcoming)* (Non-goal 6); a checkout pattern *(forthcoming)* (Non-goal 7, 8, 13); the composing pattern that knows the shopper, such as one built on a session or a party pattern (Non-goal 9); [Product Catalog](./product-catalog.idd) (Execution Contract Boundary 1; Non-goal 16; External check 2); a currency pattern *(forthcoming)* (Non-goal 11); a cart-expiry pattern *(forthcoming)* (Non-goal 12); the composing pattern that shows the cart (Non-goal 14); a purchase-limit pattern *(forthcoming)* (Non-goal 15); a delivery pattern *(forthcoming)* (Non-goal 17).
 
 Where the atom breaks down: a purchase whose lines are priced in more than one currency; a cart whose prices must follow the catalog as it changes.
 
@@ -571,7 +571,7 @@ Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply a unit price in the cart's currency.
 ```
 
-NOTE: composing patterns — [Product Catalog](./product-catalog.idd). Forthcoming: a checkout pattern, a pricing pattern and a catalog pattern that reads an item's options.
+NOTE: composing patterns — [Product Catalog](./product-catalog.idd). Forthcoming: a checkout pattern and a pricing pattern.
 
 ## Example
 
