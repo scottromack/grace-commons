@@ -359,6 +359,21 @@
   "status": "done \u2014 2026-12-10",
   "title": "Event Log"
  },
+ "event-type": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Event Type"
+ },
  "favorite": {
   "audience": "common",
   "domain": null,
