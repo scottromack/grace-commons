@@ -1098,6 +1098,17 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             if k < len(rest):
                 filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        # `a task outside the active set of the list id the call carries` (Task Operation 94): a record of no set the
+        # page's Term defines, the set read as `in` reads it
+        if rest[0] == "outside" and len(rest) > 2:
+            k = rest.index("of") if "of" in rest else len(rest)
+            setname = " ".join(strip_det(rest[1:k])[0])
+            if setname not in lx.terms:
+                raise Stop(phrase, f"no Term {setname!r} on the page")
+            filt["outside"] = setname
+            if k < len(rest):
+                filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
         # `the active assignment for the task reference`, `EXACTLY ONE active assignment for the old assignment's task
         # reference` (Assignment Operation 25, 19): the record carrying the value, as `carrying` reads
         if rest[0] == "for" and len(rest) > 1:

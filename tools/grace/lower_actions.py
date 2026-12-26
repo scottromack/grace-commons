@@ -5455,6 +5455,7 @@ class Lowering:
         vfield = self.value_list_field(act) if self.answer_kind(act)[0] == "value list" else None
         projected: set[str] = set()
         excl_states: list[tuple[str, list[str]]] = []
+        outside: list[tuple[str, str, list[dict]]] = []   # (label, set, the set's conjuncts) of each `outside` frame
         for a in g["answer"] + g["frame"]:
             r = self.resolved[a["label"]]
             sh = r["shapes"]
@@ -5545,6 +5546,14 @@ class Lowering:
                 continue
             conj = self.query_conj(r.get("cond"), lab, env)
             obj = objs[0] if objs else {}
+            if obj.get("shape") == "lookup" and eff["modal"] == "MustNot" and not r.get("cond") and len(objs) == 1 \
+                    and "outside" in (obj["detail"].get("filter") or {}):
+                # `[Read Active] MUST NOT answer a task outside the active set of the list id the call carries` (Task
+                # Operation 94): a frame, every admitted record in the set, checked below by form
+                f = dict(obj["detail"]["filter"])
+                f["in"] = f.pop("outside")
+                outside.append((lab, f["in"], self.lookup_conj({**obj["detail"], "filter": f}, lab, env)))
+                continue
             if obj.get("shape") == "lookup" and vfield and obj["detail"].get("project") == vfield:
                 # `[Pending For] MUST answer the notification id of EVERY pending notification carrying the recipient
                 # reference` (Notification Operation 19): the records the lookup finds, each answered by the field
@@ -5593,6 +5602,13 @@ class Lowering:
             labels.append(f"{lab} (frame: no {' or '.join(sts)} {self.lx.record} is admitted; every admitting rule "
                           f"puts the record in another state, by form)")
         keys = [{self.term_key(c) for c in conj} for _, conj in admit]
+        for lab, setname, sconj in outside:
+            # each admitting rule holds every conjunct of the set, so no record outside it is admitted
+            for (alab, _), ak in zip(admit, keys):
+                if not all(self.term_key(c) in ak for c in sconj):
+                    raise NoForm(lab, f"{alab} admits a {self.lx.record} that may stand outside the {setname}")
+            labels.append(f"{lab} (frame: no {self.lx.record} outside the {setname} is admitted; every admitting rule "
+                          f"holds the {setname}'s conditions, by form)")
         for lab, conj in exclude:
             for (alab, aconj), ak in zip(admit, keys):
                 if not self.disjoint(conj, aconj):

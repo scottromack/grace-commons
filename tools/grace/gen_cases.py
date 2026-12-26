@@ -418,6 +418,20 @@ def clause_forms(c: Case):
             k.holds.append((f"a {lx.record} of the list is {q}", lambda: t[f] is not None))
         return mk
 
+    def state_of_list(mem):
+        # `a task of the list is done` (Task's Read Active row, Operation 94): a record of the call's list in the first
+        # member, put in the member named, carrying what the page's State rules say that member carries
+        def mk(k):
+            t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group() and t[k.w.state] == k.w.first_member()), None)
+            if t is None:
+                raise Stop(f"no {k.w.first_member()} {lx.record} of the list in the world")
+            t[k.w.state] = mem
+            for p in GT.member_required(k.w.text, lx.record, mem):
+                t[p] = GT.T1 if "instant" in p else f"a {p}"
+            k.that = t
+            k.holds.append((f"a {lx.record} of the list is {mem}", lambda: t[k.w.state] == mem))
+        return mk
+
     def all_of(*mks):
         return lambda k: [mk(k) for mk in mks]
 
@@ -776,6 +790,10 @@ def clause_forms(c: Case):
                     all_of(state(m["n"].lower()), qual(m["q"], True), own_match(m["f"], False))]),
         (rf"(?:the )?{rec} is (?P<neg>not )?(?P<q>{QT})", lambda m: [qual(m["q"], not m["neg"])]),
         (rf"an? {rec} is (?P<q>{QT})", lambda m: [qual_of_list(m["q"])]),
+        # Task's Read Active row (Operation 94): `a task of the list is done, or is removed`, each arm one world, a
+        # record of the call's list the read would answer, made so
+        (rf"an? {rec} of the list is (?P<m>{M}), or is (?P<q>{QT})",
+         lambda m: [state_of_list(m["m"].lower()), qual_of_list(m["q"])]),
         (rf"not (?P<q>{QT})", lambda m: [qual(m["q"], False)]),
         (rf"(?P<q>{QT})", lambda m: [qual(m["q"], True)]),
         (rf"(?:the )?{rec} is (?P<m>{M})(?: or (?P<n>{M}))?",
@@ -2007,6 +2025,15 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
             raise Stop(f"`the {lx.record} is left out` with no {lx.record} named by the Case")
         kf = T.lower_camel(lx.fields[w.key])
         return "right", [f"assert.ok(!r.value.answer.some((t: any) => t.{kf} === {json.dumps(k.that[w.key])}));"]
+    if re.fullmatch(rf"the list's active set, each {re.escape(lx.record)} with the fields Operation \d+ names"
+                    r"(?:, earliest added first)?", s):
+        # Task's Read Active row (Operation 93, 95, 98): the records of the list in Term active set, each whole, by
+        # addition instant and then the key, as the window read's answer above is ordered
+        want = [t for t in w.tasks if t[w.group_field] == k.group() and GT.active(w, t)]
+        if not want:
+            raise Stop("the list's active set holds no record in the world")
+        want.sort(key=lambda t: (t["addition instant"], t[w.key]))
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(t) for t in want)}]);"]
     if s.startswith("as above, the window the default window") and prev:
         return read_answer(k, prev, None)
     if m := re.fullmatch(rf"the list's (?P<a>{M}) {lx.record}s and its (?P<b>{M}) {lx.record}s inside the window, "
