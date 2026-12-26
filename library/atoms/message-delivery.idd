@@ -326,7 +326,7 @@ Term waiting: an answer that carries the delivery's next attempt instant — the
 
 | Call | Case | Answer | Effect on the deliveries |
 |---|---|---|---|
-| [Report Miss] | the delivery has attempts left | [Waiting], the retry instant | the next attempt instant is now plus the wait, the wait doubles, up to the longest wait, and the attempt is marked reported (Operation 20, Operation 21, Operation 22, Operation 23, Operation 30) |
+| [Report Miss] | the delivery has attempts left, and its miss was not reported before | [Waiting], the retry instant | the next attempt instant is now plus the wait, the wait doubles, up to the longest wait, and the attempt is marked reported (Operation 20, Operation 21, Operation 22, Operation 23, Operation 30) |
 | [Report Miss] | the attempt was the last the attempt limit allows, or the limit now stands at or under it, and its miss was not reported before | [Exhausted] | the delivery ends failed, and the next of its queue is the head (Operation 18, Operation 19, Operation 30) |
 | [Report Miss] | no delivery, an ended one, or not the latest taken attempt | [Unknown Delivery], [Already Ended] or [Not Current Attempt], as for [Acknowledge] | none (Operation 12, Operation 13, Operation 14, Operation 15) |
 | [Report Miss] | the attempt's miss was already reported, the attempt limit now standing at or under the attempt included | [Not Current Attempt] | none: the wait, the next attempt instant and the delivery state stand as the first report left them, and a lowered limit ends the delivery at its next [Take Due] (Operation 29, Operation 7, Execution Contract Read 4) |
@@ -461,7 +461,7 @@ Capability requirement 9: The deployment MUST send the delivery id with every at
 Capability requirement 10: The deployment MUST report each taken attempt to [Acknowledge] or [Report Miss] within the attempt hold.
 ```
 
-NOTE: a changed attempt limit applies from then on (Execution Contract Input 6): a delivery whose attempt count already stands at or past a lowered limit ends failed at its next [Take Due] or [Report Miss] (Operation 7, Operation 18), and no record is judged again: a wait stored above a lowered longest wait stands as recorded, serves the next miss, and is then set to the longest wait (Operation 22).
+NOTE: a changed attempt limit applies from then on (Execution Contract Input 6): a delivery whose attempt count already stands at or past a lowered limit ends failed at its next [Take Due], or at the first [Report Miss] of its latest attempt (Operation 7, Operation 18, Operation 29), and no record is judged again: a wait stored above a lowered longest wait stands as recorded, serves the next miss, and is then set to the longest wait (Operation 22).
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
@@ -644,7 +644,7 @@ Term cited: delivery id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -652,18 +652,9 @@ Term cited: delivery id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 4, a full round, frozen at 1b67945e — foundational count 1, not clean
-foundational: 2026-12-25 — Final Critique 1 — a lowered attempt limit leaves a due head whose attempt count is at or past it, and no rule answers it (Operation 7, Operation 8, Operation 9 through 11, Operation 18 through 23, Invariant 4.1, Execution Contract Input 6)
-foundational: 2026-12-25 — Final Critique 1 — a first wait above the default longest wait is admitted, and Operation 20 waits longer than Term longest wait allows (Capability requirement 5, Capability requirement 6, Operation 20, Operation 22)
-foundational: 2026-12-25 — Final Critique 1 — Non-goal 8 forbids telling anyone that a delivery failed, while Operation 8, Operation 19 and Operation 26 oblige the answers that tell it (Non-goal 8, Operation 8, Operation 19, Operation 26)
-foundational: 2026-12-25 — Final Critique 1 — a second Report Miss for one attempt doubles the wait again (Operation 14, Operation 20 through 22); Scott's question MD-5, answered 2026-12-26: the second report is refused not-current-attempt and writes nothing (Operation 29, Operation 30, Invariant 5.1, Check 5.1)
-foundational: 2026-12-26 — Final Critique 2 — Check 4.1 judged a setting no record carries, so a conforming deployment failed it and a violating one passed (Check 4.1, Invariant 4.1, Capability requirement 4, Execution Contract Input 6, Logic confinement 17)
-foundational: 2026-12-26 — Final Critique 2 — no rule barred an action from lowering a delivery's attempt count, so a build could try a delivery without end (Invariant 4.1, Operation 9, Operation 18 through 23, Term attempt limit)
-foundational: 2026-12-26 — Final Critique 2 — the default attempt hold left no time to report the slowest attempt it was derived from, and no rule obliged the deployment to report in it (Term attempt hold, Operation 11, Operation 14, Capability requirement 9)
-foundational: 2026-12-26 — Final Critique 3 — Check 2.1 read "the version before the rise" as the raised delivery's own earlier version or as the records at the commit before, and a conforming deployment failed the first reading (Check 2.1, Invariant 2.1, Execution Contract Database 8)
-foundational: 2026-12-26 — Final Critique 4 — Invariant 5.1 forbade a wait change only where the reported attempt equalled the attempt count, so a build whose Take Due doubled the wait of an attempt no one reported obeyed every rule while Check 5.1 failed it; it now forbids a wait change between two versions that carry one reported attempt (Invariant 5.1, Check 5.1, Operation 9 through 11, Operation 30)
+last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 12ded9f9 — foundational count 0, clean
 
 retired labels: 2
 open: none

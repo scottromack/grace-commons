@@ -146,7 +146,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints order id. Needs key actor id; journal order events. Offers key order id.
 
-**[Message Delivery](./atoms/message-delivery.idd)** (689 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
+**[Message Delivery](./atoms/message-delivery.idd)** (680 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
 
 - Mints delivery id. Offers key delivery id.
 
