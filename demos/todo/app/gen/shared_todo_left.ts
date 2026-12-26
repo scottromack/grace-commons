@@ -3,7 +3,6 @@
 export const left = {
  "make list": "App check 74 names make list, and no form of the step prints it",
  "move to list": "App check 42 names move to list, and no form of the step prints it",
- "clear reaction": "the clear reaction row: `where Look Up answers a reaction name,`: a branch on an answer's contents (the form `when` on contents)",
  "reassign": "App check 22 names reassign, and no form of the step prints it",
  "invite": "App answer 6 names invite, and no form of the step prints it",
  "sign in": "App answer 2 names sign in, and no form of the step prints it",

@@ -147,10 +147,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
   "issue agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], [],
                                 [c.input["agent"], c.token!, "agent key", rt.noExpiry]][i],
-  // drop (named unclaim until the task row): Active For of the task id; where it answers an assignment whose assignee
-  // is not the caller, Permitted of the caller on the scope `author` of the list (App check 53's reads, SKIP
-  // otherwise); Recall For Task of the task id
-  "drop": (c, i) => [[c.input["task id"]], [c.caller, `${c.input["list id"]}:author`], [c.input["task id"]], touch(c)][i],
   // reassign: Permitted of the new assignee on the scope `member` of the list (App check 2's read); Active For of the
   // task id (App check 23's read); Reassign of the assignment it answers to the new assignee
   "reassign": (c, i) => [[c.input["new assignee"], `${c.input["list id"]}:member`], [c.input["task id"]],
@@ -261,9 +257,6 @@ const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
   "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
-  // drop: Permitted of the caller on the scope `author` only where Active For answers an assignment whose assignee
-  // is not the caller (the row's `where it answers an assignment whose assignee is not the caller`)
-  "drop": (c, i) => i === 1 && !(c.answers[0]?.tag === "assignment" && c.answers[0].value.assigneeRef !== c.caller),
 };
 // AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
 // Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
@@ -356,11 +349,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
     if (i === 0 && c.answers[0] !== "permitted") refuse("denied");
     if (i === 1 && c.answers[1]?.tag !== "assignment") refuse("notKnown");
   },
-  // drop: App check 54, `denied` where another person's claim stands and Permitted of the caller on the scope
-  // `author` of the list does not answer permitted (App check 53 confirms the same)
-  "drop": async (c, i, _call, refuse) => {
-    if (i === 1 && c.answers[1] !== undefined && c.answers[1] !== "permitted") refuse("denied");
-  },
   // the mail the invite hands the transport once it commits (App answer 19): the invitation's link, to the email it is
   // for; a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
   "invite": async (c, i) => {
@@ -431,20 +419,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, from]);
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
     return moved;
-  },
-  // AI-built: clear reaction's row (App check 1, then App check 70; App check 71, 72; App answer 4): Reaction's Count
-  // of the task id; where it answers a tally, the task's reaction and its setter (Term task's reaction), and, where the
-  // setter is not the caller, Permissions' Permitted of the caller on the scope `author` of the list; App check 71's
-  // `denied` where another person set it and the caller is not the author; App check 72's Withdraw of the setter's
-  // emoji; where the task has none, no further Reaction call; the list touch. Form that replaces it: as set reaction's.
-  "clear reaction": async (call, ctx, r, refuse) => {
-    const list = ctx.input["list id"], task = ctx.input["task id"];
-    const tally: any[] = await r("Reaction", "Count", [task]);
-    const theirs = Array.isArray(tally) && tally.length > 0 ? await taskReaction(r, list, task) : undefined;
-    if (theirs && theirs.setter !== ctx.caller
-        && await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) !== "permitted") refuse("denied");   // App check 71
-    if (theirs) await runCall(call, "Reaction", "Withdraw", [theirs.setter, task, theirs.reactionName]);       // App check 72
-    await runCall(call, "list Ordering", "Place Item", touch(ctx));
   },
   // AI-built: set my place's row (App answer 4; App permission 60; Term caller's place): Calendar Time's Read of the
   // caller as the place id; where it answers not-known, Calendar Time's Open of the time zone and the week start, the

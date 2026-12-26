@@ -455,6 +455,16 @@ def call_words(row: str, at: int, atom: str, action: str, R, calls=()) -> str:
     return re.sub(r"\s+", " ", "".join(out)).rstrip()
 
 
+ONE_AT_MOST = r"\bwhere {action} answers an? ([a-z ]+?), one at most by [^,;]+?, (?:(?:the )?([A-Z][A-Za-z ]*?)'s? ([A-Z][A-Za-z ]+?) of\b)"
+
+
+def one_at_most(row: str, action: str):
+    """The row's `where <Action> answers a <noun>, one at most by <the rule or setting that caps it>, <Atom>'s <Action>
+    of ...` (the form `when` on an answer's contents; clear reaction): the call made only where the list the earlier
+    call answers holds an element, and that list holding one at most. The match, or None."""
+    return re.search(ONE_AT_MOST.format(action=re.escape(action)), row)
+
+
 def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=None) -> tuple | None:
     """A value the row's words name: the caller, the call's session, an input the call carries, a code-quoted value,
     or what an earlier call of the row answers (`the task Add answers`)."""
@@ -469,6 +479,10 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
         return ("input", m.group(1))
     if (m := re.fullmatch(r"the [a-z ]+? (?:(.+?)'s? )?([A-Z][A-Za-z ]+?) answers", w)):
         hit = [c for c in prior if c["action"] == m.group(2) and (m.group(1) is None or c["atom"] == m.group(1))]
+        if hit and lx is not None and name in lx.actions and one_at_most(lx.actions[name].row, m.group(2)):
+            # `the reaction name Look Up answers`, where the row says Look Up answers one at most (clear reaction:
+            # `one at most by Reaction's person cap of 1`): the one element of the list it answers
+            return ("only", ("answer", hit[-1]["place"]))
         if hit:
             return ("answer", hit[-1]["place"])
     if (m := re.fullmatch(r"the ([a-z ]+?) of an? ([a-z ]+?)", w)) and m.group(2) in inputs and lx is not None:
@@ -808,7 +822,8 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if m.group(1) is None or not re.fullmatch(r"[a-z][a-z-]*", m.group(1)):
             raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on "
                             "contents)")
-    if (m := re.search(r"\bwhere [A-Z][A-Za-z ]*? answers [^,;]+,", lx.actions[name].row)):
+    if (m := re.search(r"\bwhere ([A-Z][A-Za-z ]*?) answers [^,;]+,", lx.actions[name].row)) \
+            and not one_at_most(lx.actions[name].row, m.group(1)):
         # `where Look Up answers a reaction name, ... Reaction's Withdraw of ... the reaction name Look Up answers` (clear
         # reaction): a branch on what a named call answers, and a value inside that answer, which no form reads yet
         raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on contents)")
@@ -898,9 +913,15 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             paired = sorted({sl["inst_labels"][(offer, key, inst)] for offer, key, inst, _ in sl["insts"]
                              if inst == c.atom and (offer, key, inst) in sl["inst_labels"]
                              and ("input", key) in args}, key=lambda l: int(l.split()[-1]))
+            when = (flow_place[k["when"]["call"]], k["when"]["answers"]) if k.get("when") else None
+            for q in reversed(prior):
+                if when is None and q["kind"] == "call" and (o := one_at_most(a.row, q["action"])) \
+                        and (o.group(2) or c.atom) == c.atom and o.group(3) == c.action:
+                    when = (q["place"], ("holds one",))
+                    break
             mv = {"kind": "call", "place": len(prior), "atom": c.atom, "action": c.action, "args": args, "see": False,
                   "each": each or None,
-                  "when": (flow_place[k["when"]["call"]], k["when"]["answers"]) if k.get("when") else None,
+                  "when": when,
                   "rule": f"the {name} row" + "".join(f", {l}" for l in paired)}
         row_moves.append(mv)
         prior.append(mv)
@@ -1126,7 +1147,14 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
     import shape_measure
     lx = sl["lx"]
     text = sl["text"]
-    render = out.resolve().parent.parent
+    import os
+    rel = page.resolve().relative_to(ROOT)
+    # the render: the demo whose pins name the app page (demos/todo/.grace/pins.tsv); each import is relative to `out`
+    render = next((d for d in sorted((ROOT / "demos").iterdir()) if (d / ".grace" / "pins.tsv").is_file()
+                   and f"\t{rel}\t" in (d / ".grace" / "pins.tsv").read_text(encoding="utf-8")), None)
+    if render is None:
+        return "no render's pins name the page: no atoms picked"
+    to = lambda path: os.path.relpath(render / path, out.resolve()).replace(os.sep, "/")
     called = {c.atom for a in lx.actions.values() for c in a.calls}
     for _, act in kitchen_sink.deployment_actions(page, lx):
         called |= {c.atom for c in act.calls}
@@ -1144,13 +1172,13 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
             continue
         under = folder.replace("-", "_")
         gen = (render / folder / "gen" / f"{under}_service.ts").is_file()
-        svc, st = ((f"../../{folder}/gen/{under}_service.js", f"../../{folder}/gen/{under}_store.js") if gen
-                   else (f"../../{folder}/{folder}.service.js", f"../../{folder}/{folder}.store.js"))
-        if not (render / svc[len("../../"):].replace(".js", ".ts")).is_file():
+        svc, st = ((f"{folder}/gen/{under}_service.js", f"{folder}/gen/{under}_store.js") if gen
+                   else (f"{folder}/{folder}.service.js", f"{folder}/{folder}.store.js"))
+        if not (render / svc.replace(".js", ".ts")).is_file():
             unbuilt.append(name)
             continue
         if f"{under}_service" not in {i[0] for i in imports}:
-            imports += [(f"{under}_service", svc), (f"{under}_store", st)]
+            imports += [(f"{under}_service", to(svc)), (f"{under}_store", to(st))]
         head = re.search(r"^(?:title: |# )(.+)$", (ROOT / "library" / "atoms" / f"{folder}.idd").read_text(encoding="utf-8"), re.M)
         base = head.group(1).strip() if head and name.endswith(" " + head.group(1).strip()) else None
         words = name[: -len(base) - 1] if base else ""
@@ -1160,7 +1188,6 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
     for row in (found[1] if found else []):
         if len(row) == 3:
             settings.setdefault(row[0], {})[row[1]] = setting_value(row[2])
-    rel = page.relative_to(ROOT) if page.is_absolute() else page
     src = (f"// Generated from {rel} by tools/grace/lower_app.py --step; never edited.\n"
            "/** The atoms the app calls, by the names its Atoms section gives them, each the module its render builds "
            "(an instance's words before the atom's name, Bonds Term instance name), and each row of the settings table "
@@ -1273,6 +1300,9 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
             return r("dropSuffix", lit(e[1]), expr(e[2], env))
         if kind in ("before last", "after last"):
             return r("beforeLast" if kind == "before last" else "afterLast", lit(e[1]), expr(e[2], env))
+        if kind == "only":
+            return LA.prim("optionals.withDefault", r("nothing"),
+                           LA.prim("lists.at", LA.int_lit(0), r("items", expr(e[1], env))))
         if kind == "answer":
             k = env["places"].get(e[1])
             if k is None:
@@ -1360,8 +1390,12 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         q, arm = mv["when"]
         if env["places"].get(q) is None:
             return gen(moves, i + 1, k, env)
-        return LA.if_else(LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit(camel_arm(arm))), take,
-                          gen(moves, i + 1, k, env))
+        if arm == ("holds one",):
+            test = LA.prim("ordering.gt", LA.prim("lists.length", r("items", ans(env["places"][q]))),
+                           LA.int_lit(0))
+        else:
+            test = LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit(camel_arm(arm)))
+        return LA.if_else(test, take, gen(moves, i + 1, k, env))
 
     defs, left, printed = [], {}, {}
     for name, flow in flows.items():
