@@ -52,7 +52,7 @@ export const rt = {
   // Term window: not blank and not a duration
   isMalformedWindow: (w: string) => !blank(w) && ms(w) === null,
   // Event Log's Term max payload size: 65,536 bytes where a deployment declares none
-  payloadCap: 65536,
+  maxPayloadSize: 65536,
   // Term supplied stream: malformed where the seam supplies none, where it is empty, or where it is not bytes
   isMalformedSuppliedStream: (s: unknown) => !isBytes(s) || (s as ArrayLike<number>).length === 0,
   // Shared vocabulary omitted: the call carries no value

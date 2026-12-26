@@ -104,7 +104,7 @@ export const declarations = {
 };
 /** Each declaration against the rule that bounds it: the labels of the rules that fail, none where every one holds. */
 export function deploymentFails(rt: { stringCap: number; maximumLength: number; lengthBound: number; patternNameCap: number;
-                                       payloadCap: number; descriptionCap: number; noteCap: number; emailCap: number }): string[] {
+                                       maxPayloadSize: number; descriptionCap: number; noteCap: number; emailCap: number }): string[] {
   const len = (s: string) => [...s].length;
   // App permission 56: the bytes an events record the three journals append carries as data, at most: each text field
   // at its cap, six bytes a code point (UTF-8's four, or JSON's `\uXXXX` escape of a control character), each id and
@@ -128,7 +128,7 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 36", len("profile") <= rt.patternNameCap],
     ["App permission 24", declarations.canonical("a1:member") === "a1:member"],
     ["App permission 25", declarations.canonical("a1:author") === "a1:author"],
-    ["App permission 56", Math.max(taskEvents, assignmentEvents, invitationEvents) <= rt.payloadCap],
+    ["App permission 56", Math.max(taskEvents, assignmentEvents, invitationEvents) <= rt.maxPayloadSize],
     ["App permission 57", rt.emailCap <= rt.stringCap],                     // Profile's email cap within Invitation's string cap
     ["App permission 107", declarations.reactionItemCap === 1],
     ["App permission 63", len("invitation cancelled") <= rt.stringCap],     // cancel invitation's reason

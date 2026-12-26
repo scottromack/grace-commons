@@ -47,7 +47,7 @@ The render has not run, so no finding or preference yet; they come with the buil
     ai-built: runtime/runtime.ts rt.isMalformedWindow (Term window) · form: a lowering of Term window's malformed clause (not blank and not a duration, or below zero) · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.instantKey (Execution Contract Logic confinement 10; PRECEDES) · form: the runtime layer's instant type and its order · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.instantMinus (Term window start (now - the window)) · form: the runtime layer's declared instant arithmetic · replace when: its lowering exists
-    ai-built: runtime/runtime.ts rt.payloadCap (Event Log: Term max payload size; Operation 5) · form: a bound read from the deployment's declarations · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.maxPayloadSize (Event Log: Term max payload size; Operation 5) · form: a bound read from the deployment's declarations · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.isMalformedSuppliedStream (Event Log: Term supplied stream; Operation 25) · form: a lowering of Term supplied stream's malformed clause (none, empty, or not bytes) to a predicate · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.isOmittedBytes (Shared vocabulary: Term omitted, of bytes; Event Log Operation 22) · form: a lowering of Term omitted to the target's absent value · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.isMalformedBytes (Shared vocabulary: Term malformed, of bytes; Event Log Operation 22) · form: a lowering of the binary type's well-formedness (integers 0 to 255) to a predicate · replace when: its lowering exists
