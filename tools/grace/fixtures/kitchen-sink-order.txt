@@ -18,7 +18,7 @@ B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each c
    Due Date.Clear  (item)  <-  several, producers 5, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Task.Delete List Tasks
    Ordering.Remove Item Everywhere  (item)  <-  several, producers 5, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Task.Delete List Tasks
    Ordering.Remove List Sequence  (opaque)  <-  several, producers 44, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Task.Delete List Tasks, Credential.Revoke, Delegation.Revoke, Shipping Option.Remove Option, Open Time.Release Span
-C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): 45 key needs; forced 32, several 13, dormant 0, unmet 0; idle offers 0
+C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): 46 key needs; forced 33, several 13, dormant 0, unmet 0; idle offers 0
    Approval Step (actor id; pairs steps)  <-  Actor Identity.Read Actor   read   forced
    Assignment (item; pairs assignments)  <-  several, producers 5: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Task.Read Task
    Assignment (actor id; pairs assignees)  <-  Actor Identity.Read Actor   read   forced
@@ -32,6 +32,7 @@ C. Before (key lines): a write of a key owes the offer's existence check first (
    Delegation (credential id; pairs delegations)  <-  Credential.Read   read   forced
    Delegation (capability id; pairs tokens)  <-  Capability.Read   read   forced
    Due Date (item; pairs due dates)  <-  several, producers 5: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Task.Read Task
+   Erasable Content (event id; pairs kept contents)  <-  Event Log.Read Event   read   forced
    Escalation (invocation id; pairs closing record)  <-  Durable Intent.Read Invocation   read   forced
    Favorite (actor id; pairs favorites)  <-  Actor Identity.Read Actor   read   forced
    Favorite (item; pairs favorites)  <-  several, producers 5: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Task.Read Task

@@ -391,7 +391,7 @@ Term cited: event id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -399,10 +399,9 @@ Term cited: event id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at c2b545ef — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 3 — Term content gave the grammar's word blank a second meaning, so a content of whitespace alone met Input 8 under Term blank (invalid-request) and Term content (ok); the Term no longer redefines blank and states that whitespace alone is kept as the page's own answer in place of Input 8's (Term content, Operation 2)
+last gate: 2026-12-26 — Final Critique 4, a delta round, frozen at 84478921 — foundational count 0, clean
 
 retired labels: 0
 open: none
