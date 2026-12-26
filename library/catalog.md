@@ -194,7 +194,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Product Catalog](./atoms/product-catalog.idd)** (505 lines). Product Catalog keeps what a shop sells: each product, with its name, and each variant of it, the one version of a product a person buys, such as the small navy shirt of a shirt.
+**[Product Catalog](./atoms/product-catalog.idd)** (501 lines). Product Catalog keeps what a shop sells: each product, with its name, and each variant of it, the one version of a product a person buys, such as the small navy shirt of a shirt.
 
 - Mints product id, variant id. Offers key product id; key variant id.
 

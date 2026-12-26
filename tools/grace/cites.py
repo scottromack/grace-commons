@@ -571,8 +571,9 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
         if not p.exists():
             continue
         text = p.read_text(encoding="utf-8")
-        # a spec says it is migrated; the tools never guess it from a fence
-        if p.name not in ("GRACE-lang.md", CONTRACT) and not MIGRATED.search(text):
+        # every atom's page is read, as check.py's gate reads it (an atom drafted `new` carries no `migrated`
+        # qualifier); a `.md` page says it is migrated, and the tools never guess it from a fence
+        if p.name not in ("GRACE-lang.md", CONTRACT) and not (p.suffix == ".idd" or MIGRATED.search(text)):
             continue
         spec = parse(p)
         if spec.rules:

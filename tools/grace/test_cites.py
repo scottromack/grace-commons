@@ -8,6 +8,7 @@ composition that rests on it, one that does not), commits it, changes the atom,
 and asks cites.py what the change reaches of each composition. A change reopens
 what it reaches, never the page (Scott, 2026-11-03 16:40Z): a composition the
 change reaches by no rule is reached by nothing, and `--reach` says `nothing`.
+The `.idd` cases copy the library's own pages into the temporary repository instead.
 """
 from __future__ import annotations
 
@@ -423,6 +424,93 @@ class ReachTest(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = cites.run(self.corpus.root, ["cites.py", "--reach", "library/compositions/zeta-comp.md", "--changed", self.corpus.base])
         self.assertEqual(code, 2)
+
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+class LibraryCopy:
+    """The library's own pages, copied into a temporary repository and committed once: the
+    grammar, the contract and every atom's page (unit `tooling: cites.py --reach reads an .idd
+    page`, 2026-12-26: an atom drafted `new` carries no `migrated` qualifier, and every one was
+    refused)."""
+
+    def __init__(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.root = Path(self._dir.name)
+        git(self.root, "init", "-q")
+        pages = [REPO / cites.GRAMMAR_PATH, REPO / cites.CONTRACT_PATH,
+                 *sorted([*(REPO / "library/atoms").glob("*.md"), *(REPO / "library/atoms").glob("*.idd")])]
+        for page in pages:
+            self.write(page.relative_to(REPO).as_posix(), page.read_text(encoding="utf-8"))
+        self.commit()
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self) -> None:
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-q", "-m", "base")
+        self.base = git(self.root, "rev-parse", "HEAD")
+
+    def reach(self, rel: str) -> tuple[int, list[str]]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cites.run(self.root, ["cites.py", "--reach", rel, "--changed", self.base])
+        return code, out.getvalue().strip().split("\n")
+
+    def close(self) -> None:
+        self._dir.cleanup()
+
+
+class IddReachTest(unittest.TestCase):
+    """`--reach` reads an atom's `.idd` page whatever its qualifiers say, as check.py's gate does."""
+
+    def setUp(self) -> None:
+        self.copy = LibraryCopy()
+        self.addCleanup(self.copy.close)
+
+    def test_a_new_atom_s_change_is_its_reach(self) -> None:
+        rel = "library/atoms/quorum.idd"
+        self.assertNotRegex((self.copy.root / rel).read_text(encoding="utf-8"), cites.MIGRATED)
+        text = (self.copy.root / rel).read_text(encoding="utf-8")
+        line = "Operation 1: IF the quorum id EQUALS blank OR the member EQUALS blank THEN"
+        self.assertIn(line, text)
+        self.copy.write(rel, text.replace(line, line.replace("the member", "the member named"), 1))
+        code, labels = self.copy.reach(rel)
+        self.assertEqual(code, 0, labels)
+        self.assertIn("Operation 1", labels)
+        self.assertFalse([ln for ln in labels if "not a migrated spec" in ln], labels)
+
+    def test_the_hand_labelled_delta_of_a_past_round_is_in_the_reach(self) -> None:
+        # rounds/2026-12-26-0250-idempotency-result-memo-2 in the council: cites.py refused the page,
+        # so its reach.txt was written by hand from the diff 61860d15..924861a1 of the page
+        rel = "library/atoms/idempotency-result-memo.idd"
+        texts = []
+        for rev in ("61860d1589107b8d03c0826d051065ed5f6f1761", "924861a132617e50e18b60fa51c097bb9169e94a"):
+            done = subprocess.run(["git", "--no-optional-locks", "-C", str(REPO), "show", f"{rev}:{rel}"],
+                                  capture_output=True, text=True)
+            if done.returncode != 0:
+                self.skipTest(f"{rev[:8]} is not in this clone's history")
+            texts.append(done.stdout)
+        self.copy.write(rel, texts[0])
+        self.copy.commit()
+        self.copy.write(rel, texts[1])
+        code, labels = self.copy.reach(rel)
+        self.assertEqual(code, 0, labels)
+        by_hand = ["Identity 4", "Operation 14", "Capability requirement 6", "Composition note 4",
+                   "Composition note 5", "Composition note 6", "Check 1.1", "Check 2.1", "Check 2.3"]
+        self.assertEqual([lb for lb in by_hand if lb not in labels], [], labels)
+
+    def test_a_page_no_other_page_cites_is_reached_by_nothing(self) -> None:
+        rel = "library/atoms/quorum.idd"
+        text = (self.copy.root / rel).read_text(encoding="utf-8")
+        line = "Operation 1: IF the quorum id EQUALS blank OR the member EQUALS blank THEN"
+        self.copy.write(rel, text.replace(line, line.replace("the member", "the member named"), 1))
+        # Open Time, drafted new, cites nothing of Quorum, and no other page links it
+        self.assertEqual(self.copy.reach("library/atoms/open-time.idd"), (1, ["nothing"]))
 
 
 class AcrossTest(unittest.TestCase):
