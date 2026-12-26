@@ -250,7 +250,7 @@ NOTE: why Operation 11 — the event type's versions record only real changes.
 | Call | Case | Answer | Effect on the event types |
 |---|---|---|---|
 | [Set Terms] | a buffer, the slot interval, the capacity or the standing not one of its set | [Invalid Buffer], [Invalid Interval], [Invalid Capacity] or [Invalid Standing] | none (Operation 5, Operation 6, Operation 7, Operation 8) |
-| [Set Terms] | the call is admitted and no event type exists for the event type id | [Unknown Event Type] | none (Operation 9) |
+| [Set Terms] | the call is admitted, a blank, over-cap or non-string event type id being refused first, and no event type exists for the event type id | [Unknown Event Type] | none (Operation 9, Execution Contract Refusal 1) |
 | [Set Terms] | the call is admitted, the event type exists and a term differs | ok | the event type's terms become the call's, its event type id stays (Event Type 3, Event Type 4, Operation 10) |
 | [Set Terms] | the call is admitted, the event type exists and every term is its own | ok | none, no write (Operation 11, Operation 10) |
 
@@ -356,7 +356,7 @@ Projection: none
 
 ### Concurrency
 
-Two [Set Terms] calls for one event type are serialized in the commit order (Execution Contract Database 2, Order 2): the later's terms stand, and a read after both answers them (Operation 12); a caller that changes one term from an earlier read sets the terms it read for the rest, and so undoes a change another caller made between the two.
+Two [Set Terms] calls for one event type are serialized in the commit order (Execution Contract Database 2): the later's terms stand, and a read after both answers them (Operation 12); a caller that changes one term from an earlier read sets the terms it read for the rest, and so undoes a change another caller made between the two.
 
 ### Indeterminate outcome
 
@@ -458,7 +458,6 @@ Check 1.8: An auditor MUST find no event type whose slot interval IS NOT IN the 
 Check 1.9: An auditor MUST find no event type whose capacity IS NOT IN the capacities (Invariant 3.5).
 Check 1.10: An auditor MUST find every event type's event type id the same in every version of the event type (Event Type 4).
 Check 1.11: An auditor MUST find no two successive versions of an event type that carry the same terms (Operation 11).
-Check 1.12: An auditor MUST find the first committed version of EVERY event type carrying a buffer before of zero, a buffer after of zero, a capacity of 1 AND the standing open (Event Type 2).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -527,12 +526,15 @@ Term cited: event type id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 1, a full round, frozen at b1c3a9fa — foundational count 2, not clean
-foundational: 2026-12-25 — Final Critique 1 — no rule obliged [Make Event Type] to record an event type, so a build that allocated and answered an id and wrote nothing obeyed every rule (Event Type 1, Event Type 2, Operation 4)
-foundational: 2026-12-25 — Final Critique 1 — a retired event type takes no new booking, and no rule bound a composing pattern to make none, so two conforming patterns booked and refused it alike (Term retired, Non-goal 5, Composition note 2)
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 236165cd — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 2 — Check 1.12 asked every event type's first committed version to carry the made terms, and an app transaction that makes a type and sets its terms commits both at once, so a conforming deployment failed the check; the check is a tombstone and Event Type 2 owns the rule (Check 1.12, Event Type 2, Execution Contract Database 1)
 
-retired labels: 0
+retired labels: 1
 open: none
+```
+
+```
+Deleted: Check 1.12. Event Type 2 owns it, and a first committed version may also hold a [Set Terms] of one app transaction (Execution Contract Database 1), so no records-alone check can hold it.
 ```
 
 </details>
