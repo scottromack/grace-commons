@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-69 atoms, 58 with bond lines; 2 app(s).
+70 atoms, 59 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -277,6 +277,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Tamper Evidence](./atoms/tamper-evidence.idd)** (821 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 
 - Mints evidence id. Offers key evidence id; seal.
+
+**[Task Relation](./atoms/task-relation.idd)** (377 lines). Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends.
+
+- Needs key item.
 
 **[Task](./atoms/task.idd)** (1001 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
 

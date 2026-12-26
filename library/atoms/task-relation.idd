@@ -1,0 +1,376 @@
+---
+title: Task Relation
+id: 98
+audience: common
+---
+
+# Task Relation
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends. A relation is kept once and read from either end, and two items are joined in one kind at most once. The app calls [Relate] to join two items, [Unrelate] to take a relation away from either end, and [Relations Of] to read an item's relations in its own words. What a relation does to an item, who may relate two items, and the items themselves belong to other patterns.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Task holds no dependency between tasks, and five trackers ask for one: blocking, duplicates, a related task. Every tracker read keeps a relation once and shows each end its own name for it; none agrees with another on what a kind does. This atom is that relation at its smallest: the bare triple of two items and a kind, the kinds the deployment's list of pairs, and no id, no gap in days, no effect on an item and no check of a loop.
+
+</details>
+
+## What it keeps
+
+### The relations
+
+Term relation: one relation of one kind from one item to another — a [Relation].
+
+#### Relation
+
+Kind: Type
+
+Term from item: the item reference a relation runs from, in the deployment's own scheme — a [From Item]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### From Item
+
+Kind:       Field
+Field of:   Relation
+Projection: from_item
+
+Term to item: the item reference a relation runs to, in the deployment's own scheme — a [To Item]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### To Item
+
+Kind:       Field
+Field of:   Relation
+Projection: to_item
+
+Term kind: the name of a relation's kind, as read from the from item, one name of the relation kinds — a [Kind].
+
+#### Kind
+
+Kind:       Field
+Field of:   Relation
+Projection: kind
+
+```
+Identity 1: The atom MUST identify a relation by the relation's from item, to item AND kind.
+State 1: EVERY relation MUST carry from item, to item AND kind.
+```
+
+Term kind's opposite: the other name of the kind pair that names the kind; the kind itself where the kind pair holds one name, and where no kind pair names the kind.
+
+## What people do
+
+### Every action
+
+Term relating action: [Relate] | [Unrelate] — the actions that name two items and a kind and answer ok.
+
+Term call's relation: the relation carrying the call's from item, to item AND kind.
+
+Term call's reverse: the relation carrying the call's to item as the from item, the call's from item as the to item AND the kind's opposite as the kind — the call's relation read from the other end.
+
+```
+Operation 1: IF the from item EQUALS blank OR the to item EQUALS blank THEN a relating action MUST answer invalid-item-reference.
+Operation 2: IF the kind EQUALS blank THEN a relating action MUST answer invalid-kind.
+Operation 3: A relating action MUST answer ok.
+```
+
+NOTE: Operation 1 and Operation 2 are the blank required inputs every pattern still states until the contract's line is read by the tools; they leave with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the relations |
+|---|---|---|---|
+| a relating action | an item reference blank, not a string, or over the string cap | [Invalid Item Reference] | none (Operation 1, Execution Contract Input 1, Execution Contract Input 2) |
+| a relating action | the kind blank, not a string, or over the string cap | [Invalid Kind] | none (Operation 2, Execution Contract Input 1, Execution Contract Input 2) |
+| [Relations Of] | the item reference blank or over the string cap | [Invalid Item Reference] | none (Execution Contract Query 5) |
+| a relating action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Item Reference
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-item-reference
+
+#### Invalid Kind
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-kind
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Relate
+
+Kind: Operation
+
+```
+relate(from_item, to_item, kind)
+  answers ok
+  refuses invalid-item-reference | invalid-kind | storage-failure
+```
+
+```
+Operation 4: IF no kind pair names the kind THEN [Relate] MUST answer invalid-kind.
+Operation 5: IF no call's relation EXISTS AND no call's reverse EXISTS THEN [Relate] MUST record EXACTLY ONE relation carrying the from item, the to item AND the kind of the call.
+Operation 6: IF the call's relation EXISTS THEN [Relate] MUST NOT write.
+Operation 7: IF the call's reverse EXISTS THEN [Relate] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the relations |
+|---|---|---|---|
+| [Relate] | no kind pair names the kind | [Invalid Kind] | none (Operation 4) |
+| [Relate] | the relation stands in neither reading | ok | one relation lands (Operation 5) |
+| [Relate] | the relation stands as the call names it | ok | none, no write (Operation 6) |
+| [Relate] | the relation stands read from the other end | ok | none, no write (Operation 7) |
+
+### Unrelate
+
+Kind: Operation
+
+```
+unrelate(from_item, to_item, kind)
+  answers ok
+  refuses invalid-item-reference | invalid-kind | storage-failure
+```
+
+```
+Operation 8: IF the call's relation EXISTS THEN [Unrelate] MUST remove the call's relation.
+Operation 9: IF the call's reverse EXISTS THEN [Unrelate] MUST remove the call's reverse.
+Operation 10: IF no call's relation EXISTS AND no call's reverse EXISTS THEN [Unrelate] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the relations |
+|---|---|---|---|
+| [Unrelate] | the relation stands as the call names it | ok | the relation removed (Operation 8) |
+| [Unrelate] | the relation stands read from the other end | ok | the relation removed (Operation 9) |
+| [Unrelate] | the relation stands in neither reading | ok | none, no write (Operation 10) |
+
+### Relations Of
+
+Kind: Operation
+
+```
+relations_of(item_reference)
+  answers relations(other_item, kind)
+  refuses invalid-item-reference
+```
+
+Term item reference: the item whose relations a call reads, in the deployment's own scheme; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+Term other item: the item at a relation's other end from the item reference.
+
+```
+Operation 11: [Relations Of] MUST answer EVERY relation carrying the item reference as the from item, as the relation's to item AND the relation's kind.
+Operation 12: [Relations Of] MUST answer EVERY relation carrying the item reference as the to item, as the relation's from item AND the kind's opposite.
+Operation 13: [Relations Of] MUST answer the relations in code point order of kind, then of other item (Execution Contract Logic confinement 10).
+Operation 14: [Relations Of] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the relations |
+|---|---|---|---|
+| [Relations Of] | any | every relation at either end of the item, each read from the item's end; an empty list where none | none (Operation 11 to Operation 14) |
+
+A relation of an item to itself is at both ends of the item, so [Relations Of] answers it twice, once as its kind and once as the kind's opposite.
+
+With the relation kinds at their default, and a relation recorded as `relate("t-12", "t-9", "blocked by")`:
+
+- `relations_of("t-12")` — answers `t-9`, blocked by (Operation 11).
+- `relations_of("t-9")` — answers `t-12`, blocking (Operation 12).
+- `relate("t-9", "t-12", "blocking")` — answers ok and writes nothing: the relation stands read from the other end (Operation 7).
+- `unrelate("t-9", "t-12", "blocking")` — answers ok and removes the relation, which neither item reads after (Operation 9).
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — A relation reads as the kind's opposite from the other end.**
+  ```
+  Invariant 1.1: IF a relation carries an item reference as the to item THEN [Relations Of] for the item reference MUST answer the relation as the kind's opposite.
+  ```
+
+- **Invariant 2 — Two items are joined in one kind at most once.**
+  ```
+  Invariant 2.1: Two relations MUST NOT share a from item, a to item AND a kind.
+  Invariant 2.2: A relation MUST NOT carry the to item of another relation as the from item, the from item of the other relation as the to item AND the other relation's kind's opposite as the kind.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two [Relate] calls for one relation, one from each end, are serialized in the commit order (Execution Contract Database 2): the later finds the earlier's relation in one reading or the other and writes nothing.
+
+### Indeterminate outcome
+
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] or [Unrelate] where the first landed changes nothing and answers ok.
+
+### A kind set that changes
+
+A deployment that drops a kind pair leaves every relation of that kind standing as recorded (Execution Contract Input 6, Execution Contract Logic confinement 17): [Relate] answers invalid-kind for its names, [Unrelate] still takes such a relation away, and [Relations Of] reads its kind from both ends as itself, since no kind pair names an opposite.
+
+### What undoes a write
+
+[Unrelate] undoes [Relate] and [Relate] undoes [Unrelate]. Execution Contract Database 5 keeps every earlier version of the relations readable (Execution Contract Undo 1, Execution Contract Undo 2).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 2: The deployment MAY declare the relation kinds PER Execution Contract Logic confinement 17.
+Capability requirement 3: IF a name of a kind pair EQUALS blank OR a name of a kind pair EXCEEDS the string cap THEN the deployment MUST NOT declare the relation kinds.
+Capability requirement 4: IF two kind pairs carry one name THEN the deployment MUST NOT declare the relation kinds.
+Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
+```
+
+Term relation kinds: the kind pairs a deployment offers, at least one; where a deployment declares none, the four the guides of three or more trackers list: related to, its own opposite; parent, with child; duplicate of, with duplicates; blocking, with blocked by.
+
+Term kind pair: a kind's name and its opposite's name, the two the same for a kind that reads the same from both ends; written once for such a kind.
+
+Term string cap: the bound on an item reference's length and on a kind's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The atom needs one bond: a relation holds two item references, each a reference to a record another atom keeps, such as a task id (Bonds Key 27), and one need line covers both ends, of one kind. Which atom meets it is the app's choice.
+
+Term need key: key item; pairs relations.
+
+No on end is needed: a relation names its items by reference only, [Relations Of] answers a reference as recorded, and an app that wants an ended item's relations gone calls [Unrelate] for each.
+
+## Offers
+
+The atom offers no bond: it mints no id another record carries, and a relation is named by its two items and its kind (Bonds Key 11, Bonds Key 12).
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT change an item because of a relation.
+Non-goal 2: The atom MUST NOT hold an item to one parent.
+Non-goal 3: The atom MUST NOT refuse a loop of relations.
+Non-goal 4: The atom MUST NOT tell who may relate two items.
+Non-goal 5: The atom MUST NOT check an item reference against the items another atom keeps.
+Non-goal 6: The atom MUST NOT keep a gap between two items.
+Non-goal 7: The atom MUST NOT keep who related two items.
+```
+
+NOTE: the owners — the app's rule over the atoms that keep the items, reading [Relations Of]: closing a duplicate, keeping a blocked task open, moving a following task's dates (Non-goal 1, Composition note 1); Parent Link *(forthcoming)*, a tree with one parent and no loop (Non-goal 2); the app, where it wants a loop or an item related to itself refused (Non-goal 3); the app's permission, gated before the call (Non-goal 4); the app's referential integrity check (Non-goal 5, Bonds Key 22); no pattern in the smallest version (Non-goal 6); [Event Log](./event-log.idd), called by the app (Non-goal 7).
+
+```
+Composition note 1: IF a composing pattern acts on a relation's kind THEN the composing pattern MUST read the kind from [Relations Of].
+```
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### Two tasks, one relation
+
+With the relation kinds at their default: Ana opens task `t-12`, "Log-in page", and marks it blocked by `t-9`, "Set up the database": the app calls `relate("t-12", "t-9", "blocked by")`, which answers ok. On `t-9`'s page the app calls `relations_of("t-9")`, which answers `t-12`, blocking. Ben, on `t-9`, marks the same thing from his end, `relate("t-9", "t-12", "blocking")`: it answers ok and writes nothing. Ana also relates the two, `relate("t-9", "t-12", "related to")`: a second relation, since the kind differs, and both tasks read related to. When the database is set up, Ben takes the block away from `t-9`'s end, `unrelate("t-9", "t-12", "blocking")`, and `t-12` no longer reads it. `relate("t-12", "t-9", "follows")` answers invalid-kind: the default kinds name no follows.
+
+## Source
+
+Task Relation keeps the relation between two items as the trackers' guides and three written standards keep it:
+
+- **Redmine, the guide on issues, *Related issues*** (https://www.redmine.org/projects/redmine/wiki/RedmineIssues; Jean-Philippe Lang, the General Public License, version 2 or later; some of this is based on it, and no code is copied) — five kinds, each directed one the reciprocal of its pair on the other issue, and each kind's effect a rule on the issues: the opposite reading, and the effects left to the app.
+- **MantisBT, the Admin Guide, section 6.4** (https://www.mantisbt.org/docs/master/en-US/Admin_Guide/html-desktop/) — relationships viewed, added and deleted: related to, parent and child, duplicate of and has duplicate. [Unrelate] and the default list.
+- **Plane, *Work item details* and *Custom relations*** (https://docs.plane.so/work-items/work-item-details, https://docs.plane.so/work-items/custom-relations) — the matching relation added to the other work item, and relation kinds a workspace admin defines, each with an inward and an outward name: the kind pair and the relation kinds as a setting.
+- **Vikunja, *Task relations*** (https://vikunja.io/help/task-relations) — kinds each with its opposite, related reading the same from both sides, the opposite shown automatically, and a remove: the kind that is its own opposite.
+- **Zammad, the user manual's *Link*** (https://user-docs.zammad.org/en/latest/advanced/ticket-actions/link.html) — normal links and parent and child links, one or more tickets for each type.
+- **RFC 5545, section 3.8.4.5, and RFC 9253, sections 4 and 6.2** — a relation written on one side, of a kind with parent, child and sibling, its implications left to the system: one record, no effect. RFC 9253's gap is a MAY, and is struck here.
+- **The World Wide Web Consortium's Simple Knowledge Organization System Reference, section 8** (https://www.w3.org/TR/skos-reference/) — narrower the inverse of broader, related symmetric, a third party's own relations, and no statement against a concept related to itself or a cycle: Invariant 1 and Non-goal 3.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the items, their states and the permission to concepts of their own.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the relations the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1).
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY relation carrying from item, to item AND kind (State 1).
+Check 1.2: An auditor MUST find no two relations sharing a from item, a to item AND a kind (Invariant 2.1).
+Check 1.3: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind (Invariant 2.2).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor.
+
+Term records: relation — one relation of one kind from one item to another, carrying from item, to item and kind.
+
+Term record verbs: identify, carry, answer, record, remove, write, supply, declare, find, read, change, hold, refuse, tell, check, keep, relate, act, share.
+
+Term value sets: action rejection — invalid-item-reference | invalid-kind | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: relation kinds (at least one kind pair, no name blank or over the string cap and none in two pairs; the four pairs of the default where a deployment declares none); string cap (the bound on an item reference's length and on a kind's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+
+Term terms: relation, from item, to item, kind, kind's opposite, relating action, call's relation, call's reverse, item reference, other item, relation kinds, kind pair, string cap.
+
+Term cited: item: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Relate]: #relate
+[Unrelate]: #unrelate
+[Relations Of]: #relations-of
+[Relation]: #relation
+[From Item]: #from-item
+[To Item]: #to-item
+[Kind]: #kind
+[Invalid Item Reference]: #invalid-item-reference
+[Invalid Kind]: #invalid-kind
+[Storage Failure]: #storage-failure
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/task-relation.idd`.
+
+</details>
+
+NOTE: End of Task Relation.
