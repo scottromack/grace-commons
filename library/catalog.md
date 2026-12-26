@@ -222,7 +222,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints quorum id. Needs key actor id. Offers key quorum id.
 
-**[Rate Limit](./atoms/rate-limit.idd)** (371 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token, and one token comes back for each refill interval that passes, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
+**[Rate Limit](./atoms/rate-limit.idd)** (373 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token, and one token comes back for each refill interval that passes, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
 
 - No bond lines yet.
 
@@ -298,7 +298,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints evidence id. Offers key evidence id; seal.
 
-**[Task Relation](./atoms/task-relation.idd)** (397 lines). Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends.
+**[Task Relation](./atoms/task-relation.idd)** (395 lines). Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends.
 
 - Needs key item.
 

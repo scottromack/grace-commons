@@ -256,7 +256,9 @@ Composition note 1: IF [Take Token] answers limited for a source THEN a composin
 Composition note 2: IF [Take Token] answers admitted for a source THEN a composing pattern MUST answer a failed attempt of the call [Take Token] guards PER Execution Contract Read 7.
 ```
 
-NOTE: a failed attempt a rule records is answered, not refused (Execution Contract Read 7): the app's action lists a failed attempt of the guarded call on its answers line and not on its refuses line, so the call is admitted and the bucket [Take Token] wrote commits with it. Listed on the refuses line, the bucket is erased with the refusal, since a refused call writes nothing (Execution Contract Read 4), and a source that sends one failed attempt after another is never limited.
+Term failed attempt: an attempt of the call [Take Token] guards that fails, and of which a rule of the composing pattern obliges a record (Execution Contract Read 7).
+
+NOTE: a failed attempt a rule records is answered, not refused (Execution Contract Read 7): the app's action lists a failed attempt of the guarded call on its answers line and not on its refuses line, so the call is admitted and the bucket [Take Token] wrote commits with it. Listed on the refuses line, the bucket is erased with the refusal, since a refused call writes nothing (Execution Contract Read 4), and a source that sends one failed attempt after another is never limited. A [Take Token] that answers `state-unavailable` admits nothing: the composing pattern's action answers it unchanged (Execution Contract Partial failure 3).
 
 NOTE: composing patterns — none yet.
 
@@ -319,7 +321,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
 
-Term terms: bucket, source reference, full instant, admitted instant, burst tolerance, retry instant, fresh full instant, raised full instant, admitted, limited, window, window's admit ceiling, now, burst size, burst sizes, refill interval, interval length, zero duration, string cap.
+Term terms: bucket, source reference, full instant, admitted instant, burst tolerance, retry instant, fresh full instant, raised full instant, admitted, limited, window, window's admit ceiling, now, burst size, burst sizes, refill interval, interval length, zero duration, string cap, failed attempt.
 
 Term cited: none.
 

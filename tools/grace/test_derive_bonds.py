@@ -344,11 +344,13 @@ class DeriveTest(unittest.TestCase):
         # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, each picking one offer
         # the need meets, and the other 19 bonds derive exactly; Reaction's item need took Favorite's (unit `app: Shared
         # Todo's task row takes its date, its words in place, Take and Drop`, 2026-12-16); Capability's and Delegation's
-        # four needs derive exactly too (unit `app: Shared Todo's design session`, 2026-12-21), so 23
-        self.assertEqual(len(instances), 6)
+        # four needs derive exactly too (unit `app: Shared Todo's design session`, 2026-12-21); Assignment's key need
+        # reads the kind item since grace-commons 6d2e26e1, so it meets task id and list id and the page picks Task's
+        # (Bond instance 11): seven bond instances, and the other 23 bonds derive exactly
+        self.assertEqual(len(instances), 7)
         self.assertTrue(all(r["sort"] == "ambiguous" and "the page picks" in r["note"] for r in instances))
         self.assertEqual({r["need"]["atom"] for r in instances},
-                         {"task Ordering", "list Ordering", "Due Date", "Reaction"})
+                         {"task Ordering", "list Ordering", "Due Date", "Reaction", "Assignment"})
         self.assertEqual(len(c["rows"]), 30)
         self.assertTrue(all(r["sort"] == "exact" for r in c["rows"] if r not in instances))
         self.assertEqual([r for r in c["rows"] if r["sort"] == "missed"], [])
