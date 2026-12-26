@@ -629,6 +629,21 @@
   "status": "done \u2014 2026-12-10",
   "title": "Owed Record"
  },
+ "parent-link": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Parent Link"
+ },
  "party-identity": {
   "audience": "common",
   "domain": null,

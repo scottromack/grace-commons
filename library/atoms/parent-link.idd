@@ -1,0 +1,367 @@
+---
+title: Parent Link
+id: 103
+audience: common
+---
+
+# Parent Link
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Parent Link keeps which item stands under which, such as a subtask under its task: each item has one parent or none, and no item ever stands under itself or under one of its own children, however far down. The app calls [Set Parent] to put an item under another, replacing the parent it had, [Clear Parent] to take it out from under its parent, [Read Parent] to read an item's parent, and [Read Children] to read the items directly under one. What a parent does to its children, the order of the children, who may set a parent, and the items themselves belong to other patterns.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Task holds no tree of tasks, and Task Relation, which joins two items in a kind, holds no item to one parent and refuses no loop. Every tracker read keeps one parent field on the child, set, changed and cleared, and none agrees with another on how deep a tree may go or on what a parent does to its children. This atom is that field at its smallest: one link from a child to its parent, the loop refused, and no depth, no order, no effect on an item.
+
+</details>
+
+## What it keeps
+
+### The links
+
+Term link: an item's one parent — a [Link].
+
+#### Link
+
+Kind: Type
+
+Term child item: the item reference a link puts under a parent, in the deployment's own scheme — a [Child Item]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### Child Item
+
+Kind:       Field
+Field of:   Link
+Projection: child_item
+
+Term parent item: the item reference a link puts a child under, in the deployment's own scheme — a [Parent Item]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+#### Parent Item
+
+Kind:       Field
+Field of:   Link
+Projection: parent_item
+
+```
+Identity 1: The atom MUST identify a link by the link's child item.
+State 1: EVERY link MUST carry child item AND parent item.
+```
+
+Term ancestor: the parent item of the link that carries an item as the child item, and each ancestor of that parent item.
+
+Term child's link: the link carrying the call's child item as the child item.
+
+## What people do
+
+### Every action
+
+Term linking action: [Set Parent] | [Clear Parent] — the actions that name a child item and answer ok.
+
+```
+Operation 1: IF the child item EQUALS blank THEN a linking action MUST answer invalid-item-reference.
+Operation 2: A linking action MUST answer ok.
+```
+
+NOTE: Operation 1 is the blank required input every pattern still states until the contract's line is read by the tools; it leaves with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the links |
+|---|---|---|---|
+| a linking action | the child item blank, not a string, or over the string cap | [Invalid Item Reference] | none (Operation 1, Execution Contract Input 1, Execution Contract Input 2) |
+| [Read Parent] or [Read Children] | the item reference blank or over the string cap | [Invalid Item Reference] | none (Execution Contract Query 5) |
+| a linking action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Item Reference
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-item-reference
+
+#### Would Loop
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: would-loop
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Set Parent
+
+Kind: Operation
+
+```
+set_parent(child_item, parent_item)
+  answers ok
+  refuses invalid-item-reference | would-loop | storage-failure
+```
+
+```
+Operation 3: IF the parent item EQUALS blank THEN [Set Parent] MUST answer invalid-item-reference.
+Operation 4: IF the parent item EQUALS the child item THEN [Set Parent] MUST answer would-loop.
+Operation 5: IF the child item is an ancestor of the parent item THEN [Set Parent] MUST answer would-loop.
+Operation 6: IF no child's link EXISTS THEN [Set Parent] MUST record EXACTLY ONE link carrying the child item AND the parent item of the call.
+Operation 7: IF the child's link EXISTS AND the child's link's parent item DOES NOT EQUAL the parent item of the call THEN [Set Parent] MUST replace the child's link's parent item with the parent item of the call.
+Operation 8: IF the child's link carries the parent item of the call THEN [Set Parent] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the links |
+|---|---|---|---|
+| [Set Parent] | the parent item blank, not a string, or over the string cap | [Invalid Item Reference] | none (Operation 3, Execution Contract Input 1, Execution Contract Input 2) |
+| [Set Parent] | the parent item is the child item | [Would Loop] | none (Operation 4) |
+| [Set Parent] | the child item stands above the parent item | [Would Loop] | none (Operation 5) |
+| [Set Parent] | the child item has no parent | ok | one link lands (Operation 6) |
+| [Set Parent] | the child item has another parent | ok | the link's parent replaced (Operation 7) |
+| [Set Parent] | the child item has this parent | ok | none, no write (Operation 8) |
+
+### Clear Parent
+
+Kind: Operation
+
+```
+clear_parent(child_item)
+  answers ok
+  refuses invalid-item-reference | storage-failure
+```
+
+```
+Operation 9: IF the child's link EXISTS THEN [Clear Parent] MUST remove the child's link.
+Operation 10: IF no child's link EXISTS THEN [Clear Parent] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the links |
+|---|---|---|---|
+| [Clear Parent] | the child item has a parent | ok | the link removed; the child item stands at the top (Operation 9) |
+| [Clear Parent] | the child item has no parent | ok | none, no write (Operation 10) |
+
+### Read Parent
+
+Kind: Operation
+
+```
+read_parent(item_reference)
+  answers found(parent_item) | none
+  refuses invalid-item-reference
+```
+
+Term item reference: the item whose parent or children a call reads, in the deployment's own scheme; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+
+```
+Operation 11: IF a link carries the item reference as the child item THEN [Read Parent] MUST answer found, carrying the link's parent item.
+Operation 12: IF no link carries the item reference as the child item THEN [Read Parent] MUST answer none.
+Operation 13: [Read Parent] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the links |
+|---|---|---|---|
+| [Read Parent] | the item has a parent | found, with the parent item | none (Operation 11, Operation 13) |
+| [Read Parent] | the item has no parent | none | none (Operation 12, Operation 13) |
+
+### Read Children
+
+Kind: Operation
+
+```
+read_children(item_reference)
+  answers children(child_item)
+  refuses invalid-item-reference
+```
+
+```
+Operation 14: [Read Children] MUST answer the child item of EVERY link carrying the item reference as the parent item.
+Operation 15: [Read Children] MUST answer the child items in code point order (Execution Contract Logic confinement 10).
+Operation 16: [Read Children] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the links |
+|---|---|---|---|
+| [Read Children] | any | the items directly under the item, in code point order; an empty list where none | none (Operation 14 to Operation 16) |
+
+A link puts one item directly under another. An item's children's children are read by calling [Read Children] again for each child.
+
+With links recorded by `set_parent("t-21", "t-20")` and `set_parent("t-22", "t-20")`:
+
+- `read_parent("t-21")` — answers found, `t-20` (Operation 11).
+- `read_children("t-20")` — answers `t-21`, `t-22` (Operation 14, Operation 15).
+- `set_parent("t-20", "t-21")` — answers would-loop: `t-20` is the parent of `t-21` (Operation 5).
+- `set_parent("t-21", "t-22")` — answers ok, and `t-21`'s parent is now `t-22` (Operation 7).
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — An item has one parent at most.**
+  ```
+  Invariant 1.1: Two links MUST NOT share a child item.
+  ```
+
+- **Invariant 2 — No item stands under itself.**
+  ```
+  Invariant 2.1: An item MUST NOT stand among the item's ancestors.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two [Set Parent] calls that would together close a loop, `t-1` under `t-2` and `t-2` under `t-1`, are serialized in the commit order (Execution Contract Database 2): the later reads the earlier's link among the ancestors and answers would-loop.
+
+### Indeterminate outcome
+
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Set Parent] or [Clear Parent] where the first landed changes nothing and answers ok.
+
+### What undoes a write
+
+[Clear Parent] undoes a [Set Parent] that gave an item its first parent, and [Set Parent] with the earlier parent undoes one that replaced it. Execution Contract Database 5 keeps every earlier version of the links readable (Execution Contract Undo 1, Execution Contract Undo 2).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 2: The deployment MAY declare the string cap PER Execution Contract Input 2.
+```
+
+Term string cap: the bound on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The atom needs one bond: a link holds two item references, each a reference to a record another atom keeps, such as a task id (Bonds Key 27), and one need line covers both ends, of one kind. Which atom meets it is the app's choice.
+
+Term need key: key item; pairs links.
+
+No on end is needed: a link names its items by reference only, [Read Parent] and [Read Children] answer a reference as recorded, and an app that wants an ended item's links gone calls [Clear Parent] for the item and for each of its children.
+
+## Offers
+
+The atom offers no bond: it mints no id another record carries, and a link is named by its child item (Bonds Key 11, Bonds Key 13).
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT change an item because of the item's place in a tree.
+Non-goal 2: The atom MUST NOT keep an order among the children of one parent.
+Non-goal 3: The atom MUST NOT tell who may set a parent.
+Non-goal 4: The atom MUST NOT check an item reference against the items another atom keeps.
+Non-goal 5: The atom MUST NOT bound how deep a tree goes.
+Non-goal 6: The atom MUST NOT bound how many children a parent has.
+Non-goal 7: The atom MUST NOT keep a relation of any other kind between two items.
+Non-goal 8: The atom MUST NOT keep who set a parent.
+```
+
+NOTE: the owners — the app's rule over the atoms that keep the items, reading [Read Children] and [Read Parent]: deleting or completing a parent's children with it, summing their times or dates (Non-goal 1); [Ordering](./ordering.idd), keyed by the parent item (Non-goal 2); the app's permission, gated before the call (Non-goal 3); the app's referential integrity check (Non-goal 4, Bonds Key 22); the app, where it wants a tree held to a depth (Non-goal 5) or a parent to a number of children (Non-goal 6); [Task Relation](./task-relation.idd) (Non-goal 7); [Event Log](./event-log.idd), called by the app (Non-goal 8).
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### A task and its subtasks
+
+Ana's task `t-20`, "Launch", gets two subtasks: the app calls `set_parent("t-21", "t-20")` for "Write the page" and `set_parent("t-22", "t-20")` for "Post-launch", and each answers ok. On `t-20`'s page the app calls `read_children("t-20")`, which answers `t-21`, `t-22`. Ana drags "Write the page" under "Post-launch": `set_parent("t-21", "t-22")` answers ok, and its old link is replaced. She then tries to put "Post-launch" under "Write the page", `set_parent("t-22", "t-21")`: it answers would-loop, since `t-22` is already `t-21`'s parent. Ben takes "Post-launch" out from under "Launch", `clear_parent("t-22")`, and `read_parent("t-22")` answers none: it stands at the top, with "Write the page" still under it.
+
+## Source
+
+Parent Link keeps a parent as the trackers' own guides keep it:
+
+- **Redmine, the guide on issues, *Subtasks*** (https://www.redmine.org/projects/redmine/wiki/RedmineIssues; Jean-Philippe Lang, the General Public License, version 2 or later; some of this is based on it, and no code is copied) — one parent task field on the subtask, filled at creation or later by updating the task, a subtask with subtasks of its own and no limit to the depth: [Set Parent], and Non-goal 5.
+- **Plane, *Work item details*** (https://docs.plane.so/work-items/work-item-details) — set or change the parent, a parent shown above a work item's title and its sub-work items listed, remove parent with the work item left standing alone, and the trash of a parent's sub-work items: [Set Parent], [Read Parent], [Read Children], [Clear Parent], and Non-goal 1.
+- **Super Productivity, the guide's *Subtasks* and *Manage Subtasks*** (https://github.com/super-productivity/super-productivity, docs/wiki; Johannes Millan and contributors, the MIT License) — the subtask holding a reference to one parent, the parent its ordered list, a move to another parent or out from under it, and a task with subtasks that cannot become one: Invariant 1, [Clear Parent], Non-goal 2 and Invariant 2.
+- **Tasks.org, the guide *Manual sorting*** (https://github.com/tasks/docs) — a task dragged to the side becomes a subtask: [Set Parent].
+- **RFC 5545, sections 3.2.15 and 3.8.4.5** — a related component named as a parent, a child or a sibling, which a to-do may carry more than once, and the parent's effect on its children left to the system: the relation of many parents is Task Relation's, and Non-goal 1.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the items, their states and the permission to concepts of their own.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the links the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1).
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY link carrying child item AND parent item (State 1).
+Check 1.2: An auditor MUST find no two links sharing a child item (Invariant 1.1).
+Check 1.3: An auditor MUST find no item standing among the item's ancestors (Invariant 2.1).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor.
+
+Term records: link — an item's one parent, carrying child item and parent item.
+
+Term record verbs: identify, carry, answer, record, replace, remove, write, supply, declare, find, read, change, keep, tell, check, bound, share, set, stand.
+
+Term value sets: action rejection — invalid-item-reference | would-loop | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: string cap (the bound on an item reference's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+
+Term terms: link, child item, parent item, ancestor, child's link, linking action, item reference, string cap.
+
+Term cited: item: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Set Parent]: #set-parent
+[Clear Parent]: #clear-parent
+[Read Parent]: #read-parent
+[Read Children]: #read-children
+[Link]: #link
+[Child Item]: #child-item
+[Parent Item]: #parent-item
+[Invalid Item Reference]: #invalid-item-reference
+[Would Loop]: #would-loop
+[Storage Failure]: #storage-failure
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/parent-link.idd`.
+
+</details>
+
+NOTE: End of Parent Link.
