@@ -10,5 +10,7 @@ export const assign = s["assign"];
 export const historyFor = s["historyFor"];
 export const readAssignment = s["readAssignment"];
 export const reassign = s["reassign"];
+export const reassignForTask = s["reassignForTask"];
 export const recall = s["recall"];
 export const recallForTask = s["recallForTask"];
+export const release = s["release"];

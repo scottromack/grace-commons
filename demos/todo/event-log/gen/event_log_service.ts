@@ -14,7 +14,7 @@ import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optional
 import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.js";
 
 /**
- * Append (append): Operation 25 (guard, invalid-stream); Operation 5 (guard, invalid-payload); Operation 22 (guard, invalid-payload); Operation 6 (frame: no invalid-payload guard holds where it does: Operation 5, a length of 0 exceeds no payload cap (Term payload cap: no less than 0); Operation 22, empty is not omitted and empty bytes are bytes (Term data)); Operation 4 (answer: the event id of the record the call leaves); Operation 23 (answer: the sequence number of the record the call leaves); State 6 (effect, replace); Operation 1 (effect, record); Operation 2 (effect, stamp); Operation 24 (effect, give); Execution Contract Input 4 (data: the input of its name); State 10 (frame: the one Event Log row written is the supplied stream's (State 6)); answer: appended(event_id, sequence_number) (Append's signature block)
+ * Append (append): Operation 25 (guard, invalid-stream); Operation 5 (guard, invalid-payload); Operation 22 (guard, invalid-payload); Operation 6 (frame: no invalid-payload guard holds where it does: Operation 5, a length of 0 exceeds no max payload size (Term max payload size: no less than 0); Operation 22, empty is not omitted and empty bytes are bytes (Term data)); Operation 4 (answer: the event id of the record the call leaves); Operation 23 (answer: the sequence number of the record the call leaves); State 6 (effect, replace); Operation 1 (effect, record); Operation 2 (effect, stamp); Operation 24 (effect, give); Execution Contract Input 4 (data: the input of its name); State 10 (frame: the one Event Log row written is the supplied stream's (State 6)); answer: appended(event_id, sequence_number) (Append's signature block)
  */
 export function append (rt: $type_event_log_seam.Runtime, reads: $type_event_log_seam.Read, data: ReadonlyArray<number>) : any {
   return $mod_core_lib_logic.ifElse (
@@ -30,7 +30,7 @@ export function append (rt: $type_event_log_seam.Runtime, reads: $type_event_log
         value : ({
           tag : "invalidPayload"} as any)} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_ordering.gt (rt.byteLength (data), rt.payloadCap),
+        $mod_core_lib_ordering.gt (rt.byteLength (data), rt.maxPayloadSize),
         () => ({
           tag : "left",
           value : ({

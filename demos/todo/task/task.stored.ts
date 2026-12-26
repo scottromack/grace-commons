@@ -12,6 +12,7 @@ export const deleteListTasks = s["deleteListTasks"];
 export const edit = s["edit"];
 export const move = s["move"];
 export const read = s["read"];
+export const readActive = s["readActive"];
 export const readTask = s["readTask"];
 export const reopen = s["reopen"];
 export const restore = s["restore"];

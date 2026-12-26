@@ -66,7 +66,7 @@ export function read (rt: $type_credential_seam.Runtime, reads: $type_credential
 }
 
 /**
- * Register (register): Operation 1 (guard, invalid-request); Operation 2 (guard, invalid-request); Operation 3 (guard, invalid-request); Operation 4 (guard, invalid-request); Operation 5 (guard, invalid-request); Operation 66 (guard, invalid-request); Operation 80 (guard, invalid-request); String 7 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 6 (guard, duplicate-active-credential); Operation 17 (frame: no field of the credential carries the credential material and no effect of Register writes it; the verifier is what is kept); Operation 16 (answer: the credential id of the record the call leaves); Operation 9 (effect, assign: the credential id the host allocates at the seam); Operation 10 (effect, record: principal reference, credential type); Operation 11 (effect, record: verifier); Operation 14 (effect, record: registration instant); Operation 15 (effect, stand); Operation 85 (effect, no expiry instant where the call carries no expiry); Operation 12 (effect, the expiry instant as the call supplies it); Operation 13 (effect, the expiry instant where none is supplied: now plus the default validity); Operation 71 (effect, no expiry instant where none is supplied and the default validity is unbounded); answer: credential id (Register's signature block)
+ * Register (register): Composition note 12 (the caller's: every call of Register MUST come ONLY AFTER authenticating an authorized caller, a composing pattern's register of a mailed one-use link excepted); Operation 1 (guard, invalid-request); Operation 2 (guard, invalid-request); Operation 3 (guard, invalid-request); Operation 4 (guard, invalid-request); Operation 5 (guard, invalid-request); Operation 66 (guard, invalid-request); Operation 80 (guard, invalid-request); Operation 87 (guard, invalid-request); String 7 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 6 (guard, duplicate-active-credential); Operation 17 (frame: no field of the credential carries the credential material and no effect of Register writes it; the verifier is what is kept); Operation 16 (answer: the credential id of the record the call leaves); Operation 9 (effect, assign: the credential id the host allocates at the seam); Operation 10 (effect, record: principal reference, credential type); Operation 11 (effect, record: verifier); Operation 14 (effect, record: registration instant); Operation 15 (effect, stand); Operation 85 (effect, no expiry instant where the call carries no expiry); Operation 12 (effect, the expiry instant as the call supplies it); Operation 13 (effect, the expiry instant where none is supplied: now plus the default validity); answer: credential id (Register's signature block)
  */
 export function register (
   rt: $type_credential_seam.Runtime,
@@ -124,85 +124,93 @@ export function register (
                   value : ({
                     tag : "invalidRequest"} as any)} as any),
                 () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_logic.or (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (principalRef), rt.lengthBound),
-                    $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (credentialType), rt.lengthBound)),
+                  $mod_core_lib_logic.and (
+                    rt.isBlank (expiresAt),
+                    $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (rt.defaultValidityFor (credentialType)))),
                   () => ({
                     tag : "left",
                     value : ({
                       tag : "invalidRequest"} as any)} as any),
                   () => $mod_core_lib_logic.ifElse (
                     $mod_core_lib_logic.or (
-                      $mod_core_lib_logic.or (rt.isMalformed (principalRef), rt.isMalformed (credentialMaterial)),
-                      rt.isMalformed (credentialType)),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (principalRef), rt.lengthBound),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (credentialType), rt.lengthBound)),
                     () => ({
                       tag : "left",
                       value : ({
                         tag : "invalidRequest"} as any)} as any),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find (
-                        (r: any) => $mod_core_lib_logic.and (
-                          $mod_core_lib_equality.equal (r.credentialType, credentialType),
-                          $mod_core_lib_logic.and (
-                            $mod_core_lib_equality.equal (r.principalRef, principalRef),
-                            $mod_core_lib_logic.and (
-                              $mod_core_lib_equality.equal (r.status, ({
-                                tag : "active"} as any)),
-                              $mod_core_lib_optionals.match (r.expiresAt, () => true, (e: any) => $mod_core_lib_ordering.lt (rt.instantKey (reads.now), rt.instantKey (e)))))),
-                        reads.credentials)),
+                      $mod_core_lib_logic.or (
+                        $mod_core_lib_logic.or (rt.isMalformed (principalRef), rt.isMalformed (credentialMaterial)),
+                        rt.isMalformed (credentialType)),
                       () => ({
                         tag : "left",
                         value : ({
-                          tag : "duplicateActiveCredential"} as any)} as any),
-                      () => (() => {
-                        const newCredential = {
-                          credentialId : reads.allocatedCredentialId,
-                          principalRef : principalRef,
-                          credentialType : credentialType,
-                          verifier : reads.derivedVerifier,
-                          status : ({
-                            tag : "active"} as any),
-                          registeredAt : reads.now,
-                          expiresAt : $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_equality.equal (expiresAt, rt.noExpiry),
-                            () => ({
-                              tag : "none"} as any),
-                            () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+                          tag : "invalidRequest"} as any)} as any),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find (
+                          (r: any) => $mod_core_lib_logic.and (
+                            $mod_core_lib_equality.equal (r.credentialType, credentialType),
+                            $mod_core_lib_logic.and (
+                              $mod_core_lib_equality.equal (r.principalRef, principalRef),
+                              $mod_core_lib_logic.and (
+                                $mod_core_lib_equality.equal (r.status, ({
+                                  tag : "active"} as any)),
+                                $mod_core_lib_optionals.match (r.expiresAt, () => true, (e: any) => $mod_core_lib_ordering.lt (rt.instantKey (reads.now), rt.instantKey (e)))))),
+                          reads.credentials)),
+                        () => ({
+                          tag : "left",
+                          value : ({
+                            tag : "duplicateActiveCredential"} as any)} as any),
+                        () => (() => {
+                          const newCredential = {
+                            credentialId : reads.allocatedCredentialId,
+                            principalRef : principalRef,
+                            credentialType : credentialType,
+                            verifier : reads.derivedVerifier,
+                            status : ({
+                              tag : "active"} as any),
+                            registeredAt : reads.now,
+                            expiresAt : $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_equality.equal (expiresAt, rt.noExpiry),
                               () => ({
-                                tag : "given",
-                                value : expiresAt} as any),
-                              () => $mod_core_lib_optionals.match (
-                                rt.defaultValidity,
+                                tag : "none"} as any),
+                              () => $mod_core_lib_logic.ifElse (
+                                $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
                                 () => ({
-                                  tag : "none"} as any),
-                                (d: any) => ({
                                   tag : "given",
-                                  value : rt.instantPlusSeconds (reads.now, d)} as any)))),
-                          rotatedAt : ({
-                            tag : "none"} as any),
-                          successorCredentialId : ({
-                            tag : "none"} as any),
-                          revokedAt : ({
-                            tag : "none"} as any),
-                          revokedByRef : ({
-                            tag : "none"} as any),
-                          revocationReason : ({
-                            tag : "none"} as any),
-                          effectiveStatus : ({
-                            tag : "none"} as any)};
-                        return ({
-                          tag : "right",
-                          value : {
-                            answer : newCredential.credentialId,
-                            writes : [({
-                              tag : "record",
-                              value : newCredential} as any)]}} as any);
-                      }) ()))))))))));
+                                  value : expiresAt} as any),
+                                () => $mod_core_lib_optionals.match (
+                                  rt.defaultValidityFor (credentialType),
+                                  () => ({
+                                    tag : "none"} as any),
+                                  (d: any) => ({
+                                    tag : "given",
+                                    value : rt.instantPlusSeconds (reads.now, d)} as any)))),
+                            rotatedAt : ({
+                              tag : "none"} as any),
+                            successorCredentialId : ({
+                              tag : "none"} as any),
+                            revokedAt : ({
+                              tag : "none"} as any),
+                            revokedByRef : ({
+                              tag : "none"} as any),
+                            revocationReason : ({
+                              tag : "none"} as any),
+                            effectiveStatus : ({
+                              tag : "none"} as any)};
+                          return ({
+                            tag : "right",
+                            value : {
+                              answer : newCredential.credentialId,
+                              writes : [({
+                                tag : "record",
+                                value : newCredential} as any)]}} as any);
+                        }) ())))))))))));
 }
 
 /**
- * Revoke (revoke): Operation 27 (guard, not-known: the lookup by key); Operation 29 (guard, already-terminal); Operation 32 (guard, invalid-request); Operation 33 (guard, invalid-request); String 9 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 82 (answer: revoked); Operation 42 (effect, stand); Operation 43 (effect, record: revoked by reference, revocation reason, revocation instant); answer: revoked (Revoke's signature block)
+ * Revoke (revoke): Composition note 14 (the caller's: every call of Revoke MUST come ONLY AFTER authenticating an authorized caller, a composing pattern's link replacement excepted); Composition note 15 (the caller's: every call of Revoke MUST pass the authenticated caller as revoked by reference, a composing pattern's link replacement with no authenticated caller excepted); Operation 27 (guard, not-known: the lookup by key); Operation 29 (guard, already-terminal); Operation 32 (guard, invalid-request); Operation 33 (guard, invalid-request); String 9 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 82 (answer: revoked); Operation 42 (effect, stand); Operation 43 (effect, record: revoked by reference, revocation reason, revocation instant); answer: revoked (Revoke's signature block)
  */
 export function revoke (
   rt: $type_credential_seam.Runtime,
@@ -290,7 +298,7 @@ export function revoke (
 }
 
 /**
- * Rotate (rotate): Operation 27 (guard, not-known: the lookup by key); Operation 28 (guard, not-active); Operation 65 (guard, not-active); Operation 31 (guard, invalid-request); Operation 63 (guard, invalid-request); Operation 67 (guard, invalid-request); Operation 81 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 64 (frame: no field of the credential carries the new credential material and no effect of Rotate writes it; the verifier is what is kept); Operation 41 (answer: the credential id of the successor the call records); Operation 35 (effect, record: a successor carrying the credential's principal reference, credential type); Operation 36 (effect, stand: the successor in active); Operation 37 (effect, stand); Operation 38 (effect, record: rotation instant); Operation 39 (effect, record: successor credential id); Operation 58 (effect, assign: the successor's credential id, the host's allocation); Operation 59 (effect, record: the successor's verifier); Operation 60 (effect, record: the successor's registration instant); Operation 86 (effect, no expiry instant where the call carries no expiry); Operation 61 (effect, the expiry instant as the call supplies it); Operation 62 (effect, the expiry instant where none is supplied: now plus the default validity); Operation 72 (effect, no expiry instant where none is supplied and the default validity is unbounded); answer: new credential id (Rotate's signature block)
+ * Rotate (rotate): Operation 27 (guard, not-known: the lookup by key); Operation 28 (guard, not-active); Operation 65 (guard, not-active); Operation 31 (guard, invalid-request); Operation 63 (guard, invalid-request); Operation 67 (guard, invalid-request); Operation 81 (guard, invalid-request); Operation 88 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 64 (frame: no field of the credential carries the new credential material and no effect of Rotate writes it; the verifier is what is kept); Operation 41 (answer: the credential id of the successor the call records); Operation 35 (effect, record: a successor carrying the credential's principal reference, credential type); Operation 36 (effect, stand: the successor in active); Operation 37 (effect, stand); Operation 38 (effect, record: rotation instant); Operation 39 (effect, record: successor credential id); Operation 58 (effect, assign: the successor's credential id, the host's allocation); Operation 59 (effect, record: the successor's verifier); Operation 60 (effect, record: the successor's registration instant); Operation 86 (effect, no expiry instant where the call carries no expiry); Operation 61 (effect, the expiry instant as the call supplies it); Operation 62 (effect, the expiry instant where none is supplied: now plus the default validity); answer: new credential id (Rotate's signature block)
  */
 export function rotate (
   rt: $type_credential_seam.Runtime,
@@ -364,81 +372,89 @@ export function rotate (
                   value : ({
                     tag : "invalidRequest"} as any)} as any),
                 () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_logic.or (rt.isMalformed (credentialId), rt.isMalformed (newCredentialMaterial)),
+                  $mod_core_lib_logic.and (
+                    rt.isBlank (expiresAt),
+                    $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (rt.defaultValidityFor (credential.credentialType)))),
                   () => ({
                     tag : "left",
                     value : ({
                       tag : "invalidRequest"} as any)} as any),
-                  () => (() => {
-                    const changedCredential = {
-                      credentialId : credential.credentialId,
-                      principalRef : credential.principalRef,
-                      credentialType : credential.credentialType,
-                      verifier : credential.verifier,
-                      status : ({
-                        tag : "rotated"} as any),
-                      registeredAt : credential.registeredAt,
-                      expiresAt : credential.expiresAt,
-                      rotatedAt : ({
-                        tag : "given",
-                        value : reads.now} as any),
-                      successorCredentialId : ({
-                        tag : "given",
-                        value : reads.allocatedCredentialId} as any),
-                      revokedAt : credential.revokedAt,
-                      revokedByRef : credential.revokedByRef,
-                      revocationReason : credential.revocationReason,
-                      effectiveStatus : credential.effectiveStatus};
-                    const successorCredential = {
-                      credentialId : reads.allocatedCredentialId,
-                      principalRef : credential.principalRef,
-                      credentialType : credential.credentialType,
-                      verifier : reads.derivedVerifier,
-                      status : ({
-                        tag : "active"} as any),
-                      registeredAt : reads.now,
-                      expiresAt : $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_equality.equal (expiresAt, rt.noExpiry),
-                        () => ({
-                          tag : "none"} as any),
-                        () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+                  () => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_logic.or (rt.isMalformed (credentialId), rt.isMalformed (newCredentialMaterial)),
+                    () => ({
+                      tag : "left",
+                      value : ({
+                        tag : "invalidRequest"} as any)} as any),
+                    () => (() => {
+                      const changedCredential = {
+                        credentialId : credential.credentialId,
+                        principalRef : credential.principalRef,
+                        credentialType : credential.credentialType,
+                        verifier : credential.verifier,
+                        status : ({
+                          tag : "rotated"} as any),
+                        registeredAt : credential.registeredAt,
+                        expiresAt : credential.expiresAt,
+                        rotatedAt : ({
+                          tag : "given",
+                          value : reads.now} as any),
+                        successorCredentialId : ({
+                          tag : "given",
+                          value : reads.allocatedCredentialId} as any),
+                        revokedAt : credential.revokedAt,
+                        revokedByRef : credential.revokedByRef,
+                        revocationReason : credential.revocationReason,
+                        effectiveStatus : credential.effectiveStatus};
+                      const successorCredential = {
+                        credentialId : reads.allocatedCredentialId,
+                        principalRef : credential.principalRef,
+                        credentialType : credential.credentialType,
+                        verifier : reads.derivedVerifier,
+                        status : ({
+                          tag : "active"} as any),
+                        registeredAt : reads.now,
+                        expiresAt : $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_equality.equal (expiresAt, rt.noExpiry),
                           () => ({
-                            tag : "given",
-                            value : expiresAt} as any),
-                          () => $mod_core_lib_optionals.match (
-                            rt.defaultValidity,
+                            tag : "none"} as any),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
                             () => ({
-                              tag : "none"} as any),
-                            (d: any) => ({
                               tag : "given",
-                              value : rt.instantPlusSeconds (reads.now, d)} as any)))),
-                      rotatedAt : ({
-                        tag : "none"} as any),
-                      successorCredentialId : ({
-                        tag : "none"} as any),
-                      revokedAt : ({
-                        tag : "none"} as any),
-                      revokedByRef : ({
-                        tag : "none"} as any),
-                      revocationReason : ({
-                        tag : "none"} as any),
-                      effectiveStatus : ({
-                        tag : "none"} as any)};
-                    return ({
-                      tag : "right",
-                      value : {
-                        answer : successorCredential.credentialId,
-                        writes : [({
-                          tag : "record",
-                          value : changedCredential} as any), ({
-                          tag : "record",
-                          value : successorCredential} as any)]}} as any);
-                  }) ()))))))));
+                              value : expiresAt} as any),
+                            () => $mod_core_lib_optionals.match (
+                              rt.defaultValidityFor (credential.credentialType),
+                              () => ({
+                                tag : "none"} as any),
+                              (d: any) => ({
+                                tag : "given",
+                                value : rt.instantPlusSeconds (reads.now, d)} as any)))),
+                        rotatedAt : ({
+                          tag : "none"} as any),
+                        successorCredentialId : ({
+                          tag : "none"} as any),
+                        revokedAt : ({
+                          tag : "none"} as any),
+                        revokedByRef : ({
+                          tag : "none"} as any),
+                        revocationReason : ({
+                          tag : "none"} as any),
+                        effectiveStatus : ({
+                          tag : "none"} as any)};
+                      return ({
+                        tag : "right",
+                        value : {
+                          answer : successorCredential.credentialId,
+                          writes : [({
+                            tag : "record",
+                            value : changedCredential} as any), ({
+                            tag : "record",
+                            value : successorCredential} as any)]}} as any);
+                    }) ())))))))));
 }
 
 /**
- * Verify (verify): String 11 (answer: failed-verification(no-active-credential) where it holds, ahead of the choice); Operation 70 (the choice: the effective-active credentials for the pair, the latest registration instant, the least credential id on a tie); Operation 18 (answer: failed-verification(no-active-credential) where the choice finds none); Operation 19 (frame: every reason the pair has no effective-active credential answers the one member no-active-credential, Operation 18 and String 11); Operation 20 (frame: the check function is applied only to the credential the window reading chose, inside the match on that choice); Operation 25 (frame: no field of the credential carries the presented material and no effect of Verify writes it); Operation 26 (frame: every answer's writes list is empty); Operation 22 (answer: failed-verification(material-mismatch) where the check function answers no match); Operation 68 (answer: failed-verification(material-mismatch) where it refuses the presented material); Operation 23 (answer: verified where it answers match, its third answer); Operation 21 (effect, check: the seam's check function on the chosen credential's verifier); Operation 84 (the verified arm carries the principal reference, the credential id of the credential Operation 70 checks against); answer: verified(principal_ref, credential_id) | failed-verification(verification failure) (Verify's signature block)
+ * Verify (verify): String 11 (answer: failed-verification(no-active-credential) where it holds, ahead of the choice); Operation 70 (the choice: the effective-active credentials for the pair, the latest registration instant, the least credential id on a tie); Operation 18 (answer: failed-verification(no-active-credential) where the choice finds none); Operation 19 (frame: every reason the pair has no effective-active credential answers the one member no-active-credential, Operation 18 and String 11); Operation 20 (frame: the check function is applied only to the credential the window reading chose, inside the match on that choice); Operation 25 (frame: no field of the credential carries the presented material and no effect of Verify writes it); Operation 26 (frame: every answer's writes list is empty); Operation 22 (answer: failed-verification(material-mismatch) where the check function answers no match); Operation 68 (answer: failed-verification(material-mismatch) where it refuses the presented material); Operation 23 (answer: verified where it answers match, its third answer); Operation 21 (effect, check: the seam's check function on the chosen credential's verifier); Operation 84 (the verified arm carries the principal reference, the credential id of the credential Operation 70 checks against); answer: verified(principal_ref, credential_id) | failed-verification(credential failure) (Verify's signature block)
  */
 export function verify (
   rt: $type_credential_seam.Runtime,

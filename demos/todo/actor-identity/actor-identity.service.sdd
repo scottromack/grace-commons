@@ -1,4 +1,4 @@
-# Built from library/atoms/actor-identity.idd at 5562d6e2 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/actor-identity.idd at 22f82e9a by tools/grace/emit_demo.py; never edited.
 
 Spec: Attestation actions (service)
 
@@ -13,5 +13,5 @@ Can modify:
   ./gen/actor_identity_seam.ts
 
 Must:
-  Be built from library/atoms/actor-identity.idd at 5562d6e2 and never edited: change the pattern and build again.
+  Be built from library/atoms/actor-identity.idd at 22f82e9a and never edited: change the pattern and build again.
 

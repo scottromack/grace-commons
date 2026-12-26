@@ -41,10 +41,6 @@ export interface Runtime {
    */
   readonly normalize: ((...args: any[]) => any);
   /**
-   * Term default validity: none where the deployment declares it unbounded
-   */
-  readonly defaultValidity: { readonly tag: "given"; readonly value: number } | { readonly tag: "none" };
-  /**
    * Term length bound
    */
   readonly lengthBound: number;
@@ -52,6 +48,10 @@ export interface Runtime {
    * Term material bound
    */
   readonly materialBound: number;
+  /**
+   * Term default validity: the value the deployment declares for a credential type; none for a credential type it declares none for
+   */
+  readonly defaultValidityFor: ((...args: any[]) => any);
   /**
    * Term empty material: whether the value is one of them
    */
@@ -156,15 +156,15 @@ export interface VerifyVerified {
 
 
 /**
- * Term verification failure
+ * Term credential failure
  */
-export type VerificationFailure = { readonly tag: "materialMismatch" } | { readonly tag: "noActiveCredential" };
+export type CredentialFailure = { readonly tag: "materialMismatch" } | { readonly tag: "noActiveCredential" };
 
 
 /**
- * What Verify answers: verified(principal_ref, credential_id) | failed-verification(verification failure)
+ * What Verify answers: verified(principal_ref, credential_id) | failed-verification(credential failure)
  */
-export type VerifyAnswer = { readonly tag: "verified"; readonly value: VerifyVerified } | { readonly tag: "failedVerification"; readonly value: VerificationFailure };
+export type VerifyAnswer = { readonly tag: "verified"; readonly value: VerifyVerified } | { readonly tag: "failedVerification"; readonly value: CredentialFailure };
 
 
 /**

@@ -337,7 +337,7 @@ const mulberry32 = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let 
 const SEAM: any = {"suppliedStream": [[108, 101, 100, 103, 101, 114], [102, 101, 101, 115], []]};
 const ROWS: any = {"eventLogStream": "stream"};
 const bytesOf = (v: any) => (v && typeof v === "object" && "$bytes" in v ? Array(v.$bytes).fill(97) : v);
-const ACTIONS: any = {"Append": {"fn": "append", "inputs": ["data"], "pools": {"data": {"vals": [[97, 98, 99], [], [120], null, 42, {"$bytes": 65537}], "kinds": []}}}, "Read": {"fn": "read", "inputs": ["query"], "pools": {"query": {"vals": [{"sequenceRange": [1, 1]}, {"sequenceRange": [-1, 5]}, {"sequenceRange": [1]}, {"sequenceRange": [2, 3]}], "kinds": []}}}, "Read Event": {"fn": "readEvent", "inputs": ["event id"], "pools": {"event id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}};
+const ACTIONS: any = {"Append": {"fn": "append", "inputs": ["data"], "pools": {"data": {"vals": [[97, 98, 99], [], [120], null, 42], "kinds": []}}}, "Read": {"fn": "read", "inputs": ["query"], "pools": {"query": {"vals": [{"sequenceRange": [1, 1]}, {"sequenceRange": [-1, 5]}, {"sequenceRange": [1]}, {"sequenceRange": [2, 3]}], "kinds": []}}}, "Read Event": {"fn": "readEvent", "inputs": ["event id"], "pools": {"event id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}};
 const FNS: any = { "append": append, "read": read, "readEvent": readEvent };
 class History {
   store = new Map<string, any>(); versions = new Map<string, any[]>(); deleted = new Set<string>();

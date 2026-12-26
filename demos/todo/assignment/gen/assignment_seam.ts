@@ -113,6 +113,21 @@ export interface RecallForTaskOutcome {
 
 
 /**
+ * The refusals Release's guards answer, in its refuses line's order
+ */
+export type ReleaseRejection = { readonly tag: "invalidRequest" } | { readonly tag: "notHeld" };
+
+
+/**
+ * What Release answers when admitted (ok), and the writes it asks of the transaction
+ */
+export interface ReleaseOutcome {
+  readonly answer: string;
+  readonly writes: ReadonlyArray<Write>;
+}
+
+
+/**
  * The refusals Reassign's guards answer, in its refuses line's order
  */
 export type ReassignRejection = { readonly tag: "notKnown" } | { readonly tag: "notActive" } | { readonly tag: "invalidRequest" };
@@ -122,6 +137,21 @@ export type ReassignRejection = { readonly tag: "notKnown" } | { readonly tag: "
  * What Reassign answers when admitted (new assignment id), and the writes it asks of the transaction
  */
 export interface ReassignOutcome {
+  readonly answer: string;
+  readonly writes: ReadonlyArray<Write>;
+}
+
+
+/**
+ * The refusals Reassign For Task's guards answer, in its refuses line's order
+ */
+export type ReassignForTaskRejection = { readonly tag: "notKnown" } | { readonly tag: "invalidRequest" };
+
+
+/**
+ * What Reassign For Task answers when admitted (new assignment id), and the writes it asks of the transaction
+ */
+export interface ReassignForTaskOutcome {
   readonly answer: string;
   readonly writes: ReadonlyArray<Write>;
 }

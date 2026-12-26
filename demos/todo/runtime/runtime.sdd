@@ -10,7 +10,7 @@ Can modify:
   ./runtime.ts
 
 Exposes:
-  stepRt: the runtime pieces an app's printed steps read values through (the seam's Runtime of app/gen/shared_todo_seam.ts, tools/grace/lower_app.py --step): tagOf, valueOf, field, omitted, text, arm, isText, isWhole, isAbsent, same, filter, items, dropSuffix, join, find, seconds, nothing; no word of any app
+  stepRt: the runtime pieces an app's printed steps read values through (the seam's Runtime of app/gen/shared_todo_seam.ts, tools/grace/lower_app.py --step): tagOf, valueOf, field, omitted, text, arm, isText, isWhole, isAbsent, same, filter, record, items, dropSuffix, join, find, seconds, nothing; no word of any app
   rt.isBlank: GRACE-lang Term blank
   rt.isMalformed: Execution Contract Input 1
   rt.normalize: Term description; Description 1, 2, 3, 8 (the description policy)
@@ -21,12 +21,12 @@ Exposes:
   rt.isMalformedWindow: Term window
   rt.instantKey: Execution Contract Logic confinement 10; PRECEDES
   rt.instantMinus: Term window start (now - the window)
-  rt.payloadCap: Event Log: Term payload cap; Operation 5
+  rt.payloadCap: Event Log: Term max payload size; Operation 5
   rt.isMalformedSuppliedStream: Event Log: Term supplied stream; Operation 25
   rt.isOmittedBytes: Shared vocabulary: Term omitted, of bytes; Event Log Operation 22
   rt.isMalformedBytes: Shared vocabulary: Term malformed, of bytes; Event Log Operation 22
   rt.isMalformedInt: Ordering: Term place (a whole number); Operation 4; Execution Contract Input 1
-  rt.byteLength: Event Log: Term payload cap (a count of bytes); Operation 5
+  rt.byteLength: Event Log: Term max payload size (a count of bytes); Operation 5
   rt.isMalformedQuery: Event Log: Term query's malformed clause; Operation 15
   rt.queryMatches: Event Log: Term query; Invariant 5.1; Execution Contract Query 2
   rt.instantPlusSeconds: Session: Term expiry deadline (issued_at + session_duration); Operation 10
@@ -45,11 +45,13 @@ Exposes:
   rt.credentialFilterMatches: Credential: Term filter; Operation 51, 73, 83
   rt.lengthBound: Credential: Term length bound; String 7, 9, 11
   rt.defaultValidity: Credential: Term default validity; Capability requirement 7; Operation 13, 62, 71, 72
+  rt.defaultValidityFor: Credential: Term default validity, per credential type; Capability requirement 7; Operation 13, 62, 87, 88
   rt.noExpiry: Credential: Term no expiry; Operation 85, 86
   rt.defaultLifespan: Invitation: Term default lifespan; Capability requirement 4; Operation 4
   rt.inLifespanBounds: Invitation: Term lifespan bounds; Capability requirement 5; Operation 3
   rt.tokenDigest: Invitation: Term token digest; Term filter; Operation 42
   rt.invitationFilterMatches: Invitation: Term filter; Operation 42, 44
+  rt.grantFilterMatches: Permissions: Term filter; Operation 26, 39, 41
   rt.inRecognizedKinds: Deletion Record: Term recognized kinds; Operation 7
   rt.patternNameCap: Deletion Record: Term pattern name cap; Operation 8, 14, 19
   rt.referenceCap: Deletion Record: Term reference cap; Operation 9, 14; Term continuation key
