@@ -238,7 +238,7 @@ Capability requirement 6: IF a name of a kind pair of the relation kinds EXCEEDS
 Capability requirement 7: IF a relation carries the to item of another relation as the from item, the from item of the other relation as the to item AND the other relation's kind's opposite under the relation kinds as the kind THEN the instance MUST NOT start (Execution Contract Logic confinement 17).
 ```
 
-Term relation kinds: the kind pairs a deployment offers, at least one; where a deployment declares none, the four the guides of three or more trackers list: related to, its own opposite; parent, with child; duplicate of, with duplicates; blocking, with blocked by.
+Term relation kinds: the kind pairs a deployment offers, at least one; where a deployment declares none, the six the guides of three or more trackers list: related to, its own opposite; parent, with child; duplicate of, with duplicates; blocking, with blocked by; precedes, with follows; copied from, with copied to.
 
 Term kind pair: a kind's name and its opposite's name, the two the same for a kind that reads the same from both ends; written once for such a kind.
 
@@ -280,17 +280,20 @@ NOTE: composing patterns — none yet.
 
 ### Two tasks, one relation
 
-With the relation kinds at their default: Ana opens task `t-12`, "Log-in page", and marks it blocked by `t-9`, "Set up the database": the app calls `relate("t-12", "t-9", "blocked by")`, which answers ok. On `t-9`'s page the app calls `relations_of("t-9")`, which answers `t-12`, blocking. Ben, on `t-9`, marks the same thing from his end, `relate("t-9", "t-12", "blocking")`: it answers ok and writes nothing. Ana also relates the two, `relate("t-9", "t-12", "related to")`: a second relation, since the kind differs, and both tasks read related to. When the database is set up, Ben takes the block away from `t-9`'s end, `unrelate("t-9", "t-12", "blocking")`, and `t-12` no longer reads it. `relate("t-12", "t-9", "follows")` answers invalid-kind: the default kinds name no follows.
+With the relation kinds at their default: Ana opens task `t-12`, "Log-in page", and marks it blocked by `t-9`, "Set up the database": the app calls `relate("t-12", "t-9", "blocked by")`, which answers ok. On `t-9`'s page the app calls `relations_of("t-9")`, which answers `t-12`, blocking. Ben, on `t-9`, marks the same thing from his end, `relate("t-9", "t-12", "blocking")`: it answers ok and writes nothing. Ana also relates the two, `relate("t-9", "t-12", "related to")`: a second relation, since the kind differs, and both tasks read related to. When the database is set up, Ben takes the block away from `t-9`'s end, `unrelate("t-9", "t-12", "blocking")`, and `t-12` no longer reads it. `relate("t-12", "t-9", "implements")` answers invalid-kind: the default kinds name no implements.
 
 ## Source
 
 Task Relation keeps the relation between two items as the trackers' guides and three written standards keep it:
 
-- **Redmine, the guide on issues, *Related issues*** (https://www.redmine.org/projects/redmine/wiki/RedmineIssues; Jean-Philippe Lang, the General Public License, version 2 or later; some of this is based on it, and no code is copied) — five kinds, each directed one the reciprocal of its pair on the other issue, and each kind's effect a rule on the issues: the opposite reading, and the effects left to the app.
+- **Redmine, the guide on issues, *Related issues*** (https://www.redmine.org/projects/redmine/wiki/RedmineIssues; Jean-Philippe Lang, the General Public License, version 2 or later; some of this is based on it, and no code is copied) — five kinds, each directed one the reciprocal of its pair on the other issue, and each kind's effect a rule on the issues: the opposite reading, the pairs precedes, with follows, and copied from, with copied to, and the effects left to the app.
 - **MantisBT, the Admin Guide, section 6.4** (https://www.mantisbt.org/docs/master/en-US/Admin_Guide/html-desktop/) — relationships viewed, added and deleted: related to, parent and child, duplicate of and has duplicate. [Unrelate] and the default list.
 - **Plane, *Work item details* and *Custom relations*** (https://docs.plane.so/work-items/work-item-details, https://docs.plane.so/work-items/custom-relations) — the matching relation added to the other work item, and relation kinds a workspace admin defines, each with an inward and an outward name: the kind pair and the relation kinds as a setting.
-- **Vikunja, *Task relations*** (https://vikunja.io/help/task-relations) — kinds each with its opposite, related reading the same from both sides, the opposite shown automatically, and a remove: the kind that is its own opposite.
+- **Vikunja, *Task relations*** (https://vikunja.io/help/task-relations) — kinds each with its opposite, related reading the same from both sides, the opposite shown automatically, and a remove: the kind that is its own opposite, and the pairs precedes, with follows, and copied from, with copied to.
 - **Zammad, the user manual's *Link*** (https://user-docs.zammad.org/en/latest/advanced/ticket-actions/link.html) — normal links and parent and child links, one or more tickets for each type.
+- **OpenProject, the user guide's *Work package relations and hierarchies*** (https://www.openproject.org/docs/user-guide/work-packages/work-package-relations-hierarchies/) — predecessor (before) and successor (after), a chronological relation between two work packages: the pair precedes, with follows.
+- **Azure DevOps, the *Link type reference*** (https://learn.microsoft.com/en-us/azure/devops/boards/queries/link-type-reference?view=azure-devops) — successor and predecessor, a predecessor being a work item that should complete before the current item: the pair precedes, with follows.
+- **Jira, Atlassian Support's *Link work items*** (https://support.atlassian.com/jira-software-cloud/docs/link-issues/) — clones and is cloned by among the link types a work item can have: the pair copied from, with copied to.
 - **RFC (Request for Comments) 5545, section 3.8.4.5, and RFC 9253, sections 4 and 6.2** — a relation written on one side, of a kind with parent, child and sibling, its implications left to the system: one record, no effect. RFC 9253's gap is a MAY, and is struck here.
 - **The World Wide Web Consortium's Simple Knowledge Organization System Reference, section 8** (https://www.w3.org/TR/skos-reference/) — narrower the inverse of broader, related symmetric, a third party's own relations, and no statement against a concept related to itself or a cycle: Invariant 1 and Non-goal 3.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the items, their states and the permission to concepts of their own.
@@ -330,7 +333,7 @@ Term record verbs: identify, carry, answer, record, remove, write, supply, decla
 
 Term value sets: action rejection — invalid-item-reference | invalid-kind | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
-Term bounds: relation kinds (at least one kind pair, no name blank or over the string cap and none in two pairs; the four pairs of the default where a deployment declares none); string cap (the bound on an item reference's length and on a kind's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: relation kinds (at least one kind pair, no name blank or over the string cap and none in two pairs; the six pairs of the default where a deployment declares none); string cap (the bound on an item reference's length and on a kind's length in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
