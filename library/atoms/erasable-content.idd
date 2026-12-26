@@ -1,10 +1,10 @@
 ---
-title: Erasure Coordination
+title: Erasable Content
 id: 90
 audience: common
 ---
 
-# Erasure Coordination
+# Erasable Content
 
 <details markdown="block">
 <summary>Table of contents</summary>
@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept. The app keeps a person's data here, under the event id an event log minted, and puts none of it in the event itself. The atom erases no event, weighs no erasure request against a retention or a hold, and records no one who asked.
+Erasable Content keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept. The app keeps a person's data here, under the event id an event log minted, and puts none of it in the event itself. The atom erases no event, weighs no erasure request against a retention or a hold, and records no one who asked.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -319,7 +319,7 @@ A clinic's audit log appends an event for each chart note, and keeps the note's 
 
 ## Source
 
-Erasure Coordination keeps content that may have to be erased apart from the record that must stay:
+Erasable Content keeps content that may have to be erased apart from the record that must stay:
 
 - **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 17** — the right to erasure, which requires that the content be truly gone; its exceptions in Article 17(3), such as a legal obligation to keep a record, are weighed by the composing pattern (Non-goal 1, Non-goal 2).
 - **Mathias Verraes, *Forgettable Payloads*** — the event-sourcing pattern of keeping an event's sensitive content in a separate store, referenced by the event, so the content can be removed while the event log stays immutable.
@@ -417,8 +417,8 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/erasure-coordination.idd`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/erasable-content.idd`.
 
 </details>
 
-NOTE: End of Erasure Coordination.
+NOTE: End of Erasable Content.
