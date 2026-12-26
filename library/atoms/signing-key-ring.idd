@@ -19,7 +19,7 @@ Signing Key Ring keeps, for each ring of signing keys an app names, which key si
 <details markdown="block">
 <summary>WHY</summary>
 
-A server that signs its tokens changes its key from time to time, and a token signed a minute before the change must still check afterwards, so the old key stays published for a while and then goes; a key found to be leaked is rotated out and then revoked, which ends it at once. No atom kept which key signs now: Credential holds one active credential for a principal and a rotated one stops verifying at once, and Tamper Evidence and Sealer say whether records changed. This atom is that rotation at its smallest: one current key for each ring, a key that steps back is never current again, one window after which it is checkable no more, and a revoke for a key that must go sooner.
+A server that signs its tokens changes its key from time to time, and a token signed a minute before the change must still check afterwards, so the old key stays published for a while and then goes; a key found to be leaked is rotated out and then revoked, which ends it at once. No other atom keeps which key signs now. This atom keeps one current key for each ring, a key that steps back is never current again, one window after which it is checkable no more, and a revoke for a key that must go sooner.
 
 </details>
 
@@ -300,9 +300,9 @@ Capability requirement 4: The deployment MAY declare the string cap PER Executio
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with an end instant an earlier call set, in Operation 8, Operation 9, Operation 15 and Operation 16 and in Invariant 3.1, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 18, Logic confinement 7), and one instance's readings never go back (Execution Contract Logic confinement 24).
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with an end instant an earlier call set, in Operation 8, Operation 9, Operation 15 and Operation 16 and in Invariant 3.1, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 18, Logic confinement 7), and the order of one instance's readings is Execution Contract Logic confinement 24's.
 
-Term retired window: how long a key stays checkable after it steps back — a [Retired Window]; 8 hours where a deployment declares none, the window signxline keeps a retired key verifying, which is also the longest life of its access tokens.
+Term retired window: how long a key stays checkable after it steps back — a [Retired Window]; 8 hours where a deployment declares none.
 
 #### Retired Window
 
@@ -343,7 +343,7 @@ Composition note 1: A composing pattern MUST sign with the key [Read Current Key
 Composition note 2: A composing pattern MUST decide who may rotate a key AND who may revoke a key, since [Rotate Key] and [Revoke Key] check no caller (Non-goal 6).
 ```
 
-NOTE: the retired window and a token's life — a token signed just before a rotation checks until the retired window has passed, so a composing pattern that wants every token it signs to check for its whole life declares a retired window no shorter than the longest life of a token it signs plus the gap between its read of the current key and its signing, as signxline keeps 8 hours against its 8-hour tokens and as NIST (the United States National Institute of Standards and Technology) SP (Special Publication) 800-57 gives a verification key the period in which its signatures need to be verified.
+NOTE: the retired window and a token's life — a token signed just before a rotation checks until the retired window has passed, so a composing pattern that wants every token it signs to check for its whole life declares a retired window no shorter than the longest life of a token it signs plus the gap between its read of the current key and its signing, as NIST (the United States National Institute of Standards and Technology) SP (Special Publication) 800-57 gives a verification key the period in which its signatures need to be verified.
 
 NOTE: a leaked key — [Revoke Key] refuses the current key, so the order is [Rotate Key], then [Revoke Key] of the key that stepped back, as zeroauthy's emergency rotation does; a verifier that cached the published set may still accept the revoked key until its own cache ends, which is the verifier's to bound.
 
@@ -377,7 +377,7 @@ Acceptable when the checks below are provable to an external auditor from the ke
 Check 1.1: An auditor MUST find EVERY key carrying key id AND ring reference (State 1).
 Check 1.2: An auditor MUST find EVERY key id a key carries in a committed version carried by a key in EVERY later committed version (State 2).
 Check 1.3: An auditor MUST find no committed version in which two keys carrying one ring reference both carry a blank end instant (Invariant 1.1).
-Check 1.4: An auditor MUST find no two key records sharing a key id across the committed versions (Invariant 5.1).
+Check 1.4: An auditor MUST find no committed version in which two keys carry one key id (Invariant 5.1, Execution Contract Database 8).
 Check 1.5: An auditor MUST find every key's ring reference the same in every version of the key (Invariant 5.2).
 Check 2.1: IF a key's end instant DOES NOT EQUAL blank in a committed version THEN an auditor MUST find the key's end instant DOES NOT EQUAL blank in every later committed version (Invariant 2.1, Execution Contract Generation acceptance 1).
 Check 2.2: An auditor MUST find no key whose end instant in a committed version follows the key's end instant in an earlier committed version where that end instant DOES NOT EQUAL blank (Invariant 2.2).
@@ -429,7 +429,7 @@ Term cited: none.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -437,11 +437,9 @@ Term cited: none.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 826d0081 — foundational count 2, not clean
-foundational: 2026-12-26 — Final Critique 2 — Invariant 4.1 and Invariant 4.2 each barred the key the other allowed, so [Rotate Key] could write no key at all; one invariant now names both keys a rotation writes (Invariant 4.1, Operation 2, Operation 4)
-foundational: 2026-12-26 — Final Critique 2 — Invariant 3.1 read on the key as the write leaves it forbade the end instant Operation 8 writes, so one build refused every revoke; it now reads the end instant the call's read held (Invariant 3.1, Operation 8)
+last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at 9a6bc667 — foundational count 0, clean
 
 retired labels: 1
 open: none

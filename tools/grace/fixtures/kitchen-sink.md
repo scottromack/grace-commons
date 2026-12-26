@@ -57,6 +57,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Selective Disclosure](../../../library/atoms/selective-disclosure.idd)
 - [Session](../../../library/atoms/session.idd)
 - [Shipping Option](../../../library/atoms/shipping-option.idd)
+- [Signing Key Ring](../../../library/atoms/signing-key-ring.idd)
 - [State Machine](../../../library/atoms/state-machine.idd)
 - [Subscription](../../../library/atoms/subscription.idd)
 - [Sweep](../../../library/atoms/sweep.idd)

@@ -270,7 +270,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key actor id; follow-up Count Failure.
 
-**[Signing Key Ring](./atoms/signing-key-ring.idd)** (462 lines). Signing Key Ring keeps, for each ring of signing keys an app names, which key signs now and which keys that stepped back may still check what they signed.
+**[Signing Key Ring](./atoms/signing-key-ring.idd)** (460 lines). Signing Key Ring keeps, for each ring of signing keys an app names, which key signs now and which keys that stepped back may still check what they signed.
 
 - No bond lines yet.
 
