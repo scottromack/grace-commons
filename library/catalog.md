@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-73 atoms, 62 with bond lines; 2 app(s).
+74 atoms, 63 with bond lines; 1 app(s).
 
 ## Atoms
 
@@ -66,7 +66,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (913 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is left, by an outcome bond (a bond of Bonds by which an app picks an atom to show that one case), to an atom an app may pick, and an app that picks none declares a message of its own.
+**[Contact Layer](./atoms/contact-layer.idd)** (911 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is left, by an outcome bond (a bond of Bonds by which an app picks an atom to show that one case), to an atom an app may pick, and an app that picks none declares a message of its own.
 
 - Needs outcome.
 
@@ -98,7 +98,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints invocation id. Needs lock lock key; journal closing record, intent record; seal. Offers key invocation id.
 
-**[Erasure Coordination](./atoms/erasure-coordination.idd)** (417 lines). Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, every read of its content answers erased, with the instant, and before that every read answers the content as it was kept.
+**[Erasure Coordination](./atoms/erasure-coordination.idd)** (424 lines). Erasure Coordination keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept.
 
 - Needs key event id.
 
@@ -170,6 +170,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
+**[Open Time](./atoms/open-time.idd)** (481 lines). Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the spans standing there, the new one counted, would number more than the smallest limit among them.
+
+- Mints span id. Needs key opaque. Offers key span id.
+
 **[Ordering](./atoms/ordering.idd)** (457 lines). Ordering keeps the sequence of one holder's items, named by a sequence key the app supplies, such as one list's tasks or one person's lists: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
 
 - Needs key item; key opaque.
@@ -214,7 +218,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints quorum id. Needs key actor id. Offers key quorum id.
 
-**[Rate Limit](./atoms/rate-limit.idd)** (351 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token that comes back after the refill interval, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
+**[Rate Limit](./atoms/rate-limit.idd)** (378 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token that comes back after the refill interval, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
 
 - No bond lines yet.
 
@@ -258,7 +262,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
-**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (440 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked until that span has passed or an [Unlock] takes its tally out.
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (468 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it, or until an [Unlock] takes its tally out.
 
 - Needs key actor id; follow-up Count Failure.
 
@@ -339,21 +343,3 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Task needs key actor id: met by Actor Identity.
 - Task needs journal task events: met by Event Log.
 - Shared Todo as an app needs permission actor id: met by Permissions.
-
-**[Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Credential, Dropped Connection, Event Log, List, Notification, Ordering, Permissions, Profile, Session, Task.
-
-- Credential needs key actor id: met by Actor Identity.
-- List needs key actor id: met by Actor Identity.
-- Notification needs key party: met by Actor Identity.
-- Ordering needs key item: met by List, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Credential, Event Log, List, Notification, Permissions, Session, Task.
-- Permissions needs key actor id: met by Actor Identity.
-- Permissions needs follow-up Grant: met by no offer of the app's atoms.
-- Profile needs key actor id: met by Actor Identity.
-- Session needs key actor id: met by Actor Identity.
-- Session needs key credential id: met by Credential.
-- Session needs follow-up Issue: met by Credential.
-- Task needs key list id: met by List.
-- Task needs key actor id: met by Actor Identity.
-- Task needs journal task events: met by Event Log.
-- Todo as an app needs permission actor id: met by Permissions.

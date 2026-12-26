@@ -326,7 +326,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "todo",
+  "status": "doing",
   "title": "Erasure Coordination"
  },
  "escalation": {
@@ -584,6 +584,21 @@
   "status": "done \u2014 2026-12-11",
   "title": "Observation"
  },
+ "open-time": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "todo",
+  "title": "Open Time"
+ },
  "ordering": {
   "audience": "common",
   "domain": null,
@@ -761,7 +776,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "todo",
+  "status": "doing",
   "title": "Rate Limit"
  },
  "reaction": {
@@ -918,7 +933,7 @@
   "audience": "common",
   "domain": null,
   "done": false,
-  "invariants": 3,
+  "invariants": 4,
   "kind": "atom",
   "models": {
    "als": false,
