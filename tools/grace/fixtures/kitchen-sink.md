@@ -42,6 +42,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Open Time](../../../library/atoms/open-time.idd)
 - [Ordering](../../../library/atoms/ordering.idd)
 - [Owed Record](../../../library/atoms/owed-record.idd)
+- [Parent Link](../../../library/atoms/parent-link.idd)
 - [Party Identity](../../../library/atoms/party-identity.idd)
 - [Permissions](../../../library/atoms/permissions.idd)
 - [Post](../../../library/atoms/post.idd)

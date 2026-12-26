@@ -64,7 +64,7 @@ Term child's link: the link carrying the call's child item as the child item.
 
 ### Every action
 
-Term linking action: [Set Parent] | [Clear Parent] — the actions that name a child item and answer ok.
+Term linking action: [Set Parent] | [Clear Parent] — the actions that name a child item.
 
 ```
 Operation 1: IF the child item EQUALS blank OR the child item is malformed THEN a linking action MUST answer invalid-item-reference.
@@ -78,7 +78,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the links |
 |---|---|---|---|
 | a linking action | the child item blank, not a string, or over the string cap | [Invalid Item Reference] | none (Operation 1) |
-| [Read Parent] or [Read Children] | the item reference blank, not a string, or over the string cap | [Invalid Item Reference] | none (Operation 17, Operation 18) |
+| [Read Parent] or [Read Children] | the item reference blank, not a string, or over the string cap as the call carries it | [Invalid Item Reference] | none (Operation 17, Operation 18, Execution Contract Query 5) |
 | a linking action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -193,7 +193,7 @@ Operation 18: IF the item reference EQUALS blank OR the item reference is malfor
 
 | Call | Case | Answer | Effect on the links |
 |---|---|---|---|
-| [Read Children] | any item reference the call does not refuse | children, the items directly under the item, in code point order; an empty list where none | none (Operation 14 to Operation 16) |
+| [Read Children] | any item reference the call does not refuse | children, the items directly under the item, in code point order; an empty list where none | none (Operation 14 through 16) |
 
 A link puts one item directly under another. An item's children's children are read by calling [Read Children] again for each child.
 
@@ -220,7 +220,7 @@ With links recorded by `set_parent("t-21", "t-20")` and `set_parent("t-22", "t-2
 
 ### Concurrency
 
-Two [Set Parent] calls that would together close a loop, `t-1` under `t-2` and `t-2` under `t-1`, are decided in the commit order (Execution Contract Order 1): each reads the ancestors inside the transaction that writes its link (Execution Contract Database 2), so the later reads the earlier's link among the ancestors and answers would-loop.
+Two [Set Parent] calls that would together close a loop, `t-1` under `t-2` and `t-2` under `t-1`, are decided in the commit order (Execution Contract Order 1): each reads the ancestors inside the transaction that writes its link (Execution Contract Database 2, whose first sentence holds for writes to two records), so the later reads the earlier's link among the ancestors and answers would-loop.
 
 ### Indeterminate outcome
 
@@ -228,7 +228,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### What undoes a write
 
-[Clear Parent] undoes a [Set Parent] that gave an item its first parent, and [Set Parent] with the earlier parent undoes a [Set Parent] that replaced it and a [Clear Parent], so long as no call has since put the earlier parent under the item; where one has, Operation 5 answers would-loop and the item keeps its parent. Execution Contract Database 5 keeps every earlier version of the links readable, the earlier parent among them (Execution Contract Undo 1, Execution Contract Undo 2, Execution Contract Undo 4).
+[Clear Parent] undoes a [Set Parent] that gave an item its first parent, and [Set Parent] with the earlier parent undoes a [Set Parent] that replaced it and a [Clear Parent], so long as the item is not an ancestor of the earlier parent (Operation 5) and the earlier parent is within the string cap as it stands (Execution Contract Input 6); where either fails, the undo is refused and the item stands as it stood. Execution Contract Database 5 keeps every earlier version of the links readable, the earlier parent among them (Execution Contract Undo 1, Execution Contract Undo 2, Execution Contract Undo 4).
 
 ## Optional
 
@@ -280,7 +280,7 @@ Parent Link keeps a parent as the trackers' own guides keep it:
 
 - **Redmine, the guide on issues, *Subtasks*** (https://www.redmine.org/projects/redmine/wiki/RedmineIssues; Jean-Philippe Lang, the General Public License, version 2 or later; some of this is based on it, and no code is copied) — one parent task field on the subtask, filled at creation or later by updating the task, a subtask with subtasks of its own and no limit to the depth: [Set Parent], and Non-goal 5.
 - **Plane, *Work item details*** (https://docs.plane.so/work-items/work-item-details) — set or change the parent, a parent shown above a work item's title and its sub-work items listed, remove parent with the work item left standing alone, and the trash of a parent's sub-work items: [Set Parent], [Read Parent], [Read Children], [Clear Parent], and Non-goal 1.
-- **Super Productivity, the guide's *Subtasks* and *Manage Subtasks*** (https://github.com/super-productivity/super-productivity, docs/wiki; Johannes Millan and contributors, the MIT License) — the subtask holding a reference to one parent, the parent its ordered list, and a move to another parent or out from under it: Invariant 1, [Clear Parent] and Non-goal 2.
+- **Super Productivity, the guide's *Subtasks* and *Manage Subtasks*** (https://github.com/super-productivity/super-productivity, docs/wiki; Johannes Millan and contributors, the MIT License) — the subtask holding a reference to one parent, the parent its ordered list, and a move to another parent or out from under it: Invariant 1.1, [Clear Parent] and Non-goal 2.
 - **Tasks.org, the guide *Manual sorting*** (https://github.com/tasks/docs) — a task dragged to the side becomes a subtask: [Set Parent].
 - **RFC 5545 (the Internet Engineering Task Force's iCalendar standard), sections 3.2.15 and 3.8.4.5** — a related component named as a parent, a child or a sibling, which a to-do may carry more than once, and the parent's effect on its children left to the system: the relation of many parents is Task Relation's, and Non-goal 1.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the items, their states and the permission to concepts of their own.
@@ -339,7 +339,7 @@ Term cited: item, malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -347,11 +347,9 @@ Term cited: item, malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 1, a full round, frozen at e38d8fa9 — foundational count 2, not clean
-foundational: 2026-12-26 — Final Critique 1 — the answer for a non-string or over-cap item reference stood only in case rows that carry no force, so a build answered invalid-request where another answered invalid-item-reference (Operation 1, Operation 3, Operation 17, Operation 18, Execution Contract Input 2, Input 3)
-foundational: 2026-12-26 — Final Critique 1 — Invariant 2.1 and Check 1.3 used the grammar's effect verb stand in another sense, so no state was forbidden and the check was unreadable (Invariant 2.1, Check 1.3, Term record verbs)
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at f93dddf3 — foundational count 0, clean
 
 retired labels: 0
 open: none
