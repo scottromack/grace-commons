@@ -35,5 +35,19 @@ class AppRuleChecks(unittest.TestCase):
             codes = {f.code for f in check.scan(p)} & check.APP_RULE_CHECKS
         self.assertEqual(codes, {"P-pronoun", "V-or-obligation"})
 
+    def test_the_copula_check_fires_on_a_planted_passive(self):
+        # C-copula's twin, a planted line held here and read from no app's page (unit `tooling: C-copula keeps its
+        # twin in the tests of the tool that holds it`): App permission 1 is the passive the plain Todo's page once
+        # carried, "MUST NOT be gated"; App permission 2 carries a declared verb and draws no rule check.
+        text = ("# Pair\n\n```\n"
+                "App permission 1: sign up, request reset and finish reset MUST NOT be gated.\n"
+                "App permission 2: The app MUST gate read list on the scope `member` of the list.\n"
+                "```\n")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "index.md"
+            p.write_text(text, encoding="utf-8")
+            found = [f for f in check.scan(p) if f.code in check.APP_RULE_CHECKS]
+        self.assertEqual([(f.line, f.code) for f in found], [(4, "C-copula")])
+
 if __name__ == "__main__":
     unittest.main()
