@@ -158,7 +158,7 @@ Term capability id: opaque — the one value naming one capability, minted by th
 
 Term observation id: opaque — the one value naming one recorded observation, minted when the observation is recorded and never reused.
 
-Term step id: opaque — the one value naming one approval step, minted when the step is submitted and never reused.
+Term step id: item — the one value naming one approval step, minted when the step is submitted and never reused.
 
 Term consent id: opaque — the one value naming one consent record, minted when the consent is granted and never reused.
 
