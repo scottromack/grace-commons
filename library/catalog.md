@@ -122,7 +122,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (457 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo window has passed.
+**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (466 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo end the keep set from the memo window has passed.
 
 - Mints memo id. Offers key memo id.
 
