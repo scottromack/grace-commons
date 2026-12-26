@@ -120,6 +120,7 @@ class SharedTodoProgramTest(unittest.TestCase):
                 ("list Ordering", "opaque", "sequences"): ("actor_id", "Bond instance 8"),
                 ("Due Date", "item", "due dates"): ("task_id", "Bond instance 9"),
                 ("Reaction", "item", "reactions"): ("task_id", "Bond instance 10"),
+                ("Assignment", "item", "assignments"): ("task_id", "Bond instance 11"),   # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26)
                 ("Notification", "party", "notifications"): ("actor_id", "Bond 8")}
         needs = self.kind_needs()
         self.assertEqual(set(needs), set(want))

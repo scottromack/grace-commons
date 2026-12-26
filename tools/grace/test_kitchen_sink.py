@@ -60,7 +60,9 @@ class KitchenSinkTest(unittest.TestCase):
         heads = [l[:2] for l in lines if not l.startswith(" ")]
         self.assertEqual(heads, ["A.", "B.", "C."])
         self.assertEqual(cycles, [])
-        self.assertIn("   chain:  List.Delete List -> Task.Delete List Tasks -> Assignment.Recall For Task", lines)
+        # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Assignment's item need has five producers, so its on end is bound per app, no forced chain
+        self.assertTrue(any(l.startswith("   Assignment.Recall For Task  (item)  <-  several, producers 5, bound per app: ")
+                            and "Task.Delete List Tasks" in l for l in lines))
         self.assertTrue(any(l.startswith("   Invitation.Accept [accepted]  ->  Permissions.Grant") for l in lines))
 
     def test_a_cycle_among_forced_edges_fails_and_names_its_closing_edge(self):
