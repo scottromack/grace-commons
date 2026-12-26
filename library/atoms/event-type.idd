@@ -1,0 +1,555 @@
+---
+title: Event Type
+id: 99
+audience: common
+---
+
+# Event Type
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Event Type keeps the kinds of booking a business offers, such as a clinic's new patient visit or a salon's haircut, each with the terms a new booking of it is made under: a name, a length, a buffer before and a buffer after, a slot interval that start times fall on, a capacity of bookings one start takes, and whether it stands open or retired. A read always answers the terms as last set. The app calls [Make Event Type] with a name and a length, [Set Terms] to change any term, retiring and reopening included, and [Read Event Type] to read them. Making, moving and counting bookings, opening hours, the terms a booking already made keeps, and who may change a type belong to other patterns.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Every booking tool read keeps one record for each kind of booking, which many bookings and many calendars share: Medplum's service, Easy!Appointments' service, Cal.com's link and HL7 FHIR's HealthcareService. Four ghost designs ask for it (Easy!Appointments, Medplum and Cal.diy as Event Type, LibreBooking as Booking Terms). This atom is that record at its smallest: the terms three or more of the sources keep and no more, one default the sources split, a type that is retired and never removed, and nothing of a booking itself.
+
+</details>
+
+## What it keeps
+
+### The event types
+
+Term event type: one kind of booking and its terms under one event type id — an [Event Type Record].
+
+#### Event Type Record
+
+Kind: Type
+
+```
+Identity 1: The atom MUST identify an event type by the event type's event type id.
+Identity 2: The host MUST allocate the event type id for [Make Event Type] at the atom's seam.
+Identity 3: [Make Event Type] MUST NOT take an event type id from the business caller.
+Identity 4: The host MUST NOT reuse an event type id.
+```
+
+Term name: the text an event type is called by, as the business wrote it — a [Name].
+
+#### Name
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: name
+
+NOTE: no rule asks a name to be unique, so two event types may carry one name.
+
+Term length: how long a booking of the event type lasts, one of the lengths — a [Length].
+
+#### Length
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: length
+
+Term buffer before: the time kept free before a booking of the event type starts, one of the buffers — a [Buffer Before].
+
+#### Buffer Before
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: buffer_before
+
+Term buffer after: the time kept free after a booking of the event type ends, one of the buffers — a [Buffer After].
+
+#### Buffer After
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: buffer_after
+
+Term slot interval: the step between the start times a booking of the event type may take, one of the slot intervals — a [Slot Interval].
+
+#### Slot Interval
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: slot_interval
+
+Term capacity: how many bookings of the event type one start time takes, one of the capacities — a [Capacity].
+
+#### Capacity
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: capacity
+
+Term standing: whether the event type takes new bookings, one of the standings, open or retired — the [Standing].
+
+#### Standing
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: standing
+
+Term open: the standing of an event type that takes new bookings — [Open].
+
+#### Open
+
+Kind:       Member
+Member of:  the standing
+Projection: open
+
+Term retired: the standing of an event type that takes no new booking; its terms are still read — [Retired].
+
+#### Retired
+
+Kind:       Member
+Member of:  the standing
+Projection: retired
+
+Term event type's terms: the event type's name, length, buffer before, buffer after, slot interval, capacity AND standing.
+
+Term call's terms: the name, length, buffer before, buffer after, slot interval, capacity AND standing the call carries.
+
+Term minute count: a whole number of minutes, carried as a whole number and never as text (Execution Contract Input 1) — what a length, a buffer and a slot interval carry.
+
+Term lengths: the minute counts no less than 1.
+
+Term buffers: the minute counts no less than zero.
+
+Term slot intervals: the minute counts no less than 1.
+
+Term capacities: the whole numbers no less than 1, carried as a whole number and never as text (Execution Contract Input 1).
+
+Term standings: open | retired.
+
+```
+State 1: EVERY event type MUST carry event type id, name, length, buffer before, buffer after, slot interval, capacity AND standing.
+State 2: EVERY event type MUST stand in EXACTLY ONE OF open, retired.
+State 3: The atom MUST NOT remove an event type.
+```
+
+### The rules of an event type
+
+```
+Event Type 1: [Make Event Type] MUST give the event type the event type id the host allocated for the call.
+Event Type 2: [Make Event Type] MUST give the event type a buffer before of zero, a buffer after of zero, the default slot interval, a capacity of 1 AND the standing open.
+Event Type 3: IF the call's terms DOES NOT EQUAL the event type's terms THEN [Set Terms] MUST replace the event type's terms with the call's terms.
+Event Type 4: An action MUST NOT change an event type's event type id.
+```
+
+NOTE: why Event Type 2 — the sources' forms for a new type ask for a name and a length and fill in the rest: no buffer, one booking a start, and the slot interval the sources disagree on, which is the deployment's setting.
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the event type id EQUALS blank THEN [Set Terms] MUST answer invalid-id.
+Operation 2: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Make Event Type] and [Set Terms] MUST answer invalid-name.
+Operation 3: IF the length EQUALS blank OR the length IS NOT IN the lengths THEN [Make Event Type] and [Set Terms] MUST answer invalid-length.
+```
+
+NOTE: Operation 1 to Operation 3 are the blank required inputs every pattern still states until the contract's line is read by the tools; they leave with theirs.
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the event types |
+|---|---|---|---|
+| a writing action | an input not of its declared type, or the event type id over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 2) |
+| a writing action | the event type id blank, the name blank or over the string cap, or the length not one of the lengths | [Invalid Id] for a blank event type id, [Invalid Name] for the name, [Invalid Length] for the length; with two at once, the last row of this table decides | none (Operation 1, Operation 2, Operation 3) |
+| a writing action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| a writing action | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Id
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-id
+
+#### Invalid Name
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-name
+
+#### Invalid Length
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-length
+
+#### Invalid Request
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Make Event Type
+
+Kind: Operation
+
+```
+make_event_type(name, length)
+  answers event type id
+  refuses invalid-request | invalid-name | invalid-length | storage-failure
+```
+
+```
+Operation 4: [Make Event Type] MUST answer the event type's event type id.
+```
+
+| Call | Case | Answer | Effect on the event types |
+|---|---|---|---|
+| [Make Event Type] | a name and a length | the new event type id | one event type lands, open, carrying the name and the length, no buffer, the default slot interval and a capacity of 1 (Event Type 1, Event Type 2, Execution Contract Input 4, Operation 4) |
+
+- `make_event_type("New patient visit", 60)` — answers an event type id, say `e1`: the type stands open, 60 minutes long, with the slot interval at its default of 60 minutes.
+- `make_event_type("New patient visit", 0)` — rejected as [Invalid Length]: a length is one minute or more.
+
+### Set Terms
+
+Kind: Operation
+
+```
+set_terms(event_type_id, name, length, buffer_before, buffer_after, slot_interval, capacity, standing)
+  answers ok
+  refuses invalid-request | invalid-id | invalid-name | invalid-length | invalid-buffer | invalid-interval | invalid-capacity | invalid-standing | unknown-event-type | storage-failure
+```
+
+```
+Operation 5: IF the buffer before EQUALS blank OR the buffer before IS NOT IN the buffers OR the buffer after EQUALS blank OR the buffer after IS NOT IN the buffers THEN [Set Terms] MUST answer invalid-buffer.
+Operation 6: IF the slot interval EQUALS blank OR the slot interval IS NOT IN the slot intervals THEN [Set Terms] MUST answer invalid-interval.
+Operation 7: IF the capacity EQUALS blank OR the capacity IS NOT IN the capacities THEN [Set Terms] MUST answer invalid-capacity.
+Operation 8: IF the standing EQUALS blank OR the standing IS NOT IN the standings THEN [Set Terms] MUST answer invalid-standing.
+Operation 9: IF no event type EXISTS for the event type id THEN [Set Terms] MUST answer unknown-event-type.
+Operation 10: [Set Terms] MUST answer ok.
+Operation 11: IF the call's terms EQUAL the event type's terms THEN [Set Terms] MUST NOT write.
+```
+
+NOTE: why Operation 11 — the event type's versions record only real changes.
+
+Term ok: an answer that carries nothing.
+
+| Call | Case | Answer | Effect on the event types |
+|---|---|---|---|
+| [Set Terms] | a buffer, the slot interval, the capacity or the standing not one of its set | [Invalid Buffer], [Invalid Interval], [Invalid Capacity] or [Invalid Standing] | none (Operation 5, Operation 6, Operation 7, Operation 8) |
+| [Set Terms] | the call is admitted and no event type exists for the event type id | [Unknown Event Type] | none (Operation 9) |
+| [Set Terms] | the call is admitted, the event type exists and a term differs | [Ok] | the event type's terms become the call's, its event type id stays (Event Type 3, Event Type 4, Operation 10) |
+| [Set Terms] | the call is admitted, the event type exists and every term is its own | [Ok] | none, no write (Operation 11, Operation 10) |
+
+- `set_terms("e1", "New patient visit", 45, 0, 10, 15, 1, "open")` — answers ok: the type now lasts 45 minutes, keeps 10 minutes free after, and starts every 15 minutes.
+- `set_terms("e1", "New patient visit", 45, 0, 10, 15, 1, "retired")` — answers ok: the type is retired, and its terms still read.
+- `set_terms("e1", "New patient visit", 45, 0, 10, 15, 0, "open")` — rejected as [Invalid Capacity]: a capacity is one booking or more.
+
+#### Invalid Buffer
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-buffer
+
+#### Invalid Interval
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-interval
+
+#### Invalid Capacity
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-capacity
+
+#### Invalid Standing
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-standing
+
+#### Unknown Event Type
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: unknown-event-type
+
+#### Ok
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+### Read Event Type
+
+Kind: Operation
+
+```
+read_event_type(event_type_id)
+  answers found(name, length, buffer_before, buffer_after, slot_interval, capacity, standing) | none
+```
+
+Term found: the terms of one event type.
+
+Term none: the answer of [Read Event Type] that carries nothing.
+
+```
+Operation 12: IF an event type carries the event type id THEN [Read Event Type] MUST answer found, carrying the event type's terms.
+Operation 13: IF no event type EXISTS for the event type id THEN [Read Event Type] MUST answer none.
+Operation 14: [Read Event Type] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the event types |
+|---|---|---|---|
+| [Read Event Type] | the event type exists, open or retired | [Found], its terms | none (Operation 12, Operation 14) |
+| [Read Event Type] | no event type exists for the event type id, a blank, over-cap (Execution Contract Input 2, Execution Contract Query 5) or non-string one included | [None] | none (Operation 13, Operation 14) |
+
+#### Found
+
+Kind:       Member
+Member of:  the Read Event Type answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the Read Event Type answer
+Role:       Outcome
+Projection: none
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — An event type id names one event type for good.**
+  ```
+  Invariant 1.1: An event type id MUST NOT name two event type records.
+  ```
+
+- **Invariant 2 — A read answers the terms as last set.**
+  ```
+  Invariant 2.1: An action other than [Set Terms] MUST NOT change an event type's terms.
+  ```
+
+- **Invariant 3 — Every term stands inside its set.**
+  ```
+  Invariant 3.1: The atom MUST NOT hold an event type whose length IS NOT IN the lengths.
+  Invariant 3.2: The atom MUST NOT hold an event type whose buffer before IS NOT IN the buffers.
+  Invariant 3.3: The atom MUST NOT hold an event type whose buffer after IS NOT IN the buffers.
+  Invariant 3.4: The atom MUST NOT hold an event type whose slot interval IS NOT IN the slot intervals.
+  Invariant 3.5: The atom MUST NOT hold an event type whose capacity IS NOT IN the capacities.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two [Set Terms] calls for one event type are serialized in the commit order (Execution Contract Database 2, Order 2): the later's terms stand, and a read after both answers them (Operation 12).
+
+### Indeterminate outcome
+
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Set Terms] where the first landed changes nothing and answers ok (Operation 11). A repeated [Make Event Type] makes a second event type, which the app retires with [Set Terms].
+
+### A setting that changes
+
+A deployment that changes the default slot interval gives the new value to the event types made from then on, and every event type made before keeps the slot interval it carries (Execution Contract Input 6, Execution Contract Logic confinement 17).
+
+### What undoes a write
+
+A [Set Terms] is undone by a [Set Terms] carrying the earlier terms, which the event type's earlier versions hold (Execution Contract Database 5). A [Make Event Type] is undone by a [Set Terms] that retires the event type: an event type is never removed (State 3), so a booking that names it still reads its terms (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 2: The host MUST supply EVERY event type id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
+Capability requirement 3: The deployment MAY declare the default slot interval ONLY IF the default slot interval IS IN the slot intervals.
+Capability requirement 4: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
+```
+
+Term default slot interval: the slot interval [Make Event Type] gives a new event type — a [Default Slot Interval]; one of the slot intervals; 60 minutes where a deployment declares none, Medplum's default, on the hour: Easy!Appointments' default is 15 minutes and Cal.com's is the type's own length, and of the two defaults stated as a number the larger is taken.
+
+#### Default Slot Interval
+
+Kind:       Parameter
+Parameter of: Make Event Type
+Projection: default_slot_interval
+
+Term string cap: the bound on an event type id's length and on a name's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The atom needs no bond: an event type holds no other atom's id and names no party.
+
+## Offers
+
+Term offer key: key event type id; carried by event types; calls Read Event Type.
+
+No action ends an event type, so the key offer names none under ends: an event type is retired and never removed (State 3), and a record that carries its event type id reads its terms for good.
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT make a booking.
+Non-goal 2: The atom MUST NOT count the bookings of an event type.
+Non-goal 3: The atom MUST NOT keep the terms a booking was made under.
+Non-goal 4: The atom MUST NOT hold when an event type may be booked.
+Non-goal 5: The atom MUST NOT refuse a booking of a retired event type.
+Non-goal 6: The atom MUST NOT tell who may change the event types.
+Non-goal 7: The atom MUST NOT hold a price.
+```
+
+NOTE: the owners — the app's booking, through Open Time *(forthcoming)*, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), or Open Time, which reads the capacity (Non-goal 2); the booking's own record, which keeps the terms as it was made under them, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the hours a calendar keeps (Non-goal 4); the app's rule, reading the standing from [Read Event Type] before it books (Non-goal 5, Composition note 2); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7).
+
+```
+Composition note 1: A composing pattern MUST decide who may make an event type AND who may set an event type's terms, since [Make Event Type] and [Set Terms] check no caller (Non-goal 6).
+Composition note 2: IF a composing pattern makes a booking of an event type THEN the composing pattern MUST read the event type's terms from [Read Event Type] at the booking.
+```
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### A clinic's new patient visit
+
+A clinic sets up its new patient visit: `make_event_type("New patient visit", 60)` answers `e1`, open, an hour long, starting on the hour, one patient a start. The doctors want ten minutes to write notes after each, and starts every half hour: `set_terms("e1", "New patient visit", 60, 0, 10, 30, 1, "open")` answers ok, and `read_event_type("e1")` answers those terms. The visit is later cut to 45 minutes: a second [Set Terms] answers ok, and every booking made from then on is made under 45 minutes, while the bookings already made keep their own. When the clinic stops taking new patients, `set_terms("e1", "New patient visit", 45, 0, 10, 30, 1, "retired")` answers ok, and `read_event_type("e1")` still answers the terms, retired, so a booking that names `e1` can still be read and moved. Calls that change nothing leave the event types as they were: the same [Set Terms] again answers ok and writes nothing; `set_terms("zz", "x", 30, 0, 0, 30, 1, "open")` answers unknown-event-type; `read_event_type("zz")` is answered none.
+
+## Source
+
+Event Type keeps the terms of a kind of booking as five sources of no shared author keep them (each read as documents, no code copied):
+
+- **Medplum, *Defining Availability* and the documents of *$find*, *$hold*, *$book* and *$reschedule*** (https://github.com/medplum/medplum, packages/docs; Orangebot, Inc. and Medplum contributors, Apache License, Version 2.0; some of this is based on it) — one service is "one bookable appointment type", whose parameters every calendar that books it shares: a duration with no default, a buffer before and a buffer after of 0, a slot interval of 60 minutes, and a capacity of 1. An inactive service refuses new bookings, and a move is measured against the service's terms as they stand: the record, the buffers, the slot interval's default, the capacity's default and Non-goal 3.
+- **Easy!Appointments, its frequently asked questions and the document of its web interface** (https://github.com/alextselegidis/easyappointments, docs/faq.md and docs/rest-api.md; Alex Tselegidis and its contributors, the General Public License, version 3; some of this is based on it) — a service with a name and a length, and start times every 15 minutes by default, changed in the service's settings. The interface's document is the seam and was read for the names of things only.
+- **LibreBooking, the administration guide's *Resources*** (https://github.com/LibreBooking/librebooking, docs/source/ADMINISTRATION.rst; the General Public License, version 3; some of this is based on it) — a resource's buffer time and capacity, and statuses by which an administrator stops and restarts its bookings without removing it: the buffers, the capacity and the standing.
+- **HL7 FHIR R5, *HealthcareService*** (https://hl7.org/fhir/R5/healthcareservice.html; HL7 International) — a schedulable service with a name and a flag for whether the record is in active use, and whether a service can be booked is left to "the scheduling system": the name, the standing, and Non-goal 5.
+- **Cal.com, its help center on links** (https://cal.com/help; Cal.com, Inc.; Cal.diy, its community edition, under the MIT License) — a link for each kind of meeting with a title and a length, a slot interval that defaults to the link's length, seats per booking, and buffers before and after: the length, the slot interval, the capacity and the buffers.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the bookings, the hours and the permission to concepts of their own.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the event types the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Make Event Type] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame. The atom is not regulated and carries no adversarial scenarios.
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY event type carrying event type id, name, length, buffer before, buffer after, slot interval, capacity AND standing (State 1).
+Check 1.2: An auditor MUST find EVERY event type standing in EXACTLY ONE OF open, retired (State 2).
+Check 1.3: An auditor MUST find no two event type records sharing an event type id across the committed versions (Identity 4, Invariant 1.1).
+Check 1.4: An auditor MUST find every event type of a committed version in every later committed version (State 3).
+Check 1.5: An auditor MUST find no event type whose length IS NOT IN the lengths (Invariant 3.1).
+Check 1.6: An auditor MUST find no event type whose buffer before IS NOT IN the buffers (Invariant 3.2).
+Check 1.7: An auditor MUST find no event type whose buffer after IS NOT IN the buffers (Invariant 3.3).
+Check 1.8: An auditor MUST find no event type whose slot interval IS NOT IN the slot intervals (Invariant 3.4).
+Check 1.9: An auditor MUST find no event type whose capacity IS NOT IN the capacities (Invariant 3.5).
+Check 1.10: An auditor MUST find every event type's event type id the same in every version of the event type (Event Type 4).
+Check 1.11: An auditor MUST find no two successive versions of an event type that carry the same terms (Operation 11).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor; the business caller.
+
+Term records: event type — one kind of booking and its terms under one event type id, carrying event type id, name, length, buffer before, buffer after, slot interval, capacity and standing.
+
+Term record verbs: identify, carry, hold, keep, tell, give, make, read, answer, write, change, replace, supply, find, name, allocate, declare, reuse, take, remove, stand, set, count, refuse, book, decide, end, retire, share.
+
+Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-length | invalid-buffer | invalid-interval | invalid-capacity | invalid-standing | unknown-event-type | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. standings — open | retired.
+
+Term bounds: lengths (minute counts no less than 1); buffers (minute counts no less than zero); slot intervals (minute counts no less than 1); capacities (whole numbers no less than 1); default slot interval (one of the slot intervals, 60 minutes where a deployment declares none); string cap (the bound on an event type id's length and on a name's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+
+Term terms: event type, name, length, buffer before, buffer after, slot interval, capacity, standing, open, retired, event type's terms, call's terms, minute count, lengths, buffers, slot intervals, capacities, standings, found, none, ok, default slot interval, string cap.
+
+Term cited: event type id: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Make Event Type]: #make-event-type
+[Set Terms]: #set-terms
+[Read Event Type]: #read-event-type
+[Event Type Record]: #event-type-record
+[Name]: #name
+[Length]: #length
+[Buffer Before]: #buffer-before
+[Buffer After]: #buffer-after
+[Slot Interval]: #slot-interval
+[Default Slot Interval]: #default-slot-interval
+[Capacity]: #capacity
+[Standing]: #standing
+[Open]: #open
+[Retired]: #retired
+[Invalid Id]: #invalid-id
+[Invalid Name]: #invalid-name
+[Invalid Length]: #invalid-length
+[Invalid Buffer]: #invalid-buffer
+[Invalid Interval]: #invalid-interval
+[Invalid Capacity]: #invalid-capacity
+[Invalid Standing]: #invalid-standing
+[Unknown Event Type]: #unknown-event-type
+[Invalid Request]: #invalid-request
+[Storage Failure]: #storage-failure
+[Ok]: #ok
+[Found]: #found
+[None]: #none
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/event-type.idd`.
+
+</details>
+
+NOTE: End of Event Type.
