@@ -87,6 +87,10 @@ export interface Runtime {
    */
   readonly afterLast: ((...args: any[]) => any);
   /**
+   * an answer of named values, each by the name it is held under (the form `answer none where`'s items)
+   */
+  readonly record: ((...args: any[]) => any);
+  /**
    * no value: an answer not made
    */
   readonly nothing: Value;

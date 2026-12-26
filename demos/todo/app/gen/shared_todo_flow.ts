@@ -55,7 +55,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "rename list": {
   "session": true,
@@ -70,7 +71,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -90,7 +91,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "delete list": {
   "session": true,
@@ -101,7 +103,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -116,7 +118,8 @@ export const flows = {
     "action": "Delete List"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "add task": {
   "session": true,
@@ -135,7 +138,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -143,39 +146,7 @@ export const flows = {
     "Permitted"
    ]
   },
-  "checks": [
-   {
-    "rule": "App check 3",
-    "form": "confirm",
-    "call": {
-     "atom": "List",
-     "action": "Read List"
-    },
-    "answers": {
-     "arm": "found",
-     "record": "list"
-    }
-   },
-   {
-    "rule": "App check 8",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "List",
-      "action": "Read List"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      }
-     },
-     "answers": {
-      "arm": "none"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "checks": [],
   "calls": [
    {
     "atom": "Task",
@@ -192,7 +163,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "the add task row"
  },
  "edit task": {
   "session": true,
@@ -215,7 +187,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -229,41 +201,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
    {
     "atom": "Task",
     "action": "Edit"
@@ -274,7 +275,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "move task": {
   "session": true,
@@ -293,7 +295,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -307,51 +309,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
-   },
-   {
-    "rule": "App check 5",
-    "form": "refuse where",
-    "where": {
-     "read of": "App check 1",
-     "record": "task",
-     "state": "done"
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read Active"
+   },
    {
     "atom": "task Ordering",
     "action": "Move Item",
@@ -363,7 +384,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "delete task": {
   "session": true,
@@ -378,7 +400,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -392,41 +414,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
    {
     "atom": "Task",
     "action": "Delete"
@@ -437,7 +488,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "restore task": {
   "session": true,
@@ -452,7 +504,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -460,42 +512,7 @@ export const flows = {
     "Permitted"
    ]
   },
-  "checks": [
-   {
-    "rule": "App check 17",
-    "form": "confirm",
-    "call": {
-     "atom": "Task",
-     "action": "Read Task"
-    },
-    "answers": {
-     "record carrying": "list id",
-     "value": "the call's",
-     "of": "task"
-    }
-   },
-   {
-    "rule": "App check 18",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
-      "action": "Read Task"
-     },
-     "inputs": {
-      "task id": {
-       "from": "the call"
-      }
-     },
-     "answers not": {
-      "record carrying": "list id",
-      "value": "the call's",
-      "of": "task"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "checks": [],
   "calls": [
    {
     "atom": "Task",
@@ -507,7 +524,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "move to list": {
   "session": true,
@@ -526,7 +544,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -540,51 +558,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
-   },
-   {
-    "rule": "App check 5",
-    "form": "refuse where",
-    "where": {
-     "read of": "App check 1",
-     "record": "task",
-     "state": "done"
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read Active"
+   },
    {
     "atom": "Task",
     "action": "Move"
@@ -625,7 +662,7 @@ export const flows = {
    },
    {
     "atom": "Reaction",
-    "action": "Withdraw"
+    "action": "Clear"
    },
    {
     "atom": "list Ordering",
@@ -633,7 +670,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "the move to list row"
  },
  "set due date": {
   "session": true,
@@ -652,7 +690,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -666,51 +704,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
-   },
-   {
-    "rule": "App check 5",
-    "form": "refuse where",
-    "where": {
-     "read of": "App check 1",
-     "record": "task",
-     "state": "done"
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read Active"
+   },
    {
     "atom": "Due Date",
     "action": "Set"
@@ -721,7 +778,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "clear due date": {
   "session": true,
@@ -736,7 +794,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -750,51 +808,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
-   },
-   {
-    "rule": "App check 5",
-    "form": "refuse where",
-    "where": {
-     "read of": "App check 1",
-     "record": "task",
-     "state": "done"
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read Active"
+   },
    {
     "atom": "Due Date",
     "action": "Clear"
@@ -805,7 +882,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "set reaction": {
   "session": true,
@@ -824,7 +902,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -838,60 +916,69 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
    {
-    "atom": "Reaction",
-    "action": "Count"
-   },
-   {
-    "atom": "Permissions",
+    "atom": "Task",
     "action": "Read"
-   },
-   {
-    "atom": "Reaction",
-    "action": "Look Up"
-   },
-   {
-    "atom": "Permissions",
-    "action": "Permitted"
-   },
-   {
-    "atom": "Reaction",
-    "action": "Withdraw"
    },
    {
     "atom": "Reaction",
@@ -903,7 +990,120 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 4
+  "answer": 1,
+  "answer rule": "App answer 3"
+ },
+ "replace reaction": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "reaction name",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "the read the row names"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    },
+    "per action": {
+     "edit task": {
+      "action": "Read"
+     },
+     "delete task": {
+      "action": "Read"
+     },
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Clear"
+   },
+   {
+    "atom": "Reaction",
+    "action": "React"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 2,
+  "answer rule": "the replace reaction row"
  },
  "clear reaction": {
   "session": true,
@@ -918,7 +1118,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -932,56 +1132,73 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
    {
-    "atom": "Reaction",
-    "action": "Count"
-   },
-   {
-    "atom": "Permissions",
+    "atom": "Task",
     "action": "Read"
    },
    {
     "atom": "Reaction",
     "action": "Look Up"
-   },
-   {
-    "atom": "Permissions",
-    "action": "Permitted"
    },
    {
     "atom": "Reaction",
@@ -994,7 +1211,113 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the clear reaction row"
+ },
+ "clear any reaction": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "the read the row names"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    },
+    "per action": {
+     "edit task": {
+      "action": "Read"
+     },
+     "delete task": {
+      "action": "Read"
+     },
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Clear"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": null,
+  "success": "ok",
+  "answer rule": "the clear any reaction row"
  },
  "take": {
   "session": true,
@@ -1009,7 +1332,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -1023,51 +1346,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
-   },
-   {
-    "rule": "App check 5",
-    "form": "refuse where",
-    "where": {
-     "read of": "App check 1",
-     "record": "task",
-     "state": "done"
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read Active"
+   },
    {
     "atom": "Assignment",
     "action": "Assign"
@@ -1078,7 +1420,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "drop": {
   "session": true,
@@ -1093,7 +1436,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -1107,58 +1450,173 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
-   },
-   {
-    "rule": "App check 5",
-    "form": "refuse where",
-    "where": {
-     "read of": "App check 1",
-     "record": "task",
-     "state": "done"
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
    {
-    "atom": "Assignment",
-    "action": "Active For"
+    "atom": "Task",
+    "action": "Read Active"
    },
    {
-    "atom": "Permissions",
-    "action": "Permitted"
+    "atom": "Assignment",
+    "action": "Release"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 1,
+  "answer rule": "App answer 3"
+ },
+ "unassign": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "the read the row names"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    },
+    "per action": {
+     "edit task": {
+      "action": "Read"
+     },
+     "delete task": {
+      "action": "Read"
+     },
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Task",
+    "action": "Read Active"
    },
    {
     "atom": "Assignment",
@@ -1170,7 +1628,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 2
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "reassign": {
   "session": true,
@@ -1189,7 +1648,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -1203,62 +1662,77 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
-   },
-   {
-    "rule": "App check 5",
-    "form": "refuse where",
-    "where": {
-     "read of": "App check 1",
-     "record": "task",
-     "state": "done"
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read Active"
+   },
    {
     "atom": "Permissions",
     "action": "Permitted"
    },
    {
     "atom": "Assignment",
-    "action": "Active For"
-   },
-   {
-    "atom": "Assignment",
-    "action": "Reassign"
+    "action": "Reassign For Task"
    },
    {
     "atom": "list Ordering",
@@ -1266,7 +1740,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 2
+  "answer": 2,
+  "answer rule": "App answer 3"
  },
  "complete": {
   "session": true,
@@ -1281,7 +1756,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -1295,41 +1770,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
    {
     "atom": "Task",
     "action": "Complete"
@@ -1340,7 +1844,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "reopen task": {
   "session": true,
@@ -1355,7 +1860,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -1369,41 +1874,70 @@ export const flows = {
     "form": "confirm",
     "call": {
      "atom": "Task",
-     "action": "Read"
+     "action": "the read the row names"
     },
     "answers": {
      "record carrying": "task id",
      "value": "the call's",
      "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
+    },
+    "per action": {
+     "edit task": {
       "action": "Read"
      },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone), the length of Task's default window too, which no call of the app leaves to apply (Task Term default window); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
+     "delete task": {
+      "action": "Read"
      },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
+     "move task": {
+      "action": "Read Active"
+     },
+     "take": {
+      "action": "Read Active"
+     },
+     "complete": {
+      "action": "Read"
+     },
+     "reopen task": {
+      "action": "Read"
+     },
+     "drop": {
+      "action": "Read Active"
+     },
+     "unassign": {
+      "action": "Read Active"
+     },
+     "reassign": {
+      "action": "Read Active"
+     },
+     "move to list": {
+      "action": "Read Active"
+     },
+     "set due date": {
+      "action": "Read Active"
+     },
+     "clear due date": {
+      "action": "Read Active"
+     },
+     "set reaction": {
+      "action": "Read"
+     },
+     "replace reaction": {
+      "action": "Read"
+     },
+     "clear reaction": {
+      "action": "Read"
+     },
+     "clear any reaction": {
+      "action": "Read"
      }
-    },
-    "refusal": "not-known"
+    }
    }
   ],
   "calls": [
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
    {
     "atom": "Task",
     "action": "Reopen"
@@ -1414,7 +1948,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 1,
+  "answer rule": "App answer 3"
  },
  "invite": {
   "session": true,
@@ -1429,7 +1964,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -1437,39 +1972,7 @@ export const flows = {
     "Permitted"
    ]
   },
-  "checks": [
-   {
-    "rule": "App check 3",
-    "form": "confirm",
-    "call": {
-     "atom": "List",
-     "action": "Read List"
-    },
-    "answers": {
-     "arm": "found",
-     "record": "list"
-    }
-   },
-   {
-    "rule": "App check 8",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "List",
-      "action": "Read List"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      }
-     },
-     "answers": {
-      "arm": "none"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "checks": [],
   "calls": [
    {
     "atom": "Profile",
@@ -1506,7 +2009,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the invite row"
  },
  "cancel invitation": {
   "session": true,
@@ -1521,7 +2025,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
+   "rule": "Term need permission",
    "standing": "author",
    "on": "list id",
    "asks": [
@@ -1529,39 +2033,7 @@ export const flows = {
     "Permitted"
    ]
   },
-  "checks": [
-   {
-    "rule": "App check 3",
-    "form": "confirm",
-    "call": {
-     "atom": "List",
-     "action": "Read List"
-    },
-    "answers": {
-     "arm": "found",
-     "record": "list"
-    }
-   },
-   {
-    "rule": "App check 8",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "List",
-      "action": "Read List"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      }
-     },
-     "answers": {
-      "arm": "none"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "checks": [],
   "calls": [
    {
     "atom": "Invitation",
@@ -1573,7 +2045,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the cancel invitation row"
  },
  "accept": {
   "session": true,
@@ -1600,7 +2073,8 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "decline": {
   "session": true,
@@ -1618,7 +2092,8 @@ export const flows = {
     "action": "Decline"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "sign in": {
   "session": false,
@@ -1648,7 +2123,8 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 2
+  "answer": 2,
+  "answer rule": "App answer 3"
  },
  "sign in with a provider": {
   "session": false,
@@ -1726,7 +2202,8 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 7
+  "answer": 7,
+  "answer rule": "the sign in with a provider row"
  },
  "sign out": {
   "session": true,
@@ -1739,7 +2216,8 @@ export const flows = {
     "action": "Revoke"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "request sign up": {
   "session": false,
@@ -1782,7 +2260,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the request sign up row"
  },
  "finish sign up": {
   "session": false,
@@ -1840,7 +2319,8 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 6
+  "answer": 6,
+  "answer rule": "the finish sign up row"
  },
  "accept and sign up": {
   "session": false,
@@ -1911,7 +2391,8 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 9
+  "answer": 9,
+  "answer rule": "the accept and sign up row"
  },
  "request reset": {
   "session": false,
@@ -1962,7 +2443,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the request reset row"
  },
  "finish reset": {
   "session": false,
@@ -2013,7 +2495,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the finish reset row"
  },
  "set user name": {
   "session": true,
@@ -2031,7 +2514,8 @@ export const flows = {
     "action": "Set User Name"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "App answer 3"
  },
  "set my place": {
   "session": true,
@@ -2050,7 +2534,7 @@ export const flows = {
   "calls": [
    {
     "atom": "Calendar Time",
-    "action": "Read"
+    "action": "Change"
    },
    {
     "atom": "Calendar Time",
@@ -2059,14 +2543,11 @@ export const flows = {
      "call": 0,
      "answers": "not-known"
     }
-   },
-   {
-    "atom": "Calendar Time",
-    "action": "Change"
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the set my place row"
  },
  "change password": {
   "session": true,
@@ -2104,7 +2585,8 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 4
+  "answer": 4,
+  "answer rule": "the change password row"
  },
  "delete account": {
   "session": true,
@@ -2176,7 +2658,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the delete account row"
  },
  "read my lists": {
   "session": true,
@@ -2221,7 +2704,7 @@ export const flows = {
   "answer": null,
   "read": {
    "every": {
-    "rule": "App check 6",
+    "rule": "the read my lists row",
     "record": "list",
     "atom": "List",
     "where": [
@@ -2231,6 +2714,10 @@ export const flows = {
       "named by": {
        "atom": "Permissions",
        "read": "Read",
+       "filter": {
+        "subject reference": "the caller",
+        "status": "active"
+       },
        "record": "grant",
        "state": {
         "field": "status",
@@ -2264,15 +2751,15 @@ export const flows = {
     ]
    },
    "none outside": {
-    "rule": "App check 10",
-    "of": "App check 6"
+    "rule": "the read my lists row",
+    "of": "the read my lists row"
    },
    "order": {
-    "rule": "App check 11",
+    "rule": "the read my lists row",
     "term": "caller's order of lists"
    },
    "carries": {
-    "rule": "App check 12, App check 19",
+    "rule": "the read my lists row",
     "items": [
      {
       "field": "list id",
@@ -2338,7 +2825,7 @@ export const flows = {
   "answer": null,
   "read": {
    "field": {
-    "rule": "App check 20",
+    "rule": "the read my email row",
     "call": {
      "atom": "Profile",
      "action": "Read Profile"
@@ -2354,7 +2841,7 @@ export const flows = {
     "projection": "email"
    },
    "none where": {
-    "rule": "App check 21",
+    "rule": "the read my email row",
     "call": {
      "atom": "Profile",
      "action": "Read Profile"
@@ -2370,16 +2857,33 @@ export const flows = {
    }
   }
  },
- "who I act for": {
+ "who am I": {
   "session": true,
   "inputs": [],
   "gate": null,
   "checks": [],
   "calls": [
    {
-    "atom": "Permissions",
-    "action": "Permitted"
-   },
+    "atom": "Profile",
+    "action": "Read Profile"
+   }
+  ],
+  "answer": null
+ },
+ "who I act for": {
+  "session": true,
+  "inputs": [],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "is-agent",
+   "on": "caller",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [],
+  "calls": [
    {
     "atom": "Permissions",
     "action": "Read"
@@ -2400,7 +2904,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -2408,39 +2912,7 @@ export const flows = {
     "Permitted"
    ]
   },
-  "checks": [
-   {
-    "rule": "App check 3",
-    "form": "confirm",
-    "call": {
-     "atom": "List",
-     "action": "Read List"
-    },
-    "answers": {
-     "arm": "found",
-     "record": "list"
-    }
-   },
-   {
-    "rule": "App check 8",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "List",
-      "action": "Read List"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      }
-     },
-     "answers": {
-      "arm": "none"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "checks": [],
   "calls": [
    {
     "atom": "List",
@@ -2472,10 +2944,6 @@ export const flows = {
     "action": "Read Profile"
    },
    {
-    "atom": "Invitation",
-    "action": "Read"
-   },
-   {
     "atom": "Reaction",
     "action": "Look Up"
    },
@@ -2495,7 +2963,7 @@ export const flows = {
   "answer": null,
   "read": {
    "every": {
-    "rule": "App check 13",
+    "rule": "the read list row",
     "record": "task",
     "atom": "Task",
     "where": [
@@ -2535,11 +3003,11 @@ export const flows = {
     ]
    },
    "none outside": {
-    "rule": "App check 14",
-    "of": "App check 13"
+    "rule": "the read list row",
+    "of": "the read list row"
    },
    "order": {
-    "rule": "App check 15",
+    "rule": "the read list row",
     "answer of": {
      "call": {
       "atom": "task Ordering",
@@ -2556,7 +3024,7 @@ export const flows = {
     "projection": "task_id"
    },
    "carries": {
-    "rule": "App check 16",
+    "rule": "the read list row",
     "items": [
      {
       "field of the call": "place",
@@ -2578,6 +3046,40 @@ export const flows = {
     ]
    }
   }
+ },
+ "read invitations": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Invitation",
+    "action": "Read"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   }
+  ],
+  "answer": null
  },
  "make agent": {
   "session": true,
@@ -2607,7 +3109,8 @@ export const flows = {
     "action": "Grant"
    }
   ],
-  "answer": 0
+  "answer": 0,
+  "answer rule": "the make agent row"
  },
  "issue agent key": {
   "session": true,
@@ -2617,7 +3120,15 @@ export const flows = {
     "optional": false
    }
   ],
-  "gate": null,
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "keeper",
+   "on": "agent",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
   "checks": [],
   "calls": [
    {
@@ -2643,7 +3154,15 @@ export const flows = {
     "optional": false
    }
   ],
-  "gate": null,
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "keeper",
+   "on": "agent",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
   "checks": [],
   "calls": [
    {
@@ -2656,7 +3175,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the revoke agent key row"
  },
  "add agent": {
   "session": true,
@@ -2670,40 +3190,16 @@ export const flows = {
     "optional": false
    }
   ],
-  "gate": null,
-  "checks": [
-   {
-    "rule": "App check 3",
-    "form": "confirm",
-    "call": {
-     "atom": "List",
-     "action": "Read List"
-    },
-    "answers": {
-     "arm": "found",
-     "record": "list"
-    }
-   },
-   {
-    "rule": "App check 8",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "List",
-      "action": "Read List"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      }
-     },
-     "answers": {
-      "arm": "none"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [],
   "calls": [
    {
     "atom": "Permissions",
@@ -2721,7 +3217,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the add agent row"
  },
  "remove agent": {
   "session": true,
@@ -2735,40 +3232,16 @@ export const flows = {
     "optional": false
    }
   ],
-  "gate": null,
-  "checks": [
-   {
-    "rule": "App check 3",
-    "form": "confirm",
-    "call": {
-     "atom": "List",
-     "action": "Read List"
-    },
-    "answers": {
-     "arm": "found",
-     "record": "list"
-    }
-   },
-   {
-    "rule": "App check 8",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "List",
-      "action": "Read List"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      }
-     },
-     "answers": {
-      "arm": "none"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [],
   "calls": [
    {
     "atom": "Permissions",
@@ -2807,7 +3280,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the remove agent row"
  },
  "leave list": {
   "session": true,
@@ -2818,7 +3292,7 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 2",
+   "rule": "Term need permission",
    "standing": "member",
    "on": "list id",
    "asks": [
@@ -2826,39 +3300,7 @@ export const flows = {
     "Permitted"
    ]
   },
-  "checks": [
-   {
-    "rule": "App check 3",
-    "form": "confirm",
-    "call": {
-     "atom": "List",
-     "action": "Read List"
-    },
-    "answers": {
-     "arm": "found",
-     "record": "list"
-    }
-   },
-   {
-    "rule": "App check 8",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "List",
-      "action": "Read List"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      }
-     },
-     "answers": {
-      "arm": "none"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
+  "checks": [],
   "calls": [
    {
     "atom": "Permissions",
@@ -2896,7 +3338,8 @@ export const flows = {
    }
   ],
   "answer": null,
-  "success": "ok"
+  "success": "ok",
+  "answer rule": "the leave list row"
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */

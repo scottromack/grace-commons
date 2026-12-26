@@ -1578,6 +1578,76 @@ export function moveTask (
 }
 
 /**
+ * read my email: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Profile's Read Profile (the read my email row); answer if (the read my email row); answer (the read my email row)
+ */
+export function readMyEmail (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted"),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))), "none"),
+                () => ({
+                  tag : "answer",
+                  value : rt.arm ("none")} as any),
+                () => ({
+                  tag : "answer",
+                  value : rt.field ("email", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))} as any)),
+              () => ({
+                tag : "call",
+                value : {
+                  atom : "Profile",
+                  action : "Read Profile",
+                  args : [rt.field (
+                    "principalRef",
+                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
+                  answersRefusal : false}} as any))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
+              answersRefusal : false}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true}} as any)));
+}
+
+/**
  * rename list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Rename List (the rename list row); call list Ordering's Place Item (the rename list row, Bond instance 7); answer (App answer 3)
  */
 export function renameList (
@@ -2658,6 +2728,171 @@ export function unassign (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
+              answersRefusal : false}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true}} as any)));
+}
+
+/**
+ * who am I: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Profile's Read Profile (the who am I row); answer if (the who am I row, Term shown name); answer (the who am I row, Term shown name)
+ */
+export function whoAmI (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted"),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))), "none"),
+                () => ({
+                  tag : "answer",
+                  value : rt.arm ("none")} as any),
+                () => ({
+                  tag : "answer",
+                  value : rt.record (
+                    ["actorId", "shownName", "email"],
+                    [rt.field (
+                      "principalRef",
+                      rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field (
+                      "displayName",
+                      rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)))), rt.field ("email", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))])} as any)),
+              () => ({
+                tag : "call",
+                value : {
+                  atom : "Profile",
+                  action : "Read Profile",
+                  args : [rt.field (
+                    "principalRef",
+                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
+                  answersRefusal : false}} as any))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
+              answersRefusal : false}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true}} as any)));
+}
+
+/**
+ * who I act for: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); call Permissions's Read (the who I act for row); call Profile's Read Profile (the who I act for row); answer if (the who I act for row, Term shown name); answer (the who I act for row, Term shown name)
+ */
+export function whoIActFor (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted")),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))), "none"),
+                  () => ({
+                    tag : "answer",
+                    value : rt.arm ("none")} as any),
+                  () => ({
+                    tag : "answer",
+                    value : rt.record (
+                      ["shownName", "email"],
+                      [rt.field (
+                        "displayName",
+                        rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))), rt.field ("email", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))))])} as any)),
+                () => ({
+                  tag : "call",
+                  value : {
+                    atom : "Profile",
+                    action : "Read Profile",
+                    args : [rt.field (
+                      "subjectRef",
+                      $mod_core_lib_optionals.withDefault (
+                        () => rt.nothing,
+                        $mod_core_lib_lists.at (0, rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))))],
+                    answersRefusal : false}} as any)),
+              () => ({
+                tag : "call",
+                value : {
+                  atom : "Permissions",
+                  action : "Read",
+                  args : [rt.filter (
+                    ["actionScope"],
+                    [rt.join ([rt.field (
+                      "principalRef",
+                      rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":keeper")])])],
+                  answersRefusal : false}} as any))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
               answersRefusal : false}} as any))),
       () => ({
         tag : "call",

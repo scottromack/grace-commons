@@ -14,6 +14,7 @@ import * as steps from "./gen/shared_todo_service.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { rt, stepRt } from "../runtime/runtime.js";
+import { tools as connectorTools } from "./gen/shared_todo_connector.js";
 import * as clients from "./clients.js";
 import { PICKS, SETTINGS } from "./gen/shared_todo_atoms.js";
 import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
@@ -82,10 +83,10 @@ const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 
 type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[]; now: string;
              token?: string; mail?: Mail; place?: string };
-/** Term agent's actions: the actions an agent may call; every other action called with a session answers `denied` for
- *  an agent (App check 43); who I act for is called by an agent alone (App check 77). */
-export const AGENTS_ACTIONS = new Set(["make list", "read list", "take", "drop", "complete", "reopen task",
-                                "set reaction", "clear reaction", "read my lists", "who I act for"]);
+/** Term agent's actions: the actions an agent may call, the tools of the connector (the printed Connector table,
+ *  gen/shared_todo_connector.ts); every other action called with a session answers `denied` for an agent (App check
+ *  43); who I act for is called by an agent alone (Term need permission). */
+export const AGENTS_ACTIONS: ReadonlySet<string> = new Set(connectorTools.map((t) => t.action));
 /** Term agent domain: no mail reaches an address in it (App answer 31). */
 const AGENT_DOMAIN = "agent.invalid";
 /** The list id the scope `member` of a list names: the scope with its 7-code-point suffix `:member` taken off (Term
@@ -443,21 +444,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     await leaveOf(call, r, list, agent);
     await runCall(call, "list Ordering", "Place Item", touch(ctx));
   },
-  // AI-built: who I act for's row (App check 77, 78, 79; App permission 3, ungated; Term agent's actions): Permissions'
-  // Permitted of the caller on the scope `is-agent` of the caller, `denied` where it does not answer permitted (App check
-  // 77, a person's call); Permissions' Read, which finds the agent's keeper (Term agent's keeper: the subject of the grant
-  // on the scope `keeper` of the agent, active or revoked); Profile's Read Profile of the keeper; the answer the keeper's
-  // shown name and the email Read Profile answers found, or none (null) where it answers none, and nothing else (App
-  // check 79). Form that replaces it: the row's answer of a Term and a call's field, read by lower_app.py (the resolver
-  // stops on App check 77: "'denied' is no refusal any atom of the app answers", and App check 78: "'answer': no form
-  // for an action's rule with this verb and object yet").
-  "who I act for": async (_call, ctx, r, refuse) => {
-    if (await r("Permissions", "Permitted", [ctx.caller, `${ctx.caller}:is-agent`]) !== "permitted") refuse("denied");
-    const grants: any[] = await r("Permissions", "Read", []);
-    const keeper = grants.find((g) => g.actionScope === `${ctx.caller}:keeper`)?.subjectRef;
-    const p: any = keeper === undefined ? undefined : await r("Profile", "Read Profile", [keeper]);
-    return { shownName: (await shownName(r, keeper)) ?? null, email: p?.tag === "found" ? p.value.email : null };
-  },
   // AI-built: leave list's row (App permission 2, the gate `member`; App check 3, 8, then App check 80, 81, 82; App answer
   // 4): Permissions' Permitted of the caller on the scope `author` of the list, `denied` where it answers permitted (App
   // check 81: the author does not leave); then as remove agent's row for the caller: Permissions' Read and Revoke of the
@@ -664,7 +650,6 @@ export async function act(store: Store, deps: Deps, action: string, session: str
         if (read[w["read of"]]?.state?.tag === w.state) refuse(k.refusal.replace(/-(.)/g, (_: string, x: string) => x.toUpperCase()));
       }
     }
-    if (flow.read?.field) return readField(c, ctx, flow.read);
     if (flow.read) {
       const rows = await readJoin(c, ctx, flow.read, read, action);
       return BESIDE[action] ? { tasks: rows, ...await BESIDE[action](c, ctx) } : rows;
@@ -725,16 +710,6 @@ async function shownName(c: ReturnType<typeof callOf>, actor: string | undefined
   if (!all.some((g) => g.actionScope === `${actor}:is-agent` && g.subjectRef === actor)) return name;
   const keeper = all.find((g) => g.actionScope === `${actor}:keeper`)?.subjectRef;
   return keeper ? `${name}, for ${await shownName(c, keeper)}` : name;
-}
-
-// AI-built: a read of one field evaluated from the flow (flow.read, from App check 20 and 21): the call, of the caller,
-// answers its found arm with the record's field alone, or none where the call answers none. Form that replaces it: the
-// read's lowering.
-async function readField(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any) {
-  const f = spec.field;
-  const ans = await c(f.call.atom, f.call.action, argsOf(f.inputs, ctx.input, ctx.caller));
-  if (ans?.tag === f.arm) return ans.value[camel(f.projection)];
-  return { tag: spec["none where"]?.answers.arm ?? "none" };
 }
 
 // AI-built: a read's join evaluated from the flow (flow.read, from App check 6 and 10 to 16): which records, the
@@ -862,20 +837,6 @@ const BESIDE: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise
     return out;
   },
 };
-
-// AI-built: Term caller, for the render: the actor id Session's Validate answers for the session, or none, one read
-// through the runner that writes nothing. The render tells the reader among the persons on a list by it (the card's
-// circles stand for everyone on the list but the reader; Drop shows to the person on the task, and a set emoji clears at its setter's tap). Form that replaces
-// it: a read of the page answering the caller.
-export async function callerOf(store: Store, deps: Deps, session: string | null): Promise<string | undefined> {
-  if (!session) return undefined;
-  const out = await runApp(store, deps, async (call: AppCall) => {
-    const v = await callOf(call)("Session", "Validate", [session], { refusal: "answer" });
-    return v?.tag === "valid" ? { tag: "caller", value: v.value.principalRef } : { tag: "none" };
-  }, []);
-  const a: any = out.tag === "right" ? out.value.answer : undefined;
-  return a?.tag === "caller" ? a.value : undefined;
-}
 
 // AI-built: what a read carries with each record where the resolver reads no form yet (App check 24, 25 and 26: read
 // list's active assignment and history with each assignee's shown name, and a done task's completer's shown name).

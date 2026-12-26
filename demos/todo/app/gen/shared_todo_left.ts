@@ -16,8 +16,6 @@ export const left = {
  "change password": "App answer 11 names change password, and no form of the step prints it",
  "delete account": "the delete account row: `where Destroy answers destroyed,`: a branch on an answer's contents (the form `when` on contents)",
  "read my lists": "App check 74 names read my lists, and no form of the step prints it",
- "read my email": "the read my email row: `where Read Profile answers none (Profile Operation 15,`: a branch on an answer's contents (the form `when` on contents)",
- "who I act for": "the who I act for row: `where Read Profile answers none,`: a branch on an answer's contents (the form `when` on contents)",
  "read list": "the read list row: `where Count answers a tally of one or more reaction names,`: a branch on an answer's contents (the form `when` on contents)",
  "read invitations": "App check 62 names read invitations, and no form of the step prints it",
  "make agent": "App answer 30 names make agent, and no form of the step prints it",

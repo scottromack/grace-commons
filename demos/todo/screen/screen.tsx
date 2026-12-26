@@ -10,7 +10,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { act, callerOf } from "../app/app.js";
+import { act } from "../app/app.js";
 import { ANSWER_PATH, relayAnswer, signInRouter } from "../app/oauth.js";
 import { mountConnector } from "../app/connector.js";
 import { rt } from "../runtime/runtime.js";
@@ -452,9 +452,11 @@ const query = (s: Shown) => {
 
 type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string };
 
-/** The reader: Term caller, the actor id Session's Validate answers for the session (app.ts callerOf). The card tells
- *  the reader among the persons on a list by it, and the list's author by read my lists' author (screen.sdd). */
-const readerOf = (s: Screen, session: string) => callerOf(s.store, s.deps(), session);
+/** The reader: Term caller, the actor id who am I answers for the session (the page's read of the caller), none where
+ *  it answers none or refuses. The card tells the reader among the persons on a list by it, and the list's author by
+ *  read my lists' author (screen.sdd). */
+const readerOf = async (s: Screen, session: string): Promise<string | undefined> =>
+  (answerOf(await act(s.store, s.deps(), "who am I", session, {})) as any)?.actorId;
 
 /** The list that stands open (the lists bullet): the one the person opened last where read my lists still answers it,
  *  else the top list read my lists answers, none where it answers none. */
