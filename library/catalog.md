@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-70 atoms, 59 with bond lines; 2 app(s).
+71 atoms, 60 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -185,6 +185,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Post](./atoms/post.idd)** (600 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
 
 - No bond lines yet.
+
+**[Product Catalog](./atoms/product-catalog.idd)** (505 lines). Product Catalog keeps what a shop sells: each product, with its name, and each variant of it, the one version of a product a person buys, such as the small navy shirt of a shirt.
+
+- Mints product id, variant id. Offers key product id; key variant id.
 
 **[Profile](./atoms/profile.idd)** (514 lines). Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by.
 
