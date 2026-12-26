@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-74 atoms, 63 with bond lines; 1 app(s).
+75 atoms, 64 with bond lines; 1 app(s).
 
 ## Atoms
 
@@ -181,6 +181,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Owed Record](./atoms/owed-record.idd)** (754 lines). Owed Record keeps the durable record that something is owed.
 
 - Mints owed id. Offers key owed id.
+
+**[Parent Link](./atoms/parent-link.idd)** (368 lines). Parent Link keeps which item stands under which, such as a subtask under its task: each item has one parent or none, and no item ever stands under itself or under one of its own children, however far down.
+
+- Needs key item.
 
 **[Party Identity](./atoms/party-identity.idd)** (1027 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
 
