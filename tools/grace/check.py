@@ -2829,8 +2829,9 @@ def contact_layer_copies(root: Path) -> list[Path]:
 # and R-label-heading, since an app's label families (`App permission`) are not its section headings (52 of 52).
 # Shared Todo joined when it grew from Todo with sharing on top, every rule read as one tree (unit `app: Shared Todo
 # grows from Todo — sharing`, 2026-12-07). Audit Trail joined as an app with no screen (unit `audit trail: the residue`,
-# 2026-12-09) and left with the compositions (unit `library: the compositions retire`, 2026-12-22).
-GRAMMAR_APPS = {"library/apps/todo/index.md", "library/apps/shared-todo/index.md"}
+# 2026-12-09) and left with the compositions (unit `library: the compositions retire`, 2026-12-22). Todo's page left
+# the library (unit `app: the plain Todo leaves the library`, 2026-12-25).
+GRAMMAR_APPS = {"library/apps/shared-todo/index.md"}
 
 # An atom page the gate does not read until its round settles, each named with why (unit `tooling: the gate reads every
 # atom`, 2026-12-23): the gate began reading pages with no `migrated` qualifier, and a page whose round is in flight is not
