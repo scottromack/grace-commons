@@ -255,7 +255,14 @@ def chains(page: Path = SHARED_TODO) -> dict:
     code-point order of the deleted parent keys (Key 32). A row call that names a follow-up call already owed in the
     chain is that call, and is not made twice. Where one call owes two calls of one atom instance (two follow-up calls,
     a follow-up call and an on end call, or two on end calls for one deleted parent key), no line orders them (Bonds
-    Follow-up 11): the chain names the two as a fault. A call met again inside its own owed calls is a fault too."""
+    Follow-up 11): the chain names the two as a fault. A call met again inside its own owed calls is a fault too.
+
+    A deployment action (Bonds Term deployment action) prints among the actions, under its rule's label: each rule of
+    the page that says its calls are `one action of the deployment`, its calls the rule's `<Atom>'s <Action>` phrases
+    in order, resolved against the page's lexicon as a row's calls are, `call` or `calls` before a phrase opening it as
+    a clause does, and a phrase naming a call the rule has named already being that call. Its owed calls follow as a
+    row's do, the page's rule standing for its row (Follow-up 8). A rule whose phrases resolve to no action is a fault
+    naming the rule."""
     import lower_app
     import resolve
     ends, follows, left = lower_app.owed_calls(page)
@@ -280,7 +287,8 @@ def chains(page: Path = SHARED_TODO) -> dict:
                 for c in groups[a]]
 
     out: dict[str, dict] = {}
-    for name, act in lx.actions.items():
+    runs = list(lx.actions.items()) + deployment_actions(page, lx)
+    for name, act in runs:
         calls: list[dict] = []
         faults: list[str] = []
         pending: list[tuple[str, str]] = []           # follow-up calls made, which a later row call may name
@@ -307,6 +315,9 @@ def chains(page: Path = SHARED_TODO) -> dict:
                     pending.append((c["atom"], c["action"]))
                 walk(c["atom"], c["action"], c["kind"], c["bond"], c["when"], depth + 1, stack + ((atom, action),))
 
+        if getattr(act, "deployment", False) and not act.calls:
+            faults.append(f"{name} says its calls are one action of the deployment, and its phrases resolve to no "
+                          "action of an atom of the page")
         for c in act.calls:
             if (c.atom, c.action) in pending:
                 pending.remove((c.atom, c.action))
@@ -314,6 +325,34 @@ def chains(page: Path = SHARED_TODO) -> dict:
             walk(c.atom, c.action, "row", "the row", f"when {c.when}" if c.when else "", 0, ())
         out[name] = {"calls": calls, "owed": sum(1 for c in calls if c["kind"] != "row"), "faults": faults}
     return {"page": str(page.relative_to(ROOT) if page.is_absolute() else page), "actions": out, "left": left}
+
+
+DEPLOYMENT_RULE = re.compile(r"^((?:App|Bond) [a-z]+ \d+): (.*one action of the deployment.*)$", re.M)
+
+
+def deployment_actions(page: Path, lx, text: str | None = None) -> list[tuple[str, object]]:
+    """Each rule of the app's page that says its calls are `one action of the deployment` (Bonds Term deployment
+    action), as an action whose calls are the rule's `<Atom>'s <Action>` phrases in order: resolve.row_calls reads them
+    as it reads a row's, `call` or `calls` before a phrase opening it as a clause (`the connector MUST call Credential's
+    Verify of ...`), and a phrase naming a call the rule has named already is that call (App permission 87's `none of
+    Delegation's Grant, ...` speaks of the calls it has named), not a second one."""
+    import resolve
+    text = resolve.above_status(page.read_text(encoding="utf-8") if text is None else text)
+    names = "|".join(re.escape(resolve.possessive(a)) for a in sorted(lx.atoms, key=len, reverse=True))
+    out = []
+    for m in DEPLOYMENT_RULE.finditer(text):
+        rule = re.sub(rf"\bcalls? (?=(?:{names}) )", lambda x: x.group(0).rstrip() + ": ", m.group(2)) if names \
+            else m.group(2)
+        calls, unread = resolve.row_calls(rule, lx.atoms)
+        seen, kept = set(), []
+        for c in calls:
+            if (c.atom, c.action) not in seen:
+                seen.add((c.atom, c.action))
+                kept.append(c)
+        act = resolve.AppAction(f"{m.group(1)} (a deployment action)", m.group(2), kept, unread)
+        act.deployment = True
+        out.append((act.name, act))
+    return out
 
 
 def chain_lines(ch: dict) -> list[str]:
