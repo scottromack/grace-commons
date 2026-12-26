@@ -19,7 +19,7 @@ Idempotency Result Memo keeps the result an app's action gave to a call carrying
 <details markdown="block">
 <summary>WHY</summary>
 
-A retried call must get the answer the first call got, and no atom kept that answer: Duplicate Prevention answers seen or not-seen and keeps no result (Duplicate Prevention Operation 5 to Operation 7), and the Execution Contract names the result kept for a key as the worked case of state no replay of the atoms' records reproduces, whose extraction this atom is (its *Not derivable: an extracted atom*). This atom is that memo, at its smallest: one memo per key, a window the keep opens and no read extends, and no pending entry, eviction or journal. One memo stands for both halves a retry asks, whether the key was used and what it got, so no second record can fall out of step with it; the atom stands alone for that reason, and composes no Duplicate Prevention and leans on none of its seen or not-seen answers (Scott, 2026-12-25 7:02 PM Central). The key is the caller's and means nothing once its window has passed, so each memo also carries a memo id the host mints, which another record can keep and pair on (Bonds Key 9) and which the memo keeps when its key is kept again after its window; and a keep inside a live window is refused rather than taken in silence, so the memo holds the first result whether or not the app read first.
+A retried call must get the answer the first call got, and no atom kept that answer: Duplicate Prevention answers seen or not-seen and keeps no result (Duplicate Prevention Operation 5 through 7), and the Execution Contract names the result kept for a key as the worked case of state no replay of the atoms' records reproduces, whose extraction this atom is (its *Not derivable: an extracted atom*). This atom is that memo, at its smallest: one memo per key, a window the keep opens and no read extends, and no pending entry, eviction or journal. One memo stands for both halves a retry asks, whether the key was used and what it got, so no second record can fall out of step with it; the atom stands alone for that reason, and composes no Duplicate Prevention and leans on none of its seen or not-seen answers (Scott, 2026-12-25 7:02 PM Central). The key is the caller's and means nothing once its window has passed, so each memo also carries a memo id the host mints, which another record can keep and pair on (Bonds Key 9) and which the memo keeps when its key is kept again after its window; and a keep inside a live window is refused rather than taken in silence, so the memo holds the first result whether or not the app read first.
 
 </details>
 
@@ -160,7 +160,7 @@ Operation 12: IF now PRECEDES the memo's memo end THEN [Keep Result] MUST answer
 
 Term end bound: (now + the memo window) — the value a [Keep Result] call that keeps a result sets as the memo's memo end, the memo window as the instance read it at its last start (Execution Contract Logic confinement 9, Execution Contract Logic confinement 17).
 
-NOTE: in Operation 4, Operation 8 to Operation 10 and Operation 12 the memo is the memo that carries the call's key, and in Operation 6 the memo the call recorded (Operation 3) or took anew (Operation 4); a key no memo carries is Operation 3's and Operation 7's; Operation 6 answers only a call Operation 3 or Operation 4 kept, and a call Operation 12 refuses answers already-settled alone (Execution Contract Read 4).
+NOTE: in Operation 4, Operation 8 through 10 and Operation 12 the memo is the memo that carries the call's key, and in Operation 6 the memo the call recorded (Operation 3) or took anew (Operation 4); a key no memo carries is Operation 3's and Operation 7's; Operation 6 answers only a call Operation 3 or Operation 4 kept, and a call Operation 12 refuses answers already-settled alone (Execution Contract Read 4).
 
 ### Read Result
 
@@ -284,7 +284,7 @@ No action of the atom erases a record: Execution Contract Database 5 keeps every
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 7.
 Capability requirement 2: The deployment MUST supply now at the seam.
-Capability requirement 3: The deployment MUST supply the request digest at the seam, computed by a collision-resistant function over the app's action, the action's caller AND EVERY input of the app's action but a credential, each in an unambiguous encoding, the same function for every call of one instance.
+Capability requirement 3: The deployment MUST supply the request digest at the seam, computed by a collision-resistant function over the app's action, the action's caller AND EVERY input the action's caller supplies to the app's action but a credential, each in an unambiguous encoding, the same function for every call of one instance.
 Capability requirement 4: The deployment MAY declare the memo window ONLY IF the memo window EXCEEDS the zero duration.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 6: The deployment MUST supply at the seam, for each [Keep Result] call, a memo id no memo has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
@@ -293,9 +293,9 @@ Deleted: Capability requirement 7. Term memo end owns it: each memo carries the 
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-NOTE: why Capability requirement 6 — the host supplies the memo id before the call is known to record a memo: Operation 3 records it and no other call uses it, a call that keeps a memo's key again after its window keeps the memo's own id (Identity 4), so a record of the app's paired on that id before the window finds, through [Read Memo], the memo as it stands, holding the later call's request digest and result with the earlier version readable (Execution Contract Database 5), the host supplies one id to one call, admitted or refused (Execution Contract Logic confinement 16), and a refused call writes nothing (Execution Contract Read 4), so no memo shares it (Identity 3).
+NOTE: why Capability requirement 6 — the host supplies the memo id before the call is known to record a memo: Operation 3 records it and no other call uses it. A call that keeps a memo's key again after its window keeps the memo's own id (Identity 4), so a record of the app's paired on that id before the window stays paired to the one memo after it, a memo that then holds the later call's request digest and result, with the earlier version readable (Execution Contract Database 5); [Read Memo] answers found for it and tells the record nothing of either keep (Term found). The host supplies one id to one call, admitted or refused (Execution Contract Logic confinement 16), and a refused call writes nothing (Execution Contract Read 4), so no memo shares it (Identity 3).
 
-NOTE: why Capability requirement 3 — a second caller's reuse of a key reads mismatch and never another person's result, and a retry carrying a fresh credential still reads its own; a digest two different calls can share, or one function for one call and another for its retry, would read kept for the one and mismatch for the other, so the function's properties are the atom's and its choice is the deployment's (Execution Contract Logic confinement 8).
+NOTE: why Capability requirement 3 — a second caller's reuse of a key reads mismatch and never another person's result, and a retry carrying a fresh credential still reads its own, and an id the host allocates stays out of the digest, since a retry meets a fresh one (Execution Contract Logic confinement 16); a digest two different calls can share, or one function for one call and another for its retry, would read kept for the one and mismatch for the other, so the function's properties are the atom's and its choice is the deployment's (Execution Contract Logic confinement 8).
 
 NOTE: why Capability requirement 4 — the memo end is the app action's one clock reading plus the memo window (Execution Contract Logic confinement 19), not the instant the app action commits, so a memo window shorter than an app action takes from that reading to its commit leaves a memo whose end has passed when it lands, and a retry then reads none (Operation 8); a deployment declares a memo window longer than its app actions take.
 
@@ -303,7 +303,7 @@ NOTE: why Capability requirement 5 — a result over the string cap is refused a
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; no clock allowance is spent where Operation 4, Operation 8, Operation 9, Operation 10, Operation 12 and Invariant 2.1 compare now with a memo end another call set, and whether the clocks of the two calls agree across nodes is the deployment's (Execution Contract Logic confinement 18, Execution Contract Logic confinement 7, Execution Contract Logic confinement 24).
 
-Term memo window: the length of time a memo's result is given again, from its kept instant, read by each [Keep Result] call that keeps a result, and kept in no memo, since each memo keeps the memo end the memo window gave it (Execution Contract Input 6) — a [Memo Window]; 24 hours where a deployment declares none, the least time Stripe's idempotent requests keep a key.
+Term memo window: the length of time a memo's result is given again, from its kept instant, as the instance read it at its last start (Execution Contract Logic confinement 17), and kept in no memo, since each memo keeps the memo end the memo window gave it (Execution Contract Input 6) — a [Memo Window]; 24 hours where a deployment declares none, the least time Stripe's idempotent requests keep a key.
 
 #### Memo Window
 
@@ -339,7 +339,7 @@ Non-goal 6: The atom MUST NOT tell who may call an action of the atom.
 Non-goal 7: The atom MUST NOT keep a result for an act no transaction of the app action holds.
 ```
 
-NOTE: the owners — the caller, who sends the key (Non-goal 1); the deployment's digest mechanism at the seam (Execution Contract Logic confinement 8) (Non-goal 2, Capability requirement 3); the app's action, which calls [Keep Result] with the result it gave, a result that is not blank, and which of its rejections it keeps (Non-goal 3, Composition note 3, Composition note 4, Operation 2); the app's action, on the answer of [Read Result] (Non-goal 4, Composition note 2); [Retention Window](./retention-window.idd) (Non-goal 5); the app's permission need, gated before the call (Bonds permission 7) (Non-goal 6); [Durable Intent](./durable-intent.idd), for an act its account cannot share a transaction with (Non-goal 7).
+NOTE: the owners — the caller, who sends the key and chooses it apart from every other caller's, since a key two callers send names one memo (Non-goal 1, Identity 2); the deployment's digest mechanism at the seam (Execution Contract Logic confinement 8) (Non-goal 2, Capability requirement 3); the app's action, which calls [Keep Result] with the result it gave, a result that is not blank, and which of its rejections it keeps (Non-goal 3, Composition note 3, Composition note 4, Operation 2); the app's action, on the answer of [Read Result] (Non-goal 4, Composition note 2); the composing pattern's erasure action, which reads [Retention Window](./retention-window.idd) before it erases a memo (Non-goal 5); the app's permission need, gated before the call (Bonds permission 7) (Non-goal 6); [Durable Intent](./durable-intent.idd), for an act its account cannot share a transaction with (Non-goal 7).
 
 ```
 Composition note 1: IF [Read Result] answers kept for a key THEN a composing pattern MUST NOT run the action again for the key.
@@ -352,7 +352,7 @@ Composition note 6: A composing pattern MUST NOT call [Keep Result] with a resul
 
 NOTE: why Composition note 1 — an app still reads first, to give the first answer again; the atom no longer leans on that read for Invariant 2.1: a second [Keep Result] inside the window answers already-settled and writes nothing (Operation 12), so the app action that acted a second time commits nothing (Composition note 3, Composition note 5).
 
-NOTE: why Composition note 4 to Composition note 6 — a refused app action writes nothing, so a rejection kept in one is lost (Execution Contract Read 4); an app that renamed already-settled and committed would write the second act the atom refused; and a memo gives its result in the clear to every retry, so a token in it would stand in a record as a live value (Execution Contract Logic confinement 21); and a rejection whose [Keep Result] answers already-settled is not kept, so Composition note 5 holds and the first result stands (Operation 12); a record the app action's protocol had acknowledged before the call stays committed, as Execution Contract Partial failure 1 keeps it; an app action whose answer carries a token keeps no memo (Composition note 6), so a retry of it runs the action again, and its idempotency is the app's own (Non-goal 3).
+NOTE: why Composition note 4 through 6 — a refused app action writes nothing, so a rejection kept in one is lost (Execution Contract Read 4); an app that renamed already-settled and committed would write the second act the atom refused; and a memo gives its result in the clear to every retry, so a token in it would stand in a record as a live value (Execution Contract Logic confinement 21); and a rejection whose [Keep Result] answers already-settled is not kept, so Composition note 5 holds and the first result stands (Operation 12); a record the app action's protocol had acknowledged before the call stays committed, as Execution Contract Partial failure 1 keeps it; an app action whose answer carries a token keeps no memo (Composition note 6), so a retry of it runs the action again, and its idempotency is the app's own (Non-goal 3).
 
 NOTE: composing patterns — none yet.
 
@@ -455,8 +455,8 @@ Term cited: idempotency key, memo id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 874abdb1 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 5 — a digest mechanism that supplies no result read state-unavailable by the Execution Contract and invalid-request by the case row alone, since no rule stated the page's own answer, so two builds answered one call two ways (Term request digest, Operation 1, the case table)
+last gate: 2026-12-26 — Final Critique 6, a delta round, frozen at 1ea9ecda — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 6 — a request digest over "EVERY input of the app's action" read as the inputs the caller supplies by one build and as every explicit input the host injects, an allocated id among them, by another, so a retry of an app action that allocates an id read mismatch and never its first result in one build (Capability requirement 3)
 
 retired labels: 4
 open: none
