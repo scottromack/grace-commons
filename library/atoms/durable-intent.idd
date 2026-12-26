@@ -688,6 +688,7 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
   ```
   bindings table 1: The deployment MAY declare the bindings table (Execution Contract Logic confinement 17), with an entry for every kind the composition serves, ONLY IF no kind's outcome refs name `<kind>.intended`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned` or `<kind>.escalated`.
   bindings table 2: EVERY action MUST read a kind's bindings from the bindings table by that kind.
+  bindings table 3: The deployment MAY lengthen a kind's retention period at a start; EVERY record that stands then ends by the longer period, which a read computes from the period the instance read at its last start (Term retention end, sequence high water 5).
   ```
   Term kind: the act kind an invocation belongs to — a key of the bindings table while the instance serves the kind, and the `<kind>` of every action reference the act's records carry.
 
