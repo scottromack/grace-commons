@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token that comes back after the refill interval, and a call that finds no token is answered limited, with the instant from which a call would be admitted. The app calls [Take Token] before the work it guards. The atom refuses no call itself, reads nothing in a source, and keeps nothing of a call it limited.
+Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token that comes back after the refill interval, and a call that finds no token is answered limited, with the instant from which a call would be admitted. The app calls [Take Token] before the work it guards. The atom refuses no call it guards, reads nothing in a source, and keeps nothing of a call it limited.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -33,7 +33,7 @@ Term bucket: one source's token bucket — a [Bucket].
 
 Kind: Type
 
-Term source reference: the opaque value naming whose calls a bucket admits, which the app supplies (a client address, or the address with the route and the tenant, as the app builds it) — a [Source Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
+Term source reference: the opaque value (Execution Contract Logic confinement 26) naming whose calls a bucket admits, which the app supplies (a client address, or the address with the route and the tenant, as the app builds it) — a [Source Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Source Reference
 
@@ -53,8 +53,16 @@ Kind:       Field
 Field of:   Bucket
 Projection: full_at
 
+Term admitted instant: the instant of the call that wrote a version of a bucket, which each version keeps so that an auditor can place every admitted call in a window — an [Admitted Instant].
+
+#### Admitted Instant
+
+Kind:       Field
+Field of:   Bucket
+Projection: admitted_at
+
 ```
-State 1: EVERY bucket MUST carry source reference and full instant.
+State 1: EVERY bucket MUST carry source reference, full instant and admitted instant.
 State 2: The atom MUST NOT remove a bucket.
 ```
 
@@ -110,13 +118,14 @@ Term fresh full instant: (now + the refill interval) — the full instant a call
 Term raised full instant: (the bucket's full instant + the refill interval) — the full instant a call leaves on a bucket that was not full when the call came and held a token.
 
 ```
-Operation 2: IF no bucket carries the source reference THEN [Take Token] MUST record EXACTLY ONE bucket carrying the source reference and the fresh full instant as the full instant.
-Operation 3: IF now DOES NOT PRECEDE the bucket's full instant THEN [Take Token] MUST set the bucket's full instant to the fresh full instant.
-Operation 4: IF now PRECEDES the bucket's full instant AND now DOES NOT PRECEDE the bucket's retry instant THEN [Take Token] MUST set the bucket's full instant to the raised full instant PER Execution Contract Logic confinement 9.
+Operation 2: IF no bucket carries the source reference THEN [Take Token] MUST record EXACTLY ONE bucket carrying the source reference, the fresh full instant as the full instant and now as the admitted instant PER Execution Contract Logic confinement 9.
+Operation 3: IF a bucket carries the source reference AND now DOES NOT PRECEDE the bucket's full instant THEN [Take Token] MUST set the bucket's full instant to the fresh full instant PER Execution Contract Logic confinement 9.
+Operation 4: IF a bucket carries the source reference AND now PRECEDES the bucket's full instant AND now DOES NOT PRECEDE the bucket's retry instant THEN [Take Token] MUST set the bucket's full instant to the raised full instant PER Execution Contract Logic confinement 9.
 Operation 5: IF no bucket carries the source reference THEN [Take Token] MUST answer admitted.
-Operation 6: IF now DOES NOT PRECEDE the bucket's retry instant THEN [Take Token] MUST answer admitted.
-Operation 7: IF now PRECEDES the bucket's retry instant THEN [Take Token] MUST answer limited carrying the bucket's retry instant.
-Operation 8: IF now PRECEDES the bucket's retry instant THEN [Take Token] MUST NOT write.
+Operation 6: IF a bucket carries the source reference AND now DOES NOT PRECEDE the bucket's retry instant THEN [Take Token] MUST answer admitted.
+Operation 7: IF a bucket carries the source reference AND now PRECEDES the bucket's retry instant THEN [Take Token] MUST answer limited carrying the bucket's retry instant.
+Operation 8: IF a bucket carries the source reference AND now PRECEDES the bucket's retry instant THEN [Take Token] MUST NOT write.
+Operation 9: IF a bucket carries the source reference AND now DOES NOT PRECEDE the bucket's retry instant THEN [Take Token] MUST set the bucket's admitted instant to now.
 ```
 
 Term admitted: an answer that carries nothing — the call may run.
@@ -125,9 +134,9 @@ Term limited: an answer that carries the bucket's retry instant — the call may
 
 | Call | Case | Answer | Effect on the buckets |
 |---|---|---|---|
-| [Take Token] | no bucket for the source | [Admitted] | one bucket lands, its full instant one refill interval after now (Operation 2, Operation 5) |
-| [Take Token] | the bucket is full: its full instant is not after now | [Admitted] | the full instant becomes one refill interval after now (Operation 3, Operation 6) |
-| [Take Token] | the bucket is not full and holds a token: now is not before its retry instant | [Admitted] | the full instant moves one refill interval later (Operation 4, Operation 6) |
+| [Take Token] | no bucket for the source | [Admitted] | one bucket lands, its full instant one refill interval after now and its admitted instant now (Operation 2, Operation 5) |
+| [Take Token] | the bucket is full: its full instant is not after now | [Admitted] | the full instant becomes one refill interval after now, and the admitted instant now (Operation 3, Operation 6, Operation 9) |
+| [Take Token] | the bucket is not full and holds a token: now is not before its retry instant | [Admitted] | the full instant moves one refill interval later, and the admitted instant becomes now (Operation 4, Operation 6, Operation 9) |
 | [Take Token] | the bucket holds no token: now is before its retry instant | [Limited], carrying the retry instant | none, no write (Operation 7, Operation 8) |
 
 With the burst size at 3 and the refill interval at 1 second, so a burst tolerance of 2 seconds, a source `s1` calls four times at 10:00:00:
@@ -160,7 +169,7 @@ Projection: limited
 
 - **Invariant 2 — No window admits more than its allowance.**
   ```
-  Invariant 2.1: The calls [Take Token] admits for one source reference inside EVERY window MUST NOT exceed the window's allowance.
+  Invariant 2.1: Inside EVERY window over which the burst size and the refill interval stand unchanged, the committed versions of one bucket MUST NOT carry more admitted instants than the window's allowance.
   ```
 
 - **Invariant 3 — A token comes back with no write.**
@@ -168,7 +177,7 @@ Projection: limited
   Invariant 3.1: The atom MUST NOT write when a refill interval passes.
   ```
 
-Term window: any stretch of time, from one instant to a later one.
+Term window: any stretch of time, from one instant to a later one, both of them inside it — its length is the later instant less the earlier.
 
 Term window's allowance: (the burst size + (the window's length / the refill interval, rounded down)) — the most calls one source is admitted inside a window, the token bucket's bound rT+b (RFC 2212, Policing).
 
@@ -188,13 +197,13 @@ No action of the atom erases a record: Execution Contract Database 5 keeps every
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
 Capability requirement 2: The deployment MUST supply now at the seam.
 Capability requirement 3: The deployment MAY declare the burst size ONLY IF the burst size IS IN the burst sizes.
-Capability requirement 4: The deployment MAY declare the refill interval ONLY IF the refill interval EXCEEDS the zero duration.
+Capability requirement 4: The deployment MAY declare the refill interval ONLY IF the refill interval is an interval length AND the refill interval EXCEEDS the zero duration.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a full instant, or a retry instant drawn from one, that an earlier call's stamp set, in Operation 3, Operation 4, Operation 6, Operation 7, Operation 8 and Operation 9, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term burst size: the most tokens a bucket holds, so the most calls of one source admitted at one instant — a [Burst Size]; one of the burst sizes; 100 where a deployment declares none, the burst both of SalesCompel's throttles and zeroauthy's sign-in bucket take.
 
@@ -231,19 +240,23 @@ The atom offers no bond: it mints no id another record carries, and the app call
 ## Left to others
 
 ```
-Non-goal 1: The atom MUST NOT refuse a call.
+Non-goal 1: The atom MUST NOT refuse the call [Take Token] guards.
 Non-goal 2: The atom MUST NOT count a failed sign-in.
 Non-goal 3: The atom MUST NOT read a source reference as a network address.
 Non-goal 4: The atom MUST NOT block a source for good.
 Non-goal 5: The atom MUST NOT give back a token.
-Non-goal 6: The atom MUST NOT tell anyone that a source is limited.
+Non-goal 6: The atom MUST NOT tell any party other than a caller of [Take Token] that a source is limited.
+Non-goal 7: The atom MUST NOT remove the bucket of a source whose full instant has passed.
 ```
 
-NOTE: the owners — the composing pattern's action, on the answer of [Take Token] (Non-goal 1, Composition note 1); [Sign-in Attempts](./sign-in-attempts.idd) (Non-goal 2); the deployment, which canonicalizes the reference at the seam (Non-goal 3, Execution Contract Logic confinement 13); the deployment's own network rules, which run before the app (Non-goal 4); no pattern in the smallest version: a token comes back as the refill interval passes (Non-goal 5); the app's answers and the host's retry hint (Non-goal 6).
+NOTE: the owners — the composing pattern's action, on the answer of [Take Token] (Non-goal 1, Composition note 1); [Sign-in Attempts](./sign-in-attempts.idd) (Non-goal 2); the deployment, which canonicalizes the reference at the seam (Non-goal 3, Execution Contract Logic confinement 13); the deployment's own network rules, which run before the app (Non-goal 4); no pattern in the smallest version: a token comes back as the refill interval passes (Non-goal 5); the app's answers and the host's retry hint (Non-goal 6); [Retention Window](./retention-window.idd) with [Sweep](./sweep.idd), which would declare under Execution Contract Database 4 a purge of such a bucket, since the bucket answers as no bucket does (Operation 2, Operation 3) and State 2 binds only the atom's own actions (Non-goal 7, Execution Contract Database 6).
 
 ```
 Composition note 1: IF [Take Token] answers limited for a source THEN a composing pattern MUST NOT run the call [Take Token] guards for the source.
+Composition note 2: IF [Take Token] answers admitted for a source THEN a composing pattern MUST answer a failed attempt of the call [Take Token] guards PER Execution Contract Read 7.
 ```
+
+NOTE: a failed attempt a rule records is answered, not refused (Execution Contract Read 7): the app's action lists a failed attempt of the guarded call on its answers line and not on its refuses line, so the call is admitted and the bucket [Take Token] wrote commits with it. Listed on the refuses line, the bucket is erased with the refusal, since a refused call writes nothing (Execution Contract Read 4), and a source that sends one failed attempt after another is never limited.
 
 NOTE: composing patterns — none yet.
 
@@ -274,13 +287,19 @@ Acceptable when the checks below are provable to an external auditor from the bu
 #### Conformance checks
 
 ```
-Check 1.1: An auditor MUST find EVERY bucket carrying source reference AND full instant (State 1).
+Check 1.1: An auditor MUST find EVERY bucket carrying source reference, full instant AND admitted instant (State 1).
 Check 1.2: An auditor MUST find no two buckets sharing a source reference (Invariant 1.1).
 Check 2.1: An auditor MUST find EVERY source reference a bucket carries in a committed version carried by a bucket in EVERY later committed version (State 2).
-Check 2.2: An auditor MUST find no window in which the committed versions of one bucket record more admitted calls than the window's allowance (Invariant 2.1).
+Check 2.2: An auditor MUST find no window over which the burst size and the refill interval stand unchanged AND in which the committed versions of one bucket carry more admitted instants than the window's allowance (Invariant 2.1, External check 1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
+
+#### External checks
+
+```
+External check 1: An auditor needing the burst size and the refill interval over a window confirmed MUST read the deployment's declaration of the burst size and the refill interval, as the instance held each from one start to the next (Invariant 2.1, Execution Contract Logic confinement 17, Execution Contract Input 6).
+```
 
 ### Vocabulary
 
@@ -288,19 +307,19 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor.
 
-Term records: bucket — one source's token bucket, carrying source reference and full instant.
+Term records: bucket — one source's token bucket, carrying source reference, full instant and admitted instant.
 
 Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, refuse, count, read, block, give, give back, tell, run, share, exceed.
 
 Term value sets: action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
-Term bounds: burst sizes (no less than 1, the bound of the burst size, 100 where a deployment declares none); zero duration (the floor a refill interval exceeds, 20 milliseconds where a deployment declares none); string cap (the bound on a source reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: burst sizes (no less than 1, the bound of the burst size); zero duration (no length, the floor a refill interval exceeds); string cap (the bound on a source reference's length in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
 
-Term terms: bucket, source reference, full instant, burst tolerance, retry instant, fresh full instant, raised full instant, admitted, limited, window, window's allowance, now, burst size, burst sizes, refill interval, interval length, zero duration, string cap.
+Term terms: bucket, source reference, full instant, admitted instant, burst tolerance, retry instant, fresh full instant, raised full instant, admitted, limited, window, window's allowance, now, burst size, burst sizes, refill interval, interval length, zero duration, string cap.
 
 Term cited: none.
 
@@ -311,6 +330,7 @@ Term cited: none.
 [Bucket]: #bucket
 [Source Reference]: #source-reference
 [Full Instant]: #full-instant
+[Admitted Instant]: #admitted-instant
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
 [Admitted]: #admitted
@@ -320,7 +340,7 @@ Term cited: none.
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -328,9 +348,16 @@ Term cited: none.
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: none
+last gate: 2026-12-26 — Final Critique 1, a full round, frozen at 210ed776 — foundational count 7, not clean
+foundational: 2026-12-26 — Final Critique 1 — Operations 3, 4, 6, 7 and 8 read a bucket no rule said exists, so a fresh source's burst could be read as two calls short
+foundational: 2026-12-26 — Final Critique 1 — Term bounds put the 20 millisecond default and the 100 where the floor and the bound belong, so a 10 millisecond refill interval was admitted by one reading and refused by the other
+foundational: 2026-12-26 — Final Critique 1 — no version of a bucket carried the instant of the call that wrote it, so Check 2.2 could not tell a build that admits too many calls from a conforming one
+foundational: 2026-12-26 — Final Critique 1 — the window's allowance and Invariant 2.1 read the burst size and the refill interval with no time index, so a restart on another setting failed a conforming deployment
+foundational: 2026-12-26 — Final Critique 1 — a guarded call the app refused rolled back the token Take Token spent, so a source that sent only failed attempts was never limited (Execution Contract Read 7)
+foundational: 2026-12-26 — Final Critique 1 — Non-goal 6 forbade telling anyone that a source is limited, while Operation 7 answers limited to the caller of Take Token
+foundational: 2026-12-26 — Final Critique 1 — Term now stated no clock allowance for the comparisons of now with an instant another call stamped (Execution Contract Logic confinement 18)
 
 retired labels: 0
 open: none
