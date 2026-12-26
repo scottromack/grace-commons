@@ -55,7 +55,7 @@ Term pair: the principal reference and the credential type a tally carries, or a
 Identity 1: The atom MUST identify a tally by the tally's pair.
 ```
 
-Term failure count: the number of failed sign-ins a tally counts inside its span — a [Failure Count]; a positive count.
+Term failure count: the number of failed sign-ins a tally counts inside its span — a [Failure Count]; a positive count; a failed sign-in is one [Count Failure] call whose credential failure is material-mismatch, so a sign-in that checks two credential types counts once for each.
 
 #### Failure Count
 
@@ -71,7 +71,7 @@ Kind:       Field
 Field of:   Tally
 Projection: span_opened_at
 
-Term span end: (the tally's span opened instant + the attempt span) — the instant at which a tally's span has passed.
+Term span end: (the tally's span opened instant + the attempt span) — the instant at which a tally's span has passed; the attempt span is the one the instance holds (Execution Contract Logic confinement 17), so a restart with another attempt span moves the span end of every standing tally with it.
 
 Term positive count: a whole number of one or more.
 
@@ -96,6 +96,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the tallies |
 |---|---|---|---|
 | any call | the principal reference or the credential type is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Operation 12, Execution Contract Input 3, Execution Contract Input 2) |
+| [Count Failure] | the credential failure is blank or names neither of its two values | [Invalid Request] | none (Execution Contract Input 8, Execution Contract Input 1) |
 | [Count Failure], [Unlock] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -163,14 +164,14 @@ check_lock(principal_ref, credential_type)
 ```
 
 ```
-Operation 6: IF no tally carries the principal reference THEN [Check Lock] MUST answer open.
+Operation 6: IF no tally carries the pair THEN [Check Lock] MUST answer open.
 Operation 7: IF now DOES NOT PRECEDE the tally's span end THEN [Check Lock] MUST answer open.
 Operation 8: IF the attempt limit EXCEEDS the tally's failure count THEN [Check Lock] MUST answer open.
-Operation 9: IF the tally IS a full tally AND now PRECEDES the tally's span end THEN [Check Lock] MUST answer locked.
+Operation 9: IF the tally IS IN the full tallies AND now PRECEDES the tally's span end THEN [Check Lock] MUST answer locked.
 Operation 10: [Check Lock] MUST NOT write.
 ```
 
-Term full tally: a tally whose failure count the attempt limit DOES NOT EXCEED — a tally at or over the attempt limit.
+Term full tallies: the tallies whose failure count the attempt limit DOES NOT EXCEED — those at or over the attempt limit.
 
 | Call | Case | Answer | Effect on the tallies |
 |---|---|---|---|
@@ -240,7 +241,7 @@ Operation 15: [Unlock] MUST answer ok.
 
 - **Invariant 3 — A span passes with no write.**
   ```
-  Invariant 3.1: The atom MUST NOT write when a tally's span passes.
+  Invariant 3.1: The atom MUST NOT write because a tally's span passes.
   ```
 
 ## When something happens
@@ -265,7 +266,7 @@ Capability requirement 5: The deployment MAY declare the string cap PER Executio
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a span end an earlier call's stamp set, in Operation 3, Operation 4, Operation 7 and Operation 9 and in Invariant 2.1, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term attempt limit: the failure count inside one attempt span that locks a principal — an [Attempt Limit]; one of the attempt limits; 10 where a deployment declares none, the most invalid attempts PCI DSS v4.0 Requirement 8.3.4 lets one user id take before it is locked.
 
@@ -275,14 +276,14 @@ Kind:       Parameter
 Parameter of: Check Lock
 Projection: attempt_limit
 
-Term attempt limits: the whole numbers no less than 1 and no more than 100, the most consecutive failed attempts NIST SP 800-63B lets one account take.
+Term attempt limits: the whole numbers no less than 1 and no more than 100, the most failed attempts NIST SP 800-63B lets one account take, which it states as consecutive ones: the atom counts the failures inside a span, a sign-in that works leaving the count as it is.
 
-Term attempt span: the window length a tally counts over, from the failure that opened it — an [Attempt Span]; 30 minutes where a deployment declares none, the least lockout PCI DSS v4.0 Requirement 8.3.4 asks.
+Term attempt span: the window length a tally counts over, from the failure that opened it — an [Attempt Span]; 30 minutes where a deployment declares none, the lockout length PCI DSS v4.0 Requirement 8.3.4 names as its least, held here as the span a count lasts: a lock runs from the failure that reaches the attempt limit to the span end, and so may last less.
 
 #### Attempt Span
 
 Kind:       Parameter
-Parameter of: Count Failure
+Parameter of: Count Failure and Check Lock
 Projection: attempt_span
 
 Term window length: a whole number of seconds — what an attempt span carries.
@@ -315,13 +316,14 @@ Non-goal 4: The atom MUST NOT end a session.
 Non-goal 5: The atom MUST NOT record a sign-in that succeeded.
 Deleted: Non-goal 6. [Unlock] ends a lock before its span has passed (Operation 13).
 Non-goal 7: The atom MUST NOT count a failed sign-in by network address.
-Non-goal 8: The atom MUST NOT tell anyone that a principal is locked.
+Non-goal 8: The atom MUST NOT tell any party other than a caller of [Check Lock] that a principal is locked.
 ```
 
-NOTE: the owners — [Credential](./credential.idd) (Non-goal 1); the composing pattern's sign-in action, on the answer of [Check Lock] (Non-goal 2, Composition note 1); [Session](./session.idd) (Non-goal 3, Non-goal 4); the app's own journal and Session's record (Non-goal 5); [Rate Limit](./rate-limit.idd), whose bucket for each source reference, such as a client address, throttles calls by where they come from (Non-goal 7); the app's answers and checks (Non-goal 8).
+NOTE: the owners — [Credential](./credential.idd) (Non-goal 1); the composing pattern's sign-in action, on the answer of [Check Lock] (Non-goal 2, Composition note 1, Composition note 2); [Session](./session.idd) (Non-goal 3, Non-goal 4); the app's own journal and Session's record (Non-goal 5); [Rate Limit](./rate-limit.idd), whose bucket for each source reference, such as a client address, throttles calls by where they come from and counts no failed sign-in itself (Non-goal 7; Rate Limit Non-goal 2); the app's answers and checks (Non-goal 8).
 
 ```
-Composition note 1: IF [Check Lock] answers locked for a pair THEN a composing pattern MUST NOT call Credential's verify for the pair.
+Composition note 1: IF [Check Lock] answers locked for a pair THEN a composing pattern MUST NOT call a credential check for the pair.
+Composition note 2: A composing pattern MUST NOT call a credential check for a pair BEFORE calling [Check Lock] for the pair in the credential check's transaction.
 ```
 
 NOTE: a failed attempt a rule records is answered, not refused (Execution Contract Read 7): the app's sign-in action lists a wrong password on its answers line and not on its refuses line, so the call is admitted and the count [Count Failure] makes commits with it. Listed on the refuses line, the count is erased with the refusal, since a refused call writes nothing (Execution Contract Read 4).
@@ -330,16 +332,16 @@ NOTE: composing patterns — none yet.
 
 ## Example
 
-### Ten wrong passwords, an unlock, and a span that passes
+### Nine wrong passwords, a right one, and a lock the span ends
 
-With the attempt limit at 10 and the attempt span at 30 minutes: at 10:00 `check_lock("u1", "password")` answers open, Credential's verify answers failed-verification(material-mismatch), and the bond calls `count_failure("material-mismatch", "u1", "password")`, which answers ok, recording a tally for u1's password with a failure count of 1 and its span opened at 10:00. Nine more failures by 10:04 raise the count to 10. At 10:05 `check_lock("u1", "password")` answers locked, and the sign-in action calls no verify; `check_lock("u1", "one-time-code")` answers open, since no tally counts u1's one-time code. At 10:10 a help desk the app permits confirms it is u1 and calls `unlock("u1", "password")`, which answers ok and takes the tally out: `check_lock("u1", "password")` answers open, and the next failure starts a count at 1. Had no one unlocked it, at 10:30 the span would have passed: `check_lock("u1", "password")` answers open, and a failure then opens a new span, its count 1. `count_failure("no-active-credential", "u9", "password")` answers ok and records nothing: no credential stood to be guessed. `count_failure("material-mismatch", "", "password")` answers invalid-request and records nothing.
+With the attempt limit at 10 and the attempt span at 30 minutes: at 09:00 `check_lock("u2", "password")` answers open, Credential's verify answers failed-verification(material-mismatch), and the bond calls `count_failure("material-mismatch", "u2", "password")`, which answers ok, recording a tally for u2's password with a failure count of 1 and its span opened at 09:00. Eight more failures by 09:08 raise the count to 9. At 09:09 u2 types the right password: `check_lock("u2", "password")` answers open, verify answers verified, and no call counts it, so the count stays at 9. At 09:10 a tenth wrong password raises the count to 10, and `check_lock("u2", "password")` answers locked from then: the sign-in action calls no verify. Had no one unlocked it, the lock would have run from 09:10 to 09:30, when the span passes, and `check_lock("u2", "password")` would then answer open: 20 minutes, less than the span. At 09:15 a help desk the app permits confirms it is u2 and calls `unlock("u2", "password")`, which answers ok and takes the tally out, so the next failure starts a count at 1. `count_failure("no-active-credential", "u9", "password")` answers ok and records nothing: no credential stood to be guessed. `count_failure("material-mismatch", "", "password")` answers invalid-request and records nothing.
 
 ## Source
 
 Sign-in Attempts counts failed sign-ins toward a lockout:
 
-- **NIST SP 800-63B (Digital Identity Guidelines: Authentication and Lifecycle Management)** — a verifier limits the consecutive failed authentication attempts on one account to no more than 100: the bound of the attempt limits.
-- **PCI DSS v4.0 (the Payment Card Industry Data Security Standard) Requirement 8.3.4** — "Invalid authentication attempts are limited by: Locking out the user ID after not more than 10 attempts. Setting the lockout duration to a minimum of 30 minutes or until the user's identity is confirmed.": the two defaults, and [Unlock] for the lockout that ends once the user's identity is confirmed; the confirming is the app's, and the atom's part is the unlock alone.
+- **NIST (National Institute of Standards and Technology) SP (Special Publication) 800-63B (Digital Identity Guidelines: Authentication and Lifecycle Management)** — a verifier limits the consecutive failed authentication attempts on one account to no more than 100: the bound of the attempt limits.
+- **PCI DSS v4.0 (the Payment Card Industry Data Security Standard) Requirement 8.3.4** — "Invalid authentication attempts are limited by: Locking out the user ID after not more than 10 attempts. Setting the lockout duration to a minimum of 30 minutes or until the user's identity is confirmed.": the two defaults, the 30 minutes held as the span a count lasts and not as the length of a lock, and [Unlock] for the lockout that ends once the user's identity is confirmed; the confirming is the app's, and the atom's part is the unlock alone.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the credential, the session and the refusal to concepts of their own.
 
 ## Proof
@@ -355,6 +357,7 @@ Check 1.1: An auditor MUST find EVERY tally carrying principal reference, creden
 Check 1.2: An auditor MUST find no two tallies sharing a pair (Invariant 1.1).
 Check 1.3: An auditor MUST find EVERY tally carrying a positive count as the tally's failure count (Invariant 1.2).
 Deleted: Check 2.1. State 2 is deleted; [Unlock] takes a tally out (Operation 13).
+Check 3.1: IF a version of a tally carries a failure count that EXCEEDS the failure count of the tally's earlier version THEN an auditor MUST find no version whose span opened instant DOES NOT EQUAL the span opened instant of the tally's earlier version (Invariant 2.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -369,7 +372,7 @@ Term records: tally — one pair's count of failed sign-ins inside one attempt s
 
 Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, verify, refuse, issue, end, unlock, count, tell, call, share, take, take out.
 
-Term value sets: action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: the Check Lock answer — open | locked; the action answer — ok; action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
 Term bounds: attempt limits (no less than 1 and no more than 100, the bound of the attempt limit, 10 where a deployment declares none); zero duration (the floor an attempt span exceeds, 30 minutes where a deployment declares none); string cap (the bound on a principal reference's or a credential type's length in Unicode code points, 1,024 where a deployment declares none).
 
@@ -377,7 +380,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
 
-Term terms: tally, principal reference, credential type, pair, failure count, span opened instant, span end, positive count, raised count, full tally, ok, now, attempt limit, attempt limits, attempt span, window length, zero duration, string cap.
+Term terms: tally, principal reference, credential type, pair, failure count, span opened instant, span end, positive count, raised count, full tallies, ok, now, attempt limit, attempt limits, attempt span, window length, zero duration, string cap.
 
 Term cited: actor id, credential failure: Shared vocabulary.
 
@@ -402,7 +405,7 @@ Term cited: actor id, credential failure: Shared vocabulary.
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -410,9 +413,13 @@ Term cited: actor id, credential failure: Shared vocabulary.
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: none
+last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 61860d15 — foundational count 4, not clean
+foundational: 2026-12-25 — Final Critique 1 — Operation 6 keyed an open answer on the principal and not the pair, so a full tally of one credential type left another type's check without an answer
+foundational: 2026-12-25 — Final Critique 1 — Non-goal 8 forbade telling anyone a principal is locked, while Operation 9 answers locked to the caller of Check Lock
+foundational: 2026-12-25 — Final Critique 1 — the default attempt span was claimed as PCI's lockout length, but a lock runs only from the failure that reaches the limit to the span end
+foundational: 2026-12-25 — Final Critique 1 — Term now stated no clock allowance for the comparisons of now with a span end another call stamped (Execution Contract Logic confinement 18)
 
 retired labels: 3
 open: none
