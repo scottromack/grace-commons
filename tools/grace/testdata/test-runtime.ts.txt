@@ -179,6 +179,21 @@ export const rt = {
     }
     return true;
   },
+  // Permissions' Term filter: subject reference, action scope and status, any combination or none, each one value; a
+  // grant matches where it carries every value the filter names, its action scope as the seam leaves it (the canonical
+  // value, Execution Contract Logic confinement 13), its status against the stored status; a filter naming a blank
+  // value, a value over the string cap, more than one value or any other field is malformed (Execution Contract Query 1,
+  // Query 5) and matches no grant
+  grantFilterMatches: (f: any, g: any) => {
+    if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
+    for (const [k, v] of Object.entries(f)) {
+      if (typeof v !== "string" || blank(v) || [...v].length > rt.stringCap) return false;
+      if (k === "subjectRef" || k === "actionScope") { if (g[k] !== v) return false; }
+      else if (k === "status") { if (g.status?.tag !== v) return false; }
+      else return false;
+    }
+    return true;
+  },
   // Due Date's Term calendar date: the year, the month and the day a value names, read from it as written, ISO 8601's
   // extended calendar date form `YYYY-MM-DD` (four digits, two, two); a value in no such form names no month (month 0),
   // so whether it makes a date of the date range (generated: inDateRange) answers no

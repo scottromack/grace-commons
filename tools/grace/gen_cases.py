@@ -418,6 +418,20 @@ def clause_forms(c: Case):
             k.holds.append((f"a {lx.record} of the list is {q}", lambda: t[f] is not None))
         return mk
 
+    def state_of_list(mem):
+        # `a task of the list is done` (Task's Read Active row, Operation 94): a record of the call's list in the first
+        # member, put in the member named, carrying what the page's State rules say that member carries
+        def mk(k):
+            t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group() and t[k.w.state] == k.w.first_member()), None)
+            if t is None:
+                raise Stop(f"no {k.w.first_member()} {lx.record} of the list in the world")
+            t[k.w.state] = mem
+            for p in GT.member_required(k.w.text, lx.record, mem):
+                t[p] = GT.T1 if "instant" in p else f"a {p}"
+            k.that = t
+            k.holds.append((f"a {lx.record} of the list is {mem}", lambda: t[k.w.state] == mem))
+        return mk
+
     def all_of(*mks):
         return lambda k: [mk(k) for mk in mks]
 
@@ -537,6 +551,18 @@ def clause_forms(c: Case):
         v = k.w.tasks[0].get("principal reference")
         k.w.inputs[i] = {"match": {pr: v}, "blank": {pr: GT.BLANK}, "long": {pr: "x" * 1025},
                          "two": {pr: [v, v]}, "other": {"credentialId": v}}[how]
+
+    def term_filter(i, how):
+        def mk(k):
+            fs = filter_fields(lx, i)
+            if not fs or not k.w.tasks:
+                raise Stop(f"Term {i} names no field of the {lx.record}, or the world holds none")
+            f = fs[0]
+            v = {"some": k.w.tasks[0][f], "none": f"no such {f}", "blank": GT.BLANK}[how]
+            k.w.inputs[i] = {T.lower_camel(lx.fields[f]): v}
+            k.holds.append((f"a {i} naming the {f}, {how}",
+                            lambda: bool(filter_matched(k, i)) == (how == "some")))
+        return mk
 
     def names_none(k):
         k.w.inputs[key] = f"{k.w.p}9"
@@ -710,6 +736,15 @@ def clause_forms(c: Case):
         (rf"no {rec} carrying the (?P<i>{I}) stands in \[(?P<m>{M})\]", lambda m: [carrying_in(m["i"], m["m"].lower(), False)]),
         (r"(?:the )?database accepts the write", lambda m: [lambda k: None]),
         (r"an? (?P<i>[a-z]+) outside the next row's cases", lambda m: [lambda k: filter_value(k, m["i"], "match")]),
+        # Permissions' Read rows (Term filter): a filter naming the first field the Term names, at a record's own value,
+        # at a value no record carries, or blank, the malformed one (Execution Contract Query 5)
+        # only an input whose Term names the fields it filters on reads this way; another filter's rows keep their
+        # forms (Credential's and Invitation's Read)
+        *([(rf"an? (?P<i>{FI}) some {rec} matches", lambda m: [term_filter(m["i"], "some")]),
+           (rf"an? (?P<i>{FI}) no {rec} matches, a malformed one included",
+            lambda m: [term_filter(m["i"], "none"), term_filter(m["i"], "blank")])]
+          if (FI := alt([i for i in act.inputs if filter_fields(lx, i)])) and any(filter_fields(lx, i) for i in act.inputs)
+          else []),
         (r"an? (?P<i>[a-z]+) naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than "
          r"one value on a named field, or a field other than [a-z ]+",
          lambda m: [lambda k, v=v: filter_value(k, m["i"], v) for v in ("blank", "long", "two", "other")]),
@@ -776,6 +811,10 @@ def clause_forms(c: Case):
                     all_of(state(m["n"].lower()), qual(m["q"], True), own_match(m["f"], False))]),
         (rf"(?:the )?{rec} is (?P<neg>not )?(?P<q>{QT})", lambda m: [qual(m["q"], not m["neg"])]),
         (rf"an? {rec} is (?P<q>{QT})", lambda m: [qual_of_list(m["q"])]),
+        # Task's Read Active row (Operation 94): `a task of the list is done, or is removed`, each arm one world, a
+        # record of the call's list the read would answer, made so
+        (rf"an? {rec} of the list is (?P<m>{M}), or is (?P<q>{QT})",
+         lambda m: [state_of_list(m["m"].lower()), qual_of_list(m["q"])]),
         (rf"not (?P<q>{QT})", lambda m: [qual(m["q"], False)]),
         (rf"(?P<q>{QT})", lambda m: [qual(m["q"], True)]),
         (rf"(?:the )?{rec} is (?P<m>{M})(?: or (?P<n>{M}))?",
@@ -875,6 +914,18 @@ def assignment_clause_forms(c: Case) -> list:
                 x[fld] == k.w.inputs[inp] and x[k.w.state] == st for x in k.w.tasks) == want))
         return mk
 
+    def carries(f, own):
+        # `the task's active assignment carries the call's assignee reference` / `... carries another assignee
+        # reference` (Assignment's Release rows, Operation 66, 67): the record in the state the input fills, carrying
+        # the call's value in the field named, or another
+        def mk(k):
+            has(True)(k)
+            t, i = k.w.tasks[0], named[f]
+            k.w.inputs[i] = t[f] if own else f"a {f} {k.w.p}9"
+            k.holds.append((f"the {st} {lx.record} carries {'the call' if own else 'another'}'s {f}",
+                            lambda: (t[f] == k.w.inputs[i]) == own))
+        return mk
+
     def any_value(k):
         # `any task reference`: one task's chain of records, in the world's (the read's) order: the first in the state
         # stamped later, the second handed on earlier, the third sharing the first's instant, so the order by the field
@@ -904,7 +955,13 @@ def assignment_clause_forms(c: Case) -> list:
         return []
     return [
         (r"(?:the )?task (?:already )?has an? " + re.escape(st) + rf" {rec}", lambda m: [has(True)]),
+        # `the task has no active assignment, a blank task reference included` (Reassign For Task's row, Operation 57):
+        # each arm one world, the second the input blank, which no record carries
+        (rf"(?:the )?task has no {re.escape(st)} {rec}, an? blank (?P<f>{N}) included",
+         lambda m: [has(False), lambda k, i=named[m["f"]]: k.set_form(i, "blank")]),
         (rf"(?:the )?task has no {re.escape(st)} {rec}|(?:the )?task (?:is )?unassigned", lambda m: [has(False)]),
+        (rf"(?:the )?task's {re.escape(st)} {rec} carries the call's (?P<f>{N})", lambda m: [carries(m["f"], True)]),
+        (rf"(?:the )?task's {re.escape(st)} {rec} carries another (?P<f>{N})", lambda m: [carries(m["f"], False)]),
         (rf"blank (?P<f>{N})(?: or (?P<g>{N}))?",
          lambda m: [lambda k, i=named[x]: k.set_form(i, "blank") for x in (m["f"], m["g"]) if x]),
         (rf"(?:the )?(?P<f>{N}) present", lambda m: [lambda k: k.set_form(named[m["f"]], "valid")]),
@@ -1738,6 +1795,27 @@ def effective(w, t: dict) -> str:
     return "expired" if st == "active" and t.get("expiry instant") and t["expiry instant"] <= GT.NOW else st
 
 
+def filter_fields(lx, i: str) -> list[str]:
+    """The fields a structured input's Term names (Permissions' `Term filter: ... — a [Filter] naming subject reference,
+    action scope and status, any combination of them, ...`), each a field of the record, in the Term's order."""
+    m = re.search(r"\ban? \[[A-Za-z ]+\] naming (.+?), any combination\b", lx.terms.get(i, ""))
+    fs = [f.strip() for f in re.split(r", | and ", m[1])] if m else []
+    return fs if fs and all(f in lx.fields for f in fs) else []
+
+
+def filter_matched(k, i: str) -> list[dict]:
+    """The records a filter the case made (term_filter) matches: each carrying every value it names, none where a value
+    is blank (Execution Contract Query 5, as the page's Term filter cites it)."""
+    lx, w = k.lx, k.w
+    f = w.inputs.get(i)
+    by = {T.lower_camel(lx.fields[x]): x for x in filter_fields(lx, i)}
+    if not isinstance(f, dict) or any(p not in by for p in f):
+        raise Stop(f"no filter on the fields Term {i} names")
+    if any(not isinstance(v, str) or GT.normalize(v) == "" for v in f.values()):
+        return []
+    return [t for t in w.tasks if all(t[by[p]] == v for p, v in f.items())]
+
+
 def session_answer(k, s: str):
     """Session's answers (unit `build: Session lowers by form`): a union's arms, a carrying member, a bare member,
     and a record or records of named fields, a derived one among them."""
@@ -1981,6 +2059,21 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         if want == sorted(want):
             raise Stop("Read 5's order the same as the key's alone")
         return "right", [f"assert.deepEqual(r.value.answer, {json.dumps(want)});"]
+    if (m := re.fullmatch(rf"the matching {re.escape(lx.records)}, each with its stored fields, in (?P<f>[a-z ]+) order", s)) \
+            and len(k.act.inputs) == 1 and filter_fields(lx, k.act.inputs[0]):
+        # Permissions' Read row (Operation 26, 27, 40): the records the filter matches, each whole, in the order the
+        # page's rule names, its first key the one the cell names and each later one breaking the last's ties
+        o = re.search(rf"MUST answer the matching {re.escape(lx.records)} in {re.escape(m['f'])} order, earliest first"
+                      r"((?:, then by [a-z ]+? ascending)+)", w.text)
+        keys = [m["f"]] + (re.findall(r", then by ([a-z ]+?) ascending", o[1]) if o else [])
+        if not o or any(f not in lx.fields for f in keys):
+            raise Stop(f"no rule orders the matching {lx.records} by {m['f']}, then by fields of the {lx.record}")
+        want = sorted(filter_matched(k, k.act.inputs[0]), key=lambda t: tuple(t[f] for f in keys))
+        if not want:
+            raise Stop("the filter matches no record in the world")
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(t) for t in want)}]);"]
+    if s == "an empty answer, never a refusal":
+        return "right", ["assert.deepEqual(r.value.answer, []);"]
     if s == f"the {lx.record}, with its stored fields":
         return "right", [f"assert.deepEqual(r.value.answer, {w.ts_record(w.addressed())});"]
     if s == f"no {lx.record}s":
@@ -2007,6 +2100,15 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
             raise Stop(f"`the {lx.record} is left out` with no {lx.record} named by the Case")
         kf = T.lower_camel(lx.fields[w.key])
         return "right", [f"assert.ok(!r.value.answer.some((t: any) => t.{kf} === {json.dumps(k.that[w.key])}));"]
+    if re.fullmatch(rf"the list's active set, each {re.escape(lx.record)} with the fields Operation \d+ names"
+                    r"(?:, earliest added first)?", s):
+        # Task's Read Active row (Operation 93, 95, 98): the records of the list in Term active set, each whole, by
+        # addition instant and then the key, as the window read's answer above is ordered
+        want = [t for t in w.tasks if t[w.group_field] == k.group() and GT.active(w, t)]
+        if not want:
+            raise Stop("the list's active set holds no record in the world")
+        want.sort(key=lambda t: (t["addition instant"], t[w.key]))
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(t) for t in want)}]);"]
     if s.startswith("as above, the window the default window") and prev:
         return read_answer(k, prev, None)
     if m := re.fullmatch(rf"the list's (?P<a>{M}) {lx.record}s and its (?P<b>{M}) {lx.record}s inside the window, "
@@ -2400,8 +2502,10 @@ def assignment_effects(k: Case, me: dict | None, rec_of_me: str | None) -> list:
                 f"  assert.equal(nw.{cf(held)}, {json.dumps(w.inputs[named[n]])});",
                 f"  assert.equal(nw.{cf(g)}, inj.now); }}"]
     return [
-        (rf"old → \[(?P<b>{M})\]",
-         lambda m: [f"assert.ok({rec_of_me});", f'assert.deepEqual(me.{sf}, {{ tag: {json.dumps(st)} }});',
+        # `old → [Transferred]` (Reassign), `the active one → [Transferred]` (Reassign For Task, which looks the record
+        # up by the field the invariant keeps unique in that state): the addressed record, from its state to the member
+        (rf"(?:old|the (?P<a>{M}) one) → \[(?P<b>{M})\]",
+         lambda m: [f"assert.ok({rec_of_me});", f'assert.deepEqual(me.{sf}, {{ tag: {json.dumps((m["a"] or st).lower())} }});',
                     f'assert.deepEqual({rec_of_me}.{sf}, {{ tag: {json.dumps(m["b"].lower())} }});']),
         (rf"its (?P<fs>(?:{F})(?:, (?:{F}))*,? and (?:{F})) stand(?:ing)?",
          lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});" for x in re.split(r",? and |, ", m["fs"])]),

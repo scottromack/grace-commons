@@ -470,6 +470,11 @@ def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
     # action records, the old the one its key addresses
     if r in ("new", "old") and lx.key and acts and all(f"new {lx.key}" in a.answers and lx.key in a.inputs for a in acts):
         return {"which": "new", "role": r} if r == "new" else {"which": "addressed", "role": r}
+    # `the new assignment` (Assignment Operation 60 to 62): in an action that answers `new <key>` and takes no key, the
+    # record looked up by another field (Reassign For Task: `reassign_for_task(task_ref, new_assignee_ref)`), the new
+    # record is the one the action records all the same
+    if r == "new" and lx.key and acts and all(f"new {lx.key}" in a.answers and lx.key not in a.inputs for a in acts):
+        return {"which": "new", "role": r}
     # (a field set's member is only its first word, `successor` of `successor credential id`: no state)
     if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record or f"{r} {lx.record}" in lx.terms \
             or not re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", "")):
@@ -532,6 +537,13 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # to ask that ...`), read before the determiners, since its name may open with one
     if (t := asked_value(ws, lx)):
         return Res("constant", phrase, {"constant": "asked value", "term": t[0], "field": t[1]})
+    # `EVERY grant the filter matches , active AND revoked alike` (Permissions Operation 26): the last of the members
+    # named, `alike` saying the answer holds a record in each of them the same way; a member of the record's state
+    if len(ws) > 1 and ws[-1] == "alike":
+        r = resolve(ws[:-1], lx, acts)
+        if r.shape == "member" and lx.members.get(r.detail.get("member")) == lx.state:
+            return Res("member", phrase, {**r.detail, "alike": True})
+        raise Stop(phrase, "`alike` after no member of the record's state")
     core, quant = strip_det(list(ws))
     s = " ".join(core)
     if not core:
@@ -560,6 +572,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                           rf"ascending", s)) \
             and f"matching {lx.record}" in lx.terms and m.group(1) in lx.fields and m.group(2) in lx.fields:
         return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
+    # `the matching grants in grant instant order , earliest first , then by subject reference ascending , then by
+    # action scope ascending , then by grant id ascending` (Permissions Operation 40): the records a structured input
+    # matches, where the input's Term says when a record matches it (Term filter), as `EVERY matching credential` reads,
+    # in the order the page names, each later key breaking the last's ties
+    if (m := re.fullmatch(rf"matching {re.escape(lx.records)} in ([a-z ]+?) order , earliest first((?: , then by [a-z ]+? "
+                          rf"ascending)+)", s)) \
+            and any(f"a {lx.record} matches a {i}" in (lx.terms.get(i) or "") for i in inputs):
+        by = [m.group(1)] + re.findall(r" , then by ([a-z ]+?) ascending", m.group(2))
+        if all(f in lx.fields for f in by):
+            return Res("order", phrase, {"record": lx.record, "by": by, "ascending": True})
     if len(core) > 1 and core[0] == "matching" and core[1] == lx.records and f"matching {lx.record}" in lx.terms:
         # `the matching deletion records with the earliest listing keys , up to the page size` (Deletion Record
         # Operation 15): every record of the page's Term `matching <record>`, the first ones by a Term's key, as many
@@ -903,6 +925,17 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # `the item's entry` (Ordering Ordering 4): the record a key part's owner holds, addressed by the call's key parts
     if "'s" in core and core[core.index("'s") + 1:] == [lx.record] and (k := key_owner(core[:core.index("'s")], lx, inputs)):
         return Res("lookup", phrase, addressed(lx, inputs, {"owner": k}))
+    # `the task reference's active assignment` (Assignment Operation 59): the record in the state carrying the input's
+    # value, as `the active assignment for the task reference` reads
+    if "'s" in core and len(core) == core.index("'s") + 3 and lx.members.get(core[-2]) == lx.state \
+            and core[-1] == lx.record:
+        try:
+            v = as_input(resolve(core[:core.index("'s")], lx, acts), lx, acts)
+        except Stop:
+            v = None
+        if v is not None and v.shape == "input" and held_field(v, lx) in lx.fields:
+            return Res("lookup", phrase, {"record": lx.record, "filter": {"state": core[-2], "carrying": v.__dict__},
+                                          "quant": quant, "for": True})
     # possessive: "the task's description", "that task's task id" (the addressed record, or the named one)
     if "'s" in core and owner_record(core[:core.index("'s")], lx):
         i = core.index("'s")
@@ -1098,6 +1131,17 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             if k < len(rest):
                 filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        # `a task outside the active set of the list id the call carries` (Task Operation 94): a record of no set the
+        # page's Term defines, the set read as `in` reads it
+        if rest[0] == "outside" and len(rest) > 2:
+            k = rest.index("of") if "of" in rest else len(rest)
+            setname = " ".join(strip_det(rest[1:k])[0])
+            if setname not in lx.terms:
+                raise Stop(phrase, f"no Term {setname!r} on the page")
+            filt["outside"] = setname
+            if k < len(rest):
+                filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
         # `the active assignment for the task reference`, `EXACTLY ONE active assignment for the old assignment's task
         # reference` (Assignment Operation 25, 19): the record carrying the value, as `carrying` reads
         if rest[0] == "for" and len(rest) > 1:
@@ -1232,6 +1276,27 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if a and a in acts and lx.records in a.answers:
             return Res("predicate", phrase, {"predicate": "answers", "action": a.name, "record": lx.record})
         raise Stop(phrase, "answers: the action's signature answers no records")
+    # `the active assignment of the task reference carries the assignee reference of the call` (Assignment Operation
+    # 67): a record in the state carrying the first value and the second, as `an active assignment carries ...` reads;
+    # `... carries an assignee reference other than the assignee reference of the call` (Operation 66): one in the state
+    # carrying the first value and, in the field named, a value other than the call's. `of the call` names the input.
+    if len(ws) > 7 and ws[0] == "the" and lx.members.get(ws[1]) == lx.state and ws[2] == lx.record and ws[3] == "of" \
+            and "carries" in ws and ws[-3:] == ["of", "the", "call"]:
+        k = ws.index("carries")
+        of = as_input(resolve(ws[4:k], lx, acts), lx, acts)
+        rest = ws[k + 1:-3]
+        other = "other" in rest and rest[rest.index("other") + 1:rest.index("other") + 2] == ["than"]
+        i = rest.index("other") if other else None
+        val = as_input(resolve(rest[i + 2:] if other else rest, lx, acts), lx, acts)
+        f1, f2 = held_field(of, lx), held_field(val, lx)
+        named = " ".join(strip_det(rest[:i])[0]) if other else f2
+        if f1 not in lx.fields or f2 not in lx.fields or named != f2 or f1 == f2:
+            raise Stop(phrase, f"carries: {f1!r} and {f2!r} are not two fields of {lx.record!r}")
+        if other:
+            return Res("predicate", phrase, {"predicate": "carries other", "record": lx.record, "state": ws[1],
+                                             "where": {f1: of.__dict__}, "field": f2, "than": val.__dict__})
+        return Res("predicate", phrase, {"predicate": "exists", "negated": False, "record": lx.record, "state": ws[1],
+                                         "where": {f1: of.__dict__, f2: val.__dict__}})
     # `the profile carries a user name` / `carries no user name` (Profile Operation 12, 23): whether the addressed
     # record holds a value in an optional field (State 1 names the fields every record carries; the rest are optional)
     if ws[:3] == ["the", lx.record, "carries"] and len(ws) > 4 and ws[3] in ("a", "an", "no") \
@@ -1403,6 +1468,15 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         if "'s" in core and (rl := role_of(core[:core.index("'s")], lx, acts)) \
                 and (f := " ".join(core[core.index("'s") + 1:])) in lx.fields:
             return [Res("field", " ".join(p[0]), {"record": lx.record, "field": f, **rl}), resolve(p[1], lx, acts)]
+        # `stamp the new assignment's assignment instant and the transfer instant from the injected now` (Assignment
+        # Operation 62): the field of the record in the role, and a field named bare, the addressed record's, as a bare
+        # field is everywhere on the page (State 7: `[Reassign] MUST stamp transfer instant ...`)
+        if "'s" in core and "and" in core and core.index("and") > core.index("'s") \
+                and (rl := role_of(core[:core.index("'s")], lx, acts)) and rl.get("which") == "new" \
+                and (f := " ".join(core[core.index("'s") + 1:core.index("and")])) in lx.fields \
+                and (g := " ".join(strip_det(core[core.index("and") + 1:])[0])) in lx.fields and g != f:
+            return [Res("field", " ".join(core[:core.index("and")]), {"record": lx.record, "field": f, **rl}),
+                    Res("field", g, {"record": lx.record, "field": g, "which": "addressed"}), resolve(p[1], lx, acts)]
         # `stamp the transition's terminal stamp from the injected now` (Notification State 8): a Term of the page
         # naming fields (Term terminal stamp: `delivery instant | failure instant | lapse instant`), the one each action
         # of the subject stamps being the field whose entry says it is stamped at that action (`stamped at [Deliver]`)
