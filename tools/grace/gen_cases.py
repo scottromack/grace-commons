@@ -1139,7 +1139,10 @@ def setting_clause_forms(c: Case) -> list:
     with no other record of its pair in the class beside it (`the credential effective-active and alone`, Operation 28
     and 65), each by the guard atoms gen_tests reads."""
     lx, act = c.lx, c.act
-    sets = [a for _, r in c.guards for conj in GT.disjuncts(r["cond"]) for a in conj if GT.form(a) == "setting"]
+    # (read straight off the atom, not by GT.form, which stops on an atom in no form: another atom's rows stop as
+    # they did)
+    sets = [a for _, r in c.guards for conj in GT.disjuncts(r["cond"]) for a in conj
+            if "pred" in a and a["pred"]["detail"].get("setting") and a["pred"]["detail"].get("predicate") == "declares"]
     if not sets:
         return []
     rec = re.escape(lx.record)
