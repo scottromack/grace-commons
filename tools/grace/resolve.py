@@ -2381,7 +2381,7 @@ class AppLexicon:
     scopes: dict[str, str] = field(default_factory=dict)        # a standing -> the scope's bytes (`<list id>:author`)
     need: dict = field(default_factory=dict)                    # the page's permission need line, by its fields
     # the need's per-action field (bonds.md Term per-action field): action -> its gates, each {"scope": `<list id>:author`,
-    # "of": `list id`, "standing": `author`}; None where the need names its actions as a plain list (Todo as an app)
+    # "of": `list id`, "standing": `author`}; None where the need names its actions as a plain list
     gates: dict | None = None
 
 
@@ -2842,9 +2842,9 @@ def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon,
     (`EVERY <record> whose ... AND whose ...`, and none outside them), in what order, and what each carries. None
     where the words are none of these."""
     o = " ".join(ow)
-    # one field of the one record a call answers in its found arm (App check 20: `the email that Profile's Read Profile
-    # of the caller answers`), and the call's none arm answered as none (App check 21: `none where <the same call>
-    # answers none`); unit `app: the you menu shows your email, and a password is at least 15 characters`
+    # one field of the one record a call answers in its found arm (`the email that Profile's Read Profile of the caller
+    # answers`), and the call's none arm answered as none (`none where <the same call> answers none`), the forms of a
+    # page that left the library (no app page holds them now); unit `app: the you menu shows your email, and a password is at least 15 characters`
     if modal == "Must" and (m := re.fullmatch(r"the ([a-z ]+?) that (.+) answers", o)) and (c := call_of(m.group(2).split(), lx)):
         alx = lx.atoms[c["call"]["atom"]]
         arms = alx.actions[c["call"]["action"]].answers
