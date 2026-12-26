@@ -1,6 +1,6 @@
 // ai-built: the 1.0 pages' tests (screen.sdd), run on the memory store through the app's actions, as the server
 // answers them: a page's address loaded whole, and the page's own requests (FX-Request) for a piece or a call, script
-// being required (Scott, 2026-12-06): with script off a page shows only the layout's notice. Each page, each Job of library/apps/todo/index.md the pages carry, the wrapper-div rule, an id on every island
+// being required (Scott, 2026-12-06): with script off a page shows only the layout's notice. Each page, each Job of library/apps/shared-todo/index.md the pages carry, the wrapper-div rule, an id on every island
 // and every row in it. A person is made through the pages themselves (sign up from the mailed link), as the app's own
 // tests make one through its actions; what a browser keeps across a redraw is morph.test.tsx's.
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES, openAppPlace } from "../app/app.js";
+import { act, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, nextFreeName, screen } from "./screen.js";
 import { providers, settingsOf } from "../app/provider.js";
@@ -24,8 +24,7 @@ const FX = { "FX-Request": "true" };
 async function fresh() {
   const store = new MemoryStore();
   for (const t of TABLES) await store.declare(t);
-  await openAppPlace(store, deps());
-  const sent: { mail: Mail; link: string }[] = [];
+    const sent: { mail: Mail; link: string }[] = [];
   return { store, sent, app: screen({ store, deps, mail: (mail, link) => sent.push({ mail, link }) }) };
 }
 type App = Awaited<ReturnType<typeof fresh>>;

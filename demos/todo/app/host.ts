@@ -1,4 +1,4 @@
-// ai-built: the host's mechanisms at the seam for the sign-in actions (app.sdd; library/apps/todo/index.md). Credential
+// ai-built: the host's mechanisms at the seam for the sign-in actions (app.sdd; library/apps/shared-todo/index.md). Credential
 // keeps a verifier and never the material, and its derivation and check functions run at the seam (Credential
 // Operation 17, Execution Contract Logic confinement 8 and 21). The deployment declares one pair for each of the three
 // credential types App permission 14 names: for `password` a slow, salted hash (scrypt, its parameters and salt kept
@@ -74,8 +74,11 @@ export type Mail = { kind: "sign-up link" | "reset link" | "list invitation"; em
                      /** of a list invitation: the invitee was minted by the invite, so the link opens accept and sign up */
                      minted?: boolean };
 
-/** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 17, 18, 19, 20, 21,
- *  22, 24, 25, 26, 27, 28, 31, 36, 40, 55, 56, 57, 58, 59, 61, 62, 63, 65, 92, 93; Term code life), each held against the runtime's declared bounds: the host checks them at start
+/** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 17, 19, 20, 21, 22,
+ *  24, 25, 27, 28, 31, 36, 40, 56, 57, 63, 65, 93, 107; Term code life), each held against the runtime's declared bounds; the
+ *  settings table's values (the link lives, the reaction set and person cap, the scope set, the fail-versus-expire policy)
+ *  are the printed SETTINGS (gen/shared_todo_atoms.ts), App permission 18, 55, 58, 59 and 92 deleted for them, and no
+ *  place of the app's own stands (App permission 61 and 62 deleted): the host checks them at start
  *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no link material, no
  *  password and no provider's id for a person exceeds one (App permission 17, 27, 31, 64). Form that replaces it: a deployment declaration read and checked
  *  against the rules that bound it. */
@@ -83,38 +86,22 @@ export const declarations = {
   /** App permission 25, App permission 24: the canonical form of a reference is the identity, so it leaves every scope
    *  and every id as minted (Execution Contract Logic confinement 13). */
   canonical: (ref: string) => ref,
-  /** App permission 55 (Notification Capability requirement 8): the fail-versus-expire policy names no delivery outcome,
-   *  so no outcome is recorded and every notification stands pending. */
-  notificationPolicy: { fail: [] as string[], expire: [] as string[] },
-  /** Term sign-up link life, Term reset link life, in seconds (App permission 18). */
-  signUpLinkLife: 604800, resetLinkLife: 3600,
   /** Term provider (App permission 35): the sign-in providers the deployment declares; a provider's value is its credential
    *  type, its material the provider's id for the person, derived as a link's is (SHA-256, hex). */
   providers: ["google", "github"],
-  /** Term password minimum, in code points (App permission 26). */
+  /** Term password minimum, in code points: a fixed 15, which no deployment declares another of (App permission 26
+   *  deleted). */
   passwordMinimum: 15,
   /** The longest id the host mints (Actor Identity's, List's, Task's and Credential's: a UUID, 36 code points). */
   idLength: 36,
-  /** Term app place (App permission 38, 39): the one place, opened by Calendar Time's Open before the app's first action,
-   *  in whose calendar the app reads which day is today; its place id is the one the deployment supplies at the seam to
-   *  that Open, and its time zone America/Chicago, the council's (the design's question 5, Scott's yes of 2026-12-07),
-   *  its weeks starting on Sunday as in the United States (Calendar Time Term week start). */
-  appPlace: { placeId: "app place", timeZone: "America/Chicago", weekStart: "sunday" },
-  /** Reaction's reaction set (App permission 58; Reaction Term reaction set): the six names the render draws as
-   *  ♥ 🔥 🧊 👍 👎 👀. */
-  reactionSet: ["heart", "fire", "ice", "thumbs-up", "thumbs-down", "eyes"],
-  /** Reaction's holding rule (App permission 59; Reaction Term holding rule). */
-  holdingRule: "one-per-item",
-  /** Delegation's scope set (App permission 92; Delegation Term scope set): the single scope `all` (Term scope all). */
-  delegationScopeSet: ["all"],
+  /** Reaction's item cap (App permission 107; Reaction Capability requirement 11, Term item cap): one emoji a task. */
+  reactionItemCap: 1,
   /** Term code life: 600 seconds, the lifespan App permission 87 passes Capability's Allocate for a code. */
   codeLife: 600,
   /** The length of a code challenge App permission 87 passes Capability's Allocate as scope: 43 characters (App
    *  permission 93). */
   codeChallengeLength: 43,
 };
-/** An actor id as the host mints it (Mint Actor Id's seam: a UUID in its lower-case text form, App permission 47). */
-const ACTOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Each declaration against the rule that bounds it: the labels of the rules that fail, none where every one holds. */
 export function deploymentFails(rt: { stringCap: number; maximumLength: number; lengthBound: number; patternNameCap: number;
                                        payloadCap: number; descriptionCap: number; noteCap: number; emailCap: number }): string[] {
@@ -139,22 +126,13 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 21", len("account deleted") <= rt.lengthBound],
     ["App permission 22", len("shared todo") <= rt.lengthBound],
     ["App permission 36", len("profile") <= rt.patternNameCap],
-    ["App permission 18", declarations.signUpLinkLife > 0 && declarations.resetLinkLife > 0],
-    ["App permission 26", declarations.passwordMinimum >= 15],
     ["App permission 24", declarations.canonical("a1:member") === "a1:member"],
     ["App permission 25", declarations.canonical("a1:author") === "a1:author"],
-    ["App permission 55", declarations.notificationPolicy.fail.length === 0 && declarations.notificationPolicy.expire.length === 0],
     ["App permission 56", Math.max(taskEvents, assignmentEvents, invitationEvents) <= rt.payloadCap],
     ["App permission 57", rt.emailCap <= rt.stringCap],                     // Profile's email cap within Invitation's string cap
-    ["App permission 58", declarations.reactionSet.join(",") === "heart,fire,ice,thumbs-up,thumbs-down,eyes"],
-    ["App permission 59", declarations.holdingRule === "one-per-item"],
-    // App permission 61, 62: the app place's place id is no actor id the host mints (a UUID), so no person's place id,
-    // the person's actor id (App permission 60), equals it, and the host never mints it
-    ["App permission 61", !ACTOR_ID.test(declarations.appPlace.placeId)],
-    ["App permission 62", !ACTOR_ID.test(declarations.appPlace.placeId)],
+    ["App permission 107", declarations.reactionItemCap === 1],
     ["App permission 63", len("invitation cancelled") <= rt.stringCap],     // cancel invitation's reason
     ["App permission 65", 22 <= rt.stringCap],                             // an invitation's token material, 22 code points
-    ["App permission 92", declarations.delegationScopeSet.join(",") === "all"],
     // App permission 93: Capability's maximum length is the runtime's string cap (capability.service.ts), so a code
     // challenge of 43 characters, counted in code points (Execution Contract Input 2), fits
     ["App permission 93", declarations.codeChallengeLength <= rt.stringCap],

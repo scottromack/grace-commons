@@ -487,7 +487,7 @@ function keptOf(lists: ListMeta[]): Kept[] {
   return ((lists as any)?.agents ?? []).filter((a: any) => a.keyActive)
     .map((a: any) => ({ ...a, lists: lists.filter((l) => (a.listIds ?? []).includes(l.listId)) }));
 }
-type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; invitations?: Pending[] };
+type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string };
 
 /** A person's circle, the letter alone (`.avatar`, screen.css): a person on the list in the person's colour from the
  *  render's palette, or a pending invitation, `invited`, with the same dashed border as New list's card (the task row
@@ -559,7 +559,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   // everyone on the list but the reader, then, to the author, each pending invitation: Sharing's people (the circles are gone
   // from the header: Scott, 2026-12-18 5:51 PM Central)
   const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
-  const pending = own ? read.invitations ?? [] : [];
+  const pending: Pending[] = own ? answerOf(await act(s.store, s.deps(), "read invitations", session, { "list id": l.listId })) ?? [] : [];
   const mineIds = new Set<string>(((lists as any)?.agents ?? []).map((a: any) => a.actorId));   // the AIs the reader is the keeper of (App check 44)
   // the assistants the author keeps with an active key that are not on this list, offered beside Add AI (the Sharing bullet)
   const connected = own ? (kept ?? keptOf(lists ?? [])).filter((k) => !(read.persons ?? []).some((p) => p.actorId === k.actorId)) : [];

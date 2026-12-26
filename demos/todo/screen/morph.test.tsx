@@ -21,7 +21,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, ATOMS, TABLES, openAppPlace } from "../app/app.js";
+import { act, ATOMS, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, screen } from "./screen.js";
 import { Browser, hasChrome, serve, CHROME } from "./browser.js";
@@ -45,8 +45,7 @@ const answer = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); re
 async function page({ signedIn = true } = {}) {
   const store = new MemoryStore();
   for (const t of TABLES) await store.declare(t);
-  await openAppPlace(store, deps());
-  let link: Mail | undefined;
+    let link: Mail | undefined;
   answer(await act(store, deps(), "request sign up", null, { email: "ana@example.com" }, (m) => { link = m; }));
   const issued = answer(await act(store, deps(), "finish sign up", null,
     { "actor id": link!.actorId, "link token": link!.token, email: "ana@example.com", password: "correct horse staple", "user name": "Ana" }));
