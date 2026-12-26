@@ -122,7 +122,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (457 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo window has passed.
+**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (466 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key, and gives that same result to every later call on the key with the same request digest, until the memo end the keep set from the memo window has passed.
 
 - Mints memo id. Offers key memo id.
 
@@ -246,7 +246,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints holding id. Offers key holding id.
 
-**[Sealer](./atoms/sealer.idd)** (298 lines). Sealer seals the unsealed tail of an append-only log on a schedule, its cadence.
+**[Sealer](./atoms/sealer.idd)** (303 lines). Sealer seals the unsealed tail of an append-only log on a schedule, its cadence.
 
 - Needs lock opaque; journal log record; seal.
 
@@ -262,7 +262,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
-**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (468 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it, or until an [Unlock] takes its tally out.
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (476 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it (to the end of its span where a restart's lower limit made the tally full), or until an [Unlock] takes its tally out.
 
 - Needs key actor id; follow-up Count Failure.
 
