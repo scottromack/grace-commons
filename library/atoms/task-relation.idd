@@ -80,7 +80,7 @@ Operation 2: IF the kind EQUALS blank OR the kind EXCEEDS the string cap OR the 
 Operation 3: A relating action MUST answer ok.
 ```
 
-NOTE: Operation 1 and Operation 2 are the blank required inputs every pattern still states until the contract's line is read by the tools; they leave with theirs.
+NOTE: Operation 1 and Operation 2 are the page's own answers for a blank, over-cap or malformed input, which Execution Contract Input 8 and Input 3 keep in place of invalid-request.
 
 The case space, and the rule that owns each case:
 
@@ -179,12 +179,12 @@ Operation 11: [Relations Of] MUST answer EVERY relation carrying the item refere
 Operation 12: [Relations Of] MUST answer EVERY relation carrying the item reference as the to item, as the relation's from item AND the kind's opposite.
 Operation 13: [Relations Of] MUST answer the relations in code point order of kind, then of other item (Execution Contract Logic confinement 10).
 Operation 14: [Relations Of] MUST NOT write.
-Operation 15: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap OR the item reference is malformed THEN [Relations Of] MUST answer invalid-item-reference (Execution Contract Input 3).
+Operation 15: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap OR the item reference is malformed THEN [Relations Of] MUST answer invalid-item-reference (Execution Contract Query 5).
 ```
 
 | Call | Case | Answer | Effect on the relations |
 |---|---|---|---|
-| [Relations Of] | the item reference is valid | every relation at either end of the item, each read from the item's end; an empty list where none | none (Operation 11 to Operation 14) |
+| [Relations Of] | the item reference is valid | every relation at either end of the item, once for each end the item stands at, each read from that end; an empty list where none | none (Operation 11 to Operation 14) |
 
 A relation of an item to itself is at both ends of the item, so [Relations Of] answers it twice, once as its kind and once as the kind's opposite.
 
@@ -199,7 +199,7 @@ With the relation kinds at their default, and a relation recorded as `relate("t-
 
 - **Invariant 1 — A relation reads as the kind's opposite from the other end.**
   ```
-  Invariant 1.1: IF a relation carries an item reference as the to item THEN [Relations Of] for the item reference MUST NOT answer the relation as a kind other than the kind's opposite.
+  Invariant 1.1: IF a relation carries an item reference as the to item AND the relation's from item DOES NOT EQUAL the item reference THEN [Relations Of] for the item reference MUST NOT answer the relation as a kind other than the kind's opposite.
   ```
 
 - **Invariant 2 — Two items are joined in one kind at most once in one direction.**
@@ -216,7 +216,7 @@ Two [Relate] calls for one relation, one from each end, are serialized in the co
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] or [Unrelate] where the first landed changes nothing and answers ok, while the relation kinds are as they were at the first call.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] or [Unrelate] that finds the relation already recorded, or already taken away, changes nothing and answers ok, while the relation kinds are as they were at the first call.
 
 ### A kind set that changes
 
@@ -306,10 +306,17 @@ Acceptable when the checks below are provable to an external auditor from the re
 ```
 Check 1.1: An auditor MUST find EVERY relation carrying from item, to item AND kind (State 1).
 Check 1.2: An auditor MUST find no two relations sharing a from item, a to item AND a kind (Invariant 2.1).
-Check 1.3: An auditor MUST find no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind (Invariant 2.2).
 ```
 
-NOTE: EVERY check names the rule the check tests. Check 1.3 reads each kind's opposite under the relation kinds the instance read at its last start before the commit; no record carries the relation kinds, so that reading is the deployment's own declaration, an external check as Execution Contract Conformance 9 reads wiring.
+NOTE: EVERY check names the rule the check tests.
+
+#### External checks
+
+```
+External check 1: A deployment's declaration of the relation kinds MUST show no relation carrying another relation's to item as the from item, the other relation's from item as the to item AND the other relation's kind's opposite as the kind (Invariant 2.2, Execution Contract Conformance 9).
+```
+
+NOTE: External check 1 reads each kind's opposite under the relation kinds the instance read at its last start before the commit; no record carries the relation kinds, so that reading is the deployment's own declaration (Execution Contract Conformance 9).
 
 ### Vocabulary
 
@@ -319,7 +326,7 @@ Term actors: the atom; the deployment (also: a deployment); the app; a composing
 
 Term records: relation — one relation of one kind from one item to another, carrying from item, to item and kind.
 
-Term record verbs: identify, carry, answer, record, remove, write, supply, declare, find, read, change, hold, refuse, tell, check, keep, relate, act, share, start.
+Term record verbs: identify, carry, answer, record, remove, write, supply, declare, find, read, change, hold, refuse, tell, check, keep, relate, act, share, start, show.
 
 Term value sets: action rejection — invalid-item-reference | invalid-kind | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
@@ -359,13 +366,15 @@ Term cited: item: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 887da62b — foundational count 3, not clean
-foundational: 2026-12-25 — Final Critique 1 — an item reference or a kind over the string cap, or not a string, had a case row answering invalid-item-reference or invalid-kind and no rule that said so, against Input 2 and Input 3 (Operation 1, Operation 2, Relations Of, Execution Contract Input 2, Execution Contract Input 3)
-foundational: 2026-12-25 — Final Critique 1 — a deployment's string cap below a default kind's name started an instance that could relate nothing (Capability requirement 3, Capability requirement 5, Term bounds)
-foundational: 2026-12-25 — Final Critique 1 — a change of the kind set left two standing relations each other's reverse, breaking Invariant 2.2 and Check 1.3 with no write (Capability requirement 2, Invariant 2.2, Check 1.3, a kind set that changes)
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at fb27be59 — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 2 — a relation whose from item and to item are one reference stands at both ends of the item, and Operation 11 and Operation 12 answer it twice while Invariant 1.1 barred the answer as its own kind, so builds answered it once or twice (Invariant 1.1, Operation 11, Operation 12)
 
-retired labels: 0
+retired labels: 1
 open: none
+```
+
+```
+Deleted: Check 1.3. External check 1 owns it: no record carries the relation kinds.
 ```
 
 </details>
