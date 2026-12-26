@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-72 atoms, 61 with bond lines; 2 app(s).
+73 atoms, 62 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -109,6 +109,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Event Log](./atoms/event-log.idd)** (580 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
 - Mints event id. Offers journal; key event id; follow-up Append.
+
+**[Event Type](./atoms/event-type.idd)** (556 lines). Event Type keeps the kinds of booking a business offers, such as a clinic's new patient visit or a salon's haircut, each with the terms a new booking of it is made under: a name, a length, a buffer before and a buffer after, a slot interval that start times fall on, a capacity of bookings one start takes, and whether it stands open or retired.
+
+- Mints event type id. Offers key event type id.
 
 **[Favorite](./atoms/favorite.idd)** (487 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
