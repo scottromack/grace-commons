@@ -190,7 +190,56 @@ demos/todo/app/app.ts stepName: host — an action's printed step by its name, g
 demos/todo/app/app.ts drive: host — the driver: ask the printed step, make the call it names, keep its answer, ask again; generic (join.md, design item 4)
 demos/todo/app/app.ts CALL_SEAM: host — what the host supplies at the seam, keyed by the atom's call and never by an app action (join.md's SEAM row)
 demos/todo/app/app.ts callerOf: outside — the render reads Term caller by Session's Validate, outside every app action; no row answers the caller
-demos/todo/app/app.ts openAppPlace: outside — the deployment's own action before the app's first (App permission 38); no row to print it from
-demos/todo/app/app.ts openAgentSession: outside — the connector's sessions, outside every app action
-demos/todo/app/app.ts sessionOf: outside — the connector's sessions, outside every app action
-demos/todo/app/app.ts openTokenSession: outside — the connector's sessions, outside every app action
+demos/todo/app/app.ts openAppPlace: outside — Calendar Time's Read, then Open, of the build's app place before the app's first action; the page declares no place since App permission 38 was deleted (Calendar Time's Read and Day answer a place id no Open answered in Calendar Time's default place, Operation 39 and 40), and no row prints it; it stays while demos/todo/screen/serve.ts, the build's file, calls it
+demos/todo/app/app.ts openAgentSession: host — calls the deployment action App permission 49 names by its name, as the connector calls an app action; its printed step (gen/shared_todo_service.ts appPermission49) is run by drive
+demos/todo/app/app.ts sessionOf: outside — the connector's record of the session it opened, which the Connector section calls a derived index, a cache outside every action's atomicity (App permission 94); it answers the session's token digest, or the failing call's answer (App permission 71, 81)
+demos/todo/app/app.ts openTokenSession: outside — Term access token's session, a Term and no rule that names a run, so no deployment action prints it
+demos/todo/app/connector.ts import hono: host — the transport's library
+demos/todo/app/connector.ts import hono/http-exception: host — the transport's library
+demos/todo/app/connector.ts import @hono/mcp/auth: host — the authorization module (App permission 106)
+demos/todo/app/connector.ts import ./app.js: host — imports the driver
+demos/todo/app/connector.ts import ./oauth.js: host — imports the sign-in's router address
+demos/todo/app/connector.ts import ./gen/shared_todo_flow.js: host — imports the printed module
+demos/todo/app/connector.ts import ../store/store.js: host — the host's machine
+demos/todo/app/connector.ts import ../store/runner.js: host — the host's machine
+demos/todo/app/connector.ts toolName: host — a tool's name by its action's, generic
+demos/todo/app/connector.ts propName: host — an input's name as the tool schema spells it, generic
+demos/todo/app/connector.ts actionOf: host — a tool's action by its name, over Term agent's actions, generic
+demos/todo/app/connector.ts tools: host — the tool list read from the printed module, generic
+demos/todo/app/connector.ts json: host — the transport's answer, generic
+demos/todo/app/connector.ts rpcError: host — the transport's answer, generic
+demos/todo/app/connector.ts Env: host — the transport's own type, generic
+demos/todo/app/connector.ts mountConnector: outside — the connector's bearer check, which opens the call's session outside every app action and answers its failures (App permission 49, 50, 54, 71, 81, 94)
+demos/todo/app/connector.ts connector: host — one request through the bearer check, generic
+demos/todo/app/connector.ts handle: host — the JSON-RPC transport, which calls the one action the tool names, generic
+demos/todo/app/oauth.ts import hono: host — the transport's library
+demos/todo/app/oauth.ts import @hono/mcp/auth: host — the authorization module (App permission 106)
+demos/todo/app/oauth.ts import @modelcontextprotocol/sdk/server/auth/errors.js: host — the authorization module (App permission 106)
+demos/todo/app/oauth.ts import ./app.js: host — imports the driver
+demos/todo/app/oauth.ts import ./host.js: host — the host's machine
+demos/todo/app/oauth.ts import ../store/store.js: host — the host's machine
+demos/todo/app/oauth.ts import ../store/runner.js: host — the host's machine
+demos/todo/app/oauth.ts SignInOptions: host — what the sign-in asks of the screen, generic
+demos/todo/app/oauth.ts ANSWER_PATH: host — the address the person's answer is posted to, generic
+demos/todo/app/oauth.ts requestOf: host — the standard's parameters, the authorization module's (App permission 106)
+demos/todo/app/oauth.ts clientRecord: outside — the sign-in's read of the registered client, outside every app action (App permission 100, App permission 106)
+demos/todo/app/oauth.ts provider: outside — the standard's sign-in, each run outside every app action (App permission 69, 79, 87, 89, 98, 100)
+demos/todo/app/oauth.ts signInRouter: host — the authorization module's router (App permission 106)
+demos/todo/app/oauth.ts resourceMetadata: host — the router's address of the protected resource's metadata, generic
+demos/todo/app/oauth.ts relayAnswer: host — the person's answer sent on to the module's own address, generic
+demos/todo/app/clients.ts import ../store/store.js: host — the host's machine
+demos/todo/app/host.ts import node:crypto: host — the host's library
+demos/todo/app/host.ts derive: host — the deployment's derivation registry, its link types' function (the settings table's derivation registry row)
+demos/todo/app/host.ts registerSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts verifySeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts SCRYPT: host — the deployment's derivation registry, the password type's parameters (the settings table's derivation registry row)
+demos/todo/app/host.ts KEY_BYTES: host — the deployment's derivation registry, the password type's parameters (the settings table's derivation registry row)
+demos/todo/app/host.ts derivePassword: host — the deployment's derivation registry, the password type's function (the settings table's derivation registry row)
+demos/todo/app/host.ts checkPassword: host — the deployment's derivation registry, the password type's check (the settings table's derivation registry row)
+demos/todo/app/host.ts registerPasswordSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts verifyPasswordSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts drawLinkToken: host — the token draws at the seam (App permission 13, 29, 44, 82)
+demos/todo/app/host.ts Mail: host — the hand-off to the mail transport after commit (App answer 19)
+demos/todo/app/host.ts declarations: host — the deployment's declarations, read at start
+demos/todo/app/host.ts ACTOR_ID: host — the deployment's declarations held against the runtime's bounds at start
+demos/todo/app/host.ts deploymentFails: host — the deployment's declarations held against the runtime's bounds at start

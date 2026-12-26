@@ -43,7 +43,7 @@ export const ends = {
    {
     "atom": "Assignment",
     "action": "Recall For Task",
-    "bond": "Assignment's key need of task id that pairs assignments, Bonds Key 3"
+    "bond": "Assignment's key need of item that pairs assignments, Bonds Key 3, Bond instance 11"
    },
    {
     "atom": "Due Date",
@@ -142,6 +142,10 @@ export const follows = {
      null
     ],
     "change password": [
+     "shared todo",
+     null
+    ],
+    "App permission 49 (a deployment action)": [
      "shared todo",
      null
     ]

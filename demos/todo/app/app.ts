@@ -14,41 +14,8 @@ import * as steps from "./gen/shared_todo_service.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { rt, stepRt } from "../runtime/runtime.js";
-import * as listService from "../list/gen/list_service.js";
-import * as listStore from "../list/gen/list_store.js";
-import * as permService from "../permissions/gen/permissions_service.js";
-import * as permStore from "../permissions/gen/permissions_store.js";
-import * as taskService from "../task/gen/task_service.js";
-import * as taskStore from "../task/gen/task_store.js";
-import * as ordService from "../ordering/gen/ordering_service.js";
-import * as ordStore from "../ordering/gen/ordering_store.js";
-import * as sessService from "../session/gen/session_service.js";
-import * as sessStore from "../session/gen/session_store.js";
-import * as profService from "../profile/gen/profile_service.js";
-import * as profStore from "../profile/gen/profile_store.js";
-import * as credService from "../credential/gen/credential_service.js";
-import * as credStore from "../credential/gen/credential_store.js";
-import * as noteService from "../notification/gen/notification_service.js";
-import * as noteStore from "../notification/gen/notification_store.js";
-import * as actorService from "../actor-identity/gen/actor_identity_service.js";
-import * as actorStore from "../actor-identity/gen/actor_identity_store.js";
-import * as asgService from "../assignment/gen/assignment_service.js";
-import * as asgStore from "../assignment/gen/assignment_store.js";
-import * as invService from "../invitation/gen/invitation_service.js";
-import * as delService from "../deletion-record/gen/deletion_record_service.js";
-import * as delStore from "../deletion-record/gen/deletion_record_store.js";
-import * as invStore from "../invitation/gen/invitation_store.js";
-import * as dueService from "../due-date/gen/due_date_service.js";
-import * as dueStore from "../due-date/gen/due_date_store.js";
-import * as reactService from "../reaction/reaction.service.js";
-import * as reactStore from "../reaction/reaction.store.js";
-import * as calService from "../calendar-time/calendar-time.service.js";
-import * as calStore from "../calendar-time/calendar-time.store.js";
-import * as capService from "../capability/capability.service.js";
-import * as capStore from "../capability/capability.store.js";
-import * as dlgService from "../delegation/delegation.service.js";
-import * as dlgStore from "../delegation/delegation.store.js";
 import * as clients from "./clients.js";
+import { PICKS, SETTINGS } from "./gen/shared_todo_atoms.js";
 import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
@@ -59,41 +26,36 @@ const atom = (service: any, st: any, journal: string): Atom =>
 const instance = (a: Atom, prefix: string): Atom =>
   ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` }, journal: `${prefix}_${a.journal}`,
      ...(a.tables ? { tables: Object.fromEntries(Object.entries(a.tables).map(([k, t]) => [k, { ...t, name: `${prefix}_${t.name}` }])) } : {}) });
-/** The atoms the app calls, by the name the page gives them. task Ordering keeps the records the one Ordering of Todo's
- *  build kept (the table `entries`), so the lists and tasks written before this build read as they stood; list
- *  Ordering, new with the sharing build, keeps its own (`list_entries`). Since Ordering's sequence key (Final Critique
- *  9) both keep a sequence in `sequence_key`, where the builds before kept `list_id`: ./migrate-ordering.ts carries the
- *  entries written before. */
-export const ATOMS: Record<string, Atom> = {
-  List: atom(listService, listStore, "lists_journal"),
-  Permissions: atom(permService, permStore, "grants_journal"),
-  Task: atom(taskService, taskStore, "tasks_journal"),
-  "task Ordering": atom(ordService, ordStore, "entries_journal"),
-  "list Ordering": instance(atom(ordService, ordStore, "entries_journal"), "list"),
-  Session: atom(sessService, sessStore, "sessions_journal"),
-  Profile: atom(profService, profStore, "profiles_journal"),
-  Credential: atom(credService, credStore, "credentials_journal"),
-  Notification: atom(noteService, noteStore, "notifications_journal"),
-  "Actor Identity": atom(actorService, actorStore, "actors_journal"),
-  Assignment: atom(asgService, asgStore, "assignments_journal"),
-  Invitation: atom(invService, invStore, "invitations_journal"),
-  "Deletion Record": atom(delService, delStore, "deletion_records_journal"),
-  // the due-dates module: Due Date lowered by form, Calendar Time AI-built (calendar-time.sdd); the task row's
-  // Reaction AI-built (reaction.sdd), its reaction set and holding rule the deployment's (App permission 58, 59); none
-  // of the three keeps a journal (Due Date, Reaction and Calendar Time need none, Shared Todo's journal paragraph), so
-  // each stand-in journal stays empty. Favorite left the app with the task row: its table is no longer declared, and
-  // the hearts it held are not carried over (no migration: the page has no heart).
-  "Due Date": atom(dueService, dueStore, "due_dates_journal"),
-  Reaction: { ...atom(reactService, reactStore, "reactions_journal"),
-              rt: { ...rt, reactionSet: declarations.reactionSet, holdingRule: declarations.holdingRule } },
-  "Calendar Time": atom(calService, calStore, "places_journal"),
-  // the connector's sign-in: Capability and Delegation AI-built (capability.sdd, delegation.sdd), the calls the host
-  // makes (App permission 87, 89; Term code, Term access token) and the on end call of every Credential's Revoke (Bonds
-  // Key 3); neither keeps a journal the page names, so each stand-in journal stays empty. Delegation's scope set the
-  // deployment's, `all` (App permission 92); Capability's maximum length the runtime's string cap (App permission 93)
-  Capability: atom(capService, capStore, "capabilities_journal"),
-  Delegation: { ...atom(dlgService, dlgStore, "delegations_journal"), rt: { ...rt, scopeSet: declarations.delegationScopeSet } },
+/** The stand-in journals, one of each atom the app picks (runner.ts `Atom.journal`): no journal the page names, each
+ *  table's name as the builds before kept it; they go once Event Log's offer is wired (join.md, lines 59 to 93). */
+const JOURNALS: Record<string, string> = {
+  List: "lists_journal", Permissions: "grants_journal", Task: "tasks_journal", "task Ordering": "entries_journal",
+  "list Ordering": "entries_journal", Session: "sessions_journal", Profile: "profiles_journal",
+  Credential: "credentials_journal", Notification: "notifications_journal", "Actor Identity": "actors_journal",
+  Assignment: "assignments_journal", Invitation: "invitations_journal", "Deletion Record": "deletion_records_journal",
+  "Due Date": "due_dates_journal", Reaction: "reactions_journal", "Calendar Time": "places_journal",
+  Capability: "capabilities_journal", Delegation: "delegations_journal",
 };
+/** task Ordering keeps the records the one Ordering of Todo's build kept (the table `entries`), so the lists and tasks
+ *  written before this build read as they stood; list Ordering, new with the sharing build, keeps its own
+ *  (`list_entries`). Since Ordering's sequence key (Final Critique 9) both keep a sequence in `sequence_key`, where the
+ *  builds before kept `list_id`: ./migrate-ordering.ts carries the entries written before. A migration's, no page's. */
+const KEEPS_TODOS_TABLES = new Set(["task Ordering"]);
+/** A setting the runtime hands an atom's code (Reaction's reaction set, Delegation's scope set: Reaction and Delegation
+ *  Term of each): each row of the settings table whose value is names or a number, by its words in camel case. */
+const settingsOf = (atomName: string) => Object.fromEntries(Object.entries(SETTINGS[atomName] ?? {})
+  .filter(([k, v]) => !k.includes("`") && (Array.isArray(v) || typeof v === "number"))
+  .map(([k, v]) => [k.replace(/[ -](.)/g, (_, x) => x.toUpperCase()), v]));
+/** The pinned Reaction (702c5d43) takes the holding rule App permission 59 declared; main's page declares Reaction's
+ *  person cap instead (the settings table). It goes when the pin moves. */
+const PINNED_RT: Record<string, Record<string, unknown>> = { Reaction: { holdingRule: declarations.holdingRule } };
+/** The atoms the app calls, by the name the page gives them: gen/shared_todo_atoms.ts's picks, each with its settings. */
+export const ATOMS: Record<string, Atom> = Object.fromEntries(PICKS.map((p) => {
+  const a = atom(p.service, p.store, JOURNALS[p.name]);
+  const placed = p.instanceWords && !KEEPS_TODOS_TABLES.has(p.name) ? instance(a, p.instanceWords) : a;
+  const set = { ...settingsOf(p.atom), ...PINNED_RT[p.name] };
+  return [p.name, Object.keys(set).length ? { ...placed, rt: { ...rt, ...set } } : placed];
+}));
 /** The app's one table (Execution Contract, App state, the one app table): the registered clients of the connector's
  *  sign-in and the client's agent of each person (App permission 97, App permission 101; ./clients.ts), run by the runner
  *  as an atom's table is, named `registered clients` in a call. No journal: its stand-in journal stays empty. */
@@ -185,10 +147,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
   "issue agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], [],
                                 [c.input["agent"], c.token!, "agent key", rt.noExpiry]][i],
-  // drop (named unclaim until the task row): Active For of the task id; where it answers an assignment whose assignee
-  // is not the caller, Permitted of the caller on the scope `author` of the list (App check 53's reads, SKIP
-  // otherwise); Recall For Task of the task id
-  "drop": (c, i) => [[c.input["task id"]], [c.caller, `${c.input["list id"]}:author`], [c.input["task id"]], touch(c)][i],
   // reassign: Permitted of the new assignee on the scope `member` of the list (App check 2's read); Active For of the
   // task id (App check 23's read); Reassign of the assignment it answers to the new assignee
   "reassign": (c, i) => [[c.input["new assignee"], `${c.input["list id"]}:member`], [c.input["task id"]],
@@ -299,9 +257,6 @@ const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
   "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
-  // drop: Permitted of the caller on the scope `author` only where Active For answers an assignment whose assignee
-  // is not the caller (the row's `where it answers an assignment whose assignee is not the caller`)
-  "drop": (c, i) => i === 1 && !(c.answers[0]?.tag === "assignment" && c.answers[0].value.assigneeRef !== c.caller),
 };
 // AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
 // Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
@@ -355,11 +310,6 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
   "change password": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
-  // App answer 9: a reaction name over Reaction's string cap is malformed (Term malformed input, an input over a cap),
-  // answered by Reaction's Operation 3, decided on the call's inputs alone
-  "set reaction": (c, refuse) => {
-    if ([...String(c.input["reaction name"])].length > ((ATOMS.Reaction.rt as any).stringCap ?? 1024)) refuse("invalidReactionName");
-  },
   // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
   "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
@@ -398,11 +348,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
   "reassign": async (c, i, _call, refuse) => {
     if (i === 0 && c.answers[0] !== "permitted") refuse("denied");
     if (i === 1 && c.answers[1]?.tag !== "assignment") refuse("notKnown");
-  },
-  // drop: App check 54, `denied` where another person's claim stands and Permitted of the caller on the scope
-  // `author` of the list does not answer permitted (App check 53 confirms the same)
-  "drop": async (c, i, _call, refuse) => {
-    if (i === 1 && c.answers[1] !== undefined && c.answers[1] !== "permitted") refuse("denied");
   },
   // the mail the invite hands the transport once it commits (App answer 19): the invitation's link, to the email it is
   // for; a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
@@ -474,49 +419,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, from]);
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
     return moved;
-  },
-  // AI-built: set reaction's row (App check 1, then App check 67; App check 68, 69; App answer 3): Reaction's Count of
-  // the task id; where it answers a tally, the task's reaction and its setter (Term task's reaction), and, where the
-  // setter is not the caller, Permissions' Permitted of the caller on the scope `author` of the list; App check 68's
-  // `already-reacted` where Count answers a tally, the caller's own Look Up lacks the name the call carries and the
-  // caller is not the author; App check 69's Withdraw of another setter's emoji (the author's override); then
-  // Reaction's React, the caller as person reference, the task id as item reference and the name the call carries,
-  // its refusals passed through (invalid-reaction-name, Reaction Operation 4), under one-per-item withdrawing the
-  // caller's own earlier emoji (Reaction Operation 10); the list touch. Form that replaces it: the row's branch on a
-  // call's answer and a call made once for each grant, read by lower_app.py, with the resolver reading App check 67
-  // to 69 (it stops on each: "no form for an action's rule with this verb and object yet").
-  "set reaction": async (call, ctx, r, refuse) => {
-    const list = ctx.input["list id"], task = ctx.input["task id"], name = ctx.input["reaction name"];
-    const tally: any[] = await r("Reaction", "Count", [task]);
-    let author: boolean | undefined;
-    const isAuthor = async () => (author ??= await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) === "permitted");
-    const held = Array.isArray(tally) && tally.length > 0;
-    const theirs = held ? await taskReaction(r, list, task) : undefined;
-    if (held) {
-      const own: string[] = await r("Reaction", "Look Up", [ctx.caller, task]);
-      if (!(Array.isArray(own) && own.includes(name)) && !await isAuthor()) refuse("alreadyReacted");   // App check 68
-    }
-    if (theirs && theirs.setter !== ctx.caller)                                                       // App check 69
-      await runCall(call, "Reaction", "Withdraw", [theirs.setter, task, theirs.reactionName]);
-    // the task id as Reaction's item reference (Bond instance 10: Task's key offer of task id serves Reaction's key need
-    // of item; App check 1's read is its key check), the caller as its person reference (Bonds Key 19)
-    const answered = await runCall(call, "Reaction", "React", [ctx.caller, task, name]);
-    await runCall(call, "list Ordering", "Place Item", touch(ctx));
-    return answered;
-  },
-  // AI-built: clear reaction's row (App check 1, then App check 70; App check 71, 72; App answer 4): Reaction's Count
-  // of the task id; where it answers a tally, the task's reaction and its setter (Term task's reaction), and, where the
-  // setter is not the caller, Permissions' Permitted of the caller on the scope `author` of the list; App check 71's
-  // `denied` where another person set it and the caller is not the author; App check 72's Withdraw of the setter's
-  // emoji; where the task has none, no further Reaction call; the list touch. Form that replaces it: as set reaction's.
-  "clear reaction": async (call, ctx, r, refuse) => {
-    const list = ctx.input["list id"], task = ctx.input["task id"];
-    const tally: any[] = await r("Reaction", "Count", [task]);
-    const theirs = Array.isArray(tally) && tally.length > 0 ? await taskReaction(r, list, task) : undefined;
-    if (theirs && theirs.setter !== ctx.caller
-        && await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) !== "permitted") refuse("denied");   // App check 71
-    if (theirs) await runCall(call, "Reaction", "Withdraw", [theirs.setter, task, theirs.reactionName]);       // App check 72
-    await runCall(call, "list Ordering", "Place Item", touch(ctx));
   },
   // AI-built: set my place's row (App answer 4; App permission 60; Term caller's place): Calendar Time's Read of the
   // caller as the place id; where it answers not-known, Calendar Time's Open of the time zone and the week start, the
@@ -681,6 +583,9 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
 const CALL_SEAM: Record<string, (args: readonly unknown[]) => Record<string, unknown>> = {
   "Invitation Accept": (args) => tokenSeam(args[0]),
   "Invitation Decline": (args) => tokenSeam(args[0]),
+  // Credential's Verify: the check function the derivation registry gives the call's credential type (the settings
+  // table's derivation registry row; host.ts), of the material it presents
+  "Credential Verify": (args) => (args[1] === "password" ? verifyPasswordSeam(String(args[2])) : verifySeam(String(args[2]))),
 };
 
 /** The app's irreversible actions (App answer 21; Execution Contract Undo 1, Undo 2): the link each sign-up or reset
@@ -1055,9 +960,8 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
  *  refusal for it, for the actions whose step is not printed yet (a printed step reads it from the atom's rule). Every
  *  other input that is no string answers invalid-request, as before. */
 const MALFORMED_AS: Record<string, Record<string, string>> = {
-  // Reaction's Operation 25 (a reaction name that is no string) and Calendar Time's Operation 1 and 2, decided on the
-  // call's inputs alone (App answer 9)
-  "set reaction": { "reaction name": "invalidReactionName" },
+  // Calendar Time's Operation 1 and 2, decided on the call's inputs alone (App answer 9); set reaction's is printed
+  // from Reaction's Operation 25 (lower_app.py --step)
   "set my place": { "time zone": "unknownTimeZone", "week start": "invalidWeekStart" },
 };
 
@@ -1102,22 +1006,19 @@ function deploymentCall(call: AppCall): DeploymentCall {
   };
 }
 
-/** The connector's session (App permission 49, 50, 51; Term bearer key): Credential's Verify of the actor id and the key
- *  token a bearer key carries and `agent key`, Credential's Read of the credential id Verify answers, then Session's Issue
- *  of the principal and the credential id, `shared todo` as the issued by reference and no session duration, in one
- *  transaction, the calls being one action of the deployment. A bearer with no full stop reads as the blank actor id and
- *  the blank key token (Term bearer key). Answers the session's token digest, which the connector hands to no caller, or
- *  undefined where Verify fails (App permission 50). AI-built; CORNERS.md. */
+/** The connector's session (App permission 49, 50, 54, 71; Term bearer key): the deployment action App permission 49
+ *  names, printed from its rule (lower_app.py --step): Credential's Verify of the actor id and the key token of the
+ *  bearer key and `agent key`, a failed Verify answered carrying its failure (App permission 54), then the referential
+ *  integrity checks and Session's Issue the bonds owe, `shared todo` as the issued by reference and no session duration
+ *  (gen/shared_todo_owed.ts), in one transaction. Answers the session's token digest, which the connector hands to no
+ *  caller (App permission 51), or undefined where Verify fails (App permission 50). */
 export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined | { failure: string }> {
-  const dot = bearer.lastIndexOf(".");
-  const actor = dot < 0 ? "" : bearer.slice(0, dot), key = dot < 0 ? "" : bearer.slice(dot + 1);
+  // the deployment action's printed step (gen/shared_todo_service.ts appPermission49), driven as an app action's is:
+  // its Verify, the referential integrity checks and the Issue `owed` owes after it (Bonds Key 22, Follow-up 1)
+  const action = "App permission 49 (a deployment action)";
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
-    const c = callOf(call);
-    const v = await c("Credential", "Verify", [actor, "agent key", key], { refusal: "answer", seam: verifySeam(key) });
-    if (v?.refused || v?.tag === "failedVerification") refuse("failedVerification");
-    const got = await c("Credential", "Read", [{ credentialId: v.value.credentialId }]);
-    if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
-    return c("Session", "Issue", [v.value.principalRef, v.value.credentialId, "shared todo", null]);
+    OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
+    return drive(call, steps.appPermission49, { "bearer key": bearer }, null, refuse);
   }, []);
   return sessionOf(out);
 }

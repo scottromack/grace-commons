@@ -223,5 +223,8 @@ export const stepRt = {
     const d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600), m = (n % 3600) / 60;
     return `P${d ? `${d}D` : ""}${h || m ? `T${h ? `${h}H` : ""}${m ? `${m}M` : ""}` : ""}` || "PT0M";
   },
+  // the value's text before, or after, its last such character, blank where it holds none (Term bearer key)
+  beforeLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(0, i); },
+  afterLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(i + ch.length); },
   nothing: undefined,
 };
