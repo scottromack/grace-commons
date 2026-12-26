@@ -368,6 +368,17 @@ def rule_contracts(root: Path) -> list[Path]:
     return [root / c for c in layout.RULE_CONTRACTS if (root / c).exists()]
 
 
+# a page is held to the migration's checks as check.py's gate admits it (tools/grace/check.py, the gate's paths:
+# `p.suffix == ".idd" or MIGRATED.search(...)`, copied): every atom's page, since an atom drafted `new` (and Registered
+# Client and Sealer) carries no `migrated` qualifier, and a `.md` page only where it declares itself migrated (unit
+# `tooling: lint.py reads every atom page as the gate does`, 2026-12-26)
+MIGRATED = re.compile(r"^Term qualifiers:[^\n]*\bmigrated\b", re.M)
+
+
+def gated(p: "Pattern") -> bool:
+    return p.path.suffix == ".idd" or bool(MIGRATED.search(p.text))
+
+
 def load_patterns(root: Path) -> dict[Path, Pattern]:
     out: dict[Path, Pattern] = {}
     for d in PATTERN_DIRS:
@@ -661,8 +672,8 @@ def check_orphan_forthcoming(root: Path, patterns: dict[Path, Pattern]) -> list[
         if m:
             road += "\n" + TRAILING_PAREN.sub("", m.group(1).strip()).strip().lower()
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
-            continue  # the unmigrated corpus is not held to this
+        if not gated(p):
+            continue  # a `.md` page not migrated is not held to this
         seen: set[str] = set()
         for m in ORPHAN_FORTHCOMING.finditer(p.text):
             if m.group("linked"):
@@ -1521,8 +1532,8 @@ def check_acceptance_surface(patterns: dict[Path, Pattern]) -> list[Finding]:
     it (council read 65)."""
     findings: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
-            continue  # the unmigrated corpus is not held to this
+        if not gated(p):
+            continue  # a `.md` page not migrated is not held to this
         section = re.search(r"^(?:## Generation acceptance|[ \t]*<h2\b[^>]*>[ \t]*Generation acceptance[ \t]*</h2>)\s*$",
                             p.text, re.M)
         if section is None and is_tree(p.text):     # the tree order keeps it at `###` under `## Proof`
@@ -1613,8 +1624,8 @@ def check_end_marker(patterns: dict[Path, Pattern]) -> list[Finding]:
     enforcement is a convention with an expiry date."""
     findings: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
-            continue  # the marker is a migration convention
+        if not gated(p):
+            continue  # the marker is a migration convention (every atom page)
         lines = [ln for ln in p.text.rstrip().split("\n") if ln.strip()]
         if not lines:
             continue
@@ -1734,7 +1745,7 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
     field_re = re.compile(r"^(" + "|".join(re.escape(f) for f in sorted(fields, key=len, reverse=True)) + r"):[ \t]+(.*?)\s*$", re.M)
     out: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
+        if not gated(p):
             continue
         tree = is_tree(p.text)
         head = re.search(r"^## Terms\s*$", p.text, re.M)
@@ -2838,7 +2849,7 @@ def check_heading_standard(root: Path, patterns: dict[Path, Pattern]) -> list[Fi
     retired = retired_heading_names(sf_text)
     findings: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
+        if not gated(p):
             continue
         shape = "composition" if "/compositions/" in p.path.as_posix() else "atom"
         if not is_tree(p.text):     # the section shape's rows left spec-format.md: the tree order is the one shape
