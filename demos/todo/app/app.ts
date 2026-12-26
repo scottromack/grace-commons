@@ -355,11 +355,6 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
   "change password": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
-  // App answer 9: a reaction name over Reaction's string cap is malformed (Term malformed input, an input over a cap),
-  // answered by Reaction's Operation 3, decided on the call's inputs alone
-  "set reaction": (c, refuse) => {
-    if ([...String(c.input["reaction name"])].length > ((ATOMS.Reaction.rt as any).stringCap ?? 1024)) refuse("invalidReactionName");
-  },
   // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
   "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
@@ -474,35 +469,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, from]);
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
     return moved;
-  },
-  // AI-built: set reaction's row (App check 1, then App check 67; App check 68, 69; App answer 3): Reaction's Count of
-  // the task id; where it answers a tally, the task's reaction and its setter (Term task's reaction), and, where the
-  // setter is not the caller, Permissions' Permitted of the caller on the scope `author` of the list; App check 68's
-  // `already-reacted` where Count answers a tally, the caller's own Look Up lacks the name the call carries and the
-  // caller is not the author; App check 69's Withdraw of another setter's emoji (the author's override); then
-  // Reaction's React, the caller as person reference, the task id as item reference and the name the call carries,
-  // its refusals passed through (invalid-reaction-name, Reaction Operation 4), under one-per-item withdrawing the
-  // caller's own earlier emoji (Reaction Operation 10); the list touch. Form that replaces it: the row's branch on a
-  // call's answer and a call made once for each grant, read by lower_app.py, with the resolver reading App check 67
-  // to 69 (it stops on each: "no form for an action's rule with this verb and object yet").
-  "set reaction": async (call, ctx, r, refuse) => {
-    const list = ctx.input["list id"], task = ctx.input["task id"], name = ctx.input["reaction name"];
-    const tally: any[] = await r("Reaction", "Count", [task]);
-    let author: boolean | undefined;
-    const isAuthor = async () => (author ??= await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) === "permitted");
-    const held = Array.isArray(tally) && tally.length > 0;
-    const theirs = held ? await taskReaction(r, list, task) : undefined;
-    if (held) {
-      const own: string[] = await r("Reaction", "Look Up", [ctx.caller, task]);
-      if (!(Array.isArray(own) && own.includes(name)) && !await isAuthor()) refuse("alreadyReacted");   // App check 68
-    }
-    if (theirs && theirs.setter !== ctx.caller)                                                       // App check 69
-      await runCall(call, "Reaction", "Withdraw", [theirs.setter, task, theirs.reactionName]);
-    // the task id as Reaction's item reference (Bond instance 10: Task's key offer of task id serves Reaction's key need
-    // of item; App check 1's read is its key check), the caller as its person reference (Bonds Key 19)
-    const answered = await runCall(call, "Reaction", "React", [ctx.caller, task, name]);
-    await runCall(call, "list Ordering", "Place Item", touch(ctx));
-    return answered;
   },
   // AI-built: clear reaction's row (App check 1, then App check 70; App check 71, 72; App answer 4): Reaction's Count
   // of the task id; where it answers a tally, the task's reaction and its setter (Term task's reaction), and, where the
@@ -1058,9 +1024,8 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
  *  refusal for it, for the actions whose step is not printed yet (a printed step reads it from the atom's rule). Every
  *  other input that is no string answers invalid-request, as before. */
 const MALFORMED_AS: Record<string, Record<string, string>> = {
-  // Reaction's Operation 25 (a reaction name that is no string) and Calendar Time's Operation 1 and 2, decided on the
-  // call's inputs alone (App answer 9)
-  "set reaction": { "reaction name": "invalidReactionName" },
+  // Calendar Time's Operation 1 and 2, decided on the call's inputs alone (App answer 9); set reaction's is printed
+  // from Reaction's Operation 25 (lower_app.py --step)
   "set my place": { "time zone": "unknownTimeZone", "week start": "invalidWeekStart" },
 };
 

@@ -424,6 +424,8 @@ def step_lexicon(page: Path) -> dict:
     ri = bool(re.search(r"no referential integrity check but those of App check 1, Bonds Key 21, Key 24", text))
     insts = re.findall(r"^Bond instance \d+: (.+?)'s? key offer of (.+?) MUST serve (.+?)'s key need (?:of \S+ )?that "
                        r"pairs (.+?) \(", text, re.M)
+    inst_labels = {m.group(2, 3, 4): m.group(1) for m in re.finditer(
+        r"^(Bond instance \d+): (.+?)'s? key offer of (.+?) MUST serve (.+?)'s key need (?:of \S+ )?that pairs", text, re.M)}
     needs = {}   # an atom instance's key needs: records -> the key word of its need line
     for inst, alx in lx.atoms.items():
         for k, recs in re.findall(r"^Term need key: key ([a-z ]+); pairs ([a-z ]+)[;.]", alx.text, re.M):
@@ -432,6 +434,7 @@ def step_lexicon(page: Path) -> dict:
                                     text=True, check=True).stdout)["rules"]
     _, follows, _ = owed_calls(page)
     return {"R": R, "D": D, "text": text, "lx": lx, "rules": rules, "agents": agents, "ri": ri, "insts": insts,
+            "inst_labels": inst_labels,
             "follows": follows,
             "needs": needs, "verdicts": {r["label"]: r.get("verdict") for r in res},
             "forms": {r["label"]: r.get("form") for r in res}}
@@ -539,6 +542,40 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             and m.group(2) in app_inputs and m.group(2) in alx.fields:
         # `of a filter naming the invitation id`: the atom's Term filter naming one field, the value the call carries
         got[ins[0]] = ("filter", [(camel(alx.fields[m.group(2)]), ("input", m.group(2)))])
+        words = words[m.end():]
+    if (m := re.match(r" of an? ([a-z]+) naming (.+? as the [a-z ]+?)(?=, (?:which|then)\b|,? and$|,? then$|$)", words)) \
+            and ins == [m.group(1)] and (ft := alx.terms.get(m.group(1))):
+        # `of a filter naming the caller as the subject reference and active as the status` (Permissions Term filter):
+        # the atom's Term filter, each field it names given the value the row's words name: the caller, an input, the
+        # scope of the page's form (`the scope `member` of the list`, Term list scope; `the scope `keeper` of the
+        # caller`, `<actor id>:keeper`), or one of the values the field's Term lists (`active`, Term status)
+        nf = re.search(r"naming (.+?)(?:, any combination|, OR any|\s—|;|$)", ft)
+        named = [x.strip() for x in re.split(r", and |, | and ", nf.group(1))] if nf else []
+        forms = dict((st, ph) for ph, st in re.findall(r"`<([a-z ]+)>:([a-z-]+)`", sl["text"]))
+        pairs = []
+        for part in re.split(r", and |, | and ", m.group(2)):
+            pm = re.fullmatch(r"(.+?) as the ([a-z ]+)", part.strip())
+            if not pm or pm.group(2) not in named or pm.group(2) not in alx.fields:
+                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} `{part.strip()}`: no field "
+                                f"{R.possessive(call.atom)} Term {m.group(1)} names")
+            w, fld = pm.group(1).strip(), pm.group(2)
+            v = value_of(w, name, app_inputs, prior, R, lx)
+            if v is None and (sm := re.fullmatch(r"the scope `([a-z-]+)` of the ([a-z ]+)", w)):
+                ph = forms.get(sm.group(1))
+                if ph and ph.startswith(sm.group(2)) and ph in app_inputs:
+                    v = ("join", [("input", ph), ("text", f":{sm.group(1)}")])
+                elif ph == "actor id" and sm.group(2) == "caller":
+                    v = ("join", [("caller",), ("text", f":{sm.group(1)}")])
+                elif ph == "actor id" and sm.group(2) in app_inputs:
+                    v = ("join", [("input", sm.group(2)), ("text", f":{sm.group(1)}")])
+            if v is None and re.fullmatch(r"[a-z-]+", w) and re.match(
+                    rf"\s*{re.escape(w)}\s*\||.*\|\s*{re.escape(w)}\s*—", alx.terms.get(fld.split()[-1], "")):
+                v = ("arm", w)
+            if v is None:
+                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} `{part.strip()}`: no value the "
+                                "row's words name")
+            pairs.append((camel(alx.fields[fld]), v))
+        got[ins[0]] = ("filter", pairs)
         words = words[m.end():]
     if (m := re.match(rf" of (the [a-z ]+?)'s? {re.escape(alx.records)}(?: of type `([^`]+)`)?(?=,|;|$)", words)) \
             and ins == ["filter"] and (ft := alx.terms.get("filter")):
@@ -665,19 +702,32 @@ def malformed_refusal(sl: dict, atom: str, action: str, inp: str) -> str:
     None where the rule answers no refusal of the action but a read's answer (`MUST answer no tasks`)."""
     alx = sl["lx"].atoms[atom]
     t = alx.text
-    m = re.search(rf"^\S+ \d+: IF (?:[^\n]*? AND )?the {re.escape(inp)} (?:of the call )?is malformed THEN "
-                  rf"\[{re.escape(action)}\] MUST answer ([a-z-]+)", t, re.M)
+    m = re.search(rf"^\S+ \d+: IF (?:[^\n]*? AND )?the {re.escape(inp)} (?:of the call )?is malformed"
+                  rf"(?: OR [^\n]*?)? THEN \[{re.escape(action)}\] MUST answer ([a-z-]+)", t, re.M)
     if m and m.group(1) in alx.actions[action].refuses:
         return m.group(1)
     if m:
         # a read's answer, no refusal: `IF the list id is malformed THEN [Read Active] MUST answer no tasks` (Task
         # Operation 97, Execution Contract Query 5) answers an empty answer, and App answer 9 reads a rule that answers
-        # a refusal for the input
+        # a refusal for the input; so does `IF the item reference is malformed OR ... THEN [Look Up] MUST answer an
+        # empty list` (Reaction Operation 27)
         return None
-    if re.search(rf"^\S+ \d+: IF [^\n]*?the {re.escape(inp)} (?:of the call )?is malformed THEN an? [a-z]+ action MUST",
-                 t, re.M):
-        raise Unprinted(f"{atom}'s rule of a malformed {inp} names a kind of action, not {action}: App answer 9 is not "
-                        "read for it")
+    k = re.search(rf"^\S+ \d+: IF [^\n]*?the {re.escape(inp)} (?:of the call )?is malformed THEN an? ([a-z ]+? action) "
+                  rf"MUST answer ([a-z-]+)", t, re.M)
+    if k:
+        # a rule for a kind of action (`a writing action MUST answer invalid-item-reference`, Reaction Operation 24):
+        # read for each action the atom's Term of the kind names (Reaction Term writing action: `[React] | [Withdraw]
+        # — ...`), after the action's own rule above; the page, not this tool, says which actions the kind names
+        term = alx.terms.get(k.group(1), "")
+        names = re.findall(r"\[([A-Z][A-Za-z ]*?)\]", term.split(" — ")[0])
+        if not names:
+            raise Unprinted(f"{atom}'s rule of a malformed {inp} names {k.group(1)}s, and no Term of {atom}'s page says "
+                            "which actions are of that kind: App answer 9 is not read for it")
+        if action in names:
+            if k.group(2) not in alx.actions[action].refuses:
+                raise Unprinted(f"{atom}'s rule of a malformed {inp} answers {k.group(2)}, which {action} does not "
+                                "answer")
+            return k.group(2)
     return "invalid-request"
 
 
@@ -758,6 +808,10 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if m.group(1) is None or not re.fullmatch(r"[a-z][a-z-]*", m.group(1)):
             raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on "
                             "contents)")
+    if (m := re.search(r"\bwhere [A-Z][A-Za-z ]*? answers [^,;]+,", lx.actions[name].row)):
+        # `where Look Up answers a reaction name, ... Reaction's Withdraw of ... the reaction name Look Up answers` (clear
+        # reaction): a branch on what a named call answers, and a value inside that answer, which no form reads yet
+        raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on contents)")
     for k in flow["calls"]:
         w = k.get("when")
         c = flow["calls"][w["call"]] if w else None
@@ -839,10 +893,15 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         else:
             each: dict = {}
             args = call_args(sl, name, c, prior, app_inputs, each)
+            # the Bond instance that pairs an argument on its key, the call carrying the offer's key as the value of
+            # the need it serves (Bond instance 10: the task id as Reaction's item reference)
+            paired = sorted({sl["inst_labels"][(offer, key, inst)] for offer, key, inst, _ in sl["insts"]
+                             if inst == c.atom and (offer, key, inst) in sl["inst_labels"]
+                             and ("input", key) in args}, key=lambda l: int(l.split()[-1]))
             mv = {"kind": "call", "place": len(prior), "atom": c.atom, "action": c.action, "args": args, "see": False,
                   "each": each or None,
                   "when": (flow_place[k["when"]["call"]], k["when"]["answers"]) if k.get("when") else None,
-                  "rule": f"the {name} row"}
+                  "rule": f"the {name} row" + "".join(f", {l}" for l in paired)}
         row_moves.append(mv)
         prior.append(mv)
         if re.search(r"\bBonds Key 33\b", raw) and mv["kind"] == "call":

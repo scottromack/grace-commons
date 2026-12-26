@@ -923,7 +923,9 @@ def main() -> int:
           and (fv["atom"], fv["action"]) == ("Session", "Issue")
           and [(k["atom"], k["action"], k["place"], k.get("filter")) for k in fv["checks"]]
           == [("Actor Identity", "Read Actor", 0, None), ("Credential", "Read", 1, "credentialId")]
-          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 6
+          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 7
+          # App permission 49's rule stands for a row (unit `build: the join is printed in join.md's order`, step 3)
+          and fv["supplied"]["App permission 49 (a deployment action)"] == ["shared todo", None]
           and follows["Invitation Accept"][0]["supplied"] == {"accept": [], "accept and sign up": []} and left == [],
           (follows, left))
     # Shared Todo's steps are printed from its rows (unit `build: Shared Todo's steps are printed from its rows`,
