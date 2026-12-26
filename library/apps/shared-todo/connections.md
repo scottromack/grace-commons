@@ -14,7 +14,7 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 20 · lines written 6
+title: atomic weight 20 · lines written 7
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
@@ -38,7 +38,6 @@ flowchart LR
   c_registered_client["Registered Client<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id</small>"]
-  c_assignment -->|"task id"| c_task
   c_assignment -->|"assignment events"| c_event_log
   c_delegation -->|"credential id"| c_credential
   c_delegation -->|"capability id"| c_capability
@@ -55,8 +54,10 @@ flowchart LR
   c_ordering -->|"instance 8: actor id (list Ordering)"| c_actor_identity
   c_due_date -->|"instance 9: task id"| c_task
   c_reaction -->|"instance 10: task id"| c_task
-  linkStyle 6 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 8 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  c_assignment -->|"instance 11: task id"| c_task
+  linkStyle 5 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  linkStyle 7 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  linkStyle 10 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 11 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 12 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 13 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
@@ -72,7 +73,7 @@ flowchart LR
 
 ## Tally
 
-**30 bonds**: 2 follow-up arrows, 3 journal arrows, 6 key arrows, 13 tags (actor id 13), and 6 bond instances. **No glue lines.**
+**30 bonds**: 2 follow-up arrows, 3 journal arrows, 5 key arrows, 13 tags (actor id 13), and 7 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -80,7 +81,6 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 
 | From | To | Kind | Word | Drawn as |
 |---|---|---|---|---|
-| Assignment | Task | key | task id | arrow |
 | Assignment | Event Log | journal | assignment events | arrow |
 | Delegation | Credential | key | credential id | arrow |
 | Delegation | Capability | key | capability id | arrow |
@@ -110,3 +110,4 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Ordering | Actor Identity | key | actor id (list Ordering) | bond instance 8 |
 | Due Date | Task | key | task id | bond instance 9 |
 | Reaction | Task | key | task id | bond instance 10 |
+| Assignment | Task | key | task id | bond instance 11 |

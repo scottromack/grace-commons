@@ -24,7 +24,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Assignment](./atoms/assignment.idd)** (756 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
 
-- Mints assignment id. Needs key task id; key actor id; journal assignment events. Offers key assignment id.
+- Mints assignment id. Needs key item; key actor id; journal assignment events. Offers key assignment id.
 
 **[Calendar Time](./atoms/calendar-time.idd)** (938 lines). Calendar Time says what a date and a time of day mean in a place.
 
@@ -314,7 +314,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Registered Client, Session, Task.
 
-- Assignment needs key task id: met by Task.
+- Assignment needs key item: met by List, Task.
 - Assignment needs key actor id: met by Actor Identity.
 - Assignment needs journal assignment events: met by Event Log.
 - Capability needs key actor id: met by Actor Identity.
