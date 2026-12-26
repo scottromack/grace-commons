@@ -1878,8 +1878,14 @@ class Lowering:
           13)` and `[A] MUST NOT count the string cap on a value as the call carries the value` (Permissions String 9
           and 10), where Term <term> says its values are `as the seam leaves it`: the printed call takes its inputs as
           the seam leaves them, never as the call carries them, so a cap a rule of A counts is counted on the
-          canonical value and on no other."""
+          canonical value and on no other.
+        - `EVERY call of [A] MUST <do> ...` in a Composition note (Credential Composition note 12, 14 and 15): who calls
+          A, and what the caller passes, bind the composing pattern's part and no guard of the action's; the printed
+          call lists the line as the caller's."""
         a = re.escape(act.name)
+        if label.startswith("Composition note ") and (m := re.search(
+                rf"^{re.escape(label)}: EVERY call of \[{a}\] MUST (.+?)\.$", self.text, re.M)):
+            return f"{label} (the caller's: every call of {act.name} MUST {m.group(1)})"
         m = re.search(rf"^{re.escape(label)}: IF (.+?) when a \[{a}\] call's write is decided THEN \[{a}\] MUST (.+?), "
                       r"a call whose read found .+? included \((Operation \d+), Execution Contract Database 2\)\.$",
                       self.text, re.M)
