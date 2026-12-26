@@ -39,6 +39,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Notification Preference](../../../library/atoms/notification-preference.idd)
 - [Notification](../../../library/atoms/notification.idd)
 - [Observation](../../../library/atoms/observation.idd)
+- [Open Time](../../../library/atoms/open-time.idd)
 - [Ordering](../../../library/atoms/ordering.idd)
 - [Owed Record](../../../library/atoms/owed-record.idd)
 - [Party Identity](../../../library/atoms/party-identity.idd)

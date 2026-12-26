@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the spans standing there, the new one counted, would number more than the smallest limit among them. With every limit at 1, no two spans of one subject overlap. The app calls [Take Span] to take a span, [Release Span] to give it back, [Spans Of] to read a subject's taken spans over a stretch of time, and [Read Span] to read one span. When a subject is open at all, who may take its time, and how long a tentative take lasts belong to other patterns.
+Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the subject's spans standing there, the new one counted, would number more than the smallest limit among them. With every limit at 1, no two spans of one subject overlap. The app calls [Take Span] to take a span, [Release Span] to give it back, [Spans Of] to read a subject's taken spans over a stretch of time, and [Read Span] to read one span. When a subject is open at all, who may take its time, and how long a tentative take lasts belong to other patterns.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -64,7 +64,7 @@ Kind:       Field
 Field of:   Span Record
 Projection: end
 
-Term limit: the most spans that may cover one instant with a span, the span itself counted — a [Limit]; one of the limits.
+Term limit: the most spans of one subject that may cover one instant with a span, the span counted — a [Limit]; one of the limits.
 
 #### Limit
 
@@ -72,7 +72,7 @@ Kind:       Field
 Field of:   Span Record
 Projection: limit
 
-Term limits: the whole numbers no less than 1, counted in spans; the limit a [Take Span] call carries is of the type whole number, which a limit under 1 is.
+Term limits: the whole numbers no less than 1, counted in spans; the limit a [Take Span] call carries is of the type whole number, which a limit under 1, a negative one included, is; a limit that is no whole number is malformed (Execution Contract Input 1), and one left blank is Input 8's, each answered invalid-request.
 
 ```
 State 1: EVERY span MUST carry span id, subject reference, start, end AND limit.
@@ -95,7 +95,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the spans |
 |---|---|---|---|
-| a writing action | an input is not of its type (a start or an end no instant, a limit no whole number, a reference no string), or a reference is over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 2, Execution Contract Input 3) |
+| a writing action | an input is not of its type (a start or an end no instant, a limit no whole number, a reference no string, a start, an end or a limit left blank), or a reference is over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 2, Execution Contract Input 3, Execution Contract Input 8) |
 | [Take Span] or [Spans Of] | the subject reference blank | [Invalid Subject Reference] | none (Operation 1) |
 | [Release Span] | the span id blank | [Invalid Id] | none (Operation 2) |
 | [Spans Of] | the subject reference over the string cap | [Invalid Subject Reference] | none (Execution Contract Query 5) |
@@ -148,7 +148,7 @@ Term standing span: a span carrying the call's subject reference.
 
 Term crowded instant: an instant the call's span covers at which the call's span and the standing spans covering the instant EXCEED in number the smallest limit among the call's limit and the limits of the standing spans covering the instant.
 
-Term overfull instant: an instant the spans carrying one subject reference cover and at which they EXCEED in number the smallest limit among them.
+Term overfull instant: an instant the spans carrying one subject reference cover and at which the spans EXCEED in number the smallest limit among the spans.
 
 ```
 Operation 3: IF the start DOES NOT PRECEDE the end THEN [Take Span] MUST answer invalid-span.
@@ -163,9 +163,9 @@ Operation 8: IF no crowded instant EXISTS THEN [Take Span] MUST answer the span'
 | Call | Case | Answer | Effect on the spans |
 |---|---|---|---|
 | [Take Span] | the start is not before the end | [Invalid Span] | none (Operation 3) |
-| [Take Span] | the limit is under 1 | [Invalid Limit] | none (Operation 4) |
-| [Take Span] | at some instant the span covers, the spans there, this one counted, would outnumber the smallest limit among them | [Time Unavailable] | none, no write (Operation 5, Operation 6) |
-| [Take Span] | no instant the span covers is crowded | the new span id | one span lands, carrying the span id the host allocated (Operation 7, Span 1, Operation 8, Execution Contract Input 4) |
+| [Take Span] | the limit is under 1 | [Invalid Limit] | none (Operation 4, Execution Contract Refusal 1) |
+| [Take Span] | at some instant the span covers, the standing spans there, this one counted, would outnumber the smallest limit among them | [Time Unavailable] | none, no write (Operation 5, Operation 6) |
+| [Take Span] | no instant the span covers is crowded | the new span id | one span lands, carrying the span id the host allocated (Operation 7, Span 1, Operation 8, Execution Contract Input 4, Execution Contract Logic confinement 16) |
 
 With a subject `dr-lee` holding no span:
 
@@ -317,7 +317,7 @@ A caller whose answer is lost may call again, and the repeat is a second call (E
 
 ### A limit that changes
 
-A span carries the limit it was taken under, and a later take with another limit leaves it as recorded (each take carries its own limit, and no span's limit is changed by a later take). A span of limit 1 is exclusive whichever span comes first: a later take of a larger limit is refused over it, and a take of limit 1 is refused over any span standing at an instant it covers.
+A span carries the limit it was taken under, and a later take with another limit leaves it as recorded (each take carries its own limit, and no span's limit is changed by a later take). A span of limit 1 is exclusive whichever span comes first: a later take of a larger limit is refused over it, and a take of limit 1 is refused over any standing span at an instant it covers.
 
 ### What undoes a write
 
@@ -339,7 +339,7 @@ The atom needs one bond: a span holds a subject reference, a reference to a reco
 
 Term need key: key opaque; pairs spans.
 
-No on end is needed: a span names its subject by reference only, and an app that ends a subject and wants its spans gone reads [Spans Of] from the earliest start and up to the latest end it has taken for the subject, and calls [Release Span] for each.
+No on end is needed: a span names its subject by reference only, and an app that ends a subject and wants its spans gone reads [Spans Of] over a stretch it chooses, wide enough to cover every span of the subject, and calls [Release Span] for each.
 
 ## Offers
 
@@ -388,10 +388,10 @@ Open Time keeps busy time under a subject as the scheduling documents and three 
 - **Medplum, its scheduling documents: *Defining Availability*, *Appointment $find*, *$hold*, *$book* and *$cancel*** (https://github.com/medplum/medplum; Orangebot, Inc. and Medplum contributors, the Apache License, Version 2.0; some of this is based on it, and no code is copied) — time free by default, a Slot written only for busy or blocked time, and a capacity of 1 by default, "no overbooking"; each booking stamped with the capacity it was made under, the strictest among those sharing a time winning, a capacity-1 booking exclusive whichever comes first, a changed capacity binding only new bookings; one atomic check and write; a cancel that deletes the booking's Slots; a hold that counts against the capacity until it is confirmed or released. These are the limit, Invariant 1, [Take Span], [Release Span] and the changed limit.
 - **Cal.com, *Consider only this booking link's bookings*** (https://cal.com/docs/features/isolated-availability; Cal.com, Inc., the MIT License; some of this is based on it, and no code is copied) — by default a booking on any of one person's booking links blocks that time on all the others: the span is the subject's, not the service's. Its reservation path was read for the names of things alone.
 - **Easy!Appointments, docs/rest-api.md and docs/faq.md** (https://github.com/alextselegidis/easyappointments; Alex Tselegidis, the General Public License, version 3; some of this is based on it, and no code is copied) — appointments and unavailabilities kept alike under a provider with a start and an end, and a service's number of attendants: a blocked time is a span, and the limit is the service's, passed by the app.
-- **LibreBooking, docs/source/ADMINISTRATION.rst** (https://github.com/LibreBooking/librebooking; the LibreBooking contributors, a fork of Booked Scheduler, the General Public License, version 3; some of this is based on it, and no code is copied) — resources not double booked by default, a schedule that allows several reservations at once, and blackout times that no one may book over, administrators included: the limit, and a span of limit 1 that a larger limit does not pass.
-- **RFC 5545, section 3.2.9** — free, busy, busy and unavailable, and tentatively busy time, the default busy: a tentative span counts as taken.
-- **RFC 7953, sections 1 and 5** — availability apart from busy time: free-busy computed by laying busy time over the available periods, so the hours are another pattern's (Non-goal 1).
-- **HL7 FHIR, *Slot*** (https://hl7.org/fhir/R5/slot.html) — a span of a schedule's time with a start and an end, more than one appointment to a slot up to a number of places a system permits, and recurrence kept outside the slot.
+- **LibreBooking, `docs/source/ADMINISTRATION.rst`** (https://github.com/LibreBooking/librebooking; the LibreBooking contributors, a fork of Booked Scheduler, the General Public License, version 3; some of this is based on it, and no code is copied) — resources not double booked by default, a schedule that allows several reservations at once, and blackout times that no one may book over, administrators included: the limit, and a span of limit 1 that a larger limit does not pass.
+- **RFC 5545 (Request for Comments 5545, the Internet Calendaring and Scheduling Core Object Specification), section 3.2.9** — free, busy, busy and unavailable, and tentatively busy time, the default busy: a tentative span counts as taken.
+- **RFC 7953 (Request for Comments 7953, Calendar Availability), sections 1 and 5** — availability apart from busy time: free-busy computed by laying busy time over the available periods, so the hours are another pattern's (Non-goal 1).
+- **HL7 FHIR (Health Level Seven, Fast Healthcare Interoperability Resources), *Slot*** (https://hl7.org/fhir/R5/slot.html) — a span of a schedule's time with a start and an end, more than one appointment to a slot up to a number of places a system permits, and recurrence kept outside the slot.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving the subject, the hours and the hold to concepts of their own.
 
 ## Proof
@@ -460,7 +460,7 @@ Term cited: span id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -468,11 +468,9 @@ Term cited: span id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 1, a full round, frozen at e38d8fa9 — foundational count 2, not clean
-foundational: 2026-12-26 — Final Critique 1 — [Spans Of] had no owner for a from or a to that is blank or no instant, and four builds answered four ways (Spans Of, Operation 12, Execution Contract Input 8)
-foundational: 2026-12-26 — Final Critique 1 — the limit input of [Take Span] was typed two ways, so invalid-limit had no reachable case (Operation 4, Term bounds, Execution Contract Input 1)
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 416cf809 — foundational count 0, clean
 
 retired labels: 0
 open: none

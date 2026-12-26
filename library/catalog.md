@@ -170,7 +170,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
-**[Open Time](./atoms/open-time.idd)** (493 lines). Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the spans standing there, the new one counted, would number more than the smallest limit among them.
+**[Open Time](./atoms/open-time.idd)** (491 lines). Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the subject's spans standing there, the new one counted, would number more than the smallest limit among them.
 
 - Mints span id. Needs key opaque. Offers key span id.
 
