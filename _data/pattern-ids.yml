@@ -253,3 +253,5 @@ patterns:
     file: library/atoms/event-type.idd
   - id: 102
     file: library/atoms/open-time.idd
+  - id: 103
+    file: library/atoms/parent-link.idd

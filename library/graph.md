@@ -16,13 +16,13 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
-  layer3["Layer 3: 8 atoms"]
+  layer3["Layer 3: 9 atoms"]
   layer2["Layer 2: 5 atoms<br/>Comment, Escalation, Notification, Permissions, Sweep"]
   layer1["Layer 1: 15 atoms"]
   layer0["Layer 0: 10 atoms"]
-  layer3 -->|"8 bonds"| layer2
-  layer3 -->|"16 bonds"| layer1
-  layer3 -->|"33 bonds"| layer0
+  layer3 -->|"9 bonds"| layer2
+  layer3 -->|"18 bonds"| layer1
+  layer3 -->|"37 bonds"| layer0
   layer2 -->|"6 bonds"| layer1
   layer2 -->|"9 bonds"| layer0
   layer1 -->|"23 bonds"| layer0
@@ -38,6 +38,7 @@ flowchart LR
   b3_due_date["Due Date"]
   b3_favorite["Favorite<br/><small>actor id</small>"]
   b3_ordering["Ordering"]
+  b3_parent_link["Parent Link"]
   b3_reaction["Reaction<br/><small>actor id</small>"]
   b3_tag["Tag"]
   b3_task_relation["Task Relation"]
@@ -85,6 +86,13 @@ flowchart LR
   b3_ordering -->|"item"| b3_product_catalog
   b3_ordering -->|"item"| b3_product_catalog
   b3_ordering -->|"item"| b3_task
+  b3_parent_link -->|"item"| b3_approval_step
+  b3_parent_link -->|"item"| b3_comment
+  b3_parent_link -->|"item"| b3_list
+  b3_parent_link -->|"item"| b3_medication_order
+  b3_parent_link -->|"item"| b3_product_catalog
+  b3_parent_link -->|"item"| b3_product_catalog
+  b3_parent_link -->|"item"| b3_task
   b3_reaction -->|"item"| b3_approval_step
   b3_reaction -->|"item"| b3_comment
   b3_reaction -->|"item"| b3_list
@@ -109,7 +117,7 @@ flowchart LR
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 3: [Assignment](./atoms/assignment.idd), [Category](./atoms/category.idd), [Due Date](./atoms/due-date.idd), [Favorite](./atoms/favorite.idd), [Ordering](./atoms/ordering.idd), [Reaction](./atoms/reaction.idd), [Tag](./atoms/tag.idd), [Task Relation](./atoms/task-relation.idd). A dashed box is an atom of a lower layer.
+Layer 3: [Assignment](./atoms/assignment.idd), [Category](./atoms/category.idd), [Due Date](./atoms/due-date.idd), [Favorite](./atoms/favorite.idd), [Ordering](./atoms/ordering.idd), [Parent Link](./atoms/parent-link.idd), [Reaction](./atoms/reaction.idd), [Tag](./atoms/tag.idd), [Task Relation](./atoms/task-relation.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 2
 
@@ -238,6 +246,7 @@ flowchart TB
   b0_invitation["Invitation<br/><small>actor id</small>"]
   b0_medication_order["Medication Order<br/><small>actor id</small>"]
   b0_ordering["Ordering"]
+  b0_parent_link["Parent Link"]
   b0_party_identity["Party Identity<br/><small>actor id</small>"]
   b0_provisional_commitment["Provisional Commitment<br/><small>actor id</small>"]
   b0_reaction["Reaction<br/><small>actor id</small>"]
@@ -250,7 +259,7 @@ flowchart TB
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id</small>"]
   b0_task_relation["Task Relation"]
-  class b0_assignment,b0_capacity_constraint_enforcement,b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_medication_order,b0_ordering,b0_party_identity,b0_provisional_commitment,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_state_machine,b0_sweep,b0_tag,b0_task,b0_task_relation lower
+  class b0_assignment,b0_capacity_constraint_enforcement,b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_erasure_coordination,b0_escalation,b0_favorite,b0_invitation,b0_medication_order,b0_ordering,b0_parent_link,b0_party_identity,b0_provisional_commitment,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sign_in_attempts,b0_state_machine,b0_sweep,b0_tag,b0_task,b0_task_relation lower
   b0_assignment -->|"item"| b0_approval_step
   b0_assignment -->|"item"| b0_list
   b0_assignment -->|"item"| b0_product_catalog
@@ -289,6 +298,10 @@ flowchart TB
   b0_ordering -->|"item"| b0_list
   b0_ordering -->|"item"| b0_product_catalog
   b0_ordering -->|"item"| b0_product_catalog
+  b0_parent_link -->|"item"| b0_approval_step
+  b0_parent_link -->|"item"| b0_list
+  b0_parent_link -->|"item"| b0_product_catalog
+  b0_parent_link -->|"item"| b0_product_catalog
   b0_party_identity -->|"party events"| b0_event_log
   b0_provisional_commitment -->|"commitment events"| b0_event_log
   b0_reaction -->|"item"| b0_approval_step
