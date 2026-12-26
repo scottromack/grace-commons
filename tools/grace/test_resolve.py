@@ -286,10 +286,11 @@ def main() -> int:
     check("record EXACTLY ONE record in all", gc1[0].shape == "lookup" and gc1[0].detail.get("in all") is True
           and gc1[0].detail["new"] is True, gc1)
     pcode = [r for r in pres if r["kind"] == "code"]
-    # (since Final Critique 27 to 31, the page the demo is built from at 8ae377b7: Grant concurrency 3 and 4, String 9
-    # and 10 stop here and the lowering holds each by its form, lower_actions.held_stopped; every other resolves)
+    # (since Final Critique 27 to 31, the page the demo is built from at cb2c034a, whose Read takes a filter, Operation
+    # 40 and 41 resolved: Grant concurrency 3 and 4, String 9 and 10 stop here and the lowering holds each by its form,
+    # lower_actions.held_stopped; every other resolves)
     held = ["Grant concurrency 3", "Grant concurrency 4", "String 9", "String 10"]
-    check("Permissions resolves every code-bearing rule but the four the lowering holds by form", len(pcode) == 31
+    check("Permissions resolves every code-bearing rule but the four the lowering holds by form", len(pcode) == 33
           and sorted(r["label"] for r in pcode if r["verdict"] != "resolved") == sorted(held),
           (len(pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"]))
     # an app page (unit `tooling: the resolver reads an app page's actions and gates`): its actions are the rows of its

@@ -135,17 +135,19 @@ def permissions_cases() -> list[str]:
     matches; Invariant 11.1), so a match finds one; Grant's matched row answers that grant's id and writes nothing,
     its refused row six worlds (each ref empty or whitespace-only, each over the cap); Revoke's not-known row three
     (no such id, over the cap, not a string); Permitted answers its outcome's bare member, [Permitted Answer] by its
-    projection; Read answers every grant in Read 5's order, the instant first; Read Grant answers that grant whole."""
+    projection; Read answers the grants its filter matches, and none for a filter no grant matches, a malformed one
+    included (cb2c034a); Read Grant answers that grant whole."""
     page = built_page.page("permissions")  # as its demo was built from it (FC27 moved the page ahead, b8ef3b6a)
     src, stops = GT.gen(page, pretest(page))
     out = []
     if any("case row" in s for s in stops):
         out.append(f"permissions: a case row stops: {[s for s in stops if 'case row' in s]}")
-    # (the rows' lines as the page stands at 8ae377b7, Final Critique 27 to 31; with them the non-string [Grant] row, the
-    # concurrent [Grant] row and [Permitted]'s three rows on the pair as the seam leaves it)
+    # (the rows' lines as the page stands at cb2c034a, Read's filter rows 283 and 284 and Read Grant's 313 and 314;
+    # with them the non-string [Grant] row, the concurrent [Grant] row and [Permitted]'s three rows on the pair as the
+    # seam leaves it)
     for want in ('test("case row 158: [Grant]', 'test("case row 156.6: [Grant]', 'test("case row 196.3: [Revoke]',
-                 'test("case row 240: [Permitted]', 'test("case row 241.3: [Permitted]', 'test("case row 280: [Read]',
-                 'test("case row 301.2: [Read Grant]', 'test("case row 302.3: [Read Grant]',
+                 'test("case row 240: [Permitted]', 'test("case row 241.3: [Permitted]', 'test("case row 283: [Read]',
+                 'test("case row 313.2: [Read Grant]', 'test("case row 314.3: [Read Grant]',
                  'test("case row 157.2: [Grant]', 'test("case row 159: [Grant]', 'test("case row 242.6: [Permitted]',
                  'test("case row 243.2: [Permitted]'):
         if want not in src:
@@ -157,9 +159,11 @@ def permissions_cases() -> list[str]:
         out.append("permissions: [Permitted]'s rows do not answer the outcome's bare members")
     if 'revoke(rt, inj, (7 as any))' not in src:
         out.append("permissions: [Revoke]'s not-known row has no world of an id that is not a string")
-    if 'grantedAt: "2026-11-25T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);' \
-            not in src:
-        out.append("permissions: [Read]'s answer does not put the later-stamped g1 last")
+    if 'read(rt, inj, {"subjectRef": "a subject reference g1"})' not in src \
+            or 'grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);' \
+            not in src or src.count('read(rt, inj, {"subjectRef": ') != 3:
+        out.append("permissions: [Read]'s rows do not filter on a subject reference three times, or the matched one does "
+                   "not answer g1 alone")
     # its Checks (sitting 6; Check 1.7 since Final Critique 30): every one generated, the outcome Checks over the calls'
     # answers and the store each call read, the reconstruction and the set's growth over the store after each step
     if any(s.startswith("Check ") for s in stops) or src.count("CHECKS.push") != 14:
@@ -180,9 +184,10 @@ def main() -> int:
     if n != 81:
         fails.append(f"{n} guard tests, not 81 (two for each of Task's 35 guards, the note's four since 40aeb90d; Move's "
                      "Operation 86 to 90 since a2dec5d5, Operation 87's lookup twice)")
-    if c != 79:
-        fails.append(f"{c} case-row tests, not 79 (37 rows of the service, one test per world; Edit's row of an omitted "
-                     "new note since Final Critique 30; Move's five rows, and Move in the shared rows, since a2dec5d5)")
+    if c != 84:
+        fails.append(f"{c} case-row tests, not 84 (37 rows of the service, one test per world; Edit's row of an omitted "
+                     "new note since Final Critique 30; Move's five rows, and Move in the shared rows, since a2dec5d5; "
+                     "Read Active's five since bb99f9c8)")
     if src.count("// not the service's: ") != 2:
         fails.append("the two database rows (lines 158, 159) are not listed as the runtime's")
     for want in ('"case row 237.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',
