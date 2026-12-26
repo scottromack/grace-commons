@@ -23,7 +23,6 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Dropped Connection](../../../library/atoms/dropped-connection.idd)
 - [Due Date](../../../library/atoms/due-date.idd)
 - [Duplicate Prevention](../../../library/atoms/duplicate-prevention.idd)
-- [Durable Intent](../../../library/atoms/durable-intent.idd)
 - [Erasable Content](../../../library/atoms/erasable-content.idd)
 - [Escalation](../../../library/atoms/escalation.idd)
 - [Event Log](../../../library/atoms/event-log.idd)

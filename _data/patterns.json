@@ -302,7 +302,7 @@
  "durable-intent": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 4,
   "kind": "atom",
   "models": {
@@ -311,7 +311,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-12",
+  "status": "doing",
   "title": "Durable Intent"
  },
  "erasable-content": {

@@ -19,7 +19,7 @@ Durable Intent is the account a regulated action leaves of something it cannot t
 <details markdown="block">
 <summary>WHY</summary>
 
-An irreversible act and its account are two writes no transaction spans, because the library's rule since 2026-08-27 is that an atomic set may not contain a write the host cannot take back; the order intent, act, outcome therefore leaves exactly one reachable partial, the act committed with its record owed. This atom owns the two writes, the rule that one invocation has one standing closing (*Which closing stands*) and the position every code carries; the clean-up of the partial and a person's part belong to the atoms that follow this atom's records by key, each keeping its own rules for what it does with them (Scott, 2026-11-23, ruling of 9:29 AM Central).
+An irreversible act and its account are two writes no transaction spans, because the library's rule since 2026-08-27 is that an atomic set may not contain a write the host cannot take back; the order intent, act, outcome therefore leaves two reachable partials, an intent no act followed and the act committed with its record owed. This atom owns the two writes, the rule that one invocation has one standing closing (*Which closing stands*) and the position every code carries; the clean-up of the partial and a person's part belong to the atoms that follow this atom's records by key, each keeping its own rules for what it does with them (Scott, 2026-11-23, ruling of 9:29 AM Central).
 
 The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1, and this pattern's own invocation completion bound 1), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (10 × 1) = 23 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
 
@@ -155,7 +155,7 @@ Term attested append: the append of one record through the atom's journal need u
 
 Term credential check: passed | failed — the deployment's credential mechanism run on an actor reference and a credential at the seam of an attested append, before the record is appended; passed where the mechanism holds the credential good for the actor reference now, and failed otherwise, a mechanism that gives no answer included (Execution Contract Logic confinement 8).
 
-Term actor reference: actor_ref — the acting actor the caller names with a credential, which the substrate validates before the record is appended (Term attested append).
+Term actor reference: actor_ref — the acting actor the caller names with a credential, which the credential check validates at the seam before the record is appended (Term attested append, Term credential check).
 
 Opens one invocation of the act: acquires the critical section, sizes the records, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so an unbound kind is refused with no read and no acquire (open step 1.9), and where a read's answer meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1).
 
@@ -464,11 +464,11 @@ read invocation 21: IF the read of read invocation 20 answers no answer THEN [Re
 
 - **Invariant 1 — Authentication precedes commitment.**
   ```
-  Invariant 1.1: An invocation MUST NOT reach the bound commit BEFORE the substrate has validated the caller's credential for actor reference inside [Open]'s intent record.
+  Invariant 1.1: An invocation MUST NOT reach the bound commit BEFORE the credential check of actor reference and credential has passed at the attested append of [Open]'s intent record.
   Invariant 1.2: IF position EQUALS intent THEN [Open] MUST NOT write for a call answering invalid-credential.
   NOTE: watch position scoping (Primitive policy 19).
   ```
-  *Rests on:* the attested append and the credential check the substrate makes before it (Term attested append, Primitive policy 6a, Capability requirement 16); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter; Generation acceptance check 1 makes it provable.
+  *Rests on:* the attested append and the credential check made at the seam before it (Term attested append, Primitive policy 6a, Capability requirement 16); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter; Generation acceptance check 1 makes it provable.
 
 - **Invariant 2 — One writer per act.**
   ```
@@ -483,7 +483,7 @@ read invocation 21: IF the read of read invocation 20 answers no answer THEN [Re
 - **Invariant 3 — Pairing is by the seam-injected key in the journal, and by the bound datum in the database.**
   ```
   Invariant 3.1: EVERY record this composition writes for an invocation MUST carry the invocation's invocation id.
-  Invariant 3.2: EVERY check over the journal and EVERY journal join MUST pair on invocation id and no other field.
+  Invariant 3.2: EVERY check over the journal that pairs two records and EVERY journal join MUST pair on invocation id and no other field.
   Invariant 3.3: IF pairing datum DOES NOT EQUAL none THEN act probe MUST make the intent-to-record join, a join of the intent with the adopter's record and no journal join, on pairing datum by equality.
   Invariant 3.4: act probe MUST NOT pair on a stamp within a window.
   Invariant 3.5: WHEN pairing datum EQUALS none OR pairing datum matches more than one record:
@@ -575,7 +575,7 @@ Primitive policy 31: IF position EQUALS outcome THEN invalid-credential MUST lan
 Primitive policy 32: The composition MUST treat an attested append whose reply is lost as unknown at every position.
 Primitive policy 32a: The composition MUST treat `recording-failure(step-3)` as a lost reply.
 Primitive policy 33: The composition MUST NOT retry a lost-reply write blind.
-Primitive policy 34: The composition MUST NOT read back a lost-reply write BEFORE journal write bound has elapsed since the issue, the elapse read on the host's clock through a remaining the writer queries, never on a clock the caller reads.
+Primitive policy 34: The composition MUST NOT read back a lost-reply write BEFORE journal write bound has elapsed since the issue, the elapse read on the host's clock through a remaining the writer queries after the issue, never on a clock the caller reads.
 Primitive policy 35: The composition MUST read back by invocation id through the filtered range read over the delta range as sequence high water stood at the issue of the write read back.
 Primitive policy 36: WHEN the read-back finds the record:
     Primitive policy 36a: The composition MUST adopt the record.
@@ -683,10 +683,10 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
 ### Bindings the actions read
 
 - **bindings table**
-  Term bindings table: the deployment's map from each kind the composition serves to that kind's bindings — repeatable, service identity, pairing datum, act probe, invocation completion bound, commit round trip, retention period, outcome envelope, intent candidates cap and outcome refs (the `<kind>.<outcome>` action references [Close] may write as the kind's outcome, none of them `<kind>.intended`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned` or `<kind>.escalated`). *Default:* empty where a deployment declares none: the instance serves no kind until the deployment binds one, and each binding a bound kind leaves unset takes its own default.
+  Term bindings table: the deployment's map from each kind the composition serves to that kind's bindings — repeatable, service identity, pairing datum, act probe, invocation completion bound, commit round trip, retention period, outcome envelope, intent candidates cap and outcome refs (the `<kind>.<outcome>` action references [Close] may write as the kind's outcome, none of them `<kind>.intended`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned` or `<kind>.escalated`). *Default:* empty where a deployment declares none: the instance serves no kind until the deployment binds one, and each binding a bound kind leaves unset takes its own default where it states one, and a binding that states no default, outcome envelope among them, is required in the kind's entry (Execution Contract Logic confinement 15).
 
   ```
-  bindings table 1: The deployment MAY declare the bindings table (Execution Contract Logic confinement 17), with an entry for every kind the composition serves, ONLY IF no kind's outcome refs name `<kind>.intended`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned` or `<kind>.escalated`.
+  bindings table 1: The deployment MAY declare the bindings table, with an entry for every kind the composition serves, ONLY IF no kind's outcome refs name `<kind>.intended`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned` or `<kind>.escalated` (Execution Contract Logic confinement 17).
   bindings table 2: EVERY action MUST read a kind's bindings from the bindings table by that kind.
   bindings table 3: The deployment MAY change a kind's retention period to a longer period at a start; EVERY record that stands then ends by the longer period, which a read computes from the period the instance read at the instance's last start (Term retention end, sequence high water 5).
   ```
@@ -694,7 +694,7 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
 
   Term repeatable: `yes` or no: whether two invocations against one act key are two acts or one act attempted twice.
 
-  Term service identity: a registered actor (actor reference and credential) under which the sweep writes, or none; the substrate validates its credential as it validates a caller's (Term attested append).
+  Term service identity: a registered actor (actor reference and credential) under which the sweep writes, or none; the credential check validates its credential as it validates a caller's (Term attested append).
 
   Term act probe: a read of the adopter's database keyed by act key and pairing datum, answering for the sweep: did the act commit, and with what outcome.
 
@@ -938,7 +938,7 @@ Term terms: (named expressions, each declared where it is used) credential check
 
 ## Status
 
-`done — 2026-12-12` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -946,9 +946,10 @@ Term terms: (named expressions, each declared where it is used) credential check
 </summary>
 
 ```
-status: done — 2026-12-12
+status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2026-12-12 — Final Critique 33, a delta round, frozen at f0ae40a2 — foundational count 0, clean
+last gate: 2026-12-26 — Final Critique 34, a delta round, frozen at 95a91d45 — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 34 — Primitive policy 34 counted the lost-reply wait from the issue and named only the remaining the writer queries, which the writer holds before the issue, so a build that counted the wait from the ask read back before the write could land and a retry then opened a second intent (Primitive policy 34, Term lost reply)
 retired labels: 4
 open: none
 ```
