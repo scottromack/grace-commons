@@ -19,7 +19,7 @@ Parent Link keeps which item stands under which, such as a subtask under its tas
 <details markdown="block">
 <summary>WHY</summary>
 
-Task holds no tree of tasks, and Task Relation, which joins two items in a kind, holds no item to one parent and refuses no loop. Each of the four trackers read here keeps one parent field on the child, set, changed and cleared, and none agrees with another on how deep a tree may go or on what a parent does to its children. This atom is that field at its smallest: one link from a child to its parent, the loop refused, and no depth, no order, no effect on an item.
+Task holds no tree of tasks, and Task Relation, which joins two items in a kind, holds no item to one parent and refuses no loop. Category and Comment each keep a parent field of their own beside it, for the category a category sits under and the comment a reply answers. Each of the four trackers read here keeps one parent field on the child, set, changed and cleared, and none agrees with another on how deep a tree may go or on what a parent does to its children. This atom is that field at its smallest: one link from a child to its parent, the loop refused, and no depth, no order, no effect on an item.
 
 </details>
 
