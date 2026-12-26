@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one version of a product a person buys, carrying one value for each of its product's options, such as small and navy. Every variant belongs to exactly one product, so a variant is added only to a product the catalog holds, and removing a product removes its variants with it; no two variants of one product carry the same values, so a product with no options holds one variant at most. The app calls [Add Product], [Rename Product] and [Remove Product] for a product, [Add Variant], [Edit Variant] and [Remove Variant] for a variant, and [Read Product] and [Read Variant] to read them. A variant's price, its stock, whether a product is shown, its codes, and who may change the catalog belong to other patterns.
+Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one form of a product a person buys, carrying one value for each of its product's options, such as small and navy. Every variant belongs to exactly one product, so a variant is added only to a product the catalog holds, and removing a product removes its variants with it; no two variants of one product carry the same values, so a product with no options holds one variant at most. The app calls [Add Product], [Rename Product] and [Remove Product] for a product, [Add Variant], [Edit Variant] and [Remove Variant] for a variant, and [Read Product] and [Read Variant] to read them. A variant's price, its stock, whether a product is shown, its codes, and who may change the catalog belong to other patterns.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -50,7 +50,7 @@ Projection: name
 
 NOTE: no rule asks a name to be unique, so two products may carry one name.
 
-Term options: the option names of a product, in the product's order, such as size and colour, blank for a product that has none; carried as a list of option names and never as text (Execution Contract Input 1) — an [Options].
+Term options: the option names of a product, in the product's order, such as size and colour, blank for a product that has none, held as no value (Execution Contract Input 4); carried as a list of option names and never as text (Execution Contract Input 1) — an [Options].
 
 #### Options
 
@@ -68,7 +68,7 @@ State 1: EVERY product MUST carry product id, name AND options.
 
 ### The variants
 
-Term variant: one version of a product, the thing a person buys, named by its variant id, carrying the product id of the one product it belongs to — a [Variant].
+Term variant: one form of a product, the thing a person buys, named by its variant id, carrying the product id of the one product it belongs to — a [Variant].
 
 #### Variant
 
@@ -89,7 +89,7 @@ Kind:       Field
 Field of:   Variant
 Projection: product_id
 
-Term values: one option value for each of the options of a variant's product, in the product's order, such as small, blank for a variant of a product that has no options; carried as a list of option values and never as text (Execution Contract Input 1) — a [Values].
+Term values: one option value for each of the options of a variant's product, in the product's order, such as small, blank for a variant of a product that has no options, held as no value (Execution Contract Input 4), so two such variants carry the same values (Invariant 3.2); carried as a list of option values and never as text (Execution Contract Input 1) — a [Values].
 
 #### Values
 
@@ -114,7 +114,7 @@ State 3: The atom MUST NOT change a variant's product id.
 Operation 1: IF the product id EQUALS blank THEN [Rename Product], [Remove Product] and [Add Variant] MUST answer invalid-id.
 Operation 2: IF the variant id EQUALS blank THEN [Edit Variant] and [Remove Variant] MUST answer invalid-id.
 Operation 3: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Add Product] and [Rename Product] MUST answer invalid-name.
-Operation 26: [Add Product], [Rename Product], [Remove Product], [Add Variant], [Edit Variant] and [Remove Variant] MUST NOT write a product or a variant that no other rule of the action records, replaces or takes out.
+Operation 26: [Add Product], [Rename Product], [Remove Product], [Add Variant], [Edit Variant] and [Remove Variant] MUST NOT write a field of a product or a variant that no other rule of the action records, replaces or takes out.
 ```
 
 NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arm of Operation 3 stays as the page's own answer (Execution Contract Input 2).
@@ -123,7 +123,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
-| a writing action | an input is no string, or an id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
+| a writing action | an input carries a value of another type than the action declares for it, a name, an option name or an option value that is no string included, or an id is over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 3, Execution Contract Input 2) |
 | a writing action that takes an id | the id is blank | [Invalid Id] | none (Operation 1, Operation 2) |
 | [Add Product], [Rename Product] | the name is blank or over the string cap | [Invalid Name] | none (Operation 3) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
@@ -190,7 +190,7 @@ Operation 5: [Add Product] MUST answer the product's product id.
 
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
-| [Add Product] | a name, and options none blank, over the string cap or named twice, or no options | the new product id | one product lands, carrying the name, the options in the call's order and no variant (Operation 4, Operation 5) |
+| [Add Product] | a name, and options none of which is blank, over the string cap or named twice, or no options | the new product id | one product lands, carrying the name, the options in the call's order and no variant (Operation 4, Operation 5) |
 | [Add Product] | an option name blank, over the string cap, or named twice | [Invalid Options] | none (Operation 27) |
 
 - `add_product("Linen shirt", ["size"])` — answers a product id, say `p1`.
@@ -431,11 +431,11 @@ Projection: none
 
 ### Concurrency
 
-Two calls that name one product are serialized in the commit order (Execution Contract Database 2, Execution Contract Order 2): an [Add Variant] after a [Remove Product] of its product answers unknown-product (Operation 13), and a [Remove Product] after an [Add Variant] takes the new variant out with the rest (Operation 10); of two [Add Variant] or [Edit Variant] calls that carry one product's same values, the later reads the variant the earlier wrote and answers duplicate-variant (Operation 29, Operation 32), so no two variants of the product carry the values (Invariant 3.2); callers interleaved in any other way keep every invariant (Execution Contract Conformance 5).
+Two calls that name one product, or variants of one product, are serialized in the commit order (Execution Contract Database 2, Execution Contract Order 2): an [Add Variant] after a [Remove Product] of its product answers unknown-product (Operation 13), and a [Remove Product] after an [Add Variant] takes the new variant out with the rest (Operation 10); of two [Add Variant] or [Edit Variant] calls that carry one product's same values, the later reads the variant the earlier wrote and answers duplicate-variant (Operation 29, Operation 32), so no two variants of the product carry the values (Invariant 3.2); callers interleaved in any other way keep every invariant (Execution Contract Conformance 5).
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Product] where the first landed records a second product under a new id (Operation 4); a repeated [Add Variant] where the first landed answers duplicate-variant and writes nothing, since the first variant carries the values (Operation 29), so the caller finds the variant by reading the variants [Read Product] lists with [Read Variant], and the repeat answers unknown-product where another call removed the product between the two (Operation 13). A repeated [Remove Product] or [Remove Variant] where the first landed writes nothing (Operation 12, Operation 17), and so does a repeated [Rename Product] (Operation 8) or [Edit Variant] (Operation 34), unless another call renamed, edited or removed the record between the two. A repeated [Remove Product] answers an empty list, so the variant ids the first call ended are not read again from the atom: an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1), and a direct caller keeps the ids the first answer carried, or, where the answer was lost, finds the variants that ended among the variant ids it holds, [Read Variant] answering none for each, which does not tell the lost call's removals from another call's, and an empty list does not tell whether the product stood; a variant added after the caller's last read of the product and ended by the lost call is on no list the caller holds, so the on end calls for every variant of a product are an app action's, whose transaction carries the answer.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Product] where the first landed records a second product under a new id (Operation 4); a repeated [Add Variant] where the first landed answers duplicate-variant and writes nothing, since the first variant carries the values (Operation 29), so the caller finds the variant by reading the variants [Read Product] lists with [Read Variant], and the repeat adds a second variant where another call edited or removed the first between the two (Operation 14), and answers unknown-product where another call removed the product between the two (Operation 13). A repeated [Remove Product] or [Remove Variant] where the first landed writes nothing (Operation 12, Operation 17), and so does a repeated [Rename Product] (Operation 8) or [Edit Variant] (Operation 34), unless another call renamed, edited or removed the record between the two. A repeated [Remove Product] answers an empty list, so the variant ids the first call ended are not read again from the atom: an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1), and a direct caller keeps the ids the first answer carried, or, where the answer was lost, finds the variants that ended among the variant ids it holds, [Read Variant] answering none for each, which does not tell the lost call's removals from another call's, and an empty list does not tell whether the product stood; a variant added after the caller's last read of the product and ended by the lost call is on no list the caller holds, so the on end calls for every variant of a product are an app action's, whose transaction carries the answer.
 
 ### What undoes a write
 
@@ -476,12 +476,13 @@ Non-goal 7: The atom MUST NOT file a product under a category or a tag.
 Non-goal 8: The atom MUST NOT tell who may change the catalog.
 Non-goal 9: The atom MUST NOT keep who changed the catalog.
 Non-goal 10: The atom MUST NOT record a removed product or a removed variant again under the id the removed record carried.
+Non-goal 11: The atom MUST NOT change a product's options.
 ```
 
-NOTE: the owners — a pricing pattern *(forthcoming)*, keyed by the variant id (Non-goal 1); an inventory pattern *(forthcoming)*, or [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) keyed by the variant id (Non-goal 2); a publication pattern *(forthcoming)*, showing a product per channel (Non-goal 3); no pattern in the smallest version, which keeps no code and no default variant (Non-goal 5, Non-goal 6); [Category](./category.idd) and [Tag](./tag.idd), each by the product id (Non-goal 7); the app's permission, gated before the call (Non-goal 8); [Event Log](./event-log.idd), called by the app (Non-goal 9); [Restorable Delete](./restorable-delete.idd), which keeps where an item stands and a window to bring it back (Non-goal 10).
+NOTE: the owners — a pricing pattern *(forthcoming)*, keyed by the variant id (Non-goal 1); an inventory pattern *(forthcoming)*, or [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) keyed by the variant id (Non-goal 2); a publication pattern *(forthcoming)*, showing a product per channel (Non-goal 3); no pattern in the smallest version, which keeps no code and no default variant (Non-goal 5, Non-goal 6); [Category](./category.idd) and [Tag](./tag.idd), each by the product id (Non-goal 7); the app's permission, gated before the call (Non-goal 8); [Event Log](./event-log.idd), called by the app (Non-goal 9); [Restorable Delete](./restorable-delete.idd), which keeps where an item stands and a window to bring it back (Non-goal 10); no pattern in the smallest version for a product's options, which no action here changes, so a shop that named one wrongly removes the product and adds it again (Non-goal 11).
 
 ```
-Composition note 1: IF a composing pattern needs the product of a variant id the composing pattern holds THEN the composing pattern MUST read the product from [Read Variant].
+Composition note 1: IF a composing pattern needs the product of a variant id the composing pattern holds THEN the composing pattern MUST read the product from [Read Product] on the product id [Read Variant] answers.
 ```
 
 NOTE: composing patterns — none yet.
@@ -490,7 +491,7 @@ NOTE: composing patterns — none yet.
 
 ### A shirt in two sizes
 
-A shop adds its linen shirt, sold by size: `add_product("Linen shirt", ["size"])` answers `p1`. It adds two variants, one for each size it sells: `add_variant("p1", ["small"])` answers `v1`, and `add_variant("p1", ["large"])` answers `v2`. A second large one, `add_variant("p1", ["large"])`, answers duplicate-variant, and `add_variant("p1", ["large", "navy"])` answers invalid-values: the shirt has one option. `read_product("p1")` answers found, Linen shirt, `size`, with `v1` and `v2`. A shopper puts `v2` in a cart, and the app's check reads `read_variant("v2")`, which answers found, `p1`, `large`. The shop renames the size it sells: `edit_variant("v2", ["L"])` answers ok, and `v2` carries `L` and stays in the cart under its id. The shop stops selling the small one: `remove_variant("v1")` answers ok, and `read_variant("v1")` answers none. It renames the shirt, `rename_product("p1", "Linen shirt, short sleeve")`, which answers ok and leaves `v2` where it was. Its gift wrap has no options: `add_product("Gift wrap")` answers `p3`, `add_variant("p3")` answers `v3`, and a second `add_variant("p3")` answers duplicate-variant. When the shirt is dropped, `remove_product("p1")` answers `v2`, and the shirt and its last variant have ended. `add_variant("p1", ["small"])` then answers unknown-product.
+A shop adds its linen shirt, sold by size: `add_product("Linen shirt", ["size"])` answers `p1`. It adds two variants, one for each size it sells: `add_variant("p1", ["small"])` answers `v1`, and `add_variant("p1", ["large"])` answers `v2`. A second large one, `add_variant("p1", ["large"])`, answers duplicate-variant, and `add_variant("p1", ["large", "navy"])` answers invalid-values: the shirt has one option. `read_product("p1")` answers found, Linen shirt, `size`, with `v1` and `v2`. A shopper puts `v2` in a cart, and the app's check reads `read_variant("v2")`, which answers found, `p1`, `large`. The shop renames the size it sells: `edit_variant("v2", ["L"])` answers ok, and `v2` carries `L` and stays in the cart under its id. The shop stops selling the small one: `remove_variant("v1")` answers ok, and `read_variant("v1")` answers none. It renames the shirt, `rename_product("p1", "Linen shirt, short sleeve")`, which answers ok and leaves `v2` where it was. Its gift wrap has no options: `add_product("Gift wrap")` answers `p2`, `add_variant("p2")` answers `v3`, and a second `add_variant("p2")` answers duplicate-variant. When the shirt is dropped, `remove_product("p1")` answers `v2`, and the shirt and its last variant have ended. `add_variant("p1", ["small"])` then answers unknown-product.
 
 ## Source
 
@@ -534,7 +535,7 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); the app; a composing pattern; the business caller; the database; an auditor.
 
-Term records: product — one thing a shop sells, carrying product id, name and options; variant — one version of a product, carrying variant id, product id and values.
+Term records: product — one thing a shop sells, carrying product id, name and options; variant — one form of a product, carrying variant id, product id and values.
 
 Term record verbs: identify, allocate, take, reuse, carry, answer, record, replace, write, change, name, supply, declare, find, read, price, count, tell, keep, hold, file, differ, share.
 
@@ -591,8 +592,8 @@ Term cited: product id, variant id, item: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 8c92b6a8 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 5 — Operation 26 barred a write of a record "no other rule of the action names", and a guard that only mentions a record (Operation 13 on the product) names it, so a build whose [Add Variant] also rewrote the product obeyed every rule; it now bars a write no other rule of the action records, replaces or takes out (Operation 26, Operation 13, Operation 14)
+last gate: 2026-12-26 — Final Critique 6, a full round, frozen at 95a91d45 — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 6 — Operation 26 barred a write of a product or a variant that no other rule of the action records, replaces or takes out, a rule at record level beside rules that replace one field, so a build whose [Rename Product] also rewrote the product's options obeyed every rule; it now bars a write of a field that no other rule of the action records, replaces or takes out (Operation 26, Operation 7, Operation 33)
 
 retired labels: 1
 open: none

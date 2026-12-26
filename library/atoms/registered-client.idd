@@ -277,7 +277,7 @@ Operation 15: IF the client id EQUALS blank OR the person EQUALS blank OR the cl
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Agent For] | a pairing carries the client id and the person, and the person is within the string cap | [Found], its agent | none (Operation 12, Operation 14) |
-| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 13, Operation 15, Operation 14) |
+| [Agent For] | no pairing carries them, or the client id or the person is blank, over the string cap as Execution Contract Input 2 counts it, or not a string | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 13, Operation 15, Operation 14) |
 
 #### Found
 
@@ -310,7 +310,7 @@ Projection: none
 
 ### Concurrency
 
-Two calls for one client and one person are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired once the earlier has landed (Operation 9) or, for the same agent, ok with no write (Operation 11), and an [Agent For] after a pair answers its agent (Operation 12).
+Two calls for one client and one person are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person, each carrying an agent, the later answers already-paired once the earlier has landed where the agents differ (Operation 9) and ok with no write where they are the same (Operation 11), and an [Agent For] after a pair answers its agent (Operation 12); behind the app's check (Bonds Key 22), a repeat of a [Pair] answers not-known once the person's or the agent's record is gone, the pairing standing (the NOTE on Operation 11).
 
 ### What undoes a write
 
@@ -438,7 +438,7 @@ Term cited: client id, actor id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -446,10 +446,9 @@ Term cited: client id, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
-last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 2fa51403 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 5 — an over-cap person whose canonical form is within the cap met Operation 12 (answer the agent) and Operation 15 (answer none) at once, and no rule ordered them (Operation 12, Operation 15, Logic confinement 13)
+last gate: 2026-12-26 — Final Critique 6, a delta round, frozen at 0beaa052 — foundational count 0, clean
 
 open: none
 ```

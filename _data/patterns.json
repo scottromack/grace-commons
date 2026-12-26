@@ -302,7 +302,7 @@
  "durable-intent": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 4,
   "kind": "atom",
   "models": {
@@ -311,7 +311,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-12",
+  "status": "doing",
   "title": "Durable Intent"
  },
  "erasable-content": {
@@ -497,7 +497,7 @@
  "message-delivery": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 5,
   "kind": "atom",
   "models": {
@@ -506,7 +506,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-26",
   "title": "Message Delivery"
  },
  "moderation": {
@@ -827,7 +827,7 @@
  "registered-client": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 2,
   "kind": "atom",
   "models": {
@@ -836,7 +836,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-26",
   "title": "Registered Client"
  },
  "restorable-delete": {
@@ -1082,7 +1082,7 @@
  "task-relation": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 2,
   "kind": "atom",
   "models": {
@@ -1091,7 +1091,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-26",
+  "status": "doing",
   "title": "Task Relation"
  },
  "tenure": {
