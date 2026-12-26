@@ -268,7 +268,7 @@ Non-goal 6: The atom MUST NOT keep a gap between two items.
 Non-goal 7: The atom MUST NOT keep who related two items.
 ```
 
-NOTE: the owners — the app's rule over the atoms that keep the items, reading [Relations Of]: closing a duplicate, keeping a blocked task open, moving a following task's dates (Non-goal 1, Composition note 1); Parent Link *(forthcoming)*, a tree with one parent and no loop (Non-goal 2); the app, where it wants a loop or an item related to itself refused (Non-goal 3); the app's permission, gated before the call (Non-goal 4); the app's referential integrity check (Non-goal 5, Bonds Key 22); no pattern in the smallest version (Non-goal 6); [Event Log](./event-log.idd), called by the app (Non-goal 7).
+NOTE: the owners — the app's rule over the atoms that keep the items, reading [Relations Of]: closing a duplicate, keeping a blocked task open, moving a following task's dates (Non-goal 1, Composition note 1); [Parent Link](./parent-link.idd), a tree with one parent and no loop (Non-goal 2); the app, where it wants a loop or an item related to itself refused (Non-goal 3); the app's permission, gated before the call (Non-goal 4); the app's referential integrity check (Non-goal 5, Bonds Key 22); no pattern in the smallest version (Non-goal 6); [Event Log](./event-log.idd), called by the app (Non-goal 7).
 
 ```
 Composition note 1: IF a composing pattern acts on a relation's kind THEN the composing pattern MUST read the kind from [Relations Of].
