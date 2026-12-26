@@ -1528,7 +1528,18 @@ class Lowering:
                 and (kd.get("in") or {}).get("field") in self.keys and {kd["input"], kd["in"]["field"]} == set(self.keys) \
                 and all(k in act.inputs for k in self.keys):
             return lower_camel(self.lx.record)  # `the item in the sequence`: one key part, the other the sequence's
-        if self.field_exists(c):
+        fe = self.field_exists(c)
+        if fe and fe[4] and fe[3] and (fe[2].get("detail") or {}).get("input") in act.inputs \
+                and self.key and act.answers and act.answers[0] == f"new {self.key}" and self.key not in act.inputs \
+                and re.search(rf"^\s*Invariant [\d.]+: Two {re.escape(fe[3])} {re.escape(self.lx.records)} MUST NOT "
+                              rf"share an? {re.escape(fe[1])}\.$", self.text, re.M):
+            # `IF no active assignment EXISTS for the task reference THEN [Reassign For Task] MUST answer not-known`
+            # (Assignment Operation 57): in an action that answers `new <key>` and takes no key, the lookup of the one
+            # record in the state carrying the value, which an invariant keeps to one at most (Invariant 1.1)
+            self.by_field, self.by_state = fe[2]["detail"]["input"], fe[3]
+            self.by_field_of = fe[1]
+            return lower_camel(self.lx.record)
+        if fe:
             return None  # `an active assignment EXISTS for the task reference`: a condition, read by cond()
         if (ke := self.key_exists(c)) is not None:
             # `no deletion record EXISTS for <the key's parts>` binds the lookup by key; the positive form is a
@@ -1637,6 +1648,13 @@ class Lowering:
 
     def lookup_by_key(self) -> dict:
         t = "r"
+        if getattr(self, "by_field", None) and getattr(self, "by_state", None):
+            # the one record in the state carrying the input's value (absence: Assignment Operation 57)
+            c = prim("logic.and", prim("equality.equal", project(self.rec_t, lower_camel(self.lx.state_proj), V(t)),
+                                       inject(self.state_t, self.by_state)),
+                     prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[self.by_field_of]), V(t)),
+                          V(lower_camel(self.by_field))))
+            return prim("lists.find", lam(t, V(self.rec_t), c), project(self.read_t, lower_camel(self.lx.records), V("reads")))
         if getattr(self, "by_field", None):
             f = self.by_field
             c = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[f]), V(t)), V(lower_camel(f)))
@@ -1878,6 +1896,7 @@ class Lowering:
     def lower_action(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         act = self.lx.actions[name]
         self.by_field = None  # the unique field an absence of this action looks its record up by, where not the key
+        self.by_state = None  # and the state it is unique in, where an invariant keeps it unique in one state only
         g = self.groups[name]
         if self.answer_kind(act)[0] in ("records", "value list"):
             return self.lower_query(name)
@@ -2439,6 +2458,19 @@ class Lowering:
                     creates = True
                 continue
             lab = e["label"]
+            if verb == "stamp" and len(objs) == 3 and bound and objs[0]["shape"] == objs[1]["shape"] == "field" \
+                    and (objs[0].get("detail") or {}).get("which") == "new" and (objs[0]["detail"]).get("role") \
+                    and (objs[1].get("detail") or {}).get("which") == "addressed" and not objs[1]["detail"].get("role") \
+                    and (objs[2].get("detail") or {}).get("constant") in ("now", "injected now") \
+                    and objs[0]["detail"]["field"] in self.lx.fields and objs[1]["detail"]["field"] in self.lx.fields:
+                # `stamp the new assignment's assignment instant and the transfer instant from the injected now`
+                # (Assignment Operation 62): the successor's field and the addressed record's, each from the call's
+                # one reading of now
+                succ[objs[0]["detail"]["field"]] = (project(self.read_t, "now", V("reads")), lab)
+                fields[objs[1]["detail"]["field"]] = (project(self.read_t, "now", V("reads")), lab)
+                labels.append(f"{lab} (effect, stamp: the successor's {objs[0]['detail']['field']} and the "
+                              f"{self.lx.record}'s {objs[1]['detail']['field']}, from the call's reading of now)")
+                continue
             if self.role_target(objs) == "succ":
                 # a write to the record the action records in a role (Credential Operation 35, 36, 58 to 61): the
                 # successor, new, beside the addressed record the other rules change
@@ -2464,6 +2496,12 @@ class Lowering:
                             # `... for the old assignment's task reference` (Operation 19): the addressed record's field
                             f = od["field"]
                             succ[f] = (project(self.rec_t, lower_camel(self.lx.fields[f]), V(addressed)), lab)
+                            got.append(f)
+                        elif o["shape"] == "input" and (f := R.held_field(R.Res(o["shape"], o.get("text", ""), od),
+                                                                      self.lx)) in self.lx.fields and od.get("input") in act.inputs:
+                            # `... for the task reference` (Assignment Operation 60): the value the call carries, into
+                            # the field it fills
+                            succ[f] = (self.value(o, lab, env), lab)
                             got.append(f)
                         else:
                             raise NoForm(lab, f"a successor carrying {o.get('text')!r}, in no form")

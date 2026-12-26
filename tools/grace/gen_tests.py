@@ -295,6 +295,14 @@ class World:
                 self.inputs[i] = f"{self.p}4"  # an action refusing a key a record carries (Create): a fresh one
             elif i in key_in:
                 self.inputs[i] = self.tasks[0][key_in[i]]  # the input that fills the key: the first record's
+            elif (fld := next((f for f, pj in lx.fields.items() if pj == i.replace(" ", "_")), None)) \
+                    and (m_ := re.search(rf"^\w+ [\d.]+: IF no ([a-z-]+) {re.escape(lx.record)} EXISTS for the "
+                                         rf"{re.escape(fld)} THEN \[{re.escape(act.name)}\] MUST answer", text, re.M)) \
+                    and self.tasks[0].get(self.state) == m_.group(1):
+                # the input an absence guard looks its record up by, a field no two records in the state share
+                # (Assignment's Reassign For Task, Operation 57): the first record's, so the call is admitted unless a
+                # test makes it otherwise
+                self.inputs[i] = self.tasks[0][fld]
             elif i in self.example_fields:
                 self.inputs[i] = EXAMPLES[self.example_fields[i]][0](f"{self.p}4")  # a member no record holds
             elif date_input(lx, i):
@@ -1563,15 +1571,23 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                 if holds(held, r["cond"]):
                     raise Stop("the guard still holds with each disjunct's last condition made false")
                 kept = []
+                # the inputs an absence guard earlier in the refuses line looks its record up by: the key, or a field an
+                # invariant keeps unique in a state (Assignment's Reassign For Task, by the task reference, Operation 57)
+                looked = [held.key] if held.key else []
+                for o, o2 in guards:
+                    fe = field_exists(o2.get("cond") or {}) if o["order"] < g["order"] else None
+                    if fe and fe[1] and fe[3] and side_input(fe[2]) and side_input(fe[2]) not in looked:
+                        looked.append(side_input(fe[2]))
                 for (w, how), conj in zip(worlds, ds + [None] * (len(worlds) - len(ds))):
                     exp = expected(w, guards)
-                    if exp != f"left:{want}" and conj and len(ds) > 1 and w.key and all(
-                            side_input(x.get("left") or (x.get("pred") or {}).get("detail", {}).get("of") or {}) == w.key
-                            for x in conj) and w.addressed() is None:
+                    on = {side_input(x.get("left") or (x.get("pred") or {}).get("detail", {}).get("of") or {}) for x in conj} \
+                        if exp != f"left:{want}" and conj and len(ds) > 1 and looked else set()
+                    if len(on) == 1 and next(iter(on)) in looked and w.addressed() is None:
                         # an arm on the key itself (`a string input`, the seam's malformed: an over-long or malformed
-                        # credential id): it names no record, so the absence guard, earlier in the refuses line, answers
-                        # (Execution Contract Refusal 1); the world stays, with that answer
-                        kept.append((w, how + f" (on the {w.key}: {exp[5:]} answers first)"))
+                        # credential id), or on the field the record is looked up by: it names no record, so the absence
+                        # guard, earlier in the refuses line, answers (Execution Contract Refusal 1); the world stays,
+                        # with that answer
+                        kept.append((w, how + f" (on the {next(iter(on))}: {exp[5:]} answers first)"))
                         continue
                     kept.append((w, how))
                 worlds = kept

@@ -631,9 +631,13 @@ def assignment_predicate(lx: R.Lexicon, body: str) -> str | None:
     moves = [a for a in acts.values() if f"new {lx.key}" in a.answers and lx.key in a.inputs]
     creates = [a for a in acts.values() if a.name in task_in and lx.key not in a.inputs
                and any(x == lx.key for x in a.answers)]
+    # a move looked up by the task, not the key (Assignment's Reassign For Task: answers `new <key>`, takes the task
+    # reference and the new holder): it hands the task on as the move does
+    by_task = [a for a in acts.values() if f"new {lx.key}" in a.answers and lx.key not in a.inputs and a.name in task_in
+               and len(a.inputs) == 2]
     # the input naming the holder: the one beside the key and the task (assign's assignee ref, reassign's new one)
     holder = {a.name: next((j for j, i in enumerate(a.inputs) if i != lx.key
-                            and (a.name not in task_in or j != task_in[a.name])), None) for a in creates + moves}
+                            and (a.name not in task_in or j != task_in[a.name])), None) for a in creates + moves + by_task}
     if len(moves) != 1 or not creates or any(v is None for v in holder.values()):
         return None
     mv = moves[0]
@@ -653,7 +657,7 @@ def assignment_predicate(lx: R.Lexicon, body: str) -> str | None:
                 rf"commit$", body):
         # every holder the admitted calls gave the task, in order, is the chain's assignees (Invariant 9.1, 9.2); only
         # the last link stands in the state, each earlier one ended; each ended link carries its instant (State 3, 4)
-        calls = " || ".join(f"(c.name === {json.dumps(a.name)} && {task_of(a)} === v)" for a in creates + moves)
+        calls = " || ".join(f"(c.name === {json.dumps(a.name)} && {task_of(a)} === v)" for a in creates + moves + by_task)
         hj = "{ " + ", ".join(f"{json.dumps(n)}: {j}" for n, j in holder.items()) + " }"
         af = cf(lx, next(f for f, p in lx.fields.items() if p.replace("_", " ") in
                          [x for a in creates for x in [a.inputs[holder[a.name]]]]))

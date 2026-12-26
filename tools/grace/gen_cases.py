@@ -951,6 +951,10 @@ def assignment_clause_forms(c: Case) -> list:
         return []
     return [
         (r"(?:the )?task (?:already )?has an? " + re.escape(st) + rf" {rec}", lambda m: [has(True)]),
+        # `the task has no active assignment, a blank task reference included` (Reassign For Task's row, Operation 57):
+        # each arm one world, the second the input blank, which no record carries
+        (rf"(?:the )?task has no {re.escape(st)} {rec}, an? blank (?P<f>{N}) included",
+         lambda m: [has(False), lambda k, i=named[m["f"]]: k.set_form(i, "blank")]),
         (rf"(?:the )?task has no {re.escape(st)} {rec}|(?:the )?task (?:is )?unassigned", lambda m: [has(False)]),
         (rf"(?:the )?task's {re.escape(st)} {rec} carries the call's (?P<f>{N})", lambda m: [carries(m["f"], True)]),
         (rf"(?:the )?task's {re.escape(st)} {rec} carries another (?P<f>{N})", lambda m: [carries(m["f"], False)]),
@@ -2494,8 +2498,10 @@ def assignment_effects(k: Case, me: dict | None, rec_of_me: str | None) -> list:
                 f"  assert.equal(nw.{cf(held)}, {json.dumps(w.inputs[named[n]])});",
                 f"  assert.equal(nw.{cf(g)}, inj.now); }}"]
     return [
-        (rf"old → \[(?P<b>{M})\]",
-         lambda m: [f"assert.ok({rec_of_me});", f'assert.deepEqual(me.{sf}, {{ tag: {json.dumps(st)} }});',
+        # `old → [Transferred]` (Reassign), `the active one → [Transferred]` (Reassign For Task, which looks the record
+        # up by the field the invariant keeps unique in that state): the addressed record, from its state to the member
+        (rf"(?:old|the (?P<a>{M}) one) → \[(?P<b>{M})\]",
+         lambda m: [f"assert.ok({rec_of_me});", f'assert.deepEqual(me.{sf}, {{ tag: {json.dumps((m["a"] or st).lower())} }});',
                     f'assert.deepEqual({rec_of_me}.{sf}, {{ tag: {json.dumps(m["b"].lower())} }});']),
         (rf"its (?P<fs>(?:{F})(?:, (?:{F}))*,? and (?:{F})) stand(?:ing)?",
          lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});" for x in re.split(r",? and |, ", m["fs"])]),
