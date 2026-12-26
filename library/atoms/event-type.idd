@@ -420,7 +420,7 @@ Non-goal 6: The atom MUST NOT tell who may change the event types.
 Non-goal 7: The atom MUST NOT hold a price.
 ```
 
-NOTE: the owners — the app's booking, through Open Time *(forthcoming)*, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), or Open Time, which reads the capacity (Non-goal 2); the booking's own record, which keeps the terms as it was made under them, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the hours a calendar keeps (Non-goal 4); the app's rule, reading the standing from [Read Event Type] before it books (Non-goal 5, Composition note 2); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7).
+NOTE: the owners — the app's booking, through [Open Time](./open-time.idd), which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), or Open Time, which reads the capacity (Non-goal 2); the booking's own record, which keeps the terms as it was made under them, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the hours a calendar keeps (Non-goal 4); the app's rule, reading the standing from [Read Event Type] before it books (Non-goal 5, Composition note 2); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7).
 
 ```
 Composition note 1: A composing pattern MUST decide who may make an event type AND who may set an event type's terms, since [Make Event Type] and [Set Terms] check no caller (Non-goal 6).

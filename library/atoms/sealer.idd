@@ -100,12 +100,17 @@ seal 34: IF another instance of the atom that the deployment declares names the 
 
 No cut of [Seal] is undone: Capability requirement 2 holds the latest checkpoint's place from falling, so a cut stays final, and a later [Seal] cuts a later slice (Execution Contract Undo 4).
 
-## While something is so
+## What is and what should never be (Invariants)
 
 ```
 Deleted: Invariant 1. Capability requirement 1 owns it: the atom keeps no record, so the claim over the log's records is the seal offer's to meet (Standard label 15, Standard label 16).
 Deleted: Invariant 2. Capability requirement 2 owns it, for the same reason.
 Deleted: Invariant 3. Capability requirement 3 owns it: one holder per key is the lock offer's (Lease Invariant 1), and seal 16 and seal 31 bind this atom's acquires.
+```
+
+## While something is so
+
+```
 Deleted: seal cadence 4a. The run's own slice read under the lock is the count; the starter counts nothing (seal 17, seal 3).
 Deleted: seal cadence 4b. With no starter count, no count stands for the slice.
 Deleted: seal cadence 5. The time arm is per-event's backstop (seal cadence 3); the run of seal cadence 5a is its common path.
