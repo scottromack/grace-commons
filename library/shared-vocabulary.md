@@ -128,6 +128,10 @@ Term tag id: opaque — the one value naming one tag, minted when the tag is cre
 
 Term cart id: opaque — the one value naming one cart, minted when the cart is opened and never reused.
 
+Term shipping zone id: opaque — the one value naming one shipping zone, minted when the zone is made and never reused.
+
+Term shipping option id: opaque — the one value naming one way of shipping, minted when the option is made and never reused.
+
 Term line id: opaque — the one value naming one line on a cart, minted when the line is added and never reused.
 
 Term standing id: opaque — the one value naming one span of a standing condition, minted by the host when the standing record opens and never reused.
