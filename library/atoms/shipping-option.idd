@@ -118,11 +118,11 @@ Term zone action: [Add Country] | [Remove Country] | [Make Option] — the actio
 Operation 1: IF the zone name EQUALS blank OR the zone name EXCEEDS the string cap THEN [Make Zone] MUST answer invalid-name.
 Operation 2: IF the option name EQUALS blank OR the option name EXCEEDS the string cap THEN [Make Option] and [Rename Option] MUST answer invalid-name.
 Operation 3: IF the country EQUALS blank OR the country EXCEEDS the string cap THEN a country action MUST answer invalid-country.
-Operation 4: IF no shipping zone carries the shipping zone id THEN a zone action MUST answer unknown-zone.
+Operation 4: IF no shipping zone EXISTS for the shipping zone id THEN a zone action MUST answer unknown-zone.
 Operation 5: IF the shipping option id EQUALS blank THEN [Rename Option] and [Remove Option] MUST answer invalid-id.
 ```
 
-NOTE: the blank arms of Operation 1, Operation 2, Operation 3 and Operation 5 are the blank required inputs every pattern still states until the contract's line is read by the tools; they leave with theirs, and the cap arms stay as the page's own answers (Execution Contract Input 2).
+NOTE: the blank arms of Operation 1, Operation 2, Operation 3 and Operation 5 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arms stay as the page's own answers (Execution Contract Input 2).
 
 The case space, and the rule that owns each case:
 
@@ -271,7 +271,7 @@ rename_option(shipping_option_id, option_name)
 ```
 
 ```
-Operation 15: IF no shipping option carries the shipping option id THEN [Rename Option] MUST answer unknown-option.
+Operation 15: IF no shipping option EXISTS for the shipping option id THEN [Rename Option] MUST answer unknown-option.
 Operation 16: IF the option name the call carries DOES NOT EQUAL the shipping option's option name THEN [Rename Option] MUST set the shipping option's option name to the option name the call carries.
 Operation 17: IF the option name the call carries EQUALS the shipping option's option name THEN [Rename Option] MUST NOT write.
 Operation 18: [Rename Option] MUST answer ok.
@@ -302,7 +302,7 @@ remove_option(shipping_option_id)
 
 ```
 Operation 19: IF a shipping option carries the shipping option id THEN [Remove Option] MUST remove the shipping option.
-Operation 20: IF no shipping option carries the shipping option id THEN [Remove Option] MUST NOT write.
+Operation 20: IF no shipping option EXISTS for the shipping option id THEN [Remove Option] MUST NOT write.
 Operation 21: [Remove Option] MUST answer ok.
 ```
 
@@ -331,7 +331,7 @@ Operation 30: IF the country EQUALS blank OR the country EXCEEDS the string cap 
 |---|---|---|---|
 | [Options For] | any | every option whose zone holds the country; an empty list where none | none (Operation 22, Operation 23) |
 
-NOTE: Invariant 3.1 holds a country once in one zone, so a country may sit in two zones, and [Options For] then answers the options of both.
+NOTE: Invariant 3.1 lets no zone hold a country twice, so a country may sit in two zones, and [Options For] then answers the options of both.
 
 ### Read Option
 
@@ -344,7 +344,7 @@ read_option(shipping_option_id)
 
 ```
 Operation 24: IF a shipping option carries the shipping option id THEN [Read Option] MUST answer the shipping option's option name AND served zone.
-Operation 25: IF the shipping option id EQUALS blank OR no shipping option carries the shipping option id THEN [Read Option] MUST answer none in place of Execution Contract Query 5's refusal.
+Operation 25: IF the shipping option id EQUALS blank OR no shipping option EXISTS for the shipping option id THEN [Read Option] MUST answer none in place of Execution Contract Query 5's refusal.
 ```
 
 ### Read Zone
@@ -358,7 +358,7 @@ read_zone(shipping_zone_id)
 
 ```
 Operation 26: IF a shipping zone carries the shipping zone id THEN [Read Zone] MUST answer the shipping zone's zone name.
-Operation 27: IF the shipping zone id EQUALS blank OR no shipping zone carries the shipping zone id THEN [Read Zone] MUST answer none in place of Execution Contract Query 5's refusal.
+Operation 27: IF the shipping zone id EQUALS blank OR no shipping zone EXISTS for the shipping zone id THEN [Read Zone] MUST answer none in place of Execution Contract Query 5's refusal.
 ```
 
 ### Countries In
@@ -372,7 +372,7 @@ countries_in(shipping_zone_id)
 
 ```
 Operation 28: [Countries In] MUST answer EVERY country a zone country carrying the shipping zone id carries, in code point order (Execution Contract Logic confinement 10).
-Operation 29: IF the shipping zone id EQUALS blank OR no shipping zone carries the shipping zone id THEN [Countries In] MUST answer an empty list in place of Execution Contract Query 5's refusal.
+Operation 29: IF the shipping zone id EQUALS blank OR no shipping zone EXISTS for the shipping zone id THEN [Countries In] MUST answer an empty list in place of Execution Contract Query 5's refusal.
 ```
 
 Term found: the name, and for an option its served zone, of one record.
@@ -404,11 +404,11 @@ Two [Add Country] calls for one zone and one country are serialized in the commi
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Country], [Remove Country], [Rename Option] or [Remove Option] where the first landed, and no other call has changed the same record since, changes nothing and answers ok. A repeated [Make Zone] or [Make Option] makes a second zone or option, which the caller finds by [Options For] where the zone holds a country; no action finds a zone that holds none.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Country], [Remove Country], [Rename Option] or [Remove Option] where the first landed, and no other call has changed the same record since, changes nothing and answers ok (Operation 9, Operation 11, Operation 17, Operation 20). A repeated [Make Zone] or [Make Option] makes a second zone or option; the caller finds a second option by [Options For] where its zone holds a country, and no action finds a zone that holds no country, or an option in one.
 
 ### What undoes a write
 
-[Remove Country] undoes [Add Country] and [Add Country] undoes [Remove Country]; a [Rename Option] is undone by a [Rename Option] carrying the earlier name; a [Remove Option] undoes a [Make Option]. A [Make Zone] owes no undo: the atom removes no zone (State 6, Execution Contract Undo 4), and a zone no longer wanted is emptied of its countries; no action renames a zone, so a mis-named one stays named. A [Remove Option] erases no version, since Execution Contract Database 5 keeps the removed option's earlier versions readable, so it is no irreversible action under Execution Contract Undo 1 and it owes no undo (Execution Contract Undo 4).
+[Remove Country] undoes an [Add Country] that wrote a zone country and [Add Country] undoes a [Remove Country] that removed one; a [Rename Option] is undone by a [Rename Option] carrying the earlier name; a [Remove Option] undoes a [Make Option]. A [Make Zone] owes no undo: the atom removes no zone (State 6, Execution Contract Undo 4), and a zone no longer wanted is emptied of its countries; no action renames a zone, so a mis-named one stays named. A [Remove Option] erases no version, since Execution Contract Database 5 keeps the removed option's earlier versions readable, so it is no irreversible action under Execution Contract Undo 1, and Execution Contract Database 5 is the rule that keeps the removed option's versions, so it owes no undo (Execution Contract Undo 4).
 
 ## Optional
 
@@ -475,8 +475,8 @@ Acceptable when the checks below are provable to an external auditor from the zo
 
 ```
 Check 1.1: An auditor MUST find EVERY shipping zone carrying shipping zone id AND zone name (State 1).
-Check 1.2: An auditor MUST find EVERY zone country carrying a country AND the shipping zone id of a shipping zone the database holds (State 2, State 3).
-Check 1.3: An auditor MUST find EVERY shipping option carrying shipping option id, option name AND as the served zone the shipping zone id of a shipping zone the database holds (State 4, State 5).
+Check 1.2: An auditor MUST find EVERY zone country carrying a country AND the shipping zone id of a shipping zone the database holds (State 2, State 3, Execution Contract Database 8).
+Check 1.3: An auditor MUST find EVERY shipping option carrying shipping option id, option name AND as the served zone the shipping zone id of a shipping zone the database holds (State 4, State 5, Execution Contract Database 8).
 Check 1.4: An auditor MUST find no two zone countries sharing a shipping zone id AND a country (Invariant 3.1).
 Check 1.5: An auditor MUST find no two shipping zones sharing a shipping zone id in any committed version (Identity 1, Execution Contract Database 8).
 Check 1.6: An auditor MUST find no two shipping options sharing a shipping option id in any committed version (Identity 4, Execution Contract Database 8).
@@ -536,7 +536,7 @@ Term terms: shipping zone, zone name, zone country, country, shipping option, op
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -544,11 +544,9 @@ Term terms: shipping zone, zone name, zone country, country, shipping option, op
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-25 — Final Critique 1, a full round, frozen at ee74534d — foundational count 2, not clean
-foundational: 2026-12-25 — Final Critique 1 — Check 1.2 and Check 1.3 cite State 2 and State 4 and test only part of them, so a zone country with no country or an option with no name passes (Check 1.2, Check 1.3, State 2, State 4)
-foundational: 2026-12-25 — Final Critique 1 — What undoes a write cites Undo 1 and Undo 2 for the removal of an option, which Database 5 keeps readable, and says nothing of what undoes a Make Option (Undo 1, Undo 2, Undo 4)
+last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 6074e116 — foundational count 0, clean
 
 retired labels: 0
 open: none
