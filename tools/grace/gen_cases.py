@@ -871,7 +871,7 @@ def clause_forms(c: Case):
         (rf"an? {rec} carries the {KEY}", lambda m: [carries_that]),
         (r"any call", lambda m: [lambda k: None]),
         (rf"(?P<m>{M})", lambda m: [state(m["m"].lower())]),
-    ] + notification_clause_forms(c) + assignment_clause_forms(c) + pair_clause_forms(c)
+    ] + notification_clause_forms(c) + assignment_clause_forms(c) + pair_clause_forms(c) + setting_clause_forms(c)
 
 
 def assignment_clause_forms(c: Case) -> list:
@@ -1129,6 +1129,55 @@ def pair_clause_forms(c: Case) -> list:
         (r"a pattern, a window, an optional continuation key",
          lambda m: [listing(h) for h in ("the whole window", "start included", "end excluded",
                                          "after the continuation key", "none match")]),
+    ]
+
+
+def setting_clause_forms(c: Case) -> list:
+    """Case cells over a setting the deployment declares per value of a word (Credential's rows 329 and 452, Operation
+    87 and 88: `a blank expiry instant, for a credential type naming no default validity`): an input named by the
+    field it fills, a value of the word naming no setting, and the addressed record of a class of the page's Terms
+    with no other record of its pair in the class beside it (`the credential effective-active and alone`, Operation 28
+    and 65), each by the guard atoms gen_tests reads."""
+    lx, act = c.lx, c.act
+    # (read straight off the atom, not by GT.form, which stops on an atom in no form: another atom's rows stop as
+    # they did)
+    sets = [a for _, r in c.guards for conj in GT.disjuncts(r["cond"]) for a in conj
+            if "pred" in a and a["pred"]["detail"].get("setting") and a["pred"]["detail"].get("predicate") == "declares"]
+    if not sets:
+        return []
+    rec = re.escape(lx.record)
+    by_field = {f: i for f in lx.fields for i in act.inputs if i == f or i.replace(" ", "_") == lx.fields[f]}
+    Fi = alt(by_field) if by_field else r"(?!)"
+    words = {a["pred"]["detail"]["setting"]: a for a in sets}
+
+    def setting(b):
+        def mk(k):
+            a = next(x for x in sets if x["pred"]["detail"]["setting"] == b)
+            GT.make(k.w, a, True)
+            k.holds.append((f"no {b} declared", lambda: GT.truth(k.w, a)))
+        return mk
+
+    def classed(t):
+        # the addressed record in the class, and no other record of its pair in it: the guards of each false
+        def mk(k):
+            ats = [a for _, r in c.guards for conj in GT.disjuncts(r["cond"]) for a in conj
+                   if GT.form(a) in ("class-exists", "class-other")
+                   and ((a.get("exists") or [{}])[0].get("detail", {}).get("term") == t
+                        or (a.get("pred") or {}).get("detail", {}).get("term") == t)]
+            if not ats:
+                raise Stop(f"no guard of [{act.name}] reads the {t} class")
+            for a in ats:
+                if GT.truth(k.w, a):
+                    GT.make(k.w, a, False)
+            k.holds.append((f"the {lx.record} {t} and alone", lambda: not any(GT.truth(k.w, a) for a in ats)))
+        return mk
+
+    # a class Term `<adjective> <record>` (Term effective-active credential), named by its adjective after the record
+    adjs = {t[:-len(lx.record) - 1]: t for t in lx.terms if t.endswith(" " + lx.record) and GT.class_term(lx, t)}
+    return [
+        (rf"an? blank (?P<f>{Fi})", lambda m: [lambda k, i=by_field[m["f"]]: k.set_form(i, "blank")]),
+        (rf"(?:for an? |its )(?:[a-z ]+?) naming no (?P<b>{alt(words)})", lambda m: [setting(m["b"])]),
+        (rf"(?:the )?{rec} (?P<t>{alt(adjs) if adjs else '(?!)'}) and alone", lambda m: [classed(adjs[m["t"]])]),
     ]
 
 
