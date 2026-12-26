@@ -55,7 +55,7 @@ Kind:       Field
 Field of:   Memo
 Projection: idempotency_key
 
-Term request digest: the digest of the call a result answered, which the deployment's digest mechanism computes at the seam (Execution Contract Logic confinement 8), an opaque string (Execution Contract Logic confinement 26) — a [Request Digest].
+Term request digest: the digest of the call a result answered, which the deployment's digest mechanism computes at the seam (Execution Contract Logic confinement 8), an opaque string (Execution Contract Logic confinement 26), blank where the mechanism supplies no result, which Operation 1 answers invalid-request in place of state-unavailable (Execution Contract Effect failure) — a [Request Digest].
 
 #### Request Digest
 
@@ -108,7 +108,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the memos |
 |---|---|---|---|
 | [Keep Result] or [Read Result] | an input is blank, no string, or over the string cap | [Invalid Request] | none (Operation 1, Operation 2, Execution Contract Input 1, Execution Contract Input 2) |
-| [Keep Result] or [Read Result] | the digest mechanism supplies no result, so the request digest reads blank | [Invalid Request] | none (Operation 1, Execution Contract Effect failure) |
+| [Keep Result] or [Read Result] | the digest mechanism supplies no result, so the request digest reads blank | [Invalid Request] | none (Operation 1, Term request digest, Execution Contract Effect failure) |
 | [Keep Result] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -160,7 +160,7 @@ Operation 12: IF now PRECEDES the memo's memo end THEN [Keep Result] MUST answer
 
 Term end bound: (now + the memo window) — the value a [Keep Result] call that keeps a result sets as the memo's memo end, the memo window as the instance read it at its last start (Execution Contract Logic confinement 9, Execution Contract Logic confinement 17).
 
-NOTE: in Operation 4, Operation 8 to Operation 10 and Operation 12 the memo is the memo that carries the call's key; a key no memo carries is Operation 3's and Operation 7's.
+NOTE: in Operation 4, Operation 8 to Operation 10 and Operation 12 the memo is the memo that carries the call's key, and in Operation 6 the memo the call recorded (Operation 3) or took anew (Operation 4); a key no memo carries is Operation 3's and Operation 7's; Operation 6 answers only a call Operation 3 or Operation 4 kept, and a call Operation 12 refuses answers already-settled alone (Execution Contract Read 4).
 
 ### Read Result
 
@@ -172,7 +172,7 @@ read_result(key, request_digest)
   refuses invalid-request
 ```
 
-Term kept: the result a memo holds for the key and the request digest the call carries.
+Term kept: the answer of [Read Result] that carries the memo's result, for a key whose memo, inside its window, was kept for the request digest the call carries.
 
 Term mismatch: the answer of [Read Result] that carries nothing, for a key whose memo, inside its window, was kept for another request digest.
 
@@ -193,7 +193,7 @@ Operation 11: [Read Result] MUST NOT write.
 | [Read Result] | the window has not passed, the request digest another | [Mismatch] | none (Operation 9, Operation 11) |
 | [Read Result] | the window has not passed, the request digest the memo's | [Kept], the memo's result | none (Operation 10, Operation 11) |
 
-With the memo window at 24 hours, a caller sends a payment with the key `k1` at 09:00, and the app keeps its result, the charge id `c7`:
+With the memo window at 24 hours, a caller sends a payment with the key `k1` at 09:00, and the app keeps its result, the charge id `c7`, at 09:00:
 
 - `read_result("k1", "d1")` at 09:01, the same payment sent again — answers kept, `c7`: the app answers `c7` and charges nothing (Operation 10, Composition note 1).
 - `read_result("k1", "d2")` at 09:02, another amount under the same key — answers mismatch (Operation 9, Composition note 2).
@@ -293,9 +293,11 @@ Deleted: Capability requirement 7. Term memo end owns it: each memo carries the 
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-NOTE: why Capability requirement 6 — the host supplies the memo id before the call is known to record a memo: Operation 3 records it and no other call uses it, a call that keeps a memo's key again after its window keeps the memo's own id (Identity 4), the host supplies one id to one call, admitted or refused (Execution Contract Logic confinement 16), and a refused call writes nothing (Execution Contract Read 4), so no memo shares it (Identity 3).
+NOTE: why Capability requirement 6 — the host supplies the memo id before the call is known to record a memo: Operation 3 records it and no other call uses it, a call that keeps a memo's key again after its window keeps the memo's own id (Identity 4), so a record of the app's paired on that id before the window finds, through [Read Memo], the memo as it stands, holding the later call's request digest and result with the earlier version readable (Execution Contract Database 5), the host supplies one id to one call, admitted or refused (Execution Contract Logic confinement 16), and a refused call writes nothing (Execution Contract Read 4), so no memo shares it (Identity 3).
 
 NOTE: why Capability requirement 3 — a second caller's reuse of a key reads mismatch and never another person's result, and a retry carrying a fresh credential still reads its own; a digest two different calls can share, or one function for one call and another for its retry, would read kept for the one and mismatch for the other, so the function's properties are the atom's and its choice is the deployment's (Execution Contract Logic confinement 8).
+
+NOTE: why Capability requirement 4 — the memo end is the app action's one clock reading plus the memo window (Execution Contract Logic confinement 19), not the instant the app action commits, so a memo window shorter than an app action takes from that reading to its commit leaves a memo whose end has passed when it lands, and a retry then reads none (Operation 8); a deployment declares a memo window longer than its app actions take.
 
 NOTE: why Capability requirement 5 — a result over the string cap is refused at [Keep Result] with invalid-request (Operation 2), so a deployment whose app answers can exceed the default declares a cap that fits them (Execution Contract Input 2, Execution Contract Input 7).
 
@@ -337,7 +339,7 @@ Non-goal 6: The atom MUST NOT tell who may call an action of the atom.
 Non-goal 7: The atom MUST NOT keep a result for an act no transaction of the app action holds.
 ```
 
-NOTE: the owners — the caller, who sends the key (Non-goal 1); the deployment's digest mechanism at the seam (Execution Contract Logic confinement 8) (Non-goal 2, Capability requirement 3); the app's action, which calls [Keep Result] with the result it gave (Non-goal 3, Composition note 3); the app's action, on the answer of [Read Result] (Non-goal 4, Composition note 2); [Retention Window](./retention-window.idd) (Non-goal 5); the app's permission need, gated before the call (Bonds permission 7) (Non-goal 6); [Durable Intent](./durable-intent.idd), for an act its account cannot share a transaction with (Non-goal 7).
+NOTE: the owners — the caller, who sends the key (Non-goal 1); the deployment's digest mechanism at the seam (Execution Contract Logic confinement 8) (Non-goal 2, Capability requirement 3); the app's action, which calls [Keep Result] with the result it gave, a result that is not blank, and which of its rejections it keeps (Non-goal 3, Composition note 3, Composition note 4, Operation 2); the app's action, on the answer of [Read Result] (Non-goal 4, Composition note 2); [Retention Window](./retention-window.idd) (Non-goal 5); the app's permission need, gated before the call (Bonds permission 7) (Non-goal 6); [Durable Intent](./durable-intent.idd), for an act its account cannot share a transaction with (Non-goal 7).
 
 ```
 Composition note 1: IF [Read Result] answers kept for a key THEN a composing pattern MUST NOT run the action again for the key.
@@ -350,7 +352,7 @@ Composition note 6: A composing pattern MUST NOT call [Keep Result] with a resul
 
 NOTE: why Composition note 1 — an app still reads first, to give the first answer again; the atom no longer leans on that read for Invariant 2.1: a second [Keep Result] inside the window answers already-settled and writes nothing (Operation 12), so the app action that acted a second time commits nothing (Composition note 3, Composition note 5).
 
-NOTE: why Composition note 4 to Composition note 6 — a refused app action writes nothing, so a rejection kept in one is lost (Execution Contract Read 4); an app that renamed already-settled and committed would write the second act the atom refused; and a memo gives its result in the clear to every retry, so a token in it would stand in a record as a live value (Execution Contract Logic confinement 21); and a rejection whose [Keep Result] answers already-settled is not kept, so Composition note 5 holds and the first result stands (Operation 12); a record the app action's protocol had acknowledged before the call stays committed, as Execution Contract Partial failure 1 keeps it.
+NOTE: why Composition note 4 to Composition note 6 — a refused app action writes nothing, so a rejection kept in one is lost (Execution Contract Read 4); an app that renamed already-settled and committed would write the second act the atom refused; and a memo gives its result in the clear to every retry, so a token in it would stand in a record as a live value (Execution Contract Logic confinement 21); and a rejection whose [Keep Result] answers already-settled is not kept, so Composition note 5 holds and the first result stands (Operation 12); a record the app action's protocol had acknowledged before the call stays committed, as Execution Contract Partial failure 1 keeps it; an app action whose answer carries a token keeps no memo (Composition note 6), so a retry of it runs the action again, and its idempotency is the app's own (Non-goal 3).
 
 NOTE: composing patterns — none yet.
 
@@ -453,10 +455,8 @@ Term cited: idempotency key, memo id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 4, a full round, frozen at 346a9102 — foundational count 3, not clean
-foundational: 2026-12-26 — Final Critique 4 — Check 2.2 had no guard, so it read as finding every two successive versions of a memo to carry one kept instant, digest, result and end, which a re-kept memo fails, and two auditors returned different verdicts (Check 2.2, Check 2.3, Operation 4)
-foundational: 2026-12-26 — Final Critique 4 — a key, a request digest and a result were declared an opaque value with no type, so Execution Contract Input 3 gave no string default and a non-string input read as kept by one build and invalid-request by another (Term key, Term request digest, Term result, Operation 1, Operation 2, the case table)
-foundational: 2026-12-26 — Final Critique 4 — Capability requirement 3 named no property of the digest function, so a build with a weak or ambiguously encoded digest read a second caller's key as kept and gave another person's result where a strong digest read mismatch (Capability requirement 3, Operation 9, Operation 10)
+last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 874abdb1 — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 5 — a digest mechanism that supplies no result read state-unavailable by the Execution Contract and invalid-request by the case row alone, since no rule stated the page's own answer, so two builds answered one call two ways (Term request digest, Operation 1, the case table)
 
 retired labels: 4
 open: none

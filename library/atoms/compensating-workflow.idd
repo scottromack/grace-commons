@@ -385,7 +385,7 @@ Projection: none
 
 ### Concurrency
 
-Two calls on one saga are serialized in the commit order (Execution Contract Database 2, Order 2): two [Compensate Step] calls for one step record the first and answer the second not-next (Operation 16), or not-compensating where the first call stood the saga compensated (Operation 15, listed before not-next on the refuses line, Execution Contract Refusal 1), and an [Abort Saga] after a [Commit Saga] answers not-open (Operation 7). Two [Record Step] calls take the next step numbers in that order, which may differ from the order their effects committed in, and the newest-first undo follows the numbers (Invariant 3.1), so a step that depends on another is recorded before the dependent step's effect runs, by the app (Composition note 4, Composition note 5), and a step's compensation runs only after every effect depending on the step's effect has failed or been compensated (Composition note 6).
+Two calls on one saga are serialized in the commit order (Execution Contract Database 2, Order 2): two [Compensate Step] calls for one step record the first and answer the second not-next (Operation 16), or not-compensating where the first call stood the saga compensated (Operation 15, listed before not-next on the refuses line, Execution Contract Refusal 1), and an [Abort Saga] after a [Commit Saga] answers not-open (Operation 7). Two [Record Step] calls take the next step numbers in that order, which may differ from the order their effects committed in, and the newest-first undo follows the numbers (Invariant 3.1); Composition note 4 keeps a dependent step's number after its dependee's, and the app orders a step's compensation against the effects that depend on the step's effect by Composition note 5 and Composition note 6.
 
 ### What undoes a write
 
@@ -419,9 +419,9 @@ What a step does and how it is undone are not the atom's: the app's action runs 
 Composition note 1: A composing pattern MUST call [Record Step] in the app action in which the step's effect committed.
 Deleted: Composition note 2. Non-goal 2 owns it: the app runs a step's compensation, and in which of its actions it then calls [Compensate Step] is the app's; until the call, the saga stands compensating at that step (Operation 16, Operation 22).
 Composition note 3: IF [Record Step] answers not-open THEN a composing pattern MUST run the compensation the call carried in the app action that called [Record Step].
-Composition note 4: A composing pattern MUST run a step's effect ONLY AFTER [Record Step] answered the step number for EVERY step the effect depends on.
-Composition note 5: IF the compensation of a step has run THEN a composing pattern MUST NOT run the effect of a step that depends on the step.
-Composition note 6: A composing pattern MUST run a step's compensation ONLY AFTER EVERY effect depending on the step's effect has failed or had the effect's compensation run.
+Composition note 4: A composing pattern MUST start a step's effect ONLY AFTER [Record Step] answered the step number for EVERY step the effect depends on.
+Composition note 5: IF a composing pattern has started the compensation of a step THEN a composing pattern MUST NOT start the effect of a step that depends on the step.
+Composition note 6: A composing pattern MUST start a step's compensation ONLY AFTER EVERY effect a composing pattern has started that depends on the step's effect has failed or had the effect's compensation finished.
 ```
 
 ## Left to others
@@ -466,7 +466,7 @@ Acceptable when the checks below are provable to an external auditor from the sa
 
 ```
 Check 1.1: An auditor MUST find EVERY saga carrying saga id AND phase (State 1).
-Check 1.2: An auditor MUST find no two saga records sharing a saga id across the committed versions (Invariant 1.1).
+Check 1.2: An auditor MUST find no two saga records sharing a saga id at any commit (Invariant 1.1, Execution Contract Database 8).
 Check 1.3: An auditor MUST find every committed saga committed AND every compensated saga compensated in every later version of the saga (Invariant 1.2, Invariant 1.3).
 Check 1.4: An auditor MUST find no committed saga carrying an undone step (Invariant 1.4).
 Check 1.5: An auditor MUST find every compensating saga standing in EXACTLY ONE OF compensating, compensated in every later version of the saga (Invariant 1.5).
@@ -485,7 +485,7 @@ Check 3.1: An auditor MUST find every step of a saga numbered above an undone st
 Check 3.2: An auditor MUST find no compensated saga carrying a standing step (Invariant 3.2).
 Check 3.3: An auditor MUST find every compensating saga carrying a standing step (Invariant 3.3).
 Check 3.4: An auditor MUST find no open saga carrying an undone step (Invariant 3.4).
-Check 3.5: An auditor MUST find no commit of a [Compensate Step] call in which the count of a saga's steps stood undone DOES NOT EQUAL one (Operation 17).
+Check 3.5: An auditor MUST find no commit of a [Compensate Step] call in which the count of the saga's steps that the commit stood undone DOES NOT EQUAL one (Operation 17).
 Check 3.6: An auditor MUST find no step stood undone in the commit that stood the step's saga compensating (Operation 25).
 ```
 
@@ -499,7 +499,7 @@ Term actors: the atom; the host; the deployment (also: a deployment); a composin
 
 Term records: saga — one multi-step act under one saga id, carrying saga id and phase; step — one completed step of one saga, carrying saga id, step number, compensation and step state.
 
-Term record verbs: identify, carry, remove, answer, record, give, stand, supply, declare, find, name, change, write, run, decide, retry, end, settle, account, bound, call, share, take out.
+Term record verbs: identify, carry, remove, answer, record, give, stand, supply, declare, find, name, change, write, run, start, finish, decide, retry, end, settle, account, bound, call, share, take out.
 
 Term value sets: action rejection — invalid-request | unknown-saga | not-open | not-compensating | not-next | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. Phases — open | committed | compensating | compensated. Step state — standing | undone. Read Saga answer — open | committed | compensating | compensated | none.
 
@@ -552,12 +552,13 @@ Term cited: saga id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at 1b67945e — foundational count 2, not clean
+last gate: 2026-12-26 — Final Critique 6, a delta round, frozen at 2fa51403 — foundational count 1, not clean
 foundational: 2026-12-26 — Final Critique 4 — Invariant 2.7 and Check 2.9 read "a commit that writes a version of the saga", and no [Record Step] commit writes a version of the saga, so a step recorded into a closed saga passed every check (Invariant 2.7, Check 2.9)
 foundational: 2026-12-26 — Final Critique 4 — The Concurrency paragraph cited Composition note 1 for the order of a dependent step's record, and the note orders nothing between two actions (Concurrency, Composition note 4)
 foundational: 2026-12-26 — Final Critique 4 — Operation 17 stood "the step" undone and no rule limited a call to one step, so two conforming builds undid different steps; [Abort Saga] was not barred from standing a step undone (Operation 17, Operation 25)
 foundational: 2026-12-26 — Final Critique 5 — Composition note 4 read "answered" as any answer, a refusal included, so a dependent step's effect could run after its dependee's record was refused and the retry took a later step number, undone before the dependent (Composition note 4, Concurrency)
 foundational: 2026-12-26 — Final Critique 5 — no rule ordered a step's compensation against an effect that depends on it and starts or lands after the saga aborts, so a dependent step was undone after what it depends on (Composition note 5, Composition note 6, Concurrency)
+foundational: 2026-12-26 — Final Critique 6 — Composition note 5 and Composition note 6 read "run" as begun or as finished, and Composition note 6 read "every effect depending on the step's effect" as ranging over effects not yet started, so one build compensated a step while a dependent effect was starting and another held the compensation for an effect that never ran (Composition note 5, Composition note 6, Concurrency)
 
 retired labels: 1
 open: none
