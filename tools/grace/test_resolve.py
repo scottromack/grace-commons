@@ -945,7 +945,8 @@ def main() -> int:
     stl = LA.step_lexicon(st)
     sflows, _ = LA.lower_flows(st, set(stl["lx"].atoms) | {i.split(" ")[-1] for i in stl["lx"].atoms}, None)
     moves = {}
-    for nm in ("take", "cancel invitation", "add agent", "revoke agent key", "accept", "set my place"):
+    for nm in ("take", "cancel invitation", "add agent", "revoke agent key", "accept", "set my place", "read my email",
+               "who am I", "who I act for"):
         try:
             moves[nm] = LA.step_moves(stl, nm, sflows[nm])
         except LA.Unprinted as e:
@@ -990,6 +991,28 @@ def main() -> int:
           all(moves[nm][-1]["kind"] == "answer" and moves[nm][-1]["value"] == ("arm", "ok")
               and moves[nm][-1]["rule"] == f"the {nm} row" for nm in ("cancel invitation", "add agent", "revoke agent key")),
           [moves[nm][-1] for nm in ("cancel invitation", "add agent", "revoke agent key")])
+    # the form `answer none where` (unit `build: the to-do app is built again, once`, step 4): `the answer carries
+    # <items>, or none where Read Profile answers none`; none where the call answers none, else the items from its found
+    # answer: one item is the answer (read my email), more a record (who am I); a Term an earlier call finds is a field of
+    # the one record it answers (who I act for: `which finds the agent's keeper (Term agent's keeper)`)
+    rp = lambda nm: next(m["place"] for m in moves[nm] if m["kind"] == "call" and m["action"] == "Read Profile")
+    found = lambda nm: ("value", ("answer", rp(nm)))
+    pr = next((m for m in moves["who I act for"] if m["kind"] == "call" and m["action"] == "Read"), None)
+    check("a read's answer of the found arm's fields, or none where the call answers none (the form `answer none where`)",
+          all(not isinstance(moves[nm], str) and moves[nm][-2] == {
+              "kind": "answer if", "if": ("tag is", rp(nm), "none"), "value": ("arm", "none"), "rule": moves[nm][-1]["rule"]}
+              for nm in ("read my email", "who am I", "who I act for"))
+          and moves["read my email"][-1]["value"] == ("field", "email", found("read my email"))
+          and moves["who am I"][-1]["value"] == ("record", [
+              ("actorId", ("caller",)), ("shownName", ("field", "displayName", found("who am I"))),
+              ("email", ("field", "email", found("who am I")))])
+          and moves["who am I"][-1]["rule"] == "the who am I row, Term shown name"
+          and moves["who I act for"][-1]["value"] == ("record", [
+              ("shownName", ("field", "displayName", found("who I act for"))),
+              ("email", ("field", "email", found("who I act for")))])
+          and pr is not None and calls("who I act for")[-1] == (
+              "Profile", "Read Profile", (("field", "subjectRef", ("only", ("answer", pr["place"]))),)),
+          [moves[nm] for nm in ("read my email", "who am I", "who I act for")])
     n_tests = len(ran)   # the checks that ran, counted, never typed (213 on the plain Todo's page, before a7d4b40e)
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:

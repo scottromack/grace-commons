@@ -467,6 +467,58 @@ def one_at_most(row: str, action: str):
     return re.search(ONE_AT_MOST.format(action=re.escape(action)), row)
 
 
+NONE_WHERE = (r"\bthe answer carries (?P<items>.+?)(?:, and none of [^,;]+)?, or none where (?P<action>[A-Z][A-Za-z ]*?) "
+              r"answers none\b")
+
+
+def none_where(row: str):
+    """The row's `the answer carries <items>, or none where <Action> answers none` (read my email, who am I, who I act
+    for): the action answers what the items name from the found answer of the row's one call of <Action>, and none where
+    that call answers none. The match, or None."""
+    return re.search(NONE_WHERE, row)
+
+
+def none_where_moves(sl: dict, name: str, m, row_moves: list[dict]) -> list[dict]:
+    """The answer of the form `answer none where` with its items (none_where): none where the call answers none (its
+    arm `none`), else the items, each named by its words (`the caller's actor id`: actorId) and read from the found
+    answer: `the <field> <Action> answers found`, the found arm's field; `the <who>'s shown name (Term shown name)`, of
+    a non-blank actor id the display name Read Profile answers (Term shown name), where the call is Profile's Read
+    Profile of that <who> (the row's `of the <...who>`) and <who> is no agent (an agent's shown name reads its keeper,
+    which no form here prints); `the caller's actor id`, the caller. One item is the answer itself; more are a record
+    of them, in the row's order."""
+    lx, act = sl["lx"], m.group("action")
+    calls = [mv for mv in row_moves if mv["kind"] == "call" and mv["action"] == act]
+    if len(calls) != 1:
+        raise Unprinted(f"the {name} row: `or none where {act} answers none` names {len(calls)} calls of {act}")
+    k = calls[0]
+    arms = [x.split("(")[0] for x in lx.atoms[k["atom"]].actions[act].answers]
+    if "found" not in arms or "none" not in arms:
+        raise Unprinted(f"the {name} row: {act} answers no found and none arms")
+    row = lx.actions[name].row
+    of = re.search(rf"\b{re.escape(act)} of the ([a-z' ]+?)(?: \(|[;,]|$)", row)
+    found = ("value", ("answer", k["place"]))
+    items = []
+    for w in re.split(r", | and ", m.group("items")):
+        w = w.strip()
+        if w == "the caller's actor id":
+            items.append(("actorId", ("caller",)))
+        elif f := re.fullmatch(rf"the ([a-z ]+) {re.escape(act)} answers found", w):
+            items.append((camel(f.group(1)), ("field", camel(f.group(1)), found)))
+        elif f := re.fullmatch(r"the ([a-z' ]+?)'s shown name \(Term shown name\)", w):
+            who = f.group(1)
+            if (k["atom"], act) != ("Profile", "Read Profile") or not of or not of.group(1).endswith(who):
+                raise Unprinted(f"the {name} row: the {who}'s shown name, of no Read Profile of the {who}")
+            if name in (sl["agents"] or []) and who == "caller":
+                raise Unprinted(f"the {name} row: the caller's shown name, of a caller who may be an agent")
+            items.append(("shownName", ("field", "displayName", found)))
+        else:
+            raise Unprinted(f"the {name} row: `{w}`: an item of the answer no form reads")
+    value = items[0][1] if len(items) == 1 else ("record", items)
+    rule = f"the {name} row, Term shown name" if any(n == "shownName" for n, _ in items) else f"the {name} row"
+    return [{"kind": "answer if", "if": ("tag is", k["place"], "none"), "value": ("arm", "none"), "rule": rule},
+            {"kind": "answer", "value": value, "rule": rule}]
+
+
 def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=None) -> tuple | None:
     """A value the row's words name: the caller, the call's session, an input the call carries, a code-quoted value,
     or what an earlier call of the row answers (`the task Add answers`)."""
@@ -498,6 +550,22 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
         if ch and side and last:
             return ("before last" if side.group(1).startswith("precedes") else "after last", chr(int(ch.group(1), 16)),
                     ("input", m.group(2)))
+    if (m := re.fullmatch(r"the ([a-z][a-z' ]*?)", w)) and lx is not None and name in lx.actions:
+        # a Term an earlier call of the row finds (who I act for: `Permissions' Read of a filter ..., which finds the
+        # agent's keeper (Term agent's keeper)`), the Term `the <field> of the <record> of ...` (`the subject of the
+        # grant of Permissions' grant set on the scope `keeper` of the agent`): that field of the one record the call
+        # answers, the Term naming one (`the grant`)
+        x = m.group(1)
+        for c in reversed(prior):
+            if c.get("kind", "call") != "call" or not re.search(
+                    rf"{re.escape(R.possessive(c['atom']))} {re.escape(c['action'])} of [^;]*?, which finds the "
+                    rf"{re.escape(x)} \(Term {re.escape(x)}\)", lx.actions[name].row):
+                continue
+            alx = lx.atoms[c["atom"]]
+            t = re.match(rf"the ([a-z ]+?) of the {re.escape(alx.record)} of ", lx.terms.get(x, ""))
+            hits = [f for f in alx.fields if t and (f == t.group(1) or f.startswith(t.group(1) + " "))]
+            if len(hits) == 1:
+                return ("field", camel(alx.fields[hits[0]]), ("only", ("answer", c["place"])))
     if (m := re.fullmatch(r"the ([a-z ]+?)", w)) and lx is not None:
         # a field of the arm an earlier call answers (`the accepting identity` of Accept's accepted(accepting_identity_ref,
         # offered_scope)): the one field of the latest such call whose name starts with the words
@@ -824,8 +892,10 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if m.group(1) is None or not re.fullmatch(r"[a-z][a-z-]*", m.group(1)):
             raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on "
                             "contents)")
+    nw = none_where(lx.actions[name].row)
     if (m := re.search(r"\bwhere ([A-Z][A-Za-z ]*?) answers [^,;]+,", lx.actions[name].row)) \
-            and not one_at_most(lx.actions[name].row, m.group(1)):
+            and not one_at_most(lx.actions[name].row, m.group(1)) \
+            and not (nw and m.start() == nw.start("action") - len("where ")):
         # `where Look Up answers a reaction name, ... Reaction's Withdraw of ... the reaction name Look Up answers` (clear
         # reaction): a branch on what a named call answers, and a value inside that answer, which no form reads yet
         raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on contents)")
@@ -835,7 +905,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if c and w["answers"] in lx.atoms[c["atom"]].actions[c["action"]].refuses:
             raise Unprinted(f"the {name} row: a branch on {R.possessive(c['atom'])} {c['action']}'s refusal "
                             f"{w['answers']}, which the step does not read yet")
-    if flow.get("read"):
+    if flow.get("read") and not (nw and flow["read"].get("field")):
         raise Unprinted(f"the {name} row is a read: its join prints as assets/design/shape/read.md designs it")
     a = lx.actions[name]
     app_inputs = [i["name"] for i in flow["inputs"]]
@@ -1034,6 +1104,8 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     elif flow["answer"] is not None:
         moves.append({"kind": "answer", "value": ("answer", flow_place[flow["answer"]] + first_row),
                       "rule": flow["answer rule"]})
+    elif nw:
+        moves += none_where_moves(sl, name, nw, [mv for mv in moves if mv["kind"] == "call"])
     else:
         raise Unprinted(f"the {name} row: no answer the page names")
     return moves
@@ -1118,6 +1190,7 @@ SEAM_TYPES = {
     "seconds": ("int32", "Value", "a duration of that many seconds, as the target's atoms take one"),
     "beforeLast": ("string", ("Value", "Value"), "the value's text before its last such character, blank where it holds none (Term bearer key)"),
     "afterLast": ("string", ("Value", "Value"), "the value's text after its last such character, blank where it holds none (Term bearer key)"),
+    "record": (("list", "string"), (("list", "Value"), "Value"), "an answer of named values, each by the name it is held under (the form `answer none where`'s items)"),
     "nothing": (None, "Value", "no value: an answer not made"),
 }
 
@@ -1305,6 +1378,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         if kind == "only":
             return LA.prim("optionals.withDefault", r("nothing"),
                            LA.prim("lists.at", LA.int_lit(0), r("items", expr(e[1], env))))
+        if kind == "record":
+            return r("record", {"list": [lit(n) for n, _ in e[1]]}, {"list": [expr(v, env) for _, v in e[1]]})
         if kind == "answer":
             k = env["places"].get(e[1])
             if k is None:
@@ -1344,6 +1419,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         mv = moves[i]
         if mv["kind"] == "answer":
             return nxt("answer", expr(mv["value"], env))
+        if mv["kind"] == "answer if":     # the form `answer none where`: that answer where the call answers the arm
+            return LA.if_else(cond(mv["if"], env), nxt("answer", expr(mv["value"], env)), gen(moves, i + 1, k, env))
         if mv["kind"] == "no session":
             return LA.if_else(r("isAbsent", V("session")),
                               nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit("invalid")), ("carries", r("arm", lit("notKnown")))])),
