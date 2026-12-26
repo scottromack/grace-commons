@@ -116,7 +116,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the sagas |
 |---|---|---|---|
-| a writing action | an input is no string, a step number no whole number, an input over the string cap, or a required input blank | [Invalid Request] | none (Operation 1, Execution Contract Input 1, Execution Contract Input 3, Execution Contract Input 2) |
+| a writing action | an input is no string, a step number no whole number of 1 or more, an input over the string cap, or a required input blank | [Invalid Request] | none (Operation 1, Execution Contract Input 1, Execution Contract Input 3, Execution Contract Input 2) |
 | a writing action naming a saga | no saga carries the saga id | [Unknown Saga] | none (Operation 2) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
@@ -161,7 +161,7 @@ Operation 5: [Begin Saga] MUST answer the saga's saga id.
 
 | Call | Case | Answer | Effect on the sagas |
 |---|---|---|---|
-| [Begin Saga] | always, the write committing | the new saga id | one saga lands, open, with no step (Operation 3, Operation 4, Execution Contract Input 4, Operation 5) |
+| [Begin Saga] | always, the write committing | the new saga id | one saga lands, open, with no step (Operation 3, Operation 4, Operation 5, Execution Contract Logic confinement 3) |
 
 - `begin_saga()` — answers a saga id, say `s1`, open.
 
@@ -249,7 +249,7 @@ Operation 14: IF the saga's step count EQUALS zero THEN [Abort Saga] MUST stand 
 | [Abort Saga] | the saga is open, with no step | [Ok] | the saga stands compensated: nothing is owed (Operation 14, Operation 12) |
 | [Abort Saga] | the saga committed, compensating or compensated | [Not Open] | none (Operation 7) |
 
-NOTE: a step whose effect failed is never recorded, so it is never undone: [Record Step] is called once a step's effect has committed, and [Abort Saga] after the step that failed.
+NOTE: a step whose effect failed is never recorded, so it is never undone: [Record Step] is called once a step's effect has committed, and [Abort Saga] after the step that failed. A step whose effect committed after its saga stood aborted, committed or compensated is answered not-open and is undone by the app that ran it (Composition note 3).
 
 ### Compensate Step
 
@@ -273,7 +273,9 @@ Operation 18: IF the saga's standing count EQUALS 1 THEN [Compensate Step] MUST 
 | [Compensate Step] | the saga is compensating, the step number its next step's, another step still standing | [Ok] | the step stands undone (Operation 17, Operation 12) |
 | [Compensate Step] | the saga is compensating, the step number its next step's, no other step standing | [Ok] | the step stands undone and the saga compensated (Operation 17, Operation 18, Operation 12) |
 | [Compensate Step] | the saga open, committed or compensated | [Not Compensating] | none (Operation 15) |
-| [Compensate Step] | the step number is not the next step's: an undone step, an older standing one, or none | [Not Next] | none (Operation 16, Invariant 3.1) |
+| [Compensate Step] | the step number is not the next step's: an undone step, an older standing one, or a step number no step of the saga carries | [Not Next] | none (Operation 16, Invariant 3.1) |
+
+NOTE: Operation 18 reads the standing count the call found, before Operation 17 stands the step undone (Execution Contract Conformance 1).
 
 NOTE: a compensation the app cannot make is not skipped: the saga stays compensating, its next step standing, until [Compensate Step] records it undone (Operation 16).
 
@@ -300,7 +302,7 @@ read_saga(saga_id)
   answers open | committed | compensating(step number, compensation) | compensated | none
 ```
 
-Term compensating: the answer of [Read Saga] for a compensating saga, carrying its next step's step number and compensation.
+Term next step answer: the answer of [Read Saga] for a compensating saga, carrying its next step's step number and compensation.
 
 Term none: the answer of [Read Saga] that carries nothing, for a saga id no saga carries.
 
@@ -364,6 +366,7 @@ Projection: none
   Invariant 1.2: IF [Read Saga] answers committed for a saga THEN [Read Saga] MUST answer committed for the saga at EVERY later version.
   Invariant 1.3: IF [Read Saga] answers compensated for a saga THEN [Read Saga] MUST answer compensated for the saga at EVERY later version.
   Invariant 1.4: A committed saga MUST NOT carry an undone step.
+  Invariant 1.5: IF [Read Saga] answers compensating for a saga THEN [Read Saga] MUST answer EXACTLY ONE OF compensating, compensated for the saga at EVERY later version.
   ```
 
 - **Invariant 2 — A step is recorded once, in its place, and keeps its compensation.**
@@ -372,23 +375,25 @@ Projection: none
   Invariant 2.2: EVERY step's step number MUST NOT EXCEED the step count of the step's saga.
   Invariant 2.3: A step's compensation MUST NOT change between two versions of the step.
   Invariant 2.4: An undone step's step state MUST NOT change between two versions of the step.
+  Invariant 2.5: EVERY step's saga id MUST name a saga.
   ```
 
-- **Invariant 3 — Every step a saga completed is undone once, newest first, before the saga stands compensated.**
+- **Invariant 3 — Every step a saga recorded is undone once, newest first, before the saga stands compensated.**
   ```
   Invariant 3.1: IF a step's step state EQUALS undone THEN EVERY step of the step's saga whose step number EXCEEDS the step's step number MUST carry undone as the step state.
   Invariant 3.2: A compensated saga MUST NOT carry a standing step.
+  Invariant 3.3: A compensating saga MUST carry a standing step.
   ```
 
 ## When something happens
 
 ### Concurrency
 
-Two calls on one saga are serialized in the commit order (Execution Contract Database 2, Order 2): two [Compensate Step] calls for one step record the first and answer not-next to the second (Operation 16), and an [Abort Saga] after a [Commit Saga] answers not-open (Operation 7).
+Two calls on one saga are serialized in the commit order (Execution Contract Database 2, Order 2): two [Compensate Step] calls for one step record the first and answer the second not-next (Operation 16), or not-compensating where the first call stood the saga compensated (Operation 15, listed before not-next on the refuses line, Execution Contract Refusal 1), and an [Abort Saga] after a [Commit Saga] answers not-open (Operation 7).
 
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). An undone step is not made standing again, and a final saga is not reopened (Invariant 1.2, Invariant 1.3, Invariant 2.4); an app that must run the act again begins a new saga (Execution Contract Undo 4).
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). An undone step is not made standing again, and a final saga is not reopened (Invariant 1.2, Invariant 1.3, Invariant 2.4); an app that must run the act again begins a new saga (Execution Contract Undo 4). What undoes the rest: [Begin Saga] and [Record Step] are undone by [Abort Saga], which stands the saga compensating, and [Compensate Step], which stands each step undone, newest first (Operation 13, Operation 17); [Commit Saga] and [Abort Saga] are each final for the saga's phase, so no undo is owed (Invariant 1.2, Invariant 1.5); [Compensate Step] is undone by none (Invariant 2.4).
 
 ## Optional
 
@@ -417,6 +422,7 @@ What a step does and how it is undone are not the atom's: the app's action runs 
 ```
 Composition note 1: A composing pattern MUST call [Record Step] in the app action in which the step's effect committed.
 Composition note 2: A composing pattern MUST call [Compensate Step] in the app action in which the step's compensation committed.
+Composition note 3: IF [Record Step] answers not-open THEN a composing pattern MUST run the compensation the call carried in the app action that called [Record Step].
 ```
 
 ## Left to others
@@ -431,9 +437,10 @@ Non-goal 6: The atom MUST NOT settle a compensation the app cannot make.
 Non-goal 7: The atom MUST NOT record why a saga aborted.
 Non-goal 8: The atom MUST NOT account for an effect whose outcome is unknown.
 Non-goal 9: The atom MUST NOT bound how long a saga is kept.
+Non-goal 10: The atom MUST NOT record one step for a repeated [Record Step] call.
 ```
 
-NOTE: the owners — the app's action (Non-goal 1, Non-goal 2); the app's flow, on its own reading of a step that failed or a person who cancelled (Non-goal 3); the app, with [Idempotency Result Memo](./idempotency-result-memo.idd) and the target's own key, so a retried compensation applies once (Non-goal 4); [Escalation](./escalation.idd) and [Sweep](./sweep.idd), which read a clock (Non-goal 5); a person, through [Escalation](./escalation.idd) (Non-goal 6); no pattern in the smallest version (Non-goal 7); [Durable Intent](./durable-intent.idd), whose intent is written before an act that may stand unrecorded (Non-goal 8); [Retention Window](./retention-window.idd) (Non-goal 9).
+NOTE: the owners — the app's action (Non-goal 1, Non-goal 2); the app's flow, on its own reading of a step that failed or a person who cancelled (Non-goal 3); the app, with [Idempotency Result Memo](./idempotency-result-memo.idd) and the target's own key, so a retried compensation applies once (Non-goal 4); [Escalation](./escalation.idd) and [Sweep](./sweep.idd), which read a clock and find a saga by the saga id the app hands them, the key offer (Non-goal 5); a person, through [Escalation](./escalation.idd) (Non-goal 6); no pattern in the smallest version (Non-goal 7); [Durable Intent](./durable-intent.idd), whose intent is written before an act that may stand unrecorded (Non-goal 8), a step whose [Record Step] answered not-open being the app's (Composition note 3); [Retention Window](./retention-window.idd) (Non-goal 9); the app, with [Idempotency Result Memo](./idempotency-result-memo.idd), for a lost answer to [Record Step] it calls again (Execution Contract Error model 1, Non-goal 10).
 
 NOTE: composing patterns — none yet.
 
@@ -441,7 +448,7 @@ NOTE: composing patterns — none yet.
 
 ### A trip, booked in three steps
 
-A travel app books a flight, a hotel and a car, each with its own supplier. It calls `begin_saga()`, which answers `s4`. The flight is reserved, and the app's action calls `record_step("s4", "cancel-flight/f9")`, which answers 1; the hotel is reserved, and `record_step("s4", "cancel-hotel/h4")` answers 2. The car supplier refuses, so nothing is recorded for the car, and the app calls `abort_saga("s4")`. `read_saga("s4")` answers compensating, step 2, `cancel-hotel/h4`; the app cancels the hotel and calls `compensate_step("s4", 2)`. `read_saga("s4")` now answers compensating, step 1, `cancel-flight/f9` (a `compensate_step("s4", 1)` while step 2 stood would have answered not-next). The flight is cancelled, `compensate_step("s4", 1)` answers ok, and `read_saga("s4")` answers compensated. Had the car been booked, `commit_saga("s4")` would leave both reservations standing, and a later `abort_saga("s4")` would answer not-open.
+A travel app books a flight, a hotel and a car, each with its own supplier. It calls `begin_saga()`, which answers `s4`. The flight is reserved, and the app's action calls `record_step("s4", "cancel-flight/f9")`, which answers 1; the hotel is reserved, and `record_step("s4", "cancel-hotel/h4")` answers 2. The car supplier refuses, so nothing is recorded for the car, and the app calls `abort_saga("s4")`. `read_saga("s4")` answers compensating, step 2, `cancel-hotel/h4`; the app cancels the hotel and calls `compensate_step("s4", 2)`. `read_saga("s4")` now answers compensating, step 1, `cancel-flight/f9` (a `compensate_step("s4", 1)` while step 2 stood would have answered not-next). The flight is cancelled, `compensate_step("s4", 1)` answers ok, and `read_saga("s4")` answers compensated. Had the car been booked, `commit_saga("s4")` would leave both reservations standing, and a later `abort_saga("s4")` would answer not-open. A `record_step("s4", "cancel-car/c2")` after the abort would answer not-open, a `record_step("s4", "")` while open invalid-request, and a `compensate_step("s9", 1)` for a saga id no saga carries unknown-saga.
 
 ## Source
 
@@ -463,13 +470,18 @@ Check 1.1: An auditor MUST find EVERY saga carrying saga id AND phase (State 1).
 Check 1.2: An auditor MUST find no two saga records sharing a saga id across the committed versions (Invariant 1.1).
 Check 1.3: An auditor MUST find every committed saga committed AND every compensated saga compensated in every later version of the saga (Invariant 1.2, Invariant 1.3).
 Check 1.4: An auditor MUST find no committed saga carrying an undone step (Invariant 1.4).
+Check 1.5: An auditor MUST find every compensating saga standing in EXACTLY ONE OF compensating, compensated in every later version of the saga (Invariant 1.5).
+Check 1.6: An auditor MUST find every saga id a saga carries in a committed version carried by a saga in every later committed version (State 2).
 Check 2.1: An auditor MUST find EVERY step carrying saga id, step number, compensation AND step state (State 3).
 Check 2.2: An auditor MUST find no two steps sharing a saga id AND a step number (Invariant 2.1).
 Check 2.3: An auditor MUST find no step whose step number EXCEEDS the step count of the step's saga (Invariant 2.2).
 Check 2.4: An auditor MUST find every step's compensation the same in every version of the step (Invariant 2.3).
 Check 2.5: An auditor MUST find every undone step undone in every later version of the step (Invariant 2.4).
+Check 2.6: An auditor MUST find every step a committed version carries carried by a step with the same saga id AND step number in every later committed version (State 4).
+Check 2.7: An auditor MUST find every step's saga id naming a saga (Invariant 2.5).
 Check 3.1: An auditor MUST find every step of a saga numbered above an undone step undone as well (Invariant 3.1).
 Check 3.2: An auditor MUST find no compensated saga carrying a standing step (Invariant 3.2).
+Check 3.3: An auditor MUST find every compensating saga carrying a standing step (Invariant 3.3).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -492,7 +504,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
 
-Term terms: saga, phase, phases, step, step number, compensation, step state, step count, standing count, next number, next step, ok, compensating, none, string cap, seam.
+Term terms: saga, phase, phases, step, step number, compensation, step state, step count, standing count, next number, next step, next step answer, ok, none, string cap, seam.
 
 Term cited: saga id: Shared vocabulary.
 
@@ -526,7 +538,7 @@ Term cited: saga id: Shared vocabulary.
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -534,9 +546,10 @@ Term cited: saga id: Shared vocabulary.
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: none
+last gate: 2026-12-25 — Final Critique 1, a full round, frozen at 61860d15 — foundational count 1, not clean
+foundational: 2026-12-25 — Final Critique 1 — a step whose effect committed after its saga stood aborted is answered not-open and no rule says who undoes it (Composition note 1, Operation 7, Non-goal 8)
 
 retired labels: 0
 open: none
