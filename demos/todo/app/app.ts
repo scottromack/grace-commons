@@ -156,11 +156,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
                           [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:author`],
                           [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:member`], [c.caller, c.answers[0]],
                           [keeperOf(c.answers[2], c.caller), c.answers[0]]][i],
-  // make agent: Mint Actor Id; Profile's Create of that actor id, its agent email and the user name; Grant of the scope
-  // `is-agent` of the agent to the agent, and of the scope `keeper` of the agent to the caller (Term agent, Term agent's
-  // keeper); the answer is the actor id (App answer 3)
-  "make agent": (c, i) => [[], [c.answers[0], `${c.answers[0]}@${AGENT_DOMAIN}`, String(c.input["user name"]).trim()],
-                           [c.answers[0], `${c.answers[0]}:is-agent`], [c.caller, `${c.answers[0]}:keeper`]][i],
   // issue agent key: Read of the agent's `agent key` credentials; Revoke of each effective-active one, the caller as
   // revoked_by_ref and the reason `replaced` (EACH; the on end calls end its sessions); Register of the agent, the key
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
@@ -298,8 +293,6 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
 // stops on both: "no form for an action's rule with this verb and object yet").
 const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
-  // App answer 30: a blank user name answers invalid-user-name ahead of every call the row names
-  "make agent": (c, refuse) => { if (String(c.input["user name"]).trim() === "") refuse("invalidUserName"); },
   // App permission 44, 45: the key token, drawn at the seam, 22 characters of unpadded base64url
   "issue agent key": (c) => { c.token = drawLinkToken(); },
   "request sign up": (c, refuse) => {   // App answer 8, App answer 31: invalid-email ahead of every call the row names

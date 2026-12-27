@@ -98,6 +98,30 @@ export interface Runtime {
    * no value: an answer not made
    */
   readonly nothing: Value;
+  /**
+   * an email as the call carries it, trimmed and every letter A to Z made a to z (Profile Term normalized email)
+   */
+  readonly normalizedEmail: ((...args: any[]) => any);
+  /**
+   * a user name as the call carries it, its leading and trailing whitespace taken off (Profile Term trimmed user name)
+   */
+  readonly trimmed: ((...args: any[]) => any);
+  /**
+   * the text of an email after its last at sign, blank where it holds none
+   */
+  readonly domainOf: ((...args: any[]) => any);
+  /**
+   * the value is a valid email address as the HTML Living Standard defines one (Profile Term valid emails)
+   */
+  readonly inValidEmails: ((...args: any[]) => any);
+  /**
+   * the value is longer than that many code points (Execution Contract Input 2's count)
+   */
+  readonly longerThan: ((...args: any[]) => any);
+  /**
+   * the value is shorter than that many code points; blank counts as none (Execution Contract Input 2's count)
+   */
+  readonly shorterThan: ((...args: any[]) => any);
 }
 
 

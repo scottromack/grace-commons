@@ -599,6 +599,22 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
             hits = [f for f in alx.fields if t and (f == t.group(1) or f.startswith(t.group(1) + " "))]
             if len(hits) == 1:
                 return ("field", camel(alx.fields[hits[0]]), ("only", ("answer", c["place"])))
+    if (m := re.fullmatch(r"the new ([a-z ]+)", w)) and lx is not None and m.group(1) not in inputs:
+        # `the new agent` (make agent): the actor id the row's call that mints one answered, no other call of the row
+        # answering one (Actor Identity's Mint Actor Id answers `actor id`)
+        mint = [q for q in prior if q.get("kind", "call") == "call"
+                and lx.atoms[q["atom"]].actions[q["action"]].answers == ["actor id"]]
+        if len(mint) == 1:
+            return ("answer", mint[0]["place"])
+    if (m := re.fullmatch(r"its ([a-z ]+)", w)) and lx is not None and (
+            tm := re.match(r"of an agent, its actor id, `([^`]+)`, then the agent domain:", lx.terms.get(m.group(1), ""))):
+        # `its agent email` (Term agent email: `of an agent, its actor id, `@`, then the agent domain`): the actor id an
+        # earlier call of the row answered, the text the Term gives, and the page's Term agent domain
+        dom = re.match(r"`([^`]+)`", lx.terms.get("agent domain", ""))
+        c = next((q for q in reversed(prior) if q.get("kind", "call") == "call"
+                  and lx.atoms[q["atom"]].actions[q["action"]].answers == ["actor id"]), None)
+        if dom and c:
+            return ("join", [("answer", c["place"]), ("text", tm.group(1)), ("text", dom.group(1))])
     if (m := re.fullmatch(r"the ([a-z ]+?) it answers", w)) and prior and prior[-1].get("kind", "call") == "call":
         # `the actor id it answers` (sign in: Credential's Verify of the actor id Profile's Find By Email answers): the one
         # field of the arm the call before answered that the words name, which that call's refusal ahead of this one has
@@ -923,9 +939,12 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         ph, who = forms.get(m.group(1)), value_of(m.group(3), name, app_inputs, prior, R, lx)
         sc = [i for i in ins if i.endswith("scope") and i not in got]
         rest = [i for i in ins if not i.endswith("scope") and i not in got]
-        if not ph or not ph.startswith(m.group(2)) or ph not in app_inputs or who is None or len(sc) != 1 or len(rest) != 1:
+        of = ("input", ph) if ph in app_inputs and ph.startswith(m.group(2)) else (
+            value_of(f"the {m.group(2)}", name, app_inputs, prior, R, lx) if ph == "actor id" and m.group(2).startswith("new ")
+            else None)
+        if not ph or of is None or who is None or len(sc) != 1 or len(rest) != 1:
             raise Unprinted(f"the {name} row: `{m.group(0).strip()}`: no scope of the page's form, or no input it fills")
-        got[sc[0]] = ("join", [("input", ph), ("text", f":{m.group(1)}")])
+        got[sc[0]] = ("join", [of, ("text", f":{m.group(1)}")])
         got[rest[0]] = who
         words = words[m.end():]
     if (m := re.search(r",? with an? ([a-z]+) of ([a-z ]+?)(?=,|;|$)", words)) and m.group(1) in ins \
@@ -948,7 +967,8 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
                             "the row's words name, or no scope of the page's form")
         got[ins[0]], got[ins[1]] = who, sc
         words = words[m.end():]
-    if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its |at |so )|, the [a-z ]+? `|$)",
+    if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its (?=(?:(?!\band\b)[a-z ])+? the [a-z ]+? the call "
+                      r"(?:names|carries)\b)|at |so )|, the [a-z ]+? `|$)",
                       words)):
         # an item that is an `as` clause (`of the caller as the place id`) is read above
         items = [x for x in re.split(r", and |, | and ", m.group(1)) if x and " as " not in x]
@@ -1265,6 +1285,86 @@ def answer_refusals(sl: dict, name: str) -> tuple[list[dict], dict]:
     return refs, held
 
 
+def input_refusals(sl: dict, name: str, app_inputs: list[str]) -> list[dict]:
+    """The rules of the form `IF <test> [OR <test>]... THEN <actions> MUST answer <code> ahead of every call the row names`
+    (App answer 8, 22, 27, 30, 31), read from their words for every action they name: a refusal on the call's inputs
+    alone, after the refusal a malformed input answers and ahead of every call of the row. A test is
+    `<value> EQUALS blank | EQUALS <value> | IS NOT IN Profile's valid emails | EXCEEDS Profile's email cap`, or `the
+    password minimum EXCEEDS the length of <value>`. A value is an input the call carries (`the new list id the call
+    carries`), `the normalized email` or `the trimmed user name` the call carries (Profile's Terms of them), `the domain
+    of <value>`, `the agent domain` (the page's Term) or `the password the call sets` (the input the page's Term password
+    minimum names for the action). The two numbers are the pages' own: the email cap (Profile Term email cap), the password
+    minimum (Term password minimum)."""
+    lx = sl["lx"]
+    out = []
+    here = lambda t: bool(re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", t))
+    longer = [n for n in lx.actions if n != name and name in n]
+
+    def number(text: str, pat: str, what: str) -> int:
+        m = re.search(pat, text, re.M)
+        if not m:
+            raise Unprinted(f"{what}: no number the page's Term gives")
+        return int(m.group(1))
+
+    def value(w: str, lab: str):
+        w = w.strip()
+        if (m := re.fullmatch(r"the (normalized email|trimmed user name) the call carries", w)):
+            base = "email" if m.group(1) == "normalized email" else "user name"
+            if base not in app_inputs:
+                raise Unprinted(f"{lab}: the {name} row has no input {base}")
+            return ("normalized email" if base == "email" else "trimmed", ("input", base))
+        if (m := re.fullmatch(r"the domain of (.+)", w)):
+            return ("domain", value(m.group(1), lab))
+        if w == "the agent domain":
+            t = re.search(r"^Term agent domain: `([^`]+)`", sl["text"], re.M)
+            if not t:
+                raise Unprinted(f"{lab}: the page has no Term agent domain")
+            return ("text", t.group(1))
+        if (m := re.fullmatch(r"the password the call sets", w)):
+            t = re.search(r"^Term password minimum: [^\n]*?the password a call sets being (.+?)(?:, in Unicode|;|\.)", sl["text"], re.M)
+            for seg in re.split(r" and the input ", t.group(1).removeprefix("the input ")) if t else []:
+                inp, _, rest = seg.partition(" of ")
+                for n in longer:
+                    rest = rest.replace(n, "")
+                if here(rest) and inp in app_inputs:
+                    return ("input", inp)
+            raise Unprinted(f"{lab}: Term password minimum names no input the {name} call sets")
+        if (m := re.fullmatch(r"the ([a-z ]+?) the call carries", w)) and m.group(1) in app_inputs:
+            return ("input", m.group(1))
+        raise Unprinted(f"{lab}: no value the words `{w}` name")
+
+    for lab, t in sl["rules"].items():
+        m = re.match(r"IF (?P<tests>.+?) THEN (?P<acts>.+?) MUST answer (?P<code>[a-z-]+) ahead of every call the row names"
+                     r"(?: \(|\.|$)", t)
+        acts = m["acts"] if m else ""
+        for n in longer:
+            acts = acts.replace(n, "")
+        if not m or not here(acts):
+            continue
+        tests = []
+        for c in m["tests"].split(" OR "):
+            if (mm := re.fullmatch(r"the password minimum EXCEEDS the length of (.+)", c)):
+                v = value(mm.group(1), lab)
+                n = number(sl["text"], r"^Term password minimum: [^\n]*?; (\d+) code points", "Term password minimum")
+                tests.append(("shorter than", v, n))
+            elif (mm := re.fullmatch(r"(.+?) EQUALS blank", c)):
+                tests.append(("is blank", value(mm.group(1), lab)))
+            elif (mm := re.fullmatch(r"(.+?) IS NOT IN Profile's valid emails", c)):
+                tests.append(("not in valid emails", value(mm.group(1), lab)))
+            elif (mm := re.fullmatch(r"(.+?) EXCEEDS Profile's email cap", c)):
+                n = number(lx.atoms["Profile"].text, r"^Term email cap: [^\n]*?; (\d+) where a deployment declares none",
+                           "Profile Term email cap")
+                tests.append(("longer than", value(mm.group(1), lab), n))
+            elif (mm := re.fullmatch(r"(.+?) EQUALS (the [a-z ]+? the call carries)", c)):
+                tests.append(("same", value(mm.group(1), lab), value(mm.group(2), lab)))
+            elif (mm := re.fullmatch(r"(.+?) EQUALS (the agent domain)", c)):
+                tests.append(("same", value(mm.group(1), lab), value(mm.group(2), lab)))
+            else:
+                raise Unprinted(f"{lab}: no form for the test `{c}`")
+        out.append({"rule": lab, "code": m["code"], "test": tests[0] if len(tests) == 1 else ("or", tests)})
+    return out
+
+
 def permitted_denials(sl: dict, name: str) -> list[dict]:
     """The rules of the form `<action> MUST answer `denied` where Permissions' Permitted of <who> on the scope `<s>` of the
     <record> the call carries [, asked in the action's one transaction,] <does not answer | answers> permitted`: a refusal
@@ -1298,9 +1398,12 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     gates = second_gates(sl, name)
     denials = permitted_denials(sl, name)
     ans_refs, ans_held = answer_refusals(sl, name)
+    app_in = [i["name"] for i in flow["inputs"]]
+    inrefs = input_refusals(sl, name, app_in)
     for lab, t in rules.items():
         if lab in printed or lab in {g["rule"] for g in gates} or lab in {d["rule"] for d in denials} \
-                or lab in {r["rule"] for r in ans_refs} or lab in ans_held or lab.startswith("Bond instance") \
+                or lab in {r["rule"] for r in ans_refs} or lab in ans_held \
+                or lab in {r["rule"] for r in inrefs} or lab.startswith("Bond instance") \
                 or (sl["verdicts"].get(lab) == "resolved" and sl["forms"].get(lab) in ("gate", "ungated")):
             continue
         for n in longer:        # `sign in` is not named where `sign in with a provider` is
@@ -1484,6 +1587,8 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             whole, blank_ok = atom_input_type(first["atom"], first["action"], atom_inp, lx)
         moves.append({"kind": "refuse", "code": code, "if": ("malformed", inp, inp in optional or blank_ok, whole),
                       "rule": "App answer 9" if code != "invalid-request" else "App answer 10"})
+    for r_ in inrefs:      # a refusal on the call's inputs alone, after a malformed input's and ahead of every call
+        moves.append({"kind": "refuse", "code": r_["code"], "if": ("test", r_["test"]), "rule": r_["rule"]})
     for k in flow["checks"]:
         if k["rule"] == "App check 1" and k["form"] == "confirm" and k.get("per action"):
             # `the read of Task the action's row names answers the task id` (Shared Todo since the unit `app: the
@@ -1666,6 +1771,12 @@ SEAM_TYPES = {
     "afterLast": ("string", ("Value", "Value"), "the value's text after its last such character, blank where it holds none (Term bearer key)"),
     "record": (("list", "string"), (("list", "Value"), "Value"), "an answer of named values, each by the name it is held under (the form `answer none where`'s items)"),
     "nothing": (None, "Value", "no value: an answer not made"),
+    "normalizedEmail": ("Value", "Value", "an email as the call carries it, trimmed and every letter A to Z made a to z (Profile Term normalized email)"),
+    "trimmed": ("Value", "Value", "a user name as the call carries it, its leading and trailing whitespace taken off (Profile Term trimmed user name)"),
+    "domainOf": ("Value", "Value", "the text of an email after its last at sign, blank where it holds none"),
+    "inValidEmails": ("Value", "boolean", "the value is a valid email address as the HTML Living Standard defines one (Profile Term valid emails)"),
+    "longerThan": ("Value", ("int32", "boolean"), "the value is longer than that many code points (Execution Contract Input 2's count)"),
+    "shorterThan": ("Value", ("int32", "boolean"), "the value is shorter than that many code points; blank counts as none (Execution Contract Input 2's count)"),
 }
 
 
@@ -1869,6 +1980,25 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
                 "lists.filter", LA.lam("item", T("Value"), test), r("items", expr(e[1], env)))))
         if kind == "record":
             return r("record", {"list": [lit(n) for n, _ in e[1]]}, {"list": [expr(v, env) for _, v in e[1]]})
+        if kind == "normalized email":
+            return r("normalizedEmail", expr(e[1], env))
+        if kind == "trimmed":
+            return r("trimmed", expr(e[1], env))
+        if kind == "domain":
+            return r("domainOf", expr(e[1], env))
+        if kind == "is blank":
+            return r("isBlank", expr(e[1], env))
+        if kind == "not in valid emails":
+            return LA.prim("logic.not", r("inValidEmails", expr(e[1], env)))
+        if kind in ("longer than", "shorter than"):
+            return r("longerThan" if kind == "longer than" else "shorterThan", expr(e[1], env), LA.int_lit(e[2]))
+        if kind == "same":
+            return r("same", expr(e[1], env), expr(e[2], env))
+        if kind == "or":
+            out = expr(e[1][0], env)
+            for x in e[1][1:]:
+                out = LA.prim("logic.or", out, expr(x, env))
+            return out
         if kind == "answer":
             k = env["places"].get(e[1])
             if k is None:
@@ -1902,6 +2032,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
             v = r("field", lit(c[1]), V("input"))
             bad = LA.prim("logic.not", r("isWhole" if c[3] else "isText", v))
             return LA.prim("logic.and", LA.prim("logic.not", r("isAbsent", v)), bad) if c[2] else bad
+        if kind == "test":      # a test of the call's inputs alone
+            return expr(c[1], env)
         if kind == "refused but":     # the call answered a refusal, and not one a branch of the row reads
             k = env["places"][c[1]]
             t = LA.prim("equality.equal", r("tagOf", ans(k)), lit("refused"))
