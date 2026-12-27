@@ -746,7 +746,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             pairs.append((camel(alx.fields[fld]), v))
         got[ins[0]] = ("filter", pairs)
         words = words[m.end():]
-    if (m := re.match(rf" of the (?:([a-z-]+) )?{re.escape(alx.record)}((?: (?:of|on) the [^,;]+?)+), where one stands\b",
+    if (m := re.match(rf" of the (?:([a-z-]+) )?{re.escape(alx.record)}((?: (?:of|on) the [^,;]+?)+?)(, where one stands\b|(?=[,;]|$))",
                       words)) and ins == [alx.key] and found is not None:
         # `Permissions' Revoke of the active grant of the agent on the scope `member` of the list, where one stands`
         # (remove agent): the record an earlier read of the atom answered that carries the values the words name, each
@@ -765,8 +765,10 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         if read is None or None in named or None in pairs or alx.key not in alx.fields:
             raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} `{m.group(0).strip()}`: no "
                             f"earlier read of {call.atom}'s {alx.records} whose filter names each value the words name")
-        found.update(value=("found", ("answer", read["place"]), pairs))
-        got[alx.key] = ("field", camel(alx.fields[alx.key]), found["value"])
+        value = ("found", ("answer", read["place"]), pairs)
+        if m.group(3):      # the call is made only where one stands (the words say so); else the one the gate gives is there
+            found.update(value=value)
+        got[alx.key] = ("field", camel(alx.fields[alx.key]), value)
         words = words[m.end():]
     if (m := re.match(rf" of (the [a-z ]+?)'s? {re.escape(alx.records)}(?: of type `([^`]+)`)?(?=,|;|$)", words)) \
             and ins == ["filter"] and (ft := alx.terms.get("filter")):
@@ -926,6 +928,16 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             raise Unprinted(f"the {name} row: `{m.group(0).strip(' ,')}`: Term {m.group(2)} gives no seconds")
         got[m.group(1)] = ("seconds", int(secs.group(1)))
         words = words[:m.start()] + words[m.end():]
+    if (m := re.match(r" of (the caller|the [a-z ]+?) on (the scope `[a-z-]+` of the [a-z ]+?)(?=,|;|$)", words)) \
+            and len(ins) == 2 and ins[1].endswith("scope") and ins[0] not in got and ins[1] not in got:
+        # `Permissions' Permitted of the new assignee on the scope `member` of the list` (Term list scope): the value the
+        # words name, and the scope by the page's form of its bytes
+        who, sc = value_of(m.group(1), name, app_inputs, prior, R, lx), scope_value(sl, m.group(2), app_inputs)
+        if who is None or sc is None:
+            raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} `{m.group(0).strip()}`: no value "
+                            "the row's words name, or no scope of the page's form")
+        got[ins[0]], got[ins[1]] = who, sc
+        words = words[m.end():]
     if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its |at |so )|, the [a-z ]+? `|$)",
                       words)):
         # an item that is an `as` clause (`of the caller as the place id`) is read above
@@ -1199,6 +1211,22 @@ def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dic
     return out, remap
 
 
+def permitted_denials(sl: dict, name: str) -> list[dict]:
+    """The rules of the form `<action> MUST answer `denied` where Permissions' Permitted of <who> on the scope `<s>` of the
+    <record> the call carries [, asked in the action's one transaction,] <does not answer | answers> permitted`: a refusal
+    on the answer of the row's own Permitted call of that scope (App check 22, App check 81). Read from the rule's words
+    for every action it names."""
+    out = []
+    for lab, t in sl["rules"].items():
+        m = re.match(rf"{re.escape(name)} MUST answer `denied` where Permissions' Permitted of (?P<who>[^`]+?) on the scope "
+                     r"`(?P<scope>[a-z-]+)` of the (?P<of>[a-z ]+?) the call carries(?:, asked in the action's one "
+                     r"transaction,)? (?P<verb>does not answer|answers) permitted\b", t)
+        if m:
+            out.append({"rule": lab, "who": m["who"], "scope": m["scope"], "of": m["of"],
+                        "tag": "tag is not" if m["verb"] == "does not answer" else "tag is"})
+    return out
+
+
 def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     """An action's moves in the order the page states (Term refusal order): Session's Validate of the call's session
     (App answer 34, App answer 1), the agent's denial (App check 43, Term agent's actions), the gate (App permission 1,
@@ -1214,8 +1242,9 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                "App answer 16"}
     longer = [n for n in lx.actions if n != name and name in n]
     gates = second_gates(sl, name)
+    denials = permitted_denials(sl, name)
     for lab, t in rules.items():
-        if lab in printed or lab in {g["rule"] for g in gates} or lab.startswith("Bond instance") \
+        if lab in printed or lab in {g["rule"] for g in gates} or lab in {d["rule"] for d in denials} or lab.startswith("Bond instance") \
                 or (sl["verdicts"].get(lab) == "resolved" and sl["forms"].get(lab) in ("gate", "ungated")):
             continue
         for n in longer:        # `sign in` is not named where `sign in with a provider` is
@@ -1420,6 +1449,16 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                                                                  lx.atoms[atom].fields[key], ("input", key))})
         else:
             raise Unprinted(f"{k['rule']}: the check's form ({k['form']}) is not printed")
+    for d in denials:     # a refusal on the answer of the row's own Permitted call of that scope (the form's words)
+        at = next((j for j, mv in enumerate(row_moves) if mv["kind"] == "call" and (mv["atom"], mv["action"]) ==
+                   ("Permissions", "Permitted") and mv["args"][1:] and mv["args"][1][0] == "join"
+                   and mv["args"][1][1][-1] == ("text", f":{d['scope']}")), None)
+        who = ("caller",) if d["who"] == "the caller" else ("input", d["who"].removeprefix("the "))
+        if at is None or row_moves[at]["args"][0] != who or ("input", d["of"] + " id") not in row_moves[at]["args"][1][1]:
+            raise Unprinted(f"{d['rule']}: the {name} row makes no Permitted of {d['who']} on the scope `{d['scope']}` "
+                            f"of the {d['of']} the call carries")
+        row_moves.insert(at + 1, {"kind": "refuse", "code": "denied", "rule": d["rule"],
+                                  "if": (d["tag"], row_moves[at]["place"], "permitted")})
     row_moves, remap = row_key_checks(sl, name, row_moves)
     flow_place = [remap[p] for p in flow_place]
     first_row = place

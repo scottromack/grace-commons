@@ -166,10 +166,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
   "issue agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], [],
                                 [c.input["agent"], c.token!, "agent key", rt.noExpiry]][i],
-  // reassign: Task's Read Active of the list id (App check 1); Permitted of the new assignee on the scope `member` of the
-  // list (App check 22's read); Reassign For Task of the task id, the new assignee as its new assignee; the list touch
-  "reassign": (c, i) => [[c.input["list id"]], [c.input["new assignee"], `${c.input["list id"]}:member`],
-                         [c.input["task id"], c.input["new assignee"]], touch(c)][i],
   // invite: Find By Email; where none, Mint Actor Id, which mints the person before Register names it as principal
   // (App permission 6, App permission 8); Initiate, the caller as inviter, the invited email as invitee (Term invited
   // email: in this app an invitation's invitee is the invited email, never an actor id), the list id as context, the
@@ -362,13 +358,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
   },
   "finish sign up": async (c, i, call, refuse) => { if (i === 0 || i === 5) await afterVerify(c, i, call, refuse); },
   "accept and sign up": async (c, i, call, refuse) => { if (i === 0 || i === 8) await afterVerify(c, i, call, refuse); },
-  // reassign: App check 1's not-known where Task's Read Active answers no task carrying the task id (Bonds Key 24);
-  // App check 22, `denied` where Permitted of the new assignee does not answer permitted; Reassign For Task's own
-  // not-known where the task holds no active assignment (Assignment Operation 57), passed through (the row's order)
-  "reassign": async (c, i, _call, refuse) => {
-    if (i === 0 && !(Array.isArray(c.answers[0]) && c.answers[0].some((x: any) => x?.taskId === c.input["task id"]))) refuse("notKnown");
-    if (i === 1 && c.answers[1] !== "permitted") refuse("denied");
-  },
   // the mail the invite hands the transport once it commits (App answer 19): the invitation's link, to the email it is
   // for; a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
   "invite": async (c, i) => {
@@ -464,19 +453,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
     return moved;
   },
-  // AI-built: leave list's row (App permission 2, the gate `member`; App check 3, 8, then App check 80, 81, 82; App answer
-  // 4): Permissions' Permitted of the caller on the scope `author` of the list, `denied` where it answers permitted (App
-  // check 81: the author does not leave); then as remove agent's row, printed, for the caller: Permissions' Read and Revoke of the
-  // caller's active grant on the scope `member` of the list; task Ordering's Read Order of the list id (a removed task
-  // keeps its place, so removed tasks are among them), Task's Read Task and Assignment's Active For of each task id, and
-  // Assignment's Recall of each active assignment whose assignee is the caller and whose task carries the list id and no
-  // completion instant (App check 82); list Ordering's Remove Item of the caller and the list id; no list touch; the
-  // action answers ok (App answer 4). Form that replaces it: as remove agent's.
-  "leave list": async (call, ctx, r, refuse) => {
-    const list = ctx.input["list id"];
-    if (await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) === "permitted") refuse("denied");
-    await leaveOf(call, r, list, ctx.caller);
-  },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
     const grants: any[] = await r("Permissions", "Read", [EVERY_GRANT]);
@@ -509,28 +485,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     if (gone?.tag === "destroyed") await runCall(call, "Deletion Record", "Record Destruction", ["profile", me, "erasure-request", me, me, []]);
   },
 };
-
-/** A person taken off a list (leave list's row, as remove agent's printed step does it; App check 47, App check 82): Permissions'
- *  Read, then Revoke of the active grant of who on the scope `member` of the list, where one stands; task Ordering's
- *  Read Order of the list id, Task's Read Task and Assignment's Active For of each task id, and Assignment's Recall of
- *  each active assignment whose assignee is who and whose task carries the list id and no completion instant; list
- *  Ordering's Remove Item of who and the list id, which writes nothing where who's order holds none. */
-async function leaveOf(call: AppCall, r: ReturnType<typeof callOf>, list: string, who: string) {
-  const grants: any[] = await r("Permissions", "Read", [EVERY_GRANT]);
-  const g = grants.find((x) => x.subjectRef === who && x.actionScope === `${list}:member` && x.status?.tag === "active");
-  if (g) await runCall(call, "Permissions", "Revoke", [g.grantId]);
-  const ids: string[] = await r("task Ordering", "Read Order", [list]);
-  for (const t of Array.isArray(ids) ? ids : []) {
-    const task: any = await r("Task", "Read Task", [t]);
-    const a: any = await r("Assignment", "Active For", [t]);
-    const rec = task?.value ?? task;
-    const pending = !given(rec?.completedAt);
-    const onList = rec?.listId === undefined || rec.listId === list;
-    if (a?.tag === "assignment" && a.value.assigneeRef === who && pending && onList)
-      await runCall(call, "Assignment", "Recall", [a.value.assignmentId]);
-  }
-  await runCall(call, "list Ordering", "Remove Item", [who, list]);
-}
 
 /** The app action a call is made in, by the runner's call of it: the action's name and refusal, the referential
  *  integrity checks made so far (one per key value per app action, Bonds Term referential integrity check), and the
@@ -654,7 +608,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     BEFORE[action]?.(ctx, refuse);
     // AI-built: the list id's referential integrity check, List's Read List of the list id the call carries, `not-known`
     // where it answers none (Bonds Key 21, Key 24; Execution Contract Refusal 3), for the rows run here that name it at
-    // or ahead of their first call (read list, read invitations, leave list, before App check 81) and
+    // or ahead of their first call (read list, read invitations) and
     // invite, whose Invitation's Initiate takes the list id as a foreign key (Bonds Key 22, Key 24). Form that replaces
     // it: the flow's lowering of a row's Bonds Key 21, Key 24, and the foreign key's lowering (Bonds Key 22), which no
     // tool prints: the flow prints only App checks, and gen/shared_todo_owed.ts only a follow-up call's keys (App check
@@ -945,7 +899,7 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
   "issue agent key": [{ on: "agent", standing: "keeper" }],
 };
 /** The actions whose list id the referential integrity check reads ahead of their calls (Bonds Key 21, Key 22, Key 24). */
-const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "read invitations", "leave list", "invite"]);
+const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "read invitations", "invite"]);
 
 /** One atom call of the deployment's own, by the page's names, its on end calls following (Bonds Key 3). */
 export type DeploymentCall = (atomName: string, action: string, args: unknown[],
