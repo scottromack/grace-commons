@@ -22,7 +22,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints step id. Needs key actor id. Offers key step id.
 
-**[Assignment](./atoms/assignment.idd)** (756 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
+**[Assignment](./atoms/assignment.idd)** (758 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
 
 - Mints assignment id. Needs key item; key actor id; journal assignment events. Offers key assignment id.
 
@@ -198,7 +198,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Product Catalog](./atoms/product-catalog.idd)** (616 lines). Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one form of a product a person buys, carrying one value for each of its product's options, such as small and navy.
+**[Product Catalog](./atoms/product-catalog.idd)** (617 lines). Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one form of a product a person buys, carrying one value for each of its product's options, such as small and navy.
 
 - Mints product id, variant id. Offers key product id; key variant id.
 
@@ -282,7 +282,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Subset Proof](./atoms/subset-proof.idd)** (373 lines). Subset Proof answers one question for a party holding only part of a sealed record set: were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since?
+**[Subset Proof](./atoms/subset-proof.idd)** (372 lines). Subset Proof answers one question for a party holding only part of a sealed record set: were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since?
 
 - No bond lines yet.
 

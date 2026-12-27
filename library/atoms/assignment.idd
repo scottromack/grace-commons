@@ -144,7 +144,7 @@ The case space, and the rule that owns each case:
 
 Where two cases of one action hold at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1).
 
-An [Assign] is undone by a [Recall]; a [Recall] leaves the recalled assignment final (Invariant 4.1, Invariant 10.1), so a later [Assign] records afresh and no undo is owed; a [Reassign] leaves the old assignment final the same way and is handed on by another [Reassign] (Execution Contract Undo 4).
+An [Assign] is undone by a [Recall]; a [Recall] leaves the recalled assignment final (Invariant 4.1, Invariant 10.1), so a later [Assign] records afresh and no undo is owed; a [Recall For Task] and a [Release] leave the recalled assignment final the same way; a [Reassign] leaves the old assignment final the same way and is handed on by another [Reassign], and a [Reassign For Task] by another [Reassign For Task] (Execution Contract Undo 4).
 
 #### Invalid Request
 
@@ -409,18 +409,19 @@ history_for(task_ref)
 Operation 27: [History For] MUST answer EVERY assignment carrying the task reference, none for a blank one.
 Operation 28: [History For] MUST order the answer by assignment instant, earliest first.
 Operation 28a: [History For] MUST order two assignments sharing an assignment instant by recording commit, earliest first.
+Operation 28b: [History For] MUST order two assignments sharing an assignment instant and a recording commit by assignment id, ascending (Execution Contract Logic confinement 10).
 Operation 30: [History For] MUST NOT write.
 ```
 
 NOTE: watch read-order polarity (Operation 28).
 
-Term recording commit: the commit of the [Assign] or [Reassign] call that recorded an assignment, one position in the single order Execution Contract Order 1 gives every commit.
+Term recording commit: the commit of the [Assign], [Reassign] or [Reassign For Task] call that recorded an assignment, one position in the single order Execution Contract Order 1 gives every commit.
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the assignment records |
 |---|---|---|---|
-| [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit | none (Operation 27, Operation 28, Operation 28a, Operation 30) |
+| [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit, two sharing both by assignment id | none (Operation 27, Operation 28, Operation 28a, Operation 28b, Operation 30) |
 
 ### Read Assignment
 
@@ -509,17 +510,17 @@ Term transition: the atom's evaluation of one call against the assignment record
 
 Term business caller: the business caller per Execution Contract Logic confinement 14.
 
-Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since it compares a call's reading only with an instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since the operations that compare, [Recall], [Recall For Task], [Reassign], [Reassign For Task] and [Release], compare a call's reading only with the assignment instant an earlier call stamped from the deployment's one clock (Invariant 8.1, Invariant 8.2), whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7, Execution Contract Logic confinement 18 and Execution Contract Logic confinement 24).
 
 #### Now
 
 Kind:         Parameter
-Parameter of: Assign, Recall, Reassign, Reassign For Task and Release
+Parameter of: Assign, Recall, Recall For Task, Reassign, Reassign For Task and Release
 Projection:   now
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Assign], [Recall], [Reassign] and [Reassign For Task] take no caller and check none (Non-goal 5): who may assign is the app's permission, gated before the call, and a claim is an assignment whose assignee the app passes as the caller, a glue line of the app's. [Release] checks no one's authority either (Non-goal 5): it compares an assignee reference the call carries with the one on the record, and the app passes the caller, as it does for [Assign].
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Assign], [Recall], [Recall For Task], [Reassign] and [Reassign For Task] take no caller and check none (Non-goal 5): who may assign is the app's permission, gated before the call, and a claim is an assignment whose assignee the app passes as the caller, a glue line of the app's. [Release] checks no one's authority either (Non-goal 5): it compares an assignee reference the call carries with the one on the record, and the app passes the caller, as it does for [Assign].
 
 Term need key: key item; pairs assignments; on end Recall For Task.
 
@@ -603,9 +604,9 @@ This atom's acceptance is provable: an external auditor clears it from the assig
 
 ```
 Check 1.1: An auditor MUST find no task reference carrying two active assignments (Invariant 1.1).
-Check 2.1: An auditor MUST reconstruct a task's chain of responsibility from the assignments carrying the task reference, ordered by assignment instant, earliest first, and then by recording commit (Invariant 9.1, Invariant 9.2, State 3, State 4).
-Check 2.2: An auditor MUST read a recalled assignment as the recalling call leaving the task reference with no active assignment (Operation 12).
-Check 2.3: An auditor MUST read a transferred assignment as handed on to the assignment the transferring call recorded for the same task reference (Operation 18, Operation 19, Invariant 7.2).
+Check 2.1: An auditor MUST reconstruct a task's chain of responsibility from the assignments carrying the task reference, ordered by assignment instant, earliest first, then by recording commit, and then by assignment id, ascending (Invariant 9.1, Invariant 9.2, Operation 28b, State 3, State 4).
+Check 2.2: An auditor MUST read a recalled assignment as the recalling call leaving the task reference with no active assignment (Operation 12, Operation 49, Operation 67).
+Check 2.3: An auditor MUST read a transferred assignment as handed on to the assignment the transferring call recorded for the same task reference (Operation 18, Operation 19, Operation 59, Operation 60, Invariant 7.2).
 Check 3.1: An auditor MUST find no assignment whose status moved out of a terminal status (Invariant 3.2, Invariant 4.1, Invariant 4.2).
 Check 4.1: An auditor MUST find no assignment carrying an instant that PRECEDES the assignment's assignment instant (Invariant 8.1, Invariant 8.2).
 Check 6.1: An auditor MUST find no assignment id carried by two assignments (Invariant 6.1).
@@ -678,7 +679,7 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 
 ## Status
 
-`done — 2026-11-25` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -686,9 +687,10 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 </summary>
 
 ```
-status: done — 2026-11-25
+status: doing
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 57 through 71 added, the actions Reassign For Task and Release, and Operation 40 and Capability requirement 5 widened to Reassign For Task, by the designs' wave, and Capability requirement 1 deleted, owned by the line its tombstone names), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
-last gate: 2026-11-30 — Final Critique 18, a delta round, frozen at ae9a3a84 — foundational count 0, clean
+last gate: 2026-12-26 — Final Critique 19, a delta round, frozen at 23c1c1bf — foundational count 1, not clean
+foundational: 2026-12-26 — Final Critique 19 — two assignments one app action records share an assignment instant and a recording commit, and no rule ordered them in [History For] and Check 2.1; Operation 28b orders them by assignment id
 
 retired labels: 49
 open: none
