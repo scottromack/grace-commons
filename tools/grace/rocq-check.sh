@@ -9,7 +9,9 @@
 # Assignment`, Invitation by `proof: generated checks for Invitation`, Favorite by `proof: generated checks for
 # Favorite`, Due Date by `proof: generated checks for Due Date`, Deletion Record by `proof: generated checks for
 # Deletion Record`; unit `proof: the key check asks about the value the write carries` added the app's third promise, its
-# witnesses and its planted bugs shown false, and the two checks below it). Nothing printed is edited, and the run stops at
+# witnesses and its planted bugs shown false, and the two checks below it; unit `proof: the permission gate proved in Rocq
+# (Shared Todo)` added the app's permission promise, gate_form.v, for each permission check of each printed step, with its
+# planted bugs shown false, and the rules of both promises kept in key_rules.txt). Nothing printed is edited, and the run stops at
 # the first difference or refusal.
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
@@ -71,27 +73,33 @@ for atom in $ATOMS; do
       cmp -s "$WORK/printed-app/src/main/rocq/grace/$f.v" "$APPP/printed/grace/$f.v" || { echo "rocq-check: shared-todo: the printed $f.v differs from $APPP/printed/grace/$f.v" >&2; exit 1; }
     done
     no_unit_value "$WORK/printed-app/src/main/rocq/grace" shared-todo
-    for f in shared_todo_key_statements shared_todo_keys shared_todo_value_statements shared_todo_values twins/shared_todo_twin_statements twins/shared_todo_twins; do
+    for f in shared_todo_key_statements shared_todo_keys shared_todo_value_statements shared_todo_values shared_todo_gate_statements shared_todo_gates twins/shared_todo_twin_statements twins/shared_todo_twins twins/shared_todo_gate_twin_statements twins/shared_todo_gate_twins; do
       cmp -s "$WORK/statements-app/$f.v" "$APPP/$f.v" || { echo "rocq-check: shared-todo: the statements printed differ from $APPP/$f.v" >&2; diff "$WORK/statements-app/$f.v" "$APPP/$f.v" | head -20 >&2; exit 1; }
     done
     echo "rocq-check: shared-todo: the step module printed again, the same as the proof folder's two files; $(grep -c '^Definition key_' "$APPP/shared_todo_key_statements.v") key statements, $(grep -c '^Definition value_' "$APPP/shared_todo_value_statements.v") value statements ($(grep -c 'key_same ' "$APPP/shared_todo_value_statements.v") key_same, $(grep -c 'key_held ' "$APPP/shared_todo_value_statements.v") key_held), $(grep -c '^Definition reach_' "$APPP/shared_todo_value_statements.v") reached, $(grep -c '^Definition absent_' "$APPP/shared_todo_value_statements.v") able to say absent, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_twin_statements.v") twins, $(grep -c '_false :' "$APPP/twins/shared_todo_twins.v") shown false, printed again and the same"
-    # The kind's promise is hand-written once (key_form.v names the rules of library/bonds.md it states on its `states:` line); the
+    echo "rocq-check: shared-todo: the permission gate printed again, the same as the proof folder's four files; $(grep -c '^Definition gate_.*_ends' "$APPP/shared_todo_gate_statements.v") checks stated in $(grep -c '^Definition gate_.*_known' "$APPP/shared_todo_gate_statements.v") steps ($(grep -c '^Definition gate_.*_asks' "$APPP/shared_todo_gate_statements.v") the need names, asked of the known caller for its scope), $(grep -c '^Theorem' "$APPP/shared_todo_gates.v") theorems, $(grep -c '^Theorem' "$APPP/twins/shared_todo_gate_twins.v") planted bugs shown false"
+    # The kinds' promises are hand-written once (key_form.v and gate_form.v name the rules of library/bonds.md they state on a `states:` line); the
     # text of each is kept in key_rules.txt, copied from the page here and never typed, and a rule whose text on the page is no
     # longer the kept text fails the run, named. GRACE_KEEP_RULES=1 copies the page's texts again (after the promise is read anew).
-    states=$(grep -oE '\(\* states: [^*]*\*\)' "$APPP/key_form.v" | sed -E 's/^\(\* states: //; s/ \*\)$//; s/, /\n/g')
-    [ -n "$states" ] || { echo "rocq-check: shared-todo: key_form.v names no rule of library/bonds.md on a \`states:\` line" >&2; exit 1; }
+    states=""
+    for pf in key_form gate_form; do
+      line1=$(grep -oE '\(\* states: [^*]*\*\)' "$APPP/$pf.v" || true)
+      [ -n "$line1" ] || { echo "rocq-check: shared-todo: $pf.v names no rule of library/bonds.md on a \`states:\` line" >&2; exit 1; }
+      states="$states$(printf '%s\n' "$line1" | sed -E 's/^\(\* states: //; s/ \*\)$//; s/, /\n/g')"$'\n'
+    done
+    states=$(printf '%s' "$states" | sed '/^$/d')
     : > "$WORK/key_rules.txt"
     while IFS= read -r rule; do
       line=$(grep -E "^$rule: " "$ROOT/library/bonds.md" || true)
-      [ -n "$line" ] || { echo "rocq-check: shared-todo: key_form.v states $rule, and library/bonds.md has no such rule" >&2; exit 1; }
+      [ -n "$line" ] || { echo "rocq-check: shared-todo: a promise of the app proof folder states $rule, and library/bonds.md has no such rule" >&2; exit 1; }
       printf '%s\n' "$line" >> "$WORK/key_rules.txt"
     done <<< "$states"
     if [ "${GRACE_KEEP_RULES:-}" = 1 ]; then cp "$WORK/key_rules.txt" "$APPP/key_rules.txt"; echo "rocq-check: shared-todo: the texts of $(echo "$states" | paste -sd, - | sed 's/,/, /g') copied from library/bonds.md to key_rules.txt"; fi
     while IFS= read -r rule; do
       kept=$(grep -E "^$rule: " "$APPP/key_rules.txt" || true); now=$(grep -E "^$rule: " "$WORK/key_rules.txt")
-      [ "$kept" = "$now" ] || { echo "rocq-check: shared-todo: $rule: the text on library/bonds.md is no longer the text key_form.v was written from" >&2; echo "  kept: ${kept:-(none)}" >&2; echo "  page: $now" >&2; exit 1; }
+      [ "$kept" = "$now" ] || { echo "rocq-check: shared-todo: $rule: the text on library/bonds.md is no longer the text the promise was written from" >&2; echo "  kept: ${kept:-(none)}" >&2; echo "  page: $now" >&2; exit 1; }
     done <<< "$states"
-    [ "$(wc -l < "$APPP/key_rules.txt" | tr -d ' ')" = "$(echo "$states" | wc -l | tr -d ' ')" ] || { echo "rocq-check: shared-todo: key_rules.txt keeps a rule key_form.v does not state" >&2; exit 1; }
+    [ "$(wc -l < "$APPP/key_rules.txt" | tr -d ' ')" = "$(echo "$states" | wc -l | tr -d ' ')" ] || { echo "rocq-check: shared-todo: key_rules.txt keeps a rule no promise states" >&2; exit 1; }
     echo "rocq-check: shared-todo: the promise states $(echo "$states" | paste -sd, - | sed 's/,/, /g'), each as the page has it"
     ROOTS+=("$WORK/printed-app/src/main/rocq"); HAND+=("$APPP" "$APPP/twins")
     continue
