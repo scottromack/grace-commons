@@ -6,7 +6,6 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 
 - [Actor Identity](../../../library/atoms/actor-identity.idd)
 - [Approval Step](../../../library/atoms/approval-step.idd)
-- [Assignment](../../../library/atoms/assignment.idd)
 - [Calendar Time](../../../library/atoms/calendar-time.idd)
 - [Capability](../../../library/atoms/capability.idd)
 - [Capacity Constraint Enforcement](../../../library/atoms/capacity-constraint-enforcement.idd)
@@ -14,6 +13,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Category](../../../library/atoms/category.idd)
 - [Comment](../../../library/atoms/comment.idd)
 - [Communication](../../../library/atoms/communication.idd)
+- [Compensating Workflow](../../../library/atoms/compensating-workflow.idd)
 - [Condition Register](../../../library/atoms/condition-register.idd)
 - [Consent](../../../library/atoms/consent.idd)
 - [Contact Layer](../../../library/atoms/contact-layer.idd)
@@ -53,7 +53,6 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Punch Card](../../../library/atoms/punch-card.idd)
 - [Quorum](../../../library/atoms/quorum.idd)
 - [Rate Limit](../../../library/atoms/rate-limit.idd)
-- [Reaction](../../../library/atoms/reaction.idd)
 - [Recurrence](../../../library/atoms/recurrence.idd)
 - [Registered Client](../../../library/atoms/registered-client.idd)
 - [Restorable Delete](../../../library/atoms/restorable-delete.idd)
