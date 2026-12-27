@@ -21,7 +21,7 @@ Durable Intent is the account a regulated action leaves of something it cannot t
 
 An irreversible act and its account are two writes no transaction spans, because the library's rule since 2026-08-27 is that an atomic set may not contain a write the host cannot take back; the order intent, act, outcome therefore leaves two reachable partials, an intent no act followed and the act committed with its record owed. This atom owns the two writes, the rule that one invocation has one standing closing (*Which closing stands*) and the position every code carries; the clean-up of the partial and a person's part belong to the atoms that follow this atom's records by key, each keeping its own rules for what it does with them (Scott, 2026-11-23, ruling of 9:29 AM Central).
 
-The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1, and this pattern's own invocation completion bound 1), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (10 × 1) = 23 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
+The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1, and this pattern's own invocation completion bound 1 and 2), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (10 × 1) = 23 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
 
 </details>
 
@@ -69,7 +69,7 @@ Term constituent code: constituent_code — the refusal code a constituent retur
 
   Term settle bound: `(journal_write_bound + clock_allowance)`.
 
-  Term retention end: `((recorded_at + retention_period) - clock_allowance)` — the end of a record's retention, less the allowance for the two clocks, so that a read of open invocations or of act closings drops the record no later than the substrate's clock reaches that end.
+  Term retention end: `((recorded_at + retention_period) - clock_allowance)` — the end of a record's retention, less the allowance for the two clocks, so that a read of open invocations or of act closings drops the record no later than the substrate's clock reaches the end of the record's retention.
 
   Term horizon: the retention end (Term retention end) of the intent under reading — a read holds nothing of the intent past it, and a check reads nothing of the intent past it.
 
@@ -151,7 +151,7 @@ Term intent event id: intent_event_id — the event id the journal assigns the i
 
 Term intent data: intent_data — the caller's payload at [Open], carrying the invocation's parameters and the pairing datum.
 
-Term attested append: the append of one record through the atom's journal need under an actor reference and a credential the caller supplies, which appends the record only where the credential check of the actor reference and the credential passed, refusing invalid-credential with nothing written otherwise, and answering the record's event id; the journal kind carries no actor and no credential (Bonds journal 1 through 9), so the check is a rule of this atom's offer, the credential an input of its actions, computed at the seam and injected (Primitive policy 6a, Capability requirement 16; Scott, 2026-11-24 19:27Z).
+Term attested append: the append of one record through the atom's journal need under an actor reference and a credential the caller supplies, which appends the record only where the credential check of the actor reference and the credential passed, refusing invalid-credential with nothing written otherwise, and answering the record's event id; the journal kind carries no actor and no credential (Bonds journal 1 through 9), so the check is a rule of this atom's offer, the credential an input of its actions, and the check computed at the seam and injected (Primitive policy 6a, Capability requirement 16; Scott, 2026-11-24 19:27Z).
 
 Term credential check: passed | failed — the deployment's credential mechanism run on an actor reference and a credential at the seam of an attested append, before the record is appended; passed where the mechanism holds the credential good for the actor reference now, and failed otherwise, a mechanism that gives no answer included (Execution Contract Logic confinement 8).
 
@@ -246,7 +246,7 @@ Term close result: outcome event id and landing actor — what close answers.
 
 Term outcome data: outcome_data — the caller's payload at [Close].
 
-Term outcome action reference: outcome_action_ref — the action reference [Close] writes on the outcome record, one of the kind's outcome refs (Term bindings table).
+Term outcome action reference: outcome_action_ref — the action reference the adopter passes [Close] for the outcome record, which [Close] writes only where it is one of the kind's outcome refs (Term bindings table, close 6).
 
 Term outcome event id: outcome_event_id — the event id the journal assigns the outcome record.
 
@@ -303,7 +303,7 @@ Steps:
 3. **Outcome record.**
 
    ```
-   close step 3.1: IF the step-2 re-read finds no closing record naming the invocation id THEN [Close] MUST make an attested append of the outcome record, carrying action reference set to outcome action reference, actor reference, credential and data set to outcome payload, through the atom's journal need, answering outcome event id.
+   close step 3.1: IF the step-2 re-read finds no closing record naming the invocation id AND an outcome action reference IS IN the kind's outcome refs THEN [Close] MUST make an attested append of the outcome record, carrying action reference set to outcome action reference, actor reference, credential and data set to outcome payload, through the atom's journal need, answering outcome event id.
    close step 3.2: Step 3's arms MUST follow the outcome position of Primitive policy 19 through 23 and Primitive policy 27 through 43.
    close step 3.3: An `invalid-request(step-1)`, `invalid-request(step-2)` or `invalid-request(step-3)` at step 3 MUST land `recording-failure(outcome)` with a hard alert.
    close step 3.4: [Close] MUST NOT retry after `recording-failure(step-2)` BEFORE re-running step 2.
@@ -468,7 +468,7 @@ read invocation 21: IF the read of read invocation 20 answers no answer THEN [Re
   Invariant 1.2: IF position EQUALS intent THEN [Open] MUST NOT write for a call answering invalid-credential.
   NOTE: watch position scoping (Primitive policy 19).
   ```
-  *Rests on:* the attested append and the credential check made at the seam before it (Term attested append, Primitive policy 6a, Capability requirement 16); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter; Generation acceptance check 1 makes it provable.
+  *Rests on:* the attested append and the credential check made at the seam before it (Term attested append, Primitive policy 6a, Capability requirement 16); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter (Action wiring 4); Generation acceptance check 1 proves the journal's side of it, an outcome following an intent attested under the actor the outcome names, and the adopter's commit is the adopter's to order.
 
 - **Invariant 2 — One writer per act.**
   ```
@@ -528,7 +528,7 @@ Primitive policy 10c: outcome data MUST NOT carry a field named for recovery, ac
 Primitive policy 11: The composition MUST write invocation id, kind and act key into EVERY record the composition appends.
 Primitive policy 11a: The composition MUST write intent event id into EVERY record of the invocation but the intent.
 Primitive policy 12: [Open] MUST size intent payload and, for a kind in the bindings table, the kind's largest record, each separately, against the substrate's max payload size as the substrate measures a payload (open step 1.9).
-Primitive policy 13: [Open] MUST refuse invalid-request for an act whose intent payload or whose largest record does not fit.
+Primitive policy 13: [Open] MUST refuse invalid-request for an act whose intent payload or whose largest record EXCEEDS the substrate's max payload size.
 Primitive policy 13a: IF the largest record of any kind in the bindings table, sized as Primitive policy 12 sizes a largest record, on the settings the start reads, EXCEEDS the substrate's max payload size THEN the instance MUST NOT start.
 Primitive policy 13b: IF a kind's service identity, on the settings the start reads, DOES NOT EQUAL none AND the rebuild at the start finds two open intents of the kind on one `(kind, act key)` THEN the instance MUST NOT start (sequence high water 3, Execution Contract Logic confinement 17).
 Primitive policy 13c: IF a kind's service identity, on the settings the start reads, DOES NOT EQUAL none THEN the composition MUST NOT read the journal for the rebuild at the start BEFORE journal write bound has elapsed since the process restart (sequence high water 3, Capability requirement 8).
@@ -554,7 +554,7 @@ Term in-flight: an open intent for which now PRECEDES examine edge.
 
 Term aged: an open intent for which now DOES NOT PRECEDE examine edge — every open intent that is not in-flight.
 
-Term largest record: the largest of the closings the sweep and [Resolve] write for a kind, as the substrate measures a payload — the recovered outcome, built from outcome envelope, the `<kind>.escalated` record, built from intent candidates cap, and an operator's closing of either, an abandonment included (only an operator abandons: Term state projection), which adds resolving actor and supersedes (Invariant 6.2).
+Term largest record: the largest of the closings the sweep and [Resolve] write for a kind, as the substrate measures a payload — the recovered outcome, built from outcome envelope, the `<kind>.escalated` record, built from intent candidates cap, and an operator's closing of either, an abandonment included (only an operator abandons: Term state projection), which adds resolving actor and supersedes (Primitive policy 10c, Which closing stands 2).
 
 Term as the substrate measures a payload: the serialized envelope `{action_ref, actor_ref, attestation_id, data}` with data as the record carries it, the invocation id, kind and act key of Primitive policy 11 and the intent event id of a closing included, and with an actor reference at reference length cap (the writer's, whether the caller's, the service identity's or the operator's, which the substrate refuses beyond that cap), the substrate's attestation id width, and the framing. The sweep's two closings — the recovered outcome (outcome payload plus recovery, acting actor reference) and the escalation (invocation id, intent event id, kind, act key and database candidates, plus the same) — and the operator's closings through [Resolve] (either of the two with resolving actor and supersedes added, and an abandonment, which carries its cause, the longest word of Escalation's closed Term cause, with the same two) are sized separately, each reference at reference length cap; the bound is the largest.
 
@@ -707,10 +707,11 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
   Term intent candidates cap: the most database candidates an `<kind>.escalated` record names, each under reference length cap. Sizes the escalation (Invariant 6). *Default:* 16.
 
 - **invocation completion bound**
-  Term invocation completion bound: the longest a conforming invocation of the kind takes from [Open]'s critical section acquire to [Close]'s last write, including the constituent round-trip, and sized by the deployment to hold [Open]'s read bound, [Open]'s intent write with the wait and read-back of Primitive policy 34, the commit floor, [Close]'s step-1 query (pause bound), [Close]'s read of the latest checkpoint (pause bound), [Close]'s step-2 re-read (read bound) and [Close]'s write floor; a bound below them fails every [Close] and leaves the act to the sweep (held above lease spend by invocation completion bound 1). The lease length of the critical section. Read against the seam clock [Open] was injected with. *Default:* 60 seconds where a deployment declares none.
+  Term invocation completion bound: the longest a conforming invocation of the kind takes from [Open]'s critical section acquire to [Close]'s last write, including the constituent round-trip, and sized by the deployment to hold [Open]'s read bound, [Open]'s intent write with the wait and read-back of Primitive policy 34, the commit floor, [Close]'s step-1 query (pause bound), [Close]'s read of the latest checkpoint (pause bound), [Close]'s step-2 re-read (read bound) and [Close]'s write floor; a bound below them fails every [Close] and leaves the act to the sweep (held above lease spend by invocation completion bound 1 and invocation completion bound 2). The lease length of the critical section. Read against the seam clock [Open] was injected with. *Default:* 60 seconds where a deployment declares none.
 
   ```
   invocation completion bound 1: The deployment MAY declare the invocation completion bound ONLY IF the invocation completion bound EXCEEDS lease spend.
+  invocation completion bound 2: IF the invocation completion bound, on the settings the start reads, DOES NOT EXCEED lease spend THEN the instance MUST NOT start (Execution Contract Logic confinement 17).
   ```
   Term lease spend: `((((2 * read_bound) + (2 * journal_write_bound)) + commit_round_trip) + (10 * pause_bound))` — what one invocation puts under its lease, for every kind the bindings table serves, on the path with no retry and no lost reply: the acquire, the reading and the intent write's issue, the reading and the commit's issue, the hand to the adopter's call, the first query of [Close] or [Refuse], its read of the latest checkpoint, its reading and closing write's issue, the release, and Lease Sizing 4's two.
 
@@ -795,7 +796,7 @@ Check 1.1: EVERY outcome record whose intent is inside the horizon MUST follow, 
 Check 1.2: An auditor MUST decide inside the horizon by the one-record read of the intent event id answering the intent record within the keep.
 Check 1.3: An auditor MUST NOT decide inside the horizon by arithmetic on the outcome's stamp or by the presence of an answer.
 Check 1.4: An auditor MUST answer purged, never absent, for an outcome whose intent lies past the keep of the atom's journal need.
-Check 2.1: For EVERY elapsed intent inside the horizon, two closing records of any of the four kinds that no closing supersedes MUST NOT name the intent's invocation id at any reading inside the horizon.
+Check 2.1: For EVERY elapsed intent inside the horizon, two closing records, each an outcome, a refusal, an abandonment or an escalation, that no closing supersedes MUST NOT name the intent's invocation id at any reading inside the horizon.
 Check 2.2: For EVERY elapsed intent inside the horizon, two `<kind>.intended` records MUST NOT carry the intent's invocation id.
 Check 2.3: Two intents MUST NOT stand open on one `(kind, act key)` at any reading inside the horizon, for a kind whose service identity, on the settings of the start the reading falls under, DOES NOT EQUAL none.
 Check 2.4: An auditor MUST read supersession transitively PER the section titled Which closing stands and count every closing the reading reaches as one closing.
@@ -948,8 +949,9 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 34, a delta round, frozen at 95a91d45 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 34 — Primitive policy 34 counted the lost-reply wait from the issue and named only the remaining the writer queries, which the writer holds before the issue, so a build that counted the wait from the ask read back before the write could land and a retry then opened a second intent (Primitive policy 34, Term lost reply)
+last gate: 2026-12-26 — Final Critique 35, a delta round, frozen at 704d0125 — foundational count 2, not clean
+foundational: 2026-12-26 — Final Critique 35 — close step 3.1 obliged an attested append of the outcome record on every re-read that found no closing, and close 6 obliged recording-failure(outcome) with nothing appended where the re-read found no closing and the outcome action reference was no outcome ref of the kind, so one case carried two obligations that cannot both be obeyed (close step 3.1, close 6, Term outcome action reference)
+foundational: 2026-12-26 — Final Critique 35 — invocation completion bound 1 gated only a declared bound, so a deployment that overrode a read bound, a pause bound or a commit round trip and left the bound at its 60-second default raised lease spend past it with no rule refusing the start, and every [Close] then found its lease spent (invocation completion bound 1, invocation completion bound 2, Term invocation completion bound)
 retired labels: 4
 open: none
 ```
