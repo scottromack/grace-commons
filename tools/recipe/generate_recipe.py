@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
 """
-Grace Commons - Recipe / Composition-Tree Generator (v0)
+Grace Commons - Recipe Generator (v0)
 
 Reads each demo's source for its DECLARED atoms (`// Atom:` headers + the
 `grace-commons/atoms/...md` spec path each module quotes), validates every spec
-path against the canonical library, flags label/path mismatches, and INFERS the
-composition layer from constituent-atom presence (parsing each composition's
-`## Composes` section, expanding substrate compositions transitively).
+path against the canonical library, and flags label/path mismatches. A demo
+that declares no atom and no app entity gets no recipe.
 
-Discipline:
-  * Atoms are AUTHORITATIVE when the demo declares them in code.
-  * Where a demo declares NOTHING, the tree falls back to SPEC-DERIVED (the
-    matching composition's Composes set) and says so - a flag to add headers.
-  * Compositions are INFERRED - "all constituent atoms present" is a capability
-    upper bound, NOT proof the app wires the composition.
+The library has no compositions since da67c463 (the compositions retire), so
+the recipe infers none: it lists the atoms a demo declares and nothing above
+them.
 
-The point: an app-level claim ("Multi-Party Approval powers Beacon") becomes
-falsifiable against the generated tree. If the atoms aren't there, you can't
+The point: an app-level claim ("Permissions powers this demo") becomes
+falsifiable against the generated list. If the atoms aren't there, you can't
 write the claim.
 
 Usage:  python3 generate_recipe.py <repo_root> <out_dir>
@@ -26,7 +22,7 @@ import sys, os, re, json, glob, datetime
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "grace"))
 import layout  # noqa: E402  a demo quotes a spec by the path it had when the demo was built
 
-SPEC_PATH_RE = re.compile(r'(?:\.\./)*((?:atoms|compositions)/[A-Za-z0-9_\-/]+\.(?:md|idd))')
+SPEC_PATH_RE = re.compile(r'(?:\.\./)*(atoms/[A-Za-z0-9_\-/]+\.(?:md|idd))')
 ATOM_HDR_RE  = re.compile(r'//\s*Atom:\s*(.+)')
 NOT_ATOM_RE  = re.compile(r'Not a Grace Commons atom')
 TITLE_RE     = re.compile(r'^title:\s*(.+)$', re.MULTILINE)
@@ -56,47 +52,6 @@ def is_grounded(repo, rel_path):
     return bool(re.search(r'^## Status\s*\n\s*`done\b', open(full, encoding="utf-8").read(), re.M))
 
 
-def composes_section(repo, comp_rel):
-    full = os.path.join(repo, comp_rel)
-    if not os.path.isfile(full):
-        return ""
-    out, capture, tree = [], False, False
-    for ln in open(full, encoding="utf-8").read().splitlines():
-        # a heading is `## Name`, or the <h2> of a section folded into a <details>
-        if re.match(r'^(?:##\s+|###\s+|\s*<h2\b[^>]*>\s*)Composes\b', ln):
-            capture = True; tree = ln.startswith('###'); continue
-        if capture and re.match(r'^(?:##\s+|\s*<h2\b)', ln) or (capture and tree and ln.startswith('### ')):
-            break
-        if capture:
-            out.append(ln)
-    return "\n".join(out)
-
-
-def direct_constituents(repo, comp_rel):
-    sec = composes_section(repo, comp_rel)
-    paths = set()
-    for m in SPEC_PATH_RE.finditer(sec):
-        paths.add(layout.new_path(m.group(1)))
-    for m in re.finditer(r'\]\(\./([A-Za-z0-9_\-]+\.(?:md|idd))\)', sec):
-        paths.add("library/compositions/" + m.group(1))
-    return paths
-
-
-def transitive_atoms(repo, comp_rel, seen=None):
-    if seen is None:
-        seen = set()
-    if comp_rel in seen:
-        return set()
-    seen.add(comp_rel)
-    atoms = set()
-    for p in direct_constituents(repo, comp_rel):
-        if p.startswith("library/atoms/"):
-            atoms.add(p)
-        elif p.startswith("library/compositions/"):
-            atoms |= transitive_atoms(repo, p, seen)
-    return atoms
-
-
 def domain_files(repo, app):
     for sub in ("domain", "src/domain"):
         d = os.path.join(repo, "demos", app, sub)
@@ -114,7 +69,7 @@ def parse_app(repo, app, title_index):
             app_entities.append(base); continue
         label_m = ATOM_HDR_RE.search(head)
         label = label_m.group(1).strip() if label_m else None
-        found = [layout.new_path(m.group(1)) for m in SPEC_PATH_RE.finditer(head) if m.group(1).startswith("atoms/")]
+        found = [layout.new_path(m.group(1)) for m in SPEC_PATH_RE.finditer(head)]
         for p in found:
             atom_paths.setdefault(p, set()).add(base)
             atom_labels[p] = lib_title(repo, p) or label
@@ -140,22 +95,16 @@ def main():
 
     atom_files = [os.path.relpath(p, repo) for p in glob.glob(os.path.join(repo, "library", "atoms", "**", "*.md"), recursive=True) + glob.glob(os.path.join(repo, "library", "atoms", "**", "*.idd"), recursive=True)
                   if os.path.basename(p).lower() not in ("readme.md", "index.md", "taxonomy.md")]
-    comp_files = [os.path.relpath(p, repo) for p in glob.glob(os.path.join(repo, "library", "compositions", "*.md")) + glob.glob(os.path.join(repo, "library", "compositions", "*.idd"))
-                  if os.path.basename(p).lower() not in ("readme.md", "index.md")]
     title_index = {}
     for p in atom_files:
         t = lib_title(repo, p)
         if t:
             title_index[t.lower()] = p
-    comp_atoms = {c: transitive_atoms(repo, c) for c in comp_files}
-    comp_name  = {c: lib_title(repo, c) for c in comp_files}
 
     apps = sorted({os.path.basename(os.path.dirname(p))
                    for p in glob.glob(os.path.join(repo, "demos", "*", ""))})
     summary = [f"# Grace Commons - Demo Recipes (generated {today})", "",
-               "_Atoms are authoritative when declared in code; spec-derived where a demo "
-               "declares none. Compositions are inferred from constituent-atom presence "
-               "(a capability upper bound, not proof of wiring)._", ""]
+               "_Atoms are authoritative: each is declared in the demo's code._", ""]
 
     for app in apps:
         atom_paths, atom_labels, app_entities, warnings, missing_path = parse_app(repo, app, title_index)
@@ -163,23 +112,7 @@ def main():
         app_atoms = set(atom_paths)
 
         if not app_atoms and not app_entities:
-            # spec-derived fallback: match demo name to a composition spec
-            cand = f"library/compositions/{app}.md"
-            if cand in comp_atoms:
-                lineage = "spec-derived (demo declares no `// Atom:` headers - add them)"
-                app_atoms = set(comp_atoms[cand])
-                for p in app_atoms:
-                    atom_labels[p] = lib_title(repo, p) or p
-            else:
-                continue
-
-        present, near = [], []
-        for c in sorted(comp_files):
-            needs = comp_atoms[c]
-            if needs and needs <= app_atoms:
-                present.append(c)
-            elif needs and (needs & app_atoms):
-                near.append((c, sorted(needs - app_atoms)))
+            continue
 
         recipe = {
             "app": f"demos/{app}", "generated": today, "lineage_source": lineage,
@@ -187,37 +120,20 @@ def main():
                        "modules": sorted(atom_paths.get(p, [])), "grounded": is_grounded(repo, p)}
                       for p in sorted(app_atoms)],
             "app_specific_entities": app_entities,
-            "compositions_inferred": [{"name": comp_name[c], "spec": c,
-                                       "constituent_atoms": sorted(comp_atoms[c])} for c in present],
-            "compositions_absent": [{"name": comp_name[c], "spec": c, "missing_atoms": miss}
-                                    for c, miss in near],
             "spec_path_errors": missing_path, "warnings": warnings,
         }
         json.dump(recipe, open(os.path.join(out, f"{app}.recipe.json"), "w"), indent=2)
 
-        L = [f"# {app} - Composition Recipe", "",
+        L = [f"# {app} - Recipe", "",
              f"_Generated {today} by `tools/recipe/generate_recipe.py`. Do not hand-edit - regenerate._", "",
              f"**App:** `demos/{app}`   |   **Lineage source:** {lineage}", "",
-             "## Atoms"]
-        if lineage.startswith("spec-derived"):
-            L.append("_(derived from the matching composition spec; the demo's code does not yet "
-                     "declare `// Atom:` headers, so this is what it SHOULD contain, not what it proves)_")
-        L.append("")
+             "## Atoms", ""]
         for a in recipe["atoms"]:
             g = "done" if a["grounded"] else "NOT DONE?"
             mods = (" - module(s): " + ", ".join(a["modules"])) if a["modules"] else ""
             L.append(f"- **{a['name']}** - `{a['spec']}` ({g}){mods}")
         if app_entities:
             L += ["", "## App-specific entities (NOT library atoms)", "", "- " + ", ".join(app_entities)]
-        L += ["", "## Compositions present (inferred - all constituent atoms available)", "",
-              "_Capability upper bound, not proof of wiring; add `// Composition:` headers to make authoritative._", ""]
-        for c in recipe["compositions_inferred"]:
-            cons = ", ".join(os.path.splitext(os.path.basename(x))[0] for x in c["constituent_atoms"])
-            L.append(f"- **{c['name']}** - `{c['spec']}`  [{cons}]")
-        L += ["", "## Compositions NOT present (named so claims stay honest)", ""]
-        for c in recipe["compositions_absent"]:
-            miss = ", ".join(os.path.splitext(os.path.basename(x))[0] for x in c["missing_atoms"])
-            L.append(f"- **{c['name']}** - missing atom(s): {miss}")
         L += ["", "## Validation", "",
               f"- Spec-path references resolve to a library file: "
               f"{'ALL OK' if not missing_path else 'ERRORS: ' + ', '.join(missing_path)}"]
@@ -230,12 +146,6 @@ def main():
 
         summary += [f"## {app}  ({lineage})",
                     f"- atoms ({len(recipe['atoms'])}): " + ", ".join(a["name"] for a in recipe["atoms"]),
-                    f"- compositions present (inferred): " +
-                    (", ".join(c["name"] for c in recipe["compositions_inferred"]) or "none"),
-                    f"- explicitly NOT present: " +
-                    (", ".join(c["name"] for c in recipe["compositions_absent"]
-                               if c["name"] in ("Multi-Party Approval", "Defensible Retention",
-                                                "Privileged Access Provisioning", "Capability-Backed Sharing")) or "-"),
                     (f"- WARNINGS: {len(warnings)}" if warnings else "- warnings: none"), ""]
 
     open(os.path.join(out, "RECIPES_SUMMARY.md"), "w").write("\n".join(summary))
