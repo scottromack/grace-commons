@@ -67,6 +67,10 @@ export interface Runtime {
    */
   readonly isAbsent: ((...args: any[]) => any);
   /**
+   * the value is blank: nothing, empty text, or an optional field not given (GRACE-lang Term blank: absent)
+   */
+  readonly isBlank: ((...args: any[]) => any);
+  /**
    * the values' text, one after another (Term list scope: `<list id>:<standing>`)
    */
   readonly join: ((...args: any[]) => any);
@@ -117,6 +121,10 @@ export interface Call {
    * a refusal of the call is its answer, not the action's (App answer 1)
    */
   readonly answersRefusal: boolean;
+  /**
+   * what the host supplies at the seam for the call, by the name the atom reads it under, or nothing
+   */
+  readonly seam: Value;
 }
 
 

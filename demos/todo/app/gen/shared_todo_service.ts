@@ -77,7 +77,8 @@ export function accept (
                                 rt.field (
                                   "offeredScope",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                              answersRefusal : false}} as any))),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))),
                       () => ({
                         tag : "call",
                         value : {
@@ -88,7 +89,8 @@ export function accept (
                             rt.field (
                               "offeredScope",
                               rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                          answersRefusal : false}} as any)),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any)),
                     () => $mod_core_lib_logic.ifElse (
                       $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
                       () => $mod_core_lib_logic.ifElse (
@@ -113,7 +115,8 @@ export function accept (
                                 rt.field (
                                   "offeredScope",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                              answersRefusal : false}} as any))),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))),
                       () => ({
                         tag : "call",
                         value : {
@@ -124,7 +127,8 @@ export function accept (
                             rt.field (
                               "offeredScope",
                               rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
@@ -133,7 +137,8 @@ export function accept (
                       args : [rt.field ("invitation token", input), rt.field (
                         "principalRef",
                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                      answersRefusal : false}} as any)),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any)),
                 () => ({
                   tag : "call",
                   value : {
@@ -142,7 +147,8 @@ export function accept (
                     args : [rt.field (
                       "principalRef",
                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                    answersRefusal : false}} as any)))),
+                    answersRefusal : false,
+                    seam : rt.nothing}} as any)))),
           () => ({
             tag : "call",
             value : {
@@ -153,14 +159,16 @@ export function accept (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -246,21 +254,24 @@ export function addAgent (
                                           args : [rt.field (
                                             "principalRef",
                                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                          answersRefusal : false}} as any)),
+                                          answersRefusal : false,
+                                          seam : rt.nothing}} as any)),
                                     () => ({
                                       tag : "call",
                                       value : {
                                         atom : "list Ordering",
                                         action : "Place Item",
                                         args : [rt.field ("agent", input), rt.field ("list id", input)],
-                                        answersRefusal : false}} as any)),
+                                        answersRefusal : false,
+                                        seam : rt.nothing}} as any)),
                                   () => ({
                                     tag : "call",
                                     value : {
                                       atom : "Permissions",
                                       action : "Grant",
                                       args : [rt.field ("agent", input), rt.join ([rt.field ("list id", input), rt.text (":member")])],
-                                      answersRefusal : false}} as any)),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
                                 () => ({
                                   tag : "call",
                                   value : {
@@ -269,21 +280,24 @@ export function addAgent (
                                     args : [rt.field (
                                       "principalRef",
                                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                    answersRefusal : false}} as any))),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any))),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "List",
                                 action : "Read List",
                                 args : [rt.field ("list id", input)],
-                                answersRefusal : false}} as any)),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any)),
                           () => ({
                             tag : "call",
                             value : {
                               atom : "Actor Identity",
                               action : "Read Actor",
                               args : [rt.field ("agent", input)],
-                              answersRefusal : false}} as any))))),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))))),
                   () => ({
                     tag : "call",
                     value : {
@@ -292,7 +306,8 @@ export function addAgent (
                       args : [rt.field (
                         "principalRef",
                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("agent", input), rt.text (":keeper")])],
-                      answersRefusal : false}} as any))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))),
               () => ({
                 tag : "call",
                 value : {
@@ -301,7 +316,8 @@ export function addAgent (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -312,14 +328,16 @@ export function addAgent (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -405,28 +423,32 @@ export function addTask (
                                         args : [rt.field (
                                           "principalRef",
                                           rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                        answersRefusal : false}} as any)),
+                                        answersRefusal : false,
+                                        seam : rt.nothing}} as any)),
                                   () => ({
                                     tag : "call",
                                     value : {
                                       atom : "task Ordering",
                                       action : "Place Item",
                                       args : [rt.field ("list id", input), $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers))],
-                                      answersRefusal : false}} as any)),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
                                 () => ({
                                   tag : "call",
                                   value : {
                                     atom : "Task",
                                     action : "Read Task",
                                     args : [$mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers))],
-                                    answersRefusal : false}} as any)),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any)),
                               () => ({
                                 tag : "call",
                                 value : {
                                   atom : "Task",
                                   action : "Add",
                                   args : [rt.field ("list id", input), rt.field ("description", input), rt.omitted ("note", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
@@ -435,14 +457,16 @@ export function addTask (
                                 args : [rt.field (
                                   "principalRef",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "List",
                             action : "Read List",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)))))),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)))))),
               () => ({
                 tag : "call",
                 value : {
@@ -451,7 +475,8 @@ export function addTask (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -462,14 +487,16 @@ export function addTask (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -500,7 +527,8 @@ export function appPermission49 (
         atom : "Credential",
         action : "Verify",
         args : [rt.beforeLast (".", rt.field ("bearer key", input)), rt.text ("agent key"), rt.afterLast (".", rt.field ("bearer key", input))],
-        answersRefusal : false}} as any));
+        answersRefusal : false,
+        seam : rt.nothing}} as any));
 }
 
 /**
@@ -583,14 +611,16 @@ export function cancelInvitation (
                               args : [rt.field ("invitation id", input), rt.field (
                                 "principalRef",
                                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("invitation cancelled")],
-                              answersRefusal : false}} as any))),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))),
                       () => ({
                         tag : "call",
                         value : {
                           atom : "Invitation",
                           action : "Read",
                           args : [rt.filter (["invitationId"], [rt.field ("invitation id", input)])],
-                          answersRefusal : false}} as any))))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))))),
               () => ({
                 tag : "call",
                 value : {
@@ -599,7 +629,8 @@ export function cancelInvitation (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -610,14 +641,16 @@ export function cancelInvitation (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -695,21 +728,24 @@ export function clearAnyReaction (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "Reaction",
                                 action : "Clear",
                                 args : [rt.field ("task id", input)],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
                             action : "Read",
                             args : [rt.field ("list id", input), rt.seconds (604800)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -718,14 +754,16 @@ export function clearAnyReaction (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "List",
                       action : "Read List",
                       args : [rt.field ("list id", input)],
-                      answersRefusal : false}} as any))))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))))),
           () => ({
             tag : "call",
             value : {
@@ -734,14 +772,16 @@ export function clearAnyReaction (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -826,21 +866,24 @@ export function clearDueDate (
                                       args : [rt.field (
                                         "principalRef",
                                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                      answersRefusal : false}} as any)),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
                                 () => ({
                                   tag : "call",
                                   value : {
                                     atom : "Due Date",
                                     action : "Clear",
                                     args : [rt.field ("task id", input)],
-                                    answersRefusal : false}} as any))),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any))),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "Task",
                                 action : "Read Active",
                                 args : [rt.field ("list id", input)],
-                                answersRefusal : false}} as any)),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any)),
                           () => ({
                             tag : "call",
                             value : {
@@ -849,14 +892,16 @@ export function clearDueDate (
                               args : [rt.field (
                                 "principalRef",
                                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                              answersRefusal : false}} as any))),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))),
                       () => ({
                         tag : "call",
                         value : {
                           atom : "List",
                           action : "Read List",
                           args : [rt.field ("list id", input)],
-                          answersRefusal : false}} as any))))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))))),
               () => ({
                 tag : "call",
                 value : {
@@ -865,7 +910,8 @@ export function clearDueDate (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -876,14 +922,16 @@ export function clearDueDate (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -967,7 +1015,8 @@ export function clearReaction (
                                       args : [rt.field (
                                         "principalRef",
                                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                      answersRefusal : false}} as any)),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
                                 () => ({
                                   tag : "call",
                                   value : {
@@ -978,7 +1027,8 @@ export function clearReaction (
                                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("task id", input), $mod_core_lib_optionals.withDefault (
                                       () => rt.nothing,
                                       $mod_core_lib_lists.at (0, rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))],
-                                    answersRefusal : false}} as any)),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any)),
                               () => $mod_core_lib_logic.ifElse (
                                 $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 6),
                                 () => ({
@@ -992,7 +1042,8 @@ export function clearReaction (
                                     args : [rt.field (
                                       "principalRef",
                                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                    answersRefusal : false}} as any))),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any))),
                             () => ({
                               tag : "call",
                               value : {
@@ -1001,14 +1052,16 @@ export function clearReaction (
                                 args : [rt.field (
                                   "principalRef",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("task id", input)],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
                             action : "Read",
                             args : [rt.field ("list id", input), rt.seconds (604800)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -1017,14 +1070,16 @@ export function clearReaction (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "List",
                       action : "Read List",
                       args : [rt.field ("list id", input)],
-                      answersRefusal : false}} as any))))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))))),
           () => ({
             tag : "call",
             value : {
@@ -1033,14 +1088,16 @@ export function clearReaction (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -1118,7 +1175,8 @@ export function complete (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
@@ -1127,14 +1185,16 @@ export function complete (
                                 args : [rt.field ("task id", input), rt.field (
                                   "principalRef",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
                             action : "Read",
                             args : [rt.field ("list id", input), rt.seconds (604800)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -1143,14 +1203,16 @@ export function complete (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "List",
                       action : "Read List",
                       args : [rt.field ("list id", input)],
-                      answersRefusal : false}} as any))))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))))),
           () => ({
             tag : "call",
             value : {
@@ -1159,14 +1221,16 @@ export function complete (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -1216,7 +1280,8 @@ export function decline (
                     atom : "Invitation",
                     action : "Decline",
                     args : [rt.field ("invitation token", input)],
-                    answersRefusal : false}} as any)))),
+                    answersRefusal : false,
+                    seam : rt.nothing}} as any)))),
           () => ({
             tag : "call",
             value : {
@@ -1227,14 +1292,16 @@ export function decline (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -1291,7 +1358,8 @@ export function deleteList (
                         atom : "List",
                         action : "Delete List",
                         args : [rt.field ("list id", input)],
-                        answersRefusal : false}} as any)))),
+                        answersRefusal : false,
+                        seam : rt.nothing}} as any)))),
               () => ({
                 tag : "call",
                 value : {
@@ -1300,7 +1368,8 @@ export function deleteList (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -1311,14 +1380,16 @@ export function deleteList (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -1403,21 +1474,24 @@ export function deleteTask (
                                       args : [rt.field (
                                         "principalRef",
                                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                      answersRefusal : false}} as any)),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
                                 () => ({
                                   tag : "call",
                                   value : {
                                     atom : "Task",
                                     action : "Delete",
                                     args : [rt.field ("task id", input)],
-                                    answersRefusal : false}} as any))),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any))),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "Task",
                                 action : "Read",
                                 args : [rt.field ("list id", input), rt.seconds (604800)],
-                                answersRefusal : false}} as any)),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any)),
                           () => ({
                             tag : "call",
                             value : {
@@ -1426,14 +1500,16 @@ export function deleteTask (
                               args : [rt.field (
                                 "principalRef",
                                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                              answersRefusal : false}} as any))),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))),
                       () => ({
                         tag : "call",
                         value : {
                           atom : "List",
                           action : "Read List",
                           args : [rt.field ("list id", input)],
-                          answersRefusal : false}} as any))))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))))),
               () => ({
                 tag : "call",
                 value : {
@@ -1442,7 +1518,8 @@ export function deleteTask (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -1453,14 +1530,16 @@ export function deleteTask (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -1538,7 +1617,8 @@ export function drop (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
@@ -1547,14 +1627,16 @@ export function drop (
                                 args : [rt.field ("task id", input), rt.field (
                                   "principalRef",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
                             action : "Read Active",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -1563,14 +1645,16 @@ export function drop (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "List",
                       action : "Read List",
                       args : [rt.field ("list id", input)],
-                      answersRefusal : false}} as any))))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))))),
           () => ({
             tag : "call",
             value : {
@@ -1579,14 +1663,16 @@ export function drop (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -1683,21 +1769,24 @@ export function editTask (
                                           args : [rt.field (
                                             "principalRef",
                                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                          answersRefusal : false}} as any)),
+                                          answersRefusal : false,
+                                          seam : rt.nothing}} as any)),
                                     () => ({
                                       tag : "call",
                                       value : {
                                         atom : "Task",
                                         action : "Edit",
                                         args : [rt.field ("task id", input), rt.field ("new description", input), rt.omitted ("new note", input)],
-                                        answersRefusal : false}} as any))),
+                                        answersRefusal : false,
+                                        seam : rt.nothing}} as any))),
                                 () => ({
                                   tag : "call",
                                   value : {
                                     atom : "Task",
                                     action : "Read",
                                     args : [rt.field ("list id", input), rt.seconds (604800)],
-                                    answersRefusal : false}} as any)),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any)),
                               () => ({
                                 tag : "call",
                                 value : {
@@ -1706,14 +1795,16 @@ export function editTask (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                  answersRefusal : false}} as any))),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any))),
                           () => ({
                             tag : "call",
                             value : {
                               atom : "List",
                               action : "Read List",
                               args : [rt.field ("list id", input)],
-                              answersRefusal : false}} as any))))))),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))))))),
               () => ({
                 tag : "call",
                 value : {
@@ -1722,7 +1813,8 @@ export function editTask (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -1733,18 +1825,20 @@ export function editTask (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
- * move task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the move task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call task Ordering's Move Item (the move task row, Bond instance 5, Bond instance 6); call list Ordering's Place Item (the move task row, Bond instance 7); answer (App answer 3)
+ * move task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the move task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call task Ordering's Move Item (the move task row, Bond instance 5, Bond instance 6); call list Ordering's Place Item (the move task row, Bond instance 7); answer (App answer 3)
  */
 export function moveTask (
   rt: $type_shared_todo_seam.Runtime,
@@ -1797,7 +1891,7 @@ export function moveTask (
                         $mod_core_lib_logic.not (rt.isWhole (rt.field ("place", input)))),
                       () => ({
                         tag : "refuse",
-                        value : "invalidRequest"} as any),
+                        value : "invalidPlace"} as any),
                       () => $mod_core_lib_logic.ifElse (
                         $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
                         () => $mod_core_lib_logic.ifElse (
@@ -1832,21 +1926,24 @@ export function moveTask (
                                         args : [rt.field (
                                           "principalRef",
                                           rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                        answersRefusal : false}} as any)),
+                                        answersRefusal : false,
+                                        seam : rt.nothing}} as any)),
                                   () => ({
                                     tag : "call",
                                     value : {
                                       atom : "task Ordering",
                                       action : "Move Item",
                                       args : [rt.field ("list id", input), rt.field ("task id", input), rt.field ("place", input)],
-                                      answersRefusal : false}} as any))),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any))),
                               () => ({
                                 tag : "call",
                                 value : {
                                   atom : "Task",
                                   action : "Read Active",
                                   args : [rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
@@ -1855,14 +1952,16 @@ export function moveTask (
                                 args : [rt.field (
                                   "principalRef",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "List",
                             action : "Read List",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)))))),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)))))),
               () => ({
                 tag : "call",
                 value : {
@@ -1871,7 +1970,8 @@ export function moveTask (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -1882,14 +1982,16 @@ export function moveTask (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -1943,7 +2045,8 @@ export function readMyEmail (
                     args : [rt.field (
                       "principalRef",
                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                    answersRefusal : false}} as any)),
+                    answersRefusal : false,
+                    seam : rt.nothing}} as any)),
               () => ({
                 tag : "call",
                 value : {
@@ -1952,7 +2055,8 @@ export function readMyEmail (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -1963,14 +2067,348 @@ export function readMyEmail (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
+}
+
+/**
+ * remove agent: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Read List (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6); refuse (Bonds Key 24, Execution Contract Refusal 3 (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Permissions's Read (the remove agent row); call Permissions's Revoke (the remove agent row); call task Ordering's Read Order (the remove agent row, Bond instance 6); call Task's Read Task (the remove agent row); call Assignment's Active For (the remove agent row); call Assignment's Recall (the remove agent row); call list Ordering's Remove Item (the remove agent row, Bond instance 7); call list Ordering's Place Item (the remove agent row, Bond instance 7); answer (the remove agent row)
+ */
+export function removeAgent (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted"),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))), "permitted")),
+                () => ({
+                  tag : "refuse",
+                  value : "denied"} as any),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                  () => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))), "permitted")),
+                    () => ({
+                      tag : "refuse",
+                      value : "denied"} as any),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+                      () => ({
+                        tag : "refuse",
+                        value : "invalidRequest"} as any),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_logic.not (rt.isText (rt.field ("agent", input))),
+                        () => ({
+                          tag : "refuse",
+                          value : "invalidRequest"} as any),
+                        () => $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))), "none"),
+                            () => ({
+                              tag : "refuse",
+                              value : "notKnown"} as any),
+                            () => $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
+                              () => $mod_core_lib_logic.ifElse (
+                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 6),
+                                () => $mod_core_lib_logic.ifElse (
+                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 7),
+                                  () => $mod_core_lib_logic.ifElse (
+                                    $mod_core_lib_logic.not (rt.isAbsent ($mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_lists.filter (
+                                          (item: any) => $mod_core_lib_logic.and (
+                                            $mod_core_lib_logic.and (
+                                              $mod_core_lib_equality.equal (rt.tagOf (rt.field ("status", item)), "active"),
+                                              rt.same (rt.field ("subjectRef", item), rt.field ("agent", input))),
+                                            rt.same (rt.field ("actionScope", item), rt.join ([rt.field ("list id", input), rt.text (":member")]))),
+                                          rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (7, answers)))))))),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 8),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 9),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 10),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 11),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 12),
+                                              () => $mod_core_lib_logic.ifElse (
+                                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 13),
+                                                () => $mod_core_lib_logic.ifElse (
+                                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 14),
+                                                  () => ({
+                                                    tag : "answer",
+                                                    value : rt.arm ("ok")} as any),
+                                                  () => ({
+                                                    tag : "call",
+                                                    value : {
+                                                      atom : "list Ordering",
+                                                      action : "Place Item",
+                                                      args : [rt.field (
+                                                        "principalRef",
+                                                        rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                                                      answersRefusal : false,
+                                                      seam : rt.nothing}} as any)),
+                                                () => ({
+                                                  tag : "call",
+                                                  value : {
+                                                    atom : "list Ordering",
+                                                    action : "Remove Item",
+                                                    args : [rt.field ("agent", input), rt.field ("list id", input)],
+                                                    answersRefusal : false,
+                                                    seam : rt.nothing}} as any)),
+                                              () => ({
+                                                tag : "each",
+                                                value : {
+                                                  atom : "Assignment",
+                                                  action : "Recall",
+                                                  args : $mod_core_lib_lists.map (
+                                                    (item: any) => [rt.field ("assignmentId", rt.valueOf (rt.field ("p0", item)))],
+                                                    $mod_core_lib_lists.filter (
+                                                      (item: any) => $mod_core_lib_logic.and (
+                                                        $mod_core_lib_logic.and (
+                                                          $mod_core_lib_logic.and (
+                                                            $mod_core_lib_equality.equal (rt.tagOf (rt.field ("p0", item)), "assignment"),
+                                                            rt.same (rt.field ("assigneeRef", rt.valueOf (rt.field ("p0", item))), rt.field ("agent", input))),
+                                                          rt.same (rt.field ("listId", rt.field ("p1", item)), rt.field ("list id", input))),
+                                                        rt.isBlank (rt.field ("completedAt", rt.field ("p1", item)))),
+                                                      $mod_core_lib_lists.zipWith (
+                                                        (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
+                                                        rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (11, answers))),
+                                                        rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (10, answers))))))}} as any)),
+                                            () => ({
+                                              tag : "each",
+                                              value : {
+                                                atom : "Assignment",
+                                                action : "Active For",
+                                                args : $mod_core_lib_lists.map (
+                                                  (item: any) => [item],
+                                                  rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers))))}} as any)),
+                                          () => ({
+                                            tag : "each",
+                                            value : {
+                                              atom : "Task",
+                                              action : "Read Task",
+                                              args : $mod_core_lib_lists.map (
+                                                (item: any) => [item],
+                                                rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers))))}} as any)),
+                                        () => ({
+                                          tag : "call",
+                                          value : {
+                                            atom : "task Ordering",
+                                            action : "Read Order",
+                                            args : [rt.field ("list id", input)],
+                                            answersRefusal : false,
+                                            seam : rt.nothing}} as any)),
+                                      () => ({
+                                        tag : "call",
+                                        value : {
+                                          atom : "Permissions",
+                                          action : "Revoke",
+                                          args : [rt.field (
+                                            "grantId",
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_lists.filter (
+                                                  (item: any) => $mod_core_lib_logic.and (
+                                                    $mod_core_lib_logic.and (
+                                                      $mod_core_lib_equality.equal (rt.tagOf (rt.field ("status", item)), "active"),
+                                                      rt.same (rt.field ("subjectRef", item), rt.field ("agent", input))),
+                                                    rt.same (rt.field ("actionScope", item), rt.join ([rt.field ("list id", input), rt.text (":member")]))),
+                                                  rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (7, answers)))))))],
+                                          answersRefusal : false,
+                                          seam : rt.nothing}} as any)),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 8),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 9),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 10),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 11),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 12),
+                                              () => $mod_core_lib_logic.ifElse (
+                                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 13),
+                                                () => ({
+                                                  tag : "answer",
+                                                  value : rt.arm ("ok")} as any),
+                                                () => ({
+                                                  tag : "call",
+                                                  value : {
+                                                    atom : "list Ordering",
+                                                    action : "Place Item",
+                                                    args : [rt.field (
+                                                      "principalRef",
+                                                      rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
+                                                    answersRefusal : false,
+                                                    seam : rt.nothing}} as any)),
+                                              () => ({
+                                                tag : "call",
+                                                value : {
+                                                  atom : "list Ordering",
+                                                  action : "Remove Item",
+                                                  args : [rt.field ("agent", input), rt.field ("list id", input)],
+                                                  answersRefusal : false,
+                                                  seam : rt.nothing}} as any)),
+                                            () => ({
+                                              tag : "each",
+                                              value : {
+                                                atom : "Assignment",
+                                                action : "Recall",
+                                                args : $mod_core_lib_lists.map (
+                                                  (item: any) => [rt.field ("assignmentId", rt.valueOf (rt.field ("p0", item)))],
+                                                  $mod_core_lib_lists.filter (
+                                                    (item: any) => $mod_core_lib_logic.and (
+                                                      $mod_core_lib_logic.and (
+                                                        $mod_core_lib_logic.and (
+                                                          $mod_core_lib_equality.equal (rt.tagOf (rt.field ("p0", item)), "assignment"),
+                                                          rt.same (rt.field ("assigneeRef", rt.valueOf (rt.field ("p0", item))), rt.field ("agent", input))),
+                                                        rt.same (rt.field ("listId", rt.field ("p1", item)), rt.field ("list id", input))),
+                                                      rt.isBlank (rt.field ("completedAt", rt.field ("p1", item)))),
+                                                    $mod_core_lib_lists.zipWith (
+                                                      (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
+                                                      rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (10, answers))),
+                                                      rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers))))))}} as any)),
+                                          () => ({
+                                            tag : "each",
+                                            value : {
+                                              atom : "Assignment",
+                                              action : "Active For",
+                                              args : $mod_core_lib_lists.map (
+                                                (item: any) => [item],
+                                                rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (8, answers))))}} as any)),
+                                        () => ({
+                                          tag : "each",
+                                          value : {
+                                            atom : "Task",
+                                            action : "Read Task",
+                                            args : $mod_core_lib_lists.map (
+                                              (item: any) => [item],
+                                              rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (8, answers))))}} as any)),
+                                      () => ({
+                                        tag : "call",
+                                        value : {
+                                          atom : "task Ordering",
+                                          action : "Read Order",
+                                          args : [rt.field ("list id", input)],
+                                          answersRefusal : false,
+                                          seam : rt.nothing}} as any))),
+                                  () => ({
+                                    tag : "call",
+                                    value : {
+                                      atom : "Permissions",
+                                      action : "Read",
+                                      args : [rt.filter (
+                                        ["subjectRef", "actionScope", "status"],
+                                        [rt.field ("agent", input), rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.text ("active")])],
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
+                                () => ({
+                                  tag : "call",
+                                  value : {
+                                    atom : "Actor Identity",
+                                    action : "Read Actor",
+                                    args : [rt.field (
+                                      "principalRef",
+                                      rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any)),
+                              () => ({
+                                tag : "call",
+                                value : {
+                                  atom : "Actor Identity",
+                                  action : "Read Actor",
+                                  args : [rt.field ("agent", input)],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any))),
+                          () => ({
+                            tag : "call",
+                            value : {
+                              atom : "List",
+                              action : "Read List",
+                              args : [rt.field ("list id", input)],
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any))))),
+                  () => ({
+                    tag : "call",
+                    value : {
+                      atom : "Permissions",
+                      action : "Permitted",
+                      args : [rt.field (
+                        "principalRef",
+                        rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("agent", input), rt.text (":keeper")])],
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))),
+              () => ({
+                tag : "call",
+                value : {
+                  atom : "Permissions",
+                  action : "Permitted",
+                  args : [rt.field (
+                    "principalRef",
+                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2045,21 +2483,24 @@ export function renameList (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "List",
                                 action : "Rename List",
                                 args : [rt.field ("list id", input), rt.field ("name", input)],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "List",
                             action : "Read List",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -2068,7 +2509,8 @@ export function renameList (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))))),
               () => ({
                 tag : "call",
                 value : {
@@ -2077,7 +2519,8 @@ export function renameList (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -2088,14 +2531,16 @@ export function renameList (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2173,21 +2618,24 @@ export function reopenTask (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "Task",
                                 action : "Reopen",
                                 args : [rt.field ("task id", input)],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
                             action : "Read",
                             args : [rt.field ("list id", input), rt.seconds (604800)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -2196,14 +2644,16 @@ export function reopenTask (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "List",
                       action : "Read List",
                       args : [rt.field ("list id", input)],
-                      answersRefusal : false}} as any))))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))))),
           () => ({
             tag : "call",
             value : {
@@ -2212,14 +2662,16 @@ export function reopenTask (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2304,7 +2756,8 @@ export function replaceReaction (
                                       args : [rt.field (
                                         "principalRef",
                                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                      answersRefusal : false}} as any)),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
                                 () => ({
                                   tag : "call",
                                   value : {
@@ -2313,21 +2766,24 @@ export function replaceReaction (
                                     args : [rt.field (
                                       "principalRef",
                                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("task id", input), rt.field ("reaction name", input)],
-                                    answersRefusal : false}} as any)),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any)),
                               () => ({
                                 tag : "call",
                                 value : {
                                   atom : "Reaction",
                                   action : "Clear",
                                   args : [rt.field ("task id", input)],
-                                  answersRefusal : false}} as any))),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any))),
                           () => ({
                             tag : "call",
                             value : {
                               atom : "Task",
                               action : "Read",
                               args : [rt.field ("list id", input), rt.seconds (604800)],
-                              answersRefusal : false}} as any)),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any)),
                         () => ({
                           tag : "call",
                           value : {
@@ -2336,14 +2792,16 @@ export function replaceReaction (
                             args : [rt.field (
                               "principalRef",
                               rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                            answersRefusal : false}} as any))),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any))),
                     () => ({
                       tag : "call",
                       value : {
                         atom : "List",
                         action : "Read List",
                         args : [rt.field ("list id", input)],
-                        answersRefusal : false}} as any)))))),
+                        answersRefusal : false,
+                        seam : rt.nothing}} as any)))))),
           () => ({
             tag : "call",
             value : {
@@ -2352,14 +2810,16 @@ export function replaceReaction (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2443,28 +2903,32 @@ export function restoreTask (
                                       args : [rt.field (
                                         "principalRef",
                                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                      answersRefusal : false}} as any)),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any)),
                                 () => ({
                                   tag : "call",
                                   value : {
                                     atom : "Task",
                                     action : "Restore",
                                     args : [rt.field ("task id", input)],
-                                    answersRefusal : false}} as any))),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any))),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "Task",
                                 action : "Read Task",
                                 args : [rt.field ("task id", input)],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "List",
                             action : "Read List",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -2473,7 +2937,8 @@ export function restoreTask (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))))),
               () => ({
                 tag : "call",
                 value : {
@@ -2482,7 +2947,8 @@ export function restoreTask (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -2493,14 +2959,16 @@ export function restoreTask (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2571,7 +3039,8 @@ export function revokeAgentKey (
                         atom : "Credential",
                         action : "Read",
                         args : [rt.filter (["principalRef", "credentialType"], [rt.field ("agent", input), rt.text ("agent key")])],
-                        answersRefusal : false}} as any)))),
+                        answersRefusal : false,
+                        seam : rt.nothing}} as any)))),
               () => ({
                 tag : "call",
                 value : {
@@ -2580,7 +3049,8 @@ export function revokeAgentKey (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("agent", input), rt.text (":keeper")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -2591,14 +3061,16 @@ export function revokeAgentKey (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2688,21 +3160,24 @@ export function setDueDate (
                                         args : [rt.field (
                                           "principalRef",
                                           rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                        answersRefusal : false}} as any)),
+                                        answersRefusal : false,
+                                        seam : rt.nothing}} as any)),
                                   () => ({
                                     tag : "call",
                                     value : {
                                       atom : "Due Date",
                                       action : "Set",
                                       args : [rt.field ("task id", input), rt.field ("due day", input)],
-                                      answersRefusal : false}} as any))),
+                                      answersRefusal : false,
+                                      seam : rt.nothing}} as any))),
                               () => ({
                                 tag : "call",
                                 value : {
                                   atom : "Task",
                                   action : "Read Active",
                                   args : [rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
@@ -2711,14 +3186,16 @@ export function setDueDate (
                                 args : [rt.field (
                                   "principalRef",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "List",
                             action : "Read List",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)))))),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)))))),
               () => ({
                 tag : "call",
                 value : {
@@ -2727,7 +3204,8 @@ export function setDueDate (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -2738,14 +3216,126 @@ export function setDueDate (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
+}
+
+/**
+ * set my place: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 9); refuse (App answer 9); call Calendar Time's Change (the set my place row); refuse (the set my place row, Execution Contract Partial failure 1); call Calendar Time's Open (the set my place row); answer (the set my place row)
+ */
+export function setMyPlace (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted"),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_logic.not (rt.isText (rt.field ("time zone", input))),
+              () => ({
+                tag : "refuse",
+                value : "unknownTimeZone"} as any),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_logic.not (rt.isText (rt.field ("week start", input))),
+                () => ({
+                  tag : "refuse",
+                  value : "invalidWeekStart"} as any),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+                  () => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_logic.and (
+                      $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))), "refused"),
+                      $mod_core_lib_logic.not ($mod_core_lib_equality.equal (
+                        rt.tagOf (rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)))),
+                        "notKnown"))),
+                    () => ({
+                      tag : "refuse",
+                      value : rt.tagOf (rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))} as any),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_logic.and (
+                        $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))), "refused"),
+                        $mod_core_lib_equality.equal (
+                          rt.tagOf (rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)))),
+                          "notKnown")),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                        () => ({
+                          tag : "answer",
+                          value : rt.arm ("ok")} as any),
+                        () => ({
+                          tag : "call",
+                          value : {
+                            atom : "Calendar Time",
+                            action : "Open",
+                            args : [rt.field ("time zone", input), rt.field ("week start", input)],
+                            answersRefusal : false,
+                            seam : rt.record (
+                              ["allocatedPlaceId"],
+                              [rt.field (
+                                "principalRef",
+                                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))])}} as any)),
+                      () => ({
+                        tag : "answer",
+                        value : rt.arm ("ok")} as any))),
+                  () => ({
+                    tag : "call",
+                    value : {
+                      atom : "Calendar Time",
+                      action : "Change",
+                      args : [rt.field (
+                        "principalRef",
+                        rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("time zone", input), rt.field ("week start", input)],
+                      answersRefusal : true,
+                      seam : rt.nothing}} as any))))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2828,7 +3418,8 @@ export function setReaction (
                                     args : [rt.field (
                                       "principalRef",
                                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                    answersRefusal : false}} as any)),
+                                    answersRefusal : false,
+                                    seam : rt.nothing}} as any)),
                               () => ({
                                 tag : "call",
                                 value : {
@@ -2837,14 +3428,16 @@ export function setReaction (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("task id", input), rt.field ("reaction name", input)],
-                                  answersRefusal : false}} as any))),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any))),
                           () => ({
                             tag : "call",
                             value : {
                               atom : "Task",
                               action : "Read",
                               args : [rt.field ("list id", input), rt.seconds (604800)],
-                              answersRefusal : false}} as any)),
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any)),
                         () => ({
                           tag : "call",
                           value : {
@@ -2853,14 +3446,16 @@ export function setReaction (
                             args : [rt.field (
                               "principalRef",
                               rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                            answersRefusal : false}} as any))),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any))),
                     () => ({
                       tag : "call",
                       value : {
                         atom : "List",
                         action : "Read List",
                         args : [rt.field ("list id", input)],
-                        answersRefusal : false}} as any)))))),
+                        answersRefusal : false,
+                        seam : rt.nothing}} as any)))))),
           () => ({
             tag : "call",
             value : {
@@ -2869,14 +3464,16 @@ export function setReaction (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -2930,7 +3527,8 @@ export function setUserName (
                       args : [rt.field (
                         "principalRef",
                         rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("user name", input)],
-                      answersRefusal : false}} as any)),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any)),
                 () => ({
                   tag : "call",
                   value : {
@@ -2939,7 +3537,8 @@ export function setUserName (
                     args : [rt.field (
                       "principalRef",
                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                    answersRefusal : false}} as any)))),
+                    answersRefusal : false,
+                    seam : rt.nothing}} as any)))),
           () => ({
             tag : "call",
             value : {
@@ -2950,14 +3549,16 @@ export function setUserName (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -3004,7 +3605,8 @@ export function signOut (
                   args : [session, rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("signed out")],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -3015,14 +3617,16 @@ export function signOut (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -3100,7 +3704,8 @@ export function take (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
@@ -3109,14 +3714,16 @@ export function take (
                                 args : [rt.field ("task id", input), rt.field (
                                   "principalRef",
                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
                             action : "Read Active",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -3125,14 +3732,16 @@ export function take (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "List",
                       action : "Read List",
                       args : [rt.field ("list id", input)],
-                      answersRefusal : false}} as any))))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))))),
           () => ({
             tag : "call",
             value : {
@@ -3141,14 +3750,16 @@ export function take (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -3226,21 +3837,24 @@ export function unassign (
                                   args : [rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("list id", input)],
-                                  answersRefusal : false}} as any)),
+                                  answersRefusal : false,
+                                  seam : rt.nothing}} as any)),
                             () => ({
                               tag : "call",
                               value : {
                                 atom : "Assignment",
                                 action : "Recall For Task",
                                 args : [rt.field ("task id", input)],
-                                answersRefusal : false}} as any))),
+                                answersRefusal : false,
+                                seam : rt.nothing}} as any))),
                         () => ({
                           tag : "call",
                           value : {
                             atom : "Task",
                             action : "Read Active",
                             args : [rt.field ("list id", input)],
-                            answersRefusal : false}} as any)),
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any)),
                       () => ({
                         tag : "call",
                         value : {
@@ -3249,14 +3863,16 @@ export function unassign (
                           args : [rt.field (
                             "principalRef",
                             rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                          answersRefusal : false}} as any))),
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any))),
                   () => ({
                     tag : "call",
                     value : {
                       atom : "List",
                       action : "Read List",
                       args : [rt.field ("list id", input)],
-                      answersRefusal : false}} as any))))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))))),
           () => ({
             tag : "call",
             value : {
@@ -3265,14 +3881,16 @@ export function unassign (
               args : [rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -3332,7 +3950,8 @@ export function whoAmI (
                     args : [rt.field (
                       "principalRef",
                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                    answersRefusal : false}} as any)),
+                    answersRefusal : false,
+                    seam : rt.nothing}} as any)),
               () => ({
                 tag : "call",
                 value : {
@@ -3341,7 +3960,8 @@ export function whoAmI (
                   args : [rt.field (
                     "principalRef",
                     rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -3352,14 +3972,16 @@ export function whoAmI (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
 
 /**
@@ -3425,7 +4047,8 @@ export function whoIActFor (
                           $mod_core_lib_optionals.withDefault (
                             () => rt.nothing,
                             $mod_core_lib_lists.at (0, rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))))],
-                        answersRefusal : false}} as any)),
+                        answersRefusal : false,
+                        seam : rt.nothing}} as any)),
                   () => ({
                     tag : "call",
                     value : {
@@ -3436,7 +4059,8 @@ export function whoIActFor (
                         $mod_core_lib_optionals.withDefault (
                           () => rt.nothing,
                           $mod_core_lib_lists.at (0, rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))))],
-                      answersRefusal : false}} as any)),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any)),
                 () => $mod_core_lib_logic.ifElse (
                   $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
                   () => $mod_core_lib_logic.ifElse (
@@ -3461,7 +4085,8 @@ export function whoIActFor (
                         $mod_core_lib_optionals.withDefault (
                           () => rt.nothing,
                           $mod_core_lib_lists.at (0, rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))))],
-                      answersRefusal : false}} as any))),
+                      answersRefusal : false,
+                      seam : rt.nothing}} as any))),
               () => ({
                 tag : "call",
                 value : {
@@ -3472,7 +4097,8 @@ export function whoIActFor (
                     [rt.join ([rt.field (
                       "principalRef",
                       rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":keeper")])])],
-                  answersRefusal : false}} as any))),
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
           () => ({
             tag : "call",
             value : {
@@ -3483,12 +4109,14 @@ export function whoIActFor (
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
                 "principalRef",
                 rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
-              answersRefusal : false}} as any))),
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
       () => ({
         tag : "call",
         value : {
           atom : "Session",
           action : "Validate",
           args : [session],
-          answersRefusal : true}} as any)));
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
 }
