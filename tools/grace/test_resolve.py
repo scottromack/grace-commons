@@ -961,9 +961,12 @@ def main() -> int:
     check("a step's moves in Term refusal order: Validate, the gate, the row's read of the record App check 1 confirms and "
           "its not-known, the row's calls with the arguments its words give (`the caller as assignee`), the answer",
           [m["kind"] for m in moves["take"]][:5] == ["no session", "call", "refuse", "call", "refuse"]
-          and tk[2] == ("Task", "Read Active", (("input", "list id"),))
+          # the key checks the row's calls owe come ahead of the row's first call (unit `tooling: a row's calls print
+          # the key checks the bonds owe`): List's Read List of the list id, Actor Identity's Read Actor of the caller
+          and tk[2:4] == [("List", "Read List", (("input", "list id"),)), ("Actor Identity", "Read Actor", (("caller",),))]
+          and tk[4] == ("Task", "Read Active", (("input", "list id"),))
           and moves["take"][rd + 1]["code"] == "not-known" and moves["take"][rd + 1]["if"][:2] == ("no record", moves["take"][rd]["place"])
-          and tk[3] == ("Assignment", "Assign", (("input", "task id"), ("caller",)))
+          and tk[5] == ("Assignment", "Assign", (("input", "task id"), ("caller",)))
           and not any(m.get("code") == "no" for m in moves["take"])
           and moves["take"][-1]["kind"] == "answer", moves["take"])
     ci, ad, rk = calls("cancel invitation"), calls("add agent"), calls("revoke agent key")
@@ -974,13 +977,14 @@ def main() -> int:
           and any(m.get("rule") == "Bonds Key 33, Key 34" for m in moves["cancel invitation"])
           and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"][1:]
           == ["Term need permission", "Term need permission"]
-          and ad[4] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
+          and ad[7] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
           and next(m for m in moves["revoke agent key"] if m["kind"] == "call" and m["action"] == "Revoke")["each"]
           == {"over": 3, "field": "effectiveStatus", "arm": "active", "rule": "Credential Term effective-active credential"}
           and rk[3][2][0][0] == "filter", (ci, ad, rk))
     check("a follow-up the bonds owe takes its row's place after the call it follows (`Permissions' Grant follows it`), "
           "and an action no form prints yet is left with the rule it stops at",
-          [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-3:] == ["call", "followed", "call"]
+          # List's Read List of the offered scope's list id, after Accept answers it (Bond instance 7, Bonds Key 22)
+          [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-4:] == ["call", "followed", "call", "call"]
           # App permission 61 retired with the app place (unit `app: the designs' moves Scott ruled yes`, settings.md
           # S3): set my place's row now calls Change first and Open on Change's not-known, which the step reads not yet
           and moves["set my place"] == ("the set my place row: a branch on Calendar Time's Change's refusal not-known, "
