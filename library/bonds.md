@@ -43,7 +43,7 @@ Term typed list field: a list field whose order counts and each of whose words i
 
 Term per-call field: a field whose value names, for each call of the line's calls, the call, a colon and the call's words as a list, the calls separated by slashes.
 
-Term per-action field: a field whose value names one or more actions, each as the action, a colon and the action's words as a list of one or more words, the actions separated by slashes.
+Term per-action field: a field whose value names one or more actions, each as the action, a colon and the action's words as a list of one or more words, the actions separated by slashes; a field that names an action with no word is a blank field (Term blank field).
 
 Term one-action field: a field whose value is the name of one action, the needing or offering atom's own.
 
@@ -104,7 +104,7 @@ Term no answer: a call of a need's bond kind that returns neither the call's ans
 
 Term owed call: a call of a need's bond kind that the app makes for another call, the owing call, and no step of an atom makes: the referential integrity check, owed by the call of an action of the needing atom that takes a key (Term referential integrity check); the on end call, owed by the call of an action the parent key's ends names that ends a value (Term on end call); and the follow-up call, owed by the call of the followed action that answers an answer the parent key names (Term follow-up call). A referential integrity check is made before the owing call's write commits or, for a take, before the owing call reads or acts on the record that carries the key, an on end call and a follow-up call immediately after the owing call answers and before the next call of the owing call's app action's own flow, or before the app action answers where no call of that flow follows. Where one owing call owes calls of atom instances, the app makes them instance by instance in the order it lists the atom instances, all the calls owed to one instance before any call owed to the next.
 
-Term deployment action: a run of calls that the app's page names as one action of the deployment, in one transaction, which every rule on this page that names an app action reads as an app action, the page's rule naming it standing for its row (Follow-up 8).
+Term deployment action: a run of calls that the app's page names as one action of the deployment, in one transaction, which every rule on this page that names an app action reads as an app action, and which takes the one clock reading and reads the commits made before it that Execution Contract Logic confinement 19 and Logic confinement 25 give an app action, the page's rule naming it standing for its row (Follow-up 8).
 
 Term build: of an app, the making of the app from its page and the atoms its page lists; an app whose build fails is not made.
 
@@ -198,7 +198,7 @@ Term existence check: the offering atom's own read that answers, for one value, 
 
 Term foreign key value: a key value a call of an app action carries, or an action of the needing atom takes, naming a record of the offering atom.
 
-Term referential integrity check: the app's read of a foreign key value through the offering atom's declared read, one per key value per app action, an owed call (Term owed call).
+Term referential integrity check: the app's read of a foreign key value through the offering atom's declared read, one for each take of the value by an action of the needing atom, an owed call (Term owed call).
 
 Term surrogate key: the value an atom mints for one of its records when the record is made, the host supplying it at the atom's seam (Key 15), naming that record alone.
 
@@ -230,7 +230,7 @@ Key 18: EVERY surrogate key's word MUST stand in the shared vocabulary.
 Key 19: An action MUST NOT take an id as the action's authority to act.
 Key 20: An atom MUST NOT use a name, an email address or a token digest as a record's id.
 Key 21: An action of the needing atom MUST take a key ONLY IF a record of the offering atom carries that key at that call, a call in a run Bond 15 names and a take by a need's on end action of the deleted parent key the on end call carries excepted.
-Key 22: The app MUST make the referential integrity check for EVERY foreign key value, inside the transaction of the app action, through a declared read of the offering atom, a take in a run Bond 15 names and a take by a need's on end action of the deleted parent key the on end call carries excepted.
+Key 22: The app MUST make the referential integrity check for EVERY take of a foreign key value, inside the transaction of the app action, through a declared read of the offering atom, a take in a run Bond 15 names and a take by a need's on end action of the deleted parent key the on end call carries excepted.
 Key 23: The needing atom MUST NOT call the offering atom.
 Key 24: IF the referential integrity check finds no record carrying the foreign key value THEN the app action MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
 Key 25: The app action MUST NOT answer storage-failure for a foreign key value no record carries (Execution Contract Refusal 3).
@@ -239,7 +239,7 @@ Key 27: An atom MUST declare a key need for EVERY reference the atom holds to a 
 Key 29: IF two key needs of one atom each name an on end action THEN the two key needs MUST NOT name one record under pairs.
 Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
 Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the app MUST make the instance's on end calls in code-point order of the deleted parent keys (Execution Contract Logic confinement 10), and the records those calls leave, up to the ids the host supplies (Key 15), MUST NOT depend on any other order.
-Key 33: IF an app action calls an atom's action with a key value AND the id of a child row THEN the app MUST confirm, through a declared read of that atom and with no step of the app action between the confirm and that atom call, that the child row carries that key value, a key value that atom action writes onto the child row excepted.
+Key 33: IF an app action calls an atom's action with a key value AND the id of a child row THEN the app MUST confirm, through a declared read of that atom and with no step of the app action other than another confirm of this rule between the confirm and that atom call, that the child row carries that key value, a key value that atom action writes onto the child row excepted.
 Key 34: IF the child row does not carry the key value THEN the app action MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
 ```
 
@@ -269,8 +269,8 @@ Term max payload size: the bound an offer sets on the size of one record an appe
 
 ```
 journal 1: An offer MUST keep EVERY record an append answered a place for in a call whose write committed (Execution Contract Database 1), unchanged, for the keep of EVERY need the offer serves that appends to the record's stream, the longest keep of those needs where the keeps differ.
-journal 2: A read MUST answer EVERY record the offer keeps whose place lies in the range AND EVERY record an earlier append of the read's own app action answered a place for whose place lies in the range, before that action's transaction commits (Execution Contract Logic confinement 25), the journal reads made for the read of the latest checkpoint excepted (journal 15), AND no other record, in the stream's order.
-journal 3: IF a read is issued after an append answered AND the read's range holds the appended record's place AND the offer keeps the appended record THEN the read MUST answer the appended record.
+journal 2: A read MUST answer EVERY record the offer keeps whose place lies in the range AND EVERY record an earlier append of the read's own app action answered a place for whose place lies in the range, before that action's transaction commits (Execution Contract Logic confinement 25), the journal reads made for the read of the latest checkpoint, and the read of a run outside every app action that journal 15 gives a commit, excepted (journal 15), AND no other record, in the stream's order.
+journal 3: IF a read is issued after an append answered AND the read's range holds the appended record's place AND the offer keeps the appended record THEN the read MUST answer the appended record, a read journal 15 holds to a commit excepted.
 journal 4: A needing atom MUST read a range ONLY within one stream's order.
 journal 5: A journal need MUST NOT ask for a record by the record's content AND MUST NOT ask to be told of a record appended later.
 journal 6: An atom that needs a keeping period other than the offer's keep MUST state the period as the keep of the atom's need.
@@ -424,7 +424,7 @@ Direction 6: IF a need of a layered bond kind is served by an offer of an atom i
 
 ## Status
 
-`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in git (`git log -- library/bonds.hist.md`). The last round: Final Critique 47 (2026-12-27), a delta round, frozen at 716c0332, three passes counted (GRID, EOS and Linus, each on claude-sonnet-5-5; EOS's first pass lapsed as a warm seat and was rerun on a fresh session, its findings triaged too, and the Claude reader is off): foundational count 7, cured: a deployment action reads as an app action in every rule that names one (Term deployment action, Bond 15), Bond 3 compares the scopes a permission need names under actions with the offer's scope (and the scopes are words of the need's scope type), a per-action field names one or more actions, each with one or more words (Term per-action field, Term blank field), Bond 22 (b) gates through the need, an app's page carries needs of permission, journal and seal only (Bond 23, Term app page need), a proof covers a place where its record set holds a record at that place, changed or not (Term latest checkpoint), and Key 22 excepts a take in a run Bond 15 names as Key 21 does; refining findings cured in the round: journal 2, journal 11, journal 14 and journal 15 say which records and reads they mean, Term call timeout's acquire clause, Key 33's declared read, Term call timeout names Durable Intent's pause bound; two held cures to the Execution Contract (a deployment action reads the clock once and has its App test); a delta round is next.
+`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in git (`git log -- library/bonds.hist.md`). The last round: Final Critique 48 (2026-12-27), a delta round, frozen at 2075586c, three passes counted (GRID, EOS and Linus, each on claude-sonnet-5-5; GRID's first pass lapsed as a warm seat and found nothing, and was rerun on a fresh session; the Claude reader is off): foundational count 3, cured: the referential integrity check is one for each take of a key value, as Key 21 asks, not one per key value per app action (Term referential integrity check, Key 22), a deployment action takes the one clock reading and the commits made before it that the Execution Contract gives an app action (Term deployment action), and journal 2 and journal 3 except the reads journal 15 holds to a commit; refining findings cured in the round: Key 33's two confirms, Term per-action field's blank field; the lock timeline, the call timeout's reading and the library overlaps placed no defect; a delta round is next.
 
 ```
 Deleted: guard 6. Bond 20 owns it: a guard call that answers no answer, made in an app action with no rule of the needing atom naming another answer, makes that app action answer state-unavailable.
