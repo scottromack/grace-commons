@@ -223,14 +223,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [live?.credentialId, c.input["new password"], rt.noExpiry],
             [who, c.input["new password"], "password", rt.noExpiry]][i];
   },
-  // change password: Verify of the caller, `password` and the current password; Issue; Rotate of the credential id Verify
-  // answers with the new password and Credential's no expiry as the expiry instant (Operation 86); (ending the caller's
-  // sessions, AFTER); Verify of the caller, `password` and the new password; Issue, the caller's new session
-  "change password": (c, i) => {
-    return [[c.caller, "password", c.input["current password"]], ,
-            [c.answers[0]?.value?.credentialId, c.input["new password"], rt.noExpiry],
-            [c.caller, "password", c.input["new password"]], ][i];
-  },
   // sign in with a provider: Find By Email; where found, Read of the owner's credentials of the provider's type and,
   // where none is effective-active (SKIP), Register of the owner, the provider's id, the type and no expiry; where none,
   // Mint Actor Id, Create (the provider's name as the user name, none where trimmed it exceeds the user name cap), Register
@@ -283,8 +275,6 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
     : i === 8 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "finish reset": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
     : i === 4 || i === 5 ? registerPasswordSeam(String(c.input["new password"])) : undefined),
-  "change password": (c, i) => (i === 0 ? verifyPasswordSeam(String(c.input["current password"]))
-    : i === 2 ? registerPasswordSeam(String(c.input["new password"])) : i === 3 ? verifyPasswordSeam(String(c.input["new password"])) : undefined),
   // a provider's credential: the provider's id is its material, derived as a link's is (App permission 14)
   "sign in with a provider": (c, i) => (i === 2 || i === 5 ? registerSeam(String(c.input["provider id"]))
     : i === 6 ? verifySeam(String(c.input["provider id"])) : undefined),
@@ -313,7 +303,6 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "finish sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
   "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
-  "change password": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
   // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
   "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
@@ -326,15 +315,6 @@ const afterVerify = async (c: Ctx, i: number, _call: unknown, refuse: AppRefuse)
 };
 const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>,
                              refuse: AppRefuse) => Promise<void>> = {
-  // App answer 11, 25 after each Verify; Term ending a person's sessions after the Rotate (the caller's own
-  // sessions too, App answer 24), in the action's one transaction, before the Verify and Issue of the new session
-  "change password": async (c, i, call, refuse) => {
-    if (i === 0 || i === 3) await afterVerify(c, i, call, refuse);
-    if (i === 2) {
-      const all = await call("Credential", "Read", [{ principalRef: c.caller }]);
-      for (const x of Array.isArray(all) ? all : []) await call("Session", "Revoke Sessions For Credential", [x.credentialId]);
-    }
-  },
   "sign in with a provider": async (c, i, call, refuse) => { if (i === 6) await afterVerify(c, i, call, refuse); },
   "request sign up": async (c, i) => {
     if (i === 3) c.mail = { kind: "sign-up link", email: normal(c.input["email"]), actorId: c.answers[1], token: c.token! };
@@ -532,6 +512,8 @@ const CALL_SEAM: Record<string, (args: readonly unknown[]) => Record<string, unk
   "Invitation Decline": (args) => tokenSeam(args[0]),
   // Credential's Verify: the check function the derivation registry gives the call's credential type (the settings
   // table's derivation registry row; host.ts), of the material it presents
+  // Credential's Rotate of a password (finish reset and change password): the verifier its new material derives
+  "Credential Rotate": (args) => registerPasswordSeam(String(args[1])),
   "Credential Verify": (args) => (args[1] === "password" ? verifyPasswordSeam(String(args[2])) : verifySeam(String(args[2]))),
 };
 

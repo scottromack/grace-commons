@@ -571,6 +571,15 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
             # `one at most by Reaction's person cap of 1`): the one element of the list it answers
             return ("only", ("answer", hit[-1]["place"]))
         if hit:
+            # `the credential id Verify answers`: the field the words name of the arm the call answers that carries it
+            # (verified(credential_id, principal_ref)); an answer that is no record is the value itself (Mint Actor Id)
+            noun = re.match(r"the ([a-z ]+?) (?:(?:.+?)'s? )?[A-Z]", w).group(1).replace(" ", "_")
+            c = hit[-1]
+            arms = [x for x in lx.atoms[c["atom"]].actions[c["action"]].answers if "(" in x] if lx is not None else []
+            fs = [f.strip() for x in arms for f in x[x.index("(") + 1:-1].split(",")
+                  if re.fullmatch(rf"{re.escape(noun)}(?:_ref)?", f.strip())]
+            if len(set(fs)) == 1:
+                return ("field", camel(fs[0]), ("value", ("answer", c["place"])))
             return ("answer", hit[-1]["place"])
     if (m := re.fullmatch(r"the ([a-z ]+?) of an? ([a-z ]+?)", w)) and m.group(2) in inputs and lx is not None:
         # a part of an input the page's Term reads in parts (Term bearer key: `reading as the actor id what precedes the
@@ -599,6 +608,9 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
             hits = [f for f in alx.fields if t and (f == t.group(1) or f.startswith(t.group(1) + " "))]
             if len(hits) == 1:
                 return ("field", camel(alx.fields[hits[0]]), ("only", ("answer", c["place"])))
+    if (m := re.fullmatch(r"([A-Z][A-Za-z ]*)'s no expiry", w)) and lx is not None and "no expiry" in lx.atoms.get(
+            m.group(1), type("", (), {"terms": {}})()).terms:
+        return ("no expiry",)       # Credential Term no expiry: the value a Register or Rotate carries to ask for none
     if (m := re.fullmatch(r"the new ([a-z ]+)", w)) and lx is not None and m.group(1) not in inputs:
         # `the new agent` (make agent): the actor id the row's call that mints one answered, no other call of the row
         # answering one (Actor Identity's Mint Actor Id answers `actor id`)
@@ -734,6 +746,8 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         exact = [i for i in ins if i == ws]
         if exact:
             return exact[0]
+        if ws == "expiry instant" and "expires at" in ins and "expiry instant" in alx.terms:
+            return "expires at"       # Credential Term expiry instant: the instant a credential's window closes
         pre = [i for i in ins if i.startswith(ws + " ")]
         return pre[0] if len(pre) == 1 else None
 
@@ -912,7 +926,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         got[inp] = ("drop suffix", m.group(3), v)
         words = words[:m.start()] + words[m.end():]
 
-    for m in re.finditer(r"(the caller|the call's session|`[^`]*`|the [a-z ]+?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
+    for m in re.finditer(r"(the caller|the call's session|`[^`]*`|[A-Z][A-Za-z]*'s no expiry|the [a-z ]+?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
                          words):
         inp = input_named(m.group(2))
         v = value_of(m.group(1), name, app_inputs, prior, R, lx)
@@ -971,7 +985,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
                       r"(?:names|carries)\b)|at |so )|, the [a-z ]+? `|$)",
                       words)):
         # an item that is an `as` clause (`of the caller as the place id`) is read above
-        items = [x for x in re.split(r", and |, | and ", m.group(1)) if x and " as " not in x]
+        items = [x for x in re.split(r", and |, | and | with (?=the )", m.group(1)) if x and " as " not in x]
         for j, it in enumerate(items):
             v = value_of(it, name, app_inputs, prior, R, lx)
             if v is None and (tail := next((re.search(r" of an? [a-z ]+$", x) for x in items[j + 1:j + 2]), None)):
@@ -1172,6 +1186,11 @@ def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dic
                             and row_moves.index(q) < row_moves.index(m) and "not-known" in
                             lx.atoms[k["atom"]].actions[k["action"]].refuses for q in row_moves):
                         continue
+                    # a key taken for each record the offering atom's own read answered: the record is there (Key 24)
+                    ov = m["each"]["over"]
+                    if not isinstance(k, str) and isinstance(ov, list) and len(ov) == 1 \
+                            and by_place.get(ov[0], {}).get("atom") == k["atom"] and v[0] == "item field":
+                        continue
                     raise Unprinted(f"the {name} row: {sl['R'].possessive(m['atom'])} {m['action']} takes a key at "
                                     f"its {i} for each record, which no form checks")
                 k = key_check(lx, n, o, inst)
@@ -1365,6 +1384,41 @@ def input_refusals(sl: dict, name: str, app_inputs: list[str]) -> list[dict]:
     return out
 
 
+def terms_of_calls(sl: dict) -> dict:
+    """The page's Terms that are a set of calls (join.md's design item 3): `<Atom>'s <Action> of each <noun> <Atom>'s
+    <Action> answers for the person's actor id alone, carrying no credential type filter, in the action's one
+    transaction`, by the Term's name."""
+    return {t: m for t, d in sl["lx"].terms.items() if (m := re.match(
+        r"(?P<b>[A-Z][A-Za-z ]*)'s (?P<bb>[A-Z][A-Za-z ]+?) of each (?P<noun>[a-z ]+?) (?P<a>[A-Z][A-Za-z ]*)'s "
+        r"(?P<aa>[A-Z][A-Za-z ]+?) answers for the person's actor id alone, carrying no [a-z ]+ filter\b", d))}
+
+
+def term_calls(sl: dict, name: str, term: str, who: str, prior: list[dict], app_inputs: list[str]) -> list[dict]:
+    """A Term of calls the row says (`then ending a person's sessions, the person being the caller`): the read of the
+    Term's atom of the person's records, by the one field of the atom's Term filter that names a person, and the call
+    of the Term's other atom made for each record the read answered, by its key, in the row's place, after the call it
+    follows in the row. Both are app calls (the Term says so), and the bonds owe their own after them."""
+    R, lx = sl["R"], sl["lx"]
+    t = terms_of_calls(sl)[term]
+    alx = lx.atoms[t["a"]]
+    person = value_of(who, name, app_inputs, prior, R, lx)
+    nm = re.search(r"naming (.+?)(?:, OR any|\s—|$)", alx.terms.get("filter", ""))
+    refs = [f.strip() for f in re.split(r", OR |, ", nm.group(1)) if f.strip().endswith(" reference")] if nm else []
+    if person is None or len(refs) != 1 or t["aa"] not in alx.actions or t["bb"] not in lx.atoms[t["b"]].actions \
+            or lx.atoms[t["b"]].actions[t["bb"]].inputs != [alx.key]:
+        raise Unprinted(f"the {name} row: Term {term}: no person the words name, no field of {t['a']}'s Term filter that "
+                        "names one, or no call of the other atom of one key")
+    read = {"kind": "call", "place": len(prior), "atom": t["a"], "action": t["aa"], "see": False, "each": None,
+            "when": None, "seam": None, "rule": f"the {name} row, Term {term}",
+            "args": [("filter", [(camel(alx.fields[refs[0]]), person)])]}
+    prior.append(read)
+    each = {"kind": "call", "place": len(prior), "atom": t["b"], "action": t["bb"], "see": False, "when": None,
+            "seam": None, "rule": f"the {name} row, Term {term}", "args": [("item field", camel(alx.fields[alx.key]))],
+            "each": {"over": [read["place"]], "test": None, "rule": f"Term {term}"}}
+    prior.append(each)
+    return [read, each]
+
+
 def permitted_denials(sl: dict, name: str) -> list[dict]:
     """The rules of the form `<action> MUST answer `denied` where Permissions' Permitted of <who> on the scope `<s>` of the
     <record> the call carries [, asked in the action's one transaction,] <does not answer | answers> permitted`: a refusal
@@ -1493,7 +1547,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             if ch == ";" and depth == 0:
                 raw = raw[:j]
                 break
-        if re.match(r" follow(?:s|ing) it\b", words):
+        if re.match(r" follow(?:s|ing)(?: it)?\b", words):
             # a call the row marks as following the call before (`Permissions' Grant follows it`): the bonds owe it
             # (Bonds Follow-up 1, Follow-up 3), the driver makes it and its answer takes this place, where the call
             # before answered what the follow-up offer names
@@ -1528,6 +1582,11 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                   "rule": f"the {name} row" + "".join(f", {l}" for l in paired)}
         row_moves.append(mv)
         prior.append(mv)
+        for tm in re.finditer(r"\bthen (" + "|".join(re.escape(t) for t in terms_of_calls(sl)) + r"), the person being "
+                              r"(the caller|the [a-z ]+? [A-Z][A-Za-z ]*? answers)",
+                              a.row[c.at:(a.calls[fi + 1].at if fi + 1 < len(a.calls) else len(a.row))]) \
+                if terms_of_calls(sl) else []:
+            row_moves.extend(term_calls(sl, name, tm.group(1), tm.group(2), prior, app_inputs))
         if fi in seen:
             row_moves.append({"kind": "refuse", "pass": True, "if": ("refused but", mv["place"], sorted(seen[fi])),
                               "rule": f"the {name} row, Execution Contract Partial failure 1"})
@@ -1771,6 +1830,7 @@ SEAM_TYPES = {
     "afterLast": ("string", ("Value", "Value"), "the value's text after its last such character, blank where it holds none (Term bearer key)"),
     "record": (("list", "string"), (("list", "Value"), "Value"), "an answer of named values, each by the name it is held under (the form `answer none where`'s items)"),
     "nothing": (None, "Value", "no value: an answer not made"),
+    "noExpiry": (None, "Value", "the value a Register or Rotate carries as its expiry instant to ask for none (Credential Term no expiry)"),
     "normalizedEmail": ("Value", "Value", "an email as the call carries it, trimmed and every letter A to Z made a to z (Profile Term normalized email)"),
     "trimmed": ("Value", "Value", "a user name as the call carries it, its leading and trailing whitespace taken off (Profile Term trimmed user name)"),
     "domainOf": ("Value", "Value", "the text of an email after its last at sign, blank where it holds none"),
@@ -1980,6 +2040,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
                 "lists.filter", LA.lam("item", T("Value"), test), r("items", expr(e[1], env)))))
         if kind == "record":
             return r("record", {"list": [lit(n) for n, _ in e[1]]}, {"list": [expr(v, env) for _, v in e[1]]})
+        if kind == "no expiry":
+            return r("noExpiry")
         if kind == "normalized email":
             return r("normalizedEmail", expr(e[1], env))
         if kind == "trimmed":

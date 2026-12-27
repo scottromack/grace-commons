@@ -10,7 +10,6 @@ export const left = {
  "accept and sign up": "the accept and sign up row: `the invitation token as the link token`: no input of Credential's Verify (principal ref, credential type, presented material) or no value it names",
  "request reset": "App answer 5 names request reset, and no form of the step prints it",
  "finish reset": "the finish reset row: `where none is effective-active, `: a branch on an answer's contents (the form `when` on contents)",
- "change password": "the change password row: Session's Issue takes principal ref, credential id, session duration, which the row's words do not give",
  "delete account": "the delete account row: `where Destroy answers destroyed,`: a branch on an answer's contents (the form `when` on contents)",
  "read my lists": "App check 74 names read my lists, and no form of the step prints it",
  "read list": "the read list row: `where Count answers a tally of one or more reaction names,`: a branch on an answer's contents (the form `when` on contents)",

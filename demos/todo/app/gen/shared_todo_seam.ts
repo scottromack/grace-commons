@@ -99,6 +99,10 @@ export interface Runtime {
    */
   readonly nothing: Value;
   /**
+   * the value a Register or Rotate carries as its expiry instant to ask for none (Credential Term no expiry)
+   */
+  readonly noExpiry: Value;
+  /**
    * an email as the call carries it, trimmed and every letter A to Z made a to z (Profile Term normalized email)
    */
   readonly normalizedEmail: ((...args: any[]) => any);
