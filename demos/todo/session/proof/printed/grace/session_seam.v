@@ -10,7 +10,7 @@ event_action : string ;
 event_session : grace.session.Session ;
 }.
 
-Definition Filter : Type := unit.
+Definition Filter : Type := string.
 
 Record IssueIssued : Type := Build_IssueIssued {
 issueIssued_sessionTokenDigest : string ;

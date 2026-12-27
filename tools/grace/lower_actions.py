@@ -15,6 +15,7 @@ action, names the rule and the shape, and the action is left out. It never guess
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -448,7 +449,11 @@ class Lowering:
                                           (lower_camel(self.lx.record), V(self.rec_t), "the record as the call leaves it")],
                     f"What the journal need is handed for one admitted call; the {self.lx.record} events record itself is "
                     "opaque (Shared vocabulary), so the journal's offer gives it its form")
-        opaque = [type_def(f"{self.seam}.{camel(nm)}", annotated({"record": []},
+        # An opaque value is an empty record for TypeScript. Rocq prints an empty record as `unit`, which has one value, so a
+        # statement about two such values being the same holds of any two: the Rocq print (GRACE_ROCQ=1, set by rocq-check.sh)
+        # gives it a type of many values, a string (unit `proof: the key check asks about the value the write carries`, 1a).
+        opaque_body = {"literal": "string"} if os.environ.get("GRACE_ROCQ") else {"record": []}
+        opaque = [type_def(f"{self.seam}.{camel(nm)}", annotated(opaque_body,
                   f"Term {inp}: a [{nm}], opaque to the atom; its shape and its tests are the runtime's"))
                   for inp, nm in sorted(self.structured.items())]
         opaque += [type_def(self.seam_set_t(t), annotated({"union": [{"name": lower_camel(m), "type": "unit"} for m in vs]},
