@@ -144,7 +144,7 @@ The case space, and the rule that owns each case:
 
 Where two cases of one action hold at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1).
 
-An [Assign] is undone by a [Recall]; a [Recall] leaves the recalled assignment final (Invariant 4.1, Invariant 10.1), so a later [Assign] records afresh and no undo is owed; a [Recall For Task] leaves the recalled assignment final the same way, and a [Release] the released one; a [Reassign] and a [Reassign For Task] leave the old assignment final the same way, and either is undone by a later [Reassign] or [Reassign For Task] of the task (Execution Contract Undo 4).
+An [Assign] is undone by a [Recall]; a [Recall] leaves the recalled assignment final (Invariant 4.1, Invariant 10.1), so a later [Assign] records afresh and no undo is owed; a [Recall For Task] leaves the recalled assignment final the same way, and a [Release] the released one; a [Reassign] and a [Reassign For Task] leave the old assignment final (Invariant 4.2, Invariant 10.1), and either is undone by a later [Reassign] or [Reassign For Task] of the task (Execution Contract Undo 4).
 
 #### Invalid Request
 
@@ -420,7 +420,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the assignment records |
 |---|---|---|---|
-| [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit | none (Operation 27, Operation 28, Operation 28a, Operation 30) |
+| [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit | none (Operation 27, Operation 28, Operation 28a, Operation 30, Term recording commit) |
 
 ### Read Assignment
 
@@ -558,7 +558,7 @@ Where the atom breaks down: when responsibility is genuinely shared at the same 
 Composition note 3: A composing pattern MUST own whether an assignee may hold the task.
 Composition note 4: A composing pattern MUST own whether a completed task's assignment is recalled.
 Composition note 5: A composing pattern needing assigner attribution MUST attest [Assign] and [Reassign] under the assigner's sign-in proof.
-Composition note 6: An app action MUST NOT write the assignments of one task through more than one call of [Assign], [Recall], [Recall For Task], [Reassign], [Reassign For Task] and [Release].
+Composition note 6: An app action MUST NOT write the assignments of one task through more than one call, of any of [Assign], [Recall], [Recall For Task], [Reassign], [Reassign For Task] and [Release].
 ```
 
 NOTE: composing patterns — an app names the atoms it composes; this pattern names none.
@@ -604,7 +604,7 @@ This atom's acceptance is provable: an external auditor clears it from the assig
 
 ```
 Check 1.1: An auditor MUST find no task reference carrying two active assignments (Invariant 1.1).
-Check 2.1: An auditor MUST reconstruct a task's chain of responsibility from the assignments carrying the task reference, ordered by assignment instant, earliest first, then by recording commit (Invariant 9.1, Invariant 9.2, State 3, State 4).
+Check 2.1: An auditor MUST reconstruct a task's chain of responsibility from the assignments carrying the task reference, ordered by assignment instant, earliest first, then by recording commit (Operation 28, Operation 28a, Invariant 9.1, Invariant 9.2, State 3, State 4, Term recording commit).
 Check 2.2: An auditor MUST read a recalled assignment as the recalling call leaving the task reference with no active assignment (Operation 12, Operation 49, Operation 67).
 Check 2.3: An auditor MUST read a transferred assignment as handed on to the assignment the transferring call recorded for the same task reference (Operation 18, Operation 19, Operation 59, Operation 60, Invariant 7.2).
 Check 3.1: An auditor MUST find no assignment whose status moved out of a terminal status (Invariant 3.2, Invariant 4.1, Invariant 4.2).
@@ -679,7 +679,7 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-27` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -687,10 +687,9 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-27
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 57 through 71 added, the actions Reassign For Task and Release, and Operation 40 and Capability requirement 5 widened to Reassign For Task, by the designs' wave, and Capability requirement 1 deleted, owned by the line its tombstone names), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
-last gate: 2026-12-27 — Final Critique 21, a delta round, frozen at 2075586c — foundational count 1, not clean
-foundational: 2026-12-27 — Final Critique 21 — Composition note 6 barred an app action from writing one task's assignments "through more than one of" six actions, which read as distinct actions let one action call [Reassign For Task] twice on one task under one injected now, so B's and C's assignment instants tie and B's transfer instant equals its assignment instant, and one build lowered the app as conforming while another refused it; the note now counts calls, so one app action writes one task's assignments through one call (Composition note 6, Operation 28b, Operation 62)
+last gate: 2026-12-27 — Final Critique 22, a delta round, frozen at 93721d51 — foundational count 0, clean
 
 retired labels: 50
 open: none
