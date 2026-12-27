@@ -20,7 +20,7 @@ Subset Proof answers one question for a party holding only part of a sealed reco
 <details markdown="block">
 <summary>WHY</summary>
 
-Tamper Evidence answers whether a whole record set changed since it was sealed, to a verifier holding the whole set (Tamper Evidence Operation 13). A regulator, a counterparty or a data subject shown a slice of a sealed ledger holds only the slice, and is not to be shown the rest. A retired composition built that proof as a surface of its own, and the contract names this atom as its home (the section titled Substrate composition invocation in `execution-contract.md`, its paragraph *Mechanism capability invocation is the named residual*). This atom is that proof at its smallest: no record and one answer for the whole subset.
+Tamper Evidence answers whether a whole record set changed since it was sealed, to a verifier holding the whole set (Tamper Evidence Operation 13). A regulator, a counterparty or a data subject shown a slice of a sealed ledger holds only the slice, and is not to be shown the rest. A retired composition built that proof as a surface of its own, over the inclusion-proof capability of the deployment's Tamper Evidence mechanism, and this atom is now its home. This atom is that proof at its smallest: no record and one answer for the whole subset.
 
 </details>
 
