@@ -52,83 +52,43 @@ export function accept (
                 () => $mod_core_lib_logic.ifElse (
                   $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
                   () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))), "accepted"),
+                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
-                      () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers))), "none"),
-                        () => ({
-                          tag : "refuse",
-                          value : "notKnown"} as any),
-                        () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 6),
-                          () => ({
-                            tag : "answer",
-                            value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any),
-                          () => ({
-                            tag : "call",
-                            value : {
-                              atom : "list Ordering",
-                              action : "Place Item",
-                              args : [rt.field (
-                                "acceptingIdentityRef",
-                                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))), rt.dropSuffix (
-                                ":member",
-                                rt.field (
-                                  "offeredScope",
-                                  rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                              answersRefusal : false,
-                              seam : rt.nothing}} as any))),
+                      $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers))), "none"),
                       () => ({
-                        tag : "call",
-                        value : {
-                          atom : "List",
-                          action : "Read List",
-                          args : [rt.dropSuffix (
-                            ":member",
-                            rt.field (
-                              "offeredScope",
-                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                          answersRefusal : false,
-                          seam : rt.nothing}} as any)),
-                    () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                        tag : "refuse",
+                        value : "notKnown"} as any),
                       () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))), "none"),
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 6),
                         () => ({
-                          tag : "refuse",
-                          value : "notKnown"} as any),
-                        () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
-                          () => ({
-                            tag : "answer",
-                            value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any),
-                          () => ({
-                            tag : "call",
-                            value : {
-                              atom : "list Ordering",
-                              action : "Place Item",
-                              args : [rt.field (
-                                "acceptingIdentityRef",
-                                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))), rt.dropSuffix (
-                                ":member",
-                                rt.field (
-                                  "offeredScope",
-                                  rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                              answersRefusal : false,
-                              seam : rt.nothing}} as any))),
-                      () => ({
-                        tag : "call",
-                        value : {
-                          atom : "List",
-                          action : "Read List",
-                          args : [rt.dropSuffix (
-                            ":member",
-                            rt.field (
-                              "offeredScope",
-                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
-                          answersRefusal : false,
-                          seam : rt.nothing}} as any))),
+                          tag : "answer",
+                          value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any),
+                        () => ({
+                          tag : "call",
+                          value : {
+                            atom : "list Ordering",
+                            action : "Place Item",
+                            args : [rt.field (
+                              "acceptingIdentityRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))), rt.dropSuffix (
+                              ":member",
+                              rt.field (
+                                "offeredScope",
+                                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any))),
+                    () => ({
+                      tag : "call",
+                      value : {
+                        atom : "List",
+                        action : "Read List",
+                        args : [rt.dropSuffix (
+                          ":member",
+                          rt.field (
+                            "offeredScope",
+                            rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))],
+                        answersRefusal : false,
+                        seam : rt.nothing}} as any)),
                   () => ({
                     tag : "call",
                     value : {
@@ -3968,6 +3928,75 @@ export function setUserName (
           args : [session],
           answersRefusal : true,
           seam : rt.nothing}} as any)));
+}
+
+/**
+ * sign in: refuse (App answer 10); refuse (App answer 10); call Profile's Find By Email (the sign in row); refuse (App answer 2); call Actor Identity's Read Actor (Credential's key need of actor id that pairs credentials, Bonds Key 22); call Credential's Verify (the sign in row); refuse (App answer 2); followed (Session's follow-up need of Issue, Bonds Follow-up 1); answer (App answer 3)
+ */
+export function signIn (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    $mod_core_lib_logic.not (rt.isText (rt.field ("email", input))),
+    () => ({
+      tag : "refuse",
+      value : "invalidRequest"} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_logic.not (rt.isText (rt.field ("password", input))),
+      () => ({
+        tag : "refuse",
+        value : "invalidRequest"} as any),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "none"),
+          () => ({
+            tag : "refuseCarrying",
+            value : {
+              code : "failedVerification",
+              carries : rt.arm ("materialMismatch")}} as any),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_equality.equal (
+                  rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))),
+                  "failedVerification"),
+                () => ({
+                  tag : "refuseCarrying",
+                  value : {
+                    code : "failedVerification",
+                    carries : rt.arm ("materialMismatch")}} as any),
+                () => ({
+                  tag : "answer",
+                  value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))} as any)),
+              () => ({
+                tag : "call",
+                value : {
+                  atom : "Credential",
+                  action : "Verify",
+                  args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("password"), rt.field ("password", input)],
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any)),
+            () => ({
+              tag : "call",
+              value : {
+                atom : "Actor Identity",
+                action : "Read Actor",
+                args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))))],
+                answersRefusal : false,
+                seam : rt.nothing}} as any))),
+        () => ({
+          tag : "call",
+          value : {
+            atom : "Profile",
+            action : "Find By Email",
+            args : [rt.field ("email", input)],
+            answersRefusal : false,
+            seam : rt.nothing}} as any))));
 }
 
 /**

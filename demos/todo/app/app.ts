@@ -191,9 +191,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)],
             [who, "password", c.input["password"]], ][i];
   },
-  // sign in: Find By Email of the email; Verify of the actor id it answers, `password` and the password; Session's Issue
-  // follows it (owed)
-  "sign in": (c, i) => [[c.input["email"]], [c.answers[0]?.value?.actorId, "password", c.input["password"]], ][i],
   // request sign up: Find By Email; where none, Mint Actor Id, Register of that actor id, the link material,
   // `sign-up link` and the expiry instant left blank, and Notification's Create of that actor id and `sign-up link`
   "request sign up": (c, i) => [[c.input["email"]], [],
@@ -278,7 +275,6 @@ const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
 const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | undefined> = {
   // issue agent key: the key token's verifier, derived at the seam as a link's is (App permission 43)
   "issue agent key": (c, i) => (i === 2 ? registerSeam(c.token!) : undefined),
-  "sign in": (c, i) => (i === 1 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "request sign up": (c, i) => (i === 2 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
   "finish sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
     : i === 4 ? registerPasswordSeam(String(c.input["password"])) : i === 5 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
@@ -298,7 +294,7 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
   "sign in with a provider": (c, i) => (i === 2 || i === 5 ? registerSeam(String(c.input["provider id"]))
     : i === 6 ? verifySeam(String(c.input["provider id"])) : undefined),
 };
-// AI-built: the action's own checks before its calls (App answer 8, 22, 23) and after a call (App answer 2, 7, 13, 14;
+// AI-built: the action's own checks before its calls (App answer 8, 22, 23) and after a call (App answer 7, 13, 14;
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
 // stops on both: "no form for an action's rule with this verb and object yet").
 const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
@@ -337,12 +333,6 @@ const afterVerify = async (c: Ctx, i: number, _call: unknown, refuse: AppRefuse)
 };
 const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>,
                              refuse: AppRefuse) => Promise<void>> = {
-  "sign in": async (c, i, call, refuse) => {
-    // App answer 2, 13, 14: no profile for the email, or a failed Verify: failed-verification carrying
-    // material-mismatch, no Session action, nothing committed (a refusal commits nothing)
-    if (i === 0 && c.answers[0]?.tag === "none") refuse("failedVerification", { tag: "materialMismatch" });
-    if (i === 1 && c.answers[1]?.tag === "failedVerification") refuse("failedVerification", { tag: "materialMismatch" });
-  },
   // App answer 11, 25 after each Verify; Term ending a person's sessions after the Rotate (the caller's own
   // sessions too, App answer 24), in the action's one transaction, before the Verify and Issue of the new session
   "change password": async (c, i, call, refuse) => {

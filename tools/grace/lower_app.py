@@ -599,6 +599,16 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
             hits = [f for f in alx.fields if t and (f == t.group(1) or f.startswith(t.group(1) + " "))]
             if len(hits) == 1:
                 return ("field", camel(alx.fields[hits[0]]), ("only", ("answer", c["place"])))
+    if (m := re.fullmatch(r"the ([a-z ]+?) it answers", w)) and prior and prior[-1].get("kind", "call") == "call":
+        # `the actor id it answers` (sign in: Credential's Verify of the actor id Profile's Find By Email answers): the one
+        # field of the arm the call before answered that the words name, which that call's refusal ahead of this one has
+        # made certain it holds
+        c = prior[-1]
+        arms = [x for x in lx.atoms[c["atom"]].actions[c["action"]].answers if "(" in x]
+        hits = [f.strip() for x in arms for f in x[x.index("(") + 1:-1].split(",")
+                if re.fullmatch(rf"{re.escape(m.group(1).replace(' ', '_'))}(?:_ref)?", f.strip())]
+        if len(hits) == 1:
+            return ("field", camel(hits[0]), ("value", ("answer", c["place"])))
     if (m := re.fullmatch(r"the ([a-z ]+?)", w)) and lx is not None:
         # a field of the arm an earlier call answers (`the accepting identity` of Accept's accepted(accepting_identity_ref,
         # offered_scope)): the one field of the latest such call whose name starts with the words
@@ -1194,6 +1204,8 @@ def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dic
     for m in out:
         if m["kind"] == "refuse":
             m["if"] = (m["if"][0], remap[m["if"][1]]) + tuple(re_p(x) for x in m["if"][2:])
+            if m.get("carry"):
+                m["carry"] = re_p(m["carry"])
             continue
         m["place"] = remap[m["place"]]
         if m["kind"] == "followed":
@@ -1209,6 +1221,48 @@ def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dic
             m["if found"] = re_p(m["if found"])
         m["args"] = [re_p(x) for x in m["args"]]
     return out, remap
+
+
+_CALL_ANSWERS = r"[A-Z][A-Za-z ]*?'s [A-Z][A-Za-z ]+? answers [a-z-]+"
+
+
+def answer_refusals(sl: dict, name: str) -> tuple[list[dict], dict]:
+    """The rules of the form `IF <Atom>'s <Action> answers <arm> [OR <Atom>'s <Action> answers <arm>] THEN <actions> MUST
+    answer <code> carrying <material-mismatch | the failure <Atom>'s <Action> answers, unchanged>` (App answer 2, App
+    answer 7, App answer 11), read from their words for every action they name: the refusal follows each call of the row
+    that the condition names, where it answers the arm. And the rules of the form `IF <the same conditions> THEN <actions>
+    MUST commit nothing | MUST call no <Atom> action` (App answer 13, 14, 20, 25): a refusal commits nothing and calls no
+    atom after it (Execution Contract Refusal; the follow-up calls a refused call owes are not made), so each is held by
+    the refusal of the same conditions, and none is held where no refusal of those conditions is. The first answers the
+    rules it prints, the second the rules it holds by them."""
+    refs, held = [], {}
+    here = lambda t: bool(re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", t))
+    longer = [n for n in sl["lx"].actions if n != name and name in n]
+    for lab, t in sl["rules"].items():
+        m = re.match(rf"IF (?P<conds>{_CALL_ANSWERS}(?: OR {_CALL_ANSWERS})*) THEN (?P<acts>.+?) MUST "
+                     r"(?:answer (?P<code>[a-z-]+) carrying (?P<carry>material-mismatch|the failure (?P<from>[A-Z][A-Za-z ]*?'s "
+                     r"[A-Z][A-Za-z ]+?) answers, unchanged)(?:, after the refusal a malformed input of the call answers)?"
+                     r"|(?P<none>commit nothing|call no [A-Z][a-z]+ action))(?: \(|\.|$)", t)
+        acts = m["acts"] if m else ""
+        for n in longer:
+            acts = acts.replace(n, "")
+        if not m or not here(acts):
+            continue
+        conds = [re.fullmatch(r"([A-Z][A-Za-z ]*?)'s ([A-Z][A-Za-z ]+?) answers ([a-z-]+)", c).groups()
+                 for c in m["conds"].split(" OR ")]
+        if m["none"]:
+            held[lab] = m["conds"]
+        else:
+            if m["from"] and m["from"] not in [f"{a}'s {b}" for a, b, _ in conds]:
+                raise Unprinted(f"{lab}: it carries what {m['from']} answers, which its conditions do not name")
+            refs.append({"rule": lab, "conds": conds, "code": m["code"], "carry": m["carry"], "from": m["from"],
+                         "text": m["conds"]})
+    texts = {r["text"] for r in refs}
+    for lab, c in held.items():
+        if c not in texts:
+            raise Unprinted(f"{lab}: it holds {name} to commit nothing or call no atom where {c}, and no rule of the "
+                            "page answers a refusal there")
+    return refs, held
 
 
 def permitted_denials(sl: dict, name: str) -> list[dict]:
@@ -1243,8 +1297,10 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     longer = [n for n in lx.actions if n != name and name in n]
     gates = second_gates(sl, name)
     denials = permitted_denials(sl, name)
+    ans_refs, ans_held = answer_refusals(sl, name)
     for lab, t in rules.items():
-        if lab in printed or lab in {g["rule"] for g in gates} or lab in {d["rule"] for d in denials} or lab.startswith("Bond instance") \
+        if lab in printed or lab in {g["rule"] for g in gates} or lab in {d["rule"] for d in denials} \
+                or lab in {r["rule"] for r in ans_refs} or lab in ans_held or lab.startswith("Bond instance") \
                 or (sl["verdicts"].get(lab) == "resolved" and sl["forms"].get(lab) in ("gate", "ungated")):
             continue
         for n in longer:        # `sign in` is not named where `sign in with a provider` is
@@ -1459,6 +1515,27 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                             f"of the {d['of']} the call carries")
         row_moves.insert(at + 1, {"kind": "refuse", "code": "denied", "rule": d["rule"],
                                   "if": (d["tag"], row_moves[at]["place"], "permitted")})
+    for r_ in ans_refs:     # a refusal after each call of the row the rule's conditions name, where it answers the arm
+        for atom, action, arm in r_["conds"]:
+            hits = [mv for mv in row_moves if mv["kind"] == "call" and (mv["atom"], mv["action"]) == (atom, action)]
+            if not hits:
+                raise Unprinted(f"{r_['rule']}: the {name} row makes no call of {atom}'s {action}")
+            for mv in hits:
+                carry = ("value", ("answer", mv["place"])) if r_["from"] and r_["from"] == f"{atom}'s {action}" \
+                    else ("arm", r_["carry"]) if not r_["from"] else None
+                if carry is None:
+                    continue
+                row_moves.insert(row_moves.index(mv) + 1, {"kind": "refuse", "code": r_["code"], "carry": carry,
+                                                           "if": ("tag is", mv["place"], arm), "rule": r_["rule"]})
+    for mv in row_moves:     # a follow-up is certain where every other arm of the call it follows is refused above it
+        if mv["kind"] != "followed":
+            continue
+        before = next(q for q in row_moves if q["kind"] in ("call", "followed") and q["place"] == mv["after"])
+        arms = [re.match(r"[a-z][a-z-]*", a).group(0) for a in lx.atoms[before["atom"]].actions[before["action"]].answers]
+        refused = {r_["if"][2] for r_ in row_moves if r_["kind"] == "refuse" and r_["if"][0] == "tag is"
+                   and r_["if"][1] == before["place"]}
+        if sorted(refused | {a for a in arms if camel_arm(a) == mv["arm"]}) == sorted(arms):
+            mv["certain"] = True
     row_moves, remap = row_key_checks(sl, name, row_moves)
     flow_place = [remap[p] for p in flow_place]
     first_row = place
@@ -1475,6 +1552,8 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if mv["kind"] == "refuse":
             c = mv["if"]
             mv["if"] = (c[0], c[1] + first_row) + tuple(shift(x) for x in c[2:])
+            if mv.get("carry"):
+                mv["carry"] = shift(mv["carry"])
             moves.append(mv)
             continue
         mv["place"] += first_row
