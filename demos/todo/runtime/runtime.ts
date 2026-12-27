@@ -225,6 +225,8 @@ export const stepRt = {
   isText: (v: unknown) => typeof v === "string",
   isWhole: (v: unknown) => Number.isInteger(v),
   isAbsent: (v: unknown) => v === undefined,
+  // the value is blank: nothing, empty text, or an optional field not given (GRACE-lang Term blank: absent)
+  isBlank: (v: any) => v === undefined || v === null || v === "" || (typeof v === "object" && v.tag === "none"),
   same: (a: unknown, b: unknown) => a === b,
   // a filter naming fields' values (an atom's Term filter)
   filter: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),

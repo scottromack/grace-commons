@@ -464,20 +464,9 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
     return moved;
   },
-  // AI-built: remove agent's row (App check 3, 47; App answer 4): Permissions' Read, then Revoke of the agent's active grant
-  // on the scope `member` of the list, where one stands; task Ordering's Read Order of the list id, Task's Read Task and
-  // Assignment's Active For of each task id, and Assignment's Recall of each active assignment whose assignee is the agent
-  // and whose task carries no completion instant; list Ordering's Remove Item of the agent and the list id, which writes
-  // nothing where the agent's order holds none; the caller's list touch. Form that replaces it: a row's iteration over a
-  // call's answer, `each`, in lower_app.py.
-  "remove agent": async (call, ctx, r) => {
-    const list = ctx.input["list id"], agent = ctx.input["agent"];
-    await leaveOf(call, r, list, agent);
-    await runCall(call, "list Ordering", "Place Item", touch(ctx));
-  },
   // AI-built: leave list's row (App permission 2, the gate `member`; App check 3, 8, then App check 80, 81, 82; App answer
   // 4): Permissions' Permitted of the caller on the scope `author` of the list, `denied` where it answers permitted (App
-  // check 81: the author does not leave); then as remove agent's row for the caller: Permissions' Read and Revoke of the
+  // check 81: the author does not leave); then as remove agent's row, printed, for the caller: Permissions' Read and Revoke of the
   // caller's active grant on the scope `member` of the list; task Ordering's Read Order of the list id (a removed task
   // keeps its place, so removed tasks are among them), Task's Read Task and Assignment's Active For of each task id, and
   // Assignment's Recall of each active assignment whose assignee is the caller and whose task carries the list id and no
@@ -521,7 +510,7 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
   },
 };
 
-/** A person or agent taken off a list (remove agent's row and leave list's, App check 47, App check 82): Permissions'
+/** A person taken off a list (leave list's row, as remove agent's printed step does it; App check 47, App check 82): Permissions'
  *  Read, then Revoke of the active grant of who on the scope `member` of the list, where one stands; task Ordering's
  *  Read Order of the list id, Task's Read Task and Assignment's Active For of each task id, and Assignment's Recall of
  *  each active assignment whose assignee is who and whose task carries the list id and no completion instant; list
@@ -665,7 +654,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     BEFORE[action]?.(ctx, refuse);
     // AI-built: the list id's referential integrity check, List's Read List of the list id the call carries, `not-known`
     // where it answers none (Bonds Key 21, Key 24; Execution Contract Refusal 3), for the rows run here that name it at
-    // or ahead of their first call (read list, read invitations, remove agent, leave list, before App check 81) and
+    // or ahead of their first call (read list, read invitations, leave list, before App check 81) and
     // invite, whose Invitation's Initiate takes the list id as a foreign key (Bonds Key 22, Key 24). Form that replaces
     // it: the flow's lowering of a row's Bonds Key 21, Key 24, and the foreign key's lowering (Bonds Key 22), which no
     // tool prints: the flow prints only App checks, and gen/shared_todo_owed.ts only a follow-up call's keys (App check
@@ -952,12 +941,11 @@ async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise
  *  first is, `denied` where Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
 const GATES: Record<string, { on: string; standing: string }[]> = {
   "move to list": [{ on: "new list id", standing: "author" }],
-  // App permission 42, 41: the agent's keeper; add agent and remove agent are the list's author's too
+  // App permission 42, 41: the agent's keeper
   "issue agent key": [{ on: "agent", standing: "keeper" }],
-  "remove agent": [{ on: "list id", standing: "author" }, { on: "agent", standing: "keeper" }],
 };
 /** The actions whose list id the referential integrity check reads ahead of their calls (Bonds Key 21, Key 22, Key 24). */
-const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "read invitations", "remove agent", "leave list", "invite"]);
+const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "read invitations", "leave list", "invite"]);
 
 /** One atom call of the deployment's own, by the page's names, its on end calls following (Bonds Key 3). */
 export type DeploymentCall = (atomName: string, action: string, args: unknown[],

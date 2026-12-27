@@ -67,6 +67,10 @@ export interface Runtime {
    */
   readonly isAbsent: ((...args: any[]) => any);
   /**
+   * the value is blank: nothing, empty text, or an optional field not given (GRACE-lang Term blank: absent)
+   */
+  readonly isBlank: ((...args: any[]) => any);
+  /**
    * the values' text, one after another (Term list scope: `<list id>:<standing>`)
    */
   readonly join: ((...args: any[]) => any);
