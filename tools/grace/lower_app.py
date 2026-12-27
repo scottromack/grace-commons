@@ -2019,9 +2019,12 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
             + (f", {len(unbuilt)} with no build in the render ({', '.join(unbuilt)})" if unbuilt else ""))
 
 
-def print_step(page: Path, hydra: Path, out: Path) -> int:
+def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = None) -> int:
     """Write the step module as Hydra JSON, print it with Hydra's TypeScript coder (lower_build.py's generate) into
-    <out>, beside its import shims. The Value type and the Runtime record are the seam's (lower_actions.py's form)."""
+    <out>, beside its import shims. The Value type and the Runtime record are the seam's (lower_actions.py's form).
+    With <rocq> (`--step-rocq`, unit `proof: the key bond proved once in Rocq (Shared Todo)`): the JSON goes to
+    <out>/json and the key statements to <rocq>, the module Hydra's Rocq coder prints is the proof's, and no
+    TypeScript is printed."""
     sys.path.insert(0, str(HERE))
     import lower_actions as LA
     from lower_types import annotated
@@ -2215,6 +2218,41 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
     def nxt(field, term):
         return LA.inject(f"{seam}.Next", field, term)
 
+    keyapps: list[dict] = []     # `--step-rocq`: each referential integrity check the printed steps make (Bonds Key 24)
+    cur = {"name": None, "hook": True}
+
+    def key_application(moves, i, k, env):
+        """A refusal on a key check's answer (Bonds Key 24, Key 33 and Key 34), where the check's place is the same on
+        every path to it: no call before it is made only where an earlier answer says so."""
+        mv = moves[i]
+        if not mv["rule"].startswith(("Bonds Key 24", "App check 1, Bonds Key 24", "Bonds Key 33, Key 34")):
+            return
+        before = [m for m in moves[:i] if m["kind"] in ("call", "followed")]
+        if any(m.get("when") or m.get("if none") or m.get("if found") or m.get("each")
+               or (m["kind"] == "followed" and not m.get("certain")) for m in before):
+            keyapps.append({"action": cur["name"], "left": "a call before the check is made only where an earlier "
+                            "answer says so, so the check has no one place among the answers", "rule": mv["rule"]})
+            return
+        c = mv["if"]
+        if c[0] not in ("tag is", "no record", "record lacks"):
+            keyapps.append({"action": cur["name"], "left": f"the check's refusal is a `{c[0]}`", "rule": mv["rule"]})
+            return
+        place = env["places"][c[1]]
+        call = next(m for m in moves if m["kind"] in ("call", "followed") and m["place"] == c[1])
+        if c[0] in ("no record", "record lacks"):     # the row's read answers the records; the value is the one it is tested for
+            v = c[3]
+        else:
+            v = call["args"][0]
+            v = v[1][0][1] if isinstance(v, tuple) and v and v[0] == "filter" else v
+        writes = []
+        for m in moves[i + 1:]:     # the calls that take the checked value: the check stands ahead of each (Key 22)
+            if m["kind"] == "call" and any(arg == v for arg in m["args"]) and (m["atom"], m["action"]) not in writes:
+                writes.append((m["atom"], m["action"]))
+        keyapps.append({"action": cur["name"], "place": place, "cond": c, "code": mv["code"], "rule": mv["rule"],
+                        "check": f"{call['atom']}'s {call['action']}", "bond": call["rule"],
+                        "after": [f"{m['atom']}'s {m['action']}" for m in moves[i + 1:] if m["kind"] == "call"],
+                        "env": {"optional": sorted(env["optional"])}, "moves": moves, "i": i, "writes": writes, "v": v})
+
     def gen(moves, i, k, env):
         if i == len(moves):
             raise Unprinted("the moves end with no answer")
@@ -2231,6 +2269,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
             return LA.if_else(cond(mv["if"], env), nxt("refuse", r("tagOf", r("valueOf", ans(env["places"][mv["if"][1]])))),
                               gen(moves, i + 1, k, env))
         if mv["kind"] == "refuse":
+            if rocq and cur["hook"]:
+                key_application(moves, i, k, env)
             then = (nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit(camel_arm(mv["code"]))),
                                                                         ("carries", expr(mv["carry"], env))]))
                     if mv.get("carry") else nxt("refuse", lit(camel_arm(mv["code"]))))
@@ -2309,11 +2349,14 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
     defs, left, printed = [], {}, {}
     for name, flow in flows.items():
         try:
+            cur["name"] = name
+            n_apps = len(keyapps)
             moves = step_moves(sl, name, flow)
             env = {"places": {}, "validate": None, "optional": {i["name"] for i in flow["inputs"] if i["optional"]}}
             body = gen(moves, 0, 0, env)
         except Unprinted as e:
             left[name] = str(e)
+            del keyapps[n_apps:]
             continue
         params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("answers", {"list": T("Value")})]
         defs.append(LA.term_def(f"{svc}.{lower_camel_words(name)}", params, T("Next"), body,
@@ -2325,6 +2368,7 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         # a deployment action (Bonds Term deployment action): its rule stands for its row; its function is named by the
         # rule's label, and the driver makes the calls `owed` owes after its calls
         label = name.split(" (")[0]
+        cur["name"] = label
         try:
             moves, ins = deployment_moves(sl, name, act)
             body = gen(moves, 0, 0, {"places": {}, "validate": None, "optional": set()})
@@ -2339,12 +2383,51 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         printed[name] = moves
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
                "dependencies": [{"module": seam}], "definitions": defs}
-    work = hydra / f"step-{slug}"
+    twin_mod = None
+    if rocq:
+        # the planted bugs, one pair for each key check: the check's refusal dropped, and the first call that takes the
+        # checked value made ahead of the check (the twins of the unit's step 5); each is printed by the same form
+        cur["hook"] = False
+        tdefs = []
+        for a in keyapps:
+            if "left" in a:
+                continue
+            moves, i = a["moves"], a["i"]
+            j = i - 1
+            check = moves[j]
+            if check["kind"] != "call" or check["place"] != a["cond"][1]:
+                a["twins"] = {}
+                continue
+            v = a["v"]
+            w = next((x for x in range(i + 1, len(moves)) if moves[x]["kind"] == "call"
+                      and any(arg == v for arg in moves[x]["args"])), None)
+            flow = flows[a["action"]]
+            variants = {"dropped": moves[:i] + moves[i + 1:]}
+            if w is not None:
+                variants["ahead"] = moves[:j] + [moves[w]] + moves[j:w] + moves[w + 1:]
+            a["twins"] = {}
+            for kind, mvs in variants.items():
+                env = {"places": {}, "validate": None, "optional": {x["name"] for x in flow["inputs"] if x["optional"]}}
+                try:
+                    body = gen(mvs, 0, 0, env)
+                except Unprinted:
+                    continue
+                params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("answers", {"list": T("Value")})]
+                fn = f"{lower_camel_words(a['action'])}_{a['place']}_{kind}"
+                tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}", params, T("Next"), body,
+                                         f"{a['action']}, planted bug: {'the refusal on the check answer dropped' if kind == 'dropped' else 'the first call that takes the checked value made ahead of the check'}"))
+                a["twins"][kind] = fn
+        twin_mod = {"name": f"grace.{slug}_twins", "metadata": {"description": "Generated by tools/grace/lower_app.py --step-rocq: each key check's planted bugs", "comments": [], "seeAlso": [], "provisions": []},
+                    "dependencies": [{"module": seam}], "definitions": tdefs}
+    work = out / "json-work" if rocq else hydra / f"step-{slug}"
     import shutil
     shutil.rmtree(work, ignore_errors=True)
     (work / "json" / "grace").mkdir(parents=True)
     (work / "json" / "grace" / f"{slug}_seam.json").write_text(json.dumps(seam_mod, indent=1), encoding="utf-8")
     (work / "json" / "grace" / f"{slug}_service.json").write_text(json.dumps(svc_mod, indent=1), encoding="utf-8")
+    if rocq:
+        (work / "json" / "grace" / f"{slug}_twins.json").write_text(json.dumps(twin_mod, indent=1), encoding="utf-8")
+        return print_key_statements(page, slug, svc, keyapps, left, printed, rocq, out)
     src = lower_build.generate(work / "json", hydra, work)
     out.mkdir(parents=True, exist_ok=True)
     for f in sorted(src.rglob("*.ts")):
@@ -2362,6 +2445,104 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         print(f"  {n}: " + ", ".join(f"{m['atom']} {m['action']}" for m in mv if m["kind"] == "call"))
     for n, why in left.items():
         print(f"  left: {n}: {why}")
+    return 0
+
+
+def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], left: dict, printed: dict,
+                         rocq: Path, out: Path) -> int:
+    """`--step-rocq`: the key kind's promise (Bonds Key 21 to 24) applied to each referential integrity check the
+    printed steps make, as Rocq statements (shared_todo_key_statements.v) and the one line that proves each
+    (shared_todo_keys.v). The promise is key_form.v's `key_kept`, written once for every step function; an application
+    names the step, the place of the check among the answers and what the check's answer says where the parent is
+    absent, read from the same moves the step is printed from. A check no one place holds, and an action not printed,
+    are listed by name as not proved: no count hides them (the unit's change (c))."""
+    seam = f"grace.{slug}_seam"
+    rt = f"{seam}.runtime_"
+    q = lambda t: json.dumps(t)
+    def rans(k):
+        return (f"(hydra.core.lib.optionals.withDefault ({rt}nothing rt) "
+                f"(hydra.core.lib.lists.at_ ({k})%Z answers))")
+
+    def rexpr(e, opt):
+        if e[0] == "input":
+            return f"({rt}{'omitted' if e[1] in opt else 'field'} rt {q(e[1])}%string input)"
+        raise Unprinted(f"no statement form for the value {e!r}")
+
+    def rcond(c, opt):
+        a = rans(c[1])
+        if c[0] == "tag is":
+            return f"{rt}tagOf rt {a} = {q(camel_arm(c[2]))}%string"
+        found = f"({rt}find rt {q(camel(c[2]))}%string {a} {rexpr(c[3], opt)})"
+        if c[0] == "no record":
+            return f"{rt}isAbsent rt {found} = true"
+        raise Unprinted(f"no statement form for the condition {c!r}")
+    stated, notstated, seen = [], [], set()
+    for a in keyapps:
+        if "left" in a:
+            key = (a["action"], a["left"])
+            if key not in seen:
+                seen.add(key)
+                notstated.append((a["action"], a["left"]))
+            continue
+        c = dict(a["cond"], **{}) if isinstance(a["cond"], dict) else a["cond"]
+        c = (c[0], a["place"]) + tuple(c[2:])       # the place among the answers, not the move's own number
+        try:
+            if c[0] == "record lacks":
+                text = (f"hydra.core.lib.logic.not ({rt}same rt ({rt}field rt {q(camel(c[2]))}%string {rans(c[1])}) "
+                        f"{rexpr(c[3], a['env']['optional'])}) = true")
+            else:
+                text = rcond(c, a["env"]["optional"])
+        except Unprinted as e:
+            notstated.append((a["action"], str(e)))
+            continue
+        stated.append((a, text))
+    head = f"(* Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step-rocq; never edited. *)\n\n"
+    name_of = lambda a: lower_camel_words(a["action"])
+    names = {}
+    st = [head, f"Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service key_form.\n\n"]
+    pf = [head, f"Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service key_form "
+                f"{slug}_key_statements.\n\n"]
+    tst = [head, f"Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                 f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_twins key_form.\n\n"]
+    tpf = [head, f"Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                 f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_twins key_form "
+                 f"{slug}_twin_statements.\n\n"]
+    for n, (a, text) in enumerate(stated, 1):
+        nm = f"key_{name_of(a)}_{a['place']}"
+        names[nm] = names.get(nm, 0) + 1
+        st.append(f"(* Key check {n}: {a['action']}: {a['check']}, the answer at place {a['place']} among the answers "
+                  f"({a['bond']}); where it says the parent is absent, the step refuses {a['code']} ({a['rule']}); "
+                  f"the calls after it: {', '.join(a['after']) or 'none'}. *)\n"
+                  f"Definition {nm} : Prop :=\n  key_kept grace.{slug}_service.{name_of(a)} {a['place']} "
+                  f"(fun rt input session answers => {text}).\n\n")
+        pf.append(f"Theorem {nm}_holds : {nm}.\nProof. key_proof. Qed.\nPrint Assumptions {nm}_holds.\n\n")
+        for w, (wa, wn) in enumerate(a["writes"], 1):
+            st.append(f"(* Key check {n}, call {w}: {wa}'s {wn} takes the checked value, so the step makes it only with the check "
+                      f"among the answers. *)\nDefinition {nm}_w{w} : Prop :=\n  key_precedes grace.{slug}_service.{name_of(a)} "
+                      f"{a['place']} {q(wa)}%string {q(wn)}%string.\n\n")
+            pf.append(f"Theorem {nm}_w{w}_holds : {nm}_w{w}.\nProof. precedes_proof. Qed.\nPrint Assumptions {nm}_w{w}_holds.\n\n")
+        for kind, fn in (a.get("twins") or {}).items():
+            if kind == "dropped":
+                tst.append(f"Definition twin_{nm}_dropped : Prop :=\n  key_kept grace.{slug}_twins.{fn} {a['place']} "
+                           f"(fun rt input session answers => {text}).\n\n")
+                tpf.append(f"Goal twin_{nm}_dropped.\nProof. Fail (solve [key_proof]). Abort.\n\n")
+            else:
+                wa, wn = a["writes"][0]
+                tst.append(f"Definition twin_{nm}_ahead : Prop :=\n  key_precedes grace.{slug}_twins.{fn} {a['place']} "
+                           f"{q(wa)}%string {q(wn)}%string.\n\n")
+                tpf.append(f"Goal twin_{nm}_ahead.\nProof. Fail (solve [precedes_proof]). Abort.\n\n")
+    st.append("(* Not stated, each with why:\n" + "".join(f"   {x}: {y}\n" for x, y in notstated)
+              + "   not printed (left to app.ts): " + "; ".join(f"{k}" for k in left) + ". *)\n")
+    rocq.mkdir(parents=True, exist_ok=True)
+    (rocq / f"{slug}_key_statements.v").write_text("".join(st), encoding="utf-8")
+    (rocq / f"{slug}_keys.v").write_text("".join(pf), encoding="utf-8")
+    (rocq / "twins").mkdir(exist_ok=True)
+    (rocq / "twins" / f"{slug}_twin_statements.v").write_text("".join(tst), encoding="utf-8")
+    (rocq / "twins" / f"{slug}_twins.v").write_text("".join(tpf), encoding="utf-8")
+    print(f"{rocq}: {len(stated)} key checks stated over {len({a['action'] for a, _ in stated})} actions' steps, "
+          f"{len(notstated)} checks not stated, {len(left)} actions left; {len(printed)} steps printed")
     return 0
 
 
@@ -2462,6 +2643,9 @@ def main(argv: list[str]) -> int:
     if "--connector" in argv: return print_connector(Path(argv[1]), Path(argv[argv.index("--connector") + 1]))  # noqa: E701
     if "--owed" in argv:
         return print_owed(Path(argv[1]), Path(argv[argv.index("--owed") + 1]))
+    if "--step-rocq" in argv:      # --step-rocq <json dir> <statements dir>: the proof's side of --step
+        i = argv.index("--step-rocq")
+        return print_step(Path(argv[1]), None, Path(argv[i + 1]), Path(argv[i + 2]))
     if "--step" in argv:
         i = argv.index("--step")
         return print_step(Path(argv[1]), Path(argv[i + 1]), Path(argv[i + 2]))

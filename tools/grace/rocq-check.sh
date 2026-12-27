@@ -20,7 +20,7 @@
 #            its `rocq` target) is copied in for the run and taken out after, under a name of the run's own
 #            (.rocq-check-gen-<pid>.ts), so runs sharing one run folder never take each other's driver away.
 # <work dir> where the JSON, the printed files and the compile tree go (default: a fresh temporary folder).
-# <atom>     task, list, event-log, ordering, permissions, session, actor-identity, profile, credential, notification, assignment, invitation, favorite, due-date or deletion-record, or all fifteen (the default): the atoms whose proof folders,
+# <atom>     task, list, event-log, ordering, permissions, session, actor-identity, profile, credential, notification, assignment, invitation, favorite, due-date, deletion-record or shared-todo (the app's key checks), or all sixteen (the default): the atoms whose proof folders,
 #            demos/todo/<atom>/proof, are checked.
 # Stand <hydra> and <run dir> up with tools/grace/hydra-run.sh (the recipe, so the run folder cannot be lost again).
 #
@@ -38,7 +38,7 @@ set -euo pipefail
 START=$SECONDS
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
-shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering permissions session actor-identity profile credential notification assignment invitation favorite due-date deletion-record}
+shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering permissions session actor-identity profile credential notification assignment invitation favorite due-date deletion-record shared-todo}
 DEMO=$ROOT/demos/todo; SHARED=$DEMO/task/proof; KJSON=$HYDRA/dist/json/hydra-kernel/src/main/json
 rm -rf "$WORK/kjson" "$WORK/tree"; mkdir -p "$WORK/kjson/hydra/core"
 DRIVER=$RUN/.rocq-check-gen-$$.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT
@@ -51,6 +51,26 @@ same "$WORK/printed-kernel/src/main/rocq/hydra" "$SHARED/printed/hydra"
 ROOTS=("$WORK/printed-kernel/src/main/rocq")
 HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v")
 for atom in $ATOMS; do
+  if [ "$atom" = shared-todo ]; then
+    # The app's key checks (unit `proof: the key bond proved once in Rocq (Shared Todo)`): the step module lower_app.py
+    # --step-rocq writes as Hydra JSON, printed by stock Hydra's Rocq coder, the statements it prints from the same
+    # moves (the key kind's promise, key_form.v's key_kept and key_precedes, for each referential integrity check a
+    # printed step makes), and the twins, each check's two planted bugs, printed here and not kept (the proof fails
+    # on each: `Fail`).
+    APPP=$DEMO/app/proof
+    rm -rf "$WORK/json-app" "$WORK/printed-app" "$WORK/statements-app"; mkdir -p "$WORK/json-app" "$WORK/statements-app"
+    (cd "$ROOT" && python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --step-rocq "$WORK/json-app" "$WORK/statements-app" >/dev/null)
+    print "$WORK/json-app/json-work/json" "$WORK/printed-app"
+    for f in shared_todo_seam shared_todo_service; do
+      cmp -s "$WORK/printed-app/src/main/rocq/grace/$f.v" "$APPP/printed/grace/$f.v" || { echo "rocq-check: shared-todo: the printed $f.v differs from $APPP/printed/grace/$f.v" >&2; exit 1; }
+    done
+    for f in shared_todo_key_statements shared_todo_keys twins/shared_todo_twin_statements twins/shared_todo_twins; do
+      cmp -s "$WORK/statements-app/$f.v" "$APPP/$f.v" || { echo "rocq-check: shared-todo: the statements printed differ from $APPP/$f.v" >&2; diff "$WORK/statements-app/$f.v" "$APPP/$f.v" | head -20 >&2; exit 1; }
+    done
+    echo "rocq-check: shared-todo: the step module printed again, the same as the proof folder's two files; $(grep -c '^Definition key_' "$APPP/shared_todo_key_statements.v") key statements, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_twin_statements.v") twins, printed again and the same"
+    ROOTS+=("$WORK/printed-app/src/main/rocq"); HAND+=("$APPP" "$APPP/twins")
+    continue
+  fi
   PAGE=$ROOT/library/atoms/$atom.idd; PROOF=$DEMO/$atom/proof; mod=${atom//-/_}
   rm -rf "$WORK/json-$atom" "$WORK/printed-$atom" "$WORK/statements-$atom"; mkdir -p "$WORK/json-$atom" "$WORK/statements-$atom"
   (cd "$ROOT" && python3 tools/grace/lower_types.py "$PAGE" "$WORK/json-$atom" >/dev/null \
