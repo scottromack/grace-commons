@@ -409,7 +409,6 @@ history_for(task_ref)
 Operation 27: [History For] MUST answer EVERY assignment carrying the task reference, none for a blank one.
 Operation 28: [History For] MUST order the answer by assignment instant, earliest first.
 Operation 28a: [History For] MUST order two assignments sharing an assignment instant by recording commit, earliest first.
-Operation 28b: [History For] MUST order two assignments sharing an assignment instant and a recording commit by assignment id, ascending (Execution Contract Logic confinement 10).
 Operation 30: [History For] MUST NOT write.
 ```
 
@@ -421,7 +420,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the assignment records |
 |---|---|---|---|
-| [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit, two sharing both by assignment id | none (Operation 27, Operation 28, Operation 28a, Operation 28b, Operation 30) |
+| [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit | none (Operation 27, Operation 28, Operation 28a, Operation 30) |
 
 ### Read Assignment
 
@@ -605,7 +604,7 @@ This atom's acceptance is provable: an external auditor clears it from the assig
 
 ```
 Check 1.1: An auditor MUST find no task reference carrying two active assignments (Invariant 1.1).
-Check 2.1: An auditor MUST reconstruct a task's chain of responsibility from the assignments carrying the task reference, ordered by assignment instant, earliest first, then by recording commit, and then by assignment id, ascending (Invariant 9.1, Invariant 9.2, Operation 28b, State 3, State 4).
+Check 2.1: An auditor MUST reconstruct a task's chain of responsibility from the assignments carrying the task reference, ordered by assignment instant, earliest first, then by recording commit (Invariant 9.1, Invariant 9.2, State 3, State 4).
 Check 2.2: An auditor MUST read a recalled assignment as the recalling call leaving the task reference with no active assignment (Operation 12, Operation 49, Operation 67).
 Check 2.3: An auditor MUST read a transferred assignment as handed on to the assignment the transferring call recorded for the same task reference (Operation 18, Operation 19, Operation 59, Operation 60, Invariant 7.2).
 Check 3.1: An auditor MUST find no assignment whose status moved out of a terminal status (Invariant 3.2, Invariant 4.1, Invariant 4.2).
@@ -693,7 +692,7 @@ formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Opera
 last gate: 2026-12-27 — Final Critique 21, a delta round, frozen at 2075586c — foundational count 1, not clean
 foundational: 2026-12-27 — Final Critique 21 — Composition note 6 barred an app action from writing one task's assignments "through more than one of" six actions, which read as distinct actions let one action call [Reassign For Task] twice on one task under one injected now, so B's and C's assignment instants tie and B's transfer instant equals its assignment instant, and one build lowered the app as conforming while another refused it; the note now counts calls, so one app action writes one task's assignments through one call (Composition note 6, Operation 28b, Operation 62)
 
-retired labels: 49
+retired labels: 50
 open: none
 ```
 
@@ -715,6 +714,7 @@ Deleted: Operation 20. Execution Contract Database 1 owns it.
 Deleted: Operation 21. The reassign signature's answers line owns it (Closed vocabulary 21 and Closed vocabulary 25).
 Deleted: Operation 23. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Operation 24. Execution Contract Read 4 and Execution Contract Database 3 own it: a refused call writes nothing, and a write that did not commit leaves nothing.
+Deleted: Operation 28b. Composition note 6 owns it: an app action writes one task's assignments through one call, so two assignments of one task never share an assignment instant and a recording commit, and Operation 28 and Operation 28a order every pair that can exist.
 Deleted: Operation 30a. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 31. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 32. Execution Contract Logic confinement 3 owns it.
