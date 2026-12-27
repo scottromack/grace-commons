@@ -135,8 +135,8 @@ def permissions_cases() -> list[str]:
     matches; Invariant 11.1), so a match finds one; Grant's matched row answers that grant's id and writes nothing,
     its refused row six worlds (each ref empty or whitespace-only, each over the cap); Revoke's not-known row three
     (no such id, over the cap, not a string); Permitted answers its outcome's bare member, [Permitted Answer] by its
-    projection; Read answers the grants its filter matches, and none for a filter no grant matches, a malformed one
-    included (cb2c034a); Read Grant answers that grant whole."""
+    projection; Read answers the grants its filter matches in Operation 40's order, the instant first, and none for a
+    filter no grant matches, a malformed one included (cb2c034a); Read Grant answers that grant whole."""
     page = built_page.page("permissions")  # as its demo was built from it (FC27 moved the page ahead, b8ef3b6a)
     src, stops = GT.gen(page, pretest(page))
     out = []
@@ -159,11 +159,14 @@ def permissions_cases() -> list[str]:
         out.append("permissions: [Permitted]'s rows do not answer the outcome's bare members")
     if 'revoke(rt, inj, (7 as any))' not in src:
         out.append("permissions: [Revoke]'s not-known row has no world of an id that is not a string")
+    # row 283's world (Operation 40): two grants carry the filter's subject reference, g1 stamped later, so the answer
+    # is g2 then g1 by grant instant, not the world's order; g3 carries another and is left out
     if 'read(rt, inj, {"subjectRef": "a subject reference g1"})' not in src \
-            or 'grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);' \
+            or 'grantId: "g2" }, { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: ' \
+               '"2026-11-25T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);' \
             not in src or src.count('read(rt, inj, {"subjectRef": ') != 3:
         out.append("permissions: [Read]'s rows do not filter on a subject reference three times, or the matched one does "
-                   "not answer g1 alone")
+                   "not answer g2 then the later-stamped g1")
     # its Checks (sitting 6; Check 1.7 since Final Critique 30): every one generated, the outcome Checks over the calls'
     # answers and the store each call read, the reconstruction and the set's growth over the store after each step
     if any(s.startswith("Check ") for s in stops) or src.count("CHECKS.push") != 14:

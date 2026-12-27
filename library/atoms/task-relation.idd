@@ -75,8 +75,8 @@ Term call's relation: the relation carrying the call's from item, to item AND ki
 Term call's reverse: the relation carrying the call's to item as the from item, the call's from item as the to item AND the kind's opposite as the kind — the call's relation read from the other end.
 
 ```
-Operation 1: IF the from item EQUALS blank OR the to item EQUALS blank OR the from item EXCEEDS the string cap OR the to item EXCEEDS the string cap OR the from item is malformed OR the to item is malformed THEN a relating action MUST answer invalid-item-reference (Execution Contract Input 3).
-Operation 2: IF the kind EQUALS blank OR the kind EXCEEDS the string cap OR the kind is malformed THEN a relating action MUST answer invalid-kind (Execution Contract Input 3).
+Operation 1: IF the from item EQUALS blank OR the to item EQUALS blank OR the from item EXCEEDS the string cap OR the to item EXCEEDS the string cap OR the from item is malformed OR the to item is malformed THEN a relating action MUST answer invalid-item-reference (Execution Contract Input 2, Execution Contract Input 3, Execution Contract Input 8).
+Operation 2: IF the kind EQUALS blank OR the kind EXCEEDS the string cap OR the kind is malformed THEN a relating action MUST answer invalid-kind (Execution Contract Input 2, Execution Contract Input 3, Execution Contract Input 8).
 Operation 3: A relating action MUST answer ok.
 ```
 
@@ -86,8 +86,8 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the relations |
 |---|---|---|---|
-| a relating action | an item reference blank, over the string cap or malformed | [Invalid Item Reference] | none (Operation 1, Execution Contract Input 2, Execution Contract Input 3) |
-| a relating action | the kind blank, over the string cap or malformed | [Invalid Kind] | none (Operation 2, Execution Contract Input 2, Execution Contract Input 3) |
+| a relating action | an item reference blank, over the string cap or malformed | [Invalid Item Reference] | none (Operation 1, Execution Contract Input 2, Execution Contract Input 3, Execution Contract Input 8) |
+| a relating action | the kind blank, over the string cap or malformed | [Invalid Kind] | none (Operation 2, Execution Contract Input 2, Execution Contract Input 3, Execution Contract Input 8) |
 | [Relations Of] | the item reference blank, over the string cap or malformed | [Invalid Item Reference] | none (Operation 15, Execution Contract Query 5) |
 | a relating action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
@@ -217,7 +217,7 @@ Two [Relate] calls for one relation, one from each end, are serialized in the co
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] that finds the relation recorded, in either reading, and a repeated [Unrelate] that finds none change nothing and answer ok (Operation 6, Operation 7, Operation 10), while the relation kinds and the string cap are as they were at the first call: after a start that read a change of either, a repeated [Relate] answers invalid-kind or invalid-item-reference, and a repeated [Unrelate] invalid-item-reference or invalid-kind, as a first call would, though the relation stands or stood (Operation 1, Operation 2, Operation 4).
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Relate] that finds the relation recorded, in either reading, and a repeated [Unrelate] that finds none change nothing and answer ok (Operation 6, Operation 7, Operation 10), while the relation kinds and the string cap are as they were at the first call. After a start that read a change of the relation kinds, a repeated [Relate] of a kind no kind pair names answers invalid-kind as a first call would, though the relation stands (Operation 4), and a repeated [Unrelate] answers ok, taking the relation away where it still stands (Operation 8, Operation 9, Operation 10). After a start that read a lower string cap, a repeated [Relate] or [Unrelate] whose item reference or kind then exceeds the cap answers invalid-item-reference or invalid-kind as a first call would, though the relation stands or stood (Operation 1, Operation 2, Execution Contract Input 2).
 
 ### A kind set that changes
 
@@ -359,7 +359,7 @@ Term cited: item: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-26` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -367,10 +367,9 @@ Term cited: item: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 5, a delta round, frozen at e7656bbe — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 5 — External check 1 read the relations as the last start held them and no commit since, so a mirror pair written while the instance ran passed it and, the next start refused, was never read (External check 1, Invariant 2.2, Capability requirement 7, Execution Contract Database 8)
+last gate: 2026-12-26 — Final Critique 6, a delta round, frozen at c5298935 — foundational count 0, clean
 
 retired labels: 2
 open: none
