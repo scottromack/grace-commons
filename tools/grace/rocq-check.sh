@@ -8,7 +8,8 @@
 # Credential`, Notification by `proof: generated checks for Notification`, Assignment by `proof: generated checks for
 # Assignment`, Invitation by `proof: generated checks for Invitation`, Favorite by `proof: generated checks for
 # Favorite`, Due Date by `proof: generated checks for Due Date`, Deletion Record by `proof: generated checks for
-# Deletion Record`). Nothing printed is edited, and the run stops at
+# Deletion Record`; unit `proof: the key check asks about the value the write carries` added the app's third promise, its
+# witnesses and its planted bugs shown false, and the two checks below it). Nothing printed is edited, and the run stops at
 # the first difference or refusal.
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
@@ -36,6 +37,7 @@
 # either: each is a hypothesis of a statement, never an Axiom), and gives its time.
 set -euo pipefail
 START=$SECONDS
+export GRACE_ROCQ=1     # lower_actions.py: the Rocq print gives an opaque value a type of many values (a string), not `unit`
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
 shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering permissions session actor-identity profile credential notification assignment invitation favorite due-date deletion-record shared-todo}
@@ -43,6 +45,10 @@ DEMO=$ROOT/demos/todo; SHARED=$DEMO/task/proof; KJSON=$HYDRA/dist/json/hydra-ker
 rm -rf "$WORK/kjson" "$WORK/tree"; mkdir -p "$WORK/kjson/hydra/core"
 DRIVER=$RUN/.rocq-check-gen-$$.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT
 print() { (cd "$RUN" && npx tsx "$DRIVER" --target rocq --json-dir "$1" --output "$2" >/dev/null); }
+# An opaque value of the seam (a filter, a query, the app's value) is printed with a type of many values, never `unit`: `unit` has
+# one value, so a statement that two such values are the same is true of any two (unit `proof: the key check asks about the value
+# the write carries`, step 1a). Looks at what was printed, and so at every file the proof folder is then compared with.
+no_unit_value() { if grep -lE '^Definition [A-Za-z]+ : Type := unit\.' "$1"/*.v >/dev/null 2>&1; then echo "rocq-check: $2: a printed seam type stands for an opaque value and is \`unit\`:" >&2; grep -HnE '^Definition [A-Za-z]+ : Type := unit\.' "$1"/*.v >&2; exit 1; fi; }
 same() { diff -r "$1" "$2" >/dev/null || { echo "rocq-check: the printed files differ from $2:" >&2; diff -r "$1" "$2" | head -20 >&2; exit 1; }; }
 
 for m in model packaging paths typing util; do cp "$KJSON/hydra/core/$m.json" "$WORK/kjson/hydra/core/"; done
@@ -64,10 +70,29 @@ for atom in $ATOMS; do
     for f in shared_todo_seam shared_todo_service; do
       cmp -s "$WORK/printed-app/src/main/rocq/grace/$f.v" "$APPP/printed/grace/$f.v" || { echo "rocq-check: shared-todo: the printed $f.v differs from $APPP/printed/grace/$f.v" >&2; exit 1; }
     done
-    for f in shared_todo_key_statements shared_todo_keys twins/shared_todo_twin_statements twins/shared_todo_twins; do
+    no_unit_value "$WORK/printed-app/src/main/rocq/grace" shared-todo
+    for f in shared_todo_key_statements shared_todo_keys shared_todo_value_statements shared_todo_values twins/shared_todo_twin_statements twins/shared_todo_twins; do
       cmp -s "$WORK/statements-app/$f.v" "$APPP/$f.v" || { echo "rocq-check: shared-todo: the statements printed differ from $APPP/$f.v" >&2; diff "$WORK/statements-app/$f.v" "$APPP/$f.v" | head -20 >&2; exit 1; }
     done
-    echo "rocq-check: shared-todo: the step module printed again, the same as the proof folder's two files; $(grep -c '^Definition key_' "$APPP/shared_todo_key_statements.v") key statements, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_twin_statements.v") twins, printed again and the same"
+    echo "rocq-check: shared-todo: the step module printed again, the same as the proof folder's two files; $(grep -c '^Definition key_' "$APPP/shared_todo_key_statements.v") key statements, $(grep -c '^Definition value_' "$APPP/shared_todo_value_statements.v") value statements ($(grep -c 'key_same ' "$APPP/shared_todo_value_statements.v") key_same, $(grep -c 'key_held ' "$APPP/shared_todo_value_statements.v") key_held), $(grep -c '^Definition reach_' "$APPP/shared_todo_value_statements.v") reached, $(grep -c '^Definition absent_' "$APPP/shared_todo_value_statements.v") able to say absent, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_twin_statements.v") twins, $(grep -c '_false :' "$APPP/twins/shared_todo_twins.v") shown false, printed again and the same"
+    # The kind's promise is hand-written once (key_form.v names the rules of library/bonds.md it states on its `states:` line); the
+    # text of each is kept in key_rules.txt, copied from the page here and never typed, and a rule whose text on the page is no
+    # longer the kept text fails the run, named. GRACE_KEEP_RULES=1 copies the page's texts again (after the promise is read anew).
+    states=$(grep -oE '\(\* states: [^*]*\*\)' "$APPP/key_form.v" | sed -E 's/^\(\* states: //; s/ \*\)$//; s/, /\n/g')
+    [ -n "$states" ] || { echo "rocq-check: shared-todo: key_form.v names no rule of library/bonds.md on a \`states:\` line" >&2; exit 1; }
+    : > "$WORK/key_rules.txt"
+    while IFS= read -r rule; do
+      line=$(grep -E "^$rule: " "$ROOT/library/bonds.md" || true)
+      [ -n "$line" ] || { echo "rocq-check: shared-todo: key_form.v states $rule, and library/bonds.md has no such rule" >&2; exit 1; }
+      printf '%s\n' "$line" >> "$WORK/key_rules.txt"
+    done <<< "$states"
+    if [ "${GRACE_KEEP_RULES:-}" = 1 ]; then cp "$WORK/key_rules.txt" "$APPP/key_rules.txt"; echo "rocq-check: shared-todo: the texts of $(echo "$states" | paste -sd, - | sed 's/,/, /g') copied from library/bonds.md to key_rules.txt"; fi
+    while IFS= read -r rule; do
+      kept=$(grep -E "^$rule: " "$APPP/key_rules.txt" || true); now=$(grep -E "^$rule: " "$WORK/key_rules.txt")
+      [ "$kept" = "$now" ] || { echo "rocq-check: shared-todo: $rule: the text on library/bonds.md is no longer the text key_form.v was written from" >&2; echo "  kept: ${kept:-(none)}" >&2; echo "  page: $now" >&2; exit 1; }
+    done <<< "$states"
+    [ "$(wc -l < "$APPP/key_rules.txt" | tr -d ' ')" = "$(echo "$states" | wc -l | tr -d ' ')" ] || { echo "rocq-check: shared-todo: key_rules.txt keeps a rule key_form.v does not state" >&2; exit 1; }
+    echo "rocq-check: shared-todo: the promise states $(echo "$states" | paste -sd, - | sed 's/,/, /g'), each as the page has it"
     ROOTS+=("$WORK/printed-app/src/main/rocq"); HAND+=("$APPP" "$APPP/twins")
     continue
   fi
@@ -77,6 +102,7 @@ for atom in $ATOMS; do
     && python3 tools/grace/lower_actions.py "$PAGE" "$WORK/json-$atom" >/dev/null)
   print "$WORK/json-$atom" "$WORK/printed-$atom"
   PRINTED=$WORK/printed-$atom/src/main/rocq
+  no_unit_value "$PRINTED/grace" "$atom"
   same "$PRINTED/grace" "$PROOF/printed/grace"
   echo "rocq-check: $atom: printed $(find "$PRINTED" -name '*.v' | wc -l | tr -d ' ') files, the same as the proof folder's"
   (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" >/dev/null)

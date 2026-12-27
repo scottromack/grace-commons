@@ -2,7 +2,7 @@
 
 (* Standard library imports *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.QArith.QArith hydra.lib.base.
-Definition Value : Type := unit.
+Definition Value : Type := string.
 
 Record Call : Type := Build_Call {
 call_atom : string ;
