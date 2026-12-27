@@ -947,7 +947,7 @@ def main() -> int:
     sflows, _ = LA.lower_flows(st, set(stl["lx"].atoms) | {i.split(" ")[-1] for i in stl["lx"].atoms}, None)
     moves = {}
     for nm in ("take", "cancel invitation", "add agent", "revoke agent key", "accept", "set my place", "read my email",
-               "who am I", "who I act for"):
+               "who am I", "who I act for", "remove agent", "delete account"):
         try:
             moves[nm] = LA.step_moves(stl, nm, sflows[nm])
         except LA.Unprinted as e:
@@ -986,10 +986,35 @@ def main() -> int:
           # List's Read List of the offered scope's list id, after Accept answers it (Bond instance 7, Bonds Key 22)
           [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-4:] == ["call", "followed", "call", "call"]
           # App permission 61 retired with the app place (unit `app: the designs' moves Scott ruled yes`, settings.md
-          # S3): set my place's row now calls Change first and Open on Change's not-known, which the step reads not yet
-          and moves["set my place"] == ("the set my place row: a branch on Calendar Time's Change's refusal not-known, "
-                                        "which the step does not read yet"),
-          (moves["accept"], moves["set my place"]))
+          # S3); delete account's row branches on what Destroy answers (unit `build: the join prints a branch and a
+          # repeat over an answer`: the form `when` on a named answer's contents is not taught)
+          and moves["delete account"] == ("the delete account row: `where Destroy answers destroyed,`: a branch on an "
+                                          "answer's contents (the form `when` on contents)"),
+          (moves["accept"], moves["delete account"]))
+    # unit `build: the join prints a branch and a repeat over an answer`: set my place's row calls Change seeing its
+    # refusal and Open where it answers not-known, every other refusal passed through (Execution Contract Partial
+    # failure 1); remove agent's Revoke of the grant its Read found, made where one stands, and its repeats over Read
+    # Order's items and over the answers of two calls made for each of them, item by item
+    sp = [m for m in moves["set my place"] if m["kind"] == "call" and m["atom"] == "Calendar Time"]
+    ra = {m["action"]: m for m in moves["remove agent"] if m["kind"] == "call"}
+    check("a branch on a named call's refusal, a value found in an earlier answer, and a repeat over an answer's items "
+          "and over two calls' answers for the same items",
+          [(m["action"], m["see"]) for m in sp] == [("Change", True), ("Open", False)]
+          and sp[1]["when"] == (sp[0]["place"], ("refusal", "not-known"))
+          and any(m.get("pass") and m["if"][0] == "refused but" for m in moves["set my place"])
+          and ra["Revoke"]["if found"][0] == "found" and ra["Revoke"]["if found"][1] == ("answer", ra["Read"]["place"])
+          and [pv[0] for pv in ra["Revoke"]["if found"][2]] == ["status", "subjectRef", "actionScope"]
+          and ra["Read"]["args"][0][1][2] == ("status", ("text", "active"))
+          and ra["Read Task"]["each"]["over"] == ra["Active For"]["each"]["over"] == [ra["Read Order"]["place"]]
+          and ra["Read Task"]["args"] == ra["Active For"]["args"] == [("item",)]
+          and ra["Recall"]["each"]["over"] == [ra["Active For"]["place"], ra["Read Task"]["place"]]
+          and ra["Recall"]["each"]["test"] == ("and", [
+              ("tag", ("part", 0), "assignment"),
+              ("same", ("field", "assigneeRef", ("value", ("part", 0))), ("input", "agent")),
+              ("same", ("field", "listId", ("part", 1)), ("input", "list id")),
+              ("blank", ("field", "completedAt", ("part", 1)))])
+          and ra["Recall"]["args"] == [("field", "assignmentId", ("value", ("part", 0)))],
+          (sp, moves["remove agent"]))
     # an action's answer is its row's `the action answers ...` since App answer 4 and App answer 15 went into the rows
     # (chain.md): `ok`, an arm, for the three App answer 4 named on main
     check("a row's `the action answers ok` is the step's answer, read from the row",
