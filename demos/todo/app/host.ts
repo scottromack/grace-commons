@@ -65,6 +65,17 @@ export const verifyPasswordSeam = (presented: string) => ({
  *  meets no material bound, since the runtime declares none (App permission 16, App permission 31). */
 export const drawLinkToken = (): string => randomBytes(16).toString("base64url");
 
+/** What the host draws at the seam for one attempt of an action, by each draw's own name (gen/shared_todo_draws.ts: the
+ *  link token, the invitation token and the key token, App permission 13, 29 and 44), the `injected` argument of a
+ *  printed step. A step reads one as an opaque value; it is drawn when first read and stays the same through the
+ *  attempt, so an attempt that reads none draws none, and a retried attempt draws afresh. It holds no action's name. */
+export const injection = (draws: readonly string[]): Record<string, string> => {
+  const held: Record<string, string> = {};
+  const out: Record<string, string> = {};
+  for (const n of draws) Object.defineProperty(out, n, { enumerable: true, get: () => (held[n] ??= drawLinkToken()) });
+  return out;
+};
+
 /** Term link material: the link token, a line feed, then the normalized email the link is for. */
 export const linkMaterial = (token: string, normalizedEmail: string): string => `${token}\n${normalizedEmail}`;
 

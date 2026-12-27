@@ -11,13 +11,14 @@
 import { flows } from "./gen/shared_todo_flow.js";
 import { owed } from "./gen/shared_todo_owed.js";
 import * as steps from "./gen/shared_todo_service.js";
+import { draws } from "./gen/shared_todo_draws.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { rt, stepRt } from "../runtime/runtime.js";
 import { tools as connectorTools } from "./gen/shared_todo_connector.js";
 import * as clients from "./clients.js";
 import { PICKS, SETTINGS } from "./gen/shared_todo_atoms.js";
-import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
+import { declarations, derive, drawLinkToken, injection, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
   ({ service, table: st.table, plans: st.plans, rt, journal, ...(st.tables ? { tables: st.tables } : {}) });
@@ -437,8 +438,9 @@ const stepName = (action: string) => action.replace(/ (.)/g, (_, x) => x.toUpper
  *  keep its answer and ask again, until the step answers or refuses. It holds no word of the app. */
 async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
   const answers: unknown[] = [];
+  const injected = injection(draws);      // the values the host draws at the seam, by the draw's own name, once for this attempt
   for (;;) {
-    const next = step(stepRt, input, session ?? undefined, answers);
+    const next = step(stepRt, input, session ?? undefined, injected, answers);
     if (next.tag === "answer") return next.value;
     if (next.tag === "refuse") refuse(next.value);
     if (next.tag === "refuseCarrying") refuse(next.value.code, next.value.carries);
