@@ -226,7 +226,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Reaction](./atoms/reaction.idd)** (620 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
+**[Reaction](./atoms/reaction.idd)** (618 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
 
 - Needs key actor id; key item.
 
@@ -282,7 +282,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Subset Proof](./atoms/subset-proof.idd)** (383 lines). Subset Proof answers one question for a party holding only part of a sealed record set (a set of records locked under one short value, the seal, which stops matching if any record is changed): were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since they were sealed?
+**[Subset Proof](./atoms/subset-proof.idd)** (384 lines). Subset Proof answers one question for a party holding only part of a sealed record set (a set of records locked under one short value, the seal, which stops matching if any record is changed): were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since they were sealed?
 
 - No bond lines yet.
 
