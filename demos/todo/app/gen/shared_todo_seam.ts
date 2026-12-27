@@ -117,6 +117,10 @@ export interface Call {
    * a refusal of the call is its answer, not the action's (App answer 1)
    */
   readonly answersRefusal: boolean;
+  /**
+   * what the host supplies at the seam for the call, by the name the atom reads it under, or nothing
+   */
+  readonly seam: Value;
 }
 
 

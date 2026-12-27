@@ -12,7 +12,6 @@ export const left = {
  "accept and sign up": "App answer 7 names accept and sign up, and no form of the step prints it",
  "request reset": "App answer 5 names request reset, and no form of the step prints it",
  "finish reset": "App answer 7 names finish reset, and no form of the step prints it",
- "set my place": "the set my place row: a branch on Calendar Time's Change's refusal not-known, which the step does not read yet",
  "change password": "App answer 11 names change password, and no form of the step prints it",
  "delete account": "the delete account row: `where Destroy answers destroyed,`: a branch on an answer's contents (the form `when` on contents)",
  "read my lists": "App check 74 names read my lists, and no form of the step prints it",

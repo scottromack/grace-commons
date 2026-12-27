@@ -464,20 +464,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
     return moved;
   },
-  // AI-built: set my place's row (Term caller's place; the action answers ok): Calendar Time's Change of the caller as
-  // the place id, the time zone and the week start, which writes nothing where both are the place's own (Calendar Time
-  // Operation 7); where it answers not-known, no place standing for the caller (Calendar Time Operation 5), Calendar
-  // Time's Open of the time zone and the week start, the host supplying the caller as the new place's place id at the
-  // seam; each other refusal of Change and Open passed through (unknown-time-zone, invalid-week-start, Calendar Time
-  // Operation 1). Form that replaces it: the row's branch on a call's refusal, read by lower_app.py (the step stops on
-  // it: "a branch on Calendar Time's Change's refusal not-known, which the step does not read yet").
-  "set my place": async (call, ctx, r, refuse) => {
-    const tz = ctx.input["time zone"], ws = ctx.input["week start"];
-    const ch: any = await r("Calendar Time", "Change", [ctx.caller, tz, ws], { refusal: "answer" });
-    if (ch?.refused?.tag === "notKnown")
-      await callOf(call)("Calendar Time", "Open", [tz, ws], { seam: { allocatedPlaceId: ctx.caller } });
-    else if (ch?.refused) refuse(ch.refused.tag);
-  },
   // AI-built: remove agent's row (App check 3, 47; App answer 4): Permissions' Read, then Revoke of the agent's active grant
   // on the scope `member` of the list, where one stands; task Ordering's Read Order of the list id, Task's Read Task and
   // Assignment's Active For of each task id, and Assignment's Recall of each active assignment whose assignee is the agent
@@ -600,8 +586,12 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
       continue;
     }
     const c = next.value;
-    answers.push(c.answersRefusal ? await callOf(call)(c.atom, c.action, c.args, { refusal: "answer" })
-      : await runCall(call, c.atom, c.action, c.args, CALL_SEAM[`${c.atom} ${c.action}`]?.(c.args)));
+    // what the host supplies at the seam: the step's value the row names (`the host supplying the caller as the new
+    // place's place id at the seam`), beside what the host keys by the call (CALL_SEAM)
+    const seam = c.seam === undefined ? CALL_SEAM[`${c.atom} ${c.action}`]?.(c.args)
+      : { ...CALL_SEAM[`${c.atom} ${c.action}`]?.(c.args), ...c.seam };
+    answers.push(c.answersRefusal ? await callOf(call)(c.atom, c.action, c.args, { refusal: "answer", ...(seam ? { seam } : {}) })
+      : await runCall(call, c.atom, c.action, c.args, seam));
     // the follow-up calls the bonds made after it (Bonds Follow-up 1): each answer next, in the order they were made
     answers.push(...OWING.get(call)!.followed.splice(0).map((f) => f.answer));
   }
@@ -669,7 +659,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     // string answers invalid-request ahead of the checks, as the Actions section orders it; an optional one may be omitted
     for (const { name: n, optional } of flow.inputs as readonly { name: string; optional: boolean }[])
       if (!(optional && input[n] === undefined) && typeof input[n] !== "string" && !(n === "place" && Number.isInteger(input[n])))
-        refuse(MALFORMED_AS[action]?.[n] ?? "invalidRequest");
+        refuse("invalidRequest");
     // the action's own refusals decided on the call's inputs alone (App answer 8, 22, 23, 31), which the refusal order
     // puts after a malformed input's and ahead of the checks (Term refusal order)
     BEFORE[action]?.(ctx, refuse);
@@ -966,16 +956,8 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
   "issue agent key": [{ on: "agent", standing: "keeper" }],
   "remove agent": [{ on: "list id", standing: "author" }, { on: "agent", standing: "keeper" }],
 };
-/** The refusal App answer 9 gives a malformed input that is an input of an atom call one of whose rules answers a
- *  refusal for it, for the actions whose step is not printed yet (a printed step reads it from the atom's rule). Every
- *  other input that is no string answers invalid-request, as before. */
 /** The actions whose list id the referential integrity check reads ahead of their calls (Bonds Key 21, Key 22, Key 24). */
 const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "read invitations", "remove agent", "leave list", "invite"]);
-const MALFORMED_AS: Record<string, Record<string, string>> = {
-  // Calendar Time's Operation 1 and 2, decided on the call's inputs alone (App answer 9); set reaction's is printed
-  // from Reaction's Operation 25 (lower_app.py --step)
-  "set my place": { "time zone": "unknownTimeZone", "week start": "invalidWeekStart" },
-};
 
 /** One atom call of the deployment's own, by the page's names, its on end calls following (Bonds Key 3). */
 export type DeploymentCall = (atomName: string, action: string, args: unknown[],

@@ -611,6 +611,24 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
     return None
 
 
+def seam_of(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str]) -> list | None:
+    """What the row says the host supplies at the seam for the call (`Calendar Time's Open of the time zone and the week
+    start, the host supplying the caller as the new place's place id at the seam`, set my place): the value its words
+    name, as the id the host allocates for the call (the atom's `allocated<Key>`, lower_actions.py's read field). None
+    where the row names none."""
+    R, lx = sl["R"], sl["lx"]
+    words = call_words(lx.actions[name].row, call.at, call.atom, call.action, R, lx.actions[name].calls)
+    m = re.search(r"\bthe host supplying (.+?) as the [a-z ]+?'s ([a-z ]+?) at the seam\b", words)
+    if not m:
+        return None
+    alx = lx.atoms[call.atom]
+    v = value_of(m.group(1), name, app_inputs, prior, R, lx)
+    if v is None or m.group(2) != alx.key or alx.key not in alx.fields:
+        raise Unprinted(f"the {name} row: `{m.group(0)}`: no value the row's words name, or no id {call.atom} allocates")
+    f = camel(alx.fields[alx.key])
+    return [("allocated" + f[:1].upper() + f[1:], v)]
+
+
 def termed_input(item: str, free: list[str], alx, lx) -> str | None:
     """The one input still unfilled that a Term says the item's value is, where the item's words are not in the inputs'
     order (App permission 49's `of the actor id and the key token of a bearer key and `agent key``): the input whose own
@@ -845,6 +863,15 @@ def malformed_refusal(sl: dict, atom: str, action: str, inp: str) -> str:
                 raise Unprinted(f"{atom}'s rule of a malformed {inp} answers {k.group(2)}, which {action} does not "
                                 "answer")
             return k.group(2)
+    # a rule on the input alone that answers a refusal for it (App answer 9): `IF the time zone IS NOT IN the zone
+    # names THEN a zone action MUST answer unknown-time-zone` (Calendar Time Operation 1): a malformed input is in no
+    # set a page names; the action's own rule, then a kind of action the atom's Term names, as above
+    for n in re.finditer(rf"^\S+ \d+: IF the {re.escape(inp)} (?:of the call )?IS NOT IN the [a-z ]+ THEN "
+                         rf"(?:\[([A-Z][A-Za-z ]*?)\]|an? ([a-z ]+? action)) MUST answer ([a-z-]+)\.$", t, re.M):
+        names = [n.group(1)] if n.group(1) else re.findall(r"\[([A-Z][A-Za-z ]*?)\]",
+                                                            alx.terms.get(n.group(2), "").split(" — ")[0])
+        if action in names and n.group(3) in alx.actions[action].refuses:
+            return n.group(3)
     return "invalid-request"
 
 
@@ -1069,12 +1096,16 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         # `where Look Up answers a reaction name, ... Reaction's Withdraw of ... the reaction name Look Up answers` (clear
         # reaction): a branch on what a named call answers, and a value inside that answer, which no form reads yet
         raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on contents)")
+    # a branch on a named call's refusal (`Calendar Time's Change ...; where it answers not-known, ... Calendar Time's
+    # Open of ...`, set my place): that call is made seeing its refusal (its answer, not the action's), the call the
+    # branch names is made where it refused so, and every other refusal it answers is the action's, passed through
+    # unchanged (Execution Contract Partial failure 1)
+    seen: dict[int, set] = {}
     for k in flow["calls"]:
         w = k.get("when")
         c = flow["calls"][w["call"]] if w else None
         if c and w["answers"] in lx.atoms[c["atom"]].actions[c["action"]].refuses:
-            raise Unprinted(f"the {name} row: a branch on {R.possessive(c['atom'])} {c['action']}'s refusal "
-                            f"{w['answers']}, which the step does not read yet")
+            seen.setdefault(w["call"], set()).add(w["answers"])
     if flow.get("read") and not (nw and flow["read"].get("field")):
         raise Unprinted(f"the {name} row is a read: its join prints as assets/design/shape/read.md designs it")
     a = lx.actions[name]
@@ -1125,7 +1156,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                       "rule": f"{g['rule']}, App answer 33"})
     # the row's calls and their arguments, read before the refusals that come ahead of them, which name their inputs
     row_moves, prior, flow_place = [], [], []    # flow_place: each of the flow's calls, its place among the row's
-    for k, c in zip(flow["calls"], a.calls):
+    for fi, (k, c) in enumerate(zip(flow["calls"], a.calls)):
         if (c.atom, c.action) != (k["atom"], k["action"]):
             raise Unprinted(f"the {name} row: the flow's calls and the row's differ at {c.atom} {c.action}")
         words = call_words(a.row, c.at, c.atom, c.action, R, a.calls)
@@ -1156,17 +1187,22 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                              if inst == c.atom and (offer, key, inst) in sl["inst_labels"]
                              and ("input", key) in args}, key=lambda l: int(l.split()[-1]))
             when = (flow_place[k["when"]["call"]], k["when"]["answers"]) if k.get("when") else None
+            if when and k["when"]["call"] in seen and when[1] in seen[k["when"]["call"]]:
+                when = (when[0], ("refusal", when[1]))
             for q in reversed(prior):
                 if when is None and q["kind"] == "call" and (o := one_at_most(a.row, q["action"])) \
                         and (o.group(2) or c.atom) == c.atom and o.group(3) == c.action:
                     when = (q["place"], ("holds one",))
                     break
-            mv = {"kind": "call", "place": len(prior), "atom": c.atom, "action": c.action, "args": args, "see": False,
-                  "each": each or None,
-                  "when": when,
+            mv = {"kind": "call", "place": len(prior), "atom": c.atom, "action": c.action, "args": args,
+                  "see": fi in seen, "each": each or None,
+                  "when": when, "seam": seam_of(sl, name, c, prior, app_inputs),
                   "rule": f"the {name} row" + "".join(f", {l}" for l in paired)}
         row_moves.append(mv)
         prior.append(mv)
+        if fi in seen:
+            row_moves.append({"kind": "refuse", "pass": True, "if": ("refused but", mv["place"], sorted(seen[fi])),
+                              "rule": f"the {name} row, Execution Contract Partial failure 1"})
         if re.search(r"\bBonds Key 33\b", raw) and mv["kind"] == "call":
             # the row's call that makes Bonds Key 33's confirm: of the record it answers whose offered key is the child
             # id the call carries, that it carries the key value the call carries (the field whose Term names the key),
@@ -1493,7 +1529,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         tdef("Call", {"record": [fld("atom", S, "the atom instance, by the page's name"),
                                  fld("action", S, "the atom's action, by its page's name"),
                                  fld("args", {"list": T("Value")}, "its arguments, one for each input, in its order"),
-                                 fld("answersRefusal", B, "a refusal of the call is its answer, not the action's (App answer 1)")]},
+                                 fld("answersRefusal", B, "a refusal of the call is its answer, not the action's (App answer 1)"),
+                                 fld("seam", T("Value"), "what the host supplies at the seam for the call, by the name the atom reads it under, or nothing")]},
              "a call of an atom's action"),
         tdef("Each", {"record": [fld("atom", S, "the atom instance, by the page's name"),
                                  fld("action", S, "the atom's action, by its page's name"),
@@ -1569,6 +1606,13 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
             v = r("field", lit(c[1]), V("input"))
             bad = LA.prim("logic.not", r("isWhole" if c[3] else "isText", v))
             return LA.prim("logic.and", LA.prim("logic.not", r("isAbsent", v)), bad) if c[2] else bad
+        if kind == "refused but":     # the call answered a refusal, and not one a branch of the row reads
+            k = env["places"][c[1]]
+            t = LA.prim("equality.equal", r("tagOf", ans(k)), lit("refused"))
+            for code in c[2]:
+                t = LA.prim("logic.and", t, LA.prim("logic.not", LA.prim(
+                    "equality.equal", r("tagOf", r("valueOf", ans(k))), lit(camel_arm(code)))))
+            return t
         if kind == "record lacks":
             return LA.prim("logic.not", r("same", r("field", lit(camel(c[2])), ans(env["places"][c[1]])), expr(c[3], env)))
         if kind == "no record carrying":
@@ -1596,6 +1640,9 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         if mv["kind"] == "no session":
             return LA.if_else(r("isAbsent", V("session")),
                               nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit("invalid")), ("carries", r("arm", lit("notKnown")))])),
+                              gen(moves, i + 1, k, env))
+        if mv["kind"] == "refuse" and mv.get("pass"):     # the refusal the call answered, as it answered it
+            return LA.if_else(cond(mv["if"], env), nxt("refuse", r("tagOf", r("valueOf", ans(env["places"][mv["if"][1]])))),
                               gen(moves, i + 1, k, env))
         if mv["kind"] == "refuse":
             then = (nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit(camel_arm(mv["code"]))),
@@ -1633,7 +1680,9 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         else:
             the_call = nxt("call", LA.record(f"{seam}.Call", [("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
                                                                ("args", {"list": [expr(x, env) for x in mv["args"]]}),
-                                                               ("answersRefusal", {"literal": {"boolean": mv["see"]}})]))
+                                                               ("answersRefusal", {"literal": {"boolean": mv["see"]}}),
+                                                               ("seam", expr(("record", mv["seam"]), env) if mv.get("seam")
+                                                                else r("nothing"))]))
         take = LA.if_else(LA.prim("ordering.gt", LA.prim("lists.length", V("answers")), LA.int_lit(k)),
                           gen(moves, i + 1, k + 1, made), the_call)
         if not mv["when"]:
@@ -1644,6 +1693,10 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
         if arm == ("holds one",):
             test = LA.prim("ordering.gt", LA.prim("lists.length", r("items", ans(env["places"][q]))),
                            LA.int_lit(0))
+        elif arm[0] == "refusal":     # the call it branches on answered that refusal (it was made seeing it)
+            test = LA.prim("logic.and", LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit("refused")),
+                           LA.prim("equality.equal", r("tagOf", r("valueOf", ans(env["places"][q]))),
+                                   lit(camel_arm(arm[1]))))
         else:
             test = LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit(camel_arm(arm)))
         return LA.if_else(test, take, gen(moves, i + 1, k, env))
