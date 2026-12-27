@@ -1,7 +1,7 @@
 // Generated from library/apps/shared-todo/index.md by tools/grace/lower_app.py --step; never edited.
 /** The actions whose step is not printed, each with the rule or the page line the form stops at; app.ts runs them as before. */
 export const left = {
- "make list": "App check 74 names make list, and no form of the step prints it",
+ "make list": "the make list row: Permissions's Grant takes the one record Permissions's Read answers, and the row says nothing of what it does where that read answers none",
  "move to list": "App check 42 names move to list, and no form of the step prints it",
  "invite": "App answer 6 names invite, and no form of the step prints it",
  "sign in with a provider": "App permission 15 names sign in with a provider, and no form of the step prints it",
