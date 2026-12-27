@@ -50,7 +50,7 @@ Projection: name
 
 NOTE: no rule asks a name to be unique, so two products may carry one name.
 
-Term options: the option names of a product, in the product's order, such as size and colour, blank for a product that has none, held as no value (Execution Contract Input 4); carried as a list of option names and never as text (Execution Contract Input 1) — an [Options].
+Term options: the option names of a product, in the product's order, such as size and colour, blank for a product that has none, held as the empty list (Operation 4); carried as a list of option names and never as text (Execution Contract Input 1) — an [Options].
 
 #### Options
 
@@ -89,7 +89,7 @@ Kind:       Field
 Field of:   Variant
 Projection: product_id
 
-Term values: one option value for each of the options of a variant's product, in the product's order, such as small, blank for a variant of a product that has no options, held as no value (Execution Contract Input 4), so two such variants carry the same values (Invariant 3.2); carried as a list of option values and never as text (Execution Contract Input 1) — a [Values].
+Term values: one option value for each of the options of a variant's product, in the product's order, such as small, blank for a variant of a product that has no options, held as the empty list (Operation 14), so two such variants carry the same values (Invariant 3.2); carried as a list of option values and never as text (Execution Contract Input 1) — a [Values].
 
 #### Values
 
@@ -117,7 +117,7 @@ Operation 3: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [A
 Operation 26: [Add Product], [Rename Product], [Remove Product], [Add Variant], [Edit Variant] and [Remove Variant] MUST NOT write a field of a product or a variant that no other rule of the action records, replaces or takes out.
 ```
 
-NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arm of Operation 3 stays as the page's own answer (Execution Contract Input 2).
+NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arm of Operation 3 stays as the page's own answer (Execution Contract Input 2). Where one call meets more than one answer below, the one listed first on the action's refuses line answers (Execution Contract Refusal 1): invalid-request, invalid-id, invalid-name and invalid-options come ahead of unknown-product and unknown-variant, and these ahead of invalid-values and duplicate-variant.
 
 The case space, and the rule that owns each case:
 
@@ -183,15 +183,15 @@ add_product(name, optional options)
 ```
 
 ```
-Operation 27: IF an option name of the options EQUALS blank OR an option name of the options EXCEEDS the string cap OR the options carry one option name twice THEN [Add Product] MUST answer invalid-options.
-Operation 4: [Add Product] MUST record EXACTLY ONE product carrying the product id the host allocated for the call, the name of the call AND the options of the call.
+Operation 27: IF an option name of the options EQUALS blank OR an option name of the options EXCEEDS the string cap OR the options carry one option name more than once THEN [Add Product] MUST answer invalid-options.
+Operation 4: [Add Product] MUST record EXACTLY ONE product carrying the product id the host allocated for the call, the name of the call AND the options of the call, the empty list where the call leaves the options blank.
 Operation 5: [Add Product] MUST answer the product's product id.
 ```
 
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
-| [Add Product] | a name, and options none of which is blank, over the string cap or named twice, or no options | the new product id | one product lands, carrying the name, the options in the call's order and no variant (Operation 4, Operation 5) |
-| [Add Product] | an option name blank, over the string cap, or named twice | [Invalid Options] | none (Operation 27) |
+| [Add Product] | a name, and options none of which is blank, over the string cap or named more than once, or no options | the new product id | one product lands, carrying the name, the options in the call's order and no variant (Operation 4, Operation 5) |
+| [Add Product] | an option name blank, over the string cap, or named more than once | [Invalid Options] | none (Operation 27) |
 
 - `add_product("Linen shirt", ["size"])` — answers a product id, say `p1`.
 - `add_product("Linen shirt", ["size"])` again — answers a second product id, `p2`: two products may share a name (Name).
@@ -267,7 +267,7 @@ add_variant(product_id, optional values)
 Operation 13: IF no product EXISTS for the product id THEN [Add Variant] MUST answer unknown-product.
 Operation 28: IF the value count of the values DOES NOT EQUAL the option count of the product the product id names OR an option value of the values EQUALS blank OR an option value of the values EXCEEDS the string cap THEN [Add Variant] MUST answer invalid-values.
 Operation 29: IF the values of the call EQUALS the values of a variant carrying the product id THEN [Add Variant] MUST answer duplicate-variant.
-Operation 14: [Add Variant] MUST record EXACTLY ONE variant carrying the variant id the host allocated for the call, the product id of the call AND the values of the call.
+Operation 14: [Add Variant] MUST record EXACTLY ONE variant carrying the variant id the host allocated for the call, the product id of the call AND the values of the call, the empty list where the call leaves the values blank.
 Operation 15: [Add Variant] MUST answer the variant's variant id.
 ```
 
@@ -431,7 +431,7 @@ Projection: none
 
 ### Concurrency
 
-Two calls that name one product, or variants of one product, are serialized in the commit order (Execution Contract Database 2, Execution Contract Order 2): an [Add Variant] after a [Remove Product] of its product answers unknown-product (Operation 13), and a [Remove Product] after an [Add Variant] takes the new variant out with the rest (Operation 10); of two [Add Variant] or [Edit Variant] calls that carry one product's same values, the later reads the variant the earlier wrote and answers duplicate-variant (Operation 29, Operation 32), so no two variants of the product carry the values (Invariant 3.2); callers interleaved in any other way keep every invariant (Execution Contract Conformance 5).
+Two calls that name one product, or variants of one product, are serialized in the commit order, each call's guards reading inside the transaction that writes its effects (Execution Contract Database 2, Execution Contract Order 2): an [Add Variant] after a [Remove Product] of its product answers unknown-product (Operation 13), and a [Remove Product] after an [Add Variant] takes the new variant out with the rest (Operation 10); of two [Add Variant] calls, or two [Edit Variant] calls on two variants, that carry one product's same values, the later reads the variant the earlier wrote and answers duplicate-variant (Operation 29, Operation 32), so no two variants of the product carry the values (Invariant 3.2); callers interleaved in any other way keep every invariant (Execution Contract Conformance 5).
 
 ### Indeterminate outcome
 
@@ -592,8 +592,10 @@ Term cited: product id, variant id, item: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 6, a full round, frozen at 95a91d45 — foundational count 1, not clean
+last gate: 2026-12-26 — Final Critique 7, a delta round, frozen at c5298935 — foundational count 2, not clean
 foundational: 2026-12-26 — Final Critique 6 — Operation 26 barred a write of a product or a variant that no other rule of the action records, replaces or takes out, a rule at record level beside rules that replace one field, so a build whose [Rename Product] also rewrote the product's options obeyed every rule; it now bars a write of a field that no other rule of the action records, replaces or takes out (Operation 26, Operation 7, Operation 33)
+foundational: 2026-12-26 — Final Critique 7 — a product with no options and a variant of it held the field as no value, so a build that followed the Terms failed Check 1.1 and Check 1.2 on the page's own Example and a build that stored the empty list broke the Terms (State 1, State 2, Check 1.1, Check 1.2, Term options, Term values)
+foundational: 2026-12-26 — Final Critique 7 — Operation 27 barred an option name carried twice, so a name carried three times fell under no arm and one build recorded the product and another answered invalid-options (Operation 27)
 
 retired labels: 1
 open: none
