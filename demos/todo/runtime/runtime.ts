@@ -228,6 +228,18 @@ export const stepRt = {
   // the value is blank: nothing, empty text, or an optional field not given (GRACE-lang Term blank: absent)
   isBlank: (v: any) => v === undefined || v === null || v === "" || (typeof v === "object" && v.tag === "none"),
   same: (a: unknown, b: unknown) => a === b,
+  // Credential's Term no expiry, as a Register or Rotate carries it
+  noExpiry: rt.noExpiry,
+  // Profile's Term normalized email and Term trimmed user name, of a value a call carries
+  normalizedEmail: (v: unknown) => rt.normalizeEmail(String(v ?? "")),
+  trimmed: (v: unknown) => rt.trim(String(v ?? "")),
+  // the text of an email after its last at sign, blank where it holds none
+  domainOf: (v: unknown) => { const e = String(v ?? ""); return e.includes("@") ? e.slice(e.lastIndexOf("@") + 1) : ""; },
+  // Profile's Term valid emails
+  inValidEmails: (v: unknown) => rt.inValidEmails(String(v ?? "")),
+  // a value's length in code points against a bound, as Execution Contract Input 2 counts a string's (blank is none)
+  longerThan: (v: unknown, n: number) => [...String(v ?? "")].length > n,
+  shorterThan: (v: unknown, n: number) => [...String(v ?? "")].length < n,
   // a filter naming fields' values (an atom's Term filter)
   filter: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),
   // an answer of named values, each by the name it is held under (the form `answer none where`'s items: who am I)
