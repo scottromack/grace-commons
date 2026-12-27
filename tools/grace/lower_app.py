@@ -435,7 +435,8 @@ def print_owed(page: Path, out: Path) -> int:
 # ---------------------------------------------------------------------------------------------------------------------
 # `--step`: one pure function per app action (the council's assets/design/shape/join.md, design item 1; unit `build:
 # Shared Todo's steps are printed from its rows`), written as a Hydra module in lower_actions.py's form and printed by
-# Hydra's TypeScript coder, as an atom's actions are. The function takes the call's inputs, its session and the answers
+# Hydra's TypeScript coder, as an atom's actions are. The function takes the call's inputs, its session, the values the host
+# draws at the seam (`injected`: a link token, a key token, each by its own name, opaque to the step) and the answers
 # of the calls made so far, and answers what comes next: a call, a refusal or the action's answer. A value an atom's call
 # takes or answers is opaque to the app (the seam's Value), read through the shared runtime pieces, written once per
 # target as an atom's runtime is. What a form cannot print is a line of `left`, with the rule or the page line it
@@ -445,6 +446,21 @@ class Unprinted(Exception):
     pass
 
 
+def draws_of(text: str) -> list[str]:
+    """The values the host draws at the seam, each by its own name (unit `build: the join prints a value the host
+    draws`; App permission 13, 29, 44): the page's rules `The host MUST draw EVERY link token ...`, `The host MUST supply
+    EVERY token material of an invitation ...` and `The host MUST draw EVERY key token ...`, a drawn value being the
+    token the rule names (`token material of an invitation` is the invitation token, Invitation Identity 2). A step
+    reads one as the value `injected` holds under that name; it is opaque to the step."""
+    names: list[str] = []
+    for m in re.finditer(r"^App permission \d+: The host MUST (?:draw|supply) EVERY (?:([a-z]+ token)\b|token material "
+                         r"of an ([a-z]+)\b)", text, re.M):
+        n = m.group(1) or f"{m.group(2)} token"
+        if n not in names:
+            names.append(n)
+    return names
+
+
 def step_lexicon(page: Path) -> dict:
     """What every action's step reads of the page, once."""
     sys.path.insert(0, str(HERE))
@@ -452,6 +468,7 @@ def step_lexicon(page: Path) -> dict:
     import derive_bonds as D
     text = page.read_text(encoding="utf-8")
     lx = R.build_app_lexicon(page)
+    lx.draws = draws_of(text)
     rules = dict(re.findall(r"^((?:App (?:permission|check|answer)|Bond instance) \d+): (.*)$", text, re.M))
     m = re.search(r"^Term agent's actions: (.+?): the actions an agent may call", text, re.M)
     agents = set(R.name_list(m.group(1).replace(",", " ,").split(), lx.actions) or []) if m else None
@@ -611,11 +628,19 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
     if (m := re.fullmatch(r"([A-Z][A-Za-z ]*)'s no expiry", w)) and lx is not None and "no expiry" in lx.atoms.get(
             m.group(1), type("", (), {"terms": {}})()).terms:
         return ("no expiry",)       # Credential Term no expiry: the value a Register or Rotate carries to ask for none
-    if w == "the link material" and lx is not None and (tm := re.match(
+    if (lm := re.fullmatch(r"the link material(?: of the ([a-z]+ token))?", w)) and lx is not None and (tm := re.match(
             r"a link token, a line feed \(U\+([0-9A-F]{4,6})\), then the normalized email the call carries",
-            lx.terms.get("link material", ""))) and "link token" in inputs and "email" in inputs:
-        # Term link material: the link token, a line feed, then the normalized email the call carries
-        return ("join", [("input", "link token"), ("text", chr(int(tm.group(1), 16))), ("normalized email", ("input", "email"))])
+            lx.terms.get("link material", ""))) and "email" in inputs:
+        # Term link material: the link token, a line feed, then the normalized email the call carries; the link token an
+        # input of the call (finish sign up), or, where no input is one, the token the host draws (`injected`)
+        tok = lm.group(1) or "link token"
+        if tok == "link token" and "link token" in inputs:
+            return ("join", [("input", "link token"), ("text", chr(int(tm.group(1), 16))), ("normalized email", ("input", "email"))])
+        if tok in getattr(lx, "draws", []) and tok not in inputs:
+            return ("join", [("injected", tok), ("text", chr(int(tm.group(1), 16))), ("normalized email", ("input", "email"))])
+    if (m := re.fullmatch(r"the ([a-z]+ token)", w)) and lx is not None and m.group(1) in getattr(lx, "draws", []) \
+            and m.group(1) not in inputs:
+        return ("injected", m.group(1))     # the value the host draws at the seam, by the draw's own name
     if (m := re.fullmatch(r"the new ([a-z ]+)", w)) and lx is not None and m.group(1) not in inputs:
         # `the new agent` (make agent): the actor id the row's call that mints one answered, no other call of the row
         # answering one (Actor Identity's Mint Actor Id answers `actor id`)
@@ -666,9 +691,17 @@ def seam_of(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str])
     R, lx = sl["R"], sl["lx"]
     words = call_words(lx.actions[name].row, call.at, call.atom, call.action, R, lx.actions[name].calls)
     m = re.search(r"\bthe host supplying (.+?) as the [a-z ]+?'s ([a-z ]+?) at the seam\b", words)
-    if not m:
-        return None
     alx = lx.atoms[call.atom]
+    if not m:
+        # the token the host draws for the call (App permission 29): the atom's Term token material says the deployment
+        # supplies it at the seam for one admitted <action>, and its Identity says the atom assigns it, unchanged, as the
+        # <token> (Invitation Identity 2); the call's seam holds that draw, as `allocated<Token>`
+        tm = re.search(r"^Term token material: [^\n]*?supplies at the seam for one admitted ([a-z ]+?)\.", alx.text, re.M)
+        im = re.search(r"\bassign the token material the seam supplies as the ([a-z ]+?),", alx.text)
+        if tm and im and tm.group(1) == call.action.lower() and im.group(1) in getattr(lx, "draws", []):
+            f = camel(im.group(1))
+            return [("allocated" + f[:1].upper() + f[1:], ("injected", im.group(1)))]
+        return None
     v = value_of(m.group(1), name, app_inputs, prior, R, lx)
     if v is None or m.group(2) != alx.key or alx.key not in alx.fields:
         raise Unprinted(f"the {name} row: `{m.group(0)}`: no value the row's words name, or no id {call.atom} allocates")
@@ -1490,6 +1523,58 @@ def permitted_denials(sl: dict, name: str) -> list[dict]:
     return out
 
 
+def draw_rules(sl: dict, name: str) -> dict[str, str]:
+    """The rules that name the action and say what a drawn value is or where it goes (unit `build: the join prints a
+    value the host draws`), each by the form of its words: the rule's label -> its form. A rule that opens `The host
+    MUST` is the host's own, its seam, its draws and its mail transport (join.md, item 5: the host keeps them), and no
+    step holds it. The others bind the action's answer or what the host hands the transport once it commits; the
+    print checks each against the moves it made (draw_checks), and an action it does not fit stays on app.ts."""
+    out = {}
+    for lab, t in sl["rules"].items():
+        if not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", t):
+            continue
+        if t.startswith("The host MUST "):
+            out[lab] = "host"
+        elif re.search(r"MUST answer, for a call the action admits, the same answer whether or not [A-Z][A-Za-z ]*'s "
+                       r"[A-Z][A-Za-z ]* answers [a-z-]+ \(Execution Contract Read 4\)\.$", t):
+            out[lab] = "same answer"
+        elif re.search(r"MUST NOT answer the caller with the link the action issues or the link token\.$", t):
+            out[lab] = "no link answered"
+        elif re.search(r"MUST hand the link the action issues and the normalized email the link is for to the mail "
+                       r"transport alone, at the seam, once the action commits\.$", t):
+            out[lab] = "mail"
+        elif re.search(r"MUST answer the bearer key whose key token the action registers\.$", t):
+            out[lab] = "bearer key"
+        elif re.search(r"^An action of the app but [a-z ]+ MUST NOT answer a bearer key or a key token\.$", t):
+            out[lab] = "no key answered"
+    return out
+
+
+def draw_checks(sl: dict, name: str, forms: dict[str, str], moves: list[dict]) -> None:
+    """Each draw rule of the action against the moves printed (raising Unprinted where the print does not hold it)."""
+    ans = next((m for m in moves if m["kind"] == "answer"), None)
+
+    def reads(e, what=None):
+        if isinstance(e, tuple) and e and e[0] == "injected":
+            return what is None or e[1] == what
+        return any(reads(x, what) for x in e if isinstance(x, (tuple, list))) if isinstance(e, (tuple, list)) else False
+    for lab, form in forms.items():
+        if form == "same answer" and not (ans and ans["value"][0] == "arm" and not any(
+                m["kind"] == "answer if" for m in moves)):
+            raise Unprinted(f"{lab}: the {name} row's answer is not one arm for every branch")
+        if form == "no link answered" and ans and reads(ans["value"]):
+            raise Unprinted(f"{lab}: the {name} row answers a value the host drew")
+        if form == "no key answered" and ans and reads(ans["value"], "key token"):
+            raise Unprinted(f"{lab}: the {name} row answers a key token")
+        if form == "mail" and not any(m["kind"] == "call" and (m["atom"], m["action"]) == ("Notification", "Create")
+                                      for m in moves):
+            raise Unprinted(f"{lab}: the {name} row makes no Notification Create call for the host to mail")
+        if form == "bearer key" and not (ans and reads(ans["value"], "key token") and any(
+                m["kind"] == "call" and (m["atom"], m["action"]) == ("Credential", "Register") and reads(m["args"], "key token")
+                for m in moves)):
+            raise Unprinted(f"{lab}: the {name} row answers no bearer key of the key token it registers")
+
+
 def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     """An action's moves in the order the page states (Term refusal order): Session's Validate of the call's session
     (App answer 34, App answer 1), the agent's denial (App check 43, Term agent's actions), the gate (App permission 1,
@@ -1504,6 +1589,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                "App answer 33", "App answer 35", "App check 43", "App check 52", "App check 1", "App answer 3",
                "App answer 16"}
     longer = [n for n in lx.actions if n != name and name in n]
+    drawn = draw_rules(sl, name)
     gates = second_gates(sl, name)
     denials = permitted_denials(sl, name)
     ans_refs, ans_held = answer_refusals(sl, name)
@@ -1511,7 +1597,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     inrefs = input_refusals(sl, name, app_in)
     guards = call_guards(sl, name)
     for lab, t in rules.items():
-        if lab in printed or lab in {g["rule"] for g in gates} or lab in {d["rule"] for d in denials} \
+        if lab in printed or lab in drawn or lab in {g["rule"] for g in gates} or lab in {d["rule"] for d in denials} \
                 or lab in {r["rule"] for r in ans_refs} or lab in ans_held \
                 or lab in {r["rule"] for r in inrefs} or lab in {g_["rule"] for g_ in guards} or lab.startswith("Bond instance") \
                 or (sl["verdicts"].get(lab) == "resolved" and sl["forms"].get(lab) in ("gate", "ungated")):
@@ -1832,7 +1918,14 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         mv["args"] = [shift(x) for x in mv["args"]]
         moves.append(mv)
     # the answer: the arm or the call's answer the flow names, with the rule or the row it is read from (lower_flows)
-    if flow.get("success"):
+    bk = re.search(r"\bthe action answers the bearer key, the (\w+)'s actor id, a full stop and the key token \(Term bearer key\)",
+                   a.row)
+    if bk and (tm := re.match(r"the \w+'s actor id, a full stop \(U\+([0-9A-F]{4,6})\), then the key token:",
+                              lx.terms.get("bearer key", ""))) and bk.group(1) in app_inputs and "key token" in lx.draws:
+        # Term bearer key: the agent's actor id, a full stop, then the key token the action registers (App answer 28)
+        moves.append({"kind": "answer", "rule": "App answer 28, Term bearer key",
+                      "value": ("join", [("input", bk.group(1)), ("text", chr(int(tm.group(1), 16))), ("injected", "key token")])})
+    elif flow.get("success"):
         moves.append({"kind": "answer", "value": ("arm", flow["success"]), "rule": flow["answer rule"]})
     elif flow["answer"] is not None:
         moves.append({"kind": "answer", "value": ("answer", flow_place[flow["answer"]] + first_row),
@@ -1841,6 +1934,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         moves += none_where_moves(sl, name, nw, [mv for mv in moves if mv["kind"] == "call"])
     else:
         raise Unprinted(f"the {name} row: no answer the page names")
+    draw_checks(sl, name, drawn, moves)
     return moves
 
 
@@ -2098,6 +2192,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             return (r("omitted", lit(e[1]), V("input")) if e[1] in env["optional"] else r("field", lit(e[1]), V("input")))
         if kind == "session":
             return V("session")
+        if kind == "injected":
+            return r("field", lit(e[1]), V("injected"))
         if kind == "caller":
             return r("field", lit("principalRef"), r("valueOf", ans(env["places"][env["validate"]])))
         if kind == "text":
@@ -2358,7 +2454,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             left[name] = str(e)
             del keyapps[n_apps:]
             continue
-        params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("answers", {"list": T("Value")})]
+        params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
         defs.append(LA.term_def(f"{svc}.{lower_camel_words(name)}", params, T("Next"), body,
                                 f"{name}: " + "; ".join(f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] == "call" else "")
                                                         + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
@@ -2375,7 +2471,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         except Unprinted as e:
             left[name] = str(e)
             continue
-        params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("answers", {"list": T("Value")})]
+        params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
         defs.append(LA.term_def(f"{svc}.{lower_camel_words(label)}", params, T("Next"), body,
                                 f"{name}, its input the {', '.join(ins)}: " + "; ".join(
                                     f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] in ("call", "followed") else "")
@@ -2412,7 +2508,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                     body = gen(mvs, 0, 0, env)
                 except Unprinted:
                     continue
-                params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("answers", {"list": T("Value")})]
+                params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
                 fn = f"{lower_camel_words(a['action'])}_{a['place']}_{kind}"
                 tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}", params, T("Next"), body,
                                          f"{a['action']}, planted bug: {'the refusal on the check answer dropped' if kind == 'dropped' else 'the first call that takes the checked value made ahead of the check'}"))
@@ -2440,6 +2536,11 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         "them as before. */\n"
         f"export const left = {json.dumps(left, indent=1)} as const;\n", encoding="utf-8")
     picks = print_picks(page, sl, out, slug)
+    (out / f"{slug}_draws.ts").write_text(
+        f"// Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step; never edited.\n"
+        "/** The values the host draws at the seam, each by its own name (App permission 13, 29, 44): a step reads one as the "
+        "value its `injected` argument holds under the name, opaque to it. */\n"
+        f"export const draws = {json.dumps(sl['lx'].draws)} as const;\n", encoding="utf-8")
     print(f"{out}: {len(printed)} actions' steps printed, {len(left)} left; {picks}")
     for n, mv in printed.items():
         print(f"  {n}: " + ", ".join(f"{m['atom']} {m['action']}" for m in mv if m["kind"] == "call"))
@@ -2516,7 +2617,7 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
                   f"({a['bond']}); where it says the parent is absent, the step refuses {a['code']} ({a['rule']}); "
                   f"the calls after it: {', '.join(a['after']) or 'none'}. *)\n"
                   f"Definition {nm} : Prop :=\n  key_kept grace.{slug}_service.{name_of(a)} {a['place']} "
-                  f"(fun rt input session answers => {text}).\n\n")
+                  f"(fun rt input session injected answers => {text}).\n\n")
         pf.append(f"Theorem {nm}_holds : {nm}.\nProof. key_proof. Qed.\nPrint Assumptions {nm}_holds.\n\n")
         for w, (wa, wn) in enumerate(a["writes"], 1):
             st.append(f"(* Key check {n}, call {w}: {wa}'s {wn} takes the checked value, so the step makes it only with the check "
@@ -2526,7 +2627,7 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
         for kind, fn in (a.get("twins") or {}).items():
             if kind == "dropped":
                 tst.append(f"Definition twin_{nm}_dropped : Prop :=\n  key_kept grace.{slug}_twins.{fn} {a['place']} "
-                           f"(fun rt input session answers => {text}).\n\n")
+                           f"(fun rt input session injected answers => {text}).\n\n")
                 tpf.append(f"Goal twin_{nm}_dropped.\nProof. Fail (solve [key_proof]). Abort.\n\n")
             else:
                 wa, wn = a["writes"][0]

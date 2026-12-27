@@ -18,6 +18,7 @@ export function accept (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -138,6 +139,7 @@ export function addAgent (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -307,6 +309,7 @@ export function addTask (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -466,6 +469,7 @@ export function appPermission49 (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
@@ -498,6 +502,7 @@ export function cancelInvitation (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -620,6 +625,7 @@ export function changePassword (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -781,6 +787,7 @@ export function clearAnyReaction (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -912,6 +919,7 @@ export function clearDueDate (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1062,6 +1070,7 @@ export function clearReaction (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1228,6 +1237,7 @@ export function complete (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1361,6 +1371,7 @@ export function decline (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1432,6 +1443,7 @@ export function deleteList (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1520,6 +1532,7 @@ export function deleteTask (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1670,6 +1683,7 @@ export function drop (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1803,6 +1817,7 @@ export function editTask (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -1965,6 +1980,7 @@ export function finishReset (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.not (rt.isText (rt.field ("actor id", input))),
@@ -2231,6 +2247,7 @@ export function finishSignUp (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.not (rt.isText (rt.field ("actor id", input))),
@@ -2364,6 +2381,7 @@ export function leaveList (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -2593,6 +2611,7 @@ export function makeAgent (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -2723,6 +2742,7 @@ export function moveTask (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -2880,6 +2900,7 @@ export function readMyEmail (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -2965,6 +2986,7 @@ export function reassign (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -3145,6 +3167,7 @@ export function removeAgent (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -3477,6 +3500,7 @@ export function renameList (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -3609,6 +3633,7 @@ export function reopenTask (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -3740,6 +3765,7 @@ export function replaceReaction (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -3888,6 +3914,7 @@ export function restoreTask (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4037,6 +4064,7 @@ export function revokeAgentKey (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4139,6 +4167,7 @@ export function setDueDate (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4294,6 +4323,7 @@ export function setMyPlace (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4404,6 +4434,7 @@ export function setReaction (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4542,6 +4573,7 @@ export function setUserName (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4627,6 +4659,7 @@ export function signIn (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.not (rt.isText (rt.field ("email", input))),
@@ -4696,6 +4729,7 @@ export function signOut (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4764,6 +4798,7 @@ export function take (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -4897,6 +4932,7 @@ export function unassign (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -5028,6 +5064,7 @@ export function whoAmI (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
@@ -5119,6 +5156,7 @@ export function whoIActFor (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
   answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),

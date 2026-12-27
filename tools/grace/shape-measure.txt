@@ -167,6 +167,7 @@ demos/todo/store/runner.ts *: host — the target's one machine, the same for ev
 demos/todo/app/app.ts import ./gen/shared_todo_flow.js: host — imports the printed module
 demos/todo/app/app.ts import ./gen/shared_todo_owed.js: host — imports the printed module
 demos/todo/app/app.ts import ./gen/shared_todo_service.js: host — imports the printed module
+demos/todo/app/app.ts import ./gen/shared_todo_draws.js: host — imports the printed module's list of the draws the page names
 demos/todo/app/app.ts import ../store/runner.js: host — the host's machine
 demos/todo/app/app.ts import ../store/store.js: host — the host's machine
 demos/todo/app/app.ts import ../runtime/runtime.js: host — the host's machine
@@ -233,6 +234,7 @@ demos/todo/app/host.ts checkPassword: host — the deployment's derivation regis
 demos/todo/app/host.ts registerPasswordSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
 demos/todo/app/host.ts verifyPasswordSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
 demos/todo/app/host.ts drawLinkToken: host — the token draws at the seam (App permission 13, 29, 44, 82)
+demos/todo/app/host.ts injection: host — the token draws at the seam, by each draw's own name, for a printed step's `injected` (App permission 13, 29, 44)
 demos/todo/app/host.ts Mail: host — the hand-off to the mail transport after commit (App answer 19)
 demos/todo/app/host.ts declarations: host — the deployment's declarations, read at start
 demos/todo/app/host.ts deploymentFails: host — the deployment's declarations held against the runtime's bounds at start

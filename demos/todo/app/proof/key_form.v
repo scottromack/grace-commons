@@ -4,8 +4,8 @@
    bond lines by tools/grace/lower_app.py --step-rocq) names the step, the place of the check among the answers and what
    the check's answer says where the parent is absent.
 
-   The promise. The step function `f` takes the call's inputs, its session and the answers of the calls made so far, and
-   answers what comes next. The app calls the offering atom's existence check, which lands among the answers at place
+   The promise. The step function `f` takes the call's inputs, its session, the values the host draws at the seam (`injected`,
+   opaque to the step) and the answers of the calls made so far, and answers what comes next. The app calls the offering atom's existence check, which lands among the answers at place
    `p`. The promise: wherever the answers hold that check (`p` is a place among them) and say the parent is absent, the
    step answers a refusal, and no call after the check, and no answer of the action, is made. So wherever the step
    makes a call that writes a foreign key value, or answers at all, the check stands answered as standing.
@@ -34,19 +34,19 @@ Definition is_refusal (n : Next) : Prop :=
 
 (* The promise, for one step function, one place among the answers and what the answer there says where the parent is
    absent. *)
-Definition key_kept (f : Runtime -> Value -> Value -> list Value -> Next) (p : Z)
-  (absent : Runtime -> Value -> Value -> list Value -> Prop) : Prop :=
-  forall (rt : Runtime) (input session : Value) (answers : list Value),
-    (p < hydra.core.lib.lists.length answers)%Z -> absent rt input session answers ->
-    is_refusal (f rt input session answers).
+Definition key_kept (f : Runtime -> Value -> Value -> Value -> list Value -> Next) (p : Z)
+  (absent : Runtime -> Value -> Value -> Value -> list Value -> Prop) : Prop :=
+  forall (rt : Runtime) (input session injected : Value) (answers : list Value),
+    (p < hydra.core.lib.lists.length answers)%Z -> absent rt input session injected answers ->
+    is_refusal (f rt input session injected answers).
 
 (* Its consequence, once for every application: where the step makes a call, or answers, with the check among the
    answers, the check did not say the parent is absent. *)
 Lemma key_kept_call_standing f p absent : key_kept f p absent ->
-  forall rt input session answers n,
-    (p < hydra.core.lib.lists.length answers)%Z -> f rt input session answers = n -> ~ is_refusal n ->
-    ~ absent rt input session answers.
-Proof. intros K rt input session answers n Hl Hf Hn Ha. apply Hn. rewrite <- Hf. apply K; assumption. Qed.
+  forall rt input session injected answers n,
+    (p < hydra.core.lib.lists.length answers)%Z -> f rt input session injected answers = n -> ~ is_refusal n ->
+    ~ absent rt input session injected answers.
+Proof. intros K rt input session injected answers n Hl Hf Hn Ha. apply Hn. rewrite <- Hf. apply K; assumption. Qed.
 
 (* The proof of an application: the printed function unfolded, each test split, a refusal closed, and a branch that
    the facts rule out (a count that is not above a place the answers hold, a check answered as standing though the
@@ -60,7 +60,7 @@ Ltac key_split b :=
   end.
 
 Ltac key_proof :=
-  hnf; intros rt input session answers Hlen Habs;
+  hnf; intros rt input session injected answers Hlen Habs;
   unfold hydra.core.lib.logic.not, hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.equality.equal in Habs;
   cbv beta in Habs;
   lazymatch goal with |- is_refusal (?g) => let h := head_of g in unfold h end;
@@ -75,15 +75,15 @@ Ltac key_proof :=
 (* The promise's other half: the step makes a call that takes the checked value only with the check among the answers
    (the check stands ahead of the write, Bonds Key 22 and Key 33: `in the action's one transaction before the write`).
    `atom` and `action` name the call by the page's names; a call made for each record (`Next_Each`) is read the same. *)
-Definition key_precedes (f : Runtime -> Value -> Value -> list Value -> Next) (p : Z) (atom action : string) : Prop :=
-  forall (rt : Runtime) (input session : Value) (answers : list Value),
-    (forall c, f rt input session answers = Next_Call c -> call_atom c = atom -> call_action c = action ->
+Definition key_precedes (f : Runtime -> Value -> Value -> Value -> list Value -> Next) (p : Z) (atom action : string) : Prop :=
+  forall (rt : Runtime) (input session injected : Value) (answers : list Value),
+    (forall c, f rt input session injected answers = Next_Call c -> call_atom c = atom -> call_action c = action ->
        (p < hydra.core.lib.lists.length answers)%Z) /\
-    (forall e, f rt input session answers = Next_Each e -> each_atom e = atom -> each_action e = action ->
+    (forall e, f rt input session injected answers = Next_Each e -> each_atom e = atom -> each_action e = action ->
        (p < hydra.core.lib.lists.length answers)%Z).
 
 Ltac precedes_proof :=
-  hnf; intros rt input session answers;
+  hnf; intros rt input session injected answers;
   split; intros x Hf Ha Hb;
   lazymatch type of Hf with ?g = _ => let h := head_of g in unfold h in Hf end;
   cbv beta in Hf;
