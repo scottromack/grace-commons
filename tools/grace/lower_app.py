@@ -611,6 +611,11 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
     if (m := re.fullmatch(r"([A-Z][A-Za-z ]*)'s no expiry", w)) and lx is not None and "no expiry" in lx.atoms.get(
             m.group(1), type("", (), {"terms": {}})()).terms:
         return ("no expiry",)       # Credential Term no expiry: the value a Register or Rotate carries to ask for none
+    if w == "the link material" and lx is not None and (tm := re.match(
+            r"a link token, a line feed \(U\+([0-9A-F]{4,6})\), then the normalized email the call carries",
+            lx.terms.get("link material", ""))) and "link token" in inputs and "email" in inputs:
+        # Term link material: the link token, a line feed, then the normalized email the call carries
+        return ("join", [("input", "link token"), ("text", chr(int(tm.group(1), 16))), ("normalized email", ("input", "email"))])
     if (m := re.fullmatch(r"the new ([a-z ]+)", w)) and lx is not None and m.group(1) not in inputs:
         # `the new agent` (make agent): the actor id the row's call that mints one answered, no other call of the row
         # answering one (Actor Identity's Mint Actor Id answers `actor id`)
@@ -743,6 +748,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         words = nw
     # the words that join this call to the next one the row names (`of the list id, Task's Read Task and ...`)
     words = re.sub(r"(?:,(?: and| then)?|,? (?:and|then))$", "", words)
+    words = re.sub(r",? or,? where none is [a-z-]+$", "", words)      # said of the call after this one (finish reset)
     got: dict[str, tuple] = {}
 
     def input_named(ws: str) -> str | None:
@@ -896,6 +902,22 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
                     f"the {name} row, {call.atom}'s {src['action']}")
         got[alx.key] = ("field", camel(alx.fields[alx.key]), ("value", mine))
         words = words[m.end():]
+    if (m := re.match(r" of the ([a-z-]+) one(?= with\b|,|;|$)", words)) and found is not None and alx.key in ins:
+        # `Credential's Rotate of the effective-active one with the new password` (finish reset): the record an earlier read
+        # of the atom answered that the atom's Term `<adjective> <record>` holds of, by the field the Term reads (`a
+        # credential whose status EQUALS active that reads live`: its effective status), the call made where one stands
+        t = alx.terms.get(f"{m.group(1)} {alx.record}", "")
+        tm = re.fullmatch(rf"an? {re.escape(alx.record)} whose ([a-z ]+?) EQUALS ([a-z-]+)( that reads live)?", t)
+        f = tm and (f"effective {tm.group(1)}" if tm.group(3) else tm.group(1))
+        read = next((q for q in reversed(prior) if q.get("kind", "call") == "call" and q["atom"] == call.atom
+                     and not q.get("each") and q["args"][:1] and q["args"][0][0] == "filter"), None)
+        if not tm or f not in alx.fields or read is None:
+            raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} `{m.group(0).strip()}`: no Term "
+                            f"{m.group(1)} {alx.record} of one field, or no earlier read of {call.atom}'s {alx.records}")
+        value = ("found", ("answer", read["place"]), ((camel(alx.fields[f]), ("arm", tm.group(2))),))
+        found.update(value=value)
+        got[alx.key] = ("field", camel(alx.fields[alx.key]), value)
+        words = " of " + words[m.end():].removeprefix(" with ")
     if (m := re.match(r" of each ([a-z-]+) one(?=,|;|$)", words)):
         # `Revoke of each effective-active one`: the call once for each record the call before it answered that the
         # atom's Term `<adjective> <record>` holds of (`a credential whose status EQUALS active that reads live`, read
@@ -930,7 +952,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         got[inp] = ("drop suffix", m.group(3), v)
         words = words[:m.start()] + words[m.end():]
 
-    for m in re.finditer(r"(the caller|the call's session|`[^`]*`|[A-Z][A-Za-z]*'s no expiry|the [a-z' ]+?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
+    for m in re.finditer(r"(the caller|the call's session|`[^`]*`|[A-Z][A-Za-z]*'s no expiry|the [a-z' ]+?(?: [A-Z][A-Za-z ]*? answers)?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
                          words):
         inp = input_named(m.group(2))
         v = value_of(m.group(1), name, app_inputs, prior, R, lx)
@@ -1271,6 +1293,8 @@ def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dic
                 m["each"]["test"] = re_p(m["each"]["test"])
         if m.get("if found"):
             m["if found"] = re_p(m["if found"])
+        if m.get("if none"):
+            m["if none"] = re_p(m["if none"])
         m["args"] = [re_p(x) for x in m["args"]]
     return out, remap
 
@@ -1498,7 +1522,9 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             if sl["verdicts"].get(lab) == "not lowered here" and "at the seam" not in t:
                 continue        # a deployment's bound, checked at start (host.ts), and no step of the action
             raise Unprinted(f"{lab} names {name}, and no form of the step prints it")
-    for m in re.finditer(r"\bwhere (?:it answers ([^,;]+),|none is [^,;]+, (?!no further call;))", lx.actions[name].row):
+    for m in re.finditer(r"\bwhere (?:it answers ([^,;]+),|none is ([^,;]+), (?!no further call;))", lx.actions[name].row):
+        if m.group(2) and re.search(rf"\bof the {re.escape(m.group(2))} one\b", lx.actions[name].row):
+            continue        # `Rotate of the effective-active one ..., or, where none is effective-active, Register` (read below)
         if m.group(1) is None or not re.fullmatch(r"[a-z][a-z-]*", m.group(1)):
             raise Unprinted(f"the {name} row: `{m.group(0)}`: a branch on an answer's contents (the form `when` on "
                             "contents)")
@@ -1623,6 +1649,9 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                   "see": fi in seen, "each": each or None,
                   "when": when, "seam": seam_of(sl, name, c, prior, app_inputs),
                   **({"if found": found["value"]} if found else {}),
+                  **({"if none": next((q["if found"] for q in reversed(prior) if q.get("if found")), None)}
+                     if fi and re.search(r"\bwhere none is [a-z-]+,\s*$", call_words(
+                         a.row, a.calls[fi - 1].at, a.calls[fi - 1].atom, a.calls[fi - 1].action, R, a.calls)) else {}),
                   "rule": f"the {name} row" + "".join(f", {l}" for l in paired)}
         row_moves.append(mv)
         prior.append(mv)
@@ -1798,6 +1827,8 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                 mv["each"]["test"] = shift(mv["each"]["test"])
         if mv.get("if found"):
             mv["if found"] = shift(mv["if found"])
+        if mv.get("if none"):
+            mv["if none"] = shift(mv["if none"])
         mv["args"] = [shift(x) for x in mv["args"]]
         moves.append(mv)
     # the answer: the arm or the call's answer the flow names, with the rule or the row it is read from (lower_flows)
@@ -2254,6 +2285,8 @@ def print_step(page: Path, hydra: Path, out: Path) -> int:
                                                                 else r("nothing"))]))
         take = LA.if_else(LA.prim("ordering.gt", LA.prim("lists.length", V("answers")), LA.int_lit(k)),
                           gen(moves, i + 1, k + 1, made), the_call)
+        if mv.get("if none"):       # `where none is <adjective>`: made where the earlier call's record is not found
+            take = LA.if_else(r("isAbsent", expr(mv["if none"], env)), take, gen(moves, i + 1, k, env))
         if mv.get("if found"):      # `where one stands`: made where the record is found
             take = LA.if_else(LA.prim("logic.not", r("isAbsent", expr(mv["if found"], env))), take,
                               gen(moves, i + 1, k, env))

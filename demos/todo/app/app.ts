@@ -192,17 +192,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
                                 [c.answers[1], linkMaterial(c.token!, normal(c.input["email"])), "sign-up link",
                                  LEFT_BLANK],
                                 [c.answers[1], "sign-up link"]][i],
-  // finish sign up: Verify of the link; Issue; Revoke of the link's credential, the principal Verify answers as
-  // revoked_by_ref (Credential Composition note 15), `used`; Profile's Create; Register of
-  // the password, Credential's no expiry as the expiry instant (Credential Operation 85); Verify of the password;
-  // Issue (App answer 15: its issued is the answer)
-  "finish sign up": (c, i) => {
-    const link = linkMaterial(String(c.input["link token"]), normal(c.input["email"]));
-    const who = c.answers[0]?.value?.principalRef;
-    return [[c.input["actor id"], "sign-up link", link], ,
-            [c.answers[0]?.value?.credentialId, who, "used"], [who, c.input["email"], c.input["user name"] ?? ""],
-            [who, c.input["password"], "password", rt.noExpiry], [who, "password", c.input["password"]], ][i];
-  },
   // request reset: Find By Email; where found, Read of the owner's reset links, Revoke of each effective-active one
   // (EACH), Register of a new one, the expiry instant left blank, and Notification's Create of the owner and `reset link`
   "request reset": (c, i) => {
@@ -210,18 +199,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
     return [[c.input["email"]], [{ principalRef: owner, credentialType: "reset link" }], [],
             [owner, linkMaterial(c.token!, normal(c.input["email"])), "reset link", LEFT_BLANK],
             [owner, "reset link"]][i];
-  },
-  // finish reset: Verify of the link; Issue; Revoke of the link's credential, the principal as revoked_by_ref, `used`;
-  // Read of the principal's passwords;
-  // Rotate of the effective-active one with the new password, or, where none is, Register of it (SKIP); each with
-  // Credential's no expiry as the expiry instant (Credential Operation 85, 86); then ending the person's sessions (AFTER)
-  "finish reset": (c, i) => {
-    const who = c.answers[0]?.value?.principalRef;
-    const live = activeOf(c.answers[3])[0];
-    return [[c.input["actor id"], "reset link", linkMaterial(String(c.input["link token"]), normal(c.input["email"]))], ,
-            [c.answers[0]?.value?.credentialId, who, "used"], [{ principalRef: who, credentialType: "password" }],
-            [live?.credentialId, c.input["new password"], rt.noExpiry],
-            [who, c.input["new password"], "password", rt.noExpiry]][i];
   },
   // sign in with a provider: Find By Email; where found, Read of the owner's credentials of the provider's type and,
   // where none is effective-active (SKIP), Register of the owner, the provider's id, the type and no expiry; where none,
@@ -253,7 +230,6 @@ const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
   // make list: the keeper's two grants and its list touch only where the caller is an agent (Permitted answered
   // permitted) whose keeper stands
   "make list": (c, i) => (i === 5 || i === 6 || i === 8) && !(c.answers[1] === "permitted" && keeperOf(c.answers[2], c.caller)),
-  "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
 };
@@ -263,8 +239,6 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
   // issue agent key: the key token's verifier, derived at the seam as a link's is (App permission 43)
   "issue agent key": (c, i) => (i === 2 ? registerSeam(c.token!) : undefined),
   "request sign up": (c, i) => (i === 2 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
-  "finish sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
-    : i === 4 ? registerPasswordSeam(String(c.input["password"])) : i === 5 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "request reset": (c, i) => (i === 3 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
   // invite: the host draws the invitation token at the seam and supplies it and its digest to Initiate (App permission
   // 29, 30; Invitation Capability requirement 15); the link credential of a minted invitee is the token's
@@ -273,8 +247,6 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
   "accept and sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["invitation token"]), normal(c.input["email"])))
     : i === 4 ? registerPasswordSeam(String(c.input["password"])) : i === 5 ? tokenSeam(c.input["invitation token"])
     : i === 8 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
-  "finish reset": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
-    : i === 4 || i === 5 ? registerPasswordSeam(String(c.input["new password"])) : undefined),
   // a provider's credential: the provider's id is its material, derived as a link's is (App permission 14)
   "sign in with a provider": (c, i) => (i === 2 || i === 5 ? registerSeam(String(c.input["provider id"]))
     : i === 6 ? verifySeam(String(c.input["provider id"])) : undefined),
@@ -298,10 +270,6 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   // App answer 8, App answer 31; the invitation token drawn at the seam as a link token is (App permission 29, 30)
   "invite": (c, refuse) => { badEmail(c.input["email"], refuse); c.token = drawLinkToken(); },
   "accept and sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
-  // App answer 22, 23: password-too-short ahead of every call the row names, decided on the call's inputs alone, after
-  // the refusal a malformed input answers (the Actions section's order), so a short password uses no link
-  "finish sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
-  "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
   // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
   "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
@@ -319,7 +287,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
   "request sign up": async (c, i) => {
     if (i === 3) c.mail = { kind: "sign-up link", email: normal(c.input["email"]), actorId: c.answers[1], token: c.token! };
   },
-  "finish sign up": async (c, i, call, refuse) => { if (i === 0 || i === 5) await afterVerify(c, i, call, refuse); },
   "accept and sign up": async (c, i, call, refuse) => { if (i === 0 || i === 8) await afterVerify(c, i, call, refuse); },
   // the mail the invite hands the transport once it commits (App answer 19): the invitation's link, to the email it is
   // for; a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
@@ -329,17 +296,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
   },
   "request reset": async (c, i) => {
     if (i === 4) c.mail = { kind: "reset link", email: normal(c.input["email"]), actorId: c.answers[0].value.actorId, token: c.token! };
-  },
-  "finish reset": async (c, i, call, refuse) => {
-    if (i === 0) await afterVerify(c, i, call, refuse);
-    // Term ending a person's sessions, after the Rotate or the Register (whichever the row makes): Credential's Read of
-    // the person's actor id alone, no type and no status filter, then Session's Revoke Sessions For Credential of each
-    // credential id it answers, in the action's one transaction; an app call, not an on end call (Bonds Key 3), so it
-    // reaches the sessions issued on the rotated password and on every link
-    if (i === 4 || i === 5) {
-      const all = await call("Credential", "Read", [{ principalRef: c.answers[0]?.value?.principalRef }]);
-      for (const x of Array.isArray(all) ? all : []) await call("Session", "Revoke Sessions For Credential", [x.credentialId]);
-    }
   },
 };
 
@@ -473,6 +429,8 @@ async function runCall(call: AppCall, atomName: string, action: string, args: un
 }
 
 /** An app action's printed step (gen/shared_todo_service.ts, by the action's name). */
+// An action that revokes a grant of `member` of a list recalls the claims the grant held (App check 82): leave list's and
+// remove agent's printed steps make Assignment's Active For and Recall of each (the print reads the rows' own words).
 const stepName = (action: string) => action.replace(/ (.)/g, (_, x) => x.toUpperCase());
 /** The driver (the council's assets/design/shape/join.md, design item 4): ask the action's printed step what comes
  *  next; make the call it names through the atom's printed function, and the calls the bonds owe after it (runCall);
@@ -514,6 +472,8 @@ const CALL_SEAM: Record<string, (args: readonly unknown[]) => Record<string, unk
   // table's derivation registry row; host.ts), of the material it presents
   // Credential's Rotate of a password (finish reset and change password): the verifier its new material derives
   "Credential Rotate": (args) => registerPasswordSeam(String(args[1])),
+  // Credential's Register of a password (finish sign up): the verifier its material derives
+  "Credential Register": (args) => (args[2] === "password" ? registerPasswordSeam(String(args[1])) : undefined as any),
   "Credential Verify": (args) => (args[1] === "password" ? verifyPasswordSeam(String(args[2])) : verifySeam(String(args[2]))),
 };
 
