@@ -144,7 +144,7 @@ The case space, and the rule that owns each case:
 
 Where two cases of one action hold at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1).
 
-An [Assign] is undone by a [Recall]; a [Recall] leaves the recalled assignment final (Invariant 4.1, Invariant 10.1), so a later [Assign] records afresh and no undo is owed; a [Recall For Task] and a [Release] leave the recalled assignment final the same way; a [Reassign] and a [Reassign For Task] leave the old assignment final the same way, and either is undone by a later [Reassign] or [Reassign For Task] of the task (Execution Contract Undo 4).
+An [Assign] is undone by a [Recall]; a [Recall] leaves the recalled assignment final (Invariant 4.1, Invariant 10.1), so a later [Assign] records afresh and no undo is owed; a [Recall For Task] leaves the recalled assignment final the same way, and a [Release] the released one; a [Reassign] and a [Reassign For Task] leave the old assignment final the same way, and either is undone by a later [Reassign] or [Reassign For Task] of the task (Execution Contract Undo 4).
 
 #### Invalid Request
 
@@ -520,7 +520,7 @@ Projection:   now
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Assign], [Recall], [Recall For Task], [Reassign] and [Reassign For Task] take no caller and check none (Non-goal 5): who may assign is the app's permission, gated before the call, and a claim is an assignment whose assignee the app passes as the caller, a glue line of the app's. [Release] checks no one's authority either (Non-goal 5): it compares an assignee reference the call carries with the one on the record, a comparison of two references and no check of who the caller is, and the app passes the caller as that reference, as it does for [Assign].
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Assign], [Recall], [Recall For Task], [Reassign] and [Reassign For Task] take no caller and check none (Non-goal 5): who may assign is the app's permission, gated before the call, and a claim is an assignment whose assignee the app passes as the caller, a glue line of the app's. [Release] checks no one's authority either (Non-goal 5): it compares an assignee reference the call carries with the one on the record, a comparison of two references and no check of who the caller is, and an app that lets only the assignee release passes the caller as that reference, as a claim passes the caller as the assignee of [Assign].
 
 Term need key: key item; pairs assignments; on end Recall For Task.
 
@@ -559,7 +559,7 @@ Where the atom breaks down: when responsibility is genuinely shared at the same 
 Composition note 3: A composing pattern MUST own whether an assignee may hold the task.
 Composition note 4: A composing pattern MUST own whether a completed task's assignment is recalled.
 Composition note 5: A composing pattern needing assigner attribution MUST attest [Assign] and [Reassign] under the assigner's sign-in proof.
-Composition note 6: An app action MUST NOT write the assignments of one task through more than one of [Assign], [Recall], [Recall For Task], [Reassign], [Reassign For Task] and [Release].
+Composition note 6: An app action MUST NOT write the assignments of one task through more than one call of [Assign], [Recall], [Recall For Task], [Reassign], [Reassign For Task] and [Release].
 ```
 
 NOTE: composing patterns — an app names the atoms it composes; this pattern names none.
@@ -690,8 +690,8 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 ```
 status: doing
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 57 through 71 added, the actions Reassign For Task and Release, and Operation 40 and Capability requirement 5 widened to Reassign For Task, by the designs' wave, and Capability requirement 1 deleted, owned by the line its tombstone names), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
-last gate: 2026-12-27 — Final Critique 20, a delta round, frozen at 997d14a0 — foundational count 1, not clean
-foundational: 2026-12-27 — Final Critique 20 — two assignments one app action records share an assignment instant and a recording commit, and Operation 28b ordered them by assignment id, which the host allocates in no order, so two deployments listed one run of calls in different orders and one listed a recalled assignment after the active one that followed it; Composition note 6 now bars an app action from calling two of the assignment operations on one task (Operation 28b, Check 2.1, Check 2.2, Check 2.3)
+last gate: 2026-12-27 — Final Critique 21, a delta round, frozen at 2075586c — foundational count 1, not clean
+foundational: 2026-12-27 — Final Critique 21 — Composition note 6 barred an app action from writing one task's assignments "through more than one of" six actions, which read as distinct actions let one action call [Reassign For Task] twice on one task under one injected now, so B's and C's assignment instants tie and B's transfer instant equals its assignment instant, and one build lowered the app as conforming while another refused it; the note now counts calls, so one app action writes one task's assignments through one call (Composition note 6, Operation 28b, Operation 62)
 
 retired labels: 49
 open: none
