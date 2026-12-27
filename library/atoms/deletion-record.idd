@@ -231,7 +231,7 @@ The case space, and the rule that owns each case:
 
 `record_destruction(destroyed_pattern: "event-log", destroyed_id: "inv_9d02", authority_kind: retention-purge, authority_ref: "ret_31f0", actor_ref: "svc_retention_r01", key_values: [(attestation id, "att_77a1"), (attestation id, "att_77a2")])` → invalid-request: two key values under one key word (Operation 31).
 
-`record_destruction(...)` whose write the database refuses → storage-failure, and the delete it rode with rolls back: the record is still there (Operation 10, Execution Contract Partial failure 1).
+`record_destruction(...)` whose write the database refuses → storage-failure, and the delete it rode with rolls back: the record is still there in the database (Operation 10, Execution Contract Partial failure 1).
 
 #### Recorded
 
@@ -515,7 +515,7 @@ Check 2.1: An auditor MUST find no two deletion records sharing a destroyed patt
 Check 3.1: An auditor MUST find no field on any deletion record beside the seven State 1 names (Invariant 3.1, State 4).
 Check 4.1: An auditor MUST find no deletion record whose authority kind IS NOT IN the recognized kinds (Invariant 4.1).
 Check 6.1: An auditor MUST find no deletion record whose destroyed pattern, destroyed id, authority reference or actor reference EQUALS blank (Operation 5, Invariant 1.1, Invariant 4.2, Invariant 4.3).
-Check 7.1: An auditor MUST find two [List Destroyed] calls with one destroyed pattern, one window, one continuation key and one page size answering one sequence over one database state (Invariant 5.1).
+Check 7.1: An auditor MUST find no two [List Destroyed] calls with one destroyed pattern, one window, one continuation key and one page size answering different sequences over one database state (Invariant 5.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -589,9 +589,8 @@ Term cited: malformed: Shared vocabulary.
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Capability requirement 1, 6, 7, 8, 9 and 11 deleted, owned by the Execution Contract lines their tombstones name), so its proofs are generated again in the rewrite's last stage
-last gate: 2026-12-27 — Final Critique 12, a delta round, frozen at cbf79b02 — foundational count 2, not clean
-foundational: 2026-12-27 — Final Critique 12 — a deployment could declare a page size of 0, which no rule barred once Capability requirement 8 and 9 left for Execution Contract Input 2 and Input 9 (a bound on an input), so one build refused it at start and another listed an empty answer for every window (Term page size, Operation 15)
-foundational: 2026-12-27 — Final Critique 12 — a continuation key whose instant and destroyed id are both blank was blank by one reading (the first page answered) and malformed by another (invalid-request) (Term continuation key, Operation 26)
+last gate: 2026-12-27 — Final Critique 13, a delta round, frozen at 93721d51 — foundational count 1, not clean
+foundational: 2026-12-27 — Final Critique 13 — Check 7.1 read "MUST find two [List Destroyed] calls … answering one sequence", which a build answering its odd calls in listing-key order and its even calls reversed passes, so the check meant to catch an Invariant 5.1 break let it through (Check 7.1)
 
 retired labels: 14
 open: none
