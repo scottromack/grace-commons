@@ -712,7 +712,7 @@ Composition note 12: A composing pattern MUST own the attribution of a revocatio
 
 Term verified answer: the verified outcome a credential check produces, in the pattern that checks credentials; cited from that pattern, never restated here (Closed vocabulary 15).
 
-Term invalid answer: an answer of [Validate] that carries a validation failure, so one that EQUALS expired, revoked OR not-known; a call whose read failed answers state-unavailable (Execution Contract Read 1), which is no invalid answer, and a composing pattern maps it as it maps any constituent rejection (the section titled Substrate composition invocation in `execution-contract.md`).
+Term invalid answer: an answer of [Validate] that carries a validation failure, so one that EQUALS expired, revoked OR not-known; a call whose read failed answers state-unavailable (Execution Contract Read 1), which is no invalid answer, and an app maps it as it maps any rejection an atom answers (the section titled Mapping an atom's answers in `execution-contract.md`).
 
 Term authentication credential: the material a principal presents to prove identity, as the pattern that checks credentials declares it; distinct from the session token, the bearer credential whose session token digest this atom's own [Validate] accepts (Identity 2).
 
