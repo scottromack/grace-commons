@@ -48,7 +48,7 @@ Term constituent code: constituent_code — the refusal code a constituent retur
   open invocations 7: open invocations MUST NOT hold an intent past the horizon.
   ```
 - **act closings**
-  Term act closings: map from `(kind, act_key)` to the closing records of every invocation of the key, whoever wrote them. *Derived index*, same rebuild. Past the horizon it holds no closing whose payload the substrate destroyed (sequence high water 5), the rebuild keying each closing on the kind and the act key its payload carries (Primitive policy 2, Primitive policy 11), and no reader needs one there: [Resolve] answers a purged intent invalid-request(purged), [Read Invocation] answers an act key with no readable intent not-known (read invocation 12), and the commit refuses a non-repeatable act's second attempt wherever the adopter's database holds the act.
+  Term act closings: map from `(kind, act_key)` to the closing records of every invocation of the key, whoever wrote them. *Derived index*, same rebuild. It holds a closing until the closing's own retention end (sequence high water 5), which may fall after its intent's horizon, and [Open] step 3.9a reads it there; it holds no closing whose payload the substrate destroyed, the rebuild keying each closing on the kind and the act key its payload carries (Primitive policy 2, Primitive policy 11), and no reader needs a destroyed one: [Resolve] answers a purged intent invalid-request(purged), [Read Invocation] answers an act key with no readable intent not-known (read invocation 12), and the commit refuses a non-repeatable act's second attempt wherever the adopter's database holds the act.
 
   ```
   act closings 1: [Close], [Refuse], [Resolve] and the sweep MUST populate act closings.
@@ -69,9 +69,11 @@ Term constituent code: constituent_code — the refusal code a constituent retur
 
   Term settle bound: `(journal_write_bound + clock_allowance)`.
 
-  Term retention end: `((recorded_at + retention_period) - clock_allowance)` — the end of a record's retention, less the allowance for the two clocks, so that a read of open invocations or of act closings drops the record no later than the substrate's clock reaches the end of the record's retention.
+  Term retention end: `((recorded_at + retention_period) - clock_allowance)` — the end of a record's retention, less the allowance for the two clocks, so that a read of open invocations or of act closings drops the record no later than the substrate's clock passes the end of the record's retention.
 
   Term horizon: the retention end (Term retention end) of the intent under reading — a read holds nothing of the intent past it, and a check reads nothing of the intent past it.
+
+  Term check horizon: `((recorded_at + retention_period) - (2 * clock_allowance))` — the retention end of the earlier intent (Term retention end), less the allowance once more, so that a reading on the substrate's stamps inside it finds the intent held by every read whichever clock runs ahead (Check 2.3).
 
 ### Which closing stands
 
@@ -164,7 +166,7 @@ Steps:
 1. **Validate and size.**
 
    ```
-   open step 1.1: [Open] MUST validate act key, actor reference and credential as not blank per Primitive policies, and no other input: intent data is sized into the intent payload and written as given, blank included (open step 1.3).
+   open step 1.1: [Open] MUST validate act key, actor reference and credential as not blank per Primitive policies, and no other input as not blank: intent data is sized into the intent payload and written as given, blank included (open step 1.3).
    open step 1.2: IF caller kind EQUALS service THEN [Open] MUST land invalid-request.
    open step 1.3: [Open] MUST size intent payload and the kind's largest record per Primitive policy 12, for a kind in the bindings table (open step 1.9).
    open step 1.4: IF the sized intent payload EXCEEDS the substrate's max payload size OR the sized largest record EXCEEDS the substrate's max payload size THEN [Open] MUST land invalid-request.
@@ -468,7 +470,7 @@ read invocation 21: IF the read of read invocation 20 answers no answer THEN [Re
   Invariant 1.2: IF position EQUALS intent THEN [Open] MUST NOT write for a call answering invalid-credential.
   NOTE: watch position scoping (Primitive policy 19).
   ```
-  *Rests on:* the attested append and the credential check made at the seam before it (Term attested append, Primitive policy 6a, Capability requirement 16); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter (Action wiring 4); Generation acceptance check 1 proves the journal's side of it, an outcome following an intent attested under the actor the outcome names, and the adopter's commit is the adopter's to order.
+  *Rests on:* the attested append and the credential check made at the seam before it (Term attested append, Primitive policy 6a, Capability requirement 16); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter (Action wiring 4); Check 1.1 through 1.3 prove the journal's side of it, an outcome following an intent attested under the actor the outcome names, and the adopter's commit is the adopter's to order.
 
 - **Invariant 2 — One writer per act.**
   ```
@@ -556,7 +558,7 @@ Term aged: an open intent for which now DOES NOT PRECEDE examine edge — every 
 
 Term largest record: the largest of the closings the sweep and [Resolve] write for a kind, as the substrate measures a payload — the recovered outcome, built from outcome envelope, the `<kind>.escalated` record, built from intent candidates cap, and an operator's closing of either, an abandonment included (only an operator abandons: Term state projection), which adds resolving actor and supersedes (Primitive policy 10c, Which closing stands 2).
 
-Term as the substrate measures a payload: the serialized envelope `{action_ref, actor_ref, attestation_id, data}` with data as the record carries it, the invocation id, kind and act key of Primitive policy 11 and the intent event id of a closing included, and with an actor reference at reference length cap (the writer's, whether the caller's, the service identity's or the operator's, which the substrate refuses beyond that cap), the substrate's attestation id width, and the framing. The sweep's two closings — the recovered outcome (outcome payload plus recovery, acting actor reference) and the escalation (invocation id, intent event id, kind, act key and database candidates, plus the same) — and the operator's closings through [Resolve] (either of the two with resolving actor and supersedes added, and an abandonment, which carries its cause, the longest word of Escalation's closed Term cause, with the same two) are sized separately, each reference at reference length cap; the bound is the largest.
+Term as the substrate measures a payload: the serialized envelope `{action_ref, actor_ref, attestation_id, data}` with data as the record carries it, the invocation id, kind and act key of Primitive policy 11 and the intent event id of a closing included, and with an actor reference at reference length cap (the writer's, whether the caller's, the service identity's or the operator's, which the substrate refuses beyond that cap), the substrate's attestation id width, and the framing. The sweep's two closings — the recovered outcome (outcome payload plus recovery, acting actor reference) and the escalation (invocation id, intent event id, kind, act key and database candidates, plus the same) — and the operator's closings through [Resolve] (either of the two with resolving actor and supersedes added, and an abandonment, which carries its cause, the longest word of Escalation's closed Term cause, with recovery, acting actor reference, resolving actor and supersedes (Term outcome shape)) are sized separately, each reference at reference length cap; the bound is the largest.
 
 ```
 Primitive policy 19: IF position EQUALS intent THEN invalid-credential MUST pass through unchanged with nothing written.
@@ -575,7 +577,7 @@ Primitive policy 31: IF position EQUALS outcome THEN invalid-credential MUST lan
 Primitive policy 32: The composition MUST treat an attested append whose reply is lost as unknown at every position.
 Primitive policy 32a: The composition MUST treat `recording-failure(step-3)` as a lost reply.
 Primitive policy 33: The composition MUST NOT retry a lost-reply write blind.
-Primitive policy 34: The composition MUST NOT read back a lost-reply write BEFORE journal write bound has elapsed since the issue, the elapse read on the host's clock through a remaining the writer queries after the issue, never on a clock the caller reads.
+Primitive policy 34: The composition MUST NOT read back a lost-reply write BEFORE journal write bound has elapsed since the issue, the elapse read on the host's clock through a remaining the writer queries after the issue, as the fall of that remaining below the remaining the writer queried before the write, never on a clock the caller reads (open step 4.1, close step 3.11, refuse step 3.14).
 Primitive policy 35: The composition MUST read back by invocation id through the filtered range read over the delta range as sequence high water stood at the issue of the write read back.
 Primitive policy 36: WHEN the read-back finds the record:
     Primitive policy 36a: The composition MUST adopt the record.
@@ -589,10 +591,10 @@ Primitive policy 42: IF position EQUALS outcome THEN `invalid-request(step-1)`, 
 Primitive policy 43: The action MUST NOT retry after `invalid-request(step-3)` or `invalid-request(step-4)`.
 Primitive policy 44: The composition MUST treat `recording-failure(step-4)` as `recording-failure(step-2)` at every position.
 Primitive policy 45: The composition MUST treat an attested append that answers state-unavailable as `recording-failure(step-2)` at every position (Execution Contract Read 1).
-Primitive policy 46: The vocabulary of a kind MUST declare `<kind>.intended`, the enumerated outcome refs `<kind>.<outcome>`, and `<kind>.refused`.
+Primitive policy 46: The vocabulary of a kind MUST declare `<kind>.intended`, EXACTLY the outcome refs `<kind>.<outcome>` the bindings table gives the kind, and `<kind>.refused`.
 Primitive policy 46a: The vocabulary of a kind MUST NOT declare an outcome ref among `<kind>.intended`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned` and `<kind>.escalated`.
 Primitive policy 47: The composition MUST derive `<kind>.recovery_intended`, `<kind>.abandoned` and `<kind>.escalated` from the vocabulary.
-Primitive policy 48: The rebuild MUST classify a record as an outcome by membership in the enumerated outcome refs.
+Primitive policy 48: The rebuild MUST classify a record as an outcome by membership in the outcome refs the bindings table gives the kind.
 Primitive policy 49: The adopter MUST NOT declare a kind whose action references fall in the reserved namespace.
 NOTE: watch the constituent's failed read (Primitive policy 45, act section 20).
 ```
@@ -621,7 +623,7 @@ Term delta range: the sequence-number range from `(sequence_high_water + 1)` wit
 
 Term open-upper-bound sequence-range read: the journal need's read over the delta range: it answers every record the range holds, as one sequence (Bonds journal 2).
 
-Term read path: [Open] step 1 and step 3, [Reconcile] step 1, [Read Invocation], and the re-reads at [Close], [Refuse], [Resolve] and [Reconcile] step 2. The reads at [Open], [Reconcile] step 1 and [Read Invocation] transcribe unavailable as journal-unavailable; the re-reads at [Close], [Refuse] and [Resolve] land it on the position's recording-failure arm, and so do the read-backs of Primitive policy 20, 27 and 35; the re-read at [Reconcile] step 2 leaves the act for the next run under the instance finding journal-unavailable. A read-back at the intent position that gives no answer lands the intent position although the intent may stand: nothing is committed, a retry is safe, and the stray intent is the sweep's to close; at any other position it lands that position's recording-failure arm, as the read-backs above do. A read fails where it answers unavailable or state-unavailable, the two read as one arm (Execution Contract Read 1). A read under the critical section that returns nothing within read bound lands where the read path lands unavailable (Capability requirement 15). A read outside it that returns nothing — [Open] step 1, [Reconcile] step 1, [Read Invocation] and the re-read of a [Refuse] whose lease has ended — leaves the action no answer to give (Execution Contract Error model 1), as the journal's own such reads do, and a [Reconcile] run so stalled ends at run bound. An invalid-query is no outage of the journal but a fault of the build: it lands where unavailable lands, is surfaced, and opens no instance finding journal-unavailable (Capability requirement 4, 13 and 14).
+Term read path: [Open] step 1 and step 3, [Reconcile] step 1, [Read Invocation], and the re-reads at [Close], [Refuse], [Resolve] and [Reconcile] step 2. The reads at [Open], [Reconcile] step 1 and [Read Invocation] transcribe unavailable as journal-unavailable; the re-reads at [Close], [Refuse] and [Resolve] land it on the position's recording-failure arm, and so do the read-backs of Primitive policy 20, 27 and 35; the re-read at [Reconcile] step 2 leaves the act for the next run under the instance finding journal-unavailable. A read-back at the intent position that gives no answer lands the intent position although the intent may stand: nothing is committed, a retry is safe, and the stray intent is the sweep's to close; at any other position it lands that position's recording-failure arm, as the read-backs above do. A read fails where it answers unavailable or state-unavailable, the two read as one arm (Execution Contract Read 1). A read under the critical section that returns nothing within read bound lands where the read path lands unavailable (Capability requirement 15). A read outside it that returns nothing — [Open] step 1's read of open invocations (open step 1.6; its read of the latest checkpoint is open step 1.12's), [Reconcile] step 1, [Read Invocation] and the re-read of a [Refuse] whose lease has ended — leaves the action no answer to give (Execution Contract Error model 1), as the journal's own such reads do, and a [Reconcile] run so stalled ends at run bound. An invalid-query is no outage of the journal but a fault of the build: it lands where unavailable lands, is surfaced, and opens no instance finding journal-unavailable (Capability requirement 4, 13 and 14).
 
 Term read-your-writes: Capability requirement 8 and Execution Contract Database 1 through 4, Database 7 and Refusal 1 together. The filtering of every range read on action reference, invocation id or a payload field is this composition's code; the substrate offers no such selector.
 
@@ -700,7 +702,7 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
 
   Term commit round trip: the longest one commit call takes from issue to reply. *Default:* 5 seconds.
 
-  Term clock allowance: the most two of the deployment's clocks may differ (Execution Contract Logic confinement 18), spent where a reading from one clock meets a stamp or an instant minted from another, here in examine edge, settle bound and retention end. *Default:* 1 second (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
+  Term clock allowance: the most two of the deployment's clocks may differ (Execution Contract Logic confinement 18), spent where a reading from one clock meets a stamp or an instant minted from another, here in examine edge, settle bound, retention end and check horizon. *Default:* 1 second (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
 
   Term retention period: the keep the atom's journal need asks of each record of a kind, as the need's keep states it (Bonds journal 6); here a per-kind binding. *Default:* 90 days.
 
@@ -798,7 +800,7 @@ Check 1.3: An auditor MUST NOT decide inside the horizon by arithmetic on the ou
 Check 1.4: An auditor MUST answer purged, never absent, for an outcome whose intent lies past the keep of the atom's journal need.
 Check 2.1: For EVERY elapsed intent inside the horizon, two closing records, each an outcome, a refusal, an abandonment or an escalation, that no closing supersedes MUST NOT name the intent's invocation id at any reading inside the horizon.
 Check 2.2: For EVERY elapsed intent inside the horizon, two `<kind>.intended` records MUST NOT carry the intent's invocation id.
-Check 2.3: Two intents MUST NOT stand open on one `(kind, act key)` at any reading inside the horizon, for a kind whose service identity, on the settings of the start the reading falls under, DOES NOT EQUAL none.
+Check 2.3: Two intents MUST NOT stand open on one `(kind, act key)` at any reading inside the check horizon of the earlier, for a kind whose service identity, on the settings of the start the reading falls under, DOES NOT EQUAL none.
 Check 2.4: An auditor MUST read supersession transitively PER the section titled Which closing stands and count every closing the reading reaches as one closing.
 Check 2.5: An auditor MUST read EVERY outcome as EXACTLY ONE OF the three outcome shapes.
 Check 2.6: An auditor MUST report an outcome matching no outcome shape as a failure to conform.
@@ -949,9 +951,10 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 35, a delta round, frozen at 704d0125 — foundational count 2, not clean
-foundational: 2026-12-26 — Final Critique 35 — close step 3.1 obliged an attested append of the outcome record on every re-read that found no closing, and close 6 obliged recording-failure(outcome) with nothing appended where the re-read found no closing and the outcome action reference was no outcome ref of the kind, so one case carried two obligations that cannot both be obeyed (close step 3.1, close 6, Term outcome action reference)
-foundational: 2026-12-26 — Final Critique 35 — invocation completion bound 1 gated only a declared bound, so a deployment that overrode a read bound, a pause bound or a commit round trip and left the bound at its 60-second default raised lease spend past it with no rule refusing the start, and every [Close] then found its lease spent (invocation completion bound 1, invocation completion bound 2, Term invocation completion bound)
+last gate: 2026-12-27 — Final Critique 36, a delta round, frozen at 997d14a0 — foundational count 3, not clean
+foundational: 2026-12-27 — Final Critique 36 — Check 2.3 judged a reading inside the horizon by the earlier intent's retention end, which a read on a clock ahead by the allowance reaches an allowance sooner, so a conforming [Open] could open a second intent while a check on the substrate's stamps still found the first inside its horizon (Check 2.3, Term horizon, check horizon)
+foundational: 2026-12-27 — Final Critique 36 — Primitive policy 46 had the vocabulary declare the enumerated outcome refs while Term bindings table gave the kind's outcome refs, so two lists held one purpose and a build could classify or write an outcome ref the other list lacked (Primitive policy 46 and 48)
+foundational: 2026-12-27 — Final Critique 36 — Term act closings said no reader needs a closing past its intent's horizon while sequence high water 5 holds a closing until its own, later, retention end and open step 3.9a reads it there, so one build opened a second invocation of a non-repeatable act that another answered act-landed (Term act closings, sequence high water 5, open step 3.9a)
 retired labels: 4
 open: none
 ```
