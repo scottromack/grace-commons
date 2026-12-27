@@ -94,7 +94,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Durable Intent](./atoms/durable-intent.idd)** (976 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
+**[Durable Intent](./atoms/durable-intent.idd)** (978 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
 
 - Mints invocation id. Needs lock lock key; journal closing record, intent record; seal. Offers key invocation id.
 
@@ -122,7 +122,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (477 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key (a code the caller sends so that a call it repeats can be told from a new one), and gives that same result to every later call on the key with the same request digest (a fingerprint of the call, so that a changed call is told from a repeat), until the memo end has passed, the instant the keep set one memo window (the length of time a result is given again) after the keep.
+**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (480 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key (a code the caller sends so that a call it repeats can be told from a new one), and gives that same result to every later call on the key with the same request digest (a fingerprint of the call, so that a changed call is told from a repeat), until the memo end has passed, the instant the keep set one memo window (the length of time a result is given again) after the keep.
 
 - Mints memo id. Offers key memo id.
 
@@ -198,7 +198,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Product Catalog](./atoms/product-catalog.idd)** (614 lines). Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one form of a product a person buys, carrying one value for each of its product's options, such as small and navy.
+**[Product Catalog](./atoms/product-catalog.idd)** (616 lines). Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one form of a product a person buys, carrying one value for each of its product's options, such as small and navy.
 
 - Mints product id, variant id. Offers key product id; key variant id.
 

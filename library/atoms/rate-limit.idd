@@ -45,7 +45,7 @@ Projection: source_ref
 Identity 1: The atom MUST identify a bucket by the bucket's source reference.
 ```
 
-Term full instant: the instant at which a bucket holds the burst size of tokens again — a [Full Instant]; the token bucket kept in its virtual scheduling form, a theoretical arrival time (Recommendation I.371 of the International Telecommunication Union, Annex A), so the tokens a bucket holds follow from the full instant and are not stored.
+Term full instant: the instant at which a bucket holds the burst size of tokens again — a [Full Instant]; the token bucket kept in its virtual scheduling form, a theoretical arrival time (Recommendation I.371 of the International Telecommunication Union, Annex A), so the tokens a bucket holds follow from the full instant and are not stored; a full instant stands as recorded when the burst size or the refill interval changes at a restart, and the next call is judged by it (Operation 3, Operation 4, Operation 6).
 
 #### Full Instant
 
@@ -111,7 +111,7 @@ take_token(source_ref)
 
 Term burst tolerance: ((the burst size - 1) * the refill interval) — how far past now a bucket's full instant may stand while the bucket still holds a token.
 
-Term retry instant: (the bucket's full instant - the burst tolerance) — the earliest instant from which the bucket holds a token, and from which a call of the source is admitted.
+Term retry instant: (the bucket's full instant - the burst tolerance) — the earliest instant from which the bucket holds a token, and from which a call of the source is admitted, an instant not after now where the bucket is full.
 
 Term fresh full instant: (now + the refill interval) — the full instant a call leaves on a bucket that was full, or that no bucket stood for, when the call came.
 
@@ -167,7 +167,7 @@ Projection: limited
   Invariant 1.1: Two buckets MUST NOT share a source reference.
   ```
 
-- **Invariant 2 — No window admits more than its admit ceiling.**
+- **Invariant 2 — No window holds more admitted instants than its admit ceiling.**
   ```
   Invariant 2.1: Inside EVERY window over which the burst size and the refill interval stand unchanged, the committed versions of one bucket MUST NOT carry more admitted instants, counted once for each version, than the window's admit ceiling.
   ```
@@ -179,7 +179,7 @@ Projection: limited
 
 Term window: any stretch of time, from one instant to a later one, both of them inside it — its length is the later instant less the earlier.
 
-Term window's admit ceiling: (the burst size + (the window's length / the refill interval, rounded down)) — the most calls one source is admitted inside a window, the token bucket's bound rT+b (RFC 2212, Policing).
+Term window's admit ceiling: (the burst size + (the window's length / the refill interval)), rounded down — the most calls of one source answered admitted inside a window, the token bucket's bound rT+b (RFC 2212, Policing).
 
 ## When something happens
 
@@ -189,7 +189,7 @@ Two calls for one source are serialized in the commit order (Execution Contract 
 
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a bucket readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). A [Take Token] is not undone by this atom: a spent token comes back only as the refill interval passes, and no action gives one back (Execution Contract Undo 4).
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a bucket readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). A [Take Token] is not undone by this atom: a spent token comes back only as the refill interval passes, and no action gives one back (Execution Contract Undo 4). A call whose admitted answer is lost has spent its token, and a retry is a second call that spends another or is limited; what its caller does next is the app's (Execution Contract Error model 1).
 
 ## Optional
 
@@ -203,7 +203,7 @@ Capability requirement 5: The deployment MAY declare the string cap PER Executio
 
 NOTE: Capability requirement 2 is the clock's supply line every pattern still states; it leaves with theirs.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a full instant, or a retry instant drawn from one, that an earlier call's stamp set, in Operation 3, Operation 4, Operation 6, Operation 7, Operation 8 and Operation 9, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18), and the bound of Invariant 2.1 rests on a clock that never goes back (Execution Contract Logic confinement 24), which binds the admitted instant a call stamps as now and not a full instant, which a call sets for later.
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with a full instant, or a retry instant drawn from one, that an earlier call's stamp set, in Operation 3, Operation 4, Operation 6, Operation 7, Operation 8 and Operation 9, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18), and the bound of Invariant 2.1 rests on a clock that never goes back (Execution Contract Logic confinement 24), a rule that binds the admitted instant a call stamps as now and not a full instant, which a call sets for later.
 
 Term burst size: the most tokens a bucket holds, so the most calls of one source admitted at one instant — a [Burst Size]; one of the burst sizes; 100 where a deployment declares none, the burst both of SalesCompel's throttles and zeroauthy's sign-in bucket take.
 
@@ -249,7 +249,7 @@ Non-goal 6: The atom MUST NOT tell any party other than a caller of [Take Token]
 Non-goal 7: The atom MUST NOT remove the bucket of a source whose full instant has passed.
 ```
 
-NOTE: the owners — the composing pattern's action, on the answer of [Take Token] (Non-goal 1, Composition note 1); [Sign-in Attempts](./sign-in-attempts.idd) (Non-goal 2); the deployment, which canonicalizes the reference at the seam (Non-goal 3, Execution Contract Logic confinement 13); the deployment's own network rules, which run before the app (Non-goal 4); no pattern in the smallest version: a token comes back as the refill interval passes (Non-goal 5); the app's answers and the host's retry hint (Non-goal 6); a pattern the app composes that would declare under Execution Contract Database 4 a purge of such a bucket (none in the library does today: [Retention Window](./retention-window.idd) keeps a record for a minimum period and [Sweep](./sweep.idd) clears expired intents), since the bucket answers as no bucket does (Operation 2, Operation 3) and State 2 binds only the atom's own actions (Non-goal 7, Execution Contract Database 6).
+NOTE: the owners — the composing pattern's action, on the answer of [Take Token] (Non-goal 1, Composition note 1); [Sign-in Attempts](./sign-in-attempts.idd) (Non-goal 2); the deployment, which canonicalizes the reference at the seam (Non-goal 3, Execution Contract Logic confinement 13); the deployment's own network rules, which run before the app (Non-goal 4); no pattern in the smallest version: a token comes back as the refill interval passes (Non-goal 5); the app's answers and the host's retry hint (Non-goal 6); a pattern the app composes that would declare under Execution Contract Database 4 a purge of such a bucket (none in the library does today: [Retention Window](./retention-window.idd) keeps a record for a minimum period and [Sweep](./sweep.idd) finishes the account of an act whose invocation died or yielded), since the bucket answers as no bucket does (Operation 2, Operation 3) and State 2 binds only the atom's own actions (Non-goal 7, Execution Contract Database 6).
 
 ```
 Composition note 1: IF [Take Token] answers limited for a source THEN a composing pattern MUST NOT run the call [Take Token] guards for the source.
@@ -258,7 +258,7 @@ Composition note 2: IF [Take Token] answers admitted for a source THEN a composi
 
 Term failed attempt: an attempt of the call [Take Token] guards that fails, and of which a rule of the composing pattern obliges a record (Execution Contract Read 7).
 
-NOTE: a failed attempt a rule records is answered, not refused (Execution Contract Read 7): the app's action lists a failed attempt of the guarded call on its answers line and not on its refuses line, so the call is admitted and the bucket [Take Token] wrote commits with it. Listed on the refuses line, the bucket is erased with the refusal, since a refused call writes nothing (Execution Contract Read 4), and a source that sends one failed attempt after another is never limited. A [Take Token] that answers `state-unavailable` admits nothing: the composing pattern's action answers it unchanged (Execution Contract Partial failure 3).
+NOTE: a failed attempt a rule records is answered, not refused (Execution Contract Read 7): the app's action lists a failed attempt of the guarded call on its answers line and not on its refuses line, so the call is admitted and the bucket [Take Token] wrote commits with it. Listed on the refuses line, the bucket is erased with the refusal, since a refused call writes nothing (Execution Contract Read 4), and a source that sends one failed attempt after another is never limited. A [Take Token] that answers `state-unavailable` admits nothing: the composing pattern's action commits nothing and answers it unchanged, unless the app lands it as a code of its own by a rule of its own (Execution Contract Partial failure 3).
 
 NOTE: composing patterns — none yet.
 
@@ -352,7 +352,7 @@ Term cited: none.
 ```
 status: done — 2026-12-26
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 3, a delta round, frozen at d3af21f6 — foundational count 0, clean
+last gate: 2026-12-26 — Final Critique 4, a delta round, frozen at c5298935 — foundational count 0, clean
 
 retired labels: 0
 open: none
