@@ -21,6 +21,8 @@ const made: (Store & { prefix?: string })[] = [];
 const store = async (): Promise<Store> => { const s = fresh(); made.push(s); for (const t of TABLES) await s.declare(t); return s; };
 /** A session for a person, from Session's Issue as the sign-in row's follow-up gives it (its credential opaque). */
 const signIn = async (s: Store, who: string): Promise<string> => {
+  // the caller's actor first, Actor Identity's Mint Actor Id with the id `who`: the page checks it by Read Actor (Bonds Key 22)
+  await runApp(s, { ...deps(), id: () => who }, async (call) => call(ATOMS["Actor Identity"], "mintActorId", []), []);
   const out: any = await runApp(s, deps(), async (call) =>
     call(ATOMS.Session, "issue", [who, `cred-${who}`, "shared todo", null]), []);
   assert.equal(out.tag, "right");
@@ -1150,6 +1152,30 @@ test("AI members (App check 74, 75; App permission 41, 42, 49, 50): an author ma
   assert.equal(refused(await act(s, deps(), "read my lists", bot, {})), "invalid");
   assert.equal(await openAgentSession(s, deps(), bearer), undefined);
   assert.equal((ok(await act(s, deps(), "read my lists", A.session, {})) as any).agents[0].keyActive, false);
+});
+
+// unit `tooling: a row's calls print the key checks the bonds owe`, step 6: each foreign key value a row's call takes is
+// checked through the offering atom's declared read in the action's one transaction, ahead of the write, and none found
+// answers not-known and commits nothing (Bonds Key 22, Key 24; the Actions section: the list id of a list touch by List's
+// Read List). List's Delete List leaves the author's grant, so the gate passes and the list id's own check answers.
+const everything = async (s: Store) => { const snap = await s.snapshot(); return Promise.all(TABLES.map((t) => s.readSet(snap, t, []))); };
+test("add task on a deleted list answers not-known and writes nothing (Bonds Key 22, Key 24)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  ok(await act(s, deps(), "delete list", A.session, { "list id": l }));
+  const before = await everything(s);
+  assert.equal(refused(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" })), "notKnown");
+  assert.deepEqual(await everything(s), before);
+});
+
+test("add agent on a deleted list answers not-known and writes nothing (Bonds Key 22, Key 24)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const agent = ok(await act(s, deps(), "make agent", A.session, { "user name": "Claude" }));
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Chores" }));
+  ok(await act(s, deps(), "delete list", A.session, { "list id": l }));
+  const before = await everything(s);
+  assert.equal(refused(await act(s, deps(), "add agent", A.session, { "list id": l, agent })), "notKnown");
+  assert.deepEqual(await everything(s), before);
 });
 
 test("the connector (App permission 49 to 54): initialize, list the tools, call one with a bearer key; a wrong key is 401 and calls nothing", async () => {

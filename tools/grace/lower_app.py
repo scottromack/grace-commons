@@ -199,6 +199,58 @@ def camel(p: str) -> str:
     return re.sub(r"[_ -](.)", lambda m: m.group(1).upper(), p)
 
 
+def served_needs(page: Path) -> tuple[dict, object, list]:
+    """The needs the page's offers serve, as derive_bonds.py pairs them: each (need, offer, the bond line that pairs
+    them where the page writes one), an exact need by its one offer and an ambiguous one by the offer its bond instance
+    names (Bonds Bond 7). owed_calls and the step's key checks (key_check, row_key_checks) read them from here alone.
+    Answers the derivation, the page's lexicon and the pairs."""
+    sys.path.insert(0, str(HERE))
+    import derive_bonds as D
+    import resolve as R
+    derived = D.derive(page)
+    compared = D.compare(derived, page)
+    lx = R.build_app_lexicon(page)
+    picked: dict[int, tuple[list, str]] = {}
+    for r in compared["rows"]:
+        if r["need"] is not None and r["sort"] != "missed":
+            pb = r["page"]
+            picked[id(r["need"])] = ([o for o in r["need"]["offers"] if o["instance"] == pb["offer atom"]
+                                      and (pb["offer key"] is None or o["fields"].get("key") == pb["offer key"])],
+                                     pb["source"])
+    served = []   # (need, offer, the bond line that pairs them where the page writes one)
+    for n in derived["needs"]:
+        if n["sort"] == "exact":
+            served += [(n, o, "") for o in n["offers"]]
+        elif n["sort"] == "ambiguous" and id(n) in picked:
+            served += [(n, o, picked[id(n)][1]) for o in picked[id(n)][0]]
+    return derived, lx, served
+
+
+def need_bond(n: dict, rule: str, inst: str) -> str:
+    """The bond that owes a call: the need line, the rule of Bonds, and the bond instance that pairs it, if any."""
+    import derive_bonds as D
+    return f"{D.describe(n['line'], n['atom'])}, Bonds {rule}" + (f", {inst}" if inst else "")
+
+
+def key_check(lx, n: dict, o: dict, inst: str) -> dict | str:
+    """The referential integrity check a key need the offer serves owes for one foreign key value (Bonds Key 22): the
+    offering atom's existence check, the one read its key offer names under calls (Key 26, Term existence check), and,
+    where that read takes a filter, the field of the offering atom's records the filter names the key by. What the
+    offer does not say is answered as a line of `left` (a str)."""
+    import derive_bonds as D
+    key = o["fields"].get("key")
+    read = sorted(o["fields"].get("calls") or [])
+    if not read:
+        return f"{D.possessive(o['instance'])} key offer of {key} names no existence check"
+    ins = lx.atoms[o["instance"]].actions[read[0]].inputs
+    k = {"atom": o["instance"], "action": read[0], "bond": need_bond(n, "Key 22", inst)}
+    if ins == ["filter"]:
+        k["filter"] = camel(lx.atoms[o["instance"]].fields[key])
+    elif ins != [key]:
+        return f"{D.possessive(o['instance'])} {read[0]} takes {', '.join(ins)}, not the {key}"
+    return k
+
+
 def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
     """The calls the bonds owe after a call (Bonds Term owed call), from the atoms' need and offer lines and the page's
     bond instances, as derive_bonds.py pairs them, and nothing else of the page but the Actions table's values of
@@ -213,28 +265,12 @@ def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
     What the bond lines do not say is a line of `left`, and is not printed."""
     sys.path.insert(0, str(HERE))
     import derive_bonds as D
-    import resolve as R
-    derived = D.derive(page)
-    compared = D.compare(derived, page)
-    lx = R.build_app_lexicon(page)
+    derived, lx, served = served_needs(page)
     order = [n for n, _ in derived["atoms"]]
-    picked: dict[int, tuple[list, str]] = {}
-    for r in compared["rows"]:
-        if r["need"] is not None and r["sort"] != "missed":
-            pb = r["page"]
-            picked[id(r["need"])] = ([o for o in r["need"]["offers"] if o["instance"] == pb["offer atom"]
-                                      and (pb["offer key"] is None or o["fields"].get("key") == pb["offer key"])],
-                                     pb["source"])
-    served = []   # (need, offer, the bond line that pairs them where the page writes one)
-    for n in derived["needs"]:
-        if n["sort"] == "exact":
-            served += [(n, o, "") for o in n["offers"]]
-        elif n["sort"] == "ambiguous" and id(n) in picked:
-            served += [(n, o, picked[id(n)][1]) for o in picked[id(n)][0]]
     left: list[str] = []
 
     def bond(n: dict, rule: str, inst: str) -> str:
-        return f"{D.describe(n['line'], n['atom'])}, Bonds {rule}" + (f", {inst}" if inst else "")
+        return need_bond(n, rule, inst)
 
     ends: dict[str, dict] = {}
     for n, o, inst in served:
@@ -283,17 +319,13 @@ def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
                     if (n2["atom"] != n["atom"] or n2["line"]["kind"] != "key"
                             or n2["line"]["fields"].get("key") != word):
                         continue
-                    read = sorted(o2["fields"].get("calls") or [])
-                    if not read:
-                        left.append(f"{D.possessive(o2['instance'])} key offer of {word} names no existence check")
+                    got = key_check(lx, n2, o2, inst2)
+                    if isinstance(got, str):
+                        left.append(got)
                         continue
-                    ins = lx.atoms[o2["instance"]].actions[read[0]].inputs
-                    k = {"atom": o2["instance"], "action": read[0], "place": place, "bond": bond(n2, "Key 22", inst2)}
-                    if ins == ["filter"]:
-                        k["filter"] = camel(lx.atoms[o2["instance"]].fields[word])
-                    elif ins != [word]:
-                        left.append(f"{D.possessive(o2['instance'])} {read[0]} takes {', '.join(ins)}, not the {word}")
-                        continue
+                    k = {"atom": got["atom"], "action": got["action"], "place": place, "bond": got["bond"]}
+                    if "filter" in got:
+                        k["filter"] = got["filter"]
                     if k not in checks:
                         checks.append(k)
             rest = r_inputs[len(takes):]
@@ -435,9 +467,10 @@ def step_lexicon(page: Path) -> dict:
     res = json.loads(subprocess.run([sys.executable, str(HERE / "resolve.py"), str(page), "--json"], capture_output=True,
                                     text=True, check=True).stdout)["rules"]
     _, follows, _ = owed_calls(page)
+    _, _, served = served_needs(page)
     return {"R": R, "D": D, "text": text, "lx": lx, "rules": rules, "agents": agents, "ri": ri, "insts": insts,
             "inst_labels": inst_labels,
-            "follows": follows,
+            "follows": follows, "served": served,
             "needs": needs, "verdicts": {r["label"]: r.get("verdict") for r in res},
             "forms": {r["label"]: r.get("form") for r in res}}
 
@@ -863,6 +896,143 @@ def second_gates(sl: dict, name: str) -> list[dict]:
     return out
 
 
+def need_input(alx, ins: list[str], n: dict, o: dict) -> list[str]:
+    """The inputs of a needing atom's action that its key need names, as the atom's own page ties an input to the key:
+    the input named the key (Task's Add, `list id`), or, for a need keyed on a kind, named the kind (Ordering's `item
+    id`, Reaction's `item reference`), or, for an opaque key, the input that is the paired record's identity
+    (Ordering's `sequence key`, as call_args reads Bond instance 6 and 8); or the input whose own Term opens with the
+    key, or with the key of the offer that serves the need (Task Term completer, `the actor id of the party`;
+    Assignment Term task reference, `the task id naming`). An input whose Term names no key (Reaction Term person
+    reference; a `revoked by` reference, `the opaque reference`) and a filter are named by no key need."""
+    key, okey = n["line"]["fields"].get("key"), o["fields"].get("key")
+    pairs = sorted(n["line"]["fields"].get("pairs") or [])
+    ids = {alx.identities.get(r[:-1] if r.endswith("s") else r) for r in pairs} if key == "opaque" else set()
+    out = []
+    for i in ins:
+        own = alx.terms.get(i) or alx.terms.get(re.sub(r" ref$", " reference", i)) or ""
+        if i == key or i in ids or (key != okey and i.startswith(f"{key} ")) \
+                or any(re.match(rf"the {re.escape(w)}\b", own) for w in {key, okey} if w and w != "opaque"):
+            out.append(i)
+    return out
+
+
+def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dict], dict]:
+    """The referential integrity checks the row's calls owe (Bonds Key 21, Key 22, Key 24), put among the row's moves:
+    for each call of the row, each foreign key value it takes at an input a key need names (need_input), the need served
+    by an offer of the page (served_needs), checked by the read the offer names under calls (key_check), `not-known`
+    where it finds no record (Key 24): the read's `none`, or its own not-known passed through. One check for one value
+    in one action (Term referential integrity check), and none where the row already makes it: App check 1's read
+    answering the task id, Bonds Key 33's confirm of the child's id, the same read of the same value among the row's
+    calls, or the check the follow-up call owes of what it takes (gen/shared_todo_owed.ts). A value the call of the app
+    action carries (its inputs, the caller) is checked ahead of the row's first call, so ahead of its first write and
+    after the refusals of a malformed input, where Execution Contract Refusal 3 and Term refusal order put a referential
+    integrity check's not-known; a value an earlier call of the row answers is checked ahead of the first call that
+    takes it, where that answer holds it (the Actions section: `in the action's one transaction before the write`).
+    Answers the moves and the map from each old place to its new one."""
+    lx = sl["lx"]
+    j = lambda v: json.dumps(v)
+    by_place = {m["place"]: m for m in row_moves if m["kind"] in ("call", "followed")}
+    made_reads = {(m["atom"], m["action"], j(m["args"])) for m in row_moves if m["kind"] == "call"}
+    made = set()           # (offering atom, value) the row checks already
+    for m in row_moves:
+        if m["kind"] == "refuse" and m["rule"].startswith(("App check 1", "Bonds Key 33")):
+            c, at = m["if"], by_place[m["if"][1]]
+            if c[0] in ("no record", "no record carrying"):
+                made.add((at["atom"], j(c[3])))
+            elif c[0] == "record lacks":
+                made.add((at["atom"], j(at["args"][0])))
+        if m["kind"] == "followed":
+            before = by_place[m["after"]]
+            f = next(f for f in sl["follows"][f"{before['atom']} {before['action']}"]
+                     if (f["atom"], f["action"]) == (m["atom"], m["action"]))
+            for k in f["checks"]:
+                made.add((k["atom"], j(("field", f["takes"][k["place"]], ("value", ("answer", m["after"]))))))
+
+    def answers_in(v):
+        if isinstance(v, tuple) and v and v[0] in ("answer", "item field"):
+            return True
+        return isinstance(v, (tuple, list)) and any(answers_in(x) for x in v if isinstance(x, (tuple, list)))
+
+    def only_of(v):
+        if isinstance(v, tuple) and v and v[0] == "only" and isinstance(v[1], tuple) and v[1][0] == "answer":
+            return v[1][1]
+        return next((q for x in (v if isinstance(v, (tuple, list)) else ()) if isinstance(x, (tuple, list))
+                     for q in [only_of(x)] if q is not None), None)
+
+    head, before, done, fresh = [], {}, set(), 0
+    for m in row_moves:
+        if m["kind"] != "call":
+            continue
+        ins = lx.atoms[m["atom"]].actions[m["action"]].inputs
+        for i, v in zip(ins, m["args"]):
+            for n, o, inst in sl["served"]:
+                if n["atom"] != m["atom"] or n["line"]["kind"] != "key" or i not in need_input(lx.atoms[m["atom"]], ins, n, o):
+                    continue
+                if m.get("each"):
+                    raise Unprinted(f"the {name} row: {sl['R'].possessive(m['atom'])} {m['action']} takes a key at "
+                                    f"its {i} for each record, which no form checks")
+                k = key_check(lx, n, o, inst)
+                if isinstance(k, str):
+                    raise Unprinted(f"the {name} row: {k}")
+                arg = ("filter", [(k["filter"], v)]) if "filter" in k else v
+                if (k["atom"], j(v)) in made or (k["atom"], k["action"], j([arg])) in made_reads \
+                        or (k["atom"], k["action"], j(v)) in done:
+                    continue
+                done.add((k["atom"], k["action"], j(v)))
+                ra = lx.atoms[k["atom"]].actions[k["action"]]
+                tag = ("new", fresh)
+                fresh += 1
+                q = only_of(v)
+                mv = {"kind": "call", "place": tag, "atom": k["atom"], "action": k["action"], "args": [arg],
+                      "see": False, "each": None, "when": (q, ("holds one",)) if q is not None else None,
+                      "rule": k["bond"]}
+                got = [mv]
+                why = f"Bonds Key 24, Execution Contract Refusal 3 ({k['bond']})"
+                if "none" in ra.answers:
+                    got.append({"kind": "refuse", "code": "not-known", "if": ("tag is", tag, "none"), "rule": why})
+                elif "filter" in k:
+                    got.append({"kind": "refuse", "code": "not-known", "if": ("no record", tag, k["filter"], v),
+                                "rule": why})
+                elif "not-known" not in ra.refuses:
+                    raise Unprinted(f"the {name} row: {sl['R'].possessive(k['atom'])} {k['action']} answers no none and "
+                                    "refuses no not-known where no record carries the value (Bonds Key 24)")
+                if q is not None and len(got) > 1:
+                    raise Unprinted(f"the {name} row: the check of a value of call {q + 1} refuses on its answer, made "
+                                    "only where that call answers one")
+                if answers_in(v):
+                    before.setdefault(id(m), []).extend(got)
+                else:
+                    head += got
+    out = head + [x for m in row_moves for x in [*before.get(id(m), []), m]]
+    remap, at = {}, 0
+    for m in out:
+        if m["kind"] in ("call", "followed"):
+            remap[m["place"]] = at
+            at += 1
+
+    def re_p(e):
+        if isinstance(e, tuple) and e and e[0] == "answer":
+            return ("answer", remap[e[1]])
+        if isinstance(e, tuple):
+            return tuple(re_p(x) if isinstance(x, (tuple, list)) else x for x in e)
+        if isinstance(e, list):
+            return [re_p(x) for x in e]
+        return e
+    for m in out:
+        if m["kind"] == "refuse":
+            m["if"] = (m["if"][0], remap[m["if"][1]]) + tuple(re_p(x) for x in m["if"][2:])
+            continue
+        m["place"] = remap[m["place"]]
+        if m["kind"] == "followed":
+            m["after"] = remap[m["after"]]
+        elif m.get("when"):
+            m["when"] = (remap[m["when"][0]], m["when"][1])
+        if m.get("each"):
+            m["each"]["over"] = remap[m["each"]["over"]]
+        m["args"] = [re_p(x) for x in m["args"]]
+    return out, remap
+
+
 def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     """An action's moves in the order the page states (Term refusal order): Session's Validate of the call's session
     (App answer 34, App answer 1), the agent's denial (App check 43, Term agent's actions), the gate (App permission 1,
@@ -1074,6 +1244,8 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                                                                  lx.atoms[atom].fields[key], ("input", key))})
         else:
             raise Unprinted(f"{k['rule']}: the check's form ({k['form']}) is not printed")
+    row_moves, remap = row_key_checks(sl, name, row_moves)
+    flow_place = [remap[p] for p in flow_place]
     first_row = place
 
     def shift(e):
