@@ -32,7 +32,7 @@
  "assignment": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 10,
   "kind": "atom",
   "models": {
@@ -41,7 +41,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-11-25",
+  "status": "doing",
   "title": "Assignment"
  },
  "calendar-time": {
