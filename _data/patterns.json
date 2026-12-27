@@ -797,7 +797,7 @@
  "reaction": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 2,
   "kind": "atom",
   "models": {
@@ -806,7 +806,7 @@
    "twins": 38
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-10",
+  "status": "doing",
   "title": "Reaction"
  },
  "recurrence": {
