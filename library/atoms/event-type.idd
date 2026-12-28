@@ -453,7 +453,7 @@ No action ends an event type, so the key offer names none under ends: an event t
 Non-goal 1: The atom MUST NOT make a booking.
 Non-goal 2: The atom MUST NOT count the bookings of an event type.
 Non-goal 3: The atom MUST NOT keep the terms a booking was made under.
-Non-goal 4: The atom MUST NOT hold when an event type may be booked.
+Non-goal 4: The atom MUST NOT hold the opening hours of an event type.
 Non-goal 5: The atom MUST NOT refuse a booking of a retired event type.
 Non-goal 6: The atom MUST NOT tell who may change the event types.
 Non-goal 7: The atom MUST NOT hold a price.
@@ -461,7 +461,7 @@ Non-goal 8: The atom MUST NOT refuse a booking made inside the minimum notice or
 Non-goal 9: The atom MUST NOT hold a booking for approval.
 ```
 
-NOTE: the owners — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); whichever of [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) and [Open Time](./open-time.idd) the app composes, which reads the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the hours of the day and week a calendar keeps, where the minimum notice and the days ahead are a time before the booking's own day and kept here (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead and holds one for approval (Non-goal 8, Non-goal 9, Composition note 2).
+NOTE: the owners — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); whichever of [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) and [Open Time](./open-time.idd) the app composes, which reads the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the opening hours a calendar keeps (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead and holds one for approval (Non-goal 8, Non-goal 9, Composition note 2).
 
 ```
 Composition note 1: A composing pattern MUST decide who may make an event type AND who may set an event type's terms, since [Make Event Type] and [Set Terms] check no caller (Non-goal 6).
