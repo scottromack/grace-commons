@@ -19,7 +19,7 @@ Moderation lets people flag a posting that needs a moderator's eye — a post, a
 <details markdown="block">
 <summary>WHY</summary>
 
-Every place people post needs a way to say "look at this" and a way to answer it. This atom is that and nothing more. Three decisions carry the weight. Moderation changes a posting's standing, never the posting: hiding keeps the posting and its history, so a wrong hide is undone by showing it again, and removing for good is a delete pattern's. A moderator's move clears the work it settles: hiding a posting clears the posting's open flags in the same commit, because making a person clear a queue by hand for something already handled is pure make-work (Scott, 2026-11-18: "We are here to reduce work"). And the three settings — shown or hidden, open or locked, pinned or not — are independent, so a pinned announcement can be locked and a hidden post stays locked when shown again. Who may moderate is a role's question, asked by the composing pattern. Scott's forum sketch named Moderation among the seven a forum cannot open without: "flag, hide, lock, pin."
+Every place people post needs a way to say "look at this" and a way to answer it. This atom is that and nothing more. Three decisions carry the weight. Moderation changes a posting's standing, never the posting: hiding keeps the posting and its history, so a wrong hide is undone by showing it again, and removing for good is a delete pattern's. A moderator's move clears the work it settles: hiding a posting clears the posting's open flags in the same commit, because making a person clear a queue by hand for something already handled is pure make-work. And the three settings — shown or hidden, open or locked, pinned or not — are independent, so a pinned announcement can be locked and a hidden post stays locked when shown again. Who may moderate is a role's question, asked by the composing pattern. A forum cannot open without Moderation: flag, hide, lock, pin.
 
 </details>
 
@@ -562,7 +562,7 @@ Term bounds: string cap (the bound on a posting reference's length and on a pers
 
 Term cadences: empty.
 
-Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from Scott's forum sketch.
+Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from a forum sketch.
 
 Term terms: standing, standings, report, reports, posting reference, reporter reference, moderator reference, reason, string cap, reason cap, seam, posting, person reference, visibility, replies, placement, moderated instant, flagged instant, status, untouched, stands shown, stands hidden, writing action, reading action, move, person reference of the call, version.
 
@@ -624,7 +624,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — Drafted through the Grace connector mirroring Reaction, from Scott's forum sketch.** *Chose:* flag, then six moves on three independent settings, and a hide that clears the item's pending flags in the same commit. *Over:* a moderator clearing the queue by hand. *Because:* Scott, 2026-11-18, on leftover approval items: "making managers manually clean up workers mess is ... pure make work. We are here to reduce work."
+- **2026-11-18 — Drafted through the Grace connector mirroring Reaction, from a forum sketch.** *Chose:* flag, then six moves on three independent settings, and a hide that clears the item's pending flags in the same commit. *Over:* a moderator clearing the queue by hand. *Because:* making managers manually clean up workers' mess is pure make-work, and the atom is here to reduce work.
 
 </details>
 

@@ -598,7 +598,7 @@ Term bounds: attempt limits (no less than 1, 33 where a deployment declares none
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: delivery, queue reference, place number, highest place number, next place number, delivery state, ended, attempt count, reported attempt, next attempt instant, wait, head, due head, chosen head, raised attempt count, held instant, taken, exhausted, attempt, retry instant, doubled wait, waiting, found, absent, now, attempt limit, attempt limits, first wait, longest wait, attempt hold, wait lengths, string cap, seam.
 

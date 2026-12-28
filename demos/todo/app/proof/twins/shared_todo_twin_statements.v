@@ -460,6 +460,18 @@ Definition twin_key_accept_5_value : Prop :=
 Definition twin_key_accept_5_read : Prop :=
   key_same grace.shared_todo_twins.accept_5_read 5 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
 
+Definition twin_key_readList_2_dropped : Prop :=
+  key_kept grace.shared_todo_twins.readList_2_dropped 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
+
+Definition twin_key_readList_2_ahead : Prop :=
+  key_precedes grace.shared_todo_twins.readList_2_ahead 2 "task Ordering"%string "Read Order"%string.
+
+Definition twin_key_readList_2_value : Prop :=
+  key_same grace.shared_todo_twins.readList_2_value 2 "List"%string "Read List"%string 0 "task Ordering"%string "Read Order"%string 0.
+
+Definition twin_key_readList_2_read : Prop :=
+  key_same grace.shared_todo_twins.readList_2_read 2 "List"%string "Read List"%string 0 "task Ordering"%string "Read Order"%string 0.
+
 Definition twin_key_addAgent_5_dropped : Prop :=
   key_kept grace.shared_todo_twins.addAgent_5_dropped 5 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (5)%Z answers)) = "none"%string).
 

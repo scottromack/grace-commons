@@ -433,7 +433,7 @@ Term bounds: attempt limits (no less than 1 and no more than 100, the bound of t
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: tally, earlier version, principal reference, credential type, pair, failure count, span opened instant, span end, locked instant, lock end, positive count, raised count, left count, end bound, locked tallies, ok, now, attempt limit, attempt limits, attempt span, window length, zero duration, string cap.
 

@@ -363,7 +363,7 @@ Term bounds: content caps (no less than 1 byte, the bound of the content cap, 65
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: kept content, event reference, content, erasure instant, erased content, standing content, ok, kept, erased, none, now, content cap, content caps, string cap.
 

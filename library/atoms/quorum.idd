@@ -439,7 +439,7 @@ Term bounds: valid thresholds (no less than 1 and no more than the member count)
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: quorum, members, member count, threshold, valid thresholds, vote, member, side, agree count, decline count, reachable count, string cap, seam.
 

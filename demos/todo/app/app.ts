@@ -5,7 +5,7 @@
 // the checks (App check 1, 3, 5, 7, 8, 17, 18), the row's calls, the answer (App answer 3, 4, 15), the inputs (the Actions
 // table's Inputs column), each read's join (App check 6, 10 to 16, 19) and a read of one field (App check 20, 21). What
 // the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
-// ../CORNERS.md: ARGS, SEAM, BEFORE and AFTER, EACH and SKIP, CARRY, BESIDE, Term shown name, Term caller's
+// ../CORNERS.md: ARGS, SEAM, BEFORE and AFTER, EACH and SKIP, Term shown name, Term caller's
 // order of lists, Term caller and the join's evaluation. The calls the bonds owe after a call (the on end calls, the
 // follow-up calls and their referential integrity checks) are printed from the atoms' bond lines, gen/shared_todo_owed.ts.
 import { flows } from "./gen/shared_todo_flow.js";
@@ -333,6 +333,8 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
 /** The app action a call is made in, by the runner's call of it: the action's name and refusal, the referential
  *  integrity checks made so far (one per key value per app action, Bonds Term referential integrity check), and the
  *  follow-up calls made, whose answers take their places in the row's answers. */
+/** Term now: the deployment's clock reading at the call, the one this call's attempt hands its step with the values it draws. */
+const NOW = new WeakMap<AppCall, string>();
 const OWING = new WeakMap<AppCall, { action: string; refuse: AppRefuse; checked: Set<string>;
                                      followed: { atom: string; action: string; answer: unknown }[] }>();
 /** A call, then every call the bonds owe after it (gen/shared_todo_owed.ts), each owed call's own owed calls with it. A
@@ -362,7 +364,7 @@ const stepName = (action: string) => action.replace(/ (.)/g, (_, x) => x.toUpper
  *  keep its answer and ask again, until the step answers or refuses. It holds no word of the app. */
 async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
   const answers: unknown[] = [];
-  const injected = injection(draws);      // the values the host draws at the seam, by the draw's own name, once for this attempt
+  const injected = { ...injection(draws), now: NOW.get(call) };      // the values the host draws at the seam, by the draw's own name, once for this attempt, and Term now
   for (;;) {
     const next = step(stepRt, input, session ?? undefined, injected, answers);
     if (next.tag === "answer") return next.value;
@@ -446,6 +448,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
    // `within`: the host's own calls in the action's one transaction, after its answer (App permission 97: the agent make
    // agent answers kept as the client's agent, in the transaction of make agent); a refusal of one commits nothing
    OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
+   NOW.set(call, deps.clock());
    const step = (steps as any)[stepName(action)], overEntries = (steps as any)[`${stepName(action)}OverEntries`];
    const answer = overEntries ? await driveByRunner(call, overEntries, input, session, refuse)
      : step ? await drive(call, step, input, session, refuse) : await (async () => {
@@ -484,8 +487,8 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     // puts after a malformed input's and ahead of the checks (Term refusal order)
     BEFORE[action]?.(ctx, refuse);
     // AI-built: the list id's referential integrity check, List's Read List of the list id the call carries, `not-known`
-    // where it answers none (Bonds Key 21, Key 24; Execution Contract Refusal 3), for the rows run here that name it at
-    // or ahead of their first call (read list) and
+    // where it answers none (Bonds Key 21, Key 24; Execution Contract Refusal 3), for the row run here that names it at
+    // or ahead of its first call (read list's own Read List is the check, printed) and
     // invite, whose Invitation's Initiate takes the list id as a foreign key (Bonds Key 22, Key 24). Form that replaces
     // it: the flow's lowering of a row's Bonds Key 21, Key 24, and the foreign key's lowering (Bonds Key 22), which no
     // tool prints: the flow prints only App checks, and gen/shared_todo_owed.ts only a follow-up call's keys (App check
@@ -515,7 +518,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     }
     if (flow.read) {
       const rows = await readJoin(c, ctx, flow.read, read, action);
-      return BESIDE[action] ? { tasks: rows, ...await BESIDE[action](c, ctx) } : rows;
+      return rows;
     }
     if (CUSTOM[action]) {   // a row whose calls repeat over what earlier calls answer, run by its own function (CORNERS.md)
       const answered = await CUSTOM[action](call, ctx, c, refuse);
@@ -640,7 +643,6 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
           .filter((t: any) => !it.state || t[camel(it["state field"])]?.tag === it.state).length;
       }
     }
-    await CARRY[action]?.(c, row, grants, ctx);
     out.push(row);
   }
   // App check 44 to 46 (AI-built: the answer stays the array of lists, the agents carried on it as `agents`, which the
@@ -665,109 +667,6 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
   return out;
 }
 
-// AI-built: what read list carries beside its tasks, where the resolver reads no form yet (App check 55 to 63 and 66;
-// the resolver stops on each: "no form for an action's rule with this verb and object yet", and on the carries of
-// App check 57, 63 and 66): the persons on the list (Term person on the list: the subjects of the active grants on the
-// scope `member` of the list, each once), each with its actor id and its shown name, in the order of the grant instants
-// of their active grants on that scope, earliest first, then by actor id (App check 59); the list's author List's Read
-// List answers (App check 58); and, to the author alone (App check 60, 61), each pending invitation of the list (Term
-// pending invitation: Invitation's Read of the list id as the context and pending as the status, its effective status
-// pending, of an invited email Profile's Read Profile answers for no person on the list; App check 62) with its
-// invitation id and its invited email (App check 63, 66), in the order Invitation's Read gives (Invitation Operation 66).
-// Form that replaces it: a join's lowering over Permissions' Read and Invitation's Read, and a Term's.
-const BESIDE: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise<Record<string, unknown>>> = {
-  "read list": async (c, ctx) => {
-    const listId = ctx.input["list id"];
-    const all: any[] = await c("Permissions", "Read", [EVERY_GRANT]);
-    const grants = async () => all;
-    const scope = `${listId}:member`;
-    const active = all.filter((g) => g.actionScope === scope && g.status?.tag === "active")
-      .sort((x, y) => (rt.instantKey(x.grantedAt) < rt.instantKey(y.grantedAt) ? -1 : rt.instantKey(x.grantedAt) > rt.instantKey(y.grantedAt) ? 1
-        : x.subjectRef < y.subjectRef ? -1 : x.subjectRef > y.subjectRef ? 1 : 0));
-    const persons: { actorId: string; shownName: string }[] = [];
-    for (const g of active) {
-      if (persons.some((p) => p.actorId === g.subjectRef)) continue;   // each once (Term person on the list)
-      persons.push({ actorId: g.subjectRef, shownName: (await shownName(c, g.subjectRef, grants))! });
-    }
-    const list = await c("List", "Read List", [listId]);
-    const author = list?.tag === "found" ? list.value.author : undefined;
-    // read list answers no invitation (App check 61 deleted): the author reads them by read invitations
-    return { persons, author, authorShownName: await shownName(c, given(author), grants) };
-  },
-};
-
-// AI-built: what a read carries with each record where the resolver reads no form yet (App check 24, 25 and 26: read
-// list's active assignment and history with each assignee's shown name, and a done task's completer's shown name).
-// Form that replaces it: a carry of a call's answer of the record's key, and of a Term under a condition.
-const CARRY: Record<string, (c: ReturnType<typeof callOf>, row: any, grants: () => Promise<any[]>, ctx: Ctx) => Promise<void>> = {
-  "read list": async (c, row, grants, ctx) => {
-    const active = await c("Assignment", "Active For", [row.taskId]);
-    const history: any[] = await c("Assignment", "History For", [row.taskId]);
-    const named = async (a: any) => ({ ...a, assigneeShownName: await shownName(c, a.assigneeRef, grants) });
-    row.assignment = active?.tag === "assignment" ? await named(active.value) : null;   // App check 24, 25
-    row.history = [];
-    for (const a of Array.isArray(history) ? history : []) row.history.push(await named(a));
-    // App check 26: where the completer is not blank, its shown name (a pending task's completer is blank)
-    const completer = given(row.completedBy);
-    if (completer !== undefined) row.completedByShownName = await shownName(c, completer, grants);
-    // App check 29, 31, 32, 49, 50: the due day Due Date's Read of the task id answers, or none; and, for a pending task
-    // with a due day, the mark overdue or the mark due today, read from Calendar Time's Day of the caller's place and the
-    // due day (Term caller's place, Term overdue, Term due today; a done task is never overdue)
-    Object.assign(row, await dueOf(c, ctx, row));
-    // App check 30: the task's emoji, its reaction name and its setter's shown name, where it has one (Term task's
-    // reaction); the setter's actor id with them, as an assignment carries its assignee's, so the render tells the
-    // reader's own emoji (a tap of it clears it)
-    row.reaction = await reactionOf(c, ctx.input["list id"], row.taskId, grants);
-  },
-};
-
-/** Term task's reaction: of a task of a list, where Reaction's Count of the task id answers a tally, the held reaction
- *  on the task id whose person reference is the subject of a grant of Permissions' grant set, active or revoked, on the
- *  scope `member` of the list, found by Reaction's Look Up of each such subject and the task id: its reaction name and
- *  that subject, its setter; none where Count answers an empty list or no subject holds one. */
-async function taskReaction(c: ReturnType<typeof callOf>, listId: string, taskId: string, grants?: () => Promise<any[]>):
-    Promise<{ reactionName: string; setter: string } | undefined> {
-  const tally: any[] = await c("Reaction", "Count", [taskId]);
-  if (!Array.isArray(tally) || tally.length === 0) return undefined;
-  // Permissions' Read of a filter naming the scope `member` of the list as the action scope (the read list and move to
-  // list rows), or the grant set the read has already read
-  const all: any[] = grants ? await grants() : await c("Permissions", "Read", [{ actionScope: `${listId}:member` }]);
-  const subjects = [...new Set(all.filter((g) => g.actionScope === `${listId}:member`).map((g) => String(g.subjectRef)))];
-  for (const who of subjects) {
-    const names: string[] = await c("Reaction", "Look Up", [who, taskId]);
-    if (Array.isArray(names) && names.length > 0) return { reactionName: names[0], setter: who };
-  }
-  return undefined;
-}
-/** What read list carries of a task's emoji (App check 30): its reaction name, its setter and the
- *  setter's shown name, a person no longer on the list included (`a former member` once their profile is gone); null
- *  where the task has none. */
-async function reactionOf(c: ReturnType<typeof callOf>, listId: string, taskId: string, grants: () => Promise<any[]>) {
-  const mine = await taskReaction(c, listId, taskId, grants);
-  return mine ? { ...mine, setterShownName: await shownName(c, mine.setter, grants) } : null;
-}
-/** Term caller's place: the caller's actor id as its place id, the person's own place where set my place opened one,
- *  or else Calendar Time's default place, in which Read and Day answer for it (Calendar Time Operation 39, Operation 40,
- *  Term default place); no place of the app's own stands (App permission 61 and 62 deleted). */
-async function placeOf(_c: ReturnType<typeof callOf>, ctx: Ctx & { place?: string }): Promise<string> {
-  return (ctx.place ??= ctx.caller);
-}
-
-/** A task's due day, and where it is pending, the marks overdue and due today (Term due day span, Term overdue, Term
- *  due today): Due Date's Read of the task id, then Calendar Time's Day of the caller's place's place id (Term caller's
- *  place) and the due day; now against the day span's day start and day end (Term now: no clock allowance spent). */
-async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise<{ dueDay: string | null; overdue?: boolean; dueToday?: boolean }> {
-  const due: any = await c("Due Date", "Read", [task.taskId]);
-  if (due?.tag !== "found") return { dueDay: null };
-  const out: any = { dueDay: due.value.dueDay };
-  if (task.state?.tag !== "pending") return out;
-  const span: any = await c("Calendar Time", "Day", [await placeOf(c, ctx), due.value.dueDay]);
-  const now = rt.instantKey(ctx.now);
-  out.overdue = !(now < rt.instantKey(span.dayEnd));
-  out.dueToday = !(now < rt.instantKey(span.dayStart)) && now < rt.instantKey(span.dayEnd);
-  return out;
-}
-
 /** An action's second gate (App permission 41 and 42: the agent's keeper), asked as the first is, `denied` where
  *  Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
 const GATES: Record<string, { on: string; standing: string }[]> = {
@@ -775,7 +674,7 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
   "issue agent key": [{ on: "agent", standing: "keeper" }],
 };
 /** The actions whose list id the referential integrity check reads ahead of their calls (Bonds Key 21, Key 22, Key 24). */
-const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "invite"]);
+const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["invite"]);
 
 /** One atom call of the deployment's own, by the page's names, its on end calls following (Bonds Key 3). */
 export type DeploymentCall = (atomName: string, action: string, args: unknown[],

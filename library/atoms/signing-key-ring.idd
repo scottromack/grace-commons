@@ -401,7 +401,7 @@ Term bounds: retired window (above the zero duration, 8 hours where a deployment
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: key, key id, ring reference, end instant, current key, stepped-back end instant, rotation keys, read end instant, found, none, key ids, now, retired window, window length, zero duration, string cap.
 

@@ -327,7 +327,7 @@ Term bounds: string cap (the bound on a list id's length, on a name's length and
 
 Term cadences: empty.
 
-Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-25) from Scott's ruling of 2026-11-24 10:50 PM Central.
+Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-25).
 
 Term terms: list, name, author, found, none, ok, string cap.
 

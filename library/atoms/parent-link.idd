@@ -317,7 +317,7 @@ Term bounds: string cap (the bound on an item reference's length in Unicode code
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
 Term terms: link, child item, parent item, ancestor, child's link, linking action, item reference, string cap.
 

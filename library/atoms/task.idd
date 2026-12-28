@@ -19,7 +19,7 @@ Task keeps the tasks of a list: it records a task in one list, with a note besid
 <details markdown="block">
 <summary>WHY</summary>
 
-A list of things to do, and nothing else. The atom exists because every larger system that tracks work contains this shape and buries it: a task is recorded, may be revised, is finished or abandoned, and leaves. Isolating it makes the additions visible as additions — an owner, a priority, a due date, a second actor are each another job rather than a field quietly added here. Three decisions carry the weight. A task's identity is an opaque task id, never its text, so revising the text does not make it a different task; the text is unique across the pending tasks of one list that are not removed (Scott, 2026-11-29 10:55 AM Central, "the correction is tag matching not banning"), so a list cannot silently hold *buy milk* pending twice and adding it again answers the task already there; and a task belongs to one list, whose list id the task carries and the atom never makes, because a list is its author's and the atom keeps only the tasks in it (Scott, 2026-11-25 9:15 AM Central, from the to-do design). Everything else follows from those, including the thing the atom deliberately does not do: keep a task among the tasks once its list has ended. A removed task is kept, so that a removal can be undone and the same task comes back (Scott, 2026-12-01 8:55 PM Central, relaying G's reply: "Yes — make the remove action undoable."). A task moved to another list is the same task in its new list: it keeps its task id, so whatever other atoms keep under the task id goes with it, and it stays in one list at a time (Scott's scope for the to-do app, 2026-12-03 1:25 PM Central: "moving a task to another list").
+A list of things to do, and nothing else. The atom exists because every larger system that tracks work contains this shape and buries it: a task is recorded, may be revised, is finished or abandoned, and leaves. Isolating it makes the additions visible as additions — an owner, a priority, a due date, a second actor are each another job rather than a field quietly added here. Three decisions carry the weight. A task's identity is an opaque task id, never its text, so revising the text does not make it a different task; the text is unique across the pending tasks of one list that are not removed, so a list cannot silently hold *buy milk* pending twice and adding it again answers the task already there; and a task belongs to one list, whose list id the task carries and the atom never makes, because a list is its author's and the atom keeps only the tasks in it. Everything else follows from those, including the thing the atom deliberately does not do: keep a task among the tasks once its list has ended. A removed task is kept, so that a removal can be undone and the same task comes back. A task moved to another list is the same task in its new list: it keeps its task id, so whatever other atoms keep under the task id goes with it, and it stays in one list at a time.
 
 </details>
 
@@ -735,7 +735,7 @@ Term note cap: the bound on a note's length, counted on the normalized note, the
 
 NOTE: watch the cap's measure (Term description cap, Term note cap, Term bounds).
 
-Term default window: the window [Read] takes where the call omits one, seven days of twenty-four hours each (Scott, 2026-11-25 9:11 AM Central, "Make the default a week").
+Term default window: the window [Read] takes where the call omits one, seven days of twenty-four hours each.
 
 ## Needs
 
@@ -950,7 +950,7 @@ open: none
 ```
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
 Deleted: State 8. Operation 19 and Operation 20 own it.
-Deleted: State 9. Operation 65 owns its reversal: [Reopen] stands a done task in pending, the undo of [Complete] (Scott, 2026-12-01 8:26 PM Central).
+Deleted: State 9. Operation 65 owns its reversal: [Reopen] stands a done task in pending, the undo of [Complete].
 Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
@@ -980,7 +980,7 @@ Deleted: External check 2. Execution Contract Database 1 owns it.
 Deleted: External check 3. Execution Contract Database 2 owns it.
 Deleted: Non-goal 7. Execution Contract Database 5 owns it.
 Deleted: Non-goal 8. Operation 65 owns its reversal: the atom reopens a done task by [Reopen].
-Deleted: Non-goal 6. Operation 73 owns its reversal: the atom gives a removed task back by [Restore], the undo of [Delete] (Scott, 2026-12-01 8:55 PM Central).
+Deleted: Non-goal 6. Operation 73 owns its reversal: the atom gives a removed task back by [Restore], the undo of [Delete].
 Deleted: Concurrency 2. Execution Contract Database 1 owns it.
 Deleted: Concurrency 3. Execution Contract Database 2 owns it.
 Deleted: Composition note 4. Execution Contract Database 5 owns it.

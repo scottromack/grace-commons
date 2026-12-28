@@ -4069,6 +4069,46 @@ def check_pattern_not_page(root: Path, patterns: dict[Path, Pattern]) -> list[Fi
     return out
 
 
+# Y-no-person (gating): a public page of the library or of the method names no person of the council, quotes none,
+# gives no time of a ruling and gives no path of the council's repository (unit `pages: no name and no quote of a person
+# on a public page`; Scott's standing rule, "Public pages carry no names, quotes, council paths or undecided plans"; the
+# old lines stay in git, and his words stand whole in the council's own record). A source's author (Daniel Jackson) is a
+# citation and stays; so does the zone `US/Central`, which has no clock time before it.
+_PERSON_NAME = re.compile(r"\bScott\b")
+_PERSON_TIME = re.compile(r"\b\d{1,2}:\d{2}\b[^.\n]{0,24}?\bCentral\b|\bin the (?:morning|afternoon|evening),? Central\b")
+_PERSON_PATH = re.compile(r"grace-council|\brounds/|\bassets/(?:design|rewrite|side|grace-queue)\b")
+_PERSON_DIRS = ("library", "how")
+
+
+def check_no_person(root: Path) -> list[Finding]:
+    """Y-no-person: each line of a `.md` or `.idd` page under library/ and how/ that names Scott, gives the clock time of
+    a ruling (`9:06 PM Central`) or gives a path of grace-council (`rounds/`, `assets/design`, `grace-council`)."""
+    out: list[Finding] = []
+    for d in _PERSON_DIRS:
+        base = root / d
+        if not base.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = [x for x in dirnames if x not in BANNED_TOKEN_EXCLUDED_DIRS]
+            for name in sorted(filenames):
+                if not name.endswith((".md", ".idd")):
+                    continue
+                path = Path(dirpath) / name
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+                for i, line in enumerate(text.splitlines(), start=1):
+                    for rx, what in ((_PERSON_NAME, "a person of the council is named"),
+                                     (_PERSON_TIME, "the clock time of a ruling is given"),
+                                     (_PERSON_PATH, "a path of the council's repository is given")):
+                        if rx.search(line):
+                            out.append(Finding(path, i, "Y-no-person",
+                                               f"{what}: a public page names no person, quotes none and gives no council path; "
+                                               "the old words stay in git and in the council's own record"))
+    return out
+
+
 # Y-key-sentence, Y-owner-key-sentence, Y-link-sentence, Y-range-sentence, Y-record-type (advisory): a data claim said in
 # another way than its standard sentence (GRACE-lang, the section titled *Standard sentences*; unit `method: the forms of the
 # tree reorganisation and the standard sentences`, Scott 2026-11-19 9:39 and 9:42 PM Central). The reading is the IR's
@@ -4269,6 +4309,7 @@ def main(argv: list[str]) -> int:
     findings += check_term_prose(root, patterns)
     findings += check_requirement_text(patterns)
     findings += check_pattern_not_page(root, patterns)
+    findings += check_no_person(root)
     findings += check_part_order(patterns)
     findings += check_standard_sentences(patterns)
     findings += check_case_rows(patterns)
