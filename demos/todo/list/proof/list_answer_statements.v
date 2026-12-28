@@ -1,9 +1,15 @@
 (* Generated from library/atoms/list.idd by tools/grace/rocq_statements.py: one statement for each rule
    of the form `[Action] MUST answer <its answer or fields>`, about the function Hydra's coder
-   printed (grace.list_service). Never edited: a statement changes only when its rule or the printer does. *)
+   printed (grace.list_service), or of any build of the action's type: the function is a Variable, and a theorem about the printed one applies it. Never edited: a statement changes only when its rule or the printer does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.list grace.list_seam grace.list_service.
+
+Section AnyBuild.
+Variable deleteList : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , (sum) (grace.list_seam.DeleteListRejection) (grace.list_seam.DeleteListOutcome).
+Variable makeList : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.MakeListRejection) (grace.list_seam.MakeListOutcome).
+Variable readList : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , (sum) (unit) (grace.list_seam.ReadListOutcome).
+Variable renameList : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.RenameListRejection) (grace.list_seam.RenameListOutcome).
 
 (* Operation 4: [Make List] MUST answer the list's list id. *)
 Definition operation_4 : Prop :=
@@ -19,7 +25,7 @@ Definition operation_4 : Prop :=
     grace.list_seam.runtime_isBlank rt author = false ->
     (Z.of_nat (String.length author) <= (grace.list_seam.runtime_stringCap rt))%Z ->
     exists out : grace.list_seam.MakeListOutcome,
-      grace.list_service.makeList rt reads name author = inr out /\
+      makeList rt reads name author = inr out /\
       (* Operation 4: the call answers the list id of the list it writes, and it writes one at least *)
       (exists w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.makeListOutcome_writes out)) /\
       (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.makeListOutcome_writes out) -> grace.list_seam.makeListOutcome_answer out = grace.list.list_listId w).
@@ -42,7 +48,7 @@ Definition operation_6 : Prop :=
     Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
     grace.list.list_listId list = listId ->
     exists out : grace.list_seam.RenameListOutcome,
-      grace.list_service.renameList rt reads listId name = inr out /\
+      renameList rt reads listId name = inr out /\
       (* Operation 6: the call answers ok *)
       grace.list_seam.renameListOutcome_answer out = "ok"%string.
 
@@ -56,7 +62,7 @@ Definition operation_8 : Prop :=
     (* not Operation 1: the list id EQUALS blank *)
     grace.list_seam.runtime_isBlank rt listId = false ->
     exists out : grace.list_seam.DeleteListOutcome,
-      grace.list_service.deleteList rt reads listId = inr out /\
+      deleteList rt reads listId = inr out /\
       (* Operation 8: the call answers ok *)
       grace.list_seam.deleteListOutcome_answer out = "ok"%string.
 
@@ -69,7 +75,7 @@ Definition operation_10 : Prop :=
     Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
     grace.list.list_listId list = listId ->
     exists out : grace.list_seam.ReadListOutcome,
-      grace.list_service.readList rt reads listId = inr out /\
+      readList rt reads listId = inr out /\
       (* Operation 10: the call answers found, carrying the name, author of the list the call addresses *)
       grace.list_seam.readListOutcome_answer out = (grace.list_seam.ReadListAnswer_Found (grace.list_seam.Build_ReadListFound (grace.list.list_name list) (grace.list.list_author list))).
 
@@ -80,6 +86,9 @@ Definition operation_11 : Prop :=
     (* Operation 11: no list EXISTS for the list id *)
     Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) (grace.list_seam.read_lists reads) ->
     exists out : grace.list_seam.ReadListOutcome,
-      grace.list_service.readList rt reads listId = inr out /\
+      readList rt reads listId = inr out /\
       (* Operation 11: the call answers none *)
       grace.list_seam.readListOutcome_answer out = (grace.list_seam.ReadListAnswer_None tt).
+
+
+End AnyBuild.

@@ -8,6 +8,6 @@ Require Import grace.list grace.list_seam grace.list_service.
 Require Import equality refusal_form list_refusals call_form invariant_form list_invariant_statements.
 Import ListNotations.
 
-Theorem invariant_1_1_kept_by_make_list_holds : invariant_1_1_kept_by_make_list. Proof. kept_form. Qed.
-Theorem invariant_1_1_kept_by_rename_list_holds : invariant_1_1_kept_by_rename_list. Proof. kept_form. Qed.
-Theorem invariant_1_1_kept_by_delete_list_holds : invariant_1_1_kept_by_delete_list. Proof. kept_form. Qed.
+Theorem invariant_1_1_kept_by_make_list_holds : invariant_1_1_kept_by_make_list grace.list_service.makeList. Proof. kept_form. Qed.
+Theorem invariant_1_1_kept_by_rename_list_holds : invariant_1_1_kept_by_rename_list grace.list_service.renameList. Proof. kept_form. Qed.
+Theorem invariant_1_1_kept_by_delete_list_holds : invariant_1_1_kept_by_delete_list grace.list_service.deleteList. Proof. kept_form. Qed.

@@ -14,12 +14,12 @@ Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.
 #[export] Instance gt_means_z : Gt_means.
 Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.
 
-Theorem operation_1_rename_list_holds : list_statements.operation_1_rename_list. Proof. refusal_form. Qed.
-Theorem operation_1_delete_list_holds : list_statements.operation_1_delete_list. Proof. refusal_form. Qed.
-Theorem operation_2_make_list_holds : list_statements.operation_2_make_list. Proof. refusal_form. Qed.
-Theorem operation_2_rename_list_holds : list_statements.operation_2_rename_list. Proof. refusal_form. Qed.
-Theorem operation_3_holds : list_statements.operation_3. Proof. refusal_form. Qed.
-Theorem operation_5_holds : list_statements.operation_5. Proof. refusal_form. Qed.
+Theorem operation_1_rename_list_holds : list_statements.operation_1_rename_list grace.list_service.renameList. Proof. refusal_form. Qed.
+Theorem operation_1_delete_list_holds : list_statements.operation_1_delete_list grace.list_service.deleteList. Proof. refusal_form. Qed.
+Theorem operation_2_make_list_holds : list_statements.operation_2_make_list grace.list_service.makeList. Proof. refusal_form. Qed.
+Theorem operation_2_rename_list_holds : list_statements.operation_2_rename_list grace.list_service.renameList. Proof. refusal_form. Qed.
+Theorem operation_3_holds : list_statements.operation_3 grace.list_service.makeList. Proof. refusal_form. Qed.
+Theorem operation_5_holds : list_statements.operation_5 grace.list_service.renameList. Proof. refusal_form. Qed.
 
 Print Assumptions operation_1_rename_list_holds.
 Print Assumptions operation_1_delete_list_holds.

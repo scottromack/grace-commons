@@ -84,6 +84,11 @@ from lower_types import camel, lower_camel  # noqa: E402
 from lower_actions import NUMBERS  # noqa: E402
 import lower_actions as LA  # noqa: E402
 
+# The atoms whose statements are printed over any build (unit `proof: List's statements hold any build to one outcome`):
+# a variable of the action's own type stands where the printed function's name does, in a Section of its own, so a
+# statement is a function of the build and today's theorem is that statement of the printed function. The other atoms'
+# statements stay as they were until the design review of that unit says otherwise.
+ANY_BUILD = {"list"}
 FORM = "IF <condition> THEN [Action] MUST answer <refusal>"
 R_CMP = {"Equals": "EQUALS", "NotEquals": "DOES NOT EQUAL"}
 EFFECT = "[Action] MUST <effect>"
@@ -229,6 +234,7 @@ class Printer:
         self.ns = f"grace.{self.atom}"
         self.seam = f"{self.ns}_seam"
         self.svc = f"{self.ns}_service"
+        self.any_build = self.atom in ANY_BUILD
         self.rec_t = self.pr.need(f"{self.ns}.{camel(self.lx.record)}")
         self.addressed = lower_camel(self.lx.record)
         self.key = self.lx.key
@@ -2360,10 +2366,28 @@ class Printer:
                 raise Unstated(f"the refusal {rule.member} carries a {self.pr.ctor_arg[rej]}, which no rule the "
                                "printer reads names")
             arg = f"({self.fld(self.lx.state, self.addressed)})"
-        lines.append(f"    {self.svc}.{fn} {call} = inl ({rej} {arg}).")
+        lines.append(f"    {self.fnref(fn)} {call} = inl ({rej} {arg}).")
         return Statement(rule.label + (f" [{act.name}]" if rule.several else "") + (f" ({rule.arm})" if rule.arm else ""),
                          name, "\n".join(lines), act.name,
                          rule.member, [h for _, h in hyps])
+
+    def fnref(self, fn: str) -> str:
+        """How a statement names an action's function: the printed one, or (over any build) a variable of its type."""
+        return fn if self.any_build else f"{self.svc}.{fn}"
+
+    def any_section(self, texts: list[str]) -> tuple[list[str], list[str]]:
+        """Over any build: the Section's opening lines (a Variable for each action function the statements name, of the
+        type Hydra's coder printed it at) and its closing lines; none for an atom printed over its own function."""
+        if not self.any_build:
+            return [], []
+        svc = self.pr.text[f"{self.atom}_service"]
+        body = "\n".join(texts)
+        out = ["Section AnyBuild."]
+        for m in re.finditer(r"^Definition (\w+) : (.*?) :=\s", svc, re.M | re.S):
+            fn, ty = m.groups()
+            if re.search(rf"(?<![\w.]){re.escape(fn)} rt ", body):
+                out.append(f"Variable {fn} : {ty}.")
+        return out + [""], ["", "End AnyBuild."]
 
     def function(self, act: R.Action) -> tuple[str, list[tuple[str, str]]]:
         """The printed function for an action and its parameters. One printed as Hydra's `hydra_fix` of its body is
@@ -2925,7 +2949,7 @@ class Printer:
                 lines.append(f"    (* {why} *)")
             lines.append(f"    {h} ->")
         lines.append(f"    exists out : {out_t},")
-        lines.append(f"      {self.svc}.{fn} {call} = inr out /\\")
+        lines.append(f"      {self.fnref(fn)} {call} = inr out /\\")
         lines.append(f"      (* {er['label']}: {what} *)")
         lines.append("      " + " /\\\n      ".join(concl) + ".")
         return Statement(er["label"] + ("" if len(er["acts"]) == 1 else f" [{act.name}]"), name, "\n".join(lines),
@@ -2991,17 +3015,17 @@ class Printer:
             lines.append(f"    {h} ->")
         if shape == "admitted":
             lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
-                      f"      {self.svc}.{fn} {call} = inr out /\\", f"      (* {er['label']}: {what} *)",
+                      f"      {self.fnref(fn)} {call} = inr out /\\", f"      (* {er['label']}: {what} *)",
                       "      " + " /\\\n      ".join(concl) + "."]
         elif shape == "answers":
             lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
-                      f"      {self.svc}.{fn} {call} = inr out (* {er['label']}: {what} *)."]
+                      f"      {self.fnref(fn)} {call} = inr out (* {er['label']}: {what} *)."]
         elif shape == "refusal":
-            lines += [f"    match {self.svc}.{fn} {call} with",
+            lines += [f"    match {self.fnref(fn)} {call} with",
                       f"    | inl r => (* {er['label']}: {what} *)",
                       "        " + " /\\\n        ".join(concl), "    | inr _ => True", "    end."]
         else:
-            lines += [f"    match {self.svc}.{fn} {call} with",
+            lines += [f"    match {self.fnref(fn)} {call} with",
                       f"    | inr out => (* {er['label']}: {what} *)",
                       "        " + " /\\\n        ".join(concl), "    | inl _ => True", "    end."]
         return Statement(er["label"], name, "\n".join(lines), act.name, shape, [h for _, h in hs] + concl,
@@ -4199,7 +4223,7 @@ class Printer:
         lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},",
                  "    (* two calls on one read, each carrying any inputs *)" if caller else
                  "    (* two calls on one read; the call carries no input, so the two are one *)",
-                 f"    match {self.svc}.{fn} {call}, {self.svc}.{fn} {call2} with",
+                 f"    match {self.fnref(fn)} {call}, {self.svc}.{fn} {call2} with",
                  f"    | inr out, inr out' => (* {er['label']}: {what} *)",
                  f"        forall w w' : {self.write_t()}, In w ({ws} out) -> In w' ({ws} out') ->",
                  f"        match w, w' with {rec} r, {rec} r' => {fld('r')} = {fld("r'")} | _, _ => True end",
@@ -4351,6 +4375,9 @@ class Printer:
         head = [f"(* Generated from library/{self.page.parent.name}/{self.page.name} by tools/grace/rocq_statements.py: one "
                 f"statement for each rule",
                 f"   of the form `{form}`, about the function Hydra's coder",
+                (f"   printed ({self.svc}), or of any build of the action's type: the function is a Variable, and a theorem about "
+                 f"the printed one applies it. Never edited: a statement changes only when its rule or the printer does. *)")
+                if self.any_build else
                 f"   printed ({self.svc}). Never edited: a statement changes only when its rule or the printer does. *)",
                 "",
                 "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
@@ -4363,7 +4390,8 @@ class Printer:
         for s in stmts:
             owed += [n for n in s.owed if n not in owed]
         head += [self.owed_defs[n][1] for n in owed]
-        return "\n".join(head + [s.text + "\n" for s in stmts])
+        top, bottom = self.any_section([s.text for s in stmts])
+        return "\n".join(head + top + [s.text + "\n" for s in stmts] + bottom)
 
 
 # ---------------------------------------------------------------- the invariant form
@@ -4851,7 +4879,7 @@ class Invariants:
                f"  forall {binders} (out : {outcome}),\n"
                f"    (* the invariant holds of the read *)\n"
                f"    {name} rt {pr.read_var} ->\n" + fresh +
-               f"    {pr.svc}.{fn} {args} = inr out ->\n"
+               f"    {pr.fnref(fn)} {args} = inr out ->\n"
                f"    (* it holds of the read after the call's writes *)\n"
                f"    {name} rt (after {pr.read_var} ({ws} out)).")
         return Statement(lab, sname, txt, act.name, "")
@@ -4892,7 +4920,8 @@ class Invariants:
         head = [f"(* Generated from library/{pr.page.parent.name}/{pr.page.name} by tools/grace/rocq_statements.py: one "
                 f"statement for each invariant",
                 f"   read as a property of one read, and each action that writes, of the form `{KEPT}`,",
-                f"   about the function Hydra's coder printed ({pr.svc}). Never edited: a statement changes only when its rule",
+                f"   about the function Hydra's coder printed ({pr.svc})" + (", or any build of the action's type" if pr.any_build else "")
+                + ". Never edited: a statement changes only when its rule",
                 f"   or the printer does. *)",
                 "",
                 "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
@@ -4906,7 +4935,8 @@ class Invariants:
         for n, (lab, d) in self.defs.items():
             if any(f" {n} rt " in s.text for s in stmts):
                 used.append(d)
-        return "\n".join(head + used + [s.text + "\n" for s in stmts])
+        top, bottom = pr.any_section([s.text for s in stmts])
+        return "\n".join(head + used + top + [s.text + "\n" for s in stmts] + bottom)
 
 
 def pretest_of(page: Path) -> dict:

@@ -8,9 +8,9 @@ Require Import grace.list grace.list_seam grace.list_service.
 Require Import equality refusal_form list_refusals call_form list_effect_statements.
 Import ListNotations.
 
-Theorem list_1_holds : list_effect_statements.list_1. Proof. call_form. Qed.
-Theorem list_4_holds : list_effect_statements.list_4. Proof. call_form. Qed.
-Theorem list_6_holds : list_effect_statements.list_6. Proof. call_form. Qed.
+Theorem list_1_holds : list_effect_statements.list_1 grace.list_service.makeList. Proof. call_form. Qed.
+Theorem list_4_holds : list_effect_statements.list_4 grace.list_service.renameList. Proof. call_form. Qed.
+Theorem list_6_holds : list_effect_statements.list_6 grace.list_service.deleteList. Proof. call_form. Qed.
 
 Print Assumptions list_1_holds.
 Print Assumptions list_4_holds.
