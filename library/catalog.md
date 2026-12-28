@@ -58,7 +58,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints saga id. Offers key saga id.
 
-**[Condition Register](./atoms/condition-register.idd)** (797 lines). Condition Register keeps the permanent record of what a background run observed.
+**[Condition Register](./atoms/condition-register.idd)** (796 lines). Condition Register keeps the permanent record of what a background run observed.
 
 - Mints standing id. Offers key standing id.
 

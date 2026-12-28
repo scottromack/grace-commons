@@ -193,7 +193,7 @@ NOTE: watch the required input no rule records (Operation 38, Operation 39, Oper
 
 NOTE: watch the blank optional input (Operation 40, Operation 41).
 
-NOTE: watch the whole match, which carries no continuation key (Operation 28, Operation 29, Term matching record).
+NOTE: the whole match is answered and carries no continuation key, whether the deployment delivers it in one piece or in pages (Execution Contract Read 6; Operation 28, Operation 29, Term matching record).
 
 Term writing action: [Record Sighting], [Report Standing] or [Report Clear].
 
@@ -209,7 +209,7 @@ Term listed status: the status a [List Conditions] call asks for, open or closed
 
 Term listing key: a sighting's seen instant paired with its subject, or a standing record's first seen paired with its standing id, compared first by instant, then by id in code point order (Execution Contract Logic confinement 10).
 
-Term matching record: a sighting of the condition whose seen instant falls in the window, or a standing record of the condition whose first seen falls in the window, where listed status EQUALS blank; where listed status DOES NOT EQUAL blank, only a standing record of the condition whose first seen falls in the window and whose status EQUALS the listed status. A condition has one shape, so its records are of that shape alone, a sighting carries no status so a listed status does not select it, a standing record is listed in every window its first seen falls in and by its first seen alone, and where none match the answer is empty.
+Term matching record: a sighting of the condition whose seen instant falls in the window, or a standing record of the condition whose first seen falls in the window, where listed status EQUALS blank; where listed status DOES NOT EQUAL blank, only a standing record of the condition whose first seen falls in the window and whose status EQUALS the listed status. A condition has one shape, so its records are of that shape alone, a sighting carries no status so a listed status never selects it, a standing record is listed in every window its first seen falls in and by its first seen alone, and where none match the answer is empty.
 
 The case space, and the rule that owns each case:
 
@@ -245,7 +245,7 @@ Projection: duplicate
 
 #### Invalid Request
 
-The refusal an action answers for an undeclared condition, a condition of the other shape, a blank required input or an over-long one, a window that ends before it starts or has a blank bound, or a listed status that is not open, closed or blank. Nothing is written.
+The refusal a writing action or [List Conditions] answers for an undeclared condition, a condition of the other shape where a writing action takes one shape only, a blank required input or an over-long one, a window that ends before it starts or has a blank bound or a listed status that is not open, closed or blank where [List Conditions] is called, or any other input that is malformed (Execution Contract Input 1, Execution Contract Query 1). Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -434,7 +434,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [List Conditions] | a declared condition, a window, an optional status | every matching record, by listing key, earliest first; none where none match | none (Operation 28, Operation 29, Operation 31) |
+| [List Conditions] | a declared condition, a window, an optional status | every matching record, by listing key, earliest first; an empty answer where none match | none (Operation 28, Operation 29, Operation 31) |
 | [List Conditions] | an undeclared, blank or over-long condition, a window that ends before it starts or has a blank bound, or a listed status that is not open, closed or blank | [Invalid Request] | none (Operation 25, Operation 33, Operation 34, Operation 42, Operation 43, Operation 45) |
 
 #### Window Start
@@ -756,7 +756,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -764,10 +764,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-28
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, String 2 through 4, and Capability requirement 4 and 5 deleted, each owned by the Execution Contract line its tombstone names, and then Capability requirement 7, owned by Execution Contract Input 9), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (condition-register.als + 14 twins, condition-register.tla + 10 twins) are left as they were
-last gate: 2026-12-28 — Final Critique 9, a delta round, frozen at 77f4352d — foundational count 1, not clean
-foundational: 2026-12-28 — Final Critique 9 — Term matching record gated its standing clause by the listed status in a clause that read like the sighting clause's, so a [List Conditions] call with a blank listed status on a condition of standing shape answered every standing record in the window in one build and none in another (Term matching record, Operation 28, Operation 29, Term listed status)
+last gate: 2026-12-28 — Final Critique 10, a delta round, frozen at 266a6d86 — foundational count 0, clean
 
 retired labels: 19
 open: none
