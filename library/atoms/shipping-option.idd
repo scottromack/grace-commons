@@ -19,7 +19,7 @@ Shipping Option keeps a shop's ways of shipping and where each may go: a shippin
 <details markdown="block">
 <summary>WHY</summary>
 
-Cart applies no delivery charge and leaves delivery to a pattern of its own, and three stores keep one. The three stores first read keep zones apart from the ways of shipping, let each way serve a zone, and list a way only where its zone reaches; none agrees with another on the price or on the conditions. Of the six stores read on where a way of shipping reaches, five let it reach a state or a province beside a country (Odoo on the way itself, the other four on the zone), and Saleor alone reaches whole countries only. This atom is that clause at its smallest: a zone of shipping regions, an option in one zone, and no price, no condition, no postal code and no default zone.
+Cart applies no delivery charge and leaves delivery to a pattern of its own, and three stores keep one. The three stores first read keep zones apart from the ways of shipping, let each way serve a zone, and list a way only where its zone reaches; none agrees with another on the price or on the conditions. Of the seven stores read on where a way of shipping reaches, six let it reach a state or a province beside a country (Odoo on the way itself, the other five on the zone), and Saleor alone reaches whole countries only. This atom is that clause at its smallest: a zone of shipping regions, an option in one zone, and no price, no condition, no postal code and no default zone.
 
 </details>
 
@@ -121,12 +121,13 @@ Operation 1: IF the zone name EQUALS blank OR the zone name EXCEEDS the string c
 Operation 2: IF the option name EQUALS blank OR the option name EXCEEDS the string cap THEN [Make Option] and [Rename Option] MUST answer invalid-name.
 Operation 3: IF the shipping region EQUALS blank OR the shipping region EXCEEDS the string cap THEN a region action MUST answer invalid-region.
 Operation 4: IF no shipping zone EXISTS for the shipping zone id THEN a zone action MUST answer unknown-zone.
-Operation 5: IF the shipping option id EQUALS blank OR the shipping zone id EQUALS blank THEN [Rename Option], [Remove Option] and [Remove Zone] MUST answer invalid-id.
+Operation 5: IF the shipping option id the call carries EQUALS blank THEN [Rename Option] and [Remove Option] MUST answer invalid-id.
+Operation 34: IF the shipping zone id the call carries EQUALS blank THEN [Remove Zone] MUST answer invalid-id.
 ```
 
 NOTE: [Remove Zone] is no zone action: an id no zone carries answers an empty list and writes nothing (Operation 33), and never unknown-zone.
 
-NOTE: the blank arms of Operation 1, Operation 2, Operation 3 and Operation 5 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arms stay as the page's own answers (Execution Contract Input 2).
+NOTE: the blank arms of Operation 1, Operation 2, Operation 3, Operation 5 and Operation 34 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arms stay as the page's own answers (Execution Contract Input 2).
 
 The case space, and the rule that owns each case:
 
@@ -135,10 +136,11 @@ The case space, and the rule that owns each case:
 | a writing action | an input is no string, or an id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
 | a naming action | the name blank or over the string cap | [Invalid Name] | none (Operation 1, Operation 2) |
 | a region action | the shipping region blank or over the string cap | [Invalid Region] | none (Operation 3) |
-| [Options For] | the destination regions empty, or one of them blank or over the string cap | [Invalid Region] | none (Operation 30, Execution Contract Query 5) |
+| [Options For] | the destination regions unlisted, empty, or one of them blank or over the string cap | [Invalid Region] | none (Operation 30, Operation 35, Execution Contract Query 5) |
 | a zone action | the shipping zone id blank | [Invalid Request] | none (Execution Contract Input 8, Execution Contract Refusal 1) |
 | a zone action | no shipping zone carries the shipping zone id | [Unknown Zone] | none (Operation 4) |
-| [Rename Option], [Remove Option] or [Remove Zone] | the shipping option id or the shipping zone id blank | [Invalid Id] | none (Operation 5) |
+| [Rename Option] or [Remove Option] | the shipping option id blank | [Invalid Id] | none (Operation 5) |
+| [Remove Zone] | the shipping zone id blank | [Invalid Id] | none (Operation 34) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -208,7 +210,7 @@ Operation 7: [Make Zone] MUST answer the shipping zone's shipping zone id.
 
 Kind: Operation
 
-Term removed options: the shipping option ids of the shipping options a call of [Remove Zone] takes out with its shipping zone.
+Term removed options: the shipping option ids of the shipping options a call of [Remove Zone] takes out with its shipping zone — [Removed Options].
 
 ```
 remove_zone(shipping_zone_id)
@@ -227,6 +229,10 @@ Operation 33: IF no shipping zone carries the shipping zone id THEN [Remove Zone
 | [Remove Zone] | the zone exists | the shipping option ids it held, an empty list where none | the zone, its zone regions and its options have ended (Operation 31, Operation 32) |
 | [Remove Zone] | no shipping zone carries the shipping zone id | an empty list | none, no write (Operation 33, Operation 32) |
 
+#### Removed Options
+
+Kind: Type
+
 ### Add Region
 
 Kind: Operation
@@ -244,8 +250,8 @@ Operation 9: IF a zone region EXISTS for the shipping zone id AND the shipping r
 
 | Call | Case | Answer | Effect on the zones and options |
 |---|---|---|---|
-| [Add Region] | the zone does not hold the shipping region | ok | one zone region lands (Operation 8) |
-| [Add Region] | the zone holds the shipping region already | ok | none, no write (Operation 9) |
+| [Add Region] | the zone does not hold the shipping region | ok | one zone region lands (Operation 8, Operation 12) |
+| [Add Region] | the zone holds the shipping region already | ok | none, no write (Operation 9, Operation 12) |
 
 ### Remove Region
 
@@ -342,9 +348,11 @@ Operation 21: [Remove Option] MUST answer ok.
 
 Kind: Operation
 
-Term destination regions: the shipping regions of one destination the app names to [Options For], its country and, where the address names one, the part of the country, such as `"US"` and `"US-CA"`; carried as a list of shipping regions and never as text (Execution Contract Input 1).
+Term destination regions: the shipping regions of one destination the app names to [Options For], its country and, where the address names one, the part of the country, such as `"US"` and `"US-CA"`; carried as a list of shipping regions and never as text (Operation 35).
 
 Term region count: the number of shipping regions the destination regions carry.
+
+Term unlisted: said of the destination regions when they are carried as text, or as a list that holds a value that is no string.
 
 ```
 options_for(destination_regions)
@@ -356,13 +364,15 @@ options_for(destination_regions)
 Operation 22: [Options For] MUST answer EVERY shipping option whose served zone a zone region carrying one of the destination regions names, each once, in code point order of shipping option id (Execution Contract Logic confinement 10).
 Operation 23: [Options For] MUST NOT write.
 Operation 30: IF the destination regions EQUALS blank OR the region count EQUALS zero OR a shipping region of the destination regions EQUALS blank OR a shipping region of the destination regions EXCEEDS the string cap THEN [Options For] MUST answer invalid-region.
+Operation 35: IF the destination regions are unlisted THEN [Options For] MUST answer invalid-region.
+Operation 36: [Options For] MUST NOT answer a shipping option whose served zone no zone region carrying one of the destination regions names.
 ```
 
 | Call | Case | Answer | Effect on the zones and options |
 |---|---|---|---|
-| [Options For] | the destination regions one or more, none blank or over the string cap | every option whose zone holds one of the destination regions, each once; an empty list where none | none (Operation 22, Operation 23) |
+| [Options For] | the destination regions one or more, none blank or over the string cap | every option whose zone holds one of the destination regions, each once; an empty list where none | none (Operation 22, Operation 23, Operation 36) |
 
-NOTE: Invariant 3.1 lets no zone hold a shipping region twice, so a shipping region may sit in two zones, and [Options For] then answers the options of both; an option whose zone holds two of the destination regions, a country and its state, is answered once.
+NOTE: Invariant 3.1 bars one zone holding a shipping region twice and bars nothing more, so a shipping region may sit in two zones, and [Options For] then answers the options of both; an option whose zone holds two of the destination regions, a country and its state, is answered once.
 
 ### Read Option
 
@@ -374,9 +384,14 @@ read_option(shipping_option_id)
 ```
 
 ```
-Operation 24: IF a shipping option carries the shipping option id THEN [Read Option] MUST answer the shipping option's option name AND served zone.
+Operation 24: IF a shipping option carries the shipping option id THEN [Read Option] MUST answer found, carrying the shipping option's option name AND served zone.
 Operation 25: IF the shipping option id EQUALS blank OR no shipping option EXISTS for the shipping option id THEN [Read Option] MUST answer none in place of Execution Contract Query 5's refusal.
 ```
+
+| Call | Case | Answer | Effect on the zones and options |
+|---|---|---|---|
+| [Read Option] | the shipping option exists | [Found], its option name and served zone | none (Operation 24) |
+| [Read Option] | no shipping option carries the shipping option id, a blank one included | [None] | none (Operation 25) |
 
 ### Read Zone
 
@@ -388,9 +403,14 @@ read_zone(shipping_zone_id)
 ```
 
 ```
-Operation 26: IF a shipping zone carries the shipping zone id THEN [Read Zone] MUST answer the shipping zone's zone name.
+Operation 26: IF a shipping zone carries the shipping zone id THEN [Read Zone] MUST answer found, carrying the shipping zone's zone name.
 Operation 27: IF the shipping zone id EQUALS blank OR no shipping zone EXISTS for the shipping zone id THEN [Read Zone] MUST answer none in place of Execution Contract Query 5's refusal.
 ```
+
+| Call | Case | Answer | Effect on the zones and options |
+|---|---|---|---|
+| [Read Zone] | the shipping zone exists | [Found], its zone name | none (Operation 26) |
+| [Read Zone] | no shipping zone carries the shipping zone id, a blank one included | [None] | none (Operation 27) |
 
 ### Regions In
 
@@ -410,12 +430,25 @@ Term found: the name, and for an option its served zone, of one record.
 
 Term none: the answer of a read that carries nothing.
 
+#### Found
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: none
+
 ## What is and what should never be (Invariants)
 
-- **Invariant 1 — An option is listed only where its zone reaches.**
-  ```
-  Invariant 1.1: IF [Options For] answers a shipping option for the destination regions THEN a zone region MUST carry the shipping option's served zone AND one of the destination regions.
-  ```
+```
+Deleted: Invariant 1.1. Operation 36 owns it, since an invariant claims only what holds of the records the atom keeps and the rule was about an answer (GRACE-lang Standard label 15).
+```
 
 - **Invariant 2 — An option serves the zone it was made in.**
   ```
@@ -431,20 +464,20 @@ Term none: the answer of a read that carries nothing.
 
 ### Concurrency
 
-Two [Add Region] calls for one zone and one shipping region are serialized in the commit order (Execution Contract Database 2): the later finds the earlier's zone region and writes nothing. A [Make Option] and a [Remove Zone] on one zone are serialized in the same order, each call's guards reading inside the transaction that writes its effects (Execution Contract Order 2): a [Make Option] after a [Remove Zone] answers unknown-zone (Operation 4), and a [Remove Zone] after a [Make Option] takes the new option out with the rest (Operation 31).
+Two [Add Region] calls for one zone and one shipping region are serialized in the commit order (Execution Contract Order 2, Execution Contract Database 2): the later finds the earlier's zone region and writes nothing. A zone action and a [Remove Zone] on one zone are serialized in the same order, each call's guards reading inside the transaction that writes its effects (Execution Contract Database 2): a zone action after a [Remove Zone] answers unknown-zone (Operation 4), and a [Remove Zone] after a [Make Option] or an [Add Region] takes the new option or zone region out with the rest (Operation 31).
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Region], [Remove Region], [Rename Option] or [Remove Option] where the first landed, and no other call has changed the same record since, changes nothing and answers ok (Operation 9, Operation 11, Operation 17, Operation 20). A repeated [Remove Zone] where the first landed writes nothing and answers an empty list (Operation 33), so the option ids the first call ended are not read again from the atom, and an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1). A repeated [Make Zone] or [Make Option] makes a second zone or option; the caller finds a second option by [Options For] where its zone holds a shipping region, and no action finds a zone that holds no shipping region, or an option in one.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Add Region], [Remove Region], [Rename Option] or [Remove Option] where the first landed, and no other call has changed the same record since, changes nothing and answers ok (Operation 9, Operation 11, Operation 17, Operation 20). A repeated [Remove Zone] where the first landed writes nothing and answers an empty list (Operation 33), so the option ids the first call ended are not read again from the atom, and an app action commits the atom call and its on end calls as one transaction (Execution Contract Database 1). A repeated [Make Zone] or [Make Option] makes a second zone or option. No action lists the zones or the options: the caller finds a second option by [Options For] where its zone holds a shipping region, and a second zone by the served zone [Read Option] answers for an option so found, so a second zone that holds no option and a second option in a zone that holds no shipping region are found by no action. Two options of one zone may share a name (the Option Name NOTE), so a caller cannot tell its own option from an older one of that name by the name.
 
 ### What undoes a write
 
-[Remove Region] undoes an [Add Region] that wrote a zone region and [Add Region] undoes a [Remove Region] that removed one; a [Rename Option] is undone by a [Rename Option] carrying the earlier name; a [Remove Option] undoes a [Make Option]. A [Remove Zone] undoes a [Make Zone], and takes out the zone regions and the options the zone then holds (Operation 31); nothing undoes a [Remove Zone], since a zone made again has a new shipping zone id and holds none of the removed zone's shipping regions or options (Execution Contract Logic confinement 16, Execution Contract Undo 4). No action renames a zone, so a mis-named one is removed and made again. A [Remove Option] and a [Remove Zone] erase no version, since Execution Contract Database 5 keeps the removed records' earlier versions readable, so neither is an irreversible action under Execution Contract Undo 1, and Execution Contract Database 5 is the rule that keeps those versions, so neither owes an undo (Execution Contract Undo 4).
+[Remove Region] undoes an [Add Region] that wrote a zone region and [Add Region] undoes a [Remove Region] that removed one; a [Rename Option] is undone by a [Rename Option] carrying the earlier name; a [Remove Option] undoes a [Make Option]. A [Remove Zone] undoes a [Make Zone], and takes out the zone regions and the options the zone then holds (Operation 31); nothing undoes a [Remove Zone], since a zone made again has a new shipping zone id and holds none of the removed zone's shipping regions or options (Execution Contract Logic confinement 16, Execution Contract Undo 4). No action renames a zone, so a mis-named one is removed and made again. A [Remove Option] and a [Remove Zone] erase no version, since Execution Contract Database 5 keeps the removed records' earlier versions readable, so neither is an irreversible action under Execution Contract Undo 1 and neither owes an undo (Execution Contract Undo 4).
 
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 4 AND Execution Contract Query 5.
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 8 AND Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply EVERY shipping zone id AND EVERY shipping option id PER Execution Contract Logic confinement 16.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
@@ -493,7 +526,7 @@ Shipping Option keeps the store's zone and its ways of shipping as seven stores'
 
 - **Spree, docs/developer/core-concepts/delivery-setup.mdx and fulfillments.mdx** (https://github.com/spree/spree, the Berkeley Software Distribution 3-Clause License, copyright Vendo; some of this is based on it, and no code is copied) — a delivery zone of countries, states and postal codes, "A zone member is either a whole country, a state, or a postal code prefix or range", a delivery method the customer picks, limited to a zone, and the price a separate piece: the zone, the zone region, the option and Non-goal 1.
 - **Saleor, *Shipping Zone* and *Shipping Method*** (https://docs.saleor.io/developer/shipping/shipping-zone, https://docs.saleor.io/developer/shipping/shipping-method) — a named zone of countries, a method within one zone, renamed and deleted: Make Zone, Make Option, Rename Option and Remove Option; its zone holds countries alone, which a deployment that names only countries keeps.
-- **Medusa, *Shipping Option* and *Fulfillment Concepts*** (https://docs.medusajs.com/resources/commerce-modules/fulfillment/shipping-option, https://docs.medusajs.com/resources/commerce-modules/fulfillment/concepts) — a shipping option restricted by one service zone of geographical zones, "such as country, city, or province code", the price resolved in another module: the zone region, Invariant 1, Invariant 2 and Non-goal 1.
+- **Medusa, *Shipping Option* and *Fulfillment Concepts*** (https://docs.medusajs.com/resources/commerce-modules/fulfillment/shipping-option, https://docs.medusajs.com/resources/commerce-modules/fulfillment/concepts) — a shipping option restricted by one service zone of geographical zones, "such as country, city, or province code", the price resolved in another module: the zone region, Operation 36, Invariant 2 and Non-goal 1.
 - **WooCommerce, *Setting up shipping zones*** (https://woocommerce.com/document/setting-up-shipping-zones/) — "Regions can consist of countries, states/provinces, or continents": the shipping region and its word.
 - **Shopify Help, *Setting up shipping rates*** (https://help.shopify.com/en/manual/fulfillment/setup/shipping-rates/setting-up-shipping-rates) — "select the countries and regions that are part of the zone": the word region.
 - **Sylius, *The Book: Zones*** (https://github.com/Sylius/Sylius/blob/2.0/docs/the-book/customers/addresses/zones.md, the MIT License; some of this is based on it, and no code is copied) — a country zone and a "province zone, which is constructed from provinces": Add Region and Remove Region.
@@ -539,7 +572,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
-Term terms: shipping zone, zone name, zone region, shipping region, shipping option, option name, served zone, naming action, region action, zone action, destination regions, region count, removed options, found, none, string cap.
+Term terms: shipping zone, zone name, zone region, shipping region, shipping option, option name, served zone, naming action, region action, zone action, destination regions, region count, unlisted, removed options, found, none, string cap.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
@@ -569,10 +602,13 @@ Term terms: shipping zone, zone name, zone region, shipping region, shipping opt
 [Invalid Id]: #invalid-id
 [Unknown Option]: #unknown-option
 [Storage Failure]: #storage-failure
+[Removed Options]: #removed-options
+[Found]: #found
+[None]: #none
 
 ## Status
 
-`done — 2026-12-26` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -580,11 +616,13 @@ Term terms: shipping zone, zone name, zone region, shipping region, shipping opt
 </summary>
 
 ```
-status: done — 2026-12-26
+status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-26 — Final Critique 2, a delta round, frozen at 6074e116 — foundational count 0, clean
+last gate: 2026-12-28 — Final Critique 3, a full round, frozen at da55be7c — foundational count 2, not clean
+foundational: 2026-12-28 — Final Critique 3 — Operation 5 tested a shipping zone id on Rename Option and Remove Option and a shipping option id on Remove Zone, inputs those actions do not take, so one build read the absent input as blank and refused every valid call (Operation 5, Operation 16, Operation 19, Operation 31)
+foundational: 2026-12-28 — Final Critique 3 — no rule owned an Options For destination regions input that is no list of strings, so three builds answered invalid-region, the options of a text region and the options of the string members (Operation 30, Term destination regions)
 
-retired labels: 2
+retired labels: 3
 open: none
 ```
 
