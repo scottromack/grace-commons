@@ -195,8 +195,6 @@ NOTE: watch the blank optional input (Operation 40, Operation 41).
 
 NOTE: watch the listing page (Operation 28, Operation 29, Term matching record).
 
-NOTE: watch the untyped input (Term continuation key, Operation 44).
-
 Term writing action: [Record Sighting], [Report Standing] or [Report Clear].
 
 Term span: a standing record's first seen to the standing record's last seen — the condition's start and end as the register records them.
@@ -211,9 +209,7 @@ Term listed status: the status a [List Conditions] call asks for, open or closed
 
 Term listing key: a sighting's seen instant paired with its subject, or a standing record's first seen paired with its standing id, compared first by instant, then by id in code point order (Execution Contract Logic confinement 10).
 
-Term continuation key: the listing key of the last record a previous [List Conditions] call answered — a [Continuation Key], malformed where it is not an instant paired with an id.
-
-Term matching record: a sighting of the condition whose seen instant falls in the window where listed status EQUALS blank, or a standing record of the condition whose first seen falls in the window and whose status EQUALS the listed status where listed status DOES NOT EQUAL blank — in either case only where the listing key EXCEEDS the continuation key where continuation key DOES NOT EQUAL blank. A condition has one shape, so its records are of that shape alone, a sighting carries no status so a listed status does not select it, a standing record is listed in the window its first seen falls in and in no other, and where none match the answer is empty.
+Term matching record: a sighting of the condition whose seen instant falls in the window where listed status EQUALS blank, or a standing record of the condition whose first seen falls in the window and whose status EQUALS the listed status where listed status DOES NOT EQUAL blank. A condition has one shape, so its records are of that shape alone, a sighting carries no status so a listed status does not select it, a standing record is listed in the window its first seen falls in and in no other, and where none match the answer is empty.
 
 The case space, and the rule that owns each case:
 
@@ -249,7 +245,7 @@ Projection: duplicate
 
 #### Invalid Request
 
-The refusal an action answers for an undeclared condition, a condition of the other shape, a blank or over-long input, a window that ends before it starts or has a blank bound, a listed status that is not open, closed or blank, or a malformed continuation key. Nothing is written.
+The refusal an action answers for an undeclared condition, a condition of the other shape, a blank or over-long input, a window that ends before it starts or has a blank bound, or a listed status that is not open, closed or blank. Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -411,35 +407,35 @@ Projection: none-open
 
 #### List Conditions
 
-The behavior an auditor or a composing pattern invokes to list one [Condition]'s records in a window, in listing-key order, a page at a time. It only reads.
+The behavior an auditor or a composing pattern invokes to list one [Condition]'s records in a window, in listing-key order, the whole match in one answer. It only reads.
 
 Kind: Operation
 
 ```
-list_conditions(condition, window_start, window_end, optional listed_status, optional continuation_key)
+list_conditions(condition, window_start, window_end, optional listed_status)
   answers the matching records
   refuses invalid-request
 ```
 
 ```
-Operation 28: [List Conditions] MUST answer the matching records with the earliest listing keys, up to the page size.
+Operation 28: [List Conditions] MUST answer EVERY matching record.
 Operation 29: [List Conditions] MUST NOT answer a record that is not a matching record.
-Operation 31: [List Conditions] MUST order the answer by the listing key.
+Operation 31: [List Conditions] MUST order the answer by the listing key, earliest first (Execution Contract Read 5).
 Operation 33: IF window end PRECEDES window start THEN [List Conditions] MUST answer invalid-request.
 Operation 34: IF condition IS NOT IN the declared conditions THEN [List Conditions] MUST answer invalid-request.
 Operation 35: [List Conditions] MUST NOT write.
 Operation 49: [List Conditions] MUST answer EVERY field EVERY answered record carries, the standing id on a standing record included.
 Operation 42: IF window start EQUALS blank OR window end EQUALS blank THEN [List Conditions] MUST answer invalid-request.
 Operation 43: IF listed status DOES NOT EQUAL blank AND listed status DOES NOT EQUAL open AND listed status DOES NOT EQUAL closed THEN [List Conditions] MUST answer invalid-request.
-Operation 44: IF continuation key DOES NOT EQUAL blank AND the continuation key is malformed THEN [List Conditions] MUST answer invalid-request.
+Deleted: Operation 44. Execution Contract Read 6 owns it: a read answers the whole match, so [List Conditions] takes no continuation key.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [List Conditions] | a declared condition, a window, an optional status and continuation key | the matching records with the earliest listing keys, up to the page size, in listing-key order; none where none match | none (Operation 28, Operation 29, Operation 31) |
-| [List Conditions] | an undeclared, blank or over-long condition, a window that ends before it starts or has a blank bound, a listed status that is not open, closed or blank, or a continuation key that is not blank and is malformed | [Invalid Request] | none (Operation 25, Operation 33, Operation 34, Operation 42, Operation 43, Operation 44, Operation 45) |
+| [List Conditions] | a declared condition, a window, an optional status | every matching record, by listing key, earliest first; none where none match | none (Operation 28, Operation 29, Operation 31) |
+| [List Conditions] | an undeclared, blank or over-long condition, a window that ends before it starts or has a blank bound, or a listed status that is not open, closed or blank | [Invalid Request] | none (Operation 25, Operation 33, Operation 34, Operation 42, Operation 43, Operation 45) |
 
 #### Window Start
 
@@ -464,14 +460,6 @@ The status a [List Conditions] call asks for among standing records, or blank fo
 Kind:         Parameter
 Parameter of: List Conditions
 Projection:   listed_status
-
-#### Continuation Key
-
-The listing key of the last record a previous [List Conditions] call answered, an instant paired with an id; a blank continuation key starts at the earliest.
-
-Kind:         Parameter
-Parameter of: List Conditions
-Projection:   continuation_key
 
 ### Read Standing
 
@@ -587,7 +575,7 @@ Capability requirement 2: The deployment MUST supply the atom's records PER Exec
 Capability requirement 3: The deployment MUST declare EVERY condition a composing pattern declares, with the condition's shape.
 Deleted: Capability requirement 4. Execution Contract Input 2 owns it.
 Deleted: Capability requirement 5. Execution Contract Input 2 owns it.
-Capability requirement 6: The deployment MAY override the page size.
+Deleted: Capability requirement 6. Execution Contract Read 6 owns it: a read answers the whole match, and a specification sets no cap on it, so [List Conditions] has no page size.
 Deleted: Capability requirement 7. Execution Contract Input 9 owns it.
 Capability requirement 8: IF a record of a declared condition EXISTS THEN the deployment MUST NOT remove the declared condition.
 Capability requirement 9: IF a record of a declared condition EXISTS THEN the deployment MUST NOT change the condition's shape.
@@ -598,10 +586,6 @@ Term declared conditions: EVERY condition the deployment declared, each with its
 Term name cap: 128 Unicode code points — the longest condition the atom accepts, unless the deployment overrides it.
 
 Term id cap: 256 Unicode code points — the longest subject, scope or run id the atom accepts, unless the deployment overrides it; the standing id is the host's and carries no cap, since [Read Standing] answers not-known for any id no standing record carries (Identity 3, Operation 47).
-
-Term page size: 1,000 records — the most [List Conditions] answers in one call, unless the deployment overrides it.
-
-Term zero: the count of nothing — the floor an overriding bound must exceed.
 
 #### Now
 
@@ -726,13 +710,13 @@ Term record verbs: identify, allocate, reuse, interpret, carry, stand, offer, re
 
 Term value sets: shape = sighting | standing. status = open | closed. the action outcome = recorded | opened | advanced. the Report Clear outcome = closed | none-open. the action rejection = invalid-request | duplicate | storage-failure | not-known.
 
-Term bounds: name cap (the longest condition the atom accepts); id cap (the longest subject, scope or run id the atom accepts); page size (the most records [List Conditions] answers in one call); zero (the floor an overriding bound must exceed).
+Term bounds: name cap (the longest condition the atom accepts); id cap (the longest subject, scope or run id the atom accepts).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-11-02) through the Grace connector.
 
-Term terms: condition, shape, sighting, standing record, subject, scope, run id, standing id, seam, status, declared conditions, name cap, id cap, page size, zero, now, writing action, seen instant, first seen, last seen, closing instant, span, window, window start, window end, listed status, listing key, continuation key, matching record, committed version.
+Term terms: condition, shape, sighting, standing record, subject, scope, run id, standing id, seam, status, declared conditions, name cap, id cap, now, writing action, seen instant, first seen, last seen, closing instant, span, window, window start, window end, listed status, listing key, matching record, committed version.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -757,7 +741,6 @@ Term cited: malformed: Shared vocabulary.
 [Window Start]: #window-start
 [Window End]: #window-end
 [Listed Status]: #listed-status
-[Continuation Key]: #continuation-key
 [Now]: #now
 [Sighting]: #sighting
 [Standing Record]: #standing-record
@@ -785,7 +768,7 @@ status: done — 2026-11-28
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, String 2 through 4, and Capability requirement 4 and 5 deleted, each owned by the Execution Contract line its tombstone names, and then Capability requirement 7, owned by Execution Contract Input 9), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (condition-register.als + 14 twins, condition-register.tla + 10 twins) are left as they were
 last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at 486a3730 — foundational count 0, clean
 
-retired labels: 17
+retired labels: 19
 open: none
 ```
 
