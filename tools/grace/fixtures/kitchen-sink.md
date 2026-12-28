@@ -47,6 +47,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Party Identity](../../../library/atoms/party-identity.idd)
 - [Permissions](../../../library/atoms/permissions.idd)
 - [Post](../../../library/atoms/post.idd)
+- [Product Catalog](../../../library/atoms/product-catalog.idd)
 - [Profile](../../../library/atoms/profile.idd)
 - [Provenance](../../../library/atoms/provenance.idd)
 - [Provisional Commitment](../../../library/atoms/provisional-commitment.idd)

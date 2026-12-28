@@ -58,7 +58,7 @@ Kind:       Field
 Field of:   Product
 Projection: options
 
-Term option name: one name in a product's options, such as size.
+Term option name: one name in a product's options, such as size, held as the call carries it (Execution Contract Input 5).
 
 Term option count: the number of option names a product's options carry, zero for a product that has no options.
 
@@ -97,7 +97,7 @@ Kind:       Field
 Field of:   Variant
 Projection: values
 
-Term option value: one value in a variant's values, such as small.
+Term option value: one value in a variant's values, such as small, held as the call carries it (Execution Contract Input 5).
 
 Term value count: the number of option values a list of values carries, zero for a variant of a product that has no options.
 
@@ -117,7 +117,7 @@ Operation 3: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [A
 Operation 26: [Add Product], [Rename Product], [Remove Product], [Add Variant], [Edit Variant] and [Remove Variant] MUST NOT write a field of a product or a variant that no other rule of the action records, replaces or takes out.
 ```
 
-NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arm of Operation 3 stays as the page's own answer (Execution Contract Input 2). Where one call meets more than one answer below, the one listed first on the action's refuses line answers (Execution Contract Refusal 1): invalid-request, invalid-id, invalid-name and invalid-options come ahead of unknown-product and unknown-variant, and these ahead of invalid-values and duplicate-variant.
+NOTE: Operation 1, Operation 2 and the blank arm of Operation 3 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arms of Operation 3, Operation 27, Operation 28 and Operation 31 stay as the page's own answers (Execution Contract Input 2). Where one call meets more than one answer below, the one listed first on the action's refuses line answers (Execution Contract Refusal 1): invalid-request, invalid-id, invalid-name and invalid-options come ahead of unknown-product and unknown-variant, and these ahead of invalid-values and duplicate-variant.
 
 The case space, and the rule that owns each case:
 
@@ -273,7 +273,7 @@ Operation 15: [Add Variant] MUST answer the variant's variant id.
 
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
-| [Add Variant] | the product exists, one value for each of its options, and no variant of it carries the values | the new variant id | one variant lands, carrying the product id and the values in the product's order (Operation 14, Operation 15) |
+| [Add Variant] | the product exists, one value for each of its options, none of them blank or over the string cap, and no variant of it carries the values | the new variant id | one variant lands, carrying the product id and the values in the product's order (Operation 14, Operation 15) |
 | [Add Variant] | no product exists for the product id | [Unknown Product] | none (Operation 13) |
 | [Add Variant] | more or fewer values than the product has options, or a value blank or over the string cap | [Invalid Values] | none (Operation 28) |
 | [Add Variant] | a variant of the product carries the values, a second variant of a product with no options among them | [Duplicate Variant] | none (Operation 29) |
@@ -582,7 +582,7 @@ Term cited: product id, variant id, item: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -590,13 +590,9 @@ Term cited: product id, variant id, item: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-28
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-27 — Final Critique 8, a delta round, frozen at bb159e84 — foundational count 1, not clean
-foundational: 2026-12-26 — Final Critique 6 — Operation 26 barred a write of a product or a variant that no other rule of the action records, replaces or takes out, a rule at record level beside rules that replace one field, so a build whose [Rename Product] also rewrote the product's options obeyed every rule; it now bars a write of a field that no other rule of the action records, replaces or takes out (Operation 26, Operation 7, Operation 33)
-foundational: 2026-12-26 — Final Critique 7 — a product with no options and a variant of it held the field as no value, so a build that followed the Terms failed Check 1.1 and Check 1.2 on the page's own Example and a build that stored the empty list broke the Terms (State 1, State 2, Check 1.1, Check 1.2, Term options, Term values)
-foundational: 2026-12-26 — Final Critique 7 — Operation 27 barred an option name carried twice, so a name carried three times fell under no arm and one build recorded the product and another answered invalid-options (Operation 27)
-foundational: 2026-12-27 — Final Critique 8 — a call that leaves a variant's values blank carried no value to compare, so a build that compared the absent values with a stored empty list let a second variant of a product with no options land beside the first and a build that read them equal answered duplicate-variant (Operation 29, Operation 32, Operation 33, Operation 34, Term values)
+last gate: 2026-12-28 — Final Critique 9, a delta round, frozen at e838aece — foundational count 0, clean
 
 retired labels: 1
 open: none
