@@ -173,6 +173,50 @@ Theorem absent_key_restoreTask_5_holds : absent_key_restoreTask_5.
 Proof. unfold absent_key_restoreTask_5. say_absent false ["valid"; "x"; "permitted"; "x"; "x"; "other"]. Qed.
 Print Assumptions absent_key_restoreTask_5_holds.
 
+Theorem value_key_moveToList_4_w1_holds : value_key_moveToList_4_w1.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_4_w1_holds.
+
+Theorem value_key_moveToList_4_w2_holds : value_key_moveToList_4_w2.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_4_w2_holds.
+
+Theorem value_key_moveToList_5_w1_holds : value_key_moveToList_5_w1.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_5_w1_holds.
+
+Theorem value_key_moveToList_5_w2_holds : value_key_moveToList_5_w2.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_5_w2_holds.
+
+Theorem value_key_moveToList_7_w1_holds : value_key_moveToList_7_w1.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_7_w1_holds.
+
+Theorem value_key_moveToList_7_w2_holds : value_key_moveToList_7_w2.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_7_w2_holds.
+
+Theorem value_key_moveToList_7_w3_holds : value_key_moveToList_7_w3.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_7_w3_holds.
+
+Theorem value_key_moveToList_7_w4_holds : value_key_moveToList_7_w4.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_7_w4_holds.
+
+Theorem value_key_moveToList_7_w5_holds : value_key_moveToList_7_w5.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_7_w5_holds.
+
+Theorem value_key_moveToList_7_w6_holds : value_key_moveToList_7_w6.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_7_w6_holds.
+
+Theorem value_key_moveToList_7_w8_holds : value_key_moveToList_7_w8.
+Proof. same_proof. Qed.
+Print Assumptions value_key_moveToList_7_w8_holds.
+
 Theorem value_key_setDueDate_3_w1_holds : value_key_setDueDate_3_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_setDueDate_3_w1_holds.
@@ -645,3 +689,18 @@ Theorem absent_key_leaveList_4_holds : absent_key_leaveList_4.
 Proof. unfold absent_key_leaveList_4. say_absent false ["valid"; "x"; "permitted"; "x"; "none"]. Qed.
 Print Assumptions absent_key_leaveList_4_holds.
 
+(* Stated and not shown, each with why: the witness (key_witness.v and gate_witness.v's G) reads every field as the same text, so the refusal of a call whose new list is its list fires ahead of the call, and no answers reach it; and a value_ statement of a call made where a list answer holds one, which same_proof does not step through:
+   reach_moveToList_Task_Read_Active
+   reach_moveToList_task_Ordering_Remove_Item
+   absent_key_moveToList_4
+   reach_moveToList_Task_Move
+   reach_moveToList_task_Ordering_Place_Item
+   absent_key_moveToList_5
+   reach_moveToList_Assignment_Active_For
+   reach_moveToList_Assignment_Recall_For_Task
+   reach_moveToList_Reaction_Count
+   value_key_moveToList_7_w7
+   reach_moveToList_Reaction_Look_Up
+   reach_moveToList_Reaction_Clear
+   absent_key_moveToList_7
+   *)

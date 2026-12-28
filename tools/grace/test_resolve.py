@@ -323,7 +323,7 @@ def main() -> int:
           and [c.when for c in rr] == [None] + [(0, "found")] * 4
           and all(c.when is None for n, a in alx.actions.items()
                   if n not in ("request sign up", "request reset", "make list", "invite", "sign in with a provider",
-                               "set my place")
+                               "set my place", "move to list", "delete account")
                   for c in a.calls), ([c.when for c in rs], [c.when for c in rr]))
     apre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
                                      capture_output=True, text=True, check=True).stdout)
@@ -986,10 +986,11 @@ def main() -> int:
           # List's Read List of the offered scope's list id, after Accept answers it (Bond instance 7, Bonds Key 22)
           [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-4:] == ["call", "followed", "call", "call"]
           # App permission 61 retired with the app place (unit `app: the designs' moves Scott ruled yes`, settings.md
-          # S3); delete account's row branches on what Destroy answers (unit `build: the join prints a branch and a
-          # repeat over an answer`: the form `when` on a named answer's contents is not taught)
-          and moves["delete account"] == ("the delete account row: `where Destroy answers destroyed,`: a branch on an "
-                                          "answer's contents (the form `when` on contents)"),
+          # S3); delete account's row branches on what Destroy answers (read since the unit `build: the join prints a
+          # branch on what an answer holds`) and stops at the first repeat no form reads: a call made for each list id an
+          # active grant of the caller on a scope names
+          and moves["delete account"] == ("the delete account row: List's Delete List of `each list id an active grant of "
+                                          "the caller on a scope `author` names`: no value the row's words name"),
           (moves["accept"], moves["delete account"]))
     # unit `build: the join prints a branch and a repeat over an answer`: set my place's row calls Change seeing its
     # refusal and Open where it answers not-known, every other refusal passed through (Execution Contract Partial
@@ -1015,6 +1016,45 @@ def main() -> int:
               ("blank", ("field", "completedAt", ("part", 1)))])
           and ra["Recall"]["args"] == [("field", "assignmentId", ("value", ("part", 0)))],
           (sp, moves["remove agent"]))
+    # unit `build: the join prints a branch on what an answer holds`: `where it answers <arm>,`, `where <call> does not
+    # answer <arm>,` and `where <call> answers a <noun> of one or more <names>,` (move to list, make list), read against
+    # the signature of the call they name; a word that is no arm and no list stops the print naming the row and the word
+    mm = {nm: LA.step_moves(stl, nm, sflows[nm]) for nm in ("move to list", "make list")}
+    mc = {}
+    for m in mm["move to list"]:
+        if m["kind"] == "call":
+            mc.setdefault(m["action"], []).append(m)
+    af, pm1, pm2 = mc["Active For"][0], mc["Permitted"][-2], mc["Permitted"][-1]
+    ct = mc["Count"][0]
+    mk = [m for m in mm["make list"] if m["kind"] == "call"]
+    rd = next(m for m in mk if m["action"] == "Read")
+    ks = [m for m in mk if m["atom"] == "Permissions" and m["action"] == "Grant" and m["when"] == (rd["place"], ("holds one",))]
+    check("a branch on an arm (`where it answers an assignment,`), on an arm denied (`where Permitted does not answer "
+          "permitted,`) and on a list holding one (`where Count answers a tally of one or more reaction names,`), the "
+          "setter of Term task's reaction, and a call made for each of two inputs",
+          pm1["when"] == (af["place"], "assignment")
+          and mc["Recall For Task"][0]["when"] == (pm1["place"], ("not", "permitted"))
+          and pm1["args"][0] == ("field", "assigneeRef", ("value", ("answer", af["place"])))
+          and mc["Read"][0]["when"] == (ct["place"], ("holds one",))
+          and mc["Look Up"][0]["each"]["over"] == mc["Read"][0]["place"] and mc["Look Up"][0]["when"] == (ct["place"], ("holds one",))
+          and pm2["args"][0][0] == "setter" and pm2["when"] == (ct["place"], ("holds one",))
+          and mc["Clear"][0]["when"] == (pm2["place"], ("not", "permitted"))
+          and [m for m in mm["move to list"] if m["kind"] == "call" and m["action"] == "Place Item"][-1]["each"]["values"]
+          == [("input", "list id"), ("input", "new list id")]
+          and len(ks) == 2 and mk[-1]["when"] == (rd["place"], ("holds one",)) and mk[-2]["when"] is None,
+          (mm["move to list"], mm["make list"]))
+    # the words of a branch are read against the call's signature: a word that is no arm of it fails the print
+    try:
+        LA.branch_test(stl["lx"], "make list", {"atom": "Permissions", "action": "Permitted"}, "granted")
+        check("a word that is no arm of the named call's answers stops the print, naming the row and the word", False, "")
+    except LA.Unprinted as e:
+        check("a word that is no arm of the named call's answers stops the print, naming the row and the word",
+              "make list row" in str(e) and "`granted`" in str(e) and "permitted | denied" in str(e), str(e))
+    try:
+        LA.branch_test(stl["lx"], "read list", {"atom": "Reaction", "action": "Count"}, "holds a tally of one or more grants")
+        check("a list the call does not answer stops the print", False, "")
+    except LA.Unprinted as e:
+        check("a list the call does not answer stops the print", "not that list" in str(e), str(e))
     # an action's answer is its row's `the action answers ...` since App answer 4 and App answer 15 went into the rows
     # (chain.md): `ok`, an arm, for the three App answer 4 named on main
     check("a row's `the action answers ok` is the step's answer, read from the row",

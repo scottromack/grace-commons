@@ -140,23 +140,8 @@ const normal = (e: unknown) => rt.normalizeEmail(String(e));
 // sequence key; each row names it last, so a row's touch is its last call. list Ordering's sequence key is the
 // caller's actor id and its entry the list id (Bond instance 7, Bond instance 8); task Ordering's sequence key is the
 // list id and its entry the task id (Bond instance 5, Bond instance 6: add task's Place Item, move task's Move Item).
-/** Term agent's keeper, of the agent the caller is: the subject of the active grant on the scope `keeper` of the caller
- *  that Permissions' Read answers (the make list row's Read). */
-const keeperOf = (read: unknown, agent: string): string | undefined =>
-  (Array.isArray(read) ? read : []).find((g: any) => g.actionScope === `${agent}:keeper` && g.status?.tag === "active")?.subjectRef;
 const touch = (c: Ctx) => [c.caller, c.input["list id"]];
 const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
-  // make list: Make List; Permitted of the caller on the scope `is-agent` of the caller and, where it answers permitted,
-  // Permissions' Read, which finds the agent's keeper (App check 74); Grant of `author` and of `member` on the new list to
-  // the caller, an agent as a person ("AI is just another worker", Scott, 2026-12-18 11:49 PM Central); where the caller is
-  // an agent, Grant of `author` and of `member` on it to its keeper (App check 74, App check 75, SKIP otherwise); the list
-  // touch, and, where the caller is an agent, the list touch of its keeper, the keeper as a second sequence key (Term
-  // list touch, App check 52; SKIP otherwise)
-  "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.caller}:is-agent`], [{ actionScope: `${c.caller}:keeper` }],
-                          [c.caller, `${c.answers[0]}:author`], [c.caller, `${c.answers[0]}:member`],
-                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:author`],
-                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:member`], [c.caller, c.answers[0]],
-                          [keeperOf(c.answers[2], c.caller), c.answers[0]]][i],
   // issue agent key: Read of the agent's `agent key` credentials; Revoke of each effective-active one, the caller as
   // revoked_by_ref and the reason `replaced` (EACH; the on end calls end its sessions); Register of the agent, the key
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
@@ -228,9 +213,6 @@ const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
 // AI-built: a call the row makes only where an earlier answer holds (`or, where none is effective-active, Register`).
 // Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
 const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
-  // make list: the keeper's two grants and its list touch only where the caller is an agent (Permitted answered
-  // permitted) whose keeper stands
-  "make list": (c, i) => (i === 5 || i === 6 || i === 8) && !(c.answers[1] === "permitted" && keeperOf(c.answers[2], c.caller)),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
 };
@@ -272,8 +254,6 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "invite": (c, refuse) => { badEmail(c.input["email"], refuse); c.token = drawLinkToken(); },
   "accept and sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
-  // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
-  "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
   "sign in with a provider": (c, refuse) => { if (!PROVIDERS.includes(String(c.input["provider"]))) refuse("invalidRequest"); },
 };
@@ -336,42 +316,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     return (Array.isArray(inv) ? inv : [])
       .filter((x: any) => x.effectiveStatus === "pending" && !emails.has(given(x.inviteeRef)))
       .map((x: any) => ({ invitationId: x.invitationId, invitedEmail: given(x.inviteeRef) }));
-  },
-  // AI-built: move to list's row (App answer 27, App check 1, 42, 73, App answer 3; the second gate, `member` of the
-  // new list, is asked with the action's own, GATES below): Task's Read Active of the list id, `not-known` where it
-  // answers no task carrying the task id (App check 1, Bonds Key 24: a done task is not active); Task's Move of the task
-  // id to the new list id, the new list id's referential integrity check first, List's Read List of it, `not-known` where
-  // it answers none (Bonds Key 21, Key 24), Move's refusals passed through (duplicate-active, Task Operation 90); task
-  // Ordering's Remove Item of the list id and the task id; task Ordering's Place Item of the new list id and the task id,
-  // at the bottom (Ordering 2); Assignment's Active For of the task id and, where it answers an assignment, Permissions'
-  // Permitted of its assignee on the scope `member` of the new list, and, where Permitted does not answer permitted,
-  // Assignment's Recall For Task of the task id (App check 42); the due day and the emoji stay with the task id, but
-  // where Reaction's Count of the task id answers a tally of one or more reaction names, Permissions' Read of a filter
-  // naming the scope `member` of the list as the action scope and Reaction's Look Up of each subject of a grant on that
-  // scope and the task id, which find the task's reaction and its setter (Term task's reaction), then Permissions'
-  // Permitted of the setter on the scope `member` of the new list, and, where Permitted does not answer permitted,
-  // Reaction's Clear of the task id (App check 73); list Ordering's Place Item of the list id and of the new list id,
-  // the caller as the sequence key (Term list touch); the action answers ok, Task's Move's answer (App answer 3).
-  // Form that replaces it: the row's branch on a call's answer and a call made once for each of two inputs, read by
-  // lower_app.py (the step stops on App check 42: "no form of the step prints it").
-  "move to list": async (call, ctx, r, refuse) => {
-    const from = ctx.input["list id"], to = ctx.input["new list id"], task = ctx.input["task id"];
-    const active: any[] = await r("Task", "Read Active", [from]);
-    if (!(Array.isArray(active) && active.some((x) => x?.taskId === task))) refuse("notKnown");   // App check 1
-    if ((await r("List", "Read List", [to]))?.tag !== "found") refuse("notKnown");             // Bonds Key 21, Key 24
-    const moved = await runCall(call, "Task", "Move", [task, to]);
-    await runCall(call, "task Ordering", "Remove Item", [from, task]);
-    await runCall(call, "task Ordering", "Place Item", [to, task]);
-    const a: any = await r("Assignment", "Active For", [task]);
-    if (a?.tag === "assignment"
-        && await r("Permissions", "Permitted", [a.value.assigneeRef, `${to}:member`]) !== "permitted")
-      await runCall(call, "Assignment", "Recall For Task", [task]);                   // App check 42
-    const mine = await taskReaction(r, from, task);
-    if (mine && await r("Permissions", "Permitted", [mine.setter, `${to}:member`]) !== "permitted")
-      await runCall(call, "Reaction", "Clear", [task]);                               // App check 73
-    await runCall(call, "list Ordering", "Place Item", [ctx.caller, from]);
-    await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
-    return moved;
   },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
@@ -818,10 +762,9 @@ async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise
   return out;
 }
 
-/** An action's second gate (App permission 37: move to list on the scope `author` of the new list), asked as the
- *  first is, `denied` where Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
+/** An action's second gate (App permission 41 and 42: the agent's keeper), asked as the first is, `denied` where
+ *  Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
 const GATES: Record<string, { on: string; standing: string }[]> = {
-  "move to list": [{ on: "new list id", standing: "author" }],
   // App permission 42, 41: the agent's keeper
   "issue agent key": [{ on: "agent", standing: "keeper" }],
 };
