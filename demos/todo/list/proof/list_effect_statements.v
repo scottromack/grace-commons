@@ -74,5 +74,49 @@ Definition list_6 : Prop :=
       (* List 6: the call takes the list it addresses out *)
       In (grace.list_seam.Write_TakeOut (grace.list.list_listId list)) (grace.list_seam.deleteListOutcome_writes out).
 
+(* Execution Contract Input 4, for [Make List]: an admitted call records the inputs its record keeps. *)
+Definition execution_contract_input_4_make_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (name : string) (author : string),
+    (* an admitted call *)
+    (* not Execution Contract Input 3: the name is malformed OR the author is malformed *)
+    grace.list_seam.runtime_isMalformed rt name = false ->
+    grace.list_seam.runtime_isMalformed rt author = false ->
+    (* not Operation 2: the name EQUALS blank OR the name EXCEEDS the string cap *)
+    grace.list_seam.runtime_isBlank rt name = false ->
+    (Z.of_nat (String.length name) <= (grace.list_seam.runtime_stringCap rt))%Z ->
+    (* not Operation 3: the author EQUALS blank OR the author EXCEEDS the string cap *)
+    grace.list_seam.runtime_isBlank rt author = false ->
+    (Z.of_nat (String.length author) <= (grace.list_seam.runtime_stringCap rt))%Z ->
+    exists out : grace.list_seam.MakeListOutcome,
+      makeList rt reads name author = inr out /\
+      (* Execution Contract Input 4: every list the call writes carries the name the call carries and the author the call carries *)
+      (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.makeListOutcome_writes out) -> grace.list.list_name w = name) /\
+      (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.makeListOutcome_writes out) -> grace.list.list_author w = author).
+
+(* Execution Contract Input 4, for [Rename List]: an admitted call records the inputs its record keeps. *)
+Definition execution_contract_input_4_rename_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (name : string) (before after : list grace.list.List) (list : grace.list.List),
+    (* an admitted call *)
+    (* not Execution Contract Input 3: the list id is malformed OR the name is malformed OR the list id EXCEEDS the string cap *)
+    grace.list_seam.runtime_isMalformed rt listId = false ->
+    grace.list_seam.runtime_isMalformed rt name = false ->
+    (Z.of_nat (String.length listId) <= (grace.list_seam.runtime_stringCap rt))%Z ->
+    (* not Operation 1: the list id EQUALS blank *)
+    grace.list_seam.runtime_isBlank rt listId = false ->
+    (* not Operation 2: the name EQUALS blank OR the name EXCEEDS the string cap *)
+    grace.list_seam.runtime_isBlank rt name = false ->
+    (Z.of_nat (String.length name) <= (grace.list_seam.runtime_stringCap rt))%Z ->
+    (* the list the call addresses: the first of the read's lists that carries the list id the call carries *)
+    grace.list_seam.read_lists reads = before ++ list :: after ->
+    Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
+    grace.list.list_listId list = listId ->
+    (* not Operation 7: the name the call carries EQUALS the list's name *)
+    name <> grace.list.list_name list ->
+    exists out : grace.list_seam.RenameListOutcome,
+      renameList rt reads listId name = inr out /\
+      (* Execution Contract Input 4: every list the call writes carries the list id the call carries and the name the call carries *)
+      (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_listId w = listId) /\
+      (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_name w = name).
+
 
 End AnyBuild.

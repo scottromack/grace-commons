@@ -4331,7 +4331,51 @@ class Printer:
                     out.append(self.effect_statement(er, act))
                 except Unstated as e:
                     unstated.append({"label": lab, "why": e.why})
+        if self.any_build:
+            for act in self.lx.actions.values():
+                if any(act.name in [a.name for a in er["acts"]] and er["shapes"][[x["shape"] for x in er["shapes"]].index("effect")]
+                       ["detail"].get("verb") in ("stand", "give", "stamp", "replace", "record") for er in self.effects):
+                    try:
+                        out.append(self.input_4_statement(act))
+                    except Unstated as e:
+                        unstated.append({"label": f"Execution Contract Input 4 [{act.name}]", "why": e.why})
         return out, unstated
+
+    def input_4_statement(self, act: R.Action) -> Statement:
+        """Execution Contract Input 4, stated for an action that records: an admitted call writes only records that
+        carry each input the record keeps (an input and a field of one name) as that field, as the call carries it. The
+        page leans on the rule (it says `a list carries the name the call gives` nowhere); over any build it is a
+        statement of its own, else a build that saves every list under another name passes every rule of the page."""
+        fn, params = self.function(act)
+        env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
+        out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
+        ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+        hyps, bound = self.admitted(act, env)
+        keeps = [i for i in act.inputs if i in self.lx.fields and i not in act.optional]
+        if not keeps:
+            raise Unstated("no input of the call has a field of its name")
+        rec = self.write_ctor("record")
+        concl = [f"(forall w : {self.rec_t}, In ({rec} w) ({ws}) -> {self.fld(i, 'w')} = {lower_camel(i)})" for i in keeps]
+        binders = " ".join(f"({n} : {t})" for n, t in params)
+        if bound:
+            binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
+        name = "execution_contract_input_4_" + re.sub(r"\W+", "_", act.name.lower())
+        call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
+        what = "every list the call writes carries " + " and ".join(f"the {i} the call carries" for i in keeps)
+        lines = [f"(* Execution Contract Input 4, for [{act.name}]: an admitted call records the inputs its record keeps. *)",
+                 f"Definition {name} : Prop :=", f"  forall {binders},", "    (* an admitted call *)"]
+        seen = set()
+        for why, h in hyps:
+            if h in seen:
+                continue
+            seen.add(h)
+            if why:
+                lines.append(f"    (* {why} *)")
+            lines.append(f"    {h} ->")
+        lines += [f"    exists out : {out_t},", f"      {self.fnref(fn)} {call} = inr out /\\",
+                  f"      (* Execution Contract Input 4: {what} *)", "      " + " /\\\n      ".join(concl) + "."]
+        return Statement(f"Execution Contract Input 4 [{act.name}]", name, "\n".join(lines), act.name, "record",
+                         [h for _, h in hyps] + concl, [], [])
 
     def cond_text(self, rule) -> str:
         m = re.match(r"IF (.+?) THEN ", rule["text"] if isinstance(rule, dict) else rule.text)
@@ -4354,9 +4398,29 @@ class Printer:
             return ["Require hydra.core.lib.ordering.   (* Hydra's order, which the printed service does not load *)"]
         return []
 
+    def seam_rules(self) -> list[Rule]:
+        """Over any build, the contract's own answer for an input the call carries wrong, stated as a rule of the page's
+        form (unit `proof: List's statements hold any build to one outcome`, step 3): Execution Contract Input 3 (an input
+        that is no string, or malformed) and Input 2 (a value over its cap) answer invalid-request, the first refusal
+        of the action's refuses line. The condition is the one the printer assumed false in every other statement
+        (group.py's seam guard), now stated as a rule of its own."""
+        out = []
+        if not self.any_build:
+            return out
+        for act in self.lx.actions.values():
+            sg = G.seam_guard(self.lx, act, self.guard_conds.get(act.name, []))
+            if not sg or act.refuses.index("invalid-request") != 0:
+                continue
+            ds = sg["cond"].get("or", [sg["cond"]])
+            txt = " OR ".join(d["pred"]["text"] if "pred" in d else f"{d['left']['text']} EXCEEDS {d['right']['text']}"
+                              for d in ds)
+            out.append(Rule(sg["label"], f"IF {txt} THEN [{act.name}] MUST answer invalid-request (Execution Contract "
+                            "Input 2 and Input 3).", act, "invalid-request", sg["cond"], 0, True))
+        return out
+
     def run(self) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []
-        for r in self.rules:
+        for r in self.seam_rules() + self.rules:
             try:
                 env = {"params": {n for n, _ in self.function(r.action)[1]}}
                 rest = self.or_absence(r.cond, env)
@@ -4991,7 +5055,7 @@ def main(argv: list[str]) -> int:
     forms: dict[str, int] = {}
     for o in pr.others:
         forms[o["form"]] = forms.get(o["form"], 0) + 1
-    print(f"rocq_statements: {len(stmts)} of {len(pr.rules)} rules of the form `{FORM}` stated; "
+    print(f"rocq_statements: {len(stmts)} of {len(pr.rules) + len(pr.seam_rules())} rules of the form `{FORM}` stated; "
           f"{len(eff)} statements of the form `{EFFECT}` for {len(pr.effects)} rules; "
           f"{len(ans)} of {len(pr.answers)} of `{ANSWER}`; {len(nots)} of {len(pr.nots)} of `{FRAME}`; "
           f"{len(pr.others)} code-bearing rules in other forms; "
