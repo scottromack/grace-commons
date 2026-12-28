@@ -196,8 +196,6 @@ No writing action of this atom is undone, and none needs an undo: a [Record Owed
 
 NOTE: watch the blank id (Operation 12, Operation 21, Operation 46).
 
-NOTE: watch the blank optional input (Term matching owed record).
-
 NOTE: watch the untyped input (Operation 41, Term due-by window).
 
 NOTE: watch the listing page (Operation 31, Operation 39, Term matching owed record).
@@ -208,11 +206,7 @@ Term due-by deadline: `(recording_instant + due_by_window)` — what [Record Owe
 
 Term listed status: the status a [List Owed] call asks for, open, flagged or discharged — a [Listed Status].
 
-Term listing key: an owed record's due-by instant paired with its owed id, compared first by instant, then by id in code point order (Execution Contract Logic confinement 10).
-
-Term continuation key: the listing key of the last owed record a previous [List Owed] call answered — a [Continuation Key], malformed where it is not an instant paired with an owed id that is not blank and does not EXCEED the id cap, whether or not an owed record carries that owed id; its instant is compared only with listing keys, never with now.
-
-Term matching owed record: an owed record of the owing pattern whose status EQUALS the listed status and, where continuation key DOES NOT EQUAL blank, whose listing key EXCEEDS the continuation key. Where no owed record matches, [List Owed] answers an empty page. An owing pattern that DOES NOT EQUAL blank and EXCEEDS the pattern name cap names no owed record, since [Record Owed] refuses one (Operation 9), so [List Owed] answers it an empty page and not invalid-request; this answer stands in place of the refusal Execution Contract Input 2 and Execution Contract Query 5 give a value over the cap.
+Term matching owed record: an owed record of the owing pattern whose status EQUALS the listed status. Where no owed record matches, [List Owed] answers an empty answer. An owing pattern that DOES NOT EQUAL blank and EXCEEDS the pattern name cap names no owed record, since [Record Owed] refuses one (Operation 9), so [List Owed] answers it an empty answer and not invalid-request; this answer stands in place of the refusal Execution Contract Input 2 and Execution Contract Query 5 give a value over the cap.
 
 #### Not Known
 
@@ -252,7 +246,7 @@ Projection: not-due
 
 #### Invalid Request
 
-The refusal an action answers for a blank required input, a malformed or over-long input, a [Due-By Window] of zero or less or past the window cap, or a [Listed Status] other than open, flagged or discharged. [List Owed] does not refuse an over-long owing pattern that DOES NOT EQUAL blank: it answers an empty page (Term matching owed record). Nothing is written.
+The refusal an action answers for a blank required input, a malformed or over-long input, a [Due-By Window] of zero or less or past the window cap, or a [Listed Status] other than open, flagged or discharged. [List Owed] does not refuse an over-long owing pattern that DOES NOT EQUAL blank: it answers an empty answer (Term matching owed record). Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -403,32 +397,32 @@ The case space, and the rule that owns each case:
 
 #### List Owed
 
-The behavior a sweep or an auditor invokes to list the owed records of one [Owing Pattern] in one [Listed Status], [Discharged] among them, ordered by due-by instant then owed id, a page at a time, continuing past a [Continuation Key]. It only reads.
+The behavior a sweep or an auditor invokes to list the owed records of one [Owing Pattern] in one [Listed Status], [Discharged] among them, ordered by due-by instant then owed id, the whole match in one answer. It only reads.
 
 Kind: Operation
 
 ```
-list_owed(owing_pattern, listed_status, optional continuation_key)
+list_owed(owing_pattern, listed_status)
   answers the matching owed records
   refuses invalid-request
 ```
 
 ```
-Operation 31: [List Owed] MUST answer the matching owed records with the earliest listing keys, up to the page size, which stands in place of Execution Contract Read 6's whole match.
-Operation 32: [List Owed] MUST order the answer by due-by instant, then by owed id.
+Operation 31: [List Owed] MUST answer EVERY matching owed record.
+Operation 32: [List Owed] MUST order the answer by due-by instant, earliest first, and two owed records sharing a due-by instant by owed id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 Deleted: Operation 34. Execution Contract Query 5 owns it.
 Operation 35: IF listed status IS NOT IN open, flagged, discharged THEN [List Owed] MUST answer invalid-request.
 Operation 36: [List Owed] MUST NOT write.
 Operation 39: [List Owed] MUST NOT answer an owed record that is not a matching owed record.
-Operation 40: IF continuation key DOES NOT EQUAL blank AND the continuation key is malformed THEN [List Owed] MUST answer invalid-request.
+Deleted: Operation 40. Execution Contract Read 6 owns it: a read answers the whole match, so [List Owed] takes no continuation key.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [List Owed] | a pattern, within the pattern name cap or over it, open, flagged or discharged, an optional continuation key | the matching owed records with the earliest listing keys, up to the page size, in listing-key order; none where none match, an over-cap pattern that DOES NOT EQUAL blank among them (Term matching owed record) | none (Operation 31, Operation 32, Operation 39) |
-| [List Owed] | a blank pattern of any length, a status other than open, flagged or discharged, or a malformed continuation key | [Invalid Request] | none (Execution Contract Query 5, Operation 35, Operation 40) |
+| [List Owed] | a pattern, within the pattern name cap or over it, open, flagged or discharged | every matching owed record, by due-by instant, earliest first, then by owed id ascending; none where none match, an over-cap pattern that DOES NOT EQUAL blank among them (Term matching owed record) | none (Operation 31, Operation 32, Operation 39) |
+| [List Owed] | a blank pattern of any length or a status other than open, flagged or discharged | [Invalid Request] | none (Execution Contract Query 5, Operation 35) |
 
 #### Listed Status
 
@@ -437,14 +431,6 @@ The status a [List Owed] call asks for: [Open], [Flagged] or [Discharged].
 Kind:         Parameter
 Parameter of: List Owed
 Projection:   listed_status
-
-#### Continuation Key
-
-The due-by instant and owed id of the last owed record a previous [List Owed] call answered.
-
-Kind:         Parameter
-Parameter of: List Owed
-Projection:   continuation_key
 
 ### Read Owed
 
@@ -522,7 +508,7 @@ Concurrency 2: IF a [Flag] call and a [Discharge] call name one owed record THEN
 
 ```
 Clock dependence 1: A guard MAY read now ONLY IF the guard compares now with a due-by instant.
-Clock dependence 2: The atom MUST NOT accept a caller-supplied instant other than the instant of a continuation key.
+Clock dependence 2: The atom MUST NOT accept a caller-supplied instant.
 ```
 
 ### String policy
@@ -541,7 +527,7 @@ Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns 
 Capability requirement 2: The deployment MUST supply the owed records PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4, Execution Contract Refusal 1 and Execution Contract Input 1.
 Deleted: Capability requirement 3. Execution Contract Input 2 owns it.
 Deleted: Capability requirement 4. Execution Contract Input 2 owns it.
-Capability requirement 5: The deployment MAY override the page size.
+Deleted: Capability requirement 5. Execution Contract Read 6 owns it: a read answers the whole match, and a specification sets no cap on it, so [List Owed] has no page size.
 Deleted: Capability requirement 6. Execution Contract Input 9 owns it.
 Deleted: Capability requirement 7. Execution Contract Input 2 owns it.
 ```
@@ -550,11 +536,9 @@ Term id cap: 256 Unicode code points (Execution Contract Input 2) — the longes
 
 Term pattern name cap: 128 Unicode code points (Execution Contract Input 2) — the longest owing pattern a call may name, [List Owed] excepted (Term matching owed record), unless the deployment overrides it.
 
-Term page size: 1,000 owed records — the most [List Owed] answers in one call, unless the deployment overrides it.
-
 Term window cap: 31,536,000 seconds — the longest due-by window the atom accepts, unless the deployment overrides it.
 
-Term zero: the count of nothing — the floor an overriding bound and a due-by window must exceed.
+Term zero: the count of nothing — the floor a due-by window must exceed.
 
 #### Now
 
@@ -673,13 +657,13 @@ Term record verbs: allocate, reuse, identify, interpret, stand, carry, offer, re
 
 Term value sets: status = open | flagged | discharged. listed status = open | flagged | discharged. settlement field = fulfilment id | discharge instant | flag instant | actor reference.
 
-Term bounds: id cap (the longest id the atom accepts); pattern name cap (the longest owing pattern the atom accepts); page size (the most owed records [List Owed] answers in one call); window cap (the longest due-by window the atom accepts); zero (the floor an overriding bound and a due-by window must exceed).
+Term bounds: id cap (the longest id the atom accepts); pattern name cap (the longest owing pattern the atom accepts); window cap (the longest due-by window the atom accepts); zero (the floor a due-by window must exceed).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-11-01) through the Grace connector.
 
-Term terms: owed record, owing pattern, cause id, fulfilment id, actor reference, seam, status, id cap, pattern name cap, page size, window cap, zero, now, due-by window, due-by deadline, recording instant, due-by instant, discharge instant, flag instant, listed status, listing key, continuation key, matching owed record, settlement field, committed version.
+Term terms: owed record, owing pattern, cause id, fulfilment id, actor reference, seam, status, id cap, pattern name cap, window cap, zero, now, due-by window, due-by deadline, recording instant, due-by instant, discharge instant, flag instant, listed status, matching owed record, settlement field, committed version.
 
 Term cited: malformed, owed id: Shared vocabulary.
 
@@ -703,7 +687,6 @@ Term cited: malformed, owed id: Shared vocabulary.
 [Status]: #status
 [Due-By Window]: #due-by-window
 [Listed Status]: #listed-status
-[Continuation Key]: #continuation-key
 [Now]: #now
 [Open]: #open
 [Flagged]: #flagged
@@ -729,7 +712,7 @@ status: done — 2026-12-10
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 3 and 4, Operation 10, 11, 20, 30, 34 and 48, String 2 through 4, and Capability requirement 1, 3, 4, 6 and 7 deleted, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (owed-record.als + 18 twins, owed-record.tla + 14 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 11, a delta round, frozen at 4a5cb5af — foundational count 0, clean
 
-retired labels: 24
+retired labels: 26
 open: none
 ```
 
