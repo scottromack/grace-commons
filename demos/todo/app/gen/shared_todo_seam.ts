@@ -59,6 +59,10 @@ export interface Runtime {
    */
   readonly items: ((...args: any[]) => any);
   /**
+   * an answer that is the values one after another, in their order (the form `the answer carries each <record> of <a call's answer> with its <field>`)
+   */
+  readonly listOf: ((...args: any[]) => any);
+  /**
    * the value's text with that suffix taken off where it ends in it (Term scope length)
    */
   readonly dropSuffix: ((...args: any[]) => any);

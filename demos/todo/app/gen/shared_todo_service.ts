@@ -4536,6 +4536,144 @@ export function moveToList (
 }
 
 /**
+ * read invitations: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call List's Read List (Invitation's key need of list id that pairs invitations, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Invitation's key need of list id that pairs invitations, Bonds Key 22)); call Invitation's Read (the read invitations row); call Permissions's Read (the read invitations row); call Profile's Read Profile (the read invitations row); answer (the read invitations row, App check 62, Term pending invitation)
+ */
+export function readInvitations (
+  rt: $type_shared_todo_seam.Runtime,
+  input: $type_shared_todo_seam.Value,
+  session: $type_shared_todo_seam.Value,
+  injected: $type_shared_todo_seam.Value,
+  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isAbsent (session),
+    () => ({
+      tag : "refuseCarrying",
+      value : {
+        code : "invalid",
+        carries : rt.arm ("notKnown")}} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        () => ({
+          tag : "refuseCarrying",
+          value : {
+            code : "invalid",
+            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted"),
+            () => ({
+              tag : "refuse",
+              value : "denied"} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))), "permitted")),
+                () => ({
+                  tag : "refuse",
+                  value : "denied"} as any),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+                  () => ({
+                    tag : "refuse",
+                    value : "invalidRequest"} as any),
+                  () => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))), "none"),
+                      () => ({
+                        tag : "refuse",
+                        value : "notKnown"} as any),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                        () => $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 6),
+                            () => ({
+                              tag : "answer",
+                              value : rt.listOf ($mod_core_lib_lists.map (
+                                (item: any) => rt.record (["invitedEmail", "invitationId"], [rt.valueOf (rt.field ("inviteeRef", item)), rt.field ("invitationId", item)]),
+                                $mod_core_lib_lists.filter (
+                                  (item: any) => $mod_core_lib_logic.and (
+                                    $mod_core_lib_equality.equal (rt.tagOf (rt.field ("effectiveStatus", item)), "pending"),
+                                    $mod_core_lib_logic.not ($mod_core_lib_ordering.gt (
+                                      $mod_core_lib_lists.length ($mod_core_lib_lists.filter (
+                                        (held: any) => rt.same (rt.valueOf (rt.field ("inviteeRef", item)), held),
+                                        $mod_core_lib_lists.map (
+                                          (held: any) => rt.field ("email", rt.valueOf (held)),
+                                          $mod_core_lib_lists.filter (
+                                            (held: any) => $mod_core_lib_equality.equal (rt.tagOf (held), "found"),
+                                            rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (6, answers))))))),
+                                      0))),
+                                  rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers))))))} as any),
+                            () => ({
+                              tag : "each",
+                              value : {
+                                atom : "Profile",
+                                action : "Read Profile",
+                                args : $mod_core_lib_lists.map (
+                                  (item: any) => [rt.field ("subjectRef", item)],
+                                  rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers))))}} as any)),
+                          () => ({
+                            tag : "call",
+                            value : {
+                              atom : "Permissions",
+                              action : "Read",
+                              args : [rt.filter (["actionScope", "status"], [rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.text ("active")])],
+                              answersRefusal : false,
+                              seam : rt.nothing}} as any)),
+                        () => ({
+                          tag : "call",
+                          value : {
+                            atom : "Invitation",
+                            action : "Read",
+                            args : [rt.filter (["context", "status"], [rt.field ("list id", input), rt.text ("pending")])],
+                            answersRefusal : false,
+                            seam : rt.nothing}} as any))),
+                    () => ({
+                      tag : "call",
+                      value : {
+                        atom : "List",
+                        action : "Read List",
+                        args : [rt.field ("list id", input)],
+                        answersRefusal : false,
+                        seam : rt.nothing}} as any)))),
+              () => ({
+                tag : "call",
+                value : {
+                  atom : "Permissions",
+                  action : "Permitted",
+                  args : [rt.field (
+                    "principalRef",
+                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any))),
+          () => ({
+            tag : "call",
+            value : {
+              atom : "Permissions",
+              action : "Permitted",
+              args : [rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
+                "principalRef",
+                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
+              answersRefusal : false,
+              seam : rt.nothing}} as any))),
+      () => ({
+        tag : "call",
+        value : {
+          atom : "Session",
+          action : "Validate",
+          args : [session],
+          answersRefusal : true,
+          seam : rt.nothing}} as any)));
+}
+
+/**
  * read my email: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Read Profile (the read my email row); answer if (the read my email row); answer (the read my email row)
  */
 export function readMyEmail (

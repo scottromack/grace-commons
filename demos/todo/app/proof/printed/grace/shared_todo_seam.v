@@ -42,6 +42,7 @@ runtime_isWhole : forall (_ : grace.shared_todo_seam.Value) , bool ;
 runtime_same : forall (_ : grace.shared_todo_seam.Value) , forall (_ : grace.shared_todo_seam.Value) , bool ;
 runtime_filter : forall (_ : (list) (string)) , forall (_ : (list) (grace.shared_todo_seam.Value)) , grace.shared_todo_seam.Value ;
 runtime_items : forall (_ : grace.shared_todo_seam.Value) , (list) (grace.shared_todo_seam.Value) ;
+runtime_listOf : forall (_ : (list) (grace.shared_todo_seam.Value)) , grace.shared_todo_seam.Value ;
 runtime_dropSuffix : forall (_ : string) , forall (_ : grace.shared_todo_seam.Value) , grace.shared_todo_seam.Value ;
 runtime_isAbsent : forall (_ : grace.shared_todo_seam.Value) , bool ;
 runtime_isBlank : forall (_ : grace.shared_todo_seam.Value) , bool ;

@@ -1093,6 +1093,54 @@ Theorem gate_whoIActFor_1_asks_holds : gate_whoIActFor_1_asks.
 Proof. unfold gate_whoIActFor_1_asks. asks_proof. Qed.
 Print Assumptions gate_whoIActFor_1_asks_holds.
 
+Theorem gate_readInvitations_known_holds : gate_readInvitations_known.
+Proof. unfold gate_readInvitations_known. ends_proof. Qed.
+Print Assumptions gate_readInvitations_known_holds.
+
+Theorem gate_readInvitations_1_ends_holds : gate_readInvitations_1_ends.
+Proof. unfold gate_readInvitations_1_ends. ends_proof. Qed.
+Print Assumptions gate_readInvitations_1_ends_holds.
+
+Theorem gate_readInvitations_1_first_holds : gate_readInvitations_1_first.
+Proof. unfold gate_readInvitations_1_first. first_proof. Qed.
+Print Assumptions gate_readInvitations_1_first_holds.
+
+Theorem gate_readInvitations_1_denies_holds : gate_readInvitations_1_denies.
+Proof. unfold gate_readInvitations_1_denies. denies_proof. Qed.
+Print Assumptions gate_readInvitations_1_denies_holds.
+
+Theorem gate_readInvitations_1_made_holds : gate_readInvitations_1_made.
+Proof. unfold gate_readInvitations_1_made. made_check false ["valid"]. Qed.
+Print Assumptions gate_readInvitations_1_made_holds.
+
+Theorem gate_readInvitations_1_goes_holds : gate_readInvitations_1_goes.
+Proof. unfold gate_readInvitations_1_goes. go_on false ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions gate_readInvitations_1_goes_holds.
+
+Theorem gate_readInvitations_2_ends_holds : gate_readInvitations_2_ends.
+Proof. unfold gate_readInvitations_2_ends. ends_proof. Qed.
+Print Assumptions gate_readInvitations_2_ends_holds.
+
+Theorem gate_readInvitations_2_first_holds : gate_readInvitations_2_first.
+Proof. unfold gate_readInvitations_2_first. first_proof. Qed.
+Print Assumptions gate_readInvitations_2_first_holds.
+
+Theorem gate_readInvitations_2_denies_holds : gate_readInvitations_2_denies.
+Proof. unfold gate_readInvitations_2_denies. denies_proof. Qed.
+Print Assumptions gate_readInvitations_2_denies_holds.
+
+Theorem gate_readInvitations_2_made_holds : gate_readInvitations_2_made.
+Proof. unfold gate_readInvitations_2_made. made_check false ["valid"; "x"]. Qed.
+Print Assumptions gate_readInvitations_2_made_holds.
+
+Theorem gate_readInvitations_2_goes_holds : gate_readInvitations_2_goes.
+Proof. unfold gate_readInvitations_2_goes. go_on false ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions gate_readInvitations_2_goes_holds.
+
+Theorem gate_readInvitations_2_asks_holds : gate_readInvitations_2_asks.
+Proof. unfold gate_readInvitations_2_asks. asks_proof. Qed.
+Print Assumptions gate_readInvitations_2_asks_holds.
+
 Theorem gate_makeAgent_known_holds : gate_makeAgent_known.
 Proof. unfold gate_makeAgent_known. ends_proof. Qed.
 Print Assumptions gate_makeAgent_known_holds.
