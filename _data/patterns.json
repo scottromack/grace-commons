@@ -617,7 +617,7 @@
  "owed-record": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 5,
   "kind": "atom",
   "models": {
@@ -626,7 +626,7 @@
    "twins": 32
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-10",
+  "status": "doing",
   "title": "Owed Record"
  },
  "parent-link": {
