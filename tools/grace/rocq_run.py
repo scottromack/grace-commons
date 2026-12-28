@@ -36,7 +36,8 @@ def cut(f: Path, chunk: int) -> dict[Path, str]:
 
 def main() -> int:
     a = argparse.ArgumentParser()
-    a.add_argument("tree"); a.add_argument("assumptions"); a.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 1) - 2)); a.add_argument("--chunk", type=int, default=3)
+    os.nice(19)  # the council runs on the same machine: a check gives way to it, and leaves it two cores
+    a.add_argument("tree"); a.add_argument("assumptions"); a.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 3) - 2)); a.add_argument("--chunk", type=int, default=3)
     a = a.parse_args()
     out = Path(a.assumptions).resolve(); os.chdir(a.tree)
     whole, theorems = {}, 0
