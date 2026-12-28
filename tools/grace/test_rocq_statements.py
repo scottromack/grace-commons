@@ -293,6 +293,15 @@ def main() -> int:
     lp = RS.Printer(lpage, lpre, lproof / "printed")
     lst, lun = lp.run()
     leff, leff_un = lp.run_effects()
+    # a `MUST NOT write` rule says an absence as a refusal does (unit `tooling: the lowering reads EXISTS for in a rule that
+    # does not write`): List's Operation 9 reads `IF no list EXISTS for the list id`, Operation 5's wording; the lowering
+    # lowers Delete List through it, and the statement printed from it is the proof folder's (List's four modules, below)
+    with tempfile.TemporaryDirectory() as td:
+        low = subprocess.run([sys.executable, str(HERE / "lower_actions.py"), str(lpage), td], capture_output=True, text=True)
+    check("List: Operation 9 reads `no list EXISTS for the list id`, and the lowering lowers Delete List through it, none stopped",
+          "Operation 9: IF no list EXISTS for the list id THEN [Delete List] MUST NOT write." in lpage.read_text()
+          and "lowered Delete List: 7 parts" in low.stdout and "stopped" not in low.stdout and low.returncode == 0,
+          low.stdout[-300:] + low.stderr[-200:])
     lans, lans_un = lp.run_form(lp.answers, lp.answer_statement)
     lnots, lnots_un = lp.run_form(lp.nots, lp.frame_statement)
     check("List: 9 statements of 9 rules, none unstated; a rule naming two actions is stated for each; the seam's Execution "

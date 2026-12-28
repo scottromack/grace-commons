@@ -63,7 +63,7 @@ Definition list_6 : Prop :=
     (Z.of_nat (String.length listId) <= (grace.list_seam.runtime_stringCap rt))%Z ->
     (* not Operation 1: the list id EQUALS blank *)
     grace.list_seam.runtime_isBlank rt listId = false ->
-    (* not Operation 9: no list carries the list id *)
+    (* not Operation 9: no list EXISTS for the list id *)
     (exists o : grace.list.List, In o (grace.list_seam.read_lists reads) /\ grace.list.list_listId o = listId) ->
     (* the list the call addresses: the first of the read's lists that carries the list id the call carries *)
     grace.list_seam.read_lists reads = before ++ list :: after ->
