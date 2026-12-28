@@ -19,7 +19,7 @@ Profile holds who a person is to other people: their email and, where they set o
 <details markdown="block">
 <summary>WHY</summary>
 
-The to-do app had no pattern for who a person is to other people, and Scott passed this sketch of one ("sure", 2026-11-29 at 11:24 Central time). The email is trimmed and lowercased on every path so that matching is plain equality ("if it is possible to constrain the email input to lowercase life is easier?", "user may paste it in..."). It never changes ("change their email no"). The user name is optional and set by the person ("Email is the identity but an optional User Name field can be added by user."). A person who leaves destroys the profile and starts over ("Delete then they simply start over?").
+The to-do app had no pattern for who a person is to other people. The email is trimmed and lowercased on every path so that matching is plain equality. It never changes. The user name is optional and set by the person. A person who leaves destroys the profile and starts over.
 
 </details>
 

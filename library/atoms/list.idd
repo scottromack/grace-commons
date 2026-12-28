@@ -19,7 +19,7 @@ List holds a name, an author and an id for each list an app makes: make a list, 
 <details markdown="block">
 <summary>WHY</summary>
 
-Several atoms of an app carry a list id, and none of them made the list, minted its id or held its author, so the id had no owner and "the author" had no home (Scott, 2026-11-24 3:23 PM Central, "the author owns the list", on the design round's finding (c)4). This atom owns the three facts.
+Several atoms of an app carry a list id, and none of them made the list, minted its id or held its author, so the id had no owner and "the author" had no home. This atom owns the three facts.
 
 </details>
 
@@ -365,7 +365,7 @@ Term bounds: string cap (the bound on a list id's length, on a name's length and
 
 Term cadences: empty.
 
-Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-25) from Scott's ruling of 2026-11-24 10:50 PM Central.
+Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-25).
 
 Term terms: list, name, author, found, none, ok, string cap.
 

@@ -319,7 +319,7 @@ Term bounds: burst sizes (no less than 1, the bound of the burst size); zero dur
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: bucket, source reference, full instant, admitted instant, burst tolerance, retry instant, fresh full instant, raised full instant, admitted, limited, window, window's admit ceiling, now, burst size, burst sizes, refill interval, interval length, zero duration, string cap, failed attempt.
 

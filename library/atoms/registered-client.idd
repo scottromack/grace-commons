@@ -19,7 +19,7 @@ Registered Client holds the clients an app registers, each with its name and its
 <details markdown="block">
 <summary>WHY</summary>
 
-Shared Todo's connector signs an assistant in by the Model Context Protocol's authorization specification, and kept the clients that sign-in registers, and the agent each person's sign-in from a client acts as, in a table of the app's own (Shared Todo App permission 101). All is atoms unless it is an app (Scott, 2026-12-22), so those records are an atom's: this one (Scott, 2026-12-22 10:31 PM Central, "the assistant's sign-in is an atom"). The standard's own records stay the standard's, and the person's yes and its tokens are Delegation's and Capability's.
+Shared Todo's connector signs an assistant in by the Model Context Protocol's authorization specification, and kept the clients that sign-in registers, and the agent each person's sign-in from a client acts as, in a table of the app's own (Shared Todo App permission 101). All is atoms unless it is an app, so those records are an atom's: this one. The standard's own records stay the standard's, and the person's yes and its tokens are Delegation's and Capability's.
 
 </details>
 
@@ -406,7 +406,7 @@ Term bounds: string cap (declared once at Term string cap, cited here under GRAC
 
 Term cadences: empty.
 
-Term qualifiers: drafted — in GRACE lang from Scott's ruling of 2026-12-22 10:31 PM Central.
+Term qualifiers: drafted — in GRACE lang.
 
 Term terms: client, name, redirect addresses, pairing, person, agent, reference, none, string cap.
 
@@ -447,7 +447,7 @@ Term cited: client id, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-26
-formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models) and Rocq replaces the model layer
 last gate: 2026-12-26 — Final Critique 6, a delta round, frozen at 0beaa052 — foundational count 0, clean
 
 open: none

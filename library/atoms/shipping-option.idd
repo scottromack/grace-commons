@@ -512,7 +512,7 @@ Term bounds: string cap (the bound on a name's length, on a shipping region's le
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
 Term terms: shipping zone, zone name, zone region, shipping region, shipping option, option name, served zone, naming action, region action, zone action, destination regions, region count, found, none, string cap.
 
