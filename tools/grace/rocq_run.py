@@ -75,7 +75,7 @@ def main() -> int:
         for n in sorted(said, key=lambda n: (str(whole.get(Path(n + ".v"), n + ".v")), n)):
             f = str(whole.get(Path(n + ".v"), n + ".v"))
             if said[n]:
-                h.write(("" if f == last else f"== ./{f}\n") + said[n].rstrip("\n") + "\n"); last = f
+                h.write(("" if f == last else f"== {f if '/' not in f else './' + f}\n") + said[n].rstrip("\n") + "\n"); last = f   # the names as `rocq dep -sort` wrote them: ./ only below the top
     print(f"{len({*map(str, whole.values())}) + len([n for n in done if Path(n + '.v') not in whole])} files, {theorems} theorems in {len(whole)} parts, {a.jobs} at once")
     return 0
 

@@ -90,10 +90,10 @@ class Run(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("2 files, 7 theorems in 3 parts", p.stdout)
         text = self.out.read_text()
-        self.assertEqual(text.count("== ./a.v\n"), 1)                      # one header for the file, its parts under it
-        self.assertEqual(text.count("== ./b.v\n"), 1)
+        self.assertEqual(text.count("== a.v\n"), 1)                      # one header for the file, its parts under it
+        self.assertEqual(text.count("== b.v\n"), 1)
         self.assertEqual(text.count("Closed under the global context"), 9)
-        self.assertLess(text.index("== ./a.v"), text.index("== ./b.v"))
+        self.assertLess(text.index("== a.v"), text.index("== b.v"))
 
     def test_the_answers_are_the_same_on_one_core_and_on_three(self):
         (self.tree / "a.v").write_text(many(7))
