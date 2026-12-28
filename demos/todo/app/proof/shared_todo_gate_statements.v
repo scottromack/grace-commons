@@ -278,6 +278,64 @@ Definition gate_restoreTask_2_goes : Prop :=
 Definition gate_restoreTask_2_asks : Prop :=
   gate_asks grace.shared_todo_service.restoreTask 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
+(* move to list: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
+Definition gate_moveToList_known : Prop :=
+  gate_ends grace.shared_todo_service.moveToList 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).
+
+(* move to list, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
+Definition gate_moveToList_1_ends : Prop :=
+  gate_ends grace.shared_todo_service.moveToList 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
+
+Definition gate_moveToList_1_first : Prop :=
+  gate_first grace.shared_todo_service.moveToList 1.
+
+Definition gate_moveToList_1_denies : Prop :=
+  gate_denies grace.shared_todo_service.moveToList 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
+
+Definition gate_moveToList_1_made : Prop :=
+  check_made grace.shared_todo_service.moveToList 1.
+
+Definition gate_moveToList_1_goes : Prop :=
+  goes_on grace.shared_todo_service.moveToList 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
+
+(* move to list, permission check at place 2: Term need permission asks `<list id>:author` of the known caller (Bonds permission 2, 3). *)
+Definition gate_moveToList_2_ends : Prop :=
+  gate_ends grace.shared_todo_service.moveToList 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
+
+Definition gate_moveToList_2_first : Prop :=
+  gate_first grace.shared_todo_service.moveToList 2.
+
+Definition gate_moveToList_2_denies : Prop :=
+  gate_denies grace.shared_todo_service.moveToList 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
+
+Definition gate_moveToList_2_made : Prop :=
+  check_made grace.shared_todo_service.moveToList 2.
+
+Definition gate_moveToList_2_goes : Prop :=
+  goes_on grace.shared_todo_service.moveToList 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
+
+Definition gate_moveToList_2_asks : Prop :=
+  gate_asks grace.shared_todo_service.moveToList 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+(* move to list, permission check at place 3: Term need permission asks `<new list id>:author` of the known caller (Bonds permission 2, 3). *)
+Definition gate_moveToList_3_ends : Prop :=
+  gate_ends grace.shared_todo_service.moveToList 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) <> "permitted"%string).
+
+Definition gate_moveToList_3_first : Prop :=
+  gate_first grace.shared_todo_service.moveToList 3.
+
+Definition gate_moveToList_3_denies : Prop :=
+  gate_denies grace.shared_todo_service.moveToList 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) <> "permitted"%string).
+
+Definition gate_moveToList_3_made : Prop :=
+  check_made grace.shared_todo_service.moveToList 3.
+
+Definition gate_moveToList_3_goes : Prop :=
+  goes_on grace.shared_todo_service.moveToList 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) <> "permitted"%string).
+
+Definition gate_moveToList_3_asks : Prop :=
+  gate_asks grace.shared_todo_service.moveToList 3 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
 (* set due date: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_setDueDate_known : Prop :=
   gate_ends grace.shared_todo_service.setDueDate 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).
@@ -1067,7 +1125,6 @@ Definition gate_leaveList_5_goes : Prop :=
 (* Not stated, each with why:
    invite: the need names it, and the invite row: `where it answers found (Term link,`: a branch on an answer's contents (the form `when` on contents)
    read invitations: the need names it, and App check 62 names read invitations, and no form of the step prints it
-   move to list: the need names it, and App check 42 names move to list, and no form of the step prints it
    issue agent key: the need names it, and the issue agent key row: Credential's Revoke of `each effective-active one`: no value the row's words name
    read list: the need names it, and the read list row: `where Count answers a tally of one or more reaction names,`: a branch on an answer's contents (the form `when` on contents)
-   not printed (left to app.ts): make list; move to list; invite; sign in with a provider; request sign up; accept and sign up; request reset; delete account; read my lists; read list; read invitations; issue agent key; App permission 10 (a deployment action); App permission 87 (a deployment action); App permission 89 (a deployment action). *)
+   not printed (left to app.ts): invite; sign in with a provider; request sign up; accept and sign up; request reset; delete account; read my lists; read list; read invitations; issue agent key; App permission 10 (a deployment action); App permission 87 (a deployment action); App permission 89 (a deployment action). *)

@@ -112,6 +112,66 @@ Theorem key_restoreTask_5_w1_holds : key_restoreTask_5_w1.
 Proof. precedes_proof. Qed.
 Print Assumptions key_restoreTask_5_w1_holds.
 
+Theorem key_moveToList_4_holds : key_moveToList_4.
+Proof. key_proof. Qed.
+Print Assumptions key_moveToList_4_holds.
+
+Theorem key_moveToList_4_w1_holds : key_moveToList_4_w1.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_4_w1_holds.
+
+Theorem key_moveToList_4_w2_holds : key_moveToList_4_w2.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_4_w2_holds.
+
+Theorem key_moveToList_5_holds : key_moveToList_5.
+Proof. key_proof. Qed.
+Print Assumptions key_moveToList_5_holds.
+
+Theorem key_moveToList_5_w1_holds : key_moveToList_5_w1.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_5_w1_holds.
+
+Theorem key_moveToList_5_w2_holds : key_moveToList_5_w2.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_5_w2_holds.
+
+Theorem key_moveToList_7_holds : key_moveToList_7.
+Proof. key_proof. Qed.
+Print Assumptions key_moveToList_7_holds.
+
+Theorem key_moveToList_7_w1_holds : key_moveToList_7_w1.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w1_holds.
+
+Theorem key_moveToList_7_w2_holds : key_moveToList_7_w2.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w2_holds.
+
+Theorem key_moveToList_7_w3_holds : key_moveToList_7_w3.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w3_holds.
+
+Theorem key_moveToList_7_w4_holds : key_moveToList_7_w4.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w4_holds.
+
+Theorem key_moveToList_7_w5_holds : key_moveToList_7_w5.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w5_holds.
+
+Theorem key_moveToList_7_w6_holds : key_moveToList_7_w6.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w6_holds.
+
+Theorem key_moveToList_7_w7_holds : key_moveToList_7_w7.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w7_holds.
+
+Theorem key_moveToList_7_w8_holds : key_moveToList_7_w8.
+Proof. precedes_proof. Qed.
+Print Assumptions key_moveToList_7_w8_holds.
+
 Theorem key_setDueDate_3_holds : key_setDueDate_3.
 Proof. key_proof. Qed.
 Print Assumptions key_setDueDate_3_holds.

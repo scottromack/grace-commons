@@ -124,6 +124,42 @@ Definition twin_key_restoreTask_5_value : Prop :=
 Definition twin_key_restoreTask_5_read : Prop :=
   key_held grace.shared_todo_twins.restoreTask_5_read 5 "Task"%string "Read Task"%string (field_is "listId"%string) "list Ordering"%string "Place Item"%string 1.
 
+Definition twin_key_moveToList_4_dropped : Prop :=
+  key_kept grace.shared_todo_twins.moveToList_4_dropped 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
+
+Definition twin_key_moveToList_4_ahead : Prop :=
+  key_precedes grace.shared_todo_twins.moveToList_4_ahead 4 "Task"%string "Read Active"%string.
+
+Definition twin_key_moveToList_4_value : Prop :=
+  key_same grace.shared_todo_twins.moveToList_4_value 4 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
+
+Definition twin_key_moveToList_4_read : Prop :=
+  key_same grace.shared_todo_twins.moveToList_4_read 4 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
+
+Definition twin_key_moveToList_5_dropped : Prop :=
+  key_kept grace.shared_todo_twins.moveToList_5_dropped 5 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (5)%Z answers)) = "none"%string).
+
+Definition twin_key_moveToList_5_ahead : Prop :=
+  key_precedes grace.shared_todo_twins.moveToList_5_ahead 5 "Task"%string "Move"%string.
+
+Definition twin_key_moveToList_5_value : Prop :=
+  key_same grace.shared_todo_twins.moveToList_5_value 5 "List"%string "Read List"%string 0 "Task"%string "Move"%string 1.
+
+Definition twin_key_moveToList_5_read : Prop :=
+  key_same grace.shared_todo_twins.moveToList_5_read 5 "List"%string "Read List"%string 0 "Task"%string "Move"%string 1.
+
+Definition twin_key_moveToList_7_dropped : Prop :=
+  key_kept grace.shared_todo_twins.moveToList_7_dropped 7 (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
+
+Definition twin_key_moveToList_7_ahead : Prop :=
+  key_precedes grace.shared_todo_twins.moveToList_7_ahead 7 "Task"%string "Move"%string.
+
+Definition twin_key_moveToList_7_value : Prop :=
+  key_held grace.shared_todo_twins.moveToList_7_value 7 "Task"%string "Read Active"%string (found "taskId"%string) "Task"%string "Move"%string 0.
+
+Definition twin_key_moveToList_7_read : Prop :=
+  key_held grace.shared_todo_twins.moveToList_7_read 7 "Task"%string "Read Active"%string (found "taskId"%string) "Task"%string "Move"%string 0.
+
 Definition twin_key_setDueDate_3_dropped : Prop :=
   key_kept grace.shared_todo_twins.setDueDate_3_dropped 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) = "none"%string).
 

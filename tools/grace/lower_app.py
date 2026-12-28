@@ -2904,7 +2904,9 @@ def _pass_answers(moves: list, upto: int, names: bool) -> list:
             if m.get("if found") or m.get("if none"):
                 continue         # a call made only where a record stands, or an input is left out: not on this path
             w = m.get("when")
-            if w and w[1] != ("holds one",) and w[1][0] != "refusal" and w[0] in pos:
+            if w and isinstance(w[1], tuple) and w[1][0] == "not":
+                pass             # made where the call answered another arm than the one named: any other answer will do
+            elif w and w[1] != ("holds one",) and w[1][0] != "refusal" and w[0] in pos:
                 arms[w[0]] = camel_arm(w[1])
             elif w and w[1] != ("holds one",):
                 continue
@@ -3172,7 +3174,10 @@ def gate_apps(sl: dict, printed: dict, left: dict) -> tuple[list[dict], list[tup
         for i, m in enumerate(moves):
             if m["kind"] not in ("call", "followed"):
                 continue
-            if (m["atom"], m["action"]) == ("Permissions", "Permitted"):
+            if (m["atom"], m["action"]) == ("Permissions", "Permitted") and any(
+                    q["kind"] in ("call", "followed") and q.get("when") and q["when"][0] == m["place"] for q in moves):
+                pass      # the Permitted a later call of the row is made under (make list's `is-agent`, move to list's): a branch, no gate
+            elif (m["atom"], m["action"]) == ("Permissions", "Permitted"):
                 if not one_path or m["kind"] != "call":
                     raise GateFinding(f"{name}: a permission check is made only where an earlier answer says so, so it has no one place among the answers")
                 if m["place"] != k:
