@@ -36,9 +36,9 @@ Identity 1: The atom MUST identify a sighting by the condition and the subject.
 Identity 2: The atom MUST identify a standing record by the standing id.
 Identity 3: The host MUST allocate a standing id at the seam that no standing record carries PER Execution Contract Logic confinement 16.
 Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
-Identity 5: The atom MUST NOT interpret a subject beyond reading a subject carrying only whitespace as blank PER the grammar's definition of blank.
-Identity 6: The atom MUST NOT interpret a scope beyond reading a scope carrying only whitespace as blank and every blank scope as one scope (the grammar's Term blank, String 6).
-Identity 7: The atom MUST NOT interpret a run id beyond reading a run id carrying only whitespace as blank PER the grammar's definition of blank.
+Identity 5: The atom MUST NOT interpret a subject beyond reading a subject carrying only white space as blank PER the grammar's definition of blank.
+Identity 6: The atom MUST NOT interpret a scope beyond reading a scope carrying only white space as blank and every blank scope as one scope (the grammar's Term blank, String 6).
+Identity 7: The atom MUST NOT interpret a run id beyond reading a run id carrying only white space as blank PER the grammar's definition of blank.
 ```
 
 Term sighting: the record that a condition was seen about one subject — a [Sighting].
@@ -193,7 +193,7 @@ NOTE: watch the required input no rule records (Operation 38, Operation 39, Oper
 
 NOTE: watch the blank optional input (Operation 40, Operation 41).
 
-NOTE: watch the listing page (Operation 28, Operation 29, Term matching record).
+NOTE: watch the whole match, which carries no continuation key (Operation 28, Operation 29, Term matching record).
 
 Term writing action: [Record Sighting], [Report Standing] or [Report Clear].
 
@@ -209,7 +209,7 @@ Term listed status: the status a [List Conditions] call asks for, open or closed
 
 Term listing key: a sighting's seen instant paired with its subject, or a standing record's first seen paired with its standing id, compared first by instant, then by id in code point order (Execution Contract Logic confinement 10).
 
-Term matching record: a sighting of the condition whose seen instant falls in the window where listed status EQUALS blank, or a standing record of the condition whose first seen falls in the window and whose status EQUALS the listed status where listed status DOES NOT EQUAL blank. A condition has one shape, so its records are of that shape alone, a sighting carries no status so a listed status does not select it, a standing record is listed in the window its first seen falls in and in no other, and where none match the answer is empty.
+Term matching record: a sighting of the condition whose seen instant falls in the window, or a standing record of the condition whose first seen falls in the window, where listed status EQUALS blank; where listed status DOES NOT EQUAL blank, only a standing record of the condition whose first seen falls in the window and whose status EQUALS the listed status. A condition has one shape, so its records are of that shape alone, a sighting carries no status so a listed status does not select it, a standing record is listed in every window its first seen falls in and by its first seen alone, and where none match the answer is empty.
 
 The case space, and the rule that owns each case:
 
@@ -245,7 +245,7 @@ Projection: duplicate
 
 #### Invalid Request
 
-The refusal an action answers for an undeclared condition, a condition of the other shape, a blank or over-long input, a window that ends before it starts or has a blank bound, or a listed status that is not open, closed or blank. Nothing is written.
+The refusal an action answers for an undeclared condition, a condition of the other shape, a blank required input or an over-long one, a window that ends before it starts or has a blank bound, or a listed status that is not open, closed or blank. Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -756,7 +756,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -764,9 +764,10 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 4, String 2 through 4, and Capability requirement 4 and 5 deleted, each owned by the Execution Contract line its tombstone names, and then Capability requirement 7, owned by Execution Contract Input 9), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (condition-register.als + 14 twins, condition-register.tla + 10 twins) are left as they were
-last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at 486a3730 — foundational count 0, clean
+last gate: 2026-12-28 — Final Critique 9, a delta round, frozen at 77f4352d — foundational count 1, not clean
+foundational: 2026-12-28 — Final Critique 9 — Term matching record gated its standing clause by the listed status in a clause that read like the sighting clause's, so a [List Conditions] call with a blank listed status on a condition of standing shape answered every standing record in the window in one build and none in another (Term matching record, Operation 28, Operation 29, Term listed status)
 
 retired labels: 19
 open: none

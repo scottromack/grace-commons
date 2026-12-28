@@ -167,7 +167,7 @@
  "condition-register": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 5,
   "kind": "atom",
   "models": {
@@ -176,7 +176,7 @@
    "twins": 24
   },
   "recordless": false,
-  "status": "done \u2014 2026-11-28",
+  "status": "doing",
   "title": "Condition Register"
  },
  "consent": {
