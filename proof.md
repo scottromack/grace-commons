@@ -5,9 +5,8 @@ hero:
   h1: Proof
 ---
 {%- comment -%}
-Proof (unit `site: the front and the docs split, Home first`, revised 2026-12-09). The words are Scott's, word for word:
-grace-council assets/design/front-copy.md, "Proof" (Scott, 2026-12-09 1:49 PM Central: "This is good but in needs todo
-1.1"), so it is written for the shared to-do app and goes live when sharing does. Evidence (evidence.md) stays in the
+Proof (unit `site: the front and the docs split, Home first`, revised 2026-12-09). It is written for the shared to-do app
+and goes live when sharing does. Evidence (evidence.md) stays in the
 docs as its long form.
 
 Read from the system, never retyped: the stories are Shared Todo's Jobs (_plugins/front_jobs.rb), each shown once the
@@ -15,8 +14,8 @@ module that brings it is live (_data/front.yml's modules, _config.yml's front_li
 `proof: Shared Todo's stories proven end to end` has proven it (_data/front.yml's proven); the counts and their dates are
 _data/stats.json's (tools/taxonomy/generate_graph.py).
 
-The numbers say only what was counted (the 21:01Z decisions of 2026-12-09, by Scott's session under his "whatever you
-thing", applied in unit `site: the front's preview takes Scott's notes`): the first line is the patterns' own models'
+The numbers say only what was counted (the decisions of 2026-12-09, applied in unit
+`site: the front's preview takes Scott's notes`): the first line is the patterns' own models'
 states (`states_models_millions`), the twins' line carries their own count (`twins`), and the date is the span of the
 counted ledger lines (`states_counted_from` to `states_counted`). The cost block and the ladder's Measurement door are
 left off until a ledger is measured: evidence/measurement.md's last row is 2026-06-04.

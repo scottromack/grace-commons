@@ -43,7 +43,7 @@ Across the sample, **every transactional DocType decomposes into the same recurr
 
 ## Saturation verdict
 
-**The taxonomy holds against a real 279-DocType ERP at the substrate level.** Mining did *not* keep minting new primitives; it kept resurfacing the same handful — exactly the outcome the falsifiability metric predicts if the atoms carve real joints rather than fit the library's own examples. For a project Scott names as "the type we are targeting to build," the load-bearing claim lands: a real ERP's transactional backbone is expressible as compositions over the existing atom set plus a small number of new primitives.
+**The taxonomy holds against a real 279-DocType ERP at the substrate level.** Mining did *not* keep minting new primitives; it kept resurfacing the same handful — exactly the outcome the falsifiability metric predicts if the atoms carve real joints rather than fit the library's own examples. For a project of the type the library targets to build, the load-bearing claim lands: a real ERP's transactional backbone is expressible as compositions over the existing atom set plus a small number of new primitives.
 
 This is the emergent-invariant/taxonomy-saturation thesis confirmed from the reverse direction, and at scale — the strongest evidence yet that the library's primitive set is approximately *sufficient*, not just internally consistent.
 

@@ -6,9 +6,8 @@ hero:
 ---
 {%- comment -%}
 How (unit `site: the front and the docs split, Home first`, revised 2026-12-09): the four steps the Grace connector
-already says (Say, Draft, Review, Build), so the site and the chat say one thing. The words are Scott's, word for word:
-grace-council assets/design/front-copy.md, "How". Step 4 gains "or Grace builds it for you" only when the builder is
-offered to others (Scott, 2026-12-09 12:43 PM Central), and Start Here's "Build it yourself" goes with it.
+already says (Say, Draft, Review, Build), so the site and the chat say one thing.
+Step 4 gains "or Grace builds it for you" only when the builder is offered to others, and Start Here's "Build it yourself" goes with it.
 {%- endcomment -%}
 <div class="grid gap-6">
   <ol class="grid gap-6 md:grid-cols-2">
