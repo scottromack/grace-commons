@@ -48,7 +48,7 @@ The pressure-testing methodology (documented in full at [`pressure-testing.md`](
 
 GPT-4 is occasionally used as a second voice in Phase 4 when findings are ambiguous — a "tie-breaker" read with no prior context from the Claude sessions.
 
-From Phase 9 the passes run as the council's rounds ([`pressure-testing.md`](../how/pressure-testing.md)). A round freezes one page. Three readers, GRID, EOS and Linus, each a different model family, read it cold and report findings ranked foundational, refining or rhetorical. An officer triages every report against the page and the method, and writes the cures as one patch. A round that counts no foundational finding is triaged again by a fresh reader blind to the threshold, and the page is done only when that count holds. The mayor reviews the patch and commits it. Scott decides what no rule decides: a change of meaning, a design review a unit stops for, a ruling on the corpus.
+From Phase 9 the passes run as the council's rounds ([`pressure-testing.md`](../how/pressure-testing.md)). A round freezes one page. Three readers, GRID, EOS and Linus, each a different model family, read it cold and report findings ranked foundational, refining or rhetorical. An officer triages every report against the page and the method, and writes the cures as one patch. A round that counts no foundational finding is triaged again by a fresh reader blind to the threshold, and the page is done only when that count holds. The mayor reviews the patch and commits it. The maintainer decides what no rule decides: a change of meaning, a design review a unit stops for, a ruling on the corpus.
 
 ---
 
@@ -241,7 +241,7 @@ Human decision: Author set the migration's governing constraints — language on
 **2026-09-14 to 2026-10-31**
 Model: Claude (Cowork sessions, then the Gas City mayor) for the migration, the rewrites and the triage; reader seats through OpenCode for the rounds (*Reader models by month*).
 Work: The GRACE lang migration finished, and every specification was rewritten onto the Store contract, renamed the Database contract: rules a specification only restated about the database left it, cited once. The council's Final Critique rounds began on 2026-10-10 (Verified Repair, Final Critique 1): a frozen page, three reader seats, a triage of every finding, one commit of cures. From 2026-10-22 a round that counted no foundational finding was triaged a second time, blind to the threshold.
-Human decision: Basic history for every record became the contract's Database 5 (2026-10-20). Each commit is pushed (2026-10-21). A cure the rounds keep making is stated once, in its owner (2026-10-21). Drift is judged on what the readers read, not on whole files (2026-10-28). Scott's own drafts through the hosted connector are admitted when seen (2026-10-30).
+Human decision: Basic history for every record became the contract's Database 5 (2026-10-20). Each commit is pushed (2026-10-21). A cure the rounds keep making is stated once, in its owner (2026-10-21). Drift is judged on what the readers read, not on whole files (2026-10-28). The maintainer's own drafts through the hosted connector are admitted when seen (2026-10-30).
 
 ### Phase 10 — The council at scale (2026-11-01 to 2026-11-22)
 

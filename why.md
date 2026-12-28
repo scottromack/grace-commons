@@ -6,7 +6,7 @@ hero:
 ---
 {%- comment -%}
 Why (unit `site: the front and the docs split, Home first`, revised 2026-12-09): it leaves the docs for the front. The
-words are Scott's, word for word: grace-council assets/design/front-copy.md, "Why". The markup is the page's.
+markup is the page's.
 
 "How AI is used here is written down, and the log is public" and its link came back with unit `log: the AI usage log
 brought current` (2026-12-10), which brought log/ai-usage-log.md to the day.
