@@ -187,7 +187,7 @@ State 4: EVERY event type MAY carry days ahead.
 
 ```
 Event Type 1: [Make Event Type] MUST record EXACTLY ONE event type carrying the event type id the host allocated for the call.
-Event Type 3: IF the call's terms DOES NOT EQUAL the event type's terms THEN [Set Terms] MUST replace the event type's terms with the call's terms.
+Event Type 3: IF the call's terms DOES NOT EQUAL the event type's terms THEN [Set Terms] MUST replace the event type's terms with the call's terms, a days ahead the call leaves blank replacing the days ahead the event type carried.
 Event Type 4: An action MUST NOT change an event type's event type id.
 Event Type 5: [Make Event Type] MUST give the event type the call's terms.
 ```
@@ -303,7 +303,7 @@ NOTE: why Operation 11 — the event type's versions record only real changes.
 
 | Call | Case | Answer | Effect on the event types |
 |---|---|---|---|
-| [Set Terms] | no refusal listed before unknown-event-type applies, a blank, over-cap or non-string event type id among them, and no event type exists for the event type id | [Unknown Event Type] | none (Operation 9, Execution Contract Refusal 1) |
+| [Set Terms] | no refusal listed before unknown-event-type applies (a blank, over-cap or non-string event type id has one: Operation 1, Execution Contract Input 2, Execution Contract Input 3), and no event type exists for the event type id | [Unknown Event Type] | none (Operation 9, Execution Contract Refusal 1) |
 | [Set Terms] | the call is admitted, the event type exists and a term differs | ok | the event type's terms become the call's, its event type id stays (Event Type 3, Event Type 4, Operation 10) |
 | [Set Terms] | the call is admitted, the event type exists and every term is its own | ok | none, no write (Operation 11, Operation 10) |
 
@@ -382,7 +382,7 @@ Term found: the terms of one event type.
 Term none: the answer of [Read Event Type] that carries nothing.
 
 ```
-Operation 12: IF an event type carries the event type id THEN [Read Event Type] MUST answer found, carrying the event type's terms.
+Operation 12: IF an event type carries the event type id THEN [Read Event Type] MUST answer found, carrying the event type's terms, a days ahead blank where the event type carries none.
 Operation 13: IF no event type EXISTS for the event type id, including an event type id that is not a string, OR the event type id EQUALS blank OR the event type id EXCEEDS the string cap THEN [Read Event Type] MUST answer none.
 Operation 14: [Read Event Type] MUST NOT write.
 ```
@@ -416,7 +416,7 @@ Deleted: Invariant 2.1. Operation 12 owns it: a read answers the terms the event
 
 ### Concurrency
 
-Two [Set Terms] calls for one event type are serialized in the commit order (Execution Contract Order 1, Execution Contract Database 2): the later call's terms stand, and a read after both answers them (Operation 12); a caller that changes one term from an earlier read sends every other term as it read it, and so undoes a change another caller made to one of them between the two.
+Two [Set Terms] calls for one event type are serialized in the commit order (Execution Contract Order 1, Execution Contract Database 2): the later call's terms stand, and a read after both answers them (Operation 12); a caller that changes one term from an earlier read sends every other term as it read it, and so undoes a change another caller made to one of them between the two, the standing among them, which gates the bookings (Composition note 3).
 
 ### Indeterminate outcome
 
@@ -449,7 +449,7 @@ No action ends an event type, so the key offer names none under ends: an event t
 ## Left to others
 
 ```
-Non-goal 1: The atom MUST NOT make a booking.
+Non-goal 1: The atom MUST NOT make or move a booking.
 Non-goal 2: The atom MUST NOT count the bookings of an event type.
 Non-goal 3: The atom MUST NOT keep the terms a booking was made under.
 Non-goal 4: The atom MUST NOT hold the opening hours of an event type.
@@ -460,7 +460,7 @@ Non-goal 8: The atom MUST NOT refuse a booking made inside the minimum notice or
 Non-goal 9: The atom MUST NOT hold a booking for approval.
 ```
 
-NOTE: the owners — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), which holds the bookings of one start against the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the opening hours a calendar keeps (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); [Calendar Time](./calendar-time.idd), which says what a date means in a place, for the day and today the app's booking counts the days ahead in (Term days ahead, Non-goal 8); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead, every booking of an event type whose minimum notice reaches past its days ahead among them, and holds one for approval, which [Approval Step](./approval-step.idd) gates and [Provisional Commitment](./provisional-commitment.idd) holds while someone decides (Non-goal 8, Non-goal 9, Composition note 2).
+NOTE: the owners (Execution Contract Composition 1) — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), which holds the bookings of one start against the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the opening hours a calendar keeps (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); [Calendar Time](./calendar-time.idd), which says what a date means in a place, for the day and today the app's booking counts the days ahead in (Term days ahead, Non-goal 8); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead, and holds one for approval, which [Approval Step](./approval-step.idd) gates and [Provisional Commitment](./provisional-commitment.idd) holds while someone decides (Non-goal 8, Non-goal 9, Composition note 2).
 
 ```
 Composition note 1: A composing pattern MUST decide who may make an event type AND who may set an event type's terms, since [Make Event Type] and [Set Terms] check no caller (Non-goal 6).
@@ -578,7 +578,7 @@ Term cited: event type id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -586,10 +586,9 @@ Term cited: event type id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-28
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-28 — Final Critique 6, a delta round, frozen at 4643a9b5 — foundational count 1, not clean
-foundational: 2026-12-28 — Final Critique 6 — Read Event Type answered none for a blank or over-cap event type id only in a case row, which carries no force (GRACE-lang Force 24), while Execution Contract Input 2, Input 3 and Input 8 answer such an id invalid-request unless the specification states its own answer, so two builds answered the call two ways (Operation 13, Execution Contract Input 2, Input 8)
+last gate: 2026-12-28 — Final Critique 7, a full round, frozen at 266a6d86 — foundational count 0, clean
 
 retired labels: 12
 open: none
