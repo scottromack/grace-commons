@@ -1041,34 +1041,6 @@ Theorem twin_key_reopenTask_4_read_false : ~ twin_key_reopenTask_4_read.
 Proof. unfold twin_key_reopenTask_4_read. refute_held false ["valid"; "permitted"; "x"; "x"; "x"]. Qed.
 Print Assumptions twin_key_reopenTask_4_read_false.
 
-Goal twin_key_accept_5_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_accept_5_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_accept_5_dropped_false : ~ twin_key_accept_5_dropped.
-Proof. unfold twin_key_accept_5_dropped. refute_kept false ["valid"; "x"; "x"; "x"; "x"; "none"]. Qed.
-Print Assumptions twin_key_accept_5_dropped_false.
-
-Theorem twin_key_accept_5_ahead_false : ~ twin_key_accept_5_ahead.
-Proof. unfold twin_key_accept_5_ahead. refute_precedes false ["valid"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_accept_5_ahead_false.
-
-Goal twin_key_accept_5_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_accept_5_value_false : ~ twin_key_accept_5_value.
-Proof. unfold twin_key_accept_5_value. refute_same false ["valid"; "x"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_accept_5_value_false.
-
-Goal twin_key_accept_5_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_accept_5_read_false : ~ twin_key_accept_5_read.
-Proof. unfold twin_key_accept_5_read. refute_same false ["valid"; "x"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_accept_5_read_false.
-
 Goal twin_key_readList_2_dropped.
 Proof. Fail (solve [key_proof]). Abort.
 

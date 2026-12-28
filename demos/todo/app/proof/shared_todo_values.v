@@ -665,18 +665,6 @@ Theorem absent_key_reopenTask_4_holds : absent_key_reopenTask_4.
 Proof. unfold absent_key_reopenTask_4. say_absent false ["valid"; "permitted"; "x"; "x"; "absent"]. Qed.
 Print Assumptions absent_key_reopenTask_4_holds.
 
-Theorem value_key_accept_5_w1_holds : value_key_accept_5_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_accept_5_w1_holds.
-
-Theorem reach_accept_list_Ordering_Place_Item_holds : reach_accept_list_Ordering_Place_Item.
-Proof. unfold reach_accept_list_Ordering_Place_Item. reach false ["valid"; "x"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_accept_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_accept_5_holds : absent_key_accept_5.
-Proof. unfold absent_key_accept_5. say_absent false ["valid"; "x"; "x"; "x"; "x"; "none"]. Qed.
-Print Assumptions absent_key_accept_5_holds.
-
 Theorem value_key_readList_2_w1_holds : value_key_readList_2_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_readList_2_w1_holds.

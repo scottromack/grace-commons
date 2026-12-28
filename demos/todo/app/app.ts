@@ -388,13 +388,15 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
     answers.push(...OWING.get(call)!.followed.splice(0).map((f) => f.answer));
   }
 }
-/** The runner's loop (unit `proof: the runner is one printed function, on accept alone`): the core (gen/shared_todo_runner.ts,
- *  proved over its print in proof/runner_form.v) says which call is next, this makes the one call and tells the core its
- *  reply, until the core says the action is over. It runs an action whose step is printed over entries (`<name>OverEntries`).
- *  The core holds the order, the owed calls (gen/shared_todo_owed.ts, handed in as `owing`) and where a refusal ends the
- *  action; a call a refusal ends the action by throwing (runApp) as it did, and the checked memory of `runCall` is not kept. */
+/** The runner's loop (units `proof: the runner is one printed function, on accept alone` and `proof: the runner ends an
+ *  action itself, and its proofs print for every action`): the core (gen/shared_todo_runner.ts, proved over its print in
+ *  proof/runner_form.v) says which call is next, this makes the one call and tells the core its reply, a refusal as
+ *  the reply like any other (every call is made seeing its refusal), until the core says the action is over. It runs an
+ *  action whose step is printed over entries (`<name>OverEntries`). The core holds the order, the owed calls
+ *  (gen/shared_todo_owed.ts, handed in as `owing`) and where a refusal ends the action: it answers stopped, and this
+ *  returns that (runApp commits nothing). The `checked` memory of `runCall` is not kept. */
 async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
-  const injected = injection(draws), seen: unknown[] = [];
+  const injected = injection(draws), seen: any[] = [];
   const entries = (d: unknown) => step(stepRt, input, session ?? undefined, injected, d);
   const owing = (q: any, v: unknown) => owed(OWING.get(call)!.action, q.atom, q.action, q.args, v).map((o) => ({
     tag: { tag: o.kind === "check" ? "check" : o.kind === "follow-up" ? "followUp" : "onEnd" },
@@ -404,14 +406,16 @@ async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: u
   while (st.over.tag === "none") {
     const q = st.todo[0].ask, k = `${q.atom} ${q.action}`;
     const seam = q.seam === undefined ? CALL_SEAM[k]?.(q.args) : { ...CALL_SEAM[k]?.(q.args), ...q.seam };
-    const a = await callOf(call)(q.atom, q.action, q.args, { ...(q.answersRefusal ? { refusal: "answer" as const } : {}), ...(seam ? { seam } : {}) });
-    const refused = q.answersRefusal && a !== null && typeof a === "object" && "refused" in a;
+    const a = await callOf(call)(q.atom, q.action, q.args, { refusal: "answer", ...(seam ? { seam } : {}) });
+    const refused = a !== null && typeof a === "object" && Object.keys(a).length === 1 && "refused" in a;
     if (refused) seen.push(a.refused);
     st = runner.advance(entries, owing, none, "notKnown", (c: string) => ({ refused: seen[Number(c)] }), st,
                         refused ? { tag: "refused", value: String(seen.length - 1) } : { tag: "ok", value: a });
   }
   const end = st.over.value;
-  return end.tag === "answered" ? end.value : refuse(end.value.code, end.value.carries.tag === "given" ? end.value.carries.value : undefined);
+  if (end.tag === "answered") return end.value;
+  const told = /^\d+$/.test(end.value.code) ? seen[Number(end.value.code)] : undefined;   // a refusal a call answered, as it answered it
+  return told ? refuse(told.tag, told.value) : refuse(end.value.code, end.value.carries.tag === "given" ? end.value.carries.value : undefined);
 }
 /** What the host supplies at the seam for an atom's call, keyed by the call and never by an app action (join.md's SEAM
  *  row): the digest of the invitation token Accept and Decline carry (App permission 30; Invitation Term token digest). */

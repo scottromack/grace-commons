@@ -2899,6 +2899,10 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     rnm = f"grace.{slug}_runner"
 
     def ans(k):
+        if ent["on"] and isinstance(k, tuple):   # a follow-up's answer: the j-th of the `kept` answers of the entry of the call it follows
+            entry = LA.prim("optionals.withDefault", LA.record(f"{rnm}.Entry", [("own", {"list": []}), ("kept", {"list": []})]),
+                            LA.prim("lists.at", LA.int_lit(k[1]), V("entries")))
+            return LA.prim("optionals.withDefault", r("nothing"), LA.prim("lists.at", LA.int_lit(k[2]), LA.project(f"{rnm}.Entry", "kept", entry)))
         if ent["on"]:    # the first of the own answers of the entry at place k (the follow-up answers are the entry's `kept`)
             entry = LA.prim("optionals.withDefault", LA.record(f"{rnm}.Entry", [("own", {"list": []}), ("kept", {"list": []})]),
                             LA.prim("lists.at", LA.int_lit(k), V("entries")))
@@ -3216,7 +3220,12 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             # call answered the arm the follow-up offer names
             q = env["places"].get(mv["after"])
             skip = dict(env, places={**env["places"], mv["place"]: None})
-            if q is None or ent["on"]:    # over entries a follow-up's answer takes no place: it is kept in the entry of the call it follows
+            if ent["on"]:    # over entries a follow-up's answer takes no place of its own: it is kept in the entry of the call it follows
+                if q is None:
+                    return gen(moves, i + 1, k, skip)
+                j = sum(1 for v in env["places"].values() if isinstance(v, tuple) and v[1] == q)
+                return gen(moves, i + 1, k, dict(env, places={**env["places"], mv["place"]: ("kept", q, j)}))
+            if q is None:
                 return gen(moves, i + 1, k, skip)
             if mv.get("certain"):     # every other arm of the call it follows is refused above
                 return gen(moves, i + 1, k + 1, dict(env, places={**env["places"], mv["place"]: k}))
@@ -3290,7 +3299,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             test = LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit(camel_arm(arm)))
         return LA.if_else(test, take, gen(moves, i + 1, k, dict(env, false=env.get("false", ()) + (mv["when"],))))
 
-    defs, left, printed = [], {}, {}
+    defs, left, printed, deployed = [], {}, {}, {}
+    left_entries, entered = {}, []     # the actions whose step has no entry form (and why), and those that have one
     for name, flow in flows.items():
         try:
             cur["name"] = name
@@ -3303,7 +3313,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             del keyapps[n_apps:]
             continue
         params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
-        defs.append(LA.term_def(f"{svc}.{lower_camel_words(name)}", params, T("Next"), body,
+        if name not in FLAT_GONE:
+          defs.append(LA.term_def(f"{svc}.{lower_camel_words(name)}", params, T("Next"), body,
                                 f"{name}: " + "; ".join(f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] == "call" else "")
                                                         + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
         printed[name] = moves
@@ -3315,6 +3326,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         cur["name"] = label
         try:
             moves, ins = deployment_moves(sl, name, act)
+            deployed[label] = (name, act)
             body = gen(moves, 0, 0, {"places": {}, "validate": None, "optional": set()})
         except Unprinted as e:
             left[name] = str(e)
@@ -3325,22 +3337,37 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                                     f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] in ("call", "followed") else "")
                                     + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
         printed[name] = moves
-    # accept's step over the runner's entries (unit `proof: the runner is one printed function, on accept alone`, step 4): the
-    # same moves, the places counted over calls alone, what it does next a Plan; no other action has one yet
-    if ENTRY_FORM in printed:
-        cur["name"], cur["hook"], ent["on"] = ENTRY_FORM, False, True
-        flow = flows[ENTRY_FORM]
-        moves = step_moves(sl, ENTRY_FORM, flow)
-        body = gen(moves, 0, 0, {"places": {}, "validate": None, "optional": {i["name"] for i in flow["inputs"] if i["optional"]}})
-        ent["on"] = False
-        defs.append(LA.term_def(f"{svc}.{lower_camel_words(ENTRY_FORM)}OverEntries",
+    # each action's step over the runner's entries (units `proof: the runner is one printed function, on accept alone`, step 4, and
+    # `proof: the runner ends an action itself, and its proofs print for every action`, step 3): the same moves, the places counted
+    # over calls alone, what it does next a Plan. An action made for each record has none yet: `left_entries` says why.
+    for name in list(printed):
+        label = name.split(" (")[0]
+        try:
+            cur["name"], cur["hook"], ent["on"] = name, False, True
+            n_apps = len(keyapps)
+            if name in flows:
+                flow = flows[name]
+                moves = step_moves(sl, name, flow)
+                optional = {i["name"] for i in flow["inputs"] if i["optional"]}
+            else:
+                moves, _ins = deployment_moves(sl, deployed[label][0], deployed[label][1])
+                optional = set()
+            body = gen(moves, 0, 0, {"places": {}, "validate": None, "optional": optional})
+        except Unprinted as e:
+            left_entries[name] = str(e)
+            del keyapps[n_apps:]
+            continue
+        finally:
+            ent["on"] = False
+        defs.append(LA.term_def(f"{svc}.{lower_camel_words(label)}OverEntries",
                                 [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")),
                                  ("entries", {"list": {"variable": f"{rnm}.Entry"}})], {"variable": f"{rnm}.Plan"}, body,
-                                f"{ENTRY_FORM}, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
+                                f"{name}, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
+        entered.append(name)
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
                "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}
     twin_mod = None
-    gateapps, gate_notproved = (gate_apps(sl, printed, left) if rocq else ([], []))   # the permission checks, read twice
+    gateapps, gate_notproved = (gate_apps(sl, {k: v for k, v in printed.items() if k not in FLAT_GONE}, left) if rocq else ([], []))   # the permission checks, read twice
     if rocq:
         # the planted bugs, one pair for each key check: the check's refusal dropped, and the first call that takes the
         # checked value made ahead of the check (the twins of the unit's step 5); each is printed by the same form
@@ -3389,12 +3416,30 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                     continue
                 params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
                 fn = f"{lower_camel_words(a['action'])}_{a['place']}_{kind}"
-                tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}", params, T("Next"), body,
+                if a["action"] not in FLAT_GONE:
+                  tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}", params, T("Next"), body,
                                          f"{a['action']}, planted bug: " + {"dropped": "the refusal on the check answer dropped",
                                                                          "ahead": "the first call that takes the checked value made ahead of the check",
                                                                          "value": "the check asks about another value of the same type",
                                                                          "read": "the check asks another atom's read"}[kind]))
                 a["twins"][kind] = fn
+                if kind in ("dropped", "ahead") and a["action"] in entered:
+                    # the same planted bug over the runner's entries, for the bond statements (unit `proof: the runner ends an action
+                    # itself, and its proofs print for every action`, step 5)
+                    cur["name"], ent["on"] = a["action"], True
+                    try:
+                        ebody = gen(mvs, 0, 0, {"places": {}, "validate": None, "optional": env["optional"]})
+                    except Unprinted:
+                        ebody = None
+                    finally:
+                        ent["on"] = False
+                    if ebody is not None:
+                        eparams = params[:4] + [("entries", {"list": {"variable": f"{rnm}.Entry"}})]
+                        tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}_entries", eparams, {"variable": f"{rnm}.Plan"}, ebody,
+                                                 f"{a['action']}, over the runner's entries, planted bug: " + {
+                                                     "dropped": "the refusal on the check answer dropped",
+                                                     "ahead": "the first call that takes the checked value made ahead of the check"}[kind]))
+                        a.setdefault("twins_entries", {})[kind] = f"{fn}_entries"
         params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
         for c in gateapps:        # the planted bugs of each permission check (unit `proof: the permission gate proved in Rocq (Shared Todo)`)
             nec = [x for x in gateapps if x["action"] == c["action"] and x["kind"] == "need"]
@@ -3413,7 +3458,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                                              "scope": "the check asks another list's scope", "twice": "an earlier check's answer read for this one"}[kind]))
                 c["twins"][kind] = fn
         twin_mod = {"name": f"grace.{slug}_twins", "metadata": {"description": "Generated by tools/grace/lower_app.py --step-rocq: each key check's planted bugs", "comments": [], "seeAlso": [], "provisions": []},
-                    "dependencies": [{"module": seam}], "definitions": tdefs}
+                    "dependencies": [{"module": seam}, {"module": rnm}], "definitions": tdefs}
     work = out / "json-work" if rocq else hydra / f"step-{slug}"
     import shutil
     shutil.rmtree(work, ignore_errors=True)
@@ -3429,7 +3474,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         (work / "json" / "grace" / f"{slug}_twins.json").write_text(json.dumps(twin_mod, indent=1), encoding="utf-8")
         (work / "json" / "grace" / f"{slug}_runner_twins.json").write_text(json.dumps(runner_twins, indent=1), encoding="utf-8")
         optional = {n: {i["name"] for i in flows[n]["inputs"] if i["optional"]} for n in printed if n in flows}
-        return print_key_statements(page, slug, svc, keyapps, left, printed, rocq, out, sl, (gateapps, gate_notproved, optional))
+        return print_key_statements(page, slug, svc, keyapps, left, printed, rocq, out, sl, (gateapps, gate_notproved, optional), left_entries)
     src = lower_build.generate(work / "json", hydra, work)
     out.mkdir(parents=True, exist_ok=True)
     for f in sorted(src.rglob("*.ts")):
@@ -3448,6 +3493,9 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         "value its `injected` argument holds under the name, opaque to it. */\n"
         f"export const draws = {json.dumps(sl['lx'].draws)} as const;\n", encoding="utf-8")
     print(f"{out}: {len(printed)} actions' steps printed, {len(left)} left; {picks}")
+    print(f"  {len(entered)} of {len(printed)} steps also printed over the runner's entries; {len(left_entries)} have no entry form:")
+    for n, why in left_entries.items():
+        print(f"    {n}: {why}")
     for n, mv in printed.items():
         print(f"  {n}: " + ", ".join(f"{m['atom']} {m['action']}" for m in mv if m["kind"] == "call"))
     for n, why in left.items():
@@ -3455,7 +3503,6 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     return 0
 
 
-ENTRY_FORM = "accept"    # the one action whose step is also printed over entries (the runner trial)
 
 
 class KeyFinding(Exception):
@@ -3607,8 +3654,14 @@ def _list(xs: list) -> str:
     return "[" + "; ".join(json.dumps(x) for x in xs) + "]"
 
 
+# The actions whose flat step has left (unit `proof: the runner ends an action itself, and its proofs print for every action`,
+# step 6): the app drives them over the runner's entries, so the flat step and the flat statements of it (key, value, twin and
+# gate statements) are not printed; their bond statements, over the entries, are. Each action that moves to the runner joins it.
+FLAT_GONE = frozenset({"accept"})
+
+
 def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], left: dict, printed: dict,
-                         rocq: Path, out: Path, sl: dict, gate: tuple | None = None) -> int:
+                         rocq: Path, out: Path, sl: dict, gate: tuple | None = None, left_entries: dict | None = None) -> int:
     """`--step-rocq`: the key kind's promise (Bonds Key 21 to 24) applied to each referential integrity check the
     printed steps make, as Rocq statements (shared_todo_key_statements.v) and the one line that proves each
     (shared_todo_keys.v). The promise is key_form.v's `key_kept`, written once for every step function; an application
@@ -3688,7 +3741,7 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
     reached_done = set()
     unproved_v = []
     vcount = {"same": 0, "held": 0, "reach": 0, "absent": 0, "twins": 0}
-    for n, (a, text) in enumerate(stated, 1):
+    for n, (a, text) in enumerate([x for x in stated if x[0]["action"] not in FLAT_GONE], 1):
         nm = f"key_{name_of(a)}_{a['place']}"
         names[nm] = names.get(nm, 0) + 1
         st.append(f"(* Key check {n}: {a['action']}: {a['check']}, the answer at place {a['place']} among the answers "
@@ -3796,18 +3849,83 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
             tpf.append(f"Theorem twin_{nm}_{kind}_false : ~ twin_{nm}_{kind}.\nProof. unfold twin_{nm}_{kind}. {tac} {str(nm_).lower()} {_list(ans)}. Qed.\n"
                        f"Print Assumptions twin_{nm}_{kind}_false.\n\n")
             vcount["twins"] += 1
+    # the key bond over the runner's entries (unit `proof: the runner ends an action itself, and its proofs print for every action`,
+    # step 3): for each check and each call that takes its value, runner_form.v's `bond_in_step` of the step printed over
+    # entries, its three promises in one: wherever the step makes the call, the step on the entries before it made the check, on
+    # the very value the call takes, its refusal not read as an answer, and the check's answer does not say the parent is absent.
+    # The proof names the place of the check among the entries; Rocq checks it (`bond_proof`).
+    bst = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                 f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service runner_form.\n\n"]
+    bpf = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                 f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service key_form runner_form {slug}_bond_statements.\n\n"]
+    bnot, bcount, btcount = [], 0, 0
+    btst = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                  f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_twins runner_form.\n\n"]
+    btpf = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                  f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_twins key_form runner_form {slug}_bond_twin_statements.\n\n"]
+    S_ = f"grace.{slug}_seam"
+    for n, (a, text) in enumerate(stated, 1):
+        moves, c = a["moves"], tuple(a["cond"])
+        callx = next(x for x, m in enumerate(moves) if m["kind"] in ("call", "followed") and m["place"] == c[1])
+        label = a["action"].split(" (")[0]
+        if left_entries and a["action"] in left_entries:
+            bnot.append((a["action"], f"the check at place {a['place']}: {left_entries[a['action']]}"))
+            continue
+        if moves[callx]["kind"] != "call":
+            bnot.append((a["action"], f"the check at place {a['place']} is a follow-up's answer, which takes no place of its own over entries"))
+            continue
+        place = sum(1 for m in moves[:callx] if m["kind"] == "call")     # the check's place among the entries: one for each call before it
+        if c[0] == "tag is":
+            absent = f"(fun _ a => {S_}.runtime_tagOf rt a = {q(camel_arm(c[2]))}%string)"
+        elif c[0] == "no record":
+            absent = f"(fun ky a => {S_}.runtime_isAbsent rt ({S_}.runtime_find rt {q(camel(c[2]))}%string a ky) = true)"
+        else:     # record lacks
+            absent = f"(fun ky a => hydra.core.lib.logic.not ({S_}.runtime_same rt ({S_}.runtime_field rt {q(camel(c[2]))}%string a) ky) = true)"
+        fnm = f"grace.{slug}_service.{lower_camel_words(label)}OverEntries"
+        nm = f"bond_{name_of(a)}_{a['place']}"
+        for w, (wa, wn) in enumerate(a["writes"], 1):
+            rd = value_reading(sl, a, (wa, wn))
+            ckpred = f"{S_}.call_atom ck = {q(rd['ck'][0])}%string /\\ {S_}.call_action ck = {q(rd['ck'][1])}%string"
+            if rd["form"] == "same":
+                ckpred += f" /\\ List.nth_error ({S_}.call_args ck) {rd['i']} = Some ky"
+            bst.append(f"(* Key check {n}, call {w} ({a['action']}): wherever the step over entries makes {wa}'s {wn} with the value in its argument {rd['k']}, "
+                       f"the step on the entries before it made {rd['ck'][0]}'s {rd['ck'][1]} "
+                       f"({'asking about that value' if rd['form'] == 'same' else 'whose answer holds that value'}), its refusal not read as an answer, "
+                       f"and the answer it was given does not say the parent is absent ({a['bond']}). *)\n"
+                       f"Definition {nm}_w{w} (rt : {S_}.Runtime) : Prop :=\n"
+                       f"  bond_in_step ({S_}.Value * {S_}.Value * {S_}.Value)\n"
+                       f"    (fun g d => let '(input, session, injected) := g in {fnm} rt input session injected d)\n"
+                       f"    (fun q ky => {S_}.call_atom q = {q(wa)}%string /\\ {S_}.call_action q = {q(wn)}%string /\\ List.nth_error ({S_}.call_args q) {rd['k']} = Some ky)\n"
+                       f"    (fun ck ky => {ckpred})\n"
+                       f"    {absent}.\n\n")
+            bpf.append(f"Theorem {nm}_w{w}_holds (rt : {S_}.Runtime) : {nm}_w{w} rt.\nProof. bond_proof {place}. Qed.\nPrint Assumptions {nm}_w{w}_holds.\n\n")
+            bcount += 1
+            for kind, tfn in (a.get("twins_entries") or {}).items():      # the planted bugs: the check's refusal dropped, the write ahead of the check
+                btst.append(f"Definition twin_{nm}_w{w}_{kind} (rt : {S_}.Runtime) : Prop :=\n"
+                            f"  bond_in_step ({S_}.Value * {S_}.Value * {S_}.Value)\n"
+                            f"    (fun g d => let '(input, session, injected) := g in grace.{slug}_twins.{tfn} rt input session injected d)\n"
+                            f"    (fun q ky => {S_}.call_atom q = {q(wa)}%string /\\ {S_}.call_action q = {q(wn)}%string /\\ List.nth_error ({S_}.call_args q) {rd['k']} = Some ky)\n"
+                            f"    (fun ck ky => {ckpred})\n"
+                            f"    {absent}.\n\n")
+                btpf.append(f"Goal forall rt : {S_}.Runtime, twin_{nm}_w{w}_{kind} rt.\nProof. intro rt. Fail (solve [bond_proof {place}]). Abort.\n\n")
+                btcount += 1
+    bst.append("(* Not stated, each with why:\n" + "".join(f"   {x}: {y}\n" for x, y in bnot) + "   *)\n")
     why = ("a value_ statement of a call made where a list answer holds one, which same_proof does not step through (a refusal on two "
            "input values being the same is not the reason: the witness's second mode, `W true`, reads each field as its own name)")
     if unproved_v:
         vpf.append(f"(* Stated and not shown, each with why: {why}:\n" + "".join(f"   {x}\n" for x in unproved_v) + "   *)\n")
-    st.append("(* Not stated, each with why:\n" + "".join(f"   {x}: {y}\n" for x, y in notstated)
+    st.append("(* Not stated, each with why:\n" + "".join(f"   {x}: {y}\n" for x, y in notstated if x not in FLAT_GONE)
               + "   not printed (left to app.ts): " + "; ".join(f"{k}" for k in left) + ". *)\n")
     rocq.mkdir(parents=True, exist_ok=True)
     (rocq / f"{slug}_key_statements.v").write_text("".join(st), encoding="utf-8")
     (rocq / f"{slug}_keys.v").write_text("".join(pf), encoding="utf-8")
     (rocq / f"{slug}_value_statements.v").write_text("".join(vst), encoding="utf-8")
     (rocq / f"{slug}_values.v").write_text("".join(vpf), encoding="utf-8")
+    (rocq / f"{slug}_bond_statements.v").write_text("".join(bst), encoding="utf-8")
+    (rocq / f"{slug}_bonds.v").write_text("".join(bpf), encoding="utf-8")
     (rocq / "twins").mkdir(exist_ok=True)
+    (rocq / "twins" / f"{slug}_bond_twin_statements.v").write_text("".join(btst), encoding="utf-8")
+    (rocq / "twins" / f"{slug}_bond_twins.v").write_text("".join(btpf), encoding="utf-8")
     (rocq / "twins" / f"{slug}_twin_statements.v").write_text("".join(tst), encoding="utf-8")
     (rocq / "twins" / f"{slug}_twins.v").write_text("".join(tpf), encoding="utf-8")
     if gate:
@@ -3816,8 +3934,9 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
         print(f"{rocq}: the permission gate: {gc['checks']} checks of {len(gc['actions'])} actions' steps ({gc['need']} the need names), "
               f"{gc['known']} known-caller statements, {gc['made']} shown made, {gc['goes']} shown to go on, {gc['twins']} planted bugs shown false; "
               f"{len(gate_notproved)} actions the need names are not printed")
-    print(f"{rocq}: {len(stated)} key checks stated over {len({a['action'] for a, _ in stated})} actions' steps, "
+    print(f"{rocq}: {len([x for x in stated if x[0]['action'] not in FLAT_GONE])} key checks stated over {len({a['action'] for a, _ in stated if a['action'] not in FLAT_GONE})} actions' steps, "
           f"{len(notstated)} checks not stated, {len(left)} actions left; {len(printed)} steps printed; the third promise: "
+          f"{bcount} bond_in_step statements over entries ({len(bnot)} checks not stated, {btcount} planted bugs shown not proved), "
           f"{vcount['same']} key_same and {vcount['held']} key_held, {vcount['reach']} calls shown reached, {vcount['absent']} checks shown able "
           f"to say absent, {vcount['twins']} twins shown false")
     return 0
