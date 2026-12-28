@@ -71,6 +71,14 @@ export interface Runtime {
    */
   readonly precedes: ((...args: any[]) => any);
   /**
+   * a yes or a no as a value an answer carries (the marks overdue and due today)
+   */
+  readonly truth: ((...args: any[]) => any);
+  /**
+   * a whole number as a value (a place in a sequence: Term place)
+   */
+  readonly number: ((...args: any[]) => any);
+  /**
    * the blank value an answer carries for a field that holds none (GRACE-lang Term blank)
    */
   readonly blank: Value;

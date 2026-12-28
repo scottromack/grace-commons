@@ -258,6 +258,10 @@ export const stepRt = {
   },
   // the first instant is before the second, instants compared as instants (Term overdue, Term due today)
   precedes: (a: string, b: string) => rt.instantKey(a) < rt.instantKey(b),
+  // a yes or a no as a value an answer carries (the marks overdue and due today)
+  truth: (b: boolean) => b,
+  // a whole number as a value (a place in a sequence)
+  number: (n: number) => n,
   // the blank value an answer carries for a field that holds none (GRACE-lang Term blank)
   blank: null,
   // the records an answer holds, in its order

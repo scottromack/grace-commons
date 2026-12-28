@@ -1118,26 +1118,26 @@ def main() -> int:
           "Task's Read answered" in tampered(order), tampered(order))
 
     def look(t):        # a Look Up made for every task, not the tasks whose Count answers one
-        lets(t, "asked")["value"] = ("pairs", ("var", "taskIds"), ("var", "subjects"))
+        lets(t, "asked")["value"] = ("pairs", ("list var", "taskIds"), ("list var", "subjects"))
     check("a Look Up made where Count answers none stops the print", "Look Up" in tampered(look) and "Count" in tampered(look),
           tampered(look))
 
     def left_out(t):    # the tasks in the order Task's Read gave them, not the sequence's
-        out = t[-1]["value"][1][0][1]
+        out = t[-1]["value"][1][0][1][1]
         keep = out[2]
-        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], (out[0], out[1], ("keep list", keep[1], ("var", "tasks"), keep[3]), out[3]))
+        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], ("list of", (out[0], out[1], ("keep list", keep[1], ("list var", "tasks"), keep[3]), out[3])))
     check("a task left out of its order stops the print", "in the order" in tampered(left_out), tampered(left_out))
 
     def renumbered(t):  # the places counted after the tasks Task's Read did not answer are left out
-        out = t[-1]["value"][1][0][1]
+        out = t[-1]["value"][1][0][1][1]
         keep = out[2]
         placed = ("placed", ("map list", "q", keep[2], ("var", "q")))
-        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], (out[0], out[1], ("keep list", keep[1], placed, keep[3]), out[3]))
+        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], ("list of", (out[0], out[1], ("keep list", keep[1], placed, keep[3]), out[3])))
     check("a place renumbered stops the print", "its own number" in tampered(renumbered), tampered(renumbered))
 
     def no_keeper(t):   # the keeper of each actor id is not read
         i = next(j for j, m in enumerate(t) if m["kind"] == "call" and m["action"] == "Read" and m["atom"] == "Permissions"
-                 and m.get("each") and m["each"]["list"] == ("var", "actors"))
+                 and m.get("each") and m["each"]["list"] == ("list var", "actors"))
         del t[i]
     check("a keeper not read stops the print", "keeper" in tampered(no_keeper), tampered(no_keeper))
     # the words of a branch are read against the call's signature: a word that is no arm of it fails the print

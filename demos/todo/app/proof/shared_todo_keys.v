@@ -428,6 +428,18 @@ Theorem key_accept_5_w1_holds : key_accept_5_w1.
 Proof. precedes_proof. Qed.
 Print Assumptions key_accept_5_w1_holds.
 
+Theorem key_readList_2_holds : key_readList_2.
+Proof. key_proof. Qed.
+Print Assumptions key_readList_2_holds.
+
+Theorem key_readList_2_w1_holds : key_readList_2_w1.
+Proof. precedes_proof. Qed.
+Print Assumptions key_readList_2_w1_holds.
+
+Theorem key_readList_2_w2_holds : key_readList_2_w2.
+Proof. precedes_proof. Qed.
+Print Assumptions key_readList_2_w2_holds.
+
 Theorem key_addAgent_5_holds : key_addAgent_5.
 Proof. key_proof. Qed.
 Print Assumptions key_addAgent_5_holds.

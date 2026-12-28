@@ -2018,7 +2018,7 @@ def list_read(sl: dict, name: str):
 
     def let(n, v):
         moves.append({"kind": "let", "name": n, "value": v, "rule": f"the {name} row"})
-        return var(n)
+        return ("list var", n)
 
     def cinput(atom, action):
         ins = lx.atoms[atom].actions[action].inputs
@@ -2037,7 +2037,7 @@ def list_read(sl: dict, name: str):
     if "none" not in lx.atoms["List"].actions["Read List"].answers:
         raise Unprinted(f"the {name} row: List's Read List answers no none (Bonds Key 24)")
     moves.append({"kind": "refuse", "code": "not-known", "if": ("tag is", rl["place"], "none"),
-                  "rule": "Bonds Key 21, Key 24, Execution Contract Refusal 3"})
+                  "rule": "Bonds Key 24, Execution Contract Refusal 3 (the row's own Read List, Bonds Key 21)"})
     seq = call("task Ordering", "Read Order", cinput("task Ordering", "Read Order"))
     tsk = call("Task", "Read", cinput("Task", "Read"))
     tasks = let("tasks", ("items", A(tsk["place"])))
@@ -2113,7 +2113,7 @@ def list_read(sl: dict, name: str):
                 [(f, fld(f, tv)) for f in fields("Task")] + [
                     (LIST_NAMES["place"], n),
                     (LIST_NAMES["active assignment"], ("if", ("tagged", active, "assignment"), named(("value", active)), blank)),
-                    (LIST_NAMES["history"], ("map list", "x", ("items", history), named(var("x")))),
+                    (LIST_NAMES["history"], ("list of", ("map list", "x", ("items", history), named(var("x"))))),
                     (LIST_NAMES["due day"], ("if", ("tagged", duev, "found"), fld(due_day, ("value", duev)), blank)),
                     (LIST_NAMES["emoji"], ("if", ("is absent", h1), blank, ("record", [
                         (LIST_NAMES["reaction name"], ("only", fld("p1", h1))),
@@ -2121,16 +2121,16 @@ def list_read(sl: dict, name: str):
                         (LIST_NAMES["setter's shown name"], ("apply", "setterShown", fld("p1", fld("p0", h1))))])))],
                 [(("not", ("is blank", by)), [(LIST_NAMES["completer's shown name"], shown1(by))]),
                  (("not", ("is absent", dayv)), [
-                     (LIST_NAMES["overdue"], ("not", ("precedes", nowv, fld(day_end, dayv)))),
-                     (LIST_NAMES["due today"], ("all", [("not", ("precedes", nowv, fld(day_start, dayv))),
-                                                       ("precedes", nowv, fld(day_end, dayv))]))])])
+                     (LIST_NAMES["overdue"], ("truth", ("not", ("precedes", nowv, fld(day_end, dayv))))),
+                     (LIST_NAMES["due today"], ("truth", ("all", [("not", ("precedes", nowv, fld(day_start, dayv))),
+                                                                 ("precedes", nowv, fld(day_end, dayv))])))])])
         return ("let in", [("task", ("for key", task_ids, tasks, idv))], body)
 
     placed = ("placed", ("items", A(seq["place"])))
     answered = ("keep list", "r", placed, ("holds", task_ids, fld("p0", var("r"))))
-    tasks_out = ("map list", "r", answered, row_of(fld("p0", var("r")), fld("p1", var("r"))))
-    persons = ("map list", "p", ("once", [people]), ("record", [
-        (LIST_NAMES["actor id"], var("p")), (LIST_NAMES["shown name"], shown1(var("p")))]))
+    tasks_out = ("list of", ("map list", "r", answered, row_of(fld("p0", var("r")), fld("p1", var("r")))))
+    persons = ("list of", ("map list", "p", ("once", [people]), ("record", [
+        (LIST_NAMES["actor id"], var("p")), (LIST_NAMES["shown name"], shown1(var("p")))])))
     author = fld(author_f, ("value", A(rl["place"])))
     answer = ("record", [(LIST_NAMES["tasks"], tasks_out), (LIST_NAMES["persons on the list"], persons),
                          (LIST_NAMES["author"], author), (LIST_NAMES["author's shown name"], shown1(author))])
@@ -2150,33 +2150,33 @@ def list_read_checked(name: str, moves: list[dict]) -> None:
     if len(tr) != 1 or len(ro) != 1:
         raise bad(f"{len(tr)} calls of Task's Read and {len(ro)} of task Ordering's Read Order, and one of each is the row's")
     if lets.get("tasks") != ("items", ("answer", tr[0]["place"])) or not (
-            isinstance(lets.get("taskIds"), tuple) and lets["taskIds"][:3] == ("map list", "t", ("var", "tasks"))):
+            isinstance(lets.get("taskIds"), tuple) and lets["taskIds"][:3] == ("map list", "t", ("list var", "tasks"))):
         raise bad("a task the calls are made for is not one Task's Read answered")
     for atom, action in (("Assignment", "Active For"), ("Assignment", "History For"), ("Due Date", "Read"),
                          ("Reaction", "Count")):
         got = at(atom, action)
-        if len(got) != 1 or not got[0]["each"] or got[0]["each"].get("list") != ("var", "taskIds"):
+        if len(got) != 1 or not got[0]["each"] or got[0]["each"].get("list") != ("list var", "taskIds"):
             raise bad(f"{atom}'s {action} is not made for each task Task's Read answered, and for no other")
     cnt, lku = at("Reaction", "Count")[0], at("Reaction", "Look Up")
     cv = lets.get("counted")
-    if len(lku) != 1 or not lku[0]["each"] or lku[0]["each"].get("list") != ("var", "asked") or not (
-            lets.get("asked", ("",))[:2] == ("pairs", ("var", "counted")) and isinstance(cv, tuple) and cv[0] == "map list"
-            and cv[2][0] == "keep list" and cv[2][2] == ("beside", ("var", "taskIds"), ("answer", cnt["place"]))
+    if len(lku) != 1 or not lku[0]["each"] or lku[0]["each"].get("list") != ("list var", "asked") or not (
+            lets.get("asked", ("",))[:2] == ("pairs", ("list var", "counted")) and isinstance(cv, tuple) and cv[0] == "map list"
+            and cv[2][0] == "keep list" and cv[2][2] == ("beside", ("list var", "taskIds"), ("answer", cnt["place"]))
             and cv[2][3][0] == "nonempty"):
         raise bad("Reaction's Look Up is made where Reaction's Count of the task answers no reaction name")
     ans = next((m for m in moves if m["kind"] == "answer"), None)
-    tasks_out = ans["value"][1][0][1] if ans and ans["value"][0] == "record" else None
+    tasks_out = ans["value"][1][0][1][1] if ans and ans["value"][0] == "record" and ans["value"][1][0][1][0] == "list of" else None
     ok = (isinstance(tasks_out, tuple) and tasks_out[0] == "map list" and isinstance(tasks_out[2], tuple)
           and tasks_out[2][0] == "keep list" and tasks_out[2][2] == ("placed", ("items", ("answer", ro[0]["place"])))
-          and tasks_out[2][3][:2] == ("holds", ("var", "taskIds")))
+          and tasks_out[2][3][:2] == ("holds", ("list var", "taskIds")))
     if not ok:
         raise bad("the answer's tasks are not each task Task's Read answered, in the order task Ordering's Read Order gives, "
                   "each with its own number in that sequence (a task left out of its order, or a place renumbered)")
     for who, src, ids in (("each actor id", "actors", "actors"), ("each setter", "setters", "setters")):
-        reads = [m for m in at("Permissions", "Read") if m["each"] and m["each"].get("list") == ("var", src)]
-        profs = [m for m in at("Profile", "Read Profile") if m["each"] and m["each"].get("list") == ("var", src)]
+        reads = [m for m in at("Permissions", "Read") if m["each"] and m["each"].get("list") == ("list var", src)]
+        profs = [m for m in at("Profile", "Read Profile") if m["each"] and m["each"].get("list") == ("list var", src)]
         keeps = [m for m in at("Profile", "Read Profile") if m["each"] and m["each"].get("list") in (
-            ("var", "keepers"), ("var", "setterKeepers"))]
+            ("list var", "keepers"), ("list var", "setterKeepers"))]
         if len(reads) != 1 or len(profs) != 1 or not keeps:
             raise bad(f"the keeper of {who} is not read (Permissions' Read of the scope `keeper` of each, then Profile's Read "
                       "Profile of each keeper it finds)")
@@ -2716,6 +2716,8 @@ SEAM_TYPES = {
     "listOf": (("list", "Value"), "Value", "an answer that is the values one after another, in their order (the form `the answer carries each <record> of <a call's answer> with its <field>`)"),
     "once": (("list", "Value"), ("list", "Value"), "the values that are not blank, the first of equals kept, an optional one as the value it holds (a list worked out: each actor id once, Term person on the list)"),
     "precedes": ("Value", ("Value", "boolean"), "the first instant is before the second, instants compared as instants (Term overdue, Term due today)"),
+    "truth": ("boolean", "Value", "a yes or a no as a value an answer carries (the marks overdue and due today)"),
+    "number": ("int32", "Value", "a whole number as a value (a place in a sequence: Term place)"),
     "blank": (None, "Value", "the blank value an answer carries for a field that holds none (GRACE-lang Term blank)"),
     "dropSuffix": ("string", ("Value", "Value"), "the value's text with that suffix taken off where it ends in it (Term scope length)"),
     "isAbsent": ("Value", "boolean", "the value is nothing: an input the call omits, or no record a find answers"),
@@ -2905,6 +2907,9 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
 
     def expr(e, env):
         kind = e[0]
+        # the Value an answer is and the list of Values a worked-out list is are two types: `lst` is the list of either
+        lst = lambda x: expr(x, env) if x[0] in ("list var", "items", "map list", "keep list", "bind", "once", "beside", "pairs",
+                                                 "placed", "list") else r("items", expr(x, env))
         if kind == "input":
             return (r("omitted", lit(e[1]), V("input")) if e[1] in env["optional"] else r("field", lit(e[1]), V("input")))
         if kind == "session":
@@ -2945,7 +2950,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             return r("beforeLast" if kind == "before last" else "afterLast", lit(e[1]), expr(e[2], env))
         if kind == "only":
             return LA.prim("optionals.withDefault", r("nothing"),
-                           LA.prim("lists.at", LA.int_lit(0), r("items", expr(e[1], env))))
+                           LA.prim("lists.at", LA.int_lit(0), lst(e[1])))
         if kind == "found":     # the record of an answer that carries each value named, by its field, or nothing
             def carries(f, v):
                 if v[0] == "arm":
@@ -2995,39 +3000,41 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         # a list worked out from earlier answers (list_read's forms: LIST_FORMS) and what is made of one
         pair = lambda a_, b_: r("record", {"list": [lit("p0"), lit("p1")]}, {"list": [a_, b_]})
         two = lambda f_, xs, ys: LA.prim("lists.zipWith", LA.lam("a", T("Value"), LA.lam("b", T("Value"), f_)), xs, ys)
-        if kind == "var":
+        if kind in ("var", "list var"):
             return V(e[1])
         if kind == "items":
             return r("items", expr(e[1], env))
+        if kind == "list of":           # the Value a list of Values is
+            return r("listOf", lst(e[1]))
         if kind == "list":
             return {"list": [expr(x, env) for x in e[1]]}
         if kind == "map list":          # F6: each item as a record of the body
-            return LA.prim("lists.map", LA.lam(e[1], T("Value"), expr(e[3], env)), r("items", expr(e[2], env)))
+            return LA.prim("lists.map", LA.lam(e[1], T("Value"), expr(e[3], env)), lst(e[2]))
         if kind == "keep list":         # F6: the items the test holds
-            return LA.prim("lists.filter", LA.lam(e[1], T("Value"), expr(e[3], env)), r("items", expr(e[2], env)))
+            return LA.prim("lists.filter", LA.lam(e[1], T("Value"), expr(e[3], env)), lst(e[2]))
         if kind == "bind":              # the lists the body makes of each item, one after another
-            return LA.prim("lists.bind", r("items", expr(e[2], env)), LA.lam(e[1], T("Value"), expr(e[3], env)))
+            return LA.prim("lists.bind", lst(e[2]), LA.lam(e[1], T("Value"), expr(e[3], env)))
         if kind == "once":              # F3: the values of these lists that are not blank, the first of equals kept
-            return r("once", LA.prim("lists.concat", {"list": [r("items", expr(x, env)) for x in e[1]]}))
+            return r("once", LA.prim("lists.concat", {"list": [lst(x) for x in e[1]]}))
         if kind == "beside":            # F1: each item with the answer the call made for the same item gave
-            return two(pair(V("a"), V("b")), r("items", expr(e[1], env)), r("items", expr(e[2], env)))
+            return two(pair(V("a"), V("b")), lst(e[1]), lst(e[2]))
         if kind == "pairs":             # F4: each of one list with each of the other, the first list's order first
             return LA.prim("lists.concat", LA.prim("lists.map", LA.lam("a", T("Value"), LA.prim(
-                "lists.map", LA.lam("b", T("Value"), pair(V("a"), V("b"))), r("items", expr(e[2], env)))),
-                r("items", expr(e[1], env))))
+                "lists.map", LA.lam("b", T("Value"), pair(V("a"), V("b"))), lst(e[2]))), lst(e[1])))
         if kind == "placed":            # F5: each item with its number in the sequence, from 1
-            xs = r("items", expr(e[1], env))
-            return two(pair(V("a"), V("b")), xs, LA.prim("math.range", LA.int_lit(1),
-                                                         LA.prim("math.add", LA.prim("lists.length", xs), LA.int_lit(1))))
+            xs = lst(e[1])
+            nums = LA.prim("lists.map", LA.lam("n", I32, r("number", V("n"))),
+                           LA.prim("math.range", LA.int_lit(1), LA.prim("math.add", LA.prim("lists.length", xs), LA.int_lit(1))))
+            return two(pair(V("a"), V("b")), xs, nums)
         if kind == "for key":           # F2: the answer of the call made for that key
-            zipped = two(pair(V("a"), V("b")), r("items", expr(e[1], env)), r("items", expr(e[2], env)))
+            zipped = two(pair(V("a"), V("b")), lst(e[1]), lst(e[2]))
             hit = LA.prim("lists.filter", LA.lam("k", T("Value"), r("same", r("field", lit("p0"), V("k")), expr(e[3], env))), zipped)
             return r("field", lit("p1"), LA.prim("optionals.withDefault", r("nothing"), LA.prim("lists.at", LA.int_lit(0), hit)))
         if kind == "holds":             # the list holds the value
             return LA.prim("ordering.gt", LA.prim("lists.length", LA.prim("lists.filter", LA.lam(
-                "k", T("Value"), r("same", V("k"), expr(e[2], env))), r("items", expr(e[1], env)))), LA.int_lit(0))
+                "k", T("Value"), r("same", V("k"), expr(e[2], env))), lst(e[1]))), LA.int_lit(0))
         if kind == "nonempty":
-            return LA.prim("ordering.gt", LA.prim("lists.length", r("items", expr(e[1], env))), LA.int_lit(0))
+            return LA.prim("ordering.gt", LA.prim("lists.length", lst(e[1])), LA.int_lit(0))
         if kind == "tagged":
             return LA.prim("equality.equal", r("tagOf", expr(e[1], env)), lit(camel_arm(e[2])))
         if kind == "all":
@@ -3039,6 +3046,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             return LA.prim("logic.not", expr(e[1], env))
         if kind == "precedes":
             return r("precedes", expr(e[1], env), expr(e[2], env))
+        if kind == "truth":             # a yes or a no as the value an answer carries
+            return r("truth", expr(e[1], env))
         if kind == "blank":
             return r("blank")
         if kind == "nothing":
@@ -3229,7 +3238,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             if None in qs:
                 raise Unprinted(f"{mv['atom']}'s {mv['action']} is made for each record of a call this path does not make")
             if e.get("list") is not None:      # for each item of a list worked out from the answers so far (list_read)
-                held = r("items", expr(e["list"], env))
+                held = expr(e["list"], env)
             elif e.get("values"):      # for each of the values the row names (the call's own inputs)
                 held = {"list": [expr(x, env) for x in e["values"]]}
             elif len(qs) == 1:

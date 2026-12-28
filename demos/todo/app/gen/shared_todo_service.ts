@@ -4675,7 +4675,7 @@ export function readInvitations (
 }
 
 /**
- * read list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call List's Read List (the read list row, Bonds Key 21, Key 24); refuse (Bonds Key 21, Key 24, Execution Contract Refusal 3); call task Ordering's Read Order (the read list row); call Task's Read (the read list row); let (the read list row); let (the read list row); call Assignment's Active For (the read list row); call Assignment's History For (the read list row); call Permissions's Read (the read list row); let (the read list row); let (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Permissions's Read (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Due Date's Read (the read list row); call Reaction's Count (the read list row); let (the read list row); let (the read list row); call Reaction's Look Up (the read list row); let (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Permissions's Read (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Calendar Time's Read (the read list row); let (the read list row); call Calendar Time's Day (the read list row); let (the read list row); let (the read list row, Term shown name); let (the read list row, Term shown name); answer (the read list row)
+ * read list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call List's Read List (the read list row, Bonds Key 21, Key 24); refuse (Bonds Key 24, Execution Contract Refusal 3 (the row's own Read List, Bonds Key 21)); call task Ordering's Read Order (the read list row); call Task's Read (the read list row); let (the read list row); let (the read list row); call Assignment's Active For (the read list row); call Assignment's History For (the read list row); call Permissions's Read (the read list row); let (the read list row); let (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Permissions's Read (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Due Date's Read (the read list row); call Reaction's Count (the read list row); let (the read list row); let (the read list row); call Reaction's Look Up (the read list row); let (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Permissions's Read (the read list row); let (the read list row); call Profile's Read Profile (the read list row); call Calendar Time's Read (the read list row); let (the read list row); call Calendar Time's Day (the read list row); let (the read list row); let (the read list row, Term shown name); let (the read list row, Term shown name); answer (the read list row)
  */
 export function readList (
   rt: $type_shared_todo_seam.Runtime,
@@ -4725,7 +4725,7 @@ export function readList (
                       () => (() => {
                         const tasks = rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (4, answers)));
                         return (() => {
-                          const taskIds = $mod_core_lib_lists.map ((t: any) => rt.field ("taskId", t), rt.items (tasks));
+                          const taskIds = $mod_core_lib_lists.map ((t: any) => rt.field ("taskId", t), tasks);
                           return $mod_core_lib_logic.ifElse (
                             $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 5),
                             () => $mod_core_lib_logic.ifElse (
@@ -4735,27 +4735,27 @@ export function readList (
                                 () => (() => {
                                   const people = $mod_core_lib_lists.map (
                                     (g: any) => rt.field ("subjectRef", g),
-                                    rt.items ($mod_core_lib_lists.filter (
+                                    $mod_core_lib_lists.filter (
                                       (g: any) => $mod_core_lib_equality.equal (rt.tagOf (rt.field ("status", g)), "active"),
-                                      rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (7, answers)))))));
+                                      rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (7, answers)))));
                                   return (() => {
-                                    const subjects = rt.once ($mod_core_lib_lists.concat ([rt.items ($mod_core_lib_lists.map (
+                                    const subjects = rt.once ($mod_core_lib_lists.concat ([$mod_core_lib_lists.map (
                                       (g: any) => rt.field ("subjectRef", g),
-                                      rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (7, answers))))))]));
+                                      rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (7, answers))))]));
                                     return (() => {
-                                      const actors = rt.once ($mod_core_lib_lists.concat ([rt.items ($mod_core_lib_lists.map ((t: any) => rt.valueOf (rt.field ("completedBy", t)), rt.items (tasks))), rt.items ($mod_core_lib_lists.map (
+                                      const actors = rt.once ($mod_core_lib_lists.concat ([$mod_core_lib_lists.map ((t: any) => rt.valueOf (rt.field ("completedBy", t)), tasks), $mod_core_lib_lists.map (
                                         (x: any) => rt.field ("assigneeRef", rt.valueOf (x)),
-                                        rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))), rt.items ($mod_core_lib_lists.bind (
-                                        rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (6, answers)))),
-                                        (h: any) => $mod_core_lib_lists.map ((x: any) => rt.field ("assigneeRef", x), rt.items (rt.items (h))))), rt.items (people), rt.items ([rt.field ("author", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))])]));
+                                        rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))), $mod_core_lib_lists.bind (
+                                        rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (6, answers))),
+                                        (h: any) => $mod_core_lib_lists.map ((x: any) => rt.field ("assigneeRef", x), rt.items (h))), people, [rt.field ("author", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))))]]));
                                       return $mod_core_lib_logic.ifElse (
                                         $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 8),
                                         () => $mod_core_lib_logic.ifElse (
                                           $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 9),
                                           () => (() => {
-                                            const keepers = rt.once ($mod_core_lib_lists.concat ([rt.items ($mod_core_lib_lists.bind (
-                                              rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers)))),
-                                              (k: any) => [rt.field ("subjectRef", $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, rt.items (k))))]))]));
+                                            const keepers = rt.once ($mod_core_lib_lists.concat ([$mod_core_lib_lists.bind (
+                                              rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers))),
+                                              (k: any) => [rt.field ("subjectRef", $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, rt.items (k))))])]));
                                             return $mod_core_lib_logic.ifElse (
                                               $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 10),
                                               () => $mod_core_lib_logic.ifElse (
@@ -4765,35 +4765,33 @@ export function readList (
                                                   () => (() => {
                                                     const counted = $mod_core_lib_lists.map (
                                                       (r: any) => rt.field ("p0", r),
-                                                      rt.items ($mod_core_lib_lists.filter (
+                                                      $mod_core_lib_lists.filter (
                                                         (r: any) => $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (rt.items (rt.field ("p1", r))), 0),
-                                                        rt.items ($mod_core_lib_lists.zipWith (
+                                                        $mod_core_lib_lists.zipWith (
                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                          rt.items (taskIds),
-                                                          rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (12, answers))))))));
+                                                          taskIds,
+                                                          rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (12, answers))))));
                                                     return (() => {
-                                                      const asked = $mod_core_lib_lists.concat ($mod_core_lib_lists.map (
-                                                        (a: any) => $mod_core_lib_lists.map ((b: any) => rt.record (["p0", "p1"], [a, b]), rt.items (subjects)),
-                                                        rt.items (counted)));
+                                                      const asked = $mod_core_lib_lists.concat ($mod_core_lib_lists.map ((a: any) => $mod_core_lib_lists.map ((b: any) => rt.record (["p0", "p1"], [a, b]), subjects), counted));
                                                       return $mod_core_lib_logic.ifElse (
                                                         $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 13),
                                                         () => (() => {
                                                           const held = $mod_core_lib_lists.filter (
                                                             (r: any) => $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (rt.items (rt.field ("p1", r))), 0),
-                                                            rt.items ($mod_core_lib_lists.zipWith (
+                                                            $mod_core_lib_lists.zipWith (
                                                               (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                              rt.items (asked),
-                                                              rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (13, answers))))));
+                                                              asked,
+                                                              rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (13, answers)))));
                                                           return (() => {
-                                                            const setters = rt.once ($mod_core_lib_lists.concat ([rt.items ($mod_core_lib_lists.map ((h: any) => rt.field ("p1", rt.field ("p0", h)), rt.items (held)))]));
+                                                            const setters = rt.once ($mod_core_lib_lists.concat ([$mod_core_lib_lists.map ((h: any) => rt.field ("p1", rt.field ("p0", h)), held)]));
                                                             return $mod_core_lib_logic.ifElse (
                                                               $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 14),
                                                               () => $mod_core_lib_logic.ifElse (
                                                                 $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 15),
                                                                 () => (() => {
-                                                                  const setterKeepers = rt.once ($mod_core_lib_lists.concat ([rt.items ($mod_core_lib_lists.bind (
-                                                                    rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (15, answers)))),
-                                                                    (k: any) => [rt.field ("subjectRef", $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, rt.items (k))))]))]));
+                                                                  const setterKeepers = rt.once ($mod_core_lib_lists.concat ([$mod_core_lib_lists.bind (
+                                                                    rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (15, answers))),
+                                                                    (k: any) => [rt.field ("subjectRef", $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, rt.items (k))))])]));
                                                                   return $mod_core_lib_logic.ifElse (
                                                                     $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 16),
                                                                     () => $mod_core_lib_logic.ifElse (
@@ -4803,14 +4801,14 @@ export function readList (
                                                                           (r: any) => $mod_core_lib_logic.and (
                                                                             $mod_core_lib_equality.equal (rt.tagOf (rt.field ("p1", r)), "found"),
                                                                             $mod_core_lib_equality.equal (rt.tagOf (rt.field ("state", rt.field ("p0", r))), "pending")),
-                                                                          rt.items ($mod_core_lib_lists.zipWith (
+                                                                          $mod_core_lib_lists.zipWith (
                                                                             (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                            rt.items (tasks),
-                                                                            rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (11, answers))))));
+                                                                            tasks,
+                                                                            rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (11, answers)))));
                                                                         return $mod_core_lib_logic.ifElse (
                                                                           $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 18),
                                                                           () => (() => {
-                                                                            const datedIds = $mod_core_lib_lists.map ((r: any) => rt.field ("taskId", rt.field ("p0", r)), rt.items (dated));
+                                                                            const datedIds = $mod_core_lib_lists.map ((r: any) => rt.field ("taskId", rt.field ("p0", r)), dated);
                                                                             return (() => {
                                                                               function shown (a: $type_shared_todo_seam.Value) : any {
                                                                                 return $mod_core_lib_logic.ifElse (
@@ -4833,7 +4831,7 @@ export function readList (
                                                                                                   (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                    rt.items (actors),
+                                                                                                    actors,
                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers))))))))))))),
                                                                                     () => $mod_core_lib_logic.ifElse (
                                                                                       $mod_core_lib_equality.equal (
@@ -4847,7 +4845,7 @@ export function readList (
                                                                                                 (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                  rt.items (actors),
+                                                                                                  actors,
                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (8, answers))))))))),
                                                                                         "found"),
                                                                                       () => rt.field (
@@ -4862,7 +4860,7 @@ export function readList (
                                                                                                 (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                  rt.items (actors),
+                                                                                                  actors,
                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (8, answers)))))))))),
                                                                                       () => rt.text ("a former member")),
                                                                                     () => rt.join ([$mod_core_lib_logic.ifElse (
@@ -4877,7 +4875,7 @@ export function readList (
                                                                                                 (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                  rt.items (actors),
+                                                                                                  actors,
                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (8, answers))))))))),
                                                                                         "found"),
                                                                                       () => rt.field (
@@ -4892,7 +4890,7 @@ export function readList (
                                                                                                 (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                  rt.items (actors),
+                                                                                                  actors,
                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (8, answers)))))))))),
                                                                                       () => rt.text ("a former member")), rt.text (", for "), $mod_core_lib_logic.ifElse (
                                                                                       $mod_core_lib_equality.equal (
@@ -4921,11 +4919,11 @@ export function readList (
                                                                                                                 (k2: any) => rt.same (rt.field ("p0", k2), a),
                                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                                  rt.items (actors),
+                                                                                                                  actors,
                                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers))))))))))))),
                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                  rt.items (keepers),
+                                                                                                  keepers,
                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (10, answers))))))))),
                                                                                         "found"),
                                                                                       () => rt.field (
@@ -4955,11 +4953,11 @@ export function readList (
                                                                                                                 (k2: any) => rt.same (rt.field ("p0", k2), a),
                                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                                  rt.items (actors),
+                                                                                                                  actors,
                                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (9, answers))))))))))))),
                                                                                                 $mod_core_lib_lists.zipWith (
                                                                                                   (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                  rt.items (keepers),
+                                                                                                  keepers,
                                                                                                   rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (10, answers)))))))))),
                                                                                       () => rt.text ("a former member"))])));
                                                                               }
@@ -4985,7 +4983,7 @@ export function readList (
                                                                                                     (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                     $mod_core_lib_lists.zipWith (
                                                                                                       (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                      rt.items (setters),
+                                                                                                      setters,
                                                                                                       rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (15, answers))))))))))))),
                                                                                       () => $mod_core_lib_logic.ifElse (
                                                                                         $mod_core_lib_equality.equal (
@@ -4999,7 +4997,7 @@ export function readList (
                                                                                                   (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                    rt.items (setters),
+                                                                                                    setters,
                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (14, answers))))))))),
                                                                                           "found"),
                                                                                         () => rt.field (
@@ -5014,7 +5012,7 @@ export function readList (
                                                                                                   (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                    rt.items (setters),
+                                                                                                    setters,
                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (14, answers)))))))))),
                                                                                         () => rt.text ("a former member")),
                                                                                       () => rt.join ([$mod_core_lib_logic.ifElse (
@@ -5029,7 +5027,7 @@ export function readList (
                                                                                                   (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                    rt.items (setters),
+                                                                                                    setters,
                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (14, answers))))))))),
                                                                                           "found"),
                                                                                         () => rt.field (
@@ -5044,7 +5042,7 @@ export function readList (
                                                                                                   (k: any) => rt.same (rt.field ("p0", k), a),
                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                    rt.items (setters),
+                                                                                                    setters,
                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (14, answers)))))))))),
                                                                                         () => rt.text ("a former member")), rt.text (", for "), $mod_core_lib_logic.ifElse (
                                                                                         $mod_core_lib_equality.equal (
@@ -5073,11 +5071,11 @@ export function readList (
                                                                                                                   (k2: any) => rt.same (rt.field ("p0", k2), a),
                                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                                    rt.items (setters),
+                                                                                                                    setters,
                                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (15, answers))))))))))))),
                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                    rt.items (setterKeepers),
+                                                                                                    setterKeepers,
                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (16, answers))))))))),
                                                                                           "found"),
                                                                                         () => rt.field (
@@ -5107,11 +5105,11 @@ export function readList (
                                                                                                                   (k2: any) => rt.same (rt.field ("p0", k2), a),
                                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                                    rt.items (setters),
+                                                                                                                    setters,
                                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (15, answers))))))))))))),
                                                                                                   $mod_core_lib_lists.zipWith (
                                                                                                     (a2: any, b: any) => rt.record (["p0", "p1"], [a2, b]),
-                                                                                                    rt.items (setterKeepers),
+                                                                                                    setterKeepers,
                                                                                                     rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (16, answers)))))))))),
                                                                                         () => rt.text ("a former member"))])));
                                                                                 }
@@ -5119,7 +5117,7 @@ export function readList (
                                                                                   tag : "answer",
                                                                                   value : rt.record (
                                                                                     ["tasks", "persons", "author", "authorShownName"],
-                                                                                    [$mod_core_lib_lists.map (
+                                                                                    [rt.listOf ($mod_core_lib_lists.map (
                                                                                       (r: any) => (() => {
                                                                                         const task = rt.field (
                                                                                           "p1",
@@ -5129,7 +5127,7 @@ export function readList (
                                                                                               0,
                                                                                               $mod_core_lib_lists.filter (
                                                                                                 (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
-                                                                                                $mod_core_lib_lists.zipWith ((a: any, b: any) => rt.record (["p0", "p1"], [a, b]), rt.items (taskIds), rt.items (tasks))))));
+                                                                                                $mod_core_lib_lists.zipWith ((a: any, b: any) => rt.record (["p0", "p1"], [a, b]), taskIds, tasks)))));
                                                                                         return rt.record (
                                                                                           $mod_core_lib_lists.concat ([["description", "note", "addedAt", "lastEditedAt", "completedAt", "completedBy", "removedAt", "taskId", "listId", "state", "place", "assignment", "history", "dueDay", "reaction"], $mod_core_lib_logic.ifElse (
                                                                                             $mod_core_lib_logic.not (rt.isBlank (rt.valueOf (rt.field ("completedBy", task)))),
@@ -5145,7 +5143,7 @@ export function readList (
                                                                                                     (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                     $mod_core_lib_lists.zipWith (
                                                                                                       (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                      rt.items (datedIds),
+                                                                                                      datedIds,
                                                                                                       rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (18, answers)))))))))),
                                                                                             () => ["overdue", "dueToday"],
                                                                                             () => ([] as any))]),
@@ -5161,7 +5159,7 @@ export function readList (
                                                                                                       (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                       $mod_core_lib_lists.zipWith (
                                                                                                         (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                        rt.items (taskIds),
+                                                                                                        taskIds,
                                                                                                         rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers))))))))),
                                                                                               "assignment"),
                                                                                             () => rt.record (
@@ -5178,7 +5176,7 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))), rt.field (
                                                                                                 "assigneeRef",
                                                                                                 rt.valueOf (rt.field (
@@ -5191,7 +5189,7 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))), rt.field (
                                                                                                 "assignedAt",
                                                                                                 rt.valueOf (rt.field (
@@ -5204,7 +5202,7 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))), rt.field (
                                                                                                 "recalledAt",
                                                                                                 rt.valueOf (rt.field (
@@ -5217,7 +5215,7 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))), rt.field (
                                                                                                 "transferredAt",
                                                                                                 rt.valueOf (rt.field (
@@ -5230,7 +5228,7 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))), rt.field (
                                                                                                 "status",
                                                                                                 rt.valueOf (rt.field (
@@ -5243,7 +5241,7 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))), rt.field (
                                                                                                 "assignmentId",
                                                                                                 rt.valueOf (rt.field (
@@ -5256,7 +5254,7 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))), shown (rt.field (
                                                                                                 "assigneeRef",
                                                                                                 rt.valueOf (rt.field (
@@ -5269,13 +5267,13 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (taskIds),
+                                                                                                          taskIds,
                                                                                                           rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (5, answers)))))))))))]),
-                                                                                            () => rt.blank), $mod_core_lib_lists.map (
+                                                                                            () => rt.blank), rt.listOf ($mod_core_lib_lists.map (
                                                                                             (x: any) => rt.record (
                                                                                               ["taskRef", "assigneeRef", "assignedAt", "recalledAt", "transferredAt", "status", "assignmentId", "assigneeShownName"],
                                                                                               [rt.field ("taskRef", x), rt.field ("assigneeRef", x), rt.field ("assignedAt", x), rt.field ("recalledAt", x), rt.field ("transferredAt", x), rt.field ("status", x), rt.field ("assignmentId", x), shown (rt.field ("assigneeRef", x))]),
-                                                                                            rt.items (rt.items (rt.field (
+                                                                                            rt.items (rt.field (
                                                                                               "p1",
                                                                                               $mod_core_lib_optionals.withDefault (
                                                                                                 () => rt.nothing,
@@ -5285,7 +5283,7 @@ export function readList (
                                                                                                     (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                     $mod_core_lib_lists.zipWith (
                                                                                                       (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                      rt.items (taskIds),
+                                                                                                      taskIds,
                                                                                                       rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (6, answers))))))))))), $mod_core_lib_logic.ifElse (
                                                                                             $mod_core_lib_equality.equal (
                                                                                               rt.tagOf (rt.field (
@@ -5298,7 +5296,7 @@ export function readList (
                                                                                                       (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                       $mod_core_lib_lists.zipWith (
                                                                                                         (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                        rt.items (taskIds),
+                                                                                                        taskIds,
                                                                                                         rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (11, answers))))))))),
                                                                                               "found"),
                                                                                             () => rt.field (
@@ -5313,14 +5311,14 @@ export function readList (
                                                                                                       (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                       $mod_core_lib_lists.zipWith (
                                                                                                         (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                        rt.items (taskIds),
+                                                                                                        taskIds,
                                                                                                         rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (11, answers)))))))))),
                                                                                             () => rt.blank), $mod_core_lib_logic.ifElse (
                                                                                             rt.isAbsent ($mod_core_lib_optionals.withDefault (
                                                                                               () => rt.nothing,
                                                                                               $mod_core_lib_lists.at (
                                                                                                 0,
-                                                                                                rt.items ($mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), rt.items (held)))))),
+                                                                                                $mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), held)))),
                                                                                             () => rt.blank,
                                                                                             () => rt.record (
                                                                                               ["reactionName", "setter", "setterShownName"],
@@ -5334,7 +5332,7 @@ export function readList (
                                                                                                       () => rt.nothing,
                                                                                                       $mod_core_lib_lists.at (
                                                                                                         0,
-                                                                                                        rt.items ($mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), rt.items (held))))))))), rt.field (
+                                                                                                        $mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), held))))))), rt.field (
                                                                                                 "p1",
                                                                                                 rt.field (
                                                                                                   "p0",
@@ -5342,7 +5340,7 @@ export function readList (
                                                                                                     () => rt.nothing,
                                                                                                     $mod_core_lib_lists.at (
                                                                                                       0,
-                                                                                                      rt.items ($mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), rt.items (held))))))), setterShown (rt.field (
+                                                                                                      $mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), held))))), setterShown (rt.field (
                                                                                                 "p1",
                                                                                                 rt.field (
                                                                                                   "p0",
@@ -5350,7 +5348,7 @@ export function readList (
                                                                                                     () => rt.nothing,
                                                                                                     $mod_core_lib_lists.at (
                                                                                                       0,
-                                                                                                      rt.items ($mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), rt.items (held))))))))]))], $mod_core_lib_logic.ifElse (
+                                                                                                      $mod_core_lib_lists.filter ((h: any) => rt.same (rt.field ("p0", rt.field ("p0", h)), rt.field ("p0", r)), held))))))]))], $mod_core_lib_logic.ifElse (
                                                                                             $mod_core_lib_logic.not (rt.isBlank (rt.valueOf (rt.field ("completedBy", task)))),
                                                                                             () => [shown (rt.valueOf (rt.field ("completedBy", task)))],
                                                                                             () => ([] as any)), $mod_core_lib_logic.ifElse (
@@ -5364,9 +5362,9 @@ export function readList (
                                                                                                     (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                     $mod_core_lib_lists.zipWith (
                                                                                                       (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                      rt.items (datedIds),
+                                                                                                      datedIds,
                                                                                                       rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (18, answers)))))))))),
-                                                                                            () => [$mod_core_lib_logic.not (rt.precedes (
+                                                                                            () => [rt.truth ($mod_core_lib_logic.not (rt.precedes (
                                                                                               rt.field ("now", injected),
                                                                                               rt.field (
                                                                                                 "dayEnd",
@@ -5380,8 +5378,8 @@ export function readList (
                                                                                                         (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                         $mod_core_lib_lists.zipWith (
                                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                          rt.items (datedIds),
-                                                                                                          rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (18, answers))))))))))), $mod_core_lib_logic.and (
+                                                                                                          datedIds,
+                                                                                                          rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (18, answers)))))))))))), rt.truth ($mod_core_lib_logic.and (
                                                                                               $mod_core_lib_logic.not (rt.precedes (
                                                                                                 rt.field ("now", injected),
                                                                                                 rt.field (
@@ -5396,7 +5394,7 @@ export function readList (
                                                                                                           (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                           $mod_core_lib_lists.zipWith (
                                                                                                             (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                            rt.items (datedIds),
+                                                                                                            datedIds,
                                                                                                             rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (18, answers))))))))))),
                                                                                               rt.precedes (
                                                                                                 rt.field ("now", injected),
@@ -5412,24 +5410,22 @@ export function readList (
                                                                                                           (k: any) => rt.same (rt.field ("p0", k), rt.field ("p0", r)),
                                                                                                           $mod_core_lib_lists.zipWith (
                                                                                                             (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                                            rt.items (datedIds),
-                                                                                                            rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (18, answers)))))))))))],
+                                                                                                            datedIds,
+                                                                                                            rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (18, answers))))))))))))],
                                                                                             () => ([] as any))]));
                                                                                       }) (),
-                                                                                      rt.items ($mod_core_lib_lists.filter (
-                                                                                        (r: any) => $mod_core_lib_ordering.gt (
-                                                                                          $mod_core_lib_lists.length ($mod_core_lib_lists.filter ((k: any) => rt.same (k, rt.field ("p0", r)), rt.items (taskIds))),
-                                                                                          0),
-                                                                                        rt.items ($mod_core_lib_lists.zipWith (
+                                                                                      $mod_core_lib_lists.filter (
+                                                                                        (r: any) => $mod_core_lib_ordering.gt ($mod_core_lib_lists.length ($mod_core_lib_lists.filter ((k: any) => rt.same (k, rt.field ("p0", r)), taskIds)), 0),
+                                                                                        $mod_core_lib_lists.zipWith (
                                                                                           (a: any, b: any) => rt.record (["p0", "p1"], [a, b]),
-                                                                                          rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))),
-                                                                                          $mod_core_lib_math.range (
-                                                                                            1,
-                                                                                            $mod_core_lib_math.add (
-                                                                                              $mod_core_lib_lists.length (rt.items (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))))),
-                                                                                              1))))))), $mod_core_lib_lists.map (
-                                                                                      (p: any) => rt.record (["actorId", "shownName"], [p, shown (p)]),
-                                                                                      rt.items (rt.once ($mod_core_lib_lists.concat ([rt.items (people)])))), rt.field ("author", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)))), shown (rt.field ("author", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)))))])} as any);
+                                                                                          rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers))),
+                                                                                          $mod_core_lib_lists.map (
+                                                                                            (n: any) => rt.number (n),
+                                                                                            $mod_core_lib_math.range (
+                                                                                              1,
+                                                                                              $mod_core_lib_math.add (
+                                                                                                $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))),
+                                                                                                1))))))), rt.listOf ($mod_core_lib_lists.map ((p: any) => rt.record (["actorId", "shownName"], [p, shown (p)]), rt.once ($mod_core_lib_lists.concat ([people])))), rt.field ("author", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)))), shown (rt.field ("author", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers)))))])} as any);
                                                                               }) ();
                                                                             }) ();
                                                                           }) (),
@@ -5442,7 +5438,7 @@ export function readList (
                                                                                 (item: any) => [rt.field (
                                                                                   "principalRef",
                                                                                   rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.field ("dueDay", rt.valueOf (rt.field ("p1", item)))],
-                                                                                rt.items (dated))}} as any));
+                                                                                dated)}} as any));
                                                                       }) (),
                                                                       () => ({
                                                                         tag : "call",
@@ -5459,20 +5455,20 @@ export function readList (
                                                                       value : {
                                                                         atom : "Profile",
                                                                         action : "Read Profile",
-                                                                        args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (setterKeepers))}} as any));
+                                                                        args : $mod_core_lib_lists.map ((item: any) => [item], setterKeepers)}} as any));
                                                                 }) (),
                                                                 () => ({
                                                                   tag : "each",
                                                                   value : {
                                                                     atom : "Permissions",
                                                                     action : "Read",
-                                                                    args : $mod_core_lib_lists.map ((item: any) => [rt.filter (["actionScope"], [rt.join ([item, rt.text (":keeper")])])], rt.items (setters))}} as any)),
+                                                                    args : $mod_core_lib_lists.map ((item: any) => [rt.filter (["actionScope"], [rt.join ([item, rt.text (":keeper")])])], setters)}} as any)),
                                                               () => ({
                                                                 tag : "each",
                                                                 value : {
                                                                   atom : "Profile",
                                                                   action : "Read Profile",
-                                                                  args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (setters))}} as any));
+                                                                  args : $mod_core_lib_lists.map ((item: any) => [item], setters)}} as any));
                                                           }) ();
                                                         }) (),
                                                         () => ({
@@ -5480,7 +5476,7 @@ export function readList (
                                                           value : {
                                                             atom : "Reaction",
                                                             action : "Look Up",
-                                                            args : $mod_core_lib_lists.map ((item: any) => [rt.field ("p1", item), rt.field ("p0", item)], rt.items (asked))}} as any));
+                                                            args : $mod_core_lib_lists.map ((item: any) => [rt.field ("p1", item), rt.field ("p0", item)], asked)}} as any));
                                                     }) ();
                                                   }) (),
                                                   () => ({
@@ -5488,32 +5484,32 @@ export function readList (
                                                     value : {
                                                       atom : "Reaction",
                                                       action : "Count",
-                                                      args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (taskIds))}} as any)),
+                                                      args : $mod_core_lib_lists.map ((item: any) => [item], taskIds)}} as any)),
                                                 () => ({
                                                   tag : "each",
                                                   value : {
                                                     atom : "Due Date",
                                                     action : "Read",
-                                                    args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (taskIds))}} as any)),
+                                                    args : $mod_core_lib_lists.map ((item: any) => [item], taskIds)}} as any)),
                                               () => ({
                                                 tag : "each",
                                                 value : {
                                                   atom : "Profile",
                                                   action : "Read Profile",
-                                                  args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (keepers))}} as any));
+                                                  args : $mod_core_lib_lists.map ((item: any) => [item], keepers)}} as any));
                                           }) (),
                                           () => ({
                                             tag : "each",
                                             value : {
                                               atom : "Permissions",
                                               action : "Read",
-                                              args : $mod_core_lib_lists.map ((item: any) => [rt.filter (["actionScope"], [rt.join ([item, rt.text (":keeper")])])], rt.items (actors))}} as any)),
+                                              args : $mod_core_lib_lists.map ((item: any) => [rt.filter (["actionScope"], [rt.join ([item, rt.text (":keeper")])])], actors)}} as any)),
                                         () => ({
                                           tag : "each",
                                           value : {
                                             atom : "Profile",
                                             action : "Read Profile",
-                                            args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (actors))}} as any));
+                                            args : $mod_core_lib_lists.map ((item: any) => [item], actors)}} as any));
                                     }) ();
                                   }) ();
                                 }) (),
@@ -5530,13 +5526,13 @@ export function readList (
                                 value : {
                                   atom : "Assignment",
                                   action : "History For",
-                                  args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (taskIds))}} as any)),
+                                  args : $mod_core_lib_lists.map ((item: any) => [item], taskIds)}} as any)),
                             () => ({
                               tag : "each",
                               value : {
                                 atom : "Assignment",
                                 action : "Active For",
-                                args : $mod_core_lib_lists.map ((item: any) => [item], rt.items (taskIds))}} as any));
+                                args : $mod_core_lib_lists.map ((item: any) => [item], taskIds)}} as any));
                         }) ();
                       }) (),
                       () => ({
