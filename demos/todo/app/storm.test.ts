@@ -116,8 +116,8 @@ function prng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-/** An input's value: a literal, or `{ id: k }`, the kth id the play has minted by then (taken modulo their number), or `{ person: k }`. */
-type Val = string | number | { id: number } | { person: number };
+/** An input's value: a literal, or `{ id: k }`, the kth of the ids the caller was answered ok on for this input (taken modulo their number; `any`: of every id the play has minted), or `{ person: k }`. */
+type Val = string | number | { id: number; any?: true } | { person: number };
 type Fault = "read" | "refused" | "lost";
 type PlayCall = { who: number; action: string; input: Record<string, Val>; fault?: Fault };
 type Play = { seed: number; callers: number; waves: PlayCall[][] };
@@ -131,7 +131,8 @@ const EMAILS = ["x@example.com", "not an email", "y@example.com"];
 export function draw(seed: number, callers: number, waves: number, width: number): Play {
   const r = prng(seed), pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
   const value = (kind: string): Val => {
-    if (kind === "id") return r() < 0.9 ? { id: Math.floor(r() * 1e6) } : pick(["no-such-id", "", "c1-1"]);
+    // most ids are among the first few the caller has been answered ok on, so that calls of one wave meet on the same records
+    if (kind === "id") { const f = r(); return f < 0.7 ? { id: Math.floor(r() * 3) } : f < 0.9 ? { id: Math.floor(r() * 1e6), any: true } : pick(["no-such-id", "", "c1-1"]); }
     if (kind === "person") return r() < 0.9 ? { person: Math.floor(r() * callers) } : "no-such-actor";
     if (kind === "int") return pick([0, 1, 2, 3, 99]);
     if (kind === "day") return pick(DAYS);
@@ -150,8 +151,10 @@ export function draw(seed: number, callers: number, waves: number, width: number
   for (let pass = 0; pass < 2; pass++) for (let who = 0; who < callers; who++) for (const a of DRAWN) out.push([{ who, action: a.action, input: inputs(a), ...(pass === 1 && who === 0 ? { fault: "lost" as const } : {}) }]);
   for (let w = 0; w < waves; w++) {
     const wave: PlayCall[] = [];
+    // a wave draws from a few actions, a few callers and, by the ids above, a few records, so that its calls meet on the same ones
+    const some = Array.from({ length: 4 }, () => pick(DRAWN));
     for (let k = 0; k < width; k++) {
-      const a = pick(DRAWN), f = r();
+      const a = pick(some), f = r();
       wave.push({ who: Math.floor(r() * callers), action: a.action, input: inputs(a), ...(f < 0.03 ? { fault: "read" as const } : f < 0.06 ? { fault: "refused" as const } : f < 0.14 ? { fault: "lost" as const } : {}) });
     }
     out.push(wave);
@@ -213,7 +216,7 @@ function resolve(v: Val, name: string, who: number, known: Known, actors: string
   if (typeof v !== "object") return v;
   if ("person" in v) return actors[v.person % actors.length];
   const good = known.good.get(`${who}:${name}`) ?? [];
-  const from = good.length && v.id % 10 < 8 ? good : known.pool;
+  const from = good.length && !v.any ? good : known.pool;
   return from.length ? from[v.id % from.length] : "no-such-id";
 }
 const resolved = (c: PlayCall, known: Known, actors: string[]) => Object.fromEntries(Object.entries(c.input).map(([n, v]) => [n, resolve(v, n, c.who, known, actors)]));
