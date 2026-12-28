@@ -249,10 +249,6 @@ Theorem twin_gate_moveToList_2_ahead_false : ~ twin_gate_moveToList_2_ahead.
 Proof. unfold twin_gate_moveToList_2_ahead. refute_first false ["valid"; "x"]. Qed.
 Print Assumptions twin_gate_moveToList_2_ahead_false.
 
-Theorem twin_gate_moveToList_3_unread_false : ~ twin_gate_moveToList_3_unread.
-Proof. unfold twin_gate_moveToList_3_unread. refute_ends false ["valid"; "x"; "permitted"; "denied"]. Qed.
-Print Assumptions twin_gate_moveToList_3_unread_false.
-
 Theorem twin_gate_moveToList_3_ahead_false : ~ twin_gate_moveToList_3_ahead.
 Proof. unfold twin_gate_moveToList_3_ahead. refute_first false ["valid"; "x"; "permitted"]. Qed.
 Print Assumptions twin_gate_moveToList_3_ahead_false.
@@ -890,6 +886,7 @@ Print Assumptions twin_gate_leaveList_5_dropped_false.
    twin_gate_moveToList_2_dropped
    twin_gate_moveToList_2_subject
    twin_gate_moveToList_2_scope
+   twin_gate_moveToList_3_unread
    twin_gate_moveToList_3_dropped
    twin_gate_moveToList_3_subject
    twin_gate_moveToList_3_scope

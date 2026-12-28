@@ -3221,12 +3221,12 @@ def gate_apps(sl: dict, printed: dict, left: dict) -> tuple[list[dict], list[tup
 _GUARDS = (("Permissions", "Permitted"), ("Session", "Validate"))
 
 
-def _same_on_inputs(moves: list, upto: int) -> bool:
-    """A refusal ahead of move `upto` tests two values against each other (`same`), as the witness's one text for every field
+def _same_on_inputs(moves: list) -> bool:
+    """A refusal among `moves` tests two values against each other (`same`), as the witness's one text for every field
     makes true."""
     def has(t):
         return isinstance(t, tuple) and (t[0] == "same" or (t[0] == "or" and any(has(x) for x in t[1])))
-    return any(m["kind"] == "refuse" and m.get("if") and m["if"][0] == "test" and has(m["if"][1]) for m in moves[:upto])
+    return any(m["kind"] == "refuse" and m.get("if") and m["if"][0] == "test" and has(m["if"][1]) for m in moves)
 
 
 def gate_twins(moves: list, c: dict, need_checks: list) -> dict[str, list]:
@@ -3349,12 +3349,16 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
                 if tfn is None:
                     continue
                 stmt, ans = _gate_answers(moves, c, kind, tm)
-                if stmt == "asks" and _same_on_inputs(tm, next(x for x, m in enumerate(tm) if m["kind"] == "call" and (m["atom"], m["action"]) not in _GUARDS)):
+                lo = 0 if stmt == "asks" else c["i"] + (kind == "unread")
+                hi = next((x for x, m in enumerate(tm) if x >= lo and m["kind"] == "call" and (stmt == "ends" or (m["atom"], m["action"]) not in _GUARDS)), len(tm))
+                if stmt in ("asks", "ends") and _same_on_inputs(tm[lo:hi]):
                     # the witness runs every field as the same text, so a refusal on two input values being the same fires before
-                    # the call this twin is told apart by: no answers reach it, and the twin is stated, not shown false
+                    # the call this twin is told apart by (or, of a refusal left out, in its place): no answers reach it, and the
+                    # twin is stated, not shown false
                     unshown.append(f"twin_gate_{fn}_{g}_{kind}")
                     tf = f"grace.{slug}_twins.{tfn}"
-                    tst.append(f"Definition twin_gate_{fn}_{g}_{kind} : Prop :=\n  {asks(tf)}.\n\n")
+                    tst.append(f"Definition twin_gate_{fn}_{g}_{kind} : Prop :=\n  "
+                               f"{ {'ends': f'gate_ends {tf} {g} {b}', 'asks': asks(tf)}[stmt] }.\n\n")
                     count["stated"] += 1
                     continue
                 tf = f"grace.{slug}_twins.{tfn}"
