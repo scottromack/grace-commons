@@ -362,8 +362,8 @@
  "event-type": {
   "audience": "common",
   "domain": null,
-  "done": true,
-  "invariants": 1,
+  "done": false,
+  "invariants": 0,
   "kind": "atom",
   "models": {
    "als": false,
@@ -371,7 +371,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-26",
+  "status": "doing",
   "title": "Event Type"
  },
  "favorite": {
@@ -932,8 +932,8 @@
  "shipping-option": {
   "audience": "common",
   "domain": null,
-  "done": true,
-  "invariants": 3,
+  "done": false,
+  "invariants": 2,
   "kind": "atom",
   "models": {
    "als": false,
@@ -941,7 +941,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-26",
+  "status": "doing",
   "title": "Shipping Option"
  },
  "sign-in-attempts": {
