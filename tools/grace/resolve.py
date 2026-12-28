@@ -2536,7 +2536,7 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     for a in atoms:
         for m in re.finditer(rf"(?<![\w-]){re.escape(possessive(a))} ", row):
             before = row[:m.start()].rstrip()
-            if before and before[-1] not in ";,:(" and before.split()[-1] not in ("then", "and", "or"):
+            if before and before[-1] not in ";,:(" and before.split()[-1] not in ("then", "and", "or", "where"):
                 continue
             rest = row[m.end():]
             act = next((x for x in sorted(atoms[a].actions, key=len, reverse=True)
@@ -2559,27 +2559,50 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     # that call's argument (`as invitee the actor id Find By Email answers or, where it answers none, the actor id Mint
     # Actor Id answers`), and opens no branch. `; where the <noun> was minted,` puts the calls of its clause under the
     # branch the row's Mint Actor Id stands under.
-    clauses = [(m.start(), m.group(1)) for m in re.finditer(r"\bwhere it answers ([a-z][a-z-]*),", row)
+    # The same branch said in the other words a row has (unit `build: the join prints a branch on what an answer holds`):
+    # `where it answers an assignment,` (the arm, its article dropped); `where <Action> does not answer <arm>,` (the arm
+    # denied: `not <arm>`); `where <Action> answers <arm>,` and `where <Atom's> <Action> of ... answers <arm>,` (the call
+    # the clause names: the last call of that action up to the clause's end, so the call the clause itself opens); and
+    # `answers a <noun> of one or more <names>,`, an answer that is a list holding one (`holds <the words>`), which the
+    # step checks against the call's own answers. A clause ahead of `or none` or `one at most` is no branch of this form.
+    arm_w = r"(?:an? |the )?([a-z][a-z-]*)"
+    list_w = r"(an? [a-z]+ of one or more [a-z]+(?: [a-z]+)?)"
+    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere it answers {arm_w},", row)
                if not row[:m.start()].rstrip().endswith("or,")]
+    names = sorted({c.action for c in calls}, key=len, reverse=True)
+    if names:
+        for m in re.finditer(rf"\bwhere (?:[A-Za-z]+'s? )?({'|'.join(re.escape(n) for n in names)})(?: of [^,;()]*?)? "
+                             rf"(does not answer|answers) (?:{list_w}|{arm_w}),(?! one at most)", row):
+            if row[:m.start()].rstrip().endswith(("or none", "or,")):
+                continue
+            ref = [k for k, c in enumerate(calls) if c.action == m.group(1) and c.at < m.end()]
+            if not ref:
+                continue
+            word = f"holds {m.group(3)}" if m.group(3) else m.group(4)
+            clauses.append((m.start(), ref[-1], f"not {word}" if m.group(2) == "does not answer" else word))
+    clauses.sort(key=lambda t: t[0])
     semis, depth = [], 0          # a `;` inside a parenthesis ends no clause
     for k, ch in enumerate(row):
         depth += (ch == "(") - (ch == ")")
         if ch == ";" and depth == 0:
             semis.append(k)
-    for i, (at, answer) in enumerate(clauses):
+    for i, (at, named, answer) in enumerate(clauses):
         end = min([clauses[i + 1][0] if i + 1 < len(clauses) else len(row)] + [x for x in semis if x > at])
         before = [k for k, c in enumerate(calls) if c.at < at]
-        if not before:
+        if named is None and not before:
             raise SystemExit(f"stop: {row[:40]!r}: `where it answers {answer}` follows no call")
         # a second clause after a branch (`where it answers found, ...; where it answers none, ...`) speaks of the same
         # call as the branch before it: `it` is the call that branch hangs on, never a call made inside that branch
         # (Shared Todo's sign in with a provider: the Register inside the found branch answers no `none`)
-        ref = before[-1]
-        inner = getattr(calls[ref], "when", None)
-        if i > 0 and inner is not None and inner[0] < ref and inner[0] in before:
-            ref = inner[0]
-        for c in calls:
-            if at < c.at < end:
+        if named is not None:
+            ref = named
+        else:
+            ref = before[-1]
+            inner = getattr(calls[ref], "when", None)
+            if i > 0 and inner is not None and inner[0] < ref and inner[0] in before:
+                ref = inner[0]
+        for k, c in enumerate(calls):
+            if at < c.at < end and k != ref:      # the call the clause names is made ahead of the branch it opens
                 c.when = (ref, answer)
     for m in re.finditer(r"\bwhere the [a-z ]+? was minted,", row):
         mint = [c for c in calls if c.at < m.start() and c.action == "Mint Actor Id"]

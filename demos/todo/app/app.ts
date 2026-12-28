@@ -272,8 +272,6 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "invite": (c, refuse) => { badEmail(c.input["email"], refuse); c.token = drawLinkToken(); },
   "accept and sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
-  // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
-  "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
   "sign in with a provider": (c, refuse) => { if (!PROVIDERS.includes(String(c.input["provider"]))) refuse("invalidRequest"); },
 };
@@ -336,42 +334,6 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     return (Array.isArray(inv) ? inv : [])
       .filter((x: any) => x.effectiveStatus === "pending" && !emails.has(given(x.inviteeRef)))
       .map((x: any) => ({ invitationId: x.invitationId, invitedEmail: given(x.inviteeRef) }));
-  },
-  // AI-built: move to list's row (App answer 27, App check 1, 42, 73, App answer 3; the second gate, `member` of the
-  // new list, is asked with the action's own, GATES below): Task's Read Active of the list id, `not-known` where it
-  // answers no task carrying the task id (App check 1, Bonds Key 24: a done task is not active); Task's Move of the task
-  // id to the new list id, the new list id's referential integrity check first, List's Read List of it, `not-known` where
-  // it answers none (Bonds Key 21, Key 24), Move's refusals passed through (duplicate-active, Task Operation 90); task
-  // Ordering's Remove Item of the list id and the task id; task Ordering's Place Item of the new list id and the task id,
-  // at the bottom (Ordering 2); Assignment's Active For of the task id and, where it answers an assignment, Permissions'
-  // Permitted of its assignee on the scope `member` of the new list, and, where Permitted does not answer permitted,
-  // Assignment's Recall For Task of the task id (App check 42); the due day and the emoji stay with the task id, but
-  // where Reaction's Count of the task id answers a tally of one or more reaction names, Permissions' Read of a filter
-  // naming the scope `member` of the list as the action scope and Reaction's Look Up of each subject of a grant on that
-  // scope and the task id, which find the task's reaction and its setter (Term task's reaction), then Permissions'
-  // Permitted of the setter on the scope `member` of the new list, and, where Permitted does not answer permitted,
-  // Reaction's Clear of the task id (App check 73); list Ordering's Place Item of the list id and of the new list id,
-  // the caller as the sequence key (Term list touch); the action answers ok, Task's Move's answer (App answer 3).
-  // Form that replaces it: the row's branch on a call's answer and a call made once for each of two inputs, read by
-  // lower_app.py (the step stops on App check 42: "no form of the step prints it").
-  "move to list": async (call, ctx, r, refuse) => {
-    const from = ctx.input["list id"], to = ctx.input["new list id"], task = ctx.input["task id"];
-    const active: any[] = await r("Task", "Read Active", [from]);
-    if (!(Array.isArray(active) && active.some((x) => x?.taskId === task))) refuse("notKnown");   // App check 1
-    if ((await r("List", "Read List", [to]))?.tag !== "found") refuse("notKnown");             // Bonds Key 21, Key 24
-    const moved = await runCall(call, "Task", "Move", [task, to]);
-    await runCall(call, "task Ordering", "Remove Item", [from, task]);
-    await runCall(call, "task Ordering", "Place Item", [to, task]);
-    const a: any = await r("Assignment", "Active For", [task]);
-    if (a?.tag === "assignment"
-        && await r("Permissions", "Permitted", [a.value.assigneeRef, `${to}:member`]) !== "permitted")
-      await runCall(call, "Assignment", "Recall For Task", [task]);                   // App check 42
-    const mine = await taskReaction(r, from, task);
-    if (mine && await r("Permissions", "Permitted", [mine.setter, `${to}:member`]) !== "permitted")
-      await runCall(call, "Reaction", "Clear", [task]);                               // App check 73
-    await runCall(call, "list Ordering", "Place Item", [ctx.caller, from]);
-    await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
-    return moved;
   },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
@@ -818,10 +780,9 @@ async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise
   return out;
 }
 
-/** An action's second gate (App permission 37: move to list on the scope `author` of the new list), asked as the
- *  first is, `denied` where Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
+/** An action's second gate (App permission 41 and 42: the agent's keeper), asked as the first is, `denied` where
+ *  Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
 const GATES: Record<string, { on: string; standing: string }[]> = {
-  "move to list": [{ on: "new list id", standing: "author" }],
   // App permission 42, 41: the agent's keeper
   "issue agent key": [{ on: "agent", standing: "keeper" }],
 };
