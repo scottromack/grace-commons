@@ -122,7 +122,7 @@ Kind:       Field
 Field of:   Event Type Record
 Projection: minimum_notice
 
-Term days ahead: how far ahead of today a booking of the event type may be made, in days, one of the day limits, or blank for no limit — a [Days Ahead].
+Term days ahead: how many days ahead a booking of the event type may be made, one of the day limits, or blank for no limit; what a day is and where today stands are the app's booking's (Non-goal 8) — a [Days Ahead].
 
 #### Days Ahead
 
@@ -411,7 +411,7 @@ Projection: none
 ## What is and what should never be (Invariants)
 
 ```
-Deleted: Invariant 2.1. Operation 12 owns it: a read answers the terms the event type carries, and an invariant claims only what holds of the records the atom keeps (GRACE-lang Standard label 14).
+Deleted: Invariant 2.1. Operation 12 owns it: a read answers the terms the event type carries, and an invariant claims only what holds of the records the atom keeps (GRACE-lang Standard label 14, Standard label 15).
 ```
 
 ## When something happens
@@ -433,7 +433,7 @@ A [Set Terms] is undone by a [Set Terms] carrying the earlier terms, which the e
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 through 8 AND Execution Contract Query 5.
 Capability requirement 2: The host MUST supply EVERY event type id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
-Capability requirement 4: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
+Capability requirement 4: The deployment MAY declare the string cap PER Execution Contract Input 2, Execution Contract Input 9 and Execution Contract Logic confinement 17.
 ```
 
 Term string cap: the bound on the number of Unicode code points in an event type id and in a name; 1,024 code points where a deployment declares none.
@@ -462,7 +462,7 @@ Non-goal 8: The atom MUST NOT refuse a booking made inside the minimum notice or
 Non-goal 9: The atom MUST NOT hold a booking for approval.
 ```
 
-NOTE: the owners — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), which holds the bookings of one start against the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the opening hours a calendar keeps (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead and holds one for approval, which [Approval Step](./approval-step.idd) gates and [Provisional Commitment](./provisional-commitment.idd) holds while someone decides (Non-goal 8, Non-goal 9, Composition note 2).
+NOTE: the owners — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), which holds the bookings of one start against the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the opening hours a calendar keeps (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead, every booking of an event type whose minimum notice reaches past its days ahead among them, and holds one for approval, which [Approval Step](./approval-step.idd) gates and [Provisional Commitment](./provisional-commitment.idd) holds while someone decides (Non-goal 8, Non-goal 9, Composition note 2).
 
 ```
 Composition note 1: A composing pattern MUST decide who may make an event type AND who may set an event type's terms, since [Make Event Type] and [Set Terms] check no caller (Non-goal 6).
@@ -482,7 +482,7 @@ A clinic sets up its new patient visit: `make_event_type("New patient visit", 60
 
 Event Type keeps the terms of a kind of booking as seven sources of no shared author keep them (each read as documents, no code copied):
 
-- **Medplum, *Defining Availability* and the documents of *$find*, *$hold*, *$book* and *$reschedule*** (https://github.com/medplum/medplum, packages/docs; Orangebot, Inc. and Medplum contributors, Apache License, Version 2.0; some of this is based on it) — one service is "one bookable appointment type", whose parameters every calendar that books it shares: a duration with no default, a buffer before and a buffer after of 0, a slot interval of 60 minutes, and a capacity of 1. An inactive service refuses new bookings, and a move is measured against the service's terms as they stand: the record, the buffers, the slot interval's default, the capacity's default and Non-goal 3.
+- **Medplum, *Defining Availability* and the documents of *$find*, *$hold*, *$book* and *$reschedule*** (https://github.com/medplum/medplum, packages/docs; Orangebot, Inc. and Medplum contributors, Apache License, Version 2.0; some of this is based on it) — one service is "one bookable appointment type", whose parameters every calendar that books it shares: a duration with no default, a buffer before and a buffer after of 0, a slot interval of 60 minutes, and a capacity of 1. An inactive service refuses new bookings, and a move is measured against the service's terms as they stand: the record, the buffers, the slot interval, the capacity and Non-goal 3; no default is taken from it (Event Type 5).
 - **Easy!Appointments, its frequently asked questions and the document of its web interface** (https://github.com/alextselegidis/easyappointments, docs/faq.md and docs/rest-api.md; Alex Tselegidis and its contributors, the General Public License, version 3; some of this is based on it) — a service with a name and a length, and start times every 15 minutes by default, changed in the service's settings. The interface's document is the seam and was read for the names of things only.
 - **LibreBooking, the administration guide's *Resources*** (https://github.com/LibreBooking/librebooking, docs/source/ADMINISTRATION.rst; the General Public License, version 3; some of this is based on it) — a resource's buffer time and capacity, and statuses by which an administrator stops and restarts its bookings without removing it: the buffers, the capacity and the standing; and a resource that can "require approval" ("all bookings for that resource into a pending state until approved", default no approval), "require a booking lead time" ("a certain number of days/hours/minutes notification", default "up until the current time") and be kept from "being booked too far into the future" (default "no maximum"): the approval, the minimum notice and the days ahead, with no default of its own taken.
 - **HL7 FHIR R5 (Release 5), *HealthcareService*** (https://hl7.org/fhir/R5/healthcareservice.html; HL7 International) — a schedulable service with a name and a flag for whether the record is in active use, and whether a service can be booked is left to "the scheduling system": the name, the standing, and Non-goal 5.
@@ -515,10 +515,15 @@ Check 1.13: An auditor MUST find no event type whose minimum notice IS NOT IN th
 Check 1.14: An auditor MUST find no event type whose days ahead DOES NOT EQUAL blank AND IS NOT IN the day limits (Operation 16).
 Check 1.15: An auditor MUST find no event type whose approval IS NOT IN the approvals (Operation 17).
 Check 1.16: An auditor MUST find no event type whose name EQUALS blank (Operation 2).
-Check 1.17: An auditor MUST find no event type whose name EXCEEDS the string cap (Operation 2).
 ```
 
 NOTE: EVERY check names the rule the check tests.
+
+#### External checks
+
+```
+External check 1: An auditor MUST find no event type whose name EXCEEDS the string cap the instance holds, read from the instance (Operation 2, Execution Contract Input 2).
+```
 
 ### Vocabulary
 
@@ -591,10 +596,10 @@ Term cited: event type id: Shared vocabulary.
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-28 — Final Critique 4, a full round, frozen at 7b1c8a6e — foundational count 1, not clean
-foundational: 2026-12-28 — Final Critique 4 — a days ahead of blank was admitted by Operation 16 and the Example but State 1 and Check 1.1 required every event type to carry one, and the signatures did not mark it optional (Execution Contract Input 8), so a blank days ahead had three spellings and two builds disagreed on refusing it, storing it and comparing it (State 1, Check 1.1, Event Type 3, Operation 11, Check 1.11)
+last gate: 2026-12-28 — Final Critique 5, a delta round, frozen at 8665dadb — foundational count 1, not clean
+foundational: 2026-12-28 — Final Critique 5 — Check 1.17 judged a stored name against the declared string cap, but after a lowered override the instance holds the greater cap and no record carries it, so a check of it is an external check and the conformance check failed a conforming deployment (Check 1.17, Operation 2, Execution Contract Input 2)
 
-retired labels: 10
+retired labels: 11
 open: none
 ```
 
@@ -607,6 +612,7 @@ Deleted: Invariant 3.2. Operation 5 owns it.
 Deleted: Invariant 3.3. Operation 5 owns it.
 Deleted: Invariant 3.4. Operation 6 owns it.
 Deleted: Invariant 3.5. Operation 7 owns it.
+Deleted: Check 1.17. External check 1 owns it: the cap an instance holds after a lowered override is read from the instance, which no record carries, so a check of it is an external check and never a conformance check over the records (Execution Contract Input 2).
 Deleted: Check 1.12. Event Type 5 owns it, and a first committed version may also hold a [Set Terms] of one app transaction (Execution Contract Database 1), so no records-alone check can hold it.
 ```
 
