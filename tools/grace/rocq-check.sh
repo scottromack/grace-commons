@@ -69,14 +69,14 @@ for atom in $ATOMS; do
     rm -rf "$WORK/json-app" "$WORK/printed-app" "$WORK/statements-app"; mkdir -p "$WORK/json-app" "$WORK/statements-app"
     (cd "$ROOT" && python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --step-rocq "$WORK/json-app" "$WORK/statements-app" >/dev/null)
     print "$WORK/json-app/json-work/json" "$WORK/printed-app"
-    for f in shared_todo_seam shared_todo_service; do
+    for f in shared_todo_seam shared_todo_service shared_todo_runner shared_todo_runner_twins; do
       cmp -s "$WORK/printed-app/src/main/rocq/grace/$f.v" "$APPP/printed/grace/$f.v" || { echo "rocq-check: shared-todo: the printed $f.v differs from $APPP/printed/grace/$f.v" >&2; exit 1; }
     done
     no_unit_value "$WORK/printed-app/src/main/rocq/grace" shared-todo
     for f in shared_todo_key_statements shared_todo_keys shared_todo_value_statements shared_todo_values shared_todo_gate_statements shared_todo_gates twins/shared_todo_twin_statements twins/shared_todo_twins twins/shared_todo_gate_twin_statements twins/shared_todo_gate_twins; do
       cmp -s "$WORK/statements-app/$f.v" "$APPP/$f.v" || { echo "rocq-check: shared-todo: the statements printed differ from $APPP/$f.v" >&2; diff "$WORK/statements-app/$f.v" "$APPP/$f.v" | head -20 >&2; exit 1; }
     done
-    echo "rocq-check: shared-todo: the step module printed again, the same as the proof folder's two files; $(grep -c '^Definition key_' "$APPP/shared_todo_key_statements.v") key statements, $(grep -c '^Definition value_' "$APPP/shared_todo_value_statements.v") value statements ($(grep -c 'key_same ' "$APPP/shared_todo_value_statements.v") key_same, $(grep -c 'key_held ' "$APPP/shared_todo_value_statements.v") key_held), $(grep -c '^Definition reach_' "$APPP/shared_todo_value_statements.v") reached, $(grep -c '^Definition absent_' "$APPP/shared_todo_value_statements.v") able to say absent, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_twin_statements.v") twins, $(grep -c '_false :' "$APPP/twins/shared_todo_twins.v") shown false, printed again and the same"
+    echo "rocq-check: shared-todo: the step module and the runner printed again, the same as the proof folder's four files; $(grep -c '^Definition key_' "$APPP/shared_todo_key_statements.v") key statements, $(grep -c '^Definition value_' "$APPP/shared_todo_value_statements.v") value statements ($(grep -c 'key_same ' "$APPP/shared_todo_value_statements.v") key_same, $(grep -c 'key_held ' "$APPP/shared_todo_value_statements.v") key_held), $(grep -c '^Definition reach_' "$APPP/shared_todo_value_statements.v") reached, $(grep -c '^Definition absent_' "$APPP/shared_todo_value_statements.v") able to say absent, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_twin_statements.v") twins, $(grep -c '_false :' "$APPP/twins/shared_todo_twins.v") shown false, printed again and the same"
     echo "rocq-check: shared-todo: the permission gate printed again, the same as the proof folder's four files; $(grep -c '^Definition gate_.*_ends' "$APPP/shared_todo_gate_statements.v") checks stated in $(grep -c '^Definition gate_.*_known' "$APPP/shared_todo_gate_statements.v") steps ($(grep -c '^Definition gate_.*_asks' "$APPP/shared_todo_gate_statements.v") the need names, asked of the known caller for its scope), $(grep -c '^Theorem' "$APPP/shared_todo_gates.v") theorems, $(grep -c '^Theorem' "$APPP/twins/shared_todo_gate_twins.v") planted bugs shown false"
     # The kinds' promises are hand-written once (key_form.v and gate_form.v name the rules of library/bonds.md they state on a `states:` line); the
     # text of each is kept in key_rules.txt, copied from the page here and never typed, and a rule whose text on the page is no
@@ -140,5 +140,11 @@ for f in $(rocq dep -Q . "" -sort $(find . -name '*.v')); do
 done
 if grep -rlnE --include='*.v' 'Admitted|admit\.' . >/dev/null; then echo "rocq-check: an Admitted stands" >&2; exit 1; fi
 if grep -qE 'hydra_fix|hydra_unreachable' "$WORK/assumptions.txt"; then echo "rocq-check: a proof rests on hydra_fix or hydra_unreachable" >&2; exit 1; fi
+if [ -f runner_form.v ]; then   # the runner's statements over its print (unit `proof: the runner is one printed function, on accept alone`)
+  rsec=$(awk '/^== (\.\/)?runner_form\.v$/{f=1;next} /^== /{f=0} f' "$WORK/assumptions.txt")
+  closed=$(printf '%s\n' "$rsec" | grep -c 'Closed under the global context' || true)
+  axioms=$(printf '%s\n' "$rsec" | grep -oE '^[a-z_]+ :' | sort -u | sed 's/ :$//' | paste -sd, - | sed 's/,/, /g' || true)
+  echo "rocq-check: shared-todo: runner_form.v: $closed Print Assumptions closed under the global context; the others rest on ${axioms:-nothing}"
+fi
 echo "rocq-check: $ATOMS: Rocq accepts $n of $n files, no Admitted; Print Assumptions in $WORK/assumptions.txt"
 echo "rocq-check: $((SECONDS - START)) s"
