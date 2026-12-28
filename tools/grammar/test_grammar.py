@@ -12,6 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import grammar  # noqa: E402
+import printer  # noqa: E402
 
 ROOT = HERE.parents[1]
 MONEY = ROOT / "library" / "atoms" / "money.idd"
@@ -298,6 +299,40 @@ class WorkFolders(unittest.TestCase):
             self.assertEqual(grammar.main(["grammar.py", "tree", str(MONEY.relative_to(ROOT)), label]), 0)
         self.assertIn(label, json.loads(out.getvalue()))
         self.assertEqual(self.left(), [])
+
+
+class Printer(unittest.TestCase):
+    """tools/grammar/printer.py: a rule's sentence written back from its tree (unit `grammar: one meaning has one wording,
+    on List alone`)."""
+
+    def back(self, text):
+        return printer.detokenize(grammar.tokenize(text))
+
+    def test_the_laws_give_the_sentence_back(self):
+        for text in ["The atom MUST identify a list by the list's list id.",
+                     "IF no list EXISTS for the list id THEN [Rename List] MUST answer unknown-list.",
+                     "[Add] MUST answer PER Execution Contract Logic confinement 9.",
+                     "A list's author MUST NOT change between two versions of the list (Invariant 2.1, List 5).",
+                     "An auditor MUST find no two list records sharing a list id (Identity 4, Invariant 1.1)."]:
+            self.assertEqual(self.back(text), text)
+
+    def test_a_bracket_marker_and_a_code_span_keep_their_spaces(self):
+        self.assertEqual(self.back("[Rename List] MUST answer `no expiry`."), "[Rename List] MUST answer `no expiry`.")
+
+    def test_a_comma_at_the_edge_of_a_phrase_is_not_written(self):
+        # Money Check 8.1 as written: the comma after the act separates nothing (law 4)
+        self.assertEqual(self.back("The check MUST find, the sum."), "The check MUST find the sum.")
+
+    def test_the_comma_that_ends_the_act_stands_where_the_object_is_set_off(self):
+        # List Check 1.4: `MUST find, across ..., the list id` reads as one phrase and a stray comma without the first (step 4)
+        text = "An auditor MUST find, across two versions of a list whose names differ, the list id unchanged (Invariant 2.1, List 5)."
+        self.assertEqual(self.back(text), text)
+        # a verb and its preposition with no comma later in the object are one phrase (299 rules of the atoms)
+        self.assertEqual(self.back("[Add] MUST write to the list (Operation 1, Operation 2)."), "[Add] MUST write to the list (Operation 1, Operation 2).")
+
+    @unittest.skipUnless(gf_found(), "gf not found")
+    def test_list_prints_as_it_is_written(self):
+        self.assertEqual(printer.table(ROOT / "library" / "atoms" / "list.idd", ROOT), [])
 
 
 if __name__ == "__main__":
