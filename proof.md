@@ -105,6 +105,6 @@ left off until a ledger is measured: evidence/measurement.md's last row is 2026-
         </tbody>
       </table>
     </div>
-    <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">One rung has no door here, on purpose: <em>proved</em>. The model checks and their broken twins live with the patterns; the Rocq proofs live with the generated code. The three that exist are named above.</p>
+    <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">One rung has no door here, on purpose: <em>proved</em>. The model checks and their broken twins live with the patterns; the Rocq proofs live with the generated code. The ones that exist are named above.</p>
   </details>
 </div>

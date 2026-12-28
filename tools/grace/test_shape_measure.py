@@ -85,6 +85,16 @@ class Lines(unittest.TestCase):
         self.assertEqual(r["unsorted"], ["C9"])
         self.assertEqual(r["gap"], 3)  # GATE 1 + READ 1 + the unsorted 1; SETTING is the target
 
+    def test_a_theorem_over_the_printed_function_counts(self):
+        stmts = "\n".join(f"Definition {n} : Prop :=\n  True." for n in ("a", "b", "c"))
+        proofs = textwrap.dedent("""
+            Theorem a_holds : alpha_statements.a grace.alpha_service.make. Proof. exact I. Qed.
+            Theorem b_holds : ~ b wrongMake. Proof. intro H. exact I. Qed.
+            """)
+        root = tree({"demos/todo/alpha/proof/alpha_statements.v": stmts, "demos/todo/alpha/proof/alpha_refusals.v": proofs})
+        r = M.proof_status(root / "demos/todo/alpha/proof", "alpha")
+        self.assertEqual((r["own"] + r["form"], r["false"], r["open"]), (1, [], ["b", "c"]))
+
     def test_line_2_statements_and_proofs(self):
         stmts = "\n".join(f"Definition {n} : Prop :=\n  True." for n in ("a", "b", "c", "d", "e"))
         proofs = textwrap.dedent("""
