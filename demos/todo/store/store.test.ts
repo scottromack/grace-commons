@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import { Conflict, StorageFailure, Unavailable, keyOf, toRow, fromRow, type Found, type Table } from "./store.js";
 import { T, again, end, fresh, kind, thing, unreachable } from "./fixtures.js";
 import { execFileSync } from "node:child_process";
+import * as printed from "../app/gen/shared_todo_runner.js";
+import { act, ATOMS, TABLES } from "../app/app.js";
+import { runApp as runApp_ } from "./runner.js";
 
 after(end);
 const keys = (fs: Found[]) => fs.map((f) => keyOf(T, f.record));
@@ -149,6 +152,72 @@ test("Database 8: the state at each past commit reads as that commit left it", a
   assert.equal(await s.readKey(await s.snapshotAt(p1), T, "b"), null);
 });
 
+// What the runner's proof trusts of the store (app/proof/runner_form.v, `honest` and `same_none`; assets/design/bond-proof/runner.md,
+// the store's part): each stated here as a test of the store, so a store that keeps it passes and one that does not fails.
+test("Database 8: a read that reports no record at a snapshot means the snapshot holds none, as a key read and as a set read (honest)", async () => {
+  const s = fresh(); await s.declare(T);
+  const p1 = (await s.commit([put(thing("a"))], [])).position;
+  const p2 = (await s.commit([put(thing("b")), put(thing("a", "l1", "shut"))], [])).position;
+  await s.commit([{ kind: "remove", table: T, key: "a" }, put(thing("c"))], []);
+  for (const [p, held] of [[p1, ["a"]], [p2, ["a", "b"]]] as const) {
+    const snap = await s.snapshotAt(p);
+    const set = keys(await s.readSet(snap, T, []));
+    assert.deepEqual(set, held);
+    for (const k of ["a", "b", "c", "never"])   // the key read and the set read agree: none reported is none held, one found is held
+      assert.equal((await s.readKey(snap, T, k)) !== null, held.includes(k), `${k} at commit ${p}`);
+  }
+  const now = await s.snapshot();
+  assert.equal(await s.readKey(now, T, "a"), null);       // a removed record reads as none at the snapshot after its removal
+  assert.deepEqual(keys(await s.readSet(now, T, [])), ["b", "c"]);
+});
+
+test("Database 2: an absent check refuses the commit once any record stands under the key, however blank its fields, and holds after the record is taken out (same_none)", async () => {
+  const s = fresh(); await s.declare(T);
+  const blank = { id: "z", list: "", note: { tag: "none" }, state: { tag: "open" } };
+  await s.commit([put(blank)], []);
+  await assert.rejects(s.commit([put(thing("y"))], [{ kind: "absent", table: T, key: "z" }]), Conflict);
+  assert.equal(await s.readKey(await s.snapshot(), T, "y"), null);                         // a refused commit writes none of its writes
+  const read = (await s.readKey(await s.snapshot(), T, "z"))!;                                // the record read, then another record standing under the key
+  await s.commit([put(thing("z", "l9"))], []);
+  await assert.rejects(s.commit([put(thing("y"))], [{ kind: "version", table: T, key: "z", version: read.version }]), Conflict);
+  await s.commit([{ kind: "remove", table: T, key: "z" }], []);
+  await s.commit([put(thing("y"))], [{ kind: "absent", table: T, key: "z" }]);              // none now: the check holds
+  assert.ok(await s.readKey(await s.snapshot(), T, "y"));
+});
+
+test("Database 1: a commit applies the writes it is given and nothing else, and a commit refused changes nothing, a version included", async () => {
+  const s = fresh(); await s.declare(T);
+  await s.commit([put(thing("a")), put(thing("b"))], []);
+  const before = await s.readSet(await s.snapshot(), T, []);
+  const histories = async () => Promise.all(["a", "b", "c", "d"].map((k) => s.history(T, k)));
+  const h0 = await histories();
+  await s.commit([put(thing("c"))], []);
+  const after = await s.readSet(await s.snapshot(), T, []);
+  assert.deepEqual(after.filter((f) => f.record.id !== "c"), before);                      // every other record kept its record and its version
+  assert.deepEqual((await histories()).slice(0, 2), h0.slice(0, 2));                          // and its whole history
+  assert.deepEqual((await histories())[3], []);                                              // no record the commit did not name
+  const h1 = await histories(), p1 = await s.positions();
+  await assert.rejects(s.commit([put(thing("d")), put(thing("a", "l1", "shut"))], [{ kind: "absent", table: T, key: "a" }]), Conflict);
+  assert.deepEqual(await histories(), h1);                                                   // a refused commit wrote nothing, to a record it named or to any
+  assert.deepEqual(await s.positions(), p1);                                                 // and took no position
+  assert.deepEqual(keys(await s.readSet(await s.snapshot(), T, [])), ["a", "b", "c"]);
+});
+
+test("Database 6: taking a record out takes out no record that names it in a field, and no second record answers to its key (no cascade, no second name)", async () => {
+  const s = fresh(); await s.declare(T);
+  // `list` names a record by its key: here the records a, A and "a " stand as three, and two others name `a`
+  await s.commit([put(thing("a", "l1")), put(thing("A", "l1")), put(thing("a ", "l1")), put(thing("k1", "a")), put(thing("k2", "a"))], []);
+  const snap = await s.snapshot();
+  for (const k of ["a", "A", "a "]) assert.equal((await s.readKey(snap, T, k))!.record.id, k);   // each key reads its own record
+  await s.commit([{ kind: "remove", table: T, key: "a" }], []);
+  const now = await s.snapshot();
+  assert.equal(await s.readKey(now, T, "a"), null);
+  assert.deepEqual(keys(await s.readSet(now, T, [])), ["A", "a ", "k1", "k2"]);                 // the others that named it, and the keys beside it, stand
+  assert.deepEqual(keys(await s.readSet(now, T, [{ field: "list", value: "a" }])), ["k1", "k2"]);
+  assert.equal((await s.history(T, "k1")).length, 1);                                           // none was written by the removal
+  await s.commit([put(thing("y"))], [{ kind: "absent", table: T, key: "a" }]);                  // "a" is absent while "A" and "a " stand
+});
+
 test("Order 1: commits take positions that only increase, listed in one order every reader reads", async () => {
   const s = fresh(); await s.declare(T);
   const ps: number[] = [];
@@ -267,4 +336,108 @@ test("a column of pairs keeps the list as its JSON text, in its order; a row car
   assert.deepEqual((await s.readKey(snap, P, "r1"))?.record, { id: "r1", keyValues: kv });
   assert.deepEqual((await s.readKey(snap, P, "r2"))?.record, { id: "r2", keyValues: [] });
   await s.close();
+});
+
+// The printed runner (app/gen/shared_todo_runner.ts), asked what app/proof/runner_form.v proves of it over its Rocq print: the
+// printed TypeScript answers as the printed Rocq does, which the proof trusts (assets/design/bond-proof/runner.md). A synthetic
+// step stands where the app's printed steps stand, and the world answers each call as the test says; the loop is app.ts's.
+const ask = (action: string, more: Record<string, unknown> = {}) => ({ atom: "A", action, args: [action], answersRefusal: false, seam: undefined, ...more });
+const none = (v: any) => (Array.isArray(v) ? v.length === 0 : v?.tag === "none");
+type World = (q: any, n: number) => { tag: "ok"; value: unknown } | { tag: "refused"; value: string };
+/** The driver of app.ts's driveByRunner, with the world a function: the calls made, the entries the step was shown, and the end. */
+function loop(rounds: ((d: any[]) => any)[], world: World, owed: (q: any, v: unknown) => any[] = () => []) {
+  const shown: any[][] = [], made: any[] = [], told: string[] = [];
+  const step = (d: any[]) => { shown.push(d); return rounds[d.length](d); };
+  let st: any = printed.start(step);
+  for (let n = 0; st.over.tag === "none"; n++) {
+    // a state with nothing to ask (a call for each of nothing) is moved on by advance, whatever reply it is handed
+    const q = st.todo[0]?.ask; if (q) made.push(q);
+    const r = q ? world(q, n) : { tag: "ok" as const, value: null };
+    if (r.tag === "refused") told.push(r.value);
+    st = printed.advance(step, owed, none, "notKnown", (c: string) => ({ refused: c }), st, r.tag === "refused" ? { tag: "refused", value: r.value } : r);
+  }
+  return { st, made, shown, end: st.over.value };
+}
+const make = (...qs: any[]) => ({ tag: "make", value: qs }), answer = (value: unknown) => ({ tag: "answer", value });
+const onEnd = (q: any) => ({ tag: { tag: "onEnd" }, ask: q }), followUp = (q: any) => ({ tag: { tag: "followUp" }, ask: q }), check = (q: any) => ({ tag: { tag: "check" }, ask: q });
+
+test("the printed runner (advance_inv): every call it makes is one the step asked for, on exactly the entries before it, and an entry holds the world's answers in order", () => {
+  const a = ask("a"), b = ask("b"), c = ask("c");
+  const r = loop([() => make(a, b), (d) => make(c), (d) => answer(d.map((e: any) => e.own))], (q) => ({ tag: "ok", value: `ans-${q.action}` }));
+  assert.deepEqual(r.made.map((q) => q.action), ["a", "b", "c"]);
+  assert.deepEqual(r.shown.map((d) => d.length), [0, 1, 2]);                                         // each ask on the entries before it, and no more
+  assert.deepEqual(r.shown[1], [{ own: ["ans-a", "ans-b"], kept: [] }]);
+  assert.deepEqual(r.end, { tag: "answered", value: [["ans-a", "ans-b"], ["ans-c"]] });
+});
+
+test("the printed runner (over_is_over): once the action is over, advance moves no more", () => {
+  const r = loop([() => answer("done")], () => ({ tag: "ok", value: 1 }));
+  assert.equal(r.end.tag, "answered");
+  const again = printed.advance(() => answer("other"), () => [], none, "notKnown", (c: string) => c, r.st, { tag: "ok", value: 9 });
+  assert.equal(again, r.st);
+});
+
+test("the printed runner (refusal_ends): a refusal of a call nobody reads as an answer ends the action with that refusal, and nothing is asked after", () => {
+  const a = ask("a"), b = ask("b");
+  const r = loop([() => make(a, b), () => answer("never")], (q) => q.action === "a" ? { tag: "refused", value: "7" } : { tag: "ok", value: 1 });
+  assert.deepEqual(r.made.map((q) => q.action), ["a"]);                                                // b is never asked
+  assert.equal(r.end.tag, "stopped"); assert.equal(r.end.value.code, "7");                           // the code the loop told, not another
+  assert.deepEqual(r.shown.map((d) => d.length), [0]);                                                 // and the step is not asked again
+});
+
+test("the printed runner: a refusal of a call the step reads as an answer ends nothing, and the step sees it", () => {
+  const a = ask("a", { answersRefusal: true }), b = ask("b");
+  const r = loop([() => make(a, b), (d) => answer(d[0].own)], (q) => q.action === "a" ? { tag: "refused", value: "7" } : { tag: "ok", value: "fine" });
+  assert.deepEqual(r.made.map((q) => q.action), ["a", "b"]);
+  assert.deepEqual(r.end, { tag: "answered", value: [{ refused: "7" }, "fine"] });
+});
+
+test("the printed runner: a check that finds none ends the action with not-known and goes no further; one that finds a record goes on", () => {
+  const a = ask("a"), chk = ask("exists");
+  const owed = (q: any) => q.action === "a" ? [check(chk)] : [];
+  const found = loop([() => make(a), (d) => answer(d)], (q) => ({ tag: "ok", value: q.action === "exists" ? { tag: "given", value: 1 } : "x" }), owed);
+  assert.equal(found.end.tag, "answered");
+  assert.deepEqual(found.made.map((q) => q.action), ["a", "exists"]);
+  const missing = loop([() => make(a), () => answer("never")], (q) => ({ tag: "ok", value: q.action === "exists" ? { tag: "none" } : "x" }), owed);
+  assert.equal(missing.end.tag, "stopped"); assert.equal(missing.end.value.code, "notKnown");
+  assert.equal(missing.shown.length, 1);
+});
+
+test("the printed runner (owed_made): an action that answers has made every call its calls' answers owed, a follow-up's answer is kept apart from the step's own, and an on end call's is neither", () => {
+  const a = ask("a"), onend = ask("child-end"), follow = ask("follow"), nested = ask("nested");
+  const owed = (q: any) => q.action === "a" ? [onEnd(onend), followUp(follow)] : q.action === "child-end" ? [onEnd(nested)] : [];
+  const r = loop([() => make(a), (d) => answer(d[0])], (q) => ({ tag: "ok", value: `ans-${q.action}` }), owed);
+  assert.deepEqual(r.made.map((q) => q.action), ["a", "child-end", "nested", "follow"]);              // each owed call, an owed call's own after it
+  assert.deepEqual(r.end, { tag: "answered", value: { own: ["ans-a"], kept: ["ans-follow"] } });       // the answer of an on end call is in neither
+});
+
+test("the printed runner: a call for each of nothing asks nothing and goes on to the next asking", () => {
+  const a = ask("a");
+  const r = loop([() => make(), () => make(a), (d) => answer(d.length)], () => ({ tag: "ok", value: 1 }));
+  assert.deepEqual(r.made.map((q) => q.action), ["a"]);
+  assert.equal(r.end.value, 2);
+});
+
+// The check of a key (Bonds Key 22), made through the app (the adapter of owed calls hands the runner `check` calls): a call whose key names no record is refused.
+// Report: this test does not fail where app.ts's adapter drops the `check` calls (rounds/side/store-trust/mutate-app.txt): another refusal of the accept answers first.
+test("Bonds Key 22: accept by a session whose actor no one minted is refused not-known and the invitation stays open; the same accept by a person who stands commits", async () => {
+  const s = fresh(); for (const t of TABLES as Table[]) await s.declare(t);
+  let n = 0;
+  const deps = { clock: () => "2026-12-01T12:00:00Z", id: () => `k${++n}` };
+  const sent: any[] = [];
+  const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
+  ok(await act(s, deps, "request sign up", null, { email: "ann@example.com" }, (m) => sent.push(m)));
+  const link = sent.pop();
+  const ann = ok(await act(s, deps, "finish sign up", null, { "actor id": link.actorId, "link token": link.token, email: "ann@example.com", password: "Ann pass phrase long", "user name": "Ann" })).value.sessionTokenDigest;
+  const list = ok(await act(s, deps, "make list", ann, { name: "home" }));
+  ok(await act(s, deps, "invite", ann, { "list id": list, email: "bea@example.com" }, (m) => sent.push(m)));
+  const token = sent.pop().token;
+  // a session for an actor no one minted (as app.test.ts makes one), whose accept the follow-up's check of the actor (Read Actor) must refuse
+  const ghost: any = await runApp_(s, deps, async (call) => call(ATOMS.Session, "issue", ["ghost", "cred-ghost", "shared todo", null]), []);
+  const refused: any = await act(s, deps, "accept", ghost.value.answer.value.sessionTokenDigest, { "invitation token": token });
+  assert.equal(refused.tag, "left"); assert.equal(refused.value.tag, "notKnown");
+  // the refused accept wrote nothing: the same invitation is still open to a person who stands
+  await runApp_(s, { ...deps, id: () => "bea" }, async (call) => call(ATOMS["Actor Identity"], "mintActorId", []), []);
+  const bea: any = await runApp_(s, deps, async (call) => call(ATOMS.Session, "issue", ["bea", "cred-bea", "shared todo", null]), []);
+  ok(await act(s, deps, "accept", bea.value.answer.value.sessionTokenDigest, { "invitation token": token }));
 });
