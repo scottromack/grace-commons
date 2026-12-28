@@ -25,6 +25,11 @@ def cut(f: Path, chunk: int) -> dict[Path, str]:
     if len(blocks) <= chunk or any(not re.search(r"(?m)^Print Assumptions \w+\.", b) for b in blocks):
         return {}
     end = max((m.end() for m in re.finditer(r"(?m)^(?:Require Import|Import|Open Scope)[^\n]*\n", head)), default=0)
+    bare = lambda t: re.sub(r"\(\*.*?\*\)", "", t, flags=re.S).strip()
+    # a file with a definition or a lemma of its own, before its theorems or between them, is not only such theorems: each part
+    # would lose it (list_one_outcome.v is one)
+    if bare(head[end:]) or any(bare(b[re.search(r"(?m)^Print Assumptions \w+\.", b).end():]) for b in blocks):
+        return {}
     parts = {}
     n = -(-len(blocks) // chunk)
     for i in range(n):   # dealt like cards: the theorems of one long step stand side by side, and each takes seconds

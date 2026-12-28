@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import re
 import subprocess
 import sys
 import tempfile
@@ -294,11 +295,36 @@ def main() -> int:
     leff, leff_un = lp.run_effects()
     lans, lans_un = lp.run_form(lp.answers, lp.answer_statement)
     lnots, lnots_un = lp.run_form(lp.nots, lp.frame_statement)
-    check("List: 17 statements of 15 rules, none unstated; a rule naming two actions is stated for each",
-          sorted(s.label for s in lst) == ["Operation 1 [Delete List]", "Operation 1 [Rename List]",
-                                          "Operation 2 [Make List]", "Operation 2 [Rename List]", "Operation 3", "Operation 5"]
-          and len(leff) == 3 and len(lans) == 5 and len(lnots) == 4 and not (lun or leff_un or lans_un or lnots_un),
+    check("List: 9 statements of 9 rules, none unstated; a rule naming two actions is stated for each; the seam's Execution "
+          "Contract Input 3 is stated for each of three actions, and Execution Contract Input 4 for the two that write a list",
+          sorted(s.label for s in lst) == ["Execution Contract Input 3 [Delete List]", "Execution Contract Input 3 [Make List]",
+                                          "Execution Contract Input 3 [Rename List]", "Operation 1 [Delete List]",
+                                          "Operation 1 [Rename List]", "Operation 2 [Make List]", "Operation 2 [Rename List]",
+                                          "Operation 3", "Operation 5"]
+          and sorted(s.label for s in leff) == ["Execution Contract Input 4 [Make List]", "Execution Contract Input 4 [Rename List]",
+                                               "List 1", "List 4", "List 6"]
+          and len(lans) == 5 and len(lnots) == 4 and not (lun or leff_un or lans_un or lnots_un),
           ([s.label for s in lst + leff + lans + lnots], lun, leff_un, lans_un, lnots_un))
+    # the any-build form (unit `proof: List's statements hold any build to one outcome`): List's statements are over any
+    # function of the action's type, a Section's Variable, and name the printed function nowhere; no other atom's are
+    lmods = [lp.module(lst), lp.module(leff, RS.EFFECT), lp.module(lans, RS.ANSWER), lp.module(lnots, RS.FRAME)]
+    check("List: every statement is over any build of the action's type: a Section of Variables, the printed function named nowhere",
+          all("Section AnyBuild." in m and "End AnyBuild." in m and not re.search(r"grace\.list_service\.\w", m.split("Section AnyBuild.")[1]) for m in lmods)
+          and "Variable makeList : forall (_ : grace.list_seam.Runtime)" in lmods[0]
+          and "Definition operation_2_make_list : Prop :=" in lmods[0], [m[:300] for m in lmods])
+    i3m = next(s for s in lst if s.label == "Execution Contract Input 3 [Rename List]")
+    check("List: Execution Contract Input 3 states a malformed list id, a malformed name or a list id over the cap answers invalid-request",
+          "grace.list_seam.runtime_isMalformed rt listId = true \\/ grace.list_seam.runtime_isMalformed rt name = true \\/ "
+          "(Z.of_nat (String.length listId) > (grace.list_seam.runtime_stringCap rt))%Z" in i3m.text
+          and "renameList rt reads listId name = inl (grace.list_seam.RenameListRejection_InvalidRequest tt)" in i3m.text, i3m.text)
+    i4m = next(s for s in leff if s.label == "Execution Contract Input 4 [Rename List]")
+    check("List: Execution Contract Input 4 states every list a rename writes carries the list id and the name the call carries",
+          "grace.list.list_listId w = listId" in i4m.text and "grace.list.list_name w = name" in i4m.text
+          and "renameList rt reads listId name = inr out" in i4m.text, i4m.text)
+    tmod = RS.Printer(PAGE, pretest(), PRINTED)
+    tst, _ = tmod.run()
+    check("another atom's statements are not over any build: Task's module has no Section and names its printed function",
+          "Section AnyBuild." not in tmod.module(tst) and "grace.task_service." in tmod.module(tst), tmod.module(tst)[:300])
     o8 = next(s for s in lans if s.label == "Operation 8")
     check("an admitted Delete List rules out the seam's invalid-request (Execution Contract Input 3) and invalid-id",
           o8.hyps[:3] == ["grace.list_seam.runtime_isMalformed rt listId = false",
@@ -319,7 +345,7 @@ def main() -> int:
     i3 = next(s for s in lnots if s.label == "Identity 3")
     check("List: Identity 3, the caller form: two calls on one read, any inputs, every list written carrying one list id",
           "(name : string) (author : string) (name' : string) (author' : string)," in i3.text
-          and "match grace.list_service.makeList rt reads name author, grace.list_service.makeList rt reads name' author' with"
+          and "match makeList rt reads name author, makeList rt reads name' author' with"
               in i3.text
           and "| inr out, inr out' =>" in i3.text and "| _, _ => True" in i3.text
           and "forall w w' : grace.list_seam.Write, In w (grace.list_seam.makeListOutcome_writes out) -> In w' " in i3.text

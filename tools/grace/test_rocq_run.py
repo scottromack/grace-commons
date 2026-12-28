@@ -62,6 +62,16 @@ class Cut(unittest.TestCase):
         f.write_text(many(8) + "Theorem lone : True.\nProof. exact I. Qed.\n")
         self.assertEqual(RR.cut(f, 3), {})
 
+    def test_a_file_with_a_definition_of_its_own_stays_whole(self):
+        # list_one_outcome.v: definitions and lemmas before the theorems, and a part cut from it would lose them; a definition
+        # between two theorems is lost the same way
+        f = self.dir / "list_one_outcome.v"
+        f.write_text(HEAD + "Definition two := 2.\nLemma l : True. Proof. exact I. Qed.\n\n" + "".join(theorem(f"t{i}") for i in range(8)))
+        self.assertEqual(RR.cut(f, 3), {})
+        g = self.dir / "between.v"
+        g.write_text(HEAD + "".join(theorem(f"t{i}") for i in range(4)) + "Definition three := 3.\n\n" + "".join(theorem(f"u{i}") for i in range(4)))
+        self.assertEqual(RR.cut(g, 3), {})
+
     def test_a_comment_after_the_last_print_goes_with_the_next_theorem_not_with_this_one(self):
         f = self.dir / "c.v"
         f.write_text(HEAD + "".join(f"(* about t{i} *)\n" + theorem(f"t{i}") for i in range(7)))
