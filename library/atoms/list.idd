@@ -244,9 +244,9 @@ Projection: none
 
 ## When something happens
 
-### Concurrency
-
 ### What undoes a write
+
+A [Make List] is undone by a [Delete List], a [Rename List] by a [Rename List] carrying the earlier name, and a [Delete List] is not undone: a deleted list stays ended (Invariant 1.2, Non-goal 6; Execution Contract Undo 4).
 
 ## Optional
 
@@ -369,6 +369,13 @@ last gate: 2026-12-01 â€” Final Critique 7, a delta round, frozen at 3c9484c2 â€
 
 retired labels: 4
 open: none
+```
+
+```
+Deleted: List 2. Execution Contract Input 4 owns it.
+Deleted: List 3. Invariant 2.1 owns it.
+Deleted: List 7. Non-goal 1 owns it.
+Deleted: Composition note 2. Bonds Key 3 owns it.
 ```
 
 </details>
