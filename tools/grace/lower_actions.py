@@ -1621,6 +1621,15 @@ class Lowering:
             raise NoForm(label, f"an EXISTS clause in no absence form: {json.dumps(c)[:100]}")
         return lower_camel(self.lx.record)
 
+    def absent_for_key(self, c: dict, act: R.Action) -> bool:
+        """`no <record> EXISTS for the <key>`, the key an input the call carries (List Operation 5, 9), in a rule that does
+        not answer a refusal: the same absence form a refusal reads (absence), so a `MUST NOT write` rule says an absence
+        as `IF no list carries the list id` does (unit `tooling: the lowering reads EXISTS for in a rule that does not
+        write`)."""
+        ex = c.get("exists") or []
+        return bool(self.key and len(ex) == 2 and ex[0].get("text") == f"no {self.lx.record}"
+                    and (ex[1].get("detail") or {}).get("input") == self.key and self.key in act.inputs)
+
     def key_exists(self, c: dict) -> bool | None:
         """`(no) deletion record EXISTS for the destroyed pattern and the destroyed id` (Deletion Record Operation 4,
         13): the record, named by the page's record word or its Term, for the key's parts each the input of its name.
@@ -2185,7 +2194,8 @@ class Lowering:
                 if fsh["detail"].get("verb") == "write" and fsh["detail"].get("modal") == "MustNot" \
                         and (d.get("predicate") == "exists" and d.get("negated") and d.get("record") == self.lx.record
                              and self.is_key_where(d.get("where") or {})
-                             or self.key_input_exists(fr.get("cond") or {}) is True):
+                             or self.key_input_exists(fr.get("cond") or {}) is True
+                             or self.absent_for_key(fr.get("cond") or {}, act)):
                     env["lets"]["lookup" + camel(self.lx.record)] = self.lookup_by_key()
                     env["addressed"] = addressed
                     bound = True

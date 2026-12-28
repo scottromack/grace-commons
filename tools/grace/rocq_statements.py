@@ -954,6 +954,16 @@ class Printer:
             env["reads_addressed"] = True
             pos = f"{self.fld(self.key, self.addressed)} = {self.kp(self.key)}"
             return pos, f"~ ({pos})"
+        ex = c.get("exists") or []
+        if self.key and len(ex) == 2 and ex[0].get("text") == f"no {self.lx.record}" \
+                and (ex[1].get("detail") or {}).get("input") == self.key and self.absence(c, env):
+            # `IF no list EXISTS for the list id THEN [Delete List] MUST NOT write` (List Operation 9), where no refusal
+            # reads it: the same absence the refusal form says, read as `no list carries the list id` is (unit `tooling:
+            # the lowering reads EXISTS for in a rule that does not write`)
+            return self.clause({"pred": {"shape": "predicate", "text": f"no {self.lx.record} carries the {self.key}",
+                                         "detail": {"predicate": "exists", "negated": True, "record": self.lx.record,
+                                                    "where": {self.key: {"shape": "input", "text": f"the {self.key}",
+                                                                         "detail": {"input": self.key}}}}}}, env)
         raise Unstated(f"no statement form for the clause {json.dumps(c)[:80]}")
 
     def whole_fields(self, objs: list[dict]) -> list[str]:
