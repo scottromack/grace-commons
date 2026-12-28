@@ -2,7 +2,7 @@
  "alloy_commands": 11080,
  "apps": 1,
  "atoms": 75,
- "commits": 5029,
+ "commits": 5033,
  "compositions": 0,
  "done": 74,
  "done_apps": 1,
@@ -13,12 +13,11 @@
  "patterns": 76,
  "proof": {
   "false": 5,
-  "generated": 739,
+  "generated": 785,
   "named": [
-   "Event Log",
-   "List"
+   "Event Log"
   ],
-  "open": 553,
+  "open": 599,
   "proved": 181,
   "read": "2026-12-28"
  },
