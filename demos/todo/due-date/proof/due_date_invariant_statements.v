@@ -1,6 +1,6 @@
 (* Generated from library/atoms/due-date.idd by tools/grace/rocq_statements.py: one statement for each invariant
    read as a property of one read, and each action that writes, of the form `IF <invariant> holds of the read THEN it holds of the read after the call's writes`,
-   about the function Hydra's coder printed (grace.due_date_service). Never edited: a statement changes only when its rule
+   about the function Hydra's coder printed (grace.due_date_service), or any build of the action's type. Never edited: a statement changes only when its rule
    or the printer does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
@@ -27,12 +27,16 @@ Definition invariant_1_1 (rt : grace.due_date_seam.Runtime) (reads : grace.due_d
 Definition invariant_3_1 (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) : Prop :=
   forall (t : grace.due_date.DueDate), In t (grace.due_date_seam.read_dueDates reads) -> grace.due_date_service.inDateRange (grace.due_date_seam.runtime_readDate rt (grace.due_date.dueDate_dueDay t)) = true.
 
+Section AnyBuild.
+Variable clear : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ClearOutcome).
+Variable set : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.due_date_seam.SetRejection) (grace.due_date_seam.SetOutcome).
+
 (* Invariant 1.1, kept by [Set]: Two due dates MUST NOT share an item reference. *)
 Definition invariant_1_1_kept_by_set : Prop :=
   forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string) (dueDay : string) (out : grace.due_date_seam.SetOutcome),
     (* the invariant holds of the read *)
     invariant_1_1 rt reads ->
-    grace.due_date_service.set rt reads itemReference dueDay = inr out ->
+    set rt reads itemReference dueDay = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_1_1 rt (after reads (grace.due_date_seam.setOutcome_writes out)).
 
@@ -41,7 +45,7 @@ Definition invariant_1_1_kept_by_clear : Prop :=
   forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string) (out : grace.due_date_seam.ClearOutcome),
     (* the invariant holds of the read *)
     invariant_1_1 rt reads ->
-    grace.due_date_service.clear rt reads itemReference = inr out ->
+    clear rt reads itemReference = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_1_1 rt (after reads (grace.due_date_seam.clearOutcome_writes out)).
 
@@ -50,7 +54,7 @@ Definition invariant_3_1_kept_by_set : Prop :=
   forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string) (dueDay : string) (out : grace.due_date_seam.SetOutcome),
     (* the invariant holds of the read *)
     invariant_3_1 rt reads ->
-    grace.due_date_service.set rt reads itemReference dueDay = inr out ->
+    set rt reads itemReference dueDay = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.due_date_seam.setOutcome_writes out)).
 
@@ -59,6 +63,9 @@ Definition invariant_3_1_kept_by_clear : Prop :=
   forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string) (out : grace.due_date_seam.ClearOutcome),
     (* the invariant holds of the read *)
     invariant_3_1 rt reads ->
-    grace.due_date_service.clear rt reads itemReference = inr out ->
+    clear rt reads itemReference = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.due_date_seam.clearOutcome_writes out)).
+
+
+End AnyBuild.

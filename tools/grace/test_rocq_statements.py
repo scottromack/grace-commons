@@ -303,7 +303,8 @@ def main() -> int:
                                           "Operation 3", "Operation 5"]
           and sorted(s.label for s in leff) == ["Execution Contract Input 4 [Make List]", "Execution Contract Input 4 [Rename List]",
                                                "Execution Contract Read 8 [Delete List]", "Execution Contract Read 8 [Make List]",
-                                               "Execution Contract Read 8 [Rename List]", "List 1", "List 4", "List 6"]
+                                               "Execution Contract Read 8 [Rename List]",
+                                               "Execution Contract Read 8, the fields [Rename List]", "List 1", "List 4", "List 6"]
           and len(lans) == 5 and len(lnots) == 4 and not (lun or leff_un or lans_un or lnots_un),
           ([s.label for s in lst + leff + lans + lnots], lun, leff_un, lans_un, lnots_un))
     # the any-build form (unit `proof: List's statements hold any build to one outcome`): List's statements are over any
@@ -393,13 +394,19 @@ def main() -> int:
           and lkinv.unchanging_fields("A list MUST NOT change the author.") is None
           and lkinv.unchanging_fields("A move MUST NOT change the relative order of the entries.") is None
           and lkinv.unchanging_fields("A shape MUST NOT change.") is None, "reads")
-    r8 = {s.name: s.text for s in leff if "read_8" in s.name}
+    r8 = {s.name: s.text for s in leff if "read_8" in s.name and "_fields_" not in s.name}
+    r8f = {s.name: s.text for s in leff if "_read_8_fields_" in s.name}
     check("List: Execution Contract Read 8 is printed for each action whose rules name a write: a record for Make and Rename, "
           "the take out of the id the call carries for Delete, none for Read",
           sorted(r8) == ["execution_contract_read_8_delete_list", "execution_contract_read_8_make_list",
                          "execution_contract_read_8_rename_list"]
           and "w = grace.list_seam.Write_TakeOut listId." in r8["execution_contract_read_8_delete_list"]
           and "exists r : grace.list.List, w = grace.list_seam.Write_Record r" in r8["execution_contract_read_8_rename_list"], sorted(r8))
+    check("List: Execution Contract Read 8, the fields, is printed for Rename List alone (the one action that writes a record under the key "
+          "the call carries): every field its rules do not name keeps the addressed list's value",
+          list(r8f) == ["execution_contract_read_8_fields_rename_list"]
+          and "grace.list.list_author w = grace.list.list_author list" in r8f["execution_contract_read_8_fields_rename_list"]
+          and "list_name w = " not in r8f["execution_contract_read_8_fields_rename_list"].split("->")[-1], list(r8f))
     oo = lp.one_outcome_module([("refusal", lst), ("effect", leff), ("answer", lans), ("frame", lnots), ("invariant", lkept)])
     check("List: the one-outcome file holds, for each of four actions, the statements about it alone as one definition of "
           "what passes, the contract's Read 8 among them, a theorem proved by the one line, and a theorem for two builds",
@@ -412,8 +419,9 @@ def main() -> int:
     bites = lp.one_outcome_bites()
     check("List: the file that shows the method bites takes each statement of Rename List away in turn, and names the "
           "statements the one outcome of one call has no use for",
-          bites.count("[Rename List] without") == 11 and bites.count("a branch stays open") >= 25
+          bites.count("[Rename List] without") == 12 and bites.count("a branch stays open") >= 25
           and "[Rename List] without invariant_1_1_kept_by_rename_list: idle" in bites
+          and "[Rename List] without execution_contract_read_8_fields_rename_list: idle" in bites
           and "[Delete List] without invariant_2_1_unchanging_delete_list: idle" in bites
           and "[Rename List] without list_4: a branch stays open" in bites, bites.count("without"))
     check("List: the proof folder's one-outcome file and the file that shows the method bites print again",

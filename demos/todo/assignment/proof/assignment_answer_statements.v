@@ -1,6 +1,6 @@
 (* Generated from library/atoms/assignment.idd by tools/grace/rocq_statements.py: one statement for each rule
    of the form `[Action] MUST answer <its answer or fields>`, about the function Hydra's coder
-   printed (grace.assignment_service). Never edited: a statement changes only when its rule or the printer does. *)
+   printed (grace.assignment_service), or of any build of the action's type: the function is a Variable, and a theorem about the printed one applies it. Never edited: a statement changes only when its rule or the printer does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.assignment grace.assignment_seam grace.assignment_service.
@@ -9,6 +9,13 @@ Require hydra.core.lib.ordering.   (* Hydra's order, which the printed service d
 (* Invariant 1.1: Two active assignments MUST NOT share a task reference. Owed by the atom's invariants: a later form proves that every action keeps it. *)
 Definition invariant_1_1 (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) : Prop :=
   forall a b : grace.assignment.Assignment, In a (grace.assignment_seam.read_assignments reads) -> In b (grace.assignment_seam.read_assignments reads) -> grace.assignment.assignment_status a = (grace.assignment.AssignmentState_Active tt) -> grace.assignment.assignment_status b = (grace.assignment.AssignmentState_Active tt) -> grace.assignment.assignment_taskRef a = grace.assignment.assignment_taskRef b -> a = b.
+
+Section AnyBuild.
+Variable activeFor : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.ActiveForOutcome).
+Variable historyFor : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.HistoryForOutcome).
+Variable readAssignment : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.ReadAssignmentOutcome).
+Variable recall : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (grace.assignment_seam.RecallRejection) (grace.assignment_seam.RecallOutcome).
+Variable recallForTask : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.RecallForTaskOutcome).
 
 (* Operation 39: [Recall] MUST answer ok. *)
 Definition operation_39 : Prop :=
@@ -23,7 +30,7 @@ Definition operation_39 : Prop :=
     (* not Operation 10: the assignment's status EQUALS transferred *)
     grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Transferred tt) ->
     exists out : grace.assignment_seam.RecallOutcome,
-      grace.assignment_service.recall rt reads assignmentId = inr out /\
+      recall rt reads assignmentId = inr out /\
       (* Operation 39: the call answers ok *)
       grace.assignment_seam.recallOutcome_answer out = "ok"%string.
 
@@ -32,7 +39,7 @@ Definition operation_51 : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string),
     (* an admitted call *)
     exists out : grace.assignment_seam.RecallForTaskOutcome,
-      grace.assignment_service.recallForTask rt reads taskRef = inr out /\
+      recallForTask rt reads taskRef = inr out /\
       (* Operation 51: the call answers ok *)
       grace.assignment_seam.recallForTaskOutcome_answer out = "ok"%string.
 
@@ -47,7 +54,7 @@ Definition operation_25 : Prop :=
     grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) ->
     grace.assignment.assignment_taskRef o = taskRef ->
     exists out : grace.assignment_seam.ActiveForOutcome,
-      grace.assignment_service.activeFor rt reads taskRef = inr out /\
+      activeFor rt reads taskRef = inr out /\
       (* Operation 25: the call answers assignment, carrying that assignment *)
       grace.assignment_seam.activeForOutcome_answer out = (grace.assignment_seam.ActiveForAnswer_Assignment o).
 
@@ -58,7 +65,7 @@ Definition operation_26 : Prop :=
     (* Operation 26: no active assignment the read holds carries the task reference the call carries *)
     ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.ActiveForOutcome,
-      grace.assignment_service.activeFor rt reads taskRef = inr out /\
+      activeFor rt reads taskRef = inr out /\
       (* Operation 26: the call answers none *)
       grace.assignment_seam.activeForOutcome_answer out = (grace.assignment_seam.ActiveForAnswer_None tt).
 
@@ -67,7 +74,7 @@ Definition operation_27 : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string),
     (* an admitted call *)
     exists out : grace.assignment_seam.HistoryForOutcome,
-      grace.assignment_service.historyFor rt reads taskRef = inr out /\
+      historyFor rt reads taskRef = inr out /\
       (* Operation 27: the assignments answered are those the read holds carrying the task reference the call carries, every one, a blank one included as any other value *)
       (forall t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) -> grace.assignment.assignment_taskRef t = taskRef -> In t (grace.assignment_seam.historyForOutcome_answer out)) /\
       (forall t : grace.assignment.Assignment, In t (grace.assignment_seam.historyForOutcome_answer out) -> In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef t = taskRef).
@@ -77,7 +84,7 @@ Definition operation_28 : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string),
     (* an admitted call *)
     exists out : grace.assignment_seam.HistoryForOutcome,
-      grace.assignment_service.historyFor rt reads taskRef = inr out /\
+      historyFor rt reads taskRef = inr out /\
       (* Operation 28: no assignment answered comes before one with an earlier assignment instant *)
       (forall (before rest : list grace.assignment.Assignment) (a : grace.assignment.Assignment), (grace.assignment_seam.historyForOutcome_answer out) = before ++ a :: rest -> forall b : grace.assignment.Assignment, In b rest -> hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt b)) (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt a)) = false).
 
@@ -90,7 +97,7 @@ Definition operation_54 : Prop :=
     Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> assignmentId) before ->
     grace.assignment.assignment_assignmentId assignment = assignmentId ->
     exists out : grace.assignment_seam.ReadAssignmentOutcome,
-      grace.assignment_service.readAssignment rt reads assignmentId = inr out /\
+      readAssignment rt reads assignmentId = inr out /\
       (* Operation 54: the call answers assignment, carrying the assignment the call addresses *)
       grace.assignment_seam.readAssignmentOutcome_answer out = (grace.assignment_seam.ReadAssignmentAnswer_Assignment assignment).
 
@@ -101,6 +108,9 @@ Definition operation_55 : Prop :=
     (* Operation 55: no assignment carries the assignment id *)
     ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignmentId o = assignmentId) ->
     exists out : grace.assignment_seam.ReadAssignmentOutcome,
-      grace.assignment_service.readAssignment rt reads assignmentId = inr out /\
+      readAssignment rt reads assignmentId = inr out /\
       (* Operation 55: the call answers none *)
       grace.assignment_seam.readAssignmentOutcome_answer out = (grace.assignment_seam.ReadAssignmentAnswer_None tt).
+
+
+End AnyBuild.

@@ -1,9 +1,14 @@
 (* Generated from library/atoms/due-date.idd by tools/grace/rocq_statements.py: one statement for each rule
    of the form `[Action] MUST answer <its answer or fields>`, about the function Hydra's coder
-   printed (grace.due_date_service). Never edited: a statement changes only when its rule or the printer does. *)
+   printed (grace.due_date_service), or of any build of the action's type: the function is a Variable, and a theorem about the printed one applies it. Never edited: a statement changes only when its rule or the printer does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.due_date grace.due_date_seam grace.due_date_service.
+
+Section AnyBuild.
+Variable clear : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ClearOutcome).
+Variable read : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ReadOutcome).
+Variable set : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.due_date_seam.SetRejection) (grace.due_date_seam.SetOutcome).
 
 (* Operation 8: [Set] MUST answer ok. *)
 Definition operation_8 : Prop :=
@@ -20,7 +25,7 @@ Definition operation_8 : Prop :=
     (* not Operation 4: the due day is malformed *)
     grace.due_date_seam.runtime_isMalformed rt dueDay = false ->
     exists out : grace.due_date_seam.SetOutcome,
-      grace.due_date_service.set rt reads itemReference dueDay = inr out /\
+      set rt reads itemReference dueDay = inr out /\
       (* Operation 8: the call answers ok *)
       grace.due_date_seam.setOutcome_answer out = "ok"%string.
 
@@ -31,7 +36,7 @@ Definition operation_11 : Prop :=
     (* Operation 11: the item reference is malformed *)
     grace.due_date_seam.runtime_isMalformed rt itemReference = true ->
     exists out : grace.due_date_seam.ClearOutcome,
-      grace.due_date_service.clear rt reads itemReference = inr out /\
+      clear rt reads itemReference = inr out /\
       (* Operation 11: the call answers ok *)
       grace.due_date_seam.clearOutcome_answer out = "ok"%string.
 
@@ -40,7 +45,7 @@ Definition operation_12 : Prop :=
   forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string),
     (* an admitted call *)
     exists out : grace.due_date_seam.ClearOutcome,
-      grace.due_date_service.clear rt reads itemReference = inr out /\
+      clear rt reads itemReference = inr out /\
       (* Operation 12: the call answers ok *)
       grace.due_date_seam.clearOutcome_answer out = "ok"%string.
 
@@ -57,7 +62,7 @@ Definition operation_13 : Prop :=
     grace.due_date_seam.runtime_isBlank rt itemReference = false ->
     (Z.of_nat (String.length itemReference) <= (grace.due_date_seam.runtime_stringCap rt))%Z ->
     exists out : grace.due_date_seam.ReadOutcome,
-      grace.due_date_service.read rt reads itemReference = inr out /\
+      read rt reads itemReference = inr out /\
       (* Operation 13: the call answers found, carrying the due day of the due date the call addresses *)
       grace.due_date_seam.readOutcome_answer out = (grace.due_date_seam.ReadAnswer_Found (grace.due_date_seam.Build_ReadFound (grace.due_date.dueDate_dueDay dueDate))).
 
@@ -68,7 +73,7 @@ Definition operation_14 : Prop :=
     (* Operation 14: no due date EXISTS for the item reference *)
     Forall (fun r : grace.due_date.DueDate => grace.due_date.dueDate_itemReference r <> itemReference) (grace.due_date_seam.read_dueDates reads) ->
     exists out : grace.due_date_seam.ReadOutcome,
-      grace.due_date_service.read rt reads itemReference = inr out /\
+      read rt reads itemReference = inr out /\
       (* Operation 14: the call answers none *)
       grace.due_date_seam.readOutcome_answer out = (grace.due_date_seam.ReadAnswer_None tt).
 
@@ -79,6 +84,9 @@ Definition operation_15 : Prop :=
     (* Operation 15: the item reference is malformed OR the item reference EQUALS blank OR the item reference EXCEEDS the string cap *)
     (grace.due_date_seam.runtime_isMalformed rt itemReference = true) \/ (grace.due_date_seam.runtime_isBlank rt itemReference = true) \/ ((Z.of_nat (String.length itemReference) > (grace.due_date_seam.runtime_stringCap rt))%Z) ->
     exists out : grace.due_date_seam.ReadOutcome,
-      grace.due_date_service.read rt reads itemReference = inr out /\
+      read rt reads itemReference = inr out /\
       (* Operation 15: the call answers none *)
       grace.due_date_seam.readOutcome_answer out = (grace.due_date_seam.ReadAnswer_None tt).
+
+
+End AnyBuild.

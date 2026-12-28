@@ -9,6 +9,6 @@ Require Import grace.permissions grace.permissions_seam grace.permissions_servic
 Require Import refusal_form call_form permissions_frame_statements.
 Import ListNotations.
 
-Theorem identity_4_holds : permissions_frame_statements.identity_4. Proof. caller_form. Qed.
+Theorem identity_4_holds : permissions_frame_statements.identity_4 grace.permissions_service.grant. Proof. caller_form. Qed.
 
 Print Assumptions identity_4_holds.
