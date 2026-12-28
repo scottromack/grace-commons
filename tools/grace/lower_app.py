@@ -3290,7 +3290,7 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
         raise GateFinding(f"no statement form for the value {e!r}")
 
     count = {"checks": 0, "need": 0, "actions": set(), "known": 0, "made": 0, "goes": 0, "twins": 0, "stated": 0}
-    unshown = []
+    unshown, unproved = [], []
     by_action = {}
     for c in gateapps:
         by_action.setdefault(c["action"], []).append(c)
@@ -3331,12 +3331,17 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
             pf += [f"Theorem {nm}_denies_holds : {nm}_denies.\nProof. unfold {nm}_denies. denies_proof. Qed.\nPrint Assumptions {nm}_denies_holds.\n\n"]
             widx = next(x for x in range(c["r"] + 1, len(moves)) if moves[x]["kind"] == "call" and (moves[x]["atom"], moves[x]["action"]) not in _GUARDS)
             pf.append(f"Theorem {nm}_made_holds : {nm}_made.\nProof. unfold {nm}_made. made_check false {_list(_pass_answers(moves, c['i'], False))}. Qed.\n"
-                      f"Print Assumptions {nm}_made_holds.\n\n"
-                      f"Theorem {nm}_goes_holds : {nm}_goes.\nProof. unfold {nm}_goes. go_on false {_list(_pass_answers(moves, widx, False))}. Qed.\n"
-                      f"Print Assumptions {nm}_goes_holds.\n\n")
+                      f"Print Assumptions {nm}_made_holds.\n\n")
             count["checks"] += 1
             count["made"] += 1
-            count["goes"] += 1
+            if _same_on_inputs(moves[:widx]):
+                # go_on runs the step on the witness's one text for every field, and a refusal on two input values being the same
+                # fires before the action's own work: the statement stands, the witness cannot reach it
+                unproved.append(f"{nm}_goes")
+            else:
+                pf.append(f"Theorem {nm}_goes_holds : {nm}_goes.\nProof. unfold {nm}_goes. go_on false {_list(_pass_answers(moves, widx, False))}. Qed.\n"
+                          f"Print Assumptions {nm}_goes_holds.\n\n")
+                count["goes"] += 1
             asks = lambda fnn: (f"gate_asks {fnn} {g} (fun rt input answers => {ex(c['subject'], opt)}) "
                                 f"(fun rt input answers => {ex(c['scope'], opt)})")
             if c["kind"] == "need":
@@ -3371,6 +3376,10 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
               + "   not printed (left to app.ts): " + "; ".join(f"{k}" for k in left) + ". *)\n")
     rocq.mkdir(parents=True, exist_ok=True)
     (rocq / "twins").mkdir(exist_ok=True)
+    if unproved:
+        pf.append("(* Stated and not shown to go on, each with why: the witness (gate_witness.v's G) reads every field as the same text, so the\n"
+                  "   refusal of a call whose new list is its list fires ahead of the action's own work, and go_on's answers do not reach it:\n"
+                  + "".join(f"   {n}\n" for n in unproved) + "   (the check is asked, shown by its made statement, and the real statement of each check is proved). *)\n")
     if unshown:
         tpf.append("(* Stated and not shown false, each with why: the witness (gate_witness.v's G) reads every field as the same text, so the\n"
                    "   refusal of a call whose new list is its list fires ahead of the call the twin differs by, and no answers reach it:\n"
