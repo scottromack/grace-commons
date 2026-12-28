@@ -118,5 +118,26 @@ Definition execution_contract_input_4_rename_list : Prop :=
       (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_listId w = listId) /\
       (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_name w = name).
 
+(* Execution Contract Read 8, for [Make List]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_make_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (name : string) (author : string) (out : grace.list_seam.MakeListOutcome),
+    makeList rt reads name author = inr out ->
+    (* every write the call makes is one a rule of the action names: a record *)
+    forall w, In w (grace.list_seam.makeListOutcome_writes out) -> (exists r : grace.list.List, w = grace.list_seam.Write_Record r).
+
+(* Execution Contract Read 8, for [Rename List]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_rename_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (name : string) (out : grace.list_seam.RenameListOutcome),
+    renameList rt reads listId name = inr out ->
+    (* every write the call makes is one a rule of the action names: a record *)
+    forall w, In w (grace.list_seam.renameListOutcome_writes out) -> (exists r : grace.list.List, w = grace.list_seam.Write_Record r).
+
+(* Execution Contract Read 8, for [Delete List]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_delete_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (out : grace.list_seam.DeleteListOutcome),
+    deleteList rt reads listId = inr out ->
+    (* every write the call makes is one a rule of the action names: the take out of the key the call carries *)
+    forall w, In w (grace.list_seam.deleteListOutcome_writes out) -> w = grace.list_seam.Write_TakeOut listId.
+
 
 End AnyBuild.
