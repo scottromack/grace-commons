@@ -3008,6 +3008,7 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
                  f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service key_form key_witness "
                  f"{slug}_value_statements.\nImport ListNotations. Open Scope string_scope.\n\n"]
     reached_done = set()
+    unproved_v, unproved_t = [], []
     vcount = {"same": 0, "held": 0, "reach": 0, "absent": 0, "twins": 0}
     for n, (a, text) in enumerate(stated, 1):
         nm = f"key_{name_of(a)}_{a['place']}"
@@ -3054,20 +3055,27 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
                        f" ({'its own argument ' + str(rd['i']) if rd['form'] == 'same' else 'the answer holds it'}, "
                        f"read from the bond lines and the signatures, and the same as the moves). *)\n"
                        f"Definition value_{nm}_w{w} : Prop :=\n  {stmt(svc_fn, rd)}.\n\n")
-            vpf.append(f"Theorem value_{nm}_w{w}_holds : value_{nm}_w{w}.\nProof. same_proof. Qed.\n"
-                       f"Print Assumptions value_{nm}_w{w}_holds.\n\n")
-            vcount[rd["form"]] += 1
+            widx = next(x for x in range(a["i"] + 1, len(moves)) if moves[x]["kind"] == "call"
+                        and (moves[x]["atom"], moves[x]["action"]) == (wa, wn) and a["v"] in moves[x]["args"])
+            if rd["form"] == "held" and (moves[widx].get("when") or (None, None))[1] == ("holds one",) and _same_on_inputs(moves[:widx]):
+                # a call made where a list answer holds one: same_proof does not step through the length test of the answer
+                unproved_v.append(f"value_{nm}_w{w}")
+            else:
+                vpf.append(f"Theorem value_{nm}_w{w}_holds : value_{nm}_w{w}.\nProof. same_proof. Qed.\n"
+                           f"Print Assumptions value_{nm}_w{w}_holds.\n\n")
+                vcount[rd["form"]] += 1
             # step 1d: the write is reached (once for each call of one step)
             key = (fn, wa, wn)
             if key not in reached_done:
                 reached_done.add(key)
-                widx = next(x for x in range(a["i"] + 1, len(moves)) if moves[x]["kind"] == "call"
-                            and (moves[x]["atom"], moves[x]["action"]) == (wa, wn) and a["v"] in moves[x]["args"])
                 slug_ = re.sub(r"[^A-Za-z0-9]+", "_", f"{wa}_{wn}")
                 vst.append(f"(* {a['action']} makes {wa}'s {wn} on some inputs and answers: the promise is not true of a call never made. *)\n"
                            f"Definition reach_{fn}_{slug_} : Prop :=\n  reached {svc_fn} {q(wa)}%string {q(wn)}%string.\n\n")
-                vpf.append(f"Theorem reach_{fn}_{slug_}_holds : reach_{fn}_{slug_}.\nProof. unfold reach_{fn}_{slug_}. reach false {_list(_pass_answers(moves, widx, False))}. Qed.\nPrint Assumptions reach_{fn}_{slug_}_holds.\n\n")
-                vcount["reach"] += 1
+                if _same_on_inputs(moves[:widx]):
+                    unproved_v.append(f"reach_{fn}_{slug_}")
+                else:
+                    vpf.append(f"Theorem reach_{fn}_{slug_}_holds : reach_{fn}_{slug_}.\nProof. unfold reach_{fn}_{slug_}. reach false {_list(_pass_answers(moves, widx, False))}. Qed.\nPrint Assumptions reach_{fn}_{slug_}_holds.\n\n")
+                    vcount["reach"] += 1
         # step 1d: the check can say the parent is absent
         def absent_val(c):
             return camel_arm(c[2]) if c[0] == "tag is" else ("absent" if c[0] == "no record" else "other")
@@ -3079,9 +3087,12 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
         vst.append(f"(* {a['action']}'s check ({a['check']}) can say the parent is absent: the promise is not true of a check that never does. *)\n"
                    f"Definition absent_{nm} : Prop :=\n  says_absent {svc_fn} {a['place']} {q(moves[callx]['atom'])}%string "
                    f"{q(moves[callx]['action'])}%string\n    (fun rt input session injected answers => {text}).\n\n")
-        vpf.append(f"Theorem absent_{nm}_holds : absent_{nm}.\nProof. unfold absent_{nm}. say_absent false {_list(pre(False))}. Qed.\n"
-                   f"Print Assumptions absent_{nm}_holds.\n\n")
-        vcount["absent"] += 1
+        if _same_on_inputs(moves[:callx]):
+            unproved_v.append(f"absent_{nm}")
+        else:
+            vpf.append(f"Theorem absent_{nm}_holds : absent_{nm}.\nProof. unfold absent_{nm}. say_absent false {_list(pre(False))}. Qed.\n"
+                       f"Print Assumptions absent_{nm}_holds.\n\n")
+            vcount["absent"] += 1
         # step 5: each planted bug is false, by a proof of its negation
         tm = a.get("twin_moves") or {}
         tw = a.get("twins") or {}
@@ -3108,9 +3119,20 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
                 tries = [(nm_, _pass_answers(mvs, w2, nm_)) for nm_ in order]
                 tac = "refute_held" if rd0["form"] == "held" else "refute_same"
             nm_, ans = tries[0]
+            w0 = next(x for x in range(a["i"] + 1, len(moves)) if moves[x]["kind"] == "call" and (moves[x]["atom"], moves[x]["action"]) == (wa0, wn0))
+            if _same_on_inputs(moves[:w0]):
+                unproved_t.append(f"twin_{nm}_{kind}")
+                continue
             tpf.append(f"Theorem twin_{nm}_{kind}_false : ~ twin_{nm}_{kind}.\nProof. unfold twin_{nm}_{kind}. {tac} {str(nm_).lower()} {_list(ans)}. Qed.\n"
                        f"Print Assumptions twin_{nm}_{kind}_false.\n\n")
             vcount["twins"] += 1
+    why = ("the witness (key_witness.v and gate_witness.v's G) reads every field as the same text, so the refusal of a call whose new list is its "
+           "list fires ahead of the call, and no answers reach it; and a value_ statement of a call made where a list answer holds one, "
+           "which same_proof does not step through")
+    if unproved_v:
+        vpf.append(f"(* Stated and not shown, each with why: {why}:\n" + "".join(f"   {x}\n" for x in unproved_v) + "   *)\n")
+    if unproved_t:
+        tpf.append(f"(* Stated and not shown false, each with why: {why}:\n" + "".join(f"   {x}\n" for x in unproved_t) + "   *)\n")
     st.append("(* Not stated, each with why:\n" + "".join(f"   {x}: {y}\n" for x, y in notstated)
               + "   not printed (left to app.ts): " + "; ".join(f"{k}" for k in left) + ". *)\n")
     rocq.mkdir(parents=True, exist_ok=True)
