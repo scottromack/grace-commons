@@ -144,14 +144,15 @@ export function draw(seed: number, callers: number, waves: number, width: number
     for (const i of a.inputs) if (!i.optional || r() < 0.7) input[i.name] = value(i.kind);
     return input;
   };
-  // warm-up: each caller makes each action twice, alone, in the page's order, so that the records the page's actions need stand
+  // warm-up: each caller makes each action twice, alone, in the page's order, so that the records the page's actions need stand; the first caller's second pass
+  // loses every answer, so that each action that commits has a repeat after a lost answer to report
   const out: PlayCall[][] = [];
-  for (let pass = 0; pass < 2; pass++) for (let who = 0; who < callers; who++) for (const a of DRAWN) out.push([{ who, action: a.action, input: inputs(a) }]);
+  for (let pass = 0; pass < 2; pass++) for (let who = 0; who < callers; who++) for (const a of DRAWN) out.push([{ who, action: a.action, input: inputs(a), ...(pass === 1 && who === 0 ? { fault: "lost" as const } : {}) }]);
   for (let w = 0; w < waves; w++) {
     const wave: PlayCall[] = [];
     for (let k = 0; k < width; k++) {
       const a = pick(DRAWN), f = r();
-      wave.push({ who: Math.floor(r() * callers), action: a.action, input: inputs(a), ...(f < 0.03 ? { fault: "read" as const } : f < 0.06 ? { fault: "refused" as const } : f < 0.10 ? { fault: "lost" as const } : {}) });
+      wave.push({ who: Math.floor(r() * callers), action: a.action, input: inputs(a), ...(f < 0.03 ? { fault: "read" as const } : f < 0.06 ? { fault: "refused" as const } : f < 0.14 ? { fault: "lost" as const } : {}) });
     }
     out.push(wave);
   }
@@ -373,8 +374,22 @@ export async function shrink(p: Play, make: () => Promise<Store>, limit = 150): 
 
 // ---- the tests
 
-const seeds = (process.env.STORM_SEEDS ?? "11,12,13").split(",").map(Number);
-const SIZE = { callers: 4, waves: Number(process.env.STORM_WAVES ?? 25), width: Number(process.env.STORM_WIDTH ?? 8) };
+/** What the same call leaves when its first answer was lost (Error model 1), by action: across every seed run. */
+const repeats = new Map<string, { n: number; again: number; second: number; refused: Map<string, number> }>();
+function tallyRepeats(ran: Ran) {
+  for (const again of ran.log.filter((e) => e.repeatOf !== undefined)) {
+    const first = ran.log.find((e) => e.i === again.repeatOf)!;
+    const t = repeats.get(again.call.action) ?? repeats.set(again.call.action, { n: 0, again: 0, second: 0, refused: new Map() }).get(again.call.action)!;
+    const keys = (e: Entry) => new Set(e.writes.map((w: any) => `${w.table?.name ?? w.journal}:${w.key ?? (w.record ? keyOf(w.table, w.record) : w.id)}`));
+    const was = keys(first); t.n++;
+    if (again.outcome?.tag !== "right") t.refused.set(again.outcome?.value?.tag ?? again.outcome?.tag ?? "threw", (t.refused.get(again.outcome?.value?.tag ?? again.outcome?.tag ?? "threw") ?? 0) + 1);
+    else if ([...keys(again)].some((k) => !was.has(k) && !k.includes("journal"))) t.second++;   // the repeat wrote a record the first call's commit did not: a second one
+    else t.again++;
+  }
+}
+
+const seeds = (process.env.STORM_SEEDS ?? "11,12,13,14,15").split(",").map(Number);
+const SIZE = { callers: 3, waves: Number(process.env.STORM_WAVES ?? 200), width: Number(process.env.STORM_WIDTH ?? 16) };
 const made: Store[] = [];
 const make = async () => { const s = fresh(); made.push(s); for (const t of TABLES as Table[]) await s.declare(t); return s; };
 
@@ -385,6 +400,7 @@ for (const seed of seeds) {
     const tally = (f: (e: Entry) => boolean) => ran.log.filter(f).length;
     console.log(`storm seed ${seed}: ${ran.log.length} calls, ${tally((e) => e.outcome?.tag === "right")} ok, ${tally((e) => e.outcome?.tag === "left")} refused, ` +
       `${tally((e) => e.position !== undefined)} committed, ${tally((e) => e.attempts > 1)} retried, ${tally((e) => e.outcome?.tag === "noAnswer")} lost, ${tally((e) => e.threw !== undefined)} threw`);
+    tallyRepeats(ran);
     const kinds = (re: RegExp) => bad.filter((b) => re.test(b)).length;
     console.log(`storm seed ${seed}: ${bad.length} problems: ${kinds(/ is in no record of /)} orphans, ${kinds(/did not write/)} ok answers without their write, ${kinds(/replayed one at a time|^table /)} differences from the commit order, ${kinds(/threw/)} threw`);
     if (bad.length) {
@@ -393,6 +409,10 @@ for (const seed of seeds) {
     }
   });
 }
+
+test("storm: what a repeat of a call whose answer was lost leaves, by action", () => {
+  for (const [a, t] of [...repeats].sort()) console.log(`storm repeat after a lost answer: ${a}: ${t.n} repeats, ${t.again} answered ok writing no record the first call did not, ${t.second} answered ok writing another record, refused ${[...t.refused].map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
+});
 
 test("storm: the bonds it looks for an orphan of, and the actions it leaves out", () => {
   const l = looked();
