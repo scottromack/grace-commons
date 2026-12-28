@@ -20,6 +20,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Contact Layer](../../../library/atoms/contact-layer.idd)
 - [Credential](../../../library/atoms/credential.idd)
 - [Delegation](../../../library/atoms/delegation.idd)
+- [Deletion Record](../../../library/atoms/deletion-record.idd)
 - [Dropped Connection](../../../library/atoms/dropped-connection.idd)
 - [Due Date](../../../library/atoms/due-date.idd)
 - [Duplicate Prevention](../../../library/atoms/duplicate-prevention.idd)
