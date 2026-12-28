@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-List holds a name, an author and an id for each list an app makes: make a list, rename it, delete it, read it. It holds nothing about the items, nothing about who may rename or delete it, and reads nothing in the author.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Several atoms of an app carry a list id, and none of them made the list, minted its id or held its author, so the id had no owner and "the author" had no home. This atom owns the three facts.
-
-</details>
+List holds a name, an author and an id for each list an app makes.
 
 ## What it keeps
 
@@ -48,8 +41,6 @@ Kind:       Field
 Field of:   List Record
 Projection: name
 
-NOTE: no rule asks a name to be unique, so two lists may carry one name.
-
 Term author: the actor id of the party who made the list — an [Author].
 
 #### Author
@@ -66,12 +57,9 @@ State 1: EVERY list MUST carry list id, name and author.
 
 ```
 List 1: [Make List] MUST give the list the list id the host allocated for the call.
-Deleted: List 2. Execution Contract Input 4 owns it: an admitted [Make List] sets the author field to the author input, and Invariant 2.1 keeps it, so no second rule need say it.
-Deleted: List 3. Invariant 2.1 owns it: a list's author never changes between two versions, so no second rule need say it.
 List 4: IF the name the call carries DOES NOT EQUAL the list's name THEN [Rename List] MUST replace the list's name with the name the call carries.
 List 5: An action MUST NOT change a list's list id.
 List 6: [Delete List] MUST take out the list.
-Deleted: List 7. Non-goal 1 owns it: the atom tells no one who may change a list, so no second rule need say it.
 ```
 
 ## What people do
@@ -83,8 +71,6 @@ Operation 1: IF the list id EQUALS blank THEN [Rename List] and [Delete List] MU
 Operation 2: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Make List] and [Rename List] MUST answer invalid-name.
 Operation 3: IF the author EQUALS blank OR the author EXCEEDS the string cap THEN [Make List] MUST answer invalid-author.
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
@@ -147,9 +133,6 @@ Operation 4: [Make List] MUST answer the list's list id.
 |---|---|---|---|
 | [Make List] | a name and an author | the new list id | one list lands, carrying the name and the author (List 1, Execution Contract Input 4, Operation 4) |
 
-- `make_list("Groceries", "a1")` — answers a list id, say `l1`: the list named Groceries stands with author a1.
-- `make_list("Groceries", "a1")` again — answers a second list id, `l2`: two lists may share a name (Name).
-
 ### Rename List
 
 Kind: Operation
@@ -166,8 +149,6 @@ Operation 6: [Rename List] MUST answer ok.
 Operation 7: IF the name the call carries EQUALS the list's name THEN [Rename List] MUST NOT write.
 ```
 
-NOTE: why Operation 7 — the list's versions record only real changes.
-
 Term ok: an answer that carries nothing.
 
 | Call | Case | Answer | Effect on the lists |
@@ -175,9 +156,6 @@ Term ok: an answer that carries nothing.
 | [Rename List] | the call is admitted, the list exists and the name differs | [Ok] | the list's name becomes the name given, its list id and author stay (List 4, Execution Contract Input 4, Invariant 2.1, List 5, Operation 6) |
 | [Rename List] | the call is admitted, the list exists and the name is its own | [Ok] | none, no write (Operation 7, Operation 6) |
 | [Rename List] | the call is admitted and no list exists for the list id | [Unknown List] | none (Operation 5) |
-
-- `rename_list("l1", "Weekly shop")` — answers ok: the list reads as Weekly shop, still author a1.
-- `rename_list("zz", "x")` — rejected as [Unknown List]: no list carries zz.
 
 #### Unknown List
 
@@ -266,13 +244,9 @@ Projection: none
 
 ## When something happens
 
-### Concurrency
-
-Two calls for one list are serialized in the commit order (Execution Contract Database 2, Order 2): so a rename after a delete answers unknown-list (Operation 5) and a read after a rename answers the new name (Operation 10).
-
 ### What undoes a write
 
-A [Rename List] is undone by a [Rename List] carrying the earlier name, which the list's earlier versions hold, and a [Make List] is undone by a [Delete List]. A [Delete List] is not undone by this atom: a deleted list stays ended, its list id names no list again (Invariant 1.2), and the author makes a new list (Execution Contract Undo 4).
+A [Make List] is undone by a [Delete List], a [Rename List] by a [Rename List] carrying the earlier name, and a [Delete List] is not undone: a deleted list stays ended (Invariant 1.2, Non-goal 6; Execution Contract Undo 4).
 
 ## Optional
 
@@ -286,15 +260,11 @@ Term string cap: the bound on a list id's length, on a name's length and on an a
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice.
-
 Term need key: key actor id; pairs lists.
 
 ## Offers
 
 Term offer key: key list id; carried by lists; ends Delete List; calls Read List.
-
-The app's flow calls the four actions; the key offer names [Delete List] under ends and [Read List] under calls, for the app to call.
 
 ## Left to others
 
@@ -305,36 +275,32 @@ Non-goal 3: The atom MUST NOT tell whether an author names a real party.
 Non-goal 4: The atom MUST NOT take out an item another atom holds.
 Non-goal 5: The atom MUST NOT keep a list's order.
 Non-goal 6: The atom MUST NOT take a deleted list back.
-```
-
-NOTE: the owners — the app's permission, gated before the call (Non-goal 1); the atoms that hold the items (Non-goal 2); the atom that names parties, through the need for an actor id (Non-goal 3); the atoms that hold the items, whose key needs' on end the app calls as [Delete List] ends a list (Non-goal 4); the atom that keeps an order (Non-goal 5); no pattern: a deleted list stays ended (Invariant 1.2), and the author makes a new list (Non-goal 6).
-
-```
 Composition note 1: A composing pattern MUST decide who may make a list, who may rename a list AND who may delete a list, since [Make List], [Rename List] and [Delete List] check no caller (Non-goal 1).
-Deleted: Composition note 2. The key needs' on end own it: the app calls each needing atom's on end action when [Delete List] ends the list (Bonds Key 3).
 ```
-
-NOTE: deliberate — [Delete List] answers ok for a list already gone, and the app reads ok and none alike as nothing to do.
-
-NOTE: composing patterns — none yet.
 
 ## Example
 
-### A list made, renamed, read and deleted
-
-An author, actor a1, sets up a list: `make_list("Groceries", "a1")` answers `l1`. Later they rename it: `rename_list("l1", "Weekly shop")` answers ok, and `read_list("l1")` is answered Weekly shop and a1. When the week is over, `delete_list("l1")` answers ok, and `read_list("l1")` is answered none. Calls that change nothing leave the lists as they were: `make_list("", "a1")` answers invalid-name and no list lands; `rename_list("zz", "x")` answers unknown-list; `delete_list("zz")` answers ok and writes nothing; `read_list("zz")` is answered none.
+| Run | Answer | The lists after |
+|---|---|---|
+| `make_list("Groceries", "a1")` | l1 | l1: Groceries, a1 |
+| `make_list("Groceries", "a1")` | l2 | l1: Groceries, a1; l2: Groceries, a1 |
+| `rename_list("l1", "Weekly shop")` | ok | l1: Weekly shop, a1; l2: Groceries, a1 |
+| `rename_list("zz", "x")` | unknown-list | l1: Weekly shop, a1; l2: Groceries, a1 |
+| `read_list("l1")` | found: Weekly shop, a1 | l1: Weekly shop, a1; l2: Groceries, a1 |
+| `rename_list("l1", "Groceries")` | ok | l1: Groceries, a1; l2: Groceries, a1 |
+| `delete_list("l1")` | ok | l2: Groceries, a1 |
+| `read_list("l1")` | none | l2: Groceries, a1 |
+| `rename_list("l1", "Weekly shop")` | unknown-list | l2: Groceries, a1 |
+| `delete_list("l1")` | ok | l2: Groceries, a1 |
+| `make_list("", "a1")` | invalid-name | l2: Groceries, a1 |
 
 ## Source
 
-List is a primitive with no regulatory anchor. It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design; a named list that someone made is its own concept.
+- Daniel Jackson, *The Essence of Software*
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the lists the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Make List] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame. The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -347,11 +313,7 @@ Check 1.5: An auditor MUST find no list record in a version that follows a versi
 Check 1.6: An auditor MUST find no two successive versions of a list that carry one name, neither of which deleted the list (Operation 7).
 ```
 
-NOTE: EVERY check names the rule the check tests.
-
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
 
@@ -407,6 +369,13 @@ last gate: 2026-12-01 — Final Critique 7, a delta round, frozen at 3c9484c2 �
 
 retired labels: 4
 open: none
+```
+
+```
+Deleted: List 2. Execution Contract Input 4 owns it.
+Deleted: List 3. Invariant 2.1 owns it.
+Deleted: List 7. Non-goal 1 owns it.
+Deleted: Composition note 2. Bonds Key 3 owns it.
 ```
 
 </details>
