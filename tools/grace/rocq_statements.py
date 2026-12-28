@@ -4223,7 +4223,7 @@ class Printer:
         lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},",
                  "    (* two calls on one read, each carrying any inputs *)" if caller else
                  "    (* two calls on one read; the call carries no input, so the two are one *)",
-                 f"    match {self.fnref(fn)} {call}, {self.svc}.{fn} {call2} with",
+                 f"    match {self.fnref(fn)} {call}, {self.fnref(fn)} {call2} with",
                  f"    | inr out, inr out' => (* {er['label']}: {what} *)",
                  f"        forall w w' : {self.write_t()}, In w ({ws} out) -> In w' ({ws} out') ->",
                  f"        match w, w' with {rec} r, {rec} r' => {fld('r')} = {fld("r'")} | _, _ => True end",

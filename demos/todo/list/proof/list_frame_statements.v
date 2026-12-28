@@ -15,7 +15,7 @@ Variable renameList : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.l
 Definition identity_3 : Prop :=
   forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (name : string) (author : string) (name' : string) (author' : string),
     (* two calls on one read, each carrying any inputs *)
-    match makeList rt reads name author, grace.list_service.makeList rt reads name' author' with
+    match makeList rt reads name author, makeList rt reads name' author' with
     | inr out, inr out' => (* Identity 3: every list the two calls write carries one list id, whatever each carries *)
         forall w w' : grace.list_seam.Write, In w (grace.list_seam.makeListOutcome_writes out) -> In w' (grace.list_seam.makeListOutcome_writes out') ->
         match w, w' with grace.list_seam.Write_Record r, grace.list_seam.Write_Record r' => grace.list.list_listId r = grace.list.list_listId r' | _, _ => True end
