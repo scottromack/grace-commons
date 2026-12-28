@@ -27,7 +27,6 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Erasable Content](../../../library/atoms/erasable-content.idd)
 - [Escalation](../../../library/atoms/escalation.idd)
 - [Event Log](../../../library/atoms/event-log.idd)
-- [Event Type](../../../library/atoms/event-type.idd)
 - [Favorite](../../../library/atoms/favorite.idd)
 - [Gift Card](../../../library/atoms/gift-card.idd)
 - [Idempotency Result Memo](../../../library/atoms/idempotency-result-memo.idd)
