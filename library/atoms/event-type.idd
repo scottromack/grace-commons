@@ -172,7 +172,7 @@ Term standings: open | retired.
 
 Term minimum notices: the minute counts no less than zero.
 
-Term day limits: the whole numbers no less than 1, carried as a whole number and never as text (Execution Contract Input 1); a days ahead of blank is no limit, the one term of an event type that may be blank.
+Term day limits: the whole numbers no less than 1, carried as a whole number and never as text (Execution Contract Input 1).
 
 Term approvals: required | not required.
 
@@ -183,13 +183,11 @@ State 3: The atom MUST NOT remove an event type.
 State 4: EVERY event type MAY carry days ahead.
 ```
 
-NOTE: an event type with no limit carries no days ahead, and carries every other term as a value, with no default (Event Type 5); a [Set Terms] that leaves days ahead blank leaves the event type with no limit, since Event Type 3 replaces every term with the call's terms (Term call's terms).
-
 ### The rules of an event type
 
 ```
 Event Type 1: [Make Event Type] MUST record EXACTLY ONE event type carrying the event type id the host allocated for the call.
-Event Type 3: IF the call's terms DOES NOT EQUAL the event type's terms THEN [Set Terms] MUST replace the event type's terms with the call's terms.
+Event Type 3: IF the call's terms DOES NOT EQUAL the event type's terms THEN [Set Terms] MUST replace the event type's terms with the call's terms, a days ahead the call leaves blank replacing the days ahead the event type carried.
 Event Type 4: An action MUST NOT change an event type's event type id.
 Event Type 5: [Make Event Type] MUST give the event type the call's terms.
 ```
@@ -305,7 +303,7 @@ NOTE: why Operation 11 — the event type's versions record only real changes.
 
 | Call | Case | Answer | Effect on the event types |
 |---|---|---|---|
-| [Set Terms] | no refusal listed before unknown-event-type applies, a blank, over-cap or non-string event type id among them, and no event type exists for the event type id | [Unknown Event Type] | none (Operation 9, Execution Contract Refusal 1) |
+| [Set Terms] | no refusal listed before unknown-event-type applies (a blank, over-cap or non-string event type id has one: Operation 1, Execution Contract Input 2, Execution Contract Input 3), and no event type exists for the event type id | [Unknown Event Type] | none (Operation 9, Execution Contract Refusal 1) |
 | [Set Terms] | the call is admitted, the event type exists and a term differs | ok | the event type's terms become the call's, its event type id stays (Event Type 3, Event Type 4, Operation 10) |
 | [Set Terms] | the call is admitted, the event type exists and every term is its own | ok | none, no write (Operation 11, Operation 10) |
 
@@ -384,15 +382,15 @@ Term found: the terms of one event type.
 Term none: the answer of [Read Event Type] that carries nothing.
 
 ```
-Operation 12: IF an event type carries the event type id THEN [Read Event Type] MUST answer found, carrying the event type's terms.
-Operation 13: IF the event type id EQUALS blank OR the event type id EXCEEDS the string cap OR no event type EXISTS for the event type id THEN [Read Event Type] MUST answer none in place of Execution Contract Input 2's refusal and Execution Contract Input 8's.
+Operation 12: IF an event type carries the event type id THEN [Read Event Type] MUST answer found, carrying the event type's terms, a days ahead blank where the event type carries none.
+Operation 13: IF no event type EXISTS for the event type id, including an event type id that is not a string, OR the event type id EQUALS blank OR the event type id EXCEEDS the string cap THEN [Read Event Type] MUST answer none.
 Operation 14: [Read Event Type] MUST NOT write.
 ```
 
 | Call | Case | Answer | Effect on the event types |
 |---|---|---|---|
 | [Read Event Type] | the event type exists, open or retired | [Found], its terms | none (Operation 12, Operation 14) |
-| [Read Event Type] | no event type exists for the event type id, a blank one or one over the string cap included | [None] | none (Operation 13, Operation 14) |
+| [Read Event Type] | no event type exists for the event type id, a blank, over-cap or non-string one included | [None] | none (Operation 13, Operation 14) |
 
 #### Found
 
@@ -418,7 +416,7 @@ Deleted: Invariant 2.1. Operation 12 owns it: a read answers the terms the event
 
 ### Concurrency
 
-Two [Set Terms] calls for one event type are serialized in the commit order (Execution Contract Order 1, Execution Contract Database 2): the later call's terms stand, and a read after both answers them (Operation 12); a caller that changes one term from an earlier read sends every other term as it read it, and so undoes a change another caller made to one of them between the two.
+Two [Set Terms] calls for one event type are serialized in the commit order (Execution Contract Order 1, Execution Contract Database 2): the later call's terms stand, and a read after both answers them (Operation 12); a caller that changes one term from an earlier read sends every other term as it read it, and so undoes a change another caller made to one of them between the two, the standing among them, which gates the bookings (Composition note 3).
 
 ### Indeterminate outcome
 
@@ -451,7 +449,7 @@ No action ends an event type, so the key offer names none under ends: an event t
 ## Left to others
 
 ```
-Non-goal 1: The atom MUST NOT make a booking.
+Non-goal 1: The atom MUST NOT make or move a booking.
 Non-goal 2: The atom MUST NOT count the bookings of an event type.
 Non-goal 3: The atom MUST NOT keep the terms a booking was made under.
 Non-goal 4: The atom MUST NOT hold the opening hours of an event type.
@@ -462,7 +460,7 @@ Non-goal 8: The atom MUST NOT refuse a booking made inside the minimum notice or
 Non-goal 9: The atom MUST NOT hold a booking for approval.
 ```
 
-NOTE: the owners — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), which holds the bookings of one start against the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the opening hours a calendar keeps (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); [Calendar Time](./calendar-time.idd), which says what a date means in a place, for the day and today the app's booking counts the days ahead in (Term days ahead, Non-goal 8); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead, every booking of an event type whose minimum notice reaches past its days ahead among them, and holds one for approval, which [Approval Step](./approval-step.idd) gates and [Provisional Commitment](./provisional-commitment.idd) holds while someone decides (Non-goal 8, Non-goal 9, Composition note 2).
+NOTE: the owners (Execution Contract Composition 1) — the app's booking, which finds the start times an event type's terms leave open (Non-goal 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), which holds the bookings of one start against the capacity (Non-goal 2); the booking's own record, which keeps the terms the booking was made under, as Medplum keeps a booking's capacity on its slot (Non-goal 3); Weekly Hours *(forthcoming)*, the opening hours a calendar keeps (Non-goal 4); a composing pattern's rule, which reads the standing from [Read Event Type] at the booking and makes no booking of a retired event type (Non-goal 5, Composition note 2, Composition note 3); the app's permission, gated before the call (Non-goal 6); a pricing pattern *(forthcoming)* (Non-goal 7); [Calendar Time](./calendar-time.idd), which says what a date means in a place, for the day and today the app's booking counts the days ahead in (Term days ahead, Non-goal 8); the app's action that makes a booking, which reads the minimum notice, the days ahead and the approval from [Read Event Type] at the booking, refuses a booking made too late or too far ahead, and holds one for approval, which [Approval Step](./approval-step.idd) gates and [Provisional Commitment](./provisional-commitment.idd) holds while someone decides (Non-goal 8, Non-goal 9, Composition note 2).
 
 ```
 Composition note 1: A composing pattern MUST decide who may make an event type AND who may set an event type's terms, since [Make Event Type] and [Set Terms] check no caller (Non-goal 6).
@@ -519,12 +517,6 @@ Check 1.16: An auditor MUST find no event type whose name EQUALS blank (Operatio
 
 NOTE: EVERY check names the rule the check tests.
 
-#### External checks
-
-```
-External check 1: An auditor MUST find no event type whose name EXCEEDS the string cap the instance holds, read from the instance (Operation 2, Execution Contract Input 2).
-```
-
 ### Vocabulary
 
 Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
@@ -537,7 +529,7 @@ Term record verbs: identify, carry, hold, keep, tell, give, record, make, read, 
 
 Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-length | invalid-buffer | invalid-interval | invalid-capacity | invalid-standing | invalid-notice | invalid-days-ahead | invalid-approval | unknown-event-type | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. standings — open | retired; approvals — required | not required.
 
-Term bounds: lengths (minute counts no less than 1); buffers (minute counts no less than zero); slot intervals (minute counts no less than 1); capacities (whole numbers no less than 1); minimum notices (minute counts no less than zero); day limits (whole numbers no less than 1, and blank for no limit); string cap (the bound on the number of Unicode code points in an event type id and in a name, 1,024 where a deployment declares none).
+Term bounds: lengths (minute counts no less than 1); buffers (minute counts no less than zero); slot intervals (minute counts no less than 1); capacities (whole numbers no less than 1); minimum notices (minute counts no less than zero); day limits (whole numbers no less than 1); string cap (the bound on the number of Unicode code points in an event type id and in a name, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
@@ -586,7 +578,7 @@ Term cited: event type id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -594,12 +586,11 @@ Term cited: event type id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-28
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-28 — Final Critique 6, a delta round, frozen at 4643a9b5 — foundational count 1, not clean
-foundational: 2026-12-28 — Final Critique 6 — Read Event Type answered none for a blank or over-cap event type id only in a case row, which carries no force (GRACE-lang Force 24), while Execution Contract Input 2, Input 3 and Input 8 answer such an id invalid-request unless the specification states its own answer, so two builds answered the call two ways (Operation 13, Execution Contract Input 2, Input 8)
+last gate: 2026-12-28 — Final Critique 7, a full round, frozen at 266a6d86 — foundational count 0, clean
 
-retired labels: 11
+retired labels: 12
 open: none
 ```
 
@@ -612,7 +603,8 @@ Deleted: Invariant 3.2. Operation 5 owns it.
 Deleted: Invariant 3.3. Operation 5 owns it.
 Deleted: Invariant 3.4. Operation 6 owns it.
 Deleted: Invariant 3.5. Operation 7 owns it.
-Deleted: Check 1.17. External check 1 owns it: the cap an instance holds after a lowered override is read from the instance, which no record carries, so a check of it is an external check and never a conformance check over the records (Execution Contract Input 2).
+Deleted: Check 1.17. Execution Contract Input 2 owns it: the cap an instance holds after a lowered override is read from the instance, which no record carries, so a check of it is an external check and never a conformance check over the records.
+Deleted: External check 1. Execution Contract Input 7 owns it: the caps a deployment declares are an external check of the deployment, and the cap an instance holds is never below a stored name's length (Execution Contract Input 2).
 Deleted: Check 1.12. Event Type 5 owns it, and a first committed version may also hold a [Set Terms] of one app transaction (Execution Contract Database 1), so no records-alone check can hold it.
 ```
 

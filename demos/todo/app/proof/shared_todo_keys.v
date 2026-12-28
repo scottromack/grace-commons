@@ -420,14 +420,6 @@ Theorem key_reopenTask_4_w1_holds : key_reopenTask_4_w1.
 Proof. precedes_proof. Qed.
 Print Assumptions key_reopenTask_4_w1_holds.
 
-Theorem key_accept_5_holds : key_accept_5.
-Proof. key_proof. Qed.
-Print Assumptions key_accept_5_holds.
-
-Theorem key_accept_5_w1_holds : key_accept_5_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_accept_5_w1_holds.
-
 Theorem key_readList_2_holds : key_readList_2.
 Proof. key_proof. Qed.
 Print Assumptions key_readList_2_holds.

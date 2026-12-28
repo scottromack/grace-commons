@@ -19,14 +19,19 @@
    - key_bond_whole (Section Whole): in the database after the commit the parent stands, whatever others wrote in between and
      however often it tried again. It asks `bond_in_step` of the printed step, `check_means` of the parent's atom, the store's
      `honest` and `same_none`, and that no owed call is an own call. Trusted, not proved: check_means (the next trial), the store.
-   - bond_accept_holds (Section AcceptBond): of accept's printed step over entries, `bond_in_step`: wherever it makes the call
-     that writes the list's id into list Ordering's Place Item, the same step on the entries before the check makes the check, a
-     Read List of that very value, and its entry's answer does not say the list is absent.
+   - bond_proof (the one tactic, at the end of this file; unit `proof: the runner ends an action itself, and its proofs print for
+     every action`): of each action's printed step over entries, `bond_in_step`, one statement for each check and each call that
+     takes its value, printed in shared_todo_bond_statements.v and proved in shared_todo_bonds.v by `bond_proof <place>`: wherever
+     the step makes the call that writes the checked value, the same step on the entries before the check makes the check, a read
+     of that very value, and its entry's answer does not say the parent is absent. The place is the number of calls the step makes
+     before the check; the printer reads it from the moves, Rocq checks it.
    Planted bugs (Module Twins): each a changed print of `advance` (grace.shared_todo_runner_twins), shown false by a computed case:
-   goes on after a refusal; a refusal read as an answer ends the action; a check that finds none goes on; a follow-up call dropped;
-   a follow-up's answer put among the step's own; a call for each of nothing that never goes on.
+   goes on after a refusal; a refusal ends the action with a code that is not the one told; a refusal read as an answer ends the
+   action; a check that finds none goes on; a follow-up call dropped; a follow-up's answer put among the step's own; a call for
+   each of nothing that never goes on. The planted bugs of each bond statement (the check's refusal dropped, the write made ahead
+   of the check) stand in twins/shared_todo_bond_twins.v, each shown not proved by `bond_proof`.
 
-   Each theorem is closed under the global context but bond_accept_holds, which rests on equality.v's four trusted statements
+   Each theorem is closed under the global context but the bond statements, which rest on equality.v's four trusted statements
    (what `equal` and `gt` mean on strings and whole numbers) as every statement of key_form.v does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.Arith.Arith Stdlib.micromega.Lia Stdlib.Bool.Bool.
@@ -296,13 +301,13 @@ Proof. induction ws as [|[k0 v0] ws IH]; intros db N; [reflexivity|]. cbn. chang
 
 (* What is asked of the printed step, for one bond: a write is asked for only where some place before it holds a check on the same key,
    whose refusal is not read as an answer, and whose answer is not absent. *)
-Variables (writes_child checks_parent : Call -> Value -> Prop) (absent : Value -> Prop) (parent : Value -> Key).
+Variables (writes_child checks_parent : Call -> Value -> Prop) (absent : Value -> Value -> Prop) (parent : Value -> Key).
 Definition bond_in_step : Prop := forall g d qs q ky, step g d = Plan_Make qs -> In q qs -> writes_child q ky ->
   exists p ck, (p < length d)%nat /\ step g (firstn p d) = Plan_Make [ck] /\ checks_parent ck ky /\ sees ck = false /\
-    forall a kept, nth_error d p = Some (Build_Entry [a] kept) -> ~ absent a.
+    forall a kept, nth_error d p = Some (Build_Entry [a] kept) -> ~ absent ky a.
 (* What is asked of the parent's atom: an answer that is not absent means the check read that key, and the record stands
    in what it saw, the snapshot with this action's writes laid over. *)
-Hypothesis check_means : forall g snap ws ck ky a rd w, checks_parent ck ky -> world g snap ws ck = (Reply_Ok a, rd, w) -> ~ absent a ->
+Hypothesis check_means : forall g snap ws ck ky a rd w, checks_parent ck ky -> world g snap ws ck = (Reply_Ok a, rd, w) -> ~ absent ky a ->
   (exists v, In (parent ky, v) rd) /\ apply snap ws (parent ky) <> None.
 
 Theorem key_bond_whole : bond_in_step -> forall fuel rounds a after n qs q ky, tries fuel rounds = Some (a, after) ->
@@ -324,7 +329,7 @@ Proof.
   destruct (nth_error (st_done st) p) as [[o kept]|] eqn:Dp; [|apply nth_error_None in Dp; lia].
   specialize (I4 p [ck] (Build_Entry o kept) Hp Dp). cbn in I4. inversion I4 as [|? a1 ? ? (r & Hs & R) F Q1 Q2]. subst. inversion F. subst.
   assert (r = Reply_Ok a1) as -> by (destruct R as [R|(c & _ & X & _)]; [exact R|congruence]).
-  assert (NA : ~ absent a1).
+  assert (NA : ~ absent ky a1).
   { apply (Not a1 kept). refine (eq_trans _ Dp). clear - Lp. revert n Lp. revert p. generalize (st_done st). induction l as [|x l IHl]; intros [|p] [|n] L; cbn in *; try lia; try reflexivity. apply IHl. lia. }
   destruct (HS ck (Reply_Ok a1) Hs) as (ws0 & rd & w & ws1 & W & Ew & Inc). destruct (check_means _ _ _ _ _ _ _ _ Ck W NA) as ((v1 & Rd) & Std).
   intros Gone. destruct (apply_none _ _ _ Gone Keep) as [Now NW]. apply Std.
@@ -404,6 +409,8 @@ Module Twins.
   Import grace.shared_todo_runner_twins.
   Lemma goes_on_after_refusal_false : ~ RefusalEnds advance_goes_on_after_refusal.
   Proof. intros H. specialize (H step_one owes_none any_none "nk" shows (one (Tag_Own tt) qA []) (Tag_Own tt) qA [] "x" eq_refl eq_refl eq_refl). cbn in H. discriminate H. Qed.
+  Lemma refusal_wrong_code_false : ~ RefusalEnds advance_refusal_wrong_code.
+  Proof. intros H. specialize (H step_one owes_none any_none "nk" shows (one (Tag_Own tt) qA []) (Tag_Own tt) qA [] "x" eq_refl eq_refl eq_refl). cbn in H. discriminate H. Qed.
   Lemma seen_refusal_ends_false : ~ SeenRead advance_seen_refusal_ends.
   Proof. intros H. specialize (H step_one owes_none any_none "nk" shows (one (Tag_Own tt) qS []) qS "x" eq_refl eq_refl eq_refl). cbn in H. discriminate H. Qed.
   Lemma check_goes_on_false : ~ CheckStops advance_check_goes_on.
@@ -421,50 +428,64 @@ Module Twins.
   Qed.
 End Twins.
 Print Assumptions Twins.goes_on_after_refusal_false.
+Print Assumptions Twins.refusal_wrong_code_false.
 Print Assumptions Twins.follow_up_dropped_false.
 Print Assumptions refusal_ends_print. Print Assumptions seen_read_print. Print Assumptions check_stops_print. Print Assumptions follow_up_kept_print.
 Print Assumptions empty_goes_on_print. Print Assumptions owed_made_print. Print Assumptions advance_inv. Print Assumptions over_is_over.
 Print Assumptions refusal_ends. Print Assumptions owed_made. Print Assumptions key_bond_whole.
 
+(* ------------------------------------------------------------------------------------------------------------------ *)
+(* `bond_in_step` of every action's step printed over entries (shared_todo_bond_statements.v, printed by lower_app.py --step-rocq,
+   one for each check and each call that takes its value), and the one tactic that proves each (shared_todo_bonds.v). The
+   statement names no place: the proof does, as the number of calls the step makes before the check, which the printer reads from
+   the moves it printed the step from; Rocq checks it. The tactic takes the step apart as the key proofs do (a test, a branch),
+   leaves the branches that make the write, and for each shows the step asked over the entries before the check makes the
+   check, the check's arguments being the write's, and the test of its answer the one the statement calls absent. *)
 Require Import Stdlib.ZArith.ZArith.
 Require Import equality refusal_form key_form.
-Require grace.shared_todo_service.
-Section AcceptBond.
-Variable rt : Runtime.
-Definition accept_step (g : Value * Value * Value) (d : list Entry) : Plan :=
-  let '(input, session, injected) := g in grace.shared_todo_service.acceptOverEntries rt input session injected d.
-Definition writes_place_item (q : Call) (ky : Value) : Prop := call_atom q = "list Ordering"%string /\ call_action q = "Place Item"%string /\ List.nth_error (call_args q) 1 = Some ky.
-Definition reads_list (ck : Call) (ky : Value) : Prop := call_atom ck = "List"%string /\ call_action ck = "Read List"%string /\ List.nth_error (call_args ck) 0 = Some ky.
-Definition says_none (a : Value) : Prop := runtime_tagOf rt a = "none"%string.
-Definition bond_accept : Prop := bond_in_step (Value * Value * Value) accept_step writes_place_item reads_list says_none.
+
 Lemma atNat_nth {A} (l : list A) : forall n, hydra.core.lib.lists.atNat n l = List.nth_error l n.
 Proof. induction l as [|x l IH]; intros [|n]; cbn; try reflexivity. apply IH. Qed.
 Lemma at_nth {A} (l : list A) (n : nat) : hydra.core.lib.lists.at_ (Z.of_nat n) l = List.nth_error l n.
 Proof. unfold hydra.core.lib.lists.at_. destruct (Z.ltb (Z.of_nat n) 0) eqn:E; [exfalso; apply Z.ltb_lt in E; lia|]. rewrite Nat2Z.id. apply atNat_nth. Qed.
-Theorem bond_accept_holds : bond_accept.
-Proof.
-  intros [[input session] injected] d qs q ky H Hq (Hqa & Hqb & Hqk).
-  cbn [accept_step] in H. unfold grace.shared_todo_service.acceptOverEntries in H. cbv beta in H.
-  unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not, hydra.core.lib.equality.equal in H.
-  cbv beta zeta iota in H.
-  repeat (match type of H with context [if ?b then _ else _] => key_split b end; cbn [andb orb negb] in H; try discriminate H).
-  all: first [ (injection H as <-; destruct Hq as [<-|[]]; cbn in Hqa; discriminate Hqa) | idtac ].
-  injection H as <-. destruct Hq as [<-|[]]. cbn in Hqk. injection Hqk as <-.
-  assert (L : (Z.of_nat 4 < hydra.core.lib.lists.length d)%Z) by (hydra_facts; lia).
-  exists 4%nat. eexists. split; [unfold hydra.core.lib.lists.length in L; lia|]. split; [|split; [|split]].
-  - cbn [accept_step]. unfold grace.shared_todo_service.acceptOverEntries. cbv beta.
-    unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not, hydra.core.lib.equality.equal.
-    cbv beta zeta iota.
-    rewrite !(len_firstn 4 d L). gt_eval. cbv iota.
-    rewrite ?(at_firstn 4) by (cbn; lia).
-    repeat match goal with E : ?b = _ |- context [if ?b then _ else _] => rewrite E; cbn [andb orb negb]; cbv iota end.
-    repeat match goal with E : ?b = _ |- context [?b] => rewrite E; cbn [andb orb negb]; cbv iota end.
-    reflexivity.
-  - cbn. repeat split; reflexivity.
-  - reflexivity.
-  - intros a kept Hn Hs. unfold says_none in Hs.
-    assert (Hat : hydra.core.lib.lists.at_ 4 d = Some {| entry_own := [a]; entry_kept := kept |}) by (change 4%Z with (Z.of_nat 4); rewrite at_nth; exact Hn).
-    revert E7. cbn in *. match goal with E : hydra_eq _ "none" = false |- _ => rewrite Hat in E; cbn in E; rewrite Hs in E; rewrite (equal_string "none" "none") in E; cbn in E; discriminate E end.
-Qed.
-End AcceptBond.
-Print Assumptions bond_accept_holds.
+
+(* the answer the step is told at place p stands in the test the statement calls absent; the test said it does not *)
+Ltac bond_not_absent p Hn Hs :=
+  let pz := eval compute in (Z.of_nat p) in
+  match goal with |- False =>
+    match goal with Hn' : List.nth_error ?d p = Some ?e |- _ =>
+      assert (Hat : hydra.core.lib.lists.at_ pz d = Some e) by (change pz with (Z.of_nat p); rewrite at_nth; exact Hn');
+      cbn in Hs; try (unfold hydra.core.lib.logic.not in Hs; apply Bool.negb_true_iff in Hs);
+      match goal with E : _ = _ |- _ => solve [ rewrite Hat in E; cbn in E; first [ (rewrite ?Hs in E; rewrite ?equal_string in E; rewrite ?String.eqb_refl in E; cbn in E; discriminate E) | congruence ] ] end
+    end
+  end.
+
+Ltac bond_proof p :=
+  lazymatch goal with |- ?g => let h := head_of g in unfold h end;
+  intros [[input session] injected] d qs q ky H Hq (Hqa & Hqb & Hqk);
+  cbv beta iota in H;
+  lazymatch type of H with ?g = _ => let h := head_of g in unfold h in H end;
+  cbv beta in H;
+  unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not, hydra.core.lib.equality.equal in H;
+  cbv beta zeta iota in H;
+  repeat (match type of H with context [if ?b then _ else _] => key_split b end; cbn [andb orb negb] in H; try discriminate H);
+  try (injection H as <-; destruct Hq as [<-|[]]; cbn in Hqa, Hqb; first [discriminate Hqa | discriminate Hqb]);
+  (injection H as <-; destruct Hq as [<-|[]]; cbn in Hqk; injection Hqk as <-;
+    let L := fresh "L" in
+    assert (L : (Z.of_nat p < hydra.core.lib.lists.length d)%Z) by (hydra_facts; lia);
+    exists p; eexists; split; [unfold hydra.core.lib.lists.length in L; lia|];
+    split; [|split; [|split]];
+    [ cbv beta iota;
+      lazymatch goal with |- ?g = _ => let h := head_of g in unfold h end;
+      cbv beta;
+      unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not, hydra.core.lib.equality.equal;
+      cbv beta zeta iota;
+      rewrite !(len_firstn p d L); gt_eval; cbv iota;
+      rewrite ?(at_firstn p) by (cbn; lia);
+      repeat match goal with E : ?b = _ |- context [if ?b then _ else _] => rewrite E; cbn [andb orb negb]; cbv iota end;
+      repeat match goal with E : ?b = _ |- context [?b] => rewrite E; cbn [andb orb negb]; cbv iota end;
+      reflexivity
+    | cbn; repeat split; reflexivity
+    | reflexivity
+    | let a := fresh "a" in let kept := fresh "kept" in let Hn := fresh "Hn" in let Hs := fresh "Hs" in
+      intros a kept Hn Hs; bond_not_absent p Hn Hs ]).
