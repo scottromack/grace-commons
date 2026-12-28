@@ -127,7 +127,7 @@ Operation 34: IF the shipping zone id the call carries EQUALS blank THEN [Remove
 
 NOTE: [Remove Zone] is no zone action: an id no zone carries answers an empty list and writes nothing (Operation 33), and never unknown-zone.
 
-NOTE: the blank arms of Operation 1, Operation 2, Operation 3, Operation 5 and Operation 34 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arms stay as the page's own answers (Execution Contract Input 2).
+NOTE: the blank arms of Operation 1, Operation 2, Operation 3, Operation 5, Operation 30 and Operation 34 are the page's own answers for a blank input, which Execution Contract Input 8 keeps in place of invalid-request, and the cap arms stay as the page's own answers (Execution Contract Input 2).
 
 The case space, and the rule that owns each case:
 
@@ -136,7 +136,7 @@ The case space, and the rule that owns each case:
 | a writing action | an input is no string, or an id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
 | a naming action | the name blank or over the string cap | [Invalid Name] | none (Operation 1, Operation 2) |
 | a region action | the shipping region blank or over the string cap | [Invalid Region] | none (Operation 3) |
-| [Options For] | the destination regions unlisted, empty, or one of them blank or over the string cap | [Invalid Region] | none (Operation 30, Operation 35, Execution Contract Query 5) |
+| [Options For] | the destination regions unlisted or blank, or one of them blank or over the string cap | [Invalid Region] | none (Operation 30, Operation 35, Execution Contract Query 5) |
 | a zone action | the shipping zone id blank | [Invalid Request] | none (Execution Contract Input 8, Execution Contract Refusal 1) |
 | a zone action | no shipping zone carries the shipping zone id | [Unknown Zone] | none (Operation 4) |
 | [Rename Option] or [Remove Option] | the shipping option id blank | [Invalid Id] | none (Operation 5) |
@@ -214,7 +214,7 @@ Term removed options: the shipping option ids of the shipping options a call of 
 
 ```
 remove_zone(shipping_zone_id)
-  answers removed options
+  answers removed_options
   refuses invalid-request | invalid-id | storage-failure
 ```
 
@@ -227,7 +227,7 @@ Operation 33: IF no shipping zone carries the shipping zone id THEN [Remove Zone
 | Call | Case | Answer | Effect on the zones and options |
 |---|---|---|---|
 | [Remove Zone] | the zone exists | the shipping option ids it held, an empty list where none | the zone, its zone regions and its options have ended (Operation 31, Operation 32) |
-| [Remove Zone] | no shipping zone carries the shipping zone id | an empty list | none, no write (Operation 33, Operation 32) |
+| [Remove Zone] | no shipping zone carries the shipping zone id, a blank one excluded | an empty list | none, no write (Operation 33, Operation 32) |
 
 #### Removed Options
 
@@ -348,11 +348,11 @@ Operation 21: [Remove Option] MUST answer ok.
 
 Kind: Operation
 
-Term destination regions: the shipping regions of one destination the app names to [Options For], its country and, where the address names one, the part of the country, such as `"US"` and `"US-CA"`; carried as a list of shipping regions and never as text (Operation 35).
+Term destination regions: the shipping regions of one destination the app names to [Options For], its country and, where the address names one, the part of the country, such as `"US"` and `"US-CA"`; carried as a list of shipping regions and never in another form (Operation 35).
 
 Term region count: the number of shipping regions the destination regions carry.
 
-Term unlisted: said of the destination regions when they are carried as text, or as a list that holds a value that is no string.
+Term unlisted: said of the destination regions when they are carried as anything but a list of strings, a list that holds a value that is no string included.
 
 ```
 options_for(destination_regions)
@@ -365,7 +365,7 @@ Operation 22: [Options For] MUST answer EVERY shipping option whose served zone 
 Operation 23: [Options For] MUST NOT write.
 Operation 30: IF the destination regions EQUALS blank OR the region count EQUALS zero OR a shipping region of the destination regions EQUALS blank OR a shipping region of the destination regions EXCEEDS the string cap THEN [Options For] MUST answer invalid-region.
 Operation 35: IF the destination regions are unlisted THEN [Options For] MUST answer invalid-region.
-Operation 36: [Options For] MUST NOT answer a shipping option whose served zone no zone region carrying one of the destination regions names.
+Operation 36: IF no zone region EXISTS for a shipping option's served zone AND one of the destination regions THEN [Options For] MUST NOT answer the shipping option.
 ```
 
 | Call | Case | Answer | Effect on the zones and options |
@@ -392,6 +392,24 @@ Operation 25: IF the shipping option id EQUALS blank OR no shipping option EXIST
 |---|---|---|---|
 | [Read Option] | the shipping option exists | [Found], its option name and served zone | none (Operation 24) |
 | [Read Option] | no shipping option carries the shipping option id, a blank one included | [None] | none (Operation 25) |
+
+Term found: the name, and for an option its served zone, of one record.
+
+Term none: the answer of a read that carries nothing.
+
+#### Found
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: none
 
 ### Read Zone
 
@@ -425,24 +443,6 @@ regions_in(shipping_zone_id)
 Operation 28: [Regions In] MUST answer EVERY shipping region a zone region carrying the shipping zone id carries, in code point order (Execution Contract Logic confinement 10).
 Operation 29: IF the shipping zone id EQUALS blank OR no shipping zone EXISTS for the shipping zone id THEN [Regions In] MUST answer an empty list in place of Execution Contract Query 5's refusal.
 ```
-
-Term found: the name, and for an option its served zone, of one record.
-
-Term none: the answer of a read that carries nothing.
-
-#### Found
-
-Kind:       Member
-Member of:  the read answer
-Role:       Outcome
-Projection: found
-
-#### None
-
-Kind:       Member
-Member of:  the read answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -608,7 +608,7 @@ Term terms: shipping zone, zone name, zone region, shipping region, shipping opt
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -616,11 +616,9 @@ Term terms: shipping zone, zone name, zone region, shipping region, shipping opt
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-28
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-28 — Final Critique 3, a full round, frozen at da55be7c — foundational count 2, not clean
-foundational: 2026-12-28 — Final Critique 3 — Operation 5 tested a shipping zone id on Rename Option and Remove Option and a shipping option id on Remove Zone, inputs those actions do not take, so one build read the absent input as blank and refused every valid call (Operation 5, Operation 16, Operation 19, Operation 31)
-foundational: 2026-12-28 — Final Critique 3 — no rule owned an Options For destination regions input that is no list of strings, so three builds answered invalid-region, the options of a text region and the options of the string members (Operation 30, Term destination regions)
+last gate: 2026-12-28 — Final Critique 4, a delta round, frozen at a93a8e0a — foundational count 0, clean
 
 retired labels: 3
 open: none
