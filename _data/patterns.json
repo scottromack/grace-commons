@@ -176,7 +176,7 @@
    "twins": 24
   },
   "recordless": false,
-  "status": "done \u2014 2026-11-28",
+  "status": "done \u2014 2026-12-28",
   "title": "Condition Register"
  },
  "consent": {
@@ -362,7 +362,7 @@
  "event-type": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 0,
   "kind": "atom",
   "models": {
@@ -371,7 +371,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-28",
   "title": "Event Type"
  },
  "favorite": {
@@ -617,7 +617,7 @@
  "owed-record": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 5,
   "kind": "atom",
   "models": {
@@ -626,7 +626,7 @@
    "twins": 32
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-28",
   "title": "Owed Record"
  },
  "parent-link": {
