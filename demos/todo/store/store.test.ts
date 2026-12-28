@@ -149,6 +149,72 @@ test("Database 8: the state at each past commit reads as that commit left it", a
   assert.equal(await s.readKey(await s.snapshotAt(p1), T, "b"), null);
 });
 
+// What the runner's proof trusts of the store (app/proof/runner_form.v, `honest` and `same_none`; assets/design/bond-proof/runner.md,
+// the store's part): each stated here as a test of the store, so a store that keeps it passes and one that does not fails.
+test("Database 8: a read that reports no record at a snapshot means the snapshot holds none, as a key read and as a set read (honest)", async () => {
+  const s = fresh(); await s.declare(T);
+  const p1 = (await s.commit([put(thing("a"))], [])).position;
+  const p2 = (await s.commit([put(thing("b")), put(thing("a", "l1", "shut"))], [])).position;
+  await s.commit([{ kind: "remove", table: T, key: "a" }, put(thing("c"))], []);
+  for (const [p, held] of [[p1, ["a"]], [p2, ["a", "b"]]] as const) {
+    const snap = await s.snapshotAt(p);
+    const set = keys(await s.readSet(snap, T, []));
+    assert.deepEqual(set, held);
+    for (const k of ["a", "b", "c", "never"])   // the key read and the set read agree: none reported is none held, one found is held
+      assert.equal((await s.readKey(snap, T, k)) !== null, held.includes(k), `${k} at commit ${p}`);
+  }
+  const now = await s.snapshot();
+  assert.equal(await s.readKey(now, T, "a"), null);       // a removed record reads as none at the snapshot after its removal
+  assert.deepEqual(keys(await s.readSet(now, T, [])), ["b", "c"]);
+});
+
+test("Database 2: an absent check refuses the commit once any record stands under the key, however blank its fields, and holds after the record is taken out (same_none)", async () => {
+  const s = fresh(); await s.declare(T);
+  const blank = { id: "z", list: "", note: { tag: "none" }, state: { tag: "open" } };
+  await s.commit([put(blank)], []);
+  await assert.rejects(s.commit([put(thing("y"))], [{ kind: "absent", table: T, key: "z" }]), Conflict);
+  assert.equal(await s.readKey(await s.snapshot(), T, "y"), null);                         // a refused commit writes none of its writes
+  const read = (await s.readKey(await s.snapshot(), T, "z"))!;                                // the record read, then another record standing under the key
+  await s.commit([put(thing("z", "l9"))], []);
+  await assert.rejects(s.commit([put(thing("y"))], [{ kind: "version", table: T, key: "z", version: read.version }]), Conflict);
+  await s.commit([{ kind: "remove", table: T, key: "z" }], []);
+  await s.commit([put(thing("y"))], [{ kind: "absent", table: T, key: "z" }]);              // none now: the check holds
+  assert.ok(await s.readKey(await s.snapshot(), T, "y"));
+});
+
+test("Database 1: a commit applies the writes it is given and nothing else, and a commit refused changes nothing, a version included", async () => {
+  const s = fresh(); await s.declare(T);
+  await s.commit([put(thing("a")), put(thing("b"))], []);
+  const before = await s.readSet(await s.snapshot(), T, []);
+  const histories = async () => Promise.all(["a", "b", "c", "d"].map((k) => s.history(T, k)));
+  const h0 = await histories();
+  await s.commit([put(thing("c"))], []);
+  const after = await s.readSet(await s.snapshot(), T, []);
+  assert.deepEqual(after.filter((f) => f.record.id !== "c"), before);                      // every other record kept its record and its version
+  assert.deepEqual((await histories()).slice(0, 2), h0.slice(0, 2));                          // and its whole history
+  assert.deepEqual((await histories())[3], []);                                              // no record the commit did not name
+  const h1 = await histories(), p1 = await s.positions();
+  await assert.rejects(s.commit([put(thing("d")), put(thing("a", "l1", "shut"))], [{ kind: "absent", table: T, key: "a" }]), Conflict);
+  assert.deepEqual(await histories(), h1);                                                   // a refused commit wrote nothing, to a record it named or to any
+  assert.deepEqual(await s.positions(), p1);                                                 // and took no position
+  assert.deepEqual(keys(await s.readSet(await s.snapshot(), T, [])), ["a", "b", "c"]);
+});
+
+test("Database 6: taking a record out takes out no record that names it in a field, and no second record answers to its key (no cascade, no second name)", async () => {
+  const s = fresh(); await s.declare(T);
+  // `list` names a record by its key: here the records a, A and "a " stand as three, and two others name `a`
+  await s.commit([put(thing("a", "l1")), put(thing("A", "l1")), put(thing("a ", "l1")), put(thing("k1", "a")), put(thing("k2", "a"))], []);
+  const snap = await s.snapshot();
+  for (const k of ["a", "A", "a "]) assert.equal((await s.readKey(snap, T, k))!.record.id, k);   // each key reads its own record
+  await s.commit([{ kind: "remove", table: T, key: "a" }], []);
+  const now = await s.snapshot();
+  assert.equal(await s.readKey(now, T, "a"), null);
+  assert.deepEqual(keys(await s.readSet(now, T, [])), ["A", "a ", "k1", "k2"]);                 // the others that named it, and the keys beside it, stand
+  assert.deepEqual(keys(await s.readSet(now, T, [{ field: "list", value: "a" }])), ["k1", "k2"]);
+  assert.equal((await s.history(T, "k1")).length, 1);                                           // none was written by the removal
+  await s.commit([put(thing("y"))], [{ kind: "absent", table: T, key: "a" }]);                  // "a" is absent while "A" and "a " stand
+});
+
 test("Order 1: commits take positions that only increase, listed in one order every reader reads", async () => {
   const s = fresh(); await s.declare(T);
   const ps: number[] = [];
