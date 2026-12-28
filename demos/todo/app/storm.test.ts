@@ -356,22 +356,22 @@ export async function problems(p: Play, make: () => Promise<Store>): Promise<{ b
   return { bad, ran };
 }
 
-/** The shortest play that still fails, by taking out calls and waves while it does (the store's order is deterministic on memory). */
-export async function shrink(p: Play, make: () => Promise<Store>, limit = 150): Promise<Play> {
+/** The shortest play that still fails, found by taking out runs of waves (halves, then quarters, down to one wave), then single calls, while it
+ *  does: the store's order is deterministic on memory, so a play that failed fails again. On XTDB a play may not, and the shrink is then a best effort. */
+export async function shrink(p: Play, make: () => Promise<Store>, limit = 160): Promise<Play> {
   let best = p, runs = 0;
   const fails = async (q: Play) => { runs++; try { return (await problems(q, make)).bad.length > 0; } catch { return false; } };
-  for (let again = true; again && runs < limit;) {
-    again = false;
-    for (let w = 0; w < best.waves.length && runs < limit; w++) {
-      const q = { ...best, waves: best.waves.filter((_, k) => k !== w) };
-      if (await fails(q)) { best = q; again = true; w--; }
+  for (let size = Math.ceil(best.waves.length / 2); size >= 1 && runs < limit; size = size === 1 ? 0 : Math.ceil(size / 2))
+    for (let at = 0; at < best.waves.length && runs < limit;) {
+      const q = { ...best, waves: [...best.waves.slice(0, at), ...best.waves.slice(at + size)] };
+      if (q.waves.length && await fails(q)) best = q; else at += size;
     }
-    for (let w = 0; w < best.waves.length && runs < limit; w++)
-      for (let k = 0; k < best.waves[w].length && runs < limit; k++) {
-        const q = { ...best, waves: best.waves.map((x, j) => (j === w ? x.filter((_, m) => m !== k) : x)).filter((x) => x.length) };
-        if (await fails(q)) { best = q; again = true; k--; }
-      }
-  }
+  for (let w = 0; w < best.waves.length && runs < limit; w++)
+    for (let k = 0; k < best.waves[w].length && runs < limit; k++) {
+      if (best.waves[w].length < 2) break;
+      const q = { ...best, waves: best.waves.map((x, j) => (j === w ? x.filter((_, m) => m !== k) : x)) };
+      if (await fails(q)) { best = q; k--; }
+    }
   return best;
 }
 
