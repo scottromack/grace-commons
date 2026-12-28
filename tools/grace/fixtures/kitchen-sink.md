@@ -15,6 +15,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Comment](../../../library/atoms/comment.idd)
 - [Communication](../../../library/atoms/communication.idd)
 - [Compensating Workflow](../../../library/atoms/compensating-workflow.idd)
+- [Condition Register](../../../library/atoms/condition-register.idd)
 - [Consent](../../../library/atoms/consent.idd)
 - [Contact Layer](../../../library/atoms/contact-layer.idd)
 - [Credential](../../../library/atoms/credential.idd)

@@ -39,6 +39,7 @@
 # either: each is a hypothesis of a statement, never an Axiom), and gives its time.
 set -euo pipefail
 START=$SECONDS
+export NODE_OPTIONS="--max-old-space-size=12000 ${NODE_OPTIONS:-}"   # Hydra's Rocq coder runs out of memory on read list's step under the default
 export GRACE_ROCQ=1     # lower_actions.py: the Rocq print gives an opaque value a type of many values (a string), not `unit`
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
@@ -132,19 +133,30 @@ done
 
 "$HERE/rocq-assemble.sh" "$HYDRA" "$WORK/tree" "${ROOTS[@]}" -- "${HAND[@]}"
 cd "$WORK/tree"
-n=0; : > "$WORK/assumptions.txt"
-for f in $(rocq dep -Q . "" -sort $(find . -name '*.v')); do
-  out=$(rocq compile -Q . "" "$f" 2>&1) || { echo "rocq-check: Rocq refused $f" >&2; echo "$out" >&2; exit 1; }
-  [ -n "$out" ] && printf '== %s\n%s\n' "$f" "$out" >> "$WORK/assumptions.txt"
-  n=$((n + 1))
-done
+# Every file is compiled by rocq_run.py (unit `tooling: the proof check runs on every core, and once a unit`): a printed file of
+# independent theorems is dealt into parts of three, every file whose needs are done starts at once, on all but two of the
+# cores, and the first one Rocq refuses ends the run. The assumptions come out in one order, by file, as the run's own.
+n=$(find . -name '*.v' | wc -l | tr -d ' ')
 if grep -rlnE --include='*.v' 'Admitted|admit\.' . >/dev/null; then echo "rocq-check: an Admitted stands" >&2; exit 1; fi
+python3 "$HERE/rocq_run.py" . "$WORK/assumptions.txt" || exit 1
 if grep -qE 'hydra_fix|hydra_unreachable' "$WORK/assumptions.txt"; then echo "rocq-check: a proof rests on hydra_fix or hydra_unreachable" >&2; exit 1; fi
 if [ -f runner_form.v ]; then   # the runner's statements over its print (unit `proof: the runner is one printed function, on accept alone`)
   rsec=$(awk '/^== (\.\/)?runner_form\.v$/{f=1;next} /^== /{f=0} f' "$WORK/assumptions.txt")
   closed=$(printf '%s\n' "$rsec" | grep -c 'Closed under the global context' || true)
   axioms=$(printf '%s\n' "$rsec" | grep -oE '^[a-z_]+ :' | sort -u | sed 's/ :$//' | paste -sd, - | sed 's/,/, /g' || true)
-  echo "rocq-check: shared-todo: runner_form.v: $closed Print Assumptions closed under the global context; the others rest on ${axioms:-nothing}"
+  RUNNER="rocq-check: shared-todo: runner_form.v: $closed Print Assumptions closed under the global context; the others rest on ${axioms:-nothing}"
+  echo "$RUNNER"
 fi
-echo "rocq-check: $ATOMS: Rocq accepts $n of $n files, no Admitted; Print Assumptions in $WORK/assumptions.txt"
+ACCEPTS="rocq-check: $ATOMS: Rocq accepts $n of $n files, no Admitted; Print Assumptions in $WORK/assumptions.txt"
+echo "$ACCEPTS"
 echo "rocq-check: $((SECONDS - START)) s"
+# The record the next unit reads (unit `tooling: the proof check runs on every core, and once a unit`, step 4): this run's last lines, and
+# the hash of the tree they were run on, demos/ and tools/grace as git holds them, but for tools/grace/fixtures (the kitchen sink's, which every round's
+# commit changes and no step of this check reads). A unit whose base has the same hash and asks for the
+# same atoms takes this as its *before* and runs nothing (assets/side.md). A tree with an uncommitted change in either leaves the record as it was.
+LAST=${GRACE_LAST_CHECK:-$HOME/Develop/grace-council/rounds/side/last-rocq-check.txt}
+if [ -d "$(dirname "$LAST")" ] && [ -z "$(git -C "$ROOT" status --porcelain -- demos tools/grace)" ]; then
+  { echo "tree: $(git -C "$ROOT" ls-tree -r HEAD -- demos tools/grace | grep -vF "$(printf '\ttools/grace/fixtures/')" | git hash-object --stdin)"
+    echo "commit: $(git -C "$ROOT" rev-parse --short HEAD) atoms: $ATOMS"
+    [ -z "${RUNNER:-}" ] || echo "$RUNNER"; echo "$ACCEPTS"; echo "rocq-check: $((SECONDS - START)) s"; } > "$LAST.$$" && mv "$LAST.$$" "$LAST"
+fi
