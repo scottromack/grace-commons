@@ -172,7 +172,7 @@ Term standings: open | retired.
 
 Term minimum notices: the minute counts no less than zero.
 
-Term day limits: the whole numbers no less than 1, carried as a whole number and never as text (Execution Contract Input 1); a days ahead of blank is no limit, the one term of an event type that may be blank.
+Term day limits: the whole numbers no less than 1, carried as a whole number and never as text (Execution Contract Input 1).
 
 Term approvals: required | not required.
 
@@ -182,8 +182,6 @@ State 2: EVERY event type MUST stand in EXACTLY ONE OF open, retired.
 State 3: The atom MUST NOT remove an event type.
 State 4: EVERY event type MAY carry days ahead.
 ```
-
-NOTE: an event type with no limit carries no days ahead, and carries every other term as a value, with no default (Event Type 5); a [Set Terms] that leaves days ahead blank leaves the event type with no limit, since Event Type 3 replaces every term with the call's terms (Term call's terms).
 
 ### The rules of an event type
 
@@ -385,14 +383,14 @@ Term none: the answer of [Read Event Type] that carries nothing.
 
 ```
 Operation 12: IF an event type carries the event type id THEN [Read Event Type] MUST answer found, carrying the event type's terms.
-Operation 13: IF the event type id EQUALS blank OR the event type id EXCEEDS the string cap OR no event type EXISTS for the event type id THEN [Read Event Type] MUST answer none in place of Execution Contract Input 2's refusal and Execution Contract Input 8's.
+Operation 13: IF no event type EXISTS for the event type id, including an event type id that is not a string, OR the event type id EQUALS blank OR the event type id EXCEEDS the string cap THEN [Read Event Type] MUST answer none.
 Operation 14: [Read Event Type] MUST NOT write.
 ```
 
 | Call | Case | Answer | Effect on the event types |
 |---|---|---|---|
 | [Read Event Type] | the event type exists, open or retired | [Found], its terms | none (Operation 12, Operation 14) |
-| [Read Event Type] | no event type exists for the event type id, a blank one or one over the string cap included | [None] | none (Operation 13, Operation 14) |
+| [Read Event Type] | no event type exists for the event type id, a blank, over-cap or non-string one included | [None] | none (Operation 13, Operation 14) |
 
 #### Found
 
@@ -519,12 +517,6 @@ Check 1.16: An auditor MUST find no event type whose name EQUALS blank (Operatio
 
 NOTE: EVERY check names the rule the check tests.
 
-#### External checks
-
-```
-External check 1: An auditor MUST find no event type whose name EXCEEDS the string cap the instance holds, read from the instance (Operation 2, Execution Contract Input 2).
-```
-
 ### Vocabulary
 
 Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
@@ -537,7 +529,7 @@ Term record verbs: identify, carry, hold, keep, tell, give, record, make, read, 
 
 Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-length | invalid-buffer | invalid-interval | invalid-capacity | invalid-standing | invalid-notice | invalid-days-ahead | invalid-approval | unknown-event-type | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. standings — open | retired; approvals — required | not required.
 
-Term bounds: lengths (minute counts no less than 1); buffers (minute counts no less than zero); slot intervals (minute counts no less than 1); capacities (whole numbers no less than 1); minimum notices (minute counts no less than zero); day limits (whole numbers no less than 1, and blank for no limit); string cap (the bound on the number of Unicode code points in an event type id and in a name, 1,024 where a deployment declares none).
+Term bounds: lengths (minute counts no less than 1); buffers (minute counts no less than zero); slot intervals (minute counts no less than 1); capacities (whole numbers no less than 1); minimum notices (minute counts no less than zero); day limits (whole numbers no less than 1); string cap (the bound on the number of Unicode code points in an event type id and in a name, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
@@ -599,7 +591,7 @@ formal: pending — a new atom; its models and proofs are generated in the rewri
 last gate: 2026-12-28 — Final Critique 6, a delta round, frozen at 4643a9b5 — foundational count 1, not clean
 foundational: 2026-12-28 — Final Critique 6 — Read Event Type answered none for a blank or over-cap event type id only in a case row, which carries no force (GRACE-lang Force 24), while Execution Contract Input 2, Input 3 and Input 8 answer such an id invalid-request unless the specification states its own answer, so two builds answered the call two ways (Operation 13, Execution Contract Input 2, Input 8)
 
-retired labels: 11
+retired labels: 12
 open: none
 ```
 
@@ -612,7 +604,8 @@ Deleted: Invariant 3.2. Operation 5 owns it.
 Deleted: Invariant 3.3. Operation 5 owns it.
 Deleted: Invariant 3.4. Operation 6 owns it.
 Deleted: Invariant 3.5. Operation 7 owns it.
-Deleted: Check 1.17. External check 1 owns it: the cap an instance holds after a lowered override is read from the instance, which no record carries, so a check of it is an external check and never a conformance check over the records (Execution Contract Input 2).
+Deleted: Check 1.17. Execution Contract Input 2 owns it: the cap an instance holds after a lowered override is read from the instance, which no record carries, so a check of it is an external check and never a conformance check over the records.
+Deleted: External check 1. Execution Contract Input 7 owns it: the caps a deployment declares are an external check of the deployment, and the cap an instance holds is never below a stored name's length (Execution Contract Input 2).
 Deleted: Check 1.12. Event Type 5 owns it, and a first committed version may also hold a [Set Terms] of one app transaction (Execution Contract Database 1), so no records-alone check can hold it.
 ```
 
