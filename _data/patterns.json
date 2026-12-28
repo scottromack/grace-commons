@@ -363,7 +363,7 @@
   "audience": "common",
   "domain": null,
   "done": true,
-  "invariants": 3,
+  "invariants": 1,
   "kind": "atom",
   "models": {
    "als": false,
