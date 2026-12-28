@@ -34,7 +34,7 @@ Term sealed record set: the record set the seal of the call was computed over, a
 
 Term subset reference: the reference, a string opaque to the atom (Execution Contract Logic confinement 26), naming the records of a sealed record set a proof is cut over, which the deployment's mechanism resolves to the sealed records it names — a [Subset Reference]; the host owns what a subset is (Non-goal 3), and canonicalizes the reference at the seam (Execution Contract Logic confinement 13).
 
-Term sealed record: a record the sealed record set holds, with the content it held when sealed, a record whose content has since been erased still being one.
+Term sealed record: a record the sealed record set holds, with the content it held when sealed.
 
 ## What people do
 
@@ -76,7 +76,7 @@ Term proof: the artifact the deployment's mechanism cuts at the seam over the se
 
 Term uncovered cut: a [Cut] whose seal is the seal of no sealing the deployment's mechanism ran, whose subset reference names no sealed record, whose subset reference the host cannot canonicalize (Execution Contract Logic confinement 13) or names a record that is no sealed record.
 
-Term cut failure: not-covered | mechanism-fault — the reason the deployment's mechanism gives at the seam where it cuts no proof: mechanism-fault where the cut cannot run to a result, the mechanism being down and a named record whose content has been erased among them, whether or not the mechanism could compute a proof without that content (Term sealed record), whatever an uncovered cut would otherwise give; not-covered where an uncovered cut EXISTS for the call and the cut can run to a result; blank where the mechanism cuts a proof.
+Term cut failure: not-covered | mechanism-fault — the reason the deployment's mechanism gives at the seam where it cuts no proof: mechanism-fault where the cut cannot run to a result, the mechanism being down, whatever an uncovered cut would otherwise give; not-covered where an uncovered cut EXISTS for the call and the cut can run to a result; blank where the mechanism cuts a proof.
 
 ```
 Operation 2: IF the subset reference EQUALS blank THEN [Cut] MUST answer invalid-request.
@@ -204,7 +204,7 @@ Capability requirement 11: IF the deployment's mechanism cuts the proof against 
 Capability requirement 12: IF no uncovered cut EXISTS for the call AND the mechanism's cut runs to a result THEN the deployment's mechanism MUST supply the cut failure blank at the seam (Operation 5).
 Capability requirement 13: The deployment MUST NOT change the mechanism declared for an instance.
 Capability requirement 14: IF the subset check DOES NOT EQUAL held AND the mechanism's verification function runs to a result THEN the deployment's mechanism MUST supply the subset check failed at the seam (Operation 9).
-Capability requirement 15: IF the mechanism's cut cannot run to a result, a cut over a named record whose content has been erased being one that cannot, whether or not the mechanism could compute a proof without that content, THEN the deployment's mechanism MUST supply the cut failure mechanism-fault at the seam (Operation 4, Term cut failure).
+Capability requirement 15: IF the mechanism's cut cannot run to a result THEN the deployment's mechanism MUST supply the cut failure mechanism-fault at the seam (Operation 4, Term cut failure).
 Capability requirement 16: IF the mechanism's verification function cannot run to a result THEN the deployment's mechanism MUST supply the subset check faulted at the seam (Operation 10).
 Capability requirement 17: The deployment MUST declare a mechanism that holds no two records of one sealed record set under one content.
 Capability requirement 18: IF the seal of the call is the seal of a sealing the deployment's mechanism ran THEN the deployment MUST route a call of [Cut] or [Verify] to the instance whose declared mechanism computed the seal of the call.
@@ -240,6 +240,12 @@ Non-goal 9: The atom MUST NOT decide who may be given a proof.
 ```
 
 NOTE: the owners — [Tamper Evidence](./tamper-evidence.idd) (Non-goal 1, Non-goal 2), with a mechanism-registry pattern beside it, as Tamper Evidence Non-goal 17 names one, for re-sealing a sealed record set under a new mechanism, which a new instance declares (Capability requirement 13) (Non-goal 1), and [Sealer](./sealer.idd) for when a sealing runs (Non-goal 1); the host, which owns what a subset is, as Tamper Evidence Non-goal 11 leaves a record set to it (Non-goal 3); [Selective Disclosure](./selective-disclosure.idd) (Non-goal 4); the app, which sends a proof beyond the caller of [Cut] (Non-goal 5); an external-anchoring pattern, as Tamper Evidence Non-goal 2 names one, since a verifier handed the seal beside the proof learns only that the two agree (Non-goal 6); the deployment's mechanism (Non-goal 7); no one: a proof wanted again is cut again (Non-goal 8); the app's permission, gated before the call (Non-goal 9); where a pattern is named, a composing pattern owns it by Execution Contract Composition 1.
+
+```
+Composition note 1: A composing pattern MUST NOT call [Cut] with a subset reference naming a sealed record whose content the composing pattern has erased.
+```
+
+NOTE: Composition note 1 — a proof over a record whose content has been erased still carries what a holder needs to test guesses against the content that is gone, which is what erasing it was for, and no atom sees both facts: this atom keeps no record of an erasure, and [Erasable Content](./erasable-content.idd) keeps the erased state and not the proof (Non-goal 8).
 
 NOTE: composing patterns — none yet.
 
@@ -301,7 +307,7 @@ Term actors: the atom; the host; the deployment; the mechanism; a composing patt
 
 Term records: none.
 
-Term record verbs: cut, verify, answer, write, consult, supply, declare, change, carry, name, seal, define, record, transmit, vouch, choose, keep, decide, give, find, read, need, present, hold, publish, send, compute, run, route.
+Term record verbs: cut, verify, answer, write, consult, supply, declare, change, carry, name, seal, define, record, transmit, vouch, choose, keep, decide, give, find, read, need, present, hold, publish, send, compute, run, route, call.
 
 Term value sets: action rejection — invalid-request; Cut rejection — invalid-request | mechanism-failure; Verify answer — verified | failed-verification; cut failure = not-covered | mechanism-fault; subset check = held | failed | faulted; verification failure = proof-invalid | mechanism-verification-failure.
 
