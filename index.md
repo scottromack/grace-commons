@@ -6,9 +6,8 @@ hero:
   lead: You were never bad at software. You were translated.
 ---
 {%- comment -%}
-What, the front's Home (unit `site: the front and the docs split, Home first`, revised 2026-12-09). The words are
-Scott's, word for word: grace-council assets/design/front-copy.md, "What (Home)" (his words and his yeses of
-2026-12-09 12:11 PM to 12:39 PM Central). The markup is the page's. The hero's H1, lead line and sentence come from the
+What, the front's Home (unit `site: the front and the docs split, Home first`, revised 2026-12-09). The markup is the
+page's. The hero's H1, lead line and sentence come from the
 front matter and _data/front.yml (_layouts/front.html).
 {%- endcomment -%}
 <div class="grid gap-6">

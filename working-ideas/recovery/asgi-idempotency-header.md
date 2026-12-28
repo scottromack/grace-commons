@@ -67,7 +67,7 @@ The test suite misses it because no test advances time past `expiry` — the sam
 - **The routing test did real work** — value, concept(s), obligation, wiring all present and cleanly sorted; the absence of a caller is itself a positive finding (`derive-don't-lag`). This is the validation `rec` couldn't provide.
 - **A library prediction was confirmed in the wild** (the Idempotency Result Memo split) — the reverse direction validating the taxonomy, exactly the falsifiability spirit of the emergent-invariant metric.
 - **A real, higher-severity bug** was found (bricked keys + unbounded growth in a published, used package), via a recovered invariant that maps onto a *named* library concept — and missed by the test suite. Two-for-two: the lens finds what types and tests don't.
-- **Severity note:** unlike `rec` (10-year-old, niche), this is a live FastAPI/Starlette middleware on PyPI; the bug has real-world bite (idempotency keys reused after the 24h default expiry break; pending sets leak). Worth an upstream issue if Scott chooses — clean repro above.
+- **Severity note:** unlike `rec` (10-year-old, niche), this is a live FastAPI/Starlette middleware on PyPI; the bug has real-world bite (idempotency keys reused after the 24h default expiry break; pending sets leak). Worth an upstream issue if the maintainer chooses — clean repro above.
 
 ## Actions
 
