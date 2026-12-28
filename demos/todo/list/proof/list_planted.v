@@ -149,3 +149,43 @@ Qed.
 Print Assumptions wrongMake_fails_input_4.
 Print Assumptions renameTakesOut_fails_frame.
 Print Assumptions renameTakesOut_is_another_outcome.
+
+(* ---- badAuthorRename: renaming a list writes it back under another author ---- *)
+Definition reauth (w : Write) : Write := match w with Write_Record r => Write_Record (Build_List (list_name r) "NOBODY" (list_listId r)) | x => x end.
+Definition badAuthorRename rt reads i n : sum RenameListRejection RenameListOutcome := match renameList rt reads i n with
+  | inr o => inr (Build_RenameListOutcome (renameListOutcome_answer o) (map reauth (renameListOutcome_writes o))) | inl e => inl e end.
+Lemma in_reauth w ws : In (Write_Record w) (map reauth ws) -> exists w0, In (Write_Record w0) ws /\ list_name w = list_name w0 /\ list_listId w = list_listId w0.
+Proof. intros H. apply in_map_iff in H. destruct H as (x & E & I). destruct x as [r|e|k]; cbn in E; try discriminate E. injection E as <-. exists r. split; [exact I|split; reflexivity]. Qed.
+Theorem badAuthor_input_3 : execution_contract_input_3_rename_list realR -> execution_contract_input_3_rename_list badAuthorRename.
+Proof. unfold execution_contract_input_3_rename_list. intros H. intros. unfold badAuthorRename. rewrite H by assumption. reflexivity. Qed.
+Theorem badAuthor_operation_1 : operation_1_rename_list realR -> operation_1_rename_list badAuthorRename.
+Proof. unfold operation_1_rename_list. intros H. intros. unfold badAuthorRename. rewrite H by assumption. reflexivity. Qed.
+Theorem badAuthor_operation_2 : operation_2_rename_list realR -> operation_2_rename_list badAuthorRename.
+Proof. unfold operation_2_rename_list. intros H. intros. unfold badAuthorRename. rewrite H by assumption. reflexivity. Qed.
+Theorem badAuthor_operation_5 : operation_5 realR -> operation_5 badAuthorRename.
+Proof. unfold operation_5. intros H. intros. unfold badAuthorRename. rewrite H by assumption. reflexivity. Qed.
+Theorem badAuthor_operation_6 : operation_6 realR -> operation_6 badAuthorRename.
+Proof. unfold operation_6. intros H rt reads i n b a l. intros. destruct (H rt reads i n b a l) as (o & E & A); try assumption. unfold badAuthorRename. rewrite E. eexists. split; [reflexivity|exact A]. Qed.
+Theorem badAuthor_list_4 : list_4 realR -> list_4 badAuthorRename.
+Proof. unfold list_4. intros H rt reads i n b a l. intros. destruct (H rt reads i n b a l) as (o & E & (w & I) & A); try assumption. unfold badAuthorRename. rewrite E. eexists. split; [reflexivity|]. cbn. split.
+  - exists (Build_List (list_name w) "NOBODY" (list_listId w)). apply in_map_iff. exists (Write_Record w). split; [reflexivity|exact I].
+  - intros w1 I1. destruct (in_reauth _ _ I1) as (w0 & I0 & -> & _). exact (A w0 I0). Qed.
+Theorem badAuthor_input_4 : execution_contract_input_4_rename_list realR -> execution_contract_input_4_rename_list badAuthorRename.
+Proof. unfold execution_contract_input_4_rename_list. intros H rt reads i n b a l. intros. destruct (H rt reads i n b a l) as (o & E & A1 & A2); try assumption. unfold badAuthorRename. rewrite E. eexists. split; [reflexivity|]. cbn. split.
+  - intros w1 I1. destruct (in_reauth _ _ I1) as (w0 & I0 & _ & ->). exact (A1 w0 I0).
+  - intros w1 I1. destruct (in_reauth _ _ I1) as (w0 & I0 & -> & _). exact (A2 w0 I0). Qed.
+Theorem badAuthor_operation_7 : operation_7 realR -> operation_7 badAuthorRename.
+Proof. unfold operation_7. intros H rt reads i n b a l. intros. specialize (H rt reads i n b a l). unfold badAuthorRename. destruct (realR rt reads i n) as [e|o]; [exact I|]. cbn. rewrite (H ltac:(assumption) ltac:(assumption) ltac:(assumption) ltac:(assumption)). reflexivity. Qed.
+Theorem badAuthor_frame : frame_rename realR -> frame_rename badAuthorRename.
+Proof. unfold frame_rename. intros H rt reads i n out E w I. unfold badAuthorRename in E. destruct (realR rt reads i n) as [e|o] eqn:R; [discriminate E|]. injection E as <-. cbn in I.
+  apply in_map_iff in I. destruct I as (x & <- & Ix). destruct (H rt reads i n o R x Ix) as (r & ->). eexists. reflexivity. Qed.
+(* what it fails: Invariant 2.1 (typed in list_one_outcome.v, since no printed statement states it): the call's list is left under another author.
+   Every printed statement and the frame rule hold of it, and it is another outcome than the printed build's on the same call. *)
+Theorem badAuthor_fails_invariant_2_1 : ~ invariant_2_1_rename badAuthorRename.
+Proof.
+  intros H. destruct call_ok as (o & E & (w & I)).
+  assert (E2 : badAuthorRename rt0 rd1 "l1" "New" = inr (Build_RenameListOutcome (renameListOutcome_answer o) (map reauth (renameListOutcome_writes o)))) by (unfold badAuthorRename; rewrite E; reflexivity).
+  specialize (H rt0 rd1 "l1" "New" [] call_l [] _ eq_refl (Forall_nil _) eq_refl E2 (Build_List (list_name w) "NOBODY" (list_listId w))
+    (proj2 (in_map_iff _ _ _) (ex_intro _ (Write_Record w) (conj eq_refl I)))). discriminate H.
+Qed.
+Print Assumptions badAuthor_fails_invariant_2_1.
