@@ -302,7 +302,8 @@ def main() -> int:
                                           "Operation 1 [Rename List]", "Operation 2 [Make List]", "Operation 2 [Rename List]",
                                           "Operation 3", "Operation 5"]
           and sorted(s.label for s in leff) == ["Execution Contract Input 4 [Make List]", "Execution Contract Input 4 [Rename List]",
-                                               "List 1", "List 4", "List 6"]
+                                               "Execution Contract Read 8 [Delete List]", "Execution Contract Read 8 [Make List]",
+                                               "Execution Contract Read 8 [Rename List]", "List 1", "List 4", "List 6"]
           and len(lans) == 5 and len(lnots) == 4 and not (lun or leff_un or lans_un or lnots_un),
           ([s.label for s in lst + leff + lans + lnots], lun, leff_un, lans_un, lnots_un))
     # the any-build form (unit `proof: List's statements hold any build to one outcome`): List's statements are over any
@@ -368,6 +369,57 @@ def main() -> int:
           and "grace.actor_identity_seam.Write_Actor r, grace.actor_identity_seam.Write_Actor r' => "
               "grace.actor_identity.actor_actorId r = grace.actor_identity.actor_actorId r' | _, _ => True end" in i12.text
           and not any(u["label"] == "Identity 12" for u in ai_un), i12.text if i12 else ai_un)
+    # unit `proof: one outcome is one line an action, and an unchanging field prints`: A <record>'s <field> MUST NOT change,
+    # printed for every action that addresses a record by the key the call carries, and the one-outcome file of the folder
+    lkinv = RS.Invariants(lp)
+    lkept, lkept_un = lkinv.run(set())
+    unch = {s.name: s for s in lkept if "_unchanging_" in s.name}
+    check("List: Invariant 2.1 (a list's author MUST NOT change) is printed for Rename List and Delete List, the actions "
+          "that address a list by the id the call carries, and for neither Make List nor Read List",
+          sorted(unch) == ["invariant_2_1_unchanging_delete_list", "invariant_2_1_unchanging_rename_list"]
+          and not any(u["label"].startswith("Invariant 2.1") for u in lkept_un), (sorted(unch), lkept_un))
+    ur = unch.get("invariant_2_1_unchanging_rename_list")
+    check("List: the unchanging statement is over any build: the list the call addresses is the first the read holds that "
+          "carries the id, and every list the call writes carries its author",
+          ur is not None and "read_lists reads = before ++ list :: after ->" in ur.text
+          and "Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->" in ur.text
+          and "grace.list.list_listId list = listId ->" in ur.text and "renameList rt reads listId name = inr out ->" in ur.text
+          and "forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> "
+              "grace.list.list_author w = grace.list.list_author list." in ur.text, ur.text if ur else None)
+    check("List: the form reads only a rule of the shape `A <record>'s <field> MUST NOT change`: a field the record lacks, "
+          "and a rule of another shape, are no unchanging rule",
+          lkinv.unchanging_fields("A list's author MUST NOT change between two versions of the list.") == ["author"]
+          and lkinv.unchanging_fields("A list's author and name MUST NOT change.") == ["author", "name"]
+          and lkinv.unchanging_fields("A list MUST NOT change the author.") is None
+          and lkinv.unchanging_fields("A move MUST NOT change the relative order of the entries.") is None
+          and lkinv.unchanging_fields("A shape MUST NOT change.") is None, "reads")
+    r8 = {s.name: s.text for s in leff if "read_8" in s.name}
+    check("List: Execution Contract Read 8 is printed for each action whose rules name a write: a record for Make and Rename, "
+          "the take out of the id the call carries for Delete, none for Read",
+          sorted(r8) == ["execution_contract_read_8_delete_list", "execution_contract_read_8_make_list",
+                         "execution_contract_read_8_rename_list"]
+          and "w = grace.list_seam.Write_TakeOut listId." in r8["execution_contract_read_8_delete_list"]
+          and "exists r : grace.list.List, w = grace.list_seam.Write_Record r" in r8["execution_contract_read_8_rename_list"], sorted(r8))
+    oo = lp.one_outcome_module([("refusal", lst), ("effect", leff), ("answer", lans), ("frame", lnots), ("invariant", lkept)])
+    check("List: the one-outcome file holds, for each of four actions, the statements about it alone as one definition of "
+          "what passes, the contract's Read 8 among them, a theorem proved by the one line, and a theorem for two builds",
+          all(f"Theorem {a}_one_outcome " in oo and f"Theorem {a}_two_builds " in oo and f"Definition passes_{a} " in oo
+              for a in ("make_list", "rename_list", "delete_list", "read_list"))
+          and "execution_contract_read_8_rename_list f /\\" in oo and "execution_contract_read_8_delete_list f /\\" in oo
+          and "read_8_read_list" not in oo and "Definition frame_" not in oo
+          and "one_outcome renameList. Unshelve. Qed." in oo
+          and "invariant_2_1_unchanging_rename_list f.\n" in oo, oo[:300])
+    bites = lp.one_outcome_bites()
+    check("List: the file that shows the method bites takes each statement of Rename List away in turn, and names the "
+          "statements the one outcome of one call has no use for",
+          bites.count("[Rename List] without") == 11 and bites.count("a branch stays open") >= 25
+          and "[Rename List] without invariant_1_1_kept_by_rename_list: idle" in bites
+          and "[Delete List] without invariant_2_1_unchanging_delete_list: idle" in bites
+          and "[Rename List] without list_4: a branch stays open" in bites, bites.count("without"))
+    check("List: the proof folder's one-outcome file and the file that shows the method bites print again",
+          oo == (lproof / "list_one_outcome.v").read_text() and bites == (lproof / "list_one_outcome_bites.v").read_text(),
+          "differs")
+
     lp.rules = [r for r in lp.rules if r.label != "Operation 1"]
     _, un8 = lp.run_form(lp.answers, lp.answer_statement)
     check("a refusal the function can answer with no stated rule stops every admitted statement of the action",

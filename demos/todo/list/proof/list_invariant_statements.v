@@ -55,5 +55,27 @@ Definition invariant_1_1_kept_by_delete_list : Prop :=
     (* it holds of the read after the call's writes *)
     invariant_1_1 rt (after reads (grace.list_seam.deleteListOutcome_writes out)).
 
+(* Invariant 2.1, of [Rename List]: A list's author MUST NOT change between two versions of the list. *)
+Definition invariant_2_1_unchanging_rename_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (name : string) (before after : list grace.list.List) (list : grace.list.List) (out : grace.list_seam.RenameListOutcome),
+    (* the list the call addresses: the first of the read's lists that carries the list id the call carries *)
+    grace.list_seam.read_lists reads = before ++ list :: after ->
+    Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
+    grace.list.list_listId list = listId ->
+    renameList rt reads listId name = inr out ->
+    (* every list the call writes carries the addressed one's value of each field *)
+    forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_author w = grace.list.list_author list.
+
+(* Invariant 2.1, of [Delete List]: A list's author MUST NOT change between two versions of the list. *)
+Definition invariant_2_1_unchanging_delete_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (before after : list grace.list.List) (list : grace.list.List) (out : grace.list_seam.DeleteListOutcome),
+    (* the list the call addresses: the first of the read's lists that carries the list id the call carries *)
+    grace.list_seam.read_lists reads = before ++ list :: after ->
+    Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
+    grace.list.list_listId list = listId ->
+    deleteList rt reads listId = inr out ->
+    (* every list the call writes carries the addressed one's value of each field *)
+    forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.deleteListOutcome_writes out) -> grace.list.list_author w = grace.list.list_author list.
+
 
 End AnyBuild.
