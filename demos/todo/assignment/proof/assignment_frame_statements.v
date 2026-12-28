@@ -17,6 +17,18 @@ Definition operation_52 : Prop :=
     | inl _ => True
     end.
 
+(* Operation 70: IF no active assignment EXISTS for the task reference THEN [Release] MUST NOT write. *)
+Definition operation_70 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* every call *)
+    (* Operation 70: no active assignment EXISTS for the task reference *)
+    ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
+    match grace.assignment_service.release rt reads taskRef assigneeRef with
+    | inr out => (* Operation 70: the call writes nothing *)
+        grace.assignment_seam.releaseOutcome_writes out = nil
+    | inl _ => True
+    end.
+
 (* Operation 29: [Active For] MUST NOT write. *)
 Definition operation_29 : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string),

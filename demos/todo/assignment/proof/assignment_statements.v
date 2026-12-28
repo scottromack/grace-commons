@@ -62,6 +62,20 @@ Definition operation_10 : Prop :=
     grace.assignment.assignment_status assignment = (grace.assignment.AssignmentState_Transferred tt) ->
     grace.assignment_service.recall rt reads assignmentId = inl (grace.assignment_seam.RecallRejection_NotActive tt).
 
+(* Operation 64: IF the task reference EQUALS blank THEN [Release] MUST answer invalid-request. *)
+Definition operation_64 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* Operation 64: the task reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt taskRef = true ->
+    grace.assignment_service.release rt reads taskRef assigneeRef = inl (grace.assignment_seam.ReleaseRejection_InvalidRequest tt).
+
+(* Operation 65: IF the assignee reference EQUALS blank THEN [Release] MUST answer invalid-request. *)
+Definition operation_65 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* Operation 65: the assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt assigneeRef = true ->
+    grace.assignment_service.release rt reads taskRef assigneeRef = inl (grace.assignment_seam.ReleaseRejection_InvalidRequest tt).
+
 (* Operation 14: IF no assignment EXISTS for the assignment id THEN [Reassign] MUST answer not-known. *)
 Definition operation_14 : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string),

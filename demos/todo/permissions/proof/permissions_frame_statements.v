@@ -38,11 +38,18 @@ Definition operation_20 : Prop :=
     | inl _ => True
     end.
 
+(* Operation 41: [Read] MUST NOT refuse a filter. *)
+Definition operation_41 : Prop :=
+  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (filter : grace.permissions_seam.Filter),
+    (* every call *)
+    exists out : grace.permissions_seam.ReadOutcome,
+      grace.permissions_service.read rt reads filter = inr out (* Operation 41: the call answers, whatever a filter it carries *).
+
 (* Operation 28: [Read] MUST NOT write. *)
 Definition operation_28 : Prop :=
-  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read),
+  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (filter : grace.permissions_seam.Filter),
     (* every call *)
-    match grace.permissions_service.read rt reads with
+    match grace.permissions_service.read rt reads filter with
     | inr out => (* Operation 28: the call writes nothing *)
         grace.permissions_seam.readOutcome_writes out = nil
     | inl _ => True

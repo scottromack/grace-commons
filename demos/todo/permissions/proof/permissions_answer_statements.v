@@ -75,15 +75,6 @@ Definition operation_18 : Prop :=
       (* Operation 18: the call answers denied *)
       grace.permissions_seam.permittedOutcome_answer out = "denied"%string.
 
-(* Operation 26: [Read] MUST answer EVERY grant, active AND revoked. *)
-Definition operation_26 : Prop :=
-  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read),
-    (* an admitted call *)
-    exists out : grace.permissions_seam.ReadOutcome,
-      grace.permissions_service.read rt reads = inr out /\
-      (* Operation 26: every grant the read holds, active or revoked, is among the grants the call answers *)
-      (forall t : grace.permissions.Grant, In t (grace.permissions_seam.read_grants reads) -> (grace.permissions.grant_status t = (grace.permissions.GrantState_Active tt) \/ grace.permissions.grant_status t = (grace.permissions.GrantState_Revoked tt)) -> In t (grace.permissions_seam.readOutcome_answer out)).
-
 (* Operation 37: IF no grant carries the grant id THEN [Read Grant] MUST answer none, a blank or malformed grant id included (Execution Contract Query 1, Execution Contract Query 5). *)
 Definition operation_37 : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (grantId : string),

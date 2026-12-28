@@ -24,6 +24,17 @@ Definition after (r : grace.permissions_seam.Read) (ws : list grace.permissions_
 Definition invariant_5_1 (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) : Prop :=
   forall a b : grace.permissions.Grant, In a (grace.permissions_seam.read_grants reads) -> In b (grace.permissions_seam.read_grants reads) -> grace.permissions.grant_grantId a = grace.permissions.grant_grantId b -> a = b.
 
+(* Invariant 4.2, of [Revoke]: A grant id MUST NOT change. *)
+Definition invariant_4_2_unchanging_revoke : Prop :=
+  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (grantId : string) (before after : list grace.permissions.Grant) (grant : grace.permissions.Grant) (out : grace.permissions_seam.RevokeOutcome),
+    (* the grant the call addresses: the first of the read's grants that carries the grant id the call carries *)
+    grace.permissions_seam.read_grants reads = before ++ grant :: after ->
+    Forall (fun r : grace.permissions.Grant => grace.permissions.grant_grantId r <> grantId) before ->
+    grace.permissions.grant_grantId grant = grantId ->
+    grace.permissions_service.revoke rt reads grantId = inr out ->
+    (* every grant the call writes carries the addressed one's value of each field *)
+    forall w : grace.permissions.Grant, In (grace.permissions_seam.Write_Record w) (grace.permissions_seam.revokeOutcome_writes out) -> grace.permissions.grant_grantId w = grace.permissions.grant_grantId grant.
+
 (* Invariant 5.1, kept by [Grant]: Two grants MUST NOT share a grant id. *)
 Definition invariant_5_1_kept_by_grant : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (subjectRef : string) (actionScope : string) (out : grace.permissions_seam.GrantOutcome),
@@ -59,3 +70,14 @@ Definition invariant_11_1_kept_by_revoke : Prop :=
     grace.permissions_service.revoke rt reads grantId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_11_1 rt (after reads (grace.permissions_seam.revokeOutcome_writes out)).
+
+(* Invariant 1.1, of [Revoke]: A recorded grant's grant id, subject reference, action scope and grant instant MUST NOT change. *)
+Definition invariant_1_1_unchanging_revoke : Prop :=
+  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (grantId : string) (before after : list grace.permissions.Grant) (grant : grace.permissions.Grant) (out : grace.permissions_seam.RevokeOutcome),
+    (* the grant the call addresses: the first of the read's grants that carries the grant id the call carries *)
+    grace.permissions_seam.read_grants reads = before ++ grant :: after ->
+    Forall (fun r : grace.permissions.Grant => grace.permissions.grant_grantId r <> grantId) before ->
+    grace.permissions.grant_grantId grant = grantId ->
+    grace.permissions_service.revoke rt reads grantId = inr out ->
+    (* every grant the call writes carries the addressed one's value of each field *)
+    forall w : grace.permissions.Grant, In (grace.permissions_seam.Write_Record w) (grace.permissions_seam.revokeOutcome_writes out) -> grace.permissions.grant_grantId w = grace.permissions.grant_grantId grant /\ grace.permissions.grant_subjectRef w = grace.permissions.grant_subjectRef grant /\ grace.permissions.grant_actionScope w = grace.permissions.grant_actionScope grant /\ grace.permissions.grant_grantedAt w = grace.permissions.grant_grantedAt grant.

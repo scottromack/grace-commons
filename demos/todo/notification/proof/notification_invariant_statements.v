@@ -91,6 +91,39 @@ Definition identity_5_kept_by_expire : Prop :=
     (* it holds of the read after the call's writes *)
     identity_5 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
+(* Invariant 1.1, of [Deliver]: A recorded notification's notification id, recipient reference, payload and creation instant MUST NOT change. *)
+Definition invariant_1_1_unchanging_deliver : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification) (out : grace.notification_seam.DeliverOutcome),
+    (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
+    grace.notification_seam.read_notifications reads = before ++ notification :: after ->
+    Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
+    grace.notification.notification_notificationId notification = notificationId ->
+    grace.notification_service.deliver rt reads notificationId = inr out ->
+    (* every notification the call writes carries the addressed one's value of each field *)
+    forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.deliverOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification /\ grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification.
+
+(* Invariant 1.1, of [Fail]: A recorded notification's notification id, recipient reference, payload and creation instant MUST NOT change. *)
+Definition invariant_1_1_unchanging_fail : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification) (out : grace.notification_seam.FailOutcome),
+    (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
+    grace.notification_seam.read_notifications reads = before ++ notification :: after ->
+    Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
+    grace.notification.notification_notificationId notification = notificationId ->
+    grace.notification_service.fail rt reads notificationId = inr out ->
+    (* every notification the call writes carries the addressed one's value of each field *)
+    forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.failOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification /\ grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification.
+
+(* Invariant 1.1, of [Expire]: A recorded notification's notification id, recipient reference, payload and creation instant MUST NOT change. *)
+Definition invariant_1_1_unchanging_expire : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification) (out : grace.notification_seam.ExpireOutcome),
+    (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
+    grace.notification_seam.read_notifications reads = before ++ notification :: after ->
+    Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
+    grace.notification.notification_notificationId notification = notificationId ->
+    grace.notification_service.expire rt reads notificationId = inr out ->
+    (* every notification the call writes carries the addressed one's value of each field *)
+    forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.expireOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification /\ grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification.
+
 (* Invariant 3.1, kept by [Create]: A notification whose status DOES NOT EQUAL pending MUST carry EXACTLY ONE terminal stamp. *)
 Definition invariant_3_1_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),

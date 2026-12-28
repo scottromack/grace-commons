@@ -71,7 +71,7 @@ Definition state_7 : Prop :=
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) /\ grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment -> grace.assignment.assignment_transferredAt w = Some (grace.assignment_seam.read_now reads)).
 
-(* Operation 40, for [Assign]: [Assign], [Recall] and [Reassign] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
+(* Operation 40, for [Assign]: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
 Definition operation_40_assign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
     (* an admitted call *)
@@ -89,7 +89,7 @@ Definition operation_40_assign : Prop :=
       (* Operation 40: the call appends exactly one assignment events record *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.assignOutcome_writes out)) = 1.
 
-(* Operation 40, for [Recall]: [Assign], [Recall] and [Reassign] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
+(* Operation 40, for [Recall]: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
 Definition operation_40_recall : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
     (* an admitted call *)
@@ -106,7 +106,7 @@ Definition operation_40_recall : Prop :=
       (* Operation 40: the call appends exactly one assignment events record *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.recallOutcome_writes out)) = 1.
 
-(* Operation 40, for [Reassign]: [Assign], [Recall] and [Reassign] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
+(* Operation 40, for [Reassign]: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
 Definition operation_40_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
     (* an admitted call *)

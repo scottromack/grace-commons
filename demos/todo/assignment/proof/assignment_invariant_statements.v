@@ -60,6 +60,15 @@ Definition invariant_1_1_kept_by_recall_for_task : Prop :=
     (* it holds of the read after the call's writes *)
     invariant_1_1 rt (after reads (grace.assignment_seam.recallForTaskOutcome_writes out)).
 
+(* Invariant 1.1, kept by [Release]: Two active assignments MUST NOT share a task reference. *)
+Definition invariant_1_1_kept_by_release : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.ReleaseOutcome),
+    (* the invariant holds of the read *)
+    invariant_1_1 rt reads ->
+    grace.assignment_service.release rt reads taskRef assigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_1_1 rt (after reads (grace.assignment_seam.releaseOutcome_writes out)).
+
 (* Invariant 1.1, kept by [Reassign]: Two active assignments MUST NOT share a task reference. *)
 Definition invariant_1_1_kept_by_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignOutcome),
@@ -95,6 +104,15 @@ Definition invariant_6_1_kept_by_recall_for_task : Prop :=
     grace.assignment_service.recallForTask rt reads taskRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.assignment_seam.recallForTaskOutcome_writes out)).
+
+(* Invariant 6.1, kept by [Release]: Two assignments MUST NOT share an assignment id. *)
+Definition invariant_6_1_kept_by_release : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.ReleaseOutcome),
+    (* the invariant holds of the read *)
+    invariant_6_1 rt reads ->
+    grace.assignment_service.release rt reads taskRef assigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_6_1 rt (after reads (grace.assignment_seam.releaseOutcome_writes out)).
 
 (* Invariant 6.1, kept by [Reassign]: Two assignments MUST NOT share an assignment id. *)
 Definition invariant_6_1_kept_by_reassign : Prop :=
@@ -132,6 +150,15 @@ Definition invariant_8_1_kept_by_recall_for_task : Prop :=
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.recallForTaskOutcome_writes out)).
 
+(* Invariant 8.1, kept by [Release]: IF recall instant DOES NOT EQUAL blank THEN recall instant MUST NOT PRECEDE assignment instant. *)
+Definition invariant_8_1_kept_by_release : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.ReleaseOutcome),
+    (* the invariant holds of the read *)
+    invariant_8_1 rt reads ->
+    grace.assignment_service.release rt reads taskRef assigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_8_1 rt (after reads (grace.assignment_seam.releaseOutcome_writes out)).
+
 (* Invariant 8.1, kept by [Reassign]: IF recall instant DOES NOT EQUAL blank THEN recall instant MUST NOT PRECEDE assignment instant. *)
 Definition invariant_8_1_kept_by_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignOutcome),
@@ -168,6 +195,15 @@ Definition invariant_8_2_kept_by_recall_for_task : Prop :=
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.assignment_seam.recallForTaskOutcome_writes out)).
 
+(* Invariant 8.2, kept by [Release]: IF transfer instant DOES NOT EQUAL blank THEN transfer instant MUST NOT PRECEDE assignment instant. *)
+Definition invariant_8_2_kept_by_release : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.ReleaseOutcome),
+    (* the invariant holds of the read *)
+    invariant_8_2 rt reads ->
+    grace.assignment_service.release rt reads taskRef assigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_8_2 rt (after reads (grace.assignment_seam.releaseOutcome_writes out)).
+
 (* Invariant 8.2, kept by [Reassign]: IF transfer instant DOES NOT EQUAL blank THEN transfer instant MUST NOT PRECEDE assignment instant. *)
 Definition invariant_8_2_kept_by_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignOutcome),
@@ -176,3 +212,25 @@ Definition invariant_8_2_kept_by_reassign : Prop :=
     grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.assignment_seam.reassignOutcome_writes out)).
+
+(* Invariant 2.1, of [Recall]: A recorded assignment's assignment id, task reference, assignee reference and assignment instant MUST NOT change. *)
+Definition invariant_2_1_unchanging_recall : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment) (out : grace.assignment_seam.RecallOutcome),
+    (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
+    grace.assignment_seam.read_assignments reads = before ++ assignment :: after ->
+    Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> assignmentId) before ->
+    grace.assignment.assignment_assignmentId assignment = assignmentId ->
+    grace.assignment_service.recall rt reads assignmentId = inr out ->
+    (* every assignment the call writes carries the addressed one's value of each field *)
+    forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment /\ grace.assignment.assignment_taskRef w = grace.assignment.assignment_taskRef assignment /\ grace.assignment.assignment_assigneeRef w = grace.assignment.assignment_assigneeRef assignment /\ grace.assignment.assignment_assignedAt w = grace.assignment.assignment_assignedAt assignment.
+
+(* Invariant 2.1, of [Reassign]: A recorded assignment's assignment id, task reference, assignee reference and assignment instant MUST NOT change. *)
+Definition invariant_2_1_unchanging_reassign : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment) (out : grace.assignment_seam.ReassignOutcome),
+    (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
+    grace.assignment_seam.read_assignments reads = before ++ assignment :: after ->
+    Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> assignmentId) before ->
+    grace.assignment.assignment_assignmentId assignment = assignmentId ->
+    grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out ->
+    (* every assignment the call writes carries the addressed one's value of each field *)
+    forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment /\ grace.assignment.assignment_taskRef w = grace.assignment.assignment_taskRef assignment /\ grace.assignment.assignment_assigneeRef w = grace.assignment.assignment_assigneeRef assignment /\ grace.assignment.assignment_assignedAt w = grace.assignment.assignment_assignedAt assignment.
