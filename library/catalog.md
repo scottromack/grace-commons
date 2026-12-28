@@ -282,7 +282,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Subset Proof](./atoms/subset-proof.idd)** (399 lines). Subset Proof answers one question for a party holding only part of a sealed record set (a set of records locked under one short value, the seal, which stops matching if any record is changed): were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since they were sealed?
+**[Subset Proof](./atoms/subset-proof.idd)** (400 lines). Subset Proof answers one question for a party holding only part of a sealed record set (a set of records locked under one short value, the seal, which stops matching if any record is changed): were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since they were sealed?
 
 - No bond lines yet.
 
