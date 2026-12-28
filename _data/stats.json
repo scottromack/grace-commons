@@ -2,7 +2,7 @@
  "alloy_commands": 11080,
  "apps": 1,
  "atoms": 75,
- "commits": 4976,
+ "commits": 4978,
  "compositions": 0,
  "done": 73,
  "done_apps": 1,
@@ -11,6 +11,17 @@
  "frozen": 0,
  "models": 74,
  "patterns": 76,
+ "proof": {
+  "false": 5,
+  "generated": 723,
+  "named": [
+   "Event Log",
+   "List"
+  ],
+  "open": 553,
+  "proved": 165,
+  "read": "2026-12-28"
+ },
  "states_counted": "2026-11-27",
  "states_counted_from": "2026-11-11",
  "states_millions": "9.1",

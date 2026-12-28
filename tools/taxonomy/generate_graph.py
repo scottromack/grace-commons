@@ -37,11 +37,12 @@ standards, composed by) left with reverse_index.py and the atoms page's table
 Usage:  python3 tools/taxonomy/generate_graph.py [repo-root]
         # writes <root>/graph.md, <root>/_data/patterns.json and <root>/_data/stats.json
 """
-import sys, re, json, pathlib, subprocess
+import sys, re, json, pathlib, subprocess, datetime
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "grace"))
 import catalog  # noqa: E402  (tools/grace: the catalog and the bond graph)
 import layout  # noqa: E402
+import shape_measure  # noqa: E402  (tools/grace: the proof folders' statements, read once)
 
 # Mirrors tools/linter/lint.py's conventions so the two tools cannot disagree
 # about what counts as an invariant header or a status token.
@@ -168,6 +169,26 @@ def millions(states):
     return f"{tenths // 10}.{tenths % 10}"
 
 
+def proof_stats(root, cards):
+    """What the to-do atoms' proof folders hold, read by tools/grace/shape_measure.py's own proof_status and no second
+    reading (unit `site: the Proof page names its proved patterns from the count`): the statements generated, proved
+    (by a form's name or a proof of its own), shown false and open; the titles of the patterns that have a statement
+    and none open, in the order of their names; and the date it was read, which moves with the numbers."""
+    rows = {}
+    for folder in sorted(pathlib.Path(root).glob("demos/todo/*/proof")):
+        slug = folder.parent.name
+        mod = slug.replace("-", "_")
+        if (folder / f"{mod}_statements.v").exists():
+            rows[slug] = shape_measure.proof_status(folder, mod)
+    total = {"generated": sum(r["generated"] for r in rows.values()),
+             "proved": sum(r["form"] + r["own"] for r in rows.values()),
+             "false": sum(len(r["false"]) for r in rows.values()),
+             "open": sum(len(r["open"]) for r in rows.values())}
+    named = sorted(cards[slug]["title"] if slug in cards else slug
+                   for slug, r in rows.items() if r["generated"] and not r["open"])
+    return {**total, "named": named, "read": datetime.date.today().isoformat()}
+
+
 def corpus_stats(root, cards):
     """The numbers a site page may state about the corpus, all read off the cards and
     the repository as built. `commits` counts the commits at HEAD when the file is
@@ -196,6 +217,7 @@ def corpus_stats(root, cards):
         "apps": len(apps), "done_apps": sum(apps),
         "commits": commits,
         **states_ledger_stats(root),
+        "proof": proof_stats(root, cards),
     }
 
 

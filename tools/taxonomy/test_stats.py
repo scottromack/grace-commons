@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from generate_graph import invariant_count, is_done, models_of, states_ledger_stats  # noqa: E402
+from generate_graph import invariant_count, is_done, models_of, proof_stats, states_ledger_stats  # noqa: E402
 
 HEAD = "# date\tfile\trole\tengine\tstates\tcapped\tcommands\tholds\tsatisfiable\tcounterexamples\tvacuous\tverdict\n"
 
@@ -147,6 +147,40 @@ class InvariantCount(unittest.TestCase):
     def test_the_count_is_the_same_in_either_place(self):
         self.assertEqual(invariant_count(self.ON_PAGE), 2)
         self.assertEqual(invariant_count(self.MOVED), 2)
+
+
+def proof_folder(root, slug, defs, proved):
+    """demos/todo/<slug>/proof with the statements module `defs` and, for each name of `proved`, a theorem of it."""
+    f = pathlib.Path(root) / "demos" / "todo" / slug / "proof"
+    f.mkdir(parents=True)
+    mod = slug.replace("-", "_")
+    (f / f"{mod}_statements.v").write_text("".join(f"Definition {d} : Prop := True.\n" for d in defs), encoding="utf-8")
+    (f / f"{mod}_proofs.v").write_text("".join(f"Theorem t_{d} : {d}.\nProof.\n  refusal_form.\nQed.\n" for d in proved),
+                                      encoding="utf-8")
+
+
+class ProofPage(unittest.TestCase):
+    """Unit `site: the Proof page names its proved patterns from the count`: a pattern is named when it has a statement
+    and none is open; the counts are shape_measure's own."""
+
+    def test_a_folder_with_one_open_statement_is_not_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            proof_folder(d, "list", ["a", "b"], ["a", "b"])
+            proof_folder(d, "task", ["a", "b", "c"], ["a", "b"])
+            got = proof_stats(d, {"list": {"title": "List"}, "task": {"title": "Task"}})
+        self.assertEqual(got["named"], ["List"])
+        self.assertEqual((got["generated"], got["proved"], got["false"], got["open"]), (5, 4, 0, 1))
+
+    def test_no_statement_names_no_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            proof_folder(d, "list", [], [])
+            self.assertEqual(proof_stats(d, {})["named"], [])
+            self.assertEqual(proof_stats(d, {})["generated"], 0)
+
+    def test_the_date_is_the_day_it_was_read(self):
+        import datetime
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(proof_stats(d, {})["read"], datetime.date.today().isoformat())
 
 
 if __name__ == "__main__":

@@ -82,7 +82,11 @@ left off until a ledger is measured: evidence/measurement.md's last row is 2026-
 
   <section class="raised rounded-2xl p-6 md:p-10">
     <h2 class="text-2xl font-bold tracking-tight text-neutral-950">Proved, so far</h2>
-    <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">Three patterns carry finished Rocq proofs today: <strong class="text-neutral-950">Task, List and Event Log</strong>. Each proof is about the generated code and sits beside it. The other to-do patterns have their statements generated and their proofs still to come.</p>
+    {%- assign proof = stats.proof %}
+    {%- assign named = proof.named %}
+    {%- capture names %}{% for n in named %}{% if forloop.first %}{% elsif forloop.last %} and {% else %}, {% endif %}{{ n }}{% endfor %}{% endcapture %}
+    <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">{% if named.size == 0 %}No pattern carries a finished Rocq proof yet.{% else %}{{ named.size }} pattern{% if named.size != 1 %}s{% endif %} carried finished Rocq proofs on {{ proof.read }}: <strong class="text-neutral-950">{{ names }}</strong>.{% endif %} Each proof is about the generated code and sits beside it. The other to-do patterns have their statements generated and their proofs still to come.</p>
+    <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">Of the {{ proof.generated }} statements generated for the to-do patterns on {{ proof.read }}, {{ proof.proved }} are proved, {{ proof.false }} are shown false and {{ proof.open }} are still open.</p>
   </section>
 
   <details class="raised rounded-2xl p-6 md:p-10 [&_summary]:cursor-pointer">
