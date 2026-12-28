@@ -291,11 +291,27 @@ Proof. Fail (solve [key_proof]). Abort.
 Goal twin_key_moveToList_4_ahead.
 Proof. Fail (solve [precedes_proof]). Abort.
 
+Theorem twin_key_moveToList_4_dropped_false : ~ twin_key_moveToList_4_dropped.
+Proof. unfold twin_key_moveToList_4_dropped. refute_kept true ["valid"; "x"; "permitted"; "permitted"; "none"]. Qed.
+Print Assumptions twin_key_moveToList_4_dropped_false.
+
+Theorem twin_key_moveToList_4_ahead_false : ~ twin_key_moveToList_4_ahead.
+Proof. unfold twin_key_moveToList_4_ahead. refute_precedes true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions twin_key_moveToList_4_ahead_false.
+
 Goal twin_key_moveToList_4_value.
 Proof. Fail (solve [same_proof]). Abort.
 
+Theorem twin_key_moveToList_4_value_false : ~ twin_key_moveToList_4_value.
+Proof. unfold twin_key_moveToList_4_value. refute_same true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_key_moveToList_4_value_false.
+
 Goal twin_key_moveToList_4_read.
 Proof. Fail (solve [same_proof]). Abort.
+
+Theorem twin_key_moveToList_4_read_false : ~ twin_key_moveToList_4_read.
+Proof. unfold twin_key_moveToList_4_read. refute_same true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_key_moveToList_4_read_false.
 
 Goal twin_key_moveToList_5_dropped.
 Proof. Fail (solve [key_proof]). Abort.
@@ -303,11 +319,27 @@ Proof. Fail (solve [key_proof]). Abort.
 Goal twin_key_moveToList_5_ahead.
 Proof. Fail (solve [precedes_proof]). Abort.
 
+Theorem twin_key_moveToList_5_dropped_false : ~ twin_key_moveToList_5_dropped.
+Proof. unfold twin_key_moveToList_5_dropped. refute_kept true ["valid"; "x"; "permitted"; "permitted"; "x"; "none"]. Qed.
+Print Assumptions twin_key_moveToList_5_dropped_false.
+
+Theorem twin_key_moveToList_5_ahead_false : ~ twin_key_moveToList_5_ahead.
+Proof. unfold twin_key_moveToList_5_ahead. refute_precedes true ["valid"; "x"; "permitted"; "permitted"; "x"]. Qed.
+Print Assumptions twin_key_moveToList_5_ahead_false.
+
 Goal twin_key_moveToList_5_value.
 Proof. Fail (solve [same_proof]). Abort.
 
+Theorem twin_key_moveToList_5_value_false : ~ twin_key_moveToList_5_value.
+Proof. unfold twin_key_moveToList_5_value. refute_same true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "task id"]. Qed.
+Print Assumptions twin_key_moveToList_5_value_false.
+
 Goal twin_key_moveToList_5_read.
 Proof. Fail (solve [same_proof]). Abort.
+
+Theorem twin_key_moveToList_5_read_false : ~ twin_key_moveToList_5_read.
+Proof. unfold twin_key_moveToList_5_read. refute_same true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "task id"]. Qed.
+Print Assumptions twin_key_moveToList_5_read_false.
 
 Goal twin_key_moveToList_7_dropped.
 Proof. Fail (solve [key_proof]). Abort.
@@ -315,11 +347,27 @@ Proof. Fail (solve [key_proof]). Abort.
 Goal twin_key_moveToList_7_ahead.
 Proof. Fail (solve [precedes_proof]). Abort.
 
+Theorem twin_key_moveToList_7_dropped_false : ~ twin_key_moveToList_7_dropped.
+Proof. unfold twin_key_moveToList_7_dropped. refute_kept true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
+Print Assumptions twin_key_moveToList_7_dropped_false.
+
+Theorem twin_key_moveToList_7_ahead_false : ~ twin_key_moveToList_7_ahead.
+Proof. unfold twin_key_moveToList_7_ahead. refute_precedes true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_key_moveToList_7_ahead_false.
+
 Goal twin_key_moveToList_7_value.
 Proof. Fail (solve [same_proof]). Abort.
 
+Theorem twin_key_moveToList_7_value_false : ~ twin_key_moveToList_7_value.
+Proof. unfold twin_key_moveToList_7_value. refute_held true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "another value"]. Qed.
+Print Assumptions twin_key_moveToList_7_value_false.
+
 Goal twin_key_moveToList_7_read.
 Proof. Fail (solve [same_proof]). Abort.
+
+Theorem twin_key_moveToList_7_read_false : ~ twin_key_moveToList_7_read.
+Proof. unfold twin_key_moveToList_7_read. refute_held true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "task id"]. Qed.
+Print Assumptions twin_key_moveToList_7_read_false.
 
 Goal twin_key_setDueDate_3_dropped.
 Proof. Fail (solve [key_proof]). Abort.
@@ -1105,17 +1153,3 @@ Theorem twin_key_leaveList_4_read_false : ~ twin_key_leaveList_4_read.
 Proof. unfold twin_key_leaveList_4_read. refute_same false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"; "x"]. Qed.
 Print Assumptions twin_key_leaveList_4_read_false.
 
-(* Stated and not shown false, each with why: the witness (key_witness.v and gate_witness.v's G) reads every field as the same text, so the refusal of a call whose new list is its list fires ahead of the call, and no answers reach it; and a value_ statement of a call made where a list answer holds one, which same_proof does not step through:
-   twin_key_moveToList_4_dropped
-   twin_key_moveToList_4_ahead
-   twin_key_moveToList_4_value
-   twin_key_moveToList_4_read
-   twin_key_moveToList_5_dropped
-   twin_key_moveToList_5_ahead
-   twin_key_moveToList_5_value
-   twin_key_moveToList_5_read
-   twin_key_moveToList_7_dropped
-   twin_key_moveToList_7_ahead
-   twin_key_moveToList_7_value
-   twin_key_moveToList_7_read
-   *)

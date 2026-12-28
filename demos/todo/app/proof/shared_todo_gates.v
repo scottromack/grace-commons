@@ -361,6 +361,10 @@ Theorem gate_moveToList_1_made_holds : gate_moveToList_1_made.
 Proof. unfold gate_moveToList_1_made. made_check false ["valid"]. Qed.
 Print Assumptions gate_moveToList_1_made_holds.
 
+Theorem gate_moveToList_1_goes_holds : gate_moveToList_1_goes.
+Proof. unfold gate_moveToList_1_goes. go_on true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions gate_moveToList_1_goes_holds.
+
 Theorem gate_moveToList_2_ends_holds : gate_moveToList_2_ends.
 Proof. unfold gate_moveToList_2_ends. ends_proof. Qed.
 Print Assumptions gate_moveToList_2_ends_holds.
@@ -376,6 +380,10 @@ Print Assumptions gate_moveToList_2_denies_holds.
 Theorem gate_moveToList_2_made_holds : gate_moveToList_2_made.
 Proof. unfold gate_moveToList_2_made. made_check false ["valid"; "x"]. Qed.
 Print Assumptions gate_moveToList_2_made_holds.
+
+Theorem gate_moveToList_2_goes_holds : gate_moveToList_2_goes.
+Proof. unfold gate_moveToList_2_goes. go_on true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions gate_moveToList_2_goes_holds.
 
 Theorem gate_moveToList_2_asks_holds : gate_moveToList_2_asks.
 Proof. unfold gate_moveToList_2_asks. asks_proof. Qed.
@@ -396,6 +404,10 @@ Print Assumptions gate_moveToList_3_denies_holds.
 Theorem gate_moveToList_3_made_holds : gate_moveToList_3_made.
 Proof. unfold gate_moveToList_3_made. made_check false ["valid"; "x"; "permitted"]. Qed.
 Print Assumptions gate_moveToList_3_made_holds.
+
+Theorem gate_moveToList_3_goes_holds : gate_moveToList_3_goes.
+Proof. unfold gate_moveToList_3_goes. go_on true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions gate_moveToList_3_goes_holds.
 
 Theorem gate_moveToList_3_asks_holds : gate_moveToList_3_asks.
 Proof. unfold gate_moveToList_3_asks. asks_proof. Qed.
@@ -1361,9 +1373,3 @@ Theorem gate_leaveList_5_goes_holds : gate_leaveList_5_goes.
 Proof. unfold gate_leaveList_5_goes. go_on false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
 Print Assumptions gate_leaveList_5_goes_holds.
 
-(* Stated and not shown to go on, each with why: the witness (gate_witness.v's G) reads every field as the same text, so the
-   refusal of a call whose new list is its list fires ahead of the action's own work, and go_on's answers do not reach it:
-   gate_moveToList_1_goes
-   gate_moveToList_2_goes
-   gate_moveToList_3_goes
-   (the check is asked, shown by its made statement, and the real statement of each check is proved). *)

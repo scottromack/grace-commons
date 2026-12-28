@@ -1043,6 +1043,18 @@ def main() -> int:
           == [("input", "list id"), ("input", "new list id")]
           and len(ks) == 2 and mk[-1]["when"] == (rd["place"], ("holds one",)) and mk[-2]["when"] is None,
           (mm["move to list"], mm["make list"]))
+    # App check 74 is the keeper's two Grants (unit `proof: move to list is reached by the witness's second mode`, step 5): the
+    # step names it at those two calls and nowhere else, and a rule that names other scopes than the row grants stops the print
+    check("make list's two Grants to the agent's keeper name App check 74, and no other call of the row does",
+          [m["rule"] for m in mk if "App check 74" in m["rule"]] == [m["rule"] for m in ks] and len(ks) == 2
+          and all(m["rule"] == "the make list row, App check 74" for m in ks), [m["rule"] for m in mk])
+    stl74 = dict(stl, rules=dict(stl["rules"], **{"App check 74": stl["rules"]["App check 74"].replace("Grant of `member`", "Grant of `owner`")}))
+    try:
+        LA.step_moves(stl74, "make list", sflows["make list"])
+        check("a rule that names a scope the row does not grant to the keeper stops the print", False, "")
+    except LA.Unprinted as e:
+        check("a rule that names a scope the row does not grant to the keeper stops the print",
+              "App check 74" in str(e) and "`owner`" in str(e), str(e))
     # the words of a branch are read against the call's signature: a word that is no arm of it fails the print
     try:
         LA.branch_test(stl["lx"], "make list", {"atom": "Permissions", "action": "Permitted"}, "granted")
