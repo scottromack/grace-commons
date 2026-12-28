@@ -78,7 +78,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints delegation id. Needs key actor id; key credential id; key capability id. Offers key delegation id.
 
-**[Deletion Record](./atoms/deletion-record.idd)** (596 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
+**[Deletion Record](./atoms/deletion-record.idd)** (595 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
 
 - No bond lines yet.
 
@@ -122,7 +122,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (480 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key (a code the caller sends so that a call it repeats can be told from a new one), and gives that same result to every later call on the key with the same request digest (a fingerprint of what the call asks, Capability requirement 3 naming what it covers, so that a changed call is told from a repeat), until the memo end has passed, the instant the keep set one memo window (the length of time a result is given again) after the keep.
+**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (479 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key (a code the caller sends so that a call it repeats can be told from a new one), and gives that same result to every later call on the key with the same request digest (a fingerprint of what the call asks, Capability requirement 3 naming what it covers, so that a changed call is told from a repeat), until the memo end has passed, the instant the keep set one memo window (the length of time a result is given again) after the keep.
 
 - Mints memo id. Offers key memo id.
 
@@ -198,7 +198,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Product Catalog](./atoms/product-catalog.idd)** (617 lines). Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one form of a product a person buys, carrying one value for each of its product's options, such as small and navy.
+**[Product Catalog](./atoms/product-catalog.idd)** (613 lines). Product Catalog keeps what a shop sells: each product, with its name and its options, the ways its variants differ, such as size and colour, and each variant of it, the one form of a product a person buys, carrying one value for each of its product's options, such as small and navy.
 
 - Mints product id, variant id. Offers key product id; key variant id.
 
@@ -282,7 +282,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Subset Proof](./atoms/subset-proof.idd)** (390 lines). Subset Proof answers one question for a party holding only part of a sealed record set (a set of records locked under one short value, the seal, which stops matching if any record is changed): were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since they were sealed?
+**[Subset Proof](./atoms/subset-proof.idd)** (391 lines). Subset Proof answers one question for a party holding only part of a sealed record set (a set of records locked under one short value, the seal, which stops matching if any record is changed): were these records, no more and no fewer, the records the proof was cut over in the set the seal sealed, unchanged since they were sealed?
 
 - No bond lines yet.
 

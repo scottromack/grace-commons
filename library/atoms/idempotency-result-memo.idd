@@ -148,7 +148,7 @@ keep_result(key, request_digest, result)
 Operation 3: IF no memo carries the key THEN [Keep Result] MUST record EXACTLY ONE memo carrying the memo id the host supplied for the call, the key, the request digest, the result, now as the kept instant and the end bound as the memo end.
 Operation 4: IF now DOES NOT PRECEDE the memo's memo end THEN [Keep Result] MUST set the memo's request digest to the request digest the call carries, the memo's result to the result the call carries, the memo's kept instant to now AND the memo's memo end to the end bound.
 Deleted: Operation 5. Operation 12 and Execution Contract Read 4 own it: a second keep inside the window is refused, and a refused call writes nothing.
-Operation 6: [Keep Result] MUST answer the memo's memo id.
+Operation 6: IF [Keep Result] records or re-keeps a memo THEN [Keep Result] MUST answer the memo's memo id.
 Operation 12: IF now PRECEDES the memo's memo end THEN [Keep Result] MUST answer already-settled.
 ```
 
@@ -284,7 +284,7 @@ No action of the atom erases a record: Execution Contract Database 5 keeps every
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 7.
 Capability requirement 2: The deployment MUST supply now at the seam.
-Capability requirement 3: The deployment MUST supply the request digest at the seam, computed by a one-way, collision-resistant function over the app's action, the action's caller AND EVERY input the action's caller supplies to the app's action but a credential AND the key, each in an unambiguous encoding, the same function for every call of one instance.
+Capability requirement 3: The deployment MUST supply the request digest at the seam, computed by a one-way, collision-resistant function over the app's action, the action's caller AND EVERY input the action's caller supplies to the app's action but a credential and the key, each in an unambiguous encoding, the same function for every call of one instance.
 Capability requirement 4: The deployment MAY declare the memo window ONLY IF the memo window EXCEEDS the zero duration.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2 AND Execution Contract Input 7.
 Capability requirement 6: The deployment MUST supply at the seam, for each [Keep Result] call, a memo id no memo has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
@@ -296,7 +296,7 @@ NOTE: Capability requirement 2 is the clock's supply line every pattern still st
 
 NOTE: why Capability requirement 6 — the host supplies the memo id before the call is known to record a memo: Operation 3 records it and no other call uses it. A call that keeps a memo's key again after its window keeps the memo's own id (Identity 4), so a record of the app's paired on that id before the window stays paired to the one memo after it, a memo that then holds the later call's request digest and result, with the earlier version readable (Execution Contract Database 5); [Read Memo] answers found for it and tells the record nothing of either keep (Term found). The host supplies one id to one call, admitted or refused (Execution Contract Logic confinement 16), and a refused call writes nothing (Execution Contract Read 4), so no memo shares it (Identity 3).
 
-NOTE: why Capability requirement 3, the one statement of what the request digest covers — the app's action and the action's caller are in it, so a second caller's reuse of a key reads mismatch and never another person's result; a credential is out, so a retry carrying a fresh credential still reads its own; the key is out, since the memo is found by it; an id the host allocates is no input the caller supplies, since a retry meets a fresh one (Execution Contract Logic confinement 16); the function is collision-resistant and the same for every call of one instance, since a digest two different calls share, or one function for a call and another for its retry, would read kept for the one and mismatch for the other; it is one-way, since the memo keeps the digest in the clear for every reader of the records and an input of the app's action may be a secret that Execution Contract Logic confinement 21 keeps out of a record's readable form; the function's properties are the atom's and its choice is the deployment's (Execution Contract Logic confinement 8), and Term request digest says why that rule's refusal of a digest another record already carries does not reach it.
+NOTE: why Capability requirement 3, the one statement of what the request digest covers — the app's action and the action's caller are in it, so a second caller's reuse of a key reads mismatch and never another person's result; a credential is out, so a retry carrying a fresh credential still reads its own, and a password or a passcode the call sets is out with it (Term credential), since a one-way digest over a known action, a known caller and a known kind of input can be guessed from the records by whoever reads them, so a retry under one key that sets another password reads kept, one key sent for two requests, which is the caller's (Non-goal 1, Identity 2); the key is out, since the memo is found by it; an id the host allocates is no input the caller supplies, since a retry meets a fresh one (Execution Contract Logic confinement 16); the function is collision-resistant and the same for every call of one instance, since a digest two different calls share, or one function for a call and another for its retry, would read kept for the one and mismatch for the other; it is one-way, since the memo keeps the digest in the clear for every reader of the records and an input of the app's action may be a secret that Execution Contract Logic confinement 21 keeps out of a record's readable form; the function's properties are the atom's and its choice is the deployment's (Execution Contract Logic confinement 8), and Term request digest says why that rule's refusal of a digest another record already carries does not reach it.
 
 NOTE: why Capability requirement 4 — the memo end is the app action's one clock reading plus the memo window (Execution Contract Logic confinement 19), not the instant the app action commits, so a memo window shorter than an app action takes from that reading to its commit leaves a memo whose end has passed when it lands, and a retry then reads none (Operation 8); a deployment declares a memo window longer than its app actions take.
 
@@ -448,7 +448,7 @@ Term cited: idempotency key, memo id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -456,10 +456,9 @@ Term cited: idempotency key, memo id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-28
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2026-12-27 — Final Critique 9, a delta round, frozen at 763b140c — foundational count 1, not clean
-foundational: 2026-12-27 — Final Critique 9 — Term request digest said the digest is of the whole call but for the key while Capability requirement 3 and Term credential leave a credential out too, so no function satisfied both texts and a build that followed the Term read a retry carrying a refreshed credential as mismatch, which Composition note 2 then forbids running (Term request digest, Capability requirement 3, Term credential, Operation 9)
+last gate: 2026-12-28 — Final Critique 10, a delta round, frozen at c456cbed — foundational count 0, clean
 
 retired labels: 4
 open: none

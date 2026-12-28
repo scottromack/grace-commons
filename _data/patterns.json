@@ -242,7 +242,7 @@
  "deletion-record": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 5,
   "kind": "atom",
   "models": {
@@ -251,7 +251,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-28",
   "title": "Deletion Record"
  },
  "dropped-connection": {
@@ -407,7 +407,7 @@
  "idempotency-result-memo": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 3,
   "kind": "atom",
   "models": {
@@ -416,7 +416,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-28",
   "title": "Idempotency Result Memo"
  },
  "invitation": {
@@ -692,7 +692,7 @@
  "product-catalog": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 3,
   "kind": "atom",
   "models": {
@@ -701,7 +701,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-28",
   "title": "Product Catalog"
  },
  "profile": {

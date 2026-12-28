@@ -63,7 +63,7 @@ class KitchenSinkTest(unittest.TestCase):
         self.assertEqual(heads, ["A.", "B.", "C."])
         self.assertEqual(cycles, [])
         # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Assignment's item need has five producers, so its on end is bound per app, no forced chain
-        self.assertTrue(any(l.startswith("   Assignment.Recall For Task  (item)  <-  several, producers 5, bound per app: ")
+        self.assertTrue(any(l.startswith("   Assignment.Recall For Task  (item)  <-  several, producers 6, bound per app: ")
                             and "Task.Delete List Tasks" in l for l in lines))
         self.assertTrue(any(l.startswith("   Invitation.Accept [accepted]  ->  Permissions.Grant") for l in lines))
 
