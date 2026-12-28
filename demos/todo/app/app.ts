@@ -297,27 +297,6 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
 // supplies none`).
 // Form that replaces it: a row's iteration over a call's answer, `each`, in lower_app.py.
 const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof callOf>, refuse: AppRefuse) => Promise<unknown>> = {
-  // AI-built: read invitations' row (its gate `author` of the list, Term need permission; App check 62; Term pending
-  // invitation, Term invited email): Invitation's Read of a filter naming the list id as the context and pending as the
-  // status; Permissions' Read of a filter naming the scope `member` of the list as the action scope and active as the
-  // status, and Profile's Read Profile of each subject it answers (Term person on the list); the answer each pending
-  // invitation, whose effective status is pending and whose invitee reference is no email Read Profile answers for a
-  // person on the list, with its invited email and its invitation id, in the order Invitation's Read gives. Form that
-  // replaces it: the read's join, read by lower_app.py (the step stops on App check 62: "no form of the step prints it",
-  // and the flow lowers the row's three calls with no join).
-  "read invitations": async (_call, ctx, r) => {
-    const listId = ctx.input["list id"];
-    const inv: any[] = await r("Invitation", "Read", [{ context: listId, status: "pending" }]);
-    const on: any[] = await r("Permissions", "Read", [{ actionScope: `${listId}:member`, status: "active" }]);
-    const emails = new Set<string>();
-    for (const who of new Set(on.map((g) => String(g.subjectRef)))) {
-      const p: any = await r("Profile", "Read Profile", [who]);
-      if (p?.tag === "found") emails.add(p.value.email);
-    }
-    return (Array.isArray(inv) ? inv : [])
-      .filter((x: any) => x.effectiveStatus === "pending" && !emails.has(given(x.inviteeRef)))
-      .map((x: any) => ({ invitationId: x.invitationId, invitedEmail: given(x.inviteeRef) }));
-  },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
     const grants: any[] = await r("Permissions", "Read", [EVERY_GRANT]);
@@ -506,7 +485,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     BEFORE[action]?.(ctx, refuse);
     // AI-built: the list id's referential integrity check, List's Read List of the list id the call carries, `not-known`
     // where it answers none (Bonds Key 21, Key 24; Execution Contract Refusal 3), for the rows run here that name it at
-    // or ahead of their first call (read list, read invitations) and
+    // or ahead of their first call (read list) and
     // invite, whose Invitation's Initiate takes the list id as a foreign key (Bonds Key 22, Key 24). Form that replaces
     // it: the flow's lowering of a row's Bonds Key 21, Key 24, and the foreign key's lowering (Bonds Key 22), which no
     // tool prints: the flow prints only App checks, and gen/shared_todo_owed.ts only a follow-up call's keys (App check
@@ -796,7 +775,7 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
   "issue agent key": [{ on: "agent", standing: "keeper" }],
 };
 /** The actions whose list id the referential integrity check reads ahead of their calls (Bonds Key 21, Key 22, Key 24). */
-const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "read invitations", "invite"]);
+const LIST_KEY_CHECK: ReadonlySet<string> = new Set(["read list", "invite"]);
 
 /** One atom call of the deployment's own, by the page's names, its on end calls following (Bonds Key 3). */
 export type DeploymentCall = (atomName: string, action: string, args: unknown[],

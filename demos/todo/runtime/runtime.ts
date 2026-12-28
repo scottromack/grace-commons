@@ -244,6 +244,8 @@ export const stepRt = {
   filter: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),
   // an answer of named values, each by the name it is held under (the form `answer none where`'s items: who am I)
   record: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),
+  // an answer that is the values one after another, in their order (the form `the answer carries each <record> of <a call's answer> with its <field>`: read invitations)
+  listOf: (vs: readonly unknown[]): unknown[] => [...vs],
   // the records an answer holds, in its order
   items: (v: unknown): unknown[] => (Array.isArray(v) ? v : []),
   // the value's text with the suffix taken off where it ends in it (Term scope length)

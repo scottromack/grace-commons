@@ -1055,6 +1055,40 @@ def main() -> int:
     except LA.Unprinted as e:
         check("a rule that names a scope the row does not grant to the keeper stops the print",
               "App check 74" in str(e) and "`owner`" in str(e), str(e))
+    # read invitations' answer joins two reads (unit `build: the join prints a read whose answer joins two reads`): the
+    # pending invitations Invitation's Read answers, those whose effective status is pending (Term pending invitation) and
+    # whose invitee reference no email Profile's Read Profile answers for a person on the list (App check 62), the
+    # Read Profile made once for each subject Permissions' Read answers; the print reads it from the row, the rule and the
+    # Terms, never from the action's name, and App check 62 is a check of the moves
+    ri = LA.step_moves(stl, "read invitations", sflows["read invitations"])
+    rj = LA.read_join(stl, "read invitations")
+    ria = ri[-1]
+    rcalls = [m for m in ri if m["kind"] == "call"]
+    check("a read's answer carries each record of one call's answer with the fields the row names, those whose status is the "
+          "Term's and whose field no value a call made for each subject answers (App check 62)",
+          [(m["atom"], m["action"]) for m in rcalls[-4:]] == [("List", "Read List"), ("Invitation", "Read"),
+                                                             ("Permissions", "Read"), ("Profile", "Read Profile")]
+          and rcalls[-1]["each"]["over"] == [rcalls[-2]["place"]] and rcalls[-1]["args"] == [("item field", "subjectRef")]
+          and ria["kind"] == "answer" and ria["value"][0] == "carry each" and ria["value"][1] == rcalls[-3]["place"]
+          and ria["value"][2][0] == ("tag", ("item field", "effectiveStatus"), "pending")
+          and ria["value"][2][1][0] == "none among" and ria["value"][2][1][2] == rcalls[-1]["place"]
+          and ria["value"][3] == [("invitedEmail", ("value", ("item field", "inviteeRef"))),
+                                  ("invitationId", ("item field", "invitationId"))]
+          and "App check 62" in ria["rule"] and rj["rule"] == "App check 62", ri[-5:])
+    bare = {**ria, "value": (ria["value"][0], ria["value"][1], ria["value"][2][:1], ria["value"][3])}
+    try:
+        LA.read_join_checked("read invitations", rj, ri[:-1] + [bare])
+        check("a print that answers an invitation without App check 62's test stops, naming the rule", False, "")
+    except LA.Unprinted as e:
+        check("a print that answers an invitation without App check 62's test stops, naming the rule",
+              "App check 62" in str(e) and "read invitations" in str(e), str(e))
+    stl62 = dict(stl, rules=dict(stl["rules"], **{"App check 62": stl["rules"]["App check 62"].replace("for a person on the list", "for a stranger")}))
+    try:
+        LA.step_moves(stl62, "read invitations", sflows["read invitations"])
+        check("a rule that names another Term than the Term's stops the print, naming the row", False, "")
+    except LA.Unprinted as e:
+        check("a rule that names another Term than the Term's stops the print, naming the row",
+              "read invitations row" in str(e) and "person on the list" in str(e), str(e))
     # the words of a branch are read against the call's signature: a word that is no arm of it fails the print
     try:
         LA.branch_test(stl["lx"], "make list", {"atom": "Permissions", "action": "Permitted"}, "granted")

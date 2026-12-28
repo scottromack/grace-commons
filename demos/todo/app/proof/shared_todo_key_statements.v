@@ -467,4 +467,5 @@ Definition key_leaveList_4_w2 : Prop :=
 (* Not stated, each with why:
    make list: a call before the check is made only where an earlier answer says so, so the check has no one place among the answers
    cancel invitation: the check's refusal is a `no record carrying`
-   not printed (left to app.ts): invite; sign in with a provider; request sign up; accept and sign up; request reset; delete account; read my lists; read list; read invitations; issue agent key; App permission 10 (a deployment action); App permission 87 (a deployment action); App permission 89 (a deployment action). *)
+   read invitations: the call that takes the checked value takes it in a filter (Invitation's Read), and the key promise states the input of a call, not the field of a filter
+   not printed (left to app.ts): invite; sign in with a provider; request sign up; accept and sign up; request reset; delete account; read my lists; read list; issue agent key; App permission 10 (a deployment action); App permission 87 (a deployment action); App permission 89 (a deployment action). *)
