@@ -15,7 +15,10 @@ puts the tokens back as a sentence, the inverse of grammar.tokenize, by these la
   4. a comma at a phrase's edge separates nothing and is not written (grammar.edge_comma: the tree drops it, as
      normalize.py does), except the one that ends the act where the object opens with a preposition and has a comma of its
      own after it: the pair sets the phrase off (`MUST find, across two versions of a list, the list id`); without the first
-     the sentence reads as one phrase and then a stray comma (unit step 4, `clear beats short`);
+     the sentence reads as one phrase and then a stray comma (unit step 4, `clear beats short`). The comma is printed only
+     where the act itself opened one: the written sentence's comma after the act is what the tree has dropped, and the
+     printer keeps it only in that phrase (unit `atom: List, the trial page keeps ...`, step 5: a comma the page did not
+     write is not added, as `MUST stand in EXACTLY ONE OF a, b` takes none);
   5. the sentence ends with a full stop.
 
 A rule whose printed sentence differs from its written one, the tree being the same, is style: the printed one stands.
@@ -40,11 +43,19 @@ PREPOSITIONS = {"across", "in", "on", "within", "under", "between", "over", "at"
 TAILS = {"PER", "ONLY", "WITHIN", "BEFORE", "AFTER", "UNDER"}
 
 
-def act_comma(tokens: list[str]) -> list[str]:
-    """Law 4's exception: the comma that ends the act, where the object opens with a preposition and a comma of its own
-    follows in the object (before any tail)."""
+ACT_OPENED = re.compile(r"\b(?:MUST|MAY)(?: NOT)? [^\s,]+,")
+
+
+def act_opened(text: str) -> bool:
+    """Whether the written sentence has a comma straight after the act (the word after the modal)."""
+    return bool(ACT_OPENED.search(text))
+
+
+def act_comma(tokens: list[str], opened: bool = False) -> list[str]:
+    """Law 4's exception: the comma that ends the act, where the act opened one in the written sentence, the object opens
+    with a preposition and a comma of its own follows in the object (before any tail)."""
     at = next((i for i, t in enumerate(tokens) if t in ("MUST", "MAY")), None)
-    if at is None:
+    if at is None or not opened:
         return tokens
     a = at + 2 if tokens[at + 1:at + 2] == ["NOT"] else at + 1
     if a >= len(tokens) - 1 or tokens[a + 1] not in PREPOSITIONS:
@@ -55,9 +66,10 @@ def act_comma(tokens: list[str]) -> list[str]:
     return tokens[:a + 1] + [","] + tokens[a + 1:]
 
 
-def detokenize(tokens: list[str]) -> str:
-    """The tokens of a rule back as the sentence they were read from (laws 1 to 3 and 5; law 4 is the tree's)."""
-    tokens = act_comma(tokens)
+def detokenize(tokens: list[str], opened: bool = False) -> str:
+    """The tokens of a rule back as the sentence they were read from (laws 1 to 3 and 5; law 4 is the tree's); `opened`
+    says the written sentence had a comma after its act."""
+    tokens = act_comma(tokens, opened)
     out: list[str] = []
     prev = ""
     for i, t in enumerate(tokens):
@@ -98,7 +110,7 @@ def printed_rows(page: Path, root: Path = ROOT) -> list[dict]:
         one = {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1}
         eng = G.linearize_many(pgf, "GraceLexEng", one)
     return [{"label": r["label"], "written": written(r["text"]),
-             "printed": detokenize(eng[r["label"]].split()) if r["label"] in eng else None,
+             "printed": detokenize(eng[r["label"]].split(), act_opened(r["text"])) if r["label"] in eng else None,
              "tree": one.get(r["label"])} for r in rules]
 
 

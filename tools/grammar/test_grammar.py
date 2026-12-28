@@ -306,7 +306,7 @@ class Printer(unittest.TestCase):
     on List alone`)."""
 
     def back(self, text):
-        return printer.detokenize(grammar.tokenize(text))
+        return printer.detokenize(grammar.tokenize(text), printer.act_opened(text))
 
     def test_the_laws_give_the_sentence_back(self):
         for text in ["The atom MUST identify a list by the list's list id.",
@@ -329,6 +329,10 @@ class Printer(unittest.TestCase):
         self.assertEqual(self.back(text), text)
         # a verb and its preposition with no comma later in the object are one phrase (299 rules of the atoms)
         self.assertEqual(self.back("[Add] MUST write to the list (Operation 1, Operation 2)."), "[Add] MUST write to the list (Operation 1, Operation 2).")
+        # a comma the page did not write after the act is not added, a preposition and a list after it notwithstanding
+        for text in ["EVERY step MUST stand in EXACTLY ONE OF pending, approved, rejected, withdrawn.",
+                     "The deployment MUST supply at the seam, for each [Add] call, an id (Operation 1)."]:
+            self.assertEqual(self.back(text), text)
 
     @unittest.skipUnless(gf_found(), "gf not found")
     def test_list_prints_as_it_is_written(self):
