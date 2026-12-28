@@ -152,11 +152,12 @@ ACCEPTS="rocq-check: $ATOMS: Rocq accepts $n of $n files, no Admitted; Print Ass
 echo "$ACCEPTS"
 echo "rocq-check: $((SECONDS - START)) s"
 # The record the next unit reads (unit `tooling: the proof check runs on every core, and once a unit`, step 4): this run's last lines, and
-# the hash of the tree they were run on, demos/ and tools/grace as git holds them. A unit whose base has the same hash and asks for the
+# the hash of the tree they were run on, demos/ and tools/grace as git holds them, but for tools/grace/fixtures (the kitchen sink's, which every round's
+# commit changes and no step of this check reads). A unit whose base has the same hash and asks for the
 # same atoms takes this as its *before* and runs nothing (assets/side.md). A tree with an uncommitted change in either leaves the record as it was.
 LAST=${GRACE_LAST_CHECK:-$HOME/Develop/grace-council/rounds/side/last-rocq-check.txt}
 if [ -d "$(dirname "$LAST")" ] && [ -z "$(git -C "$ROOT" status --porcelain -- demos tools/grace)" ]; then
-  { echo "tree: demos $(git -C "$ROOT" rev-parse HEAD:demos) tools/grace $(git -C "$ROOT" rev-parse HEAD:tools/grace)"
+  { echo "tree: $(git -C "$ROOT" ls-tree -r HEAD -- demos tools/grace | grep -vF "$(printf '\ttools/grace/fixtures/')" | git hash-object --stdin)"
     echo "commit: $(git -C "$ROOT" rev-parse --short HEAD) atoms: $ATOMS"
     [ -z "${RUNNER:-}" ] || echo "$RUNNER"; echo "$ACCEPTS"; echo "rocq-check: $((SECONDS - START)) s"; } > "$LAST.$$" && mv "$LAST.$$" "$LAST"
 fi
