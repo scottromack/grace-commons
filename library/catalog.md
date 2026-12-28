@@ -110,7 +110,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints event id. Offers journal; key event id; follow-up Append.
 
-**[Event Type](./atoms/event-type.idd)** (621 lines). Event Type keeps the kinds of booking a business offers, such as a clinic's new patient visit or a salon's haircut, each with the terms a new booking of it is made under: a name, a length, a buffer before and a buffer after, a slot interval that start times fall on, a capacity of bookings one start takes, whether it stands open or retired, a minimum notice a booking must be made by, the days ahead a booking may be made, and whether a booking waits for approval.
+**[Event Type](./atoms/event-type.idd)** (625 lines). Event Type keeps the kinds of booking a business offers, such as a clinic's new patient visit or a salon's haircut, each with the terms a new booking of it is made under: a name, a length, a buffer before and a buffer after, a slot interval that start times fall on, a capacity of bookings one start takes, whether it stands open or retired, a minimum notice a booking must be made by, the days ahead a booking may be made, and whether a booking waits for approval.
 
 - Mints event type id. Offers key event type id.
 
