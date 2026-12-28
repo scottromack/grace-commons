@@ -7,8 +7,14 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.list grace.list_seam grace.list_service.
 Require Import list_statements list_effect_statements list_answer_statements list_frame_statements list_invariant_statements.
-Require Import equality refusal_form list_refusals outcome_form.
+Require Import hydra.lib.base hydra.core.lib.ordering equality refusal_form outcome_form.
 Import ListNotations.
+
+(* What equal and gt mean on the two types the rules compare, from equality.v's statements. *)
+#[local] Instance equal_means_string : Equal_means string.
+Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.
+#[local] Instance gt_means_z : Gt_means.
+Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.
 
 (* What it is for a build to pass [Make List]: every statement the page makes about it alone. *)
 Definition passes_make_list (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.MakeListRejection) (grace.list_seam.MakeListOutcome)) : Prop :=
@@ -42,6 +48,7 @@ Definition passes_rename_list (f : forall (_ : grace.list_seam.Runtime) , forall
   list_4 f /\
   execution_contract_input_4_rename_list f /\
   execution_contract_read_8_rename_list f /\
+  execution_contract_read_8_fields_rename_list f /\
   operation_6 f /\
   operation_7 f /\
   invariant_1_1_kept_by_rename_list f /\
@@ -50,7 +57,7 @@ Definition passes_rename_list (f : forall (_ : grace.list_seam.Runtime) , forall
 (* [Rename List]: a build that passes answers as the printed one does, on every call. *)
 Theorem rename_list_one_outcome (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.RenameListRejection) (grace.list_seam.RenameListOutcome)) : passes_rename_list f ->
   forall rt reads listId name, agree grace.list_seam.renameListOutcome_answer grace.list_seam.renameListOutcome_writes (f rt reads listId name) (renameList rt reads listId name).
-Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10. one_outcome renameList. Unshelve. Qed.
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11. one_outcome renameList. Unshelve. Qed.
 Print Assumptions rename_list_one_outcome.
 
 (* [Rename List]: two builds that pass give one outcome. *)

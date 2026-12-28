@@ -1,6 +1,6 @@
 (* Generated from library/atoms/notification.idd by tools/grace/rocq_statements.py: one statement for each invariant
    read as a property of one read, and each action that writes, of the form `IF <invariant> holds of the read THEN it holds of the read after the call's writes`,
-   about the function Hydra's coder printed (grace.notification_service). Never edited: a statement changes only when its rule
+   about the function Hydra's coder printed (grace.notification_service), or any build of the action's type. Never edited: a statement changes only when its rule
    or the printer does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
@@ -55,12 +55,18 @@ Definition invariant_8_2 (rt : grace.notification_seam.Runtime) (reads : grace.n
 Definition invariant_8_3 (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) : Prop :=
   forall (t : grace.notification.Notification) (x0 : string), In t (grace.notification_seam.read_notifications reads) -> grace.notification.notification_expiredAt t = Some x0 -> hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt x0) (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt t)) = false.
 
+Section AnyBuild.
+Variable create : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.notification_seam.CreateRejection) (grace.notification_seam.CreateOutcome).
+Variable deliver : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.DeliverRejection) (grace.notification_seam.DeliverOutcome).
+Variable expire : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.ExpireRejection) (grace.notification_seam.ExpireOutcome).
+Variable fail : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.FailRejection) (grace.notification_seam.FailOutcome).
+
 (* Identity 5, kept by [Create]: The atom MUST NOT reuse a notification id. *)
 Definition identity_5_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     identity_5 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     identity_5 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -69,7 +75,7 @@ Definition identity_5_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     identity_5 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     identity_5 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -78,7 +84,7 @@ Definition identity_5_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     identity_5 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     identity_5 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -87,7 +93,7 @@ Definition identity_5_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     identity_5 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     identity_5 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -98,7 +104,7 @@ Definition invariant_1_1_unchanging_deliver : Prop :=
     grace.notification_seam.read_notifications reads = before ++ notification :: after ->
     Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
     grace.notification.notification_notificationId notification = notificationId ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* every notification the call writes carries the addressed one's value of each field *)
     forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.deliverOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification /\ grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification.
 
@@ -109,7 +115,7 @@ Definition invariant_1_1_unchanging_fail : Prop :=
     grace.notification_seam.read_notifications reads = before ++ notification :: after ->
     Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
     grace.notification.notification_notificationId notification = notificationId ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* every notification the call writes carries the addressed one's value of each field *)
     forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.failOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification /\ grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification.
 
@@ -120,7 +126,7 @@ Definition invariant_1_1_unchanging_expire : Prop :=
     grace.notification_seam.read_notifications reads = before ++ notification :: after ->
     Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
     grace.notification.notification_notificationId notification = notificationId ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* every notification the call writes carries the addressed one's value of each field *)
     forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.expireOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification /\ grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification.
 
@@ -135,7 +141,7 @@ Definition invariant_3_1_kept_by_create : Prop :=
     invariant_4_4 rt reads ->
     (* Invariant 4.6 holds of the read too *)
     invariant_4_6 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -150,7 +156,7 @@ Definition invariant_3_1_kept_by_deliver : Prop :=
     invariant_4_4 rt reads ->
     (* Invariant 4.6 holds of the read too *)
     invariant_4_6 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -165,7 +171,7 @@ Definition invariant_3_1_kept_by_fail : Prop :=
     invariant_4_4 rt reads ->
     (* Invariant 4.6 holds of the read too *)
     invariant_4_6 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -180,7 +186,7 @@ Definition invariant_3_1_kept_by_expire : Prop :=
     invariant_4_4 rt reads ->
     (* Invariant 4.6 holds of the read too *)
     invariant_4_6 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -189,7 +195,7 @@ Definition invariant_4_2_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     invariant_4_2 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_2 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -198,7 +204,7 @@ Definition invariant_4_2_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_4_2 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_2 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -207,7 +213,7 @@ Definition invariant_4_2_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_4_2 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_2 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -216,7 +222,7 @@ Definition invariant_4_2_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_4_2 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_2 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -225,7 +231,7 @@ Definition invariant_4_4_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     invariant_4_4 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_4 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -234,7 +240,7 @@ Definition invariant_4_4_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_4_4 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_4 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -243,7 +249,7 @@ Definition invariant_4_4_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_4_4 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_4 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -252,7 +258,7 @@ Definition invariant_4_4_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_4_4 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_4 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -261,7 +267,7 @@ Definition invariant_4_6_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     invariant_4_6 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_6 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -270,7 +276,7 @@ Definition invariant_4_6_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_4_6 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_6 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -279,7 +285,7 @@ Definition invariant_4_6_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_4_6 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_6 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -288,7 +294,7 @@ Definition invariant_4_6_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_4_6 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_4_6 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -297,7 +303,7 @@ Definition invariant_6_1_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     invariant_6_1 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -306,7 +312,7 @@ Definition invariant_6_1_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_6_1 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -315,7 +321,7 @@ Definition invariant_6_1_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_6_1 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -324,7 +330,7 @@ Definition invariant_6_1_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_6_1 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -333,7 +339,7 @@ Definition invariant_8_1_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -342,7 +348,7 @@ Definition invariant_8_1_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -351,7 +357,7 @@ Definition invariant_8_1_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -360,7 +366,7 @@ Definition invariant_8_1_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -369,7 +375,7 @@ Definition invariant_8_2_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     invariant_8_2 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -378,7 +384,7 @@ Definition invariant_8_2_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_8_2 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -387,7 +393,7 @@ Definition invariant_8_2_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_8_2 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -396,7 +402,7 @@ Definition invariant_8_2_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_8_2 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
 
@@ -405,7 +411,7 @@ Definition invariant_8_3_kept_by_create : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string) (out : grace.notification_seam.CreateOutcome),
     (* the invariant holds of the read *)
     invariant_8_3 rt reads ->
-    grace.notification_service.create rt reads recipientRef payload = inr out ->
+    create rt reads recipientRef payload = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_3 rt (after reads (grace.notification_seam.createOutcome_writes out)).
 
@@ -414,7 +420,7 @@ Definition invariant_8_3_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_8_3 rt reads ->
-    grace.notification_service.deliver rt reads notificationId = inr out ->
+    deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_3 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
 
@@ -423,7 +429,7 @@ Definition invariant_8_3_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_8_3 rt reads ->
-    grace.notification_service.fail rt reads notificationId = inr out ->
+    fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_3 rt (after reads (grace.notification_seam.failOutcome_writes out)).
 
@@ -432,6 +438,9 @@ Definition invariant_8_3_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_8_3 rt reads ->
-    grace.notification_service.expire rt reads notificationId = inr out ->
+    expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_3 rt (after reads (grace.notification_seam.expireOutcome_writes out)).
+
+
+End AnyBuild.

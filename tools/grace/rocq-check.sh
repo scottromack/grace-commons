@@ -118,6 +118,8 @@ for atom in $ATOMS; do
   # a folder that holds its one-outcome file has it printed again too, and the file that shows no statement idle
   # (unit `proof: one outcome is one line an action, and an unchanging field prints`)
   OUTCOME=""; ONE=""; [ ! -f "$PROOF/${mod}_one_outcome.v" ] || { OUTCOME="${mod}_one_outcome ${mod}_one_outcome_bites"; ONE=--one-outcome; }
+  # the actions whose one outcome the proof leaves open are stated, not proved (tools/grace/outcome_try.py lists them)
+  [ ! -f "$PROOF/${mod}_one_outcome_open.txt" ] || ONE="$ONE --open $PROOF/${mod}_one_outcome_open.txt"
   (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" $ONE >/dev/null)
   for f in "${mod}_statements" "${mod}_effect_statements" "${mod}_answer_statements" "${mod}_frame_statements" \
            "${mod}_invariant_statements" $OUTCOME; do

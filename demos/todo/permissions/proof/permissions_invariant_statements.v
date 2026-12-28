@@ -1,6 +1,6 @@
 (* Generated from library/atoms/permissions.idd by tools/grace/rocq_statements.py: one statement for each invariant
    read as a property of one read, and each action that writes, of the form `IF <invariant> holds of the read THEN it holds of the read after the call's writes`,
-   about the function Hydra's coder printed (grace.permissions_service). Never edited: a statement changes only when its rule
+   about the function Hydra's coder printed (grace.permissions_service), or any build of the action's type. Never edited: a statement changes only when its rule
    or the printer does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
@@ -24,6 +24,10 @@ Definition after (r : grace.permissions_seam.Read) (ws : list grace.permissions_
 Definition invariant_5_1 (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) : Prop :=
   forall a b : grace.permissions.Grant, In a (grace.permissions_seam.read_grants reads) -> In b (grace.permissions_seam.read_grants reads) -> grace.permissions.grant_grantId a = grace.permissions.grant_grantId b -> a = b.
 
+Section AnyBuild.
+Variable grant : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.permissions_seam.GrantRejection) (grace.permissions_seam.GrantOutcome).
+Variable revoke : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , (sum) (grace.permissions_seam.RevokeRejection) (grace.permissions_seam.RevokeOutcome).
+
 (* Invariant 4.2, of [Revoke]: A grant id MUST NOT change. *)
 Definition invariant_4_2_unchanging_revoke : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (grantId : string) (before after : list grace.permissions.Grant) (grant : grace.permissions.Grant) (out : grace.permissions_seam.RevokeOutcome),
@@ -31,7 +35,7 @@ Definition invariant_4_2_unchanging_revoke : Prop :=
     grace.permissions_seam.read_grants reads = before ++ grant :: after ->
     Forall (fun r : grace.permissions.Grant => grace.permissions.grant_grantId r <> grantId) before ->
     grace.permissions.grant_grantId grant = grantId ->
-    grace.permissions_service.revoke rt reads grantId = inr out ->
+    revoke rt reads grantId = inr out ->
     (* every grant the call writes carries the addressed one's value of each field *)
     forall w : grace.permissions.Grant, In (grace.permissions_seam.Write_Record w) (grace.permissions_seam.revokeOutcome_writes out) -> grace.permissions.grant_grantId w = grace.permissions.grant_grantId grant.
 
@@ -40,7 +44,7 @@ Definition invariant_5_1_kept_by_grant : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (subjectRef : string) (actionScope : string) (out : grace.permissions_seam.GrantOutcome),
     (* the invariant holds of the read *)
     invariant_5_1 rt reads ->
-    grace.permissions_service.grant rt reads subjectRef actionScope = inr out ->
+    grant rt reads subjectRef actionScope = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_5_1 rt (after reads (grace.permissions_seam.grantOutcome_writes out)).
 
@@ -49,7 +53,7 @@ Definition invariant_5_1_kept_by_revoke : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (grantId : string) (out : grace.permissions_seam.RevokeOutcome),
     (* the invariant holds of the read *)
     invariant_5_1 rt reads ->
-    grace.permissions_service.revoke rt reads grantId = inr out ->
+    revoke rt reads grantId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_5_1 rt (after reads (grace.permissions_seam.revokeOutcome_writes out)).
 
@@ -58,7 +62,7 @@ Definition invariant_11_1_kept_by_grant : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (subjectRef : string) (actionScope : string) (out : grace.permissions_seam.GrantOutcome),
     (* the invariant holds of the read *)
     invariant_11_1 rt reads ->
-    grace.permissions_service.grant rt reads subjectRef actionScope = inr out ->
+    grant rt reads subjectRef actionScope = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_11_1 rt (after reads (grace.permissions_seam.grantOutcome_writes out)).
 
@@ -67,7 +71,7 @@ Definition invariant_11_1_kept_by_revoke : Prop :=
   forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (grantId : string) (out : grace.permissions_seam.RevokeOutcome),
     (* the invariant holds of the read *)
     invariant_11_1 rt reads ->
-    grace.permissions_service.revoke rt reads grantId = inr out ->
+    revoke rt reads grantId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_11_1 rt (after reads (grace.permissions_seam.revokeOutcome_writes out)).
 
@@ -78,6 +82,9 @@ Definition invariant_1_1_unchanging_revoke : Prop :=
     grace.permissions_seam.read_grants reads = before ++ grant :: after ->
     Forall (fun r : grace.permissions.Grant => grace.permissions.grant_grantId r <> grantId) before ->
     grace.permissions.grant_grantId grant = grantId ->
-    grace.permissions_service.revoke rt reads grantId = inr out ->
+    revoke rt reads grantId = inr out ->
     (* every grant the call writes carries the addressed one's value of each field *)
     forall w : grace.permissions.Grant, In (grace.permissions_seam.Write_Record w) (grace.permissions_seam.revokeOutcome_writes out) -> grace.permissions.grant_grantId w = grace.permissions.grant_grantId grant /\ grace.permissions.grant_subjectRef w = grace.permissions.grant_subjectRef grant /\ grace.permissions.grant_actionScope w = grace.permissions.grant_actionScope grant /\ grace.permissions.grant_grantedAt w = grace.permissions.grant_grantedAt grant.
+
+
+End AnyBuild.
