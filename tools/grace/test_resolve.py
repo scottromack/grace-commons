@@ -1019,13 +1019,16 @@ def main() -> int:
     # unit `build: the join prints a branch on what an answer holds`: `where it answers <arm>,`, `where <call> does not
     # answer <arm>,` and `where <call> answers a <noun> of one or more <names>,` (move to list, make list), read against
     # the signature of the call they name; a word that is no arm and no list stops the print naming the row and the word
-    mm = {nm: LA.step_moves(stl, nm, sflows[nm]) for nm in ("move to list",)}
+    mm = {nm: LA.step_moves(stl, nm, sflows[nm]) for nm in ("move to list", "make list")}
     mc = {}
     for m in mm["move to list"]:
         if m["kind"] == "call":
             mc.setdefault(m["action"], []).append(m)
     af, pm1, pm2 = mc["Active For"][0], mc["Permitted"][-2], mc["Permitted"][-1]
     ct = mc["Count"][0]
+    mk = [m for m in mm["make list"] if m["kind"] == "call"]
+    rd = next(m for m in mk if m["action"] == "Read")
+    ks = [m for m in mk if m["atom"] == "Permissions" and m["action"] == "Grant" and m["when"] == (rd["place"], ("holds one",))]
     check("a branch on an arm (`where it answers an assignment,`), on an arm denied (`where Permitted does not answer "
           "permitted,`) and on a list holding one (`where Count answers a tally of one or more reaction names,`), the "
           "setter of Term task's reaction, and a call made for each of two inputs",
@@ -1038,7 +1041,8 @@ def main() -> int:
           and mc["Clear"][0]["when"] == (pm2["place"], ("not", "permitted"))
           and [m for m in mm["move to list"] if m["kind"] == "call" and m["action"] == "Place Item"][-1]["each"]["values"]
           == [("input", "list id"), ("input", "new list id")]
-          , (mm["move to list"],))
+          and len(ks) == 2 and mk[-1]["when"] == (rd["place"], ("holds one",)) and mk[-2]["when"] is None,
+          (mm["move to list"], mm["make list"]))
     # the words of a branch are read against the call's signature: a word that is no arm of it fails the print
     try:
         LA.branch_test(stl["lx"], "make list", {"atom": "Permissions", "action": "Permitted"}, "granted")

@@ -1,7 +1,6 @@
 // Generated from library/apps/shared-todo/index.md by tools/grace/lower_app.py --step; never edited.
 /** The actions whose step is not printed, each with the rule or the page line the form stops at; app.ts runs them as before. */
 export const left = {
- "make list": "the make list row: Permissions's Grant takes the one record Permissions's Read answers, and the row says nothing of what it does where that read answers none",
  "invite": "the invite row: `where it answers found (Term link,`: a branch on an answer's contents (the form `when` on contents)",
  "sign in with a provider": "the sign in with a provider row: `where none is effective-active, `: a branch on an answer's contents (the form `when` on contents)",
  "request sign up": "the request sign up row: Credential's Register takes credential material, credential type, expires at, which the row's words do not give",

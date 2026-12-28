@@ -140,23 +140,8 @@ const normal = (e: unknown) => rt.normalizeEmail(String(e));
 // sequence key; each row names it last, so a row's touch is its last call. list Ordering's sequence key is the
 // caller's actor id and its entry the list id (Bond instance 7, Bond instance 8); task Ordering's sequence key is the
 // list id and its entry the task id (Bond instance 5, Bond instance 6: add task's Place Item, move task's Move Item).
-/** Term agent's keeper, of the agent the caller is: the subject of the active grant on the scope `keeper` of the caller
- *  that Permissions' Read answers (the make list row's Read). */
-const keeperOf = (read: unknown, agent: string): string | undefined =>
-  (Array.isArray(read) ? read : []).find((g: any) => g.actionScope === `${agent}:keeper` && g.status?.tag === "active")?.subjectRef;
 const touch = (c: Ctx) => [c.caller, c.input["list id"]];
 const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
-  // make list: Make List; Permitted of the caller on the scope `is-agent` of the caller and, where it answers permitted,
-  // Permissions' Read, which finds the agent's keeper (App check 74); Grant of `author` and of `member` on the new list to
-  // the caller, an agent as a person ("AI is just another worker", Scott, 2026-12-18 11:49 PM Central); where the caller is
-  // an agent, Grant of `author` and of `member` on it to its keeper (App check 74, App check 75, SKIP otherwise); the list
-  // touch, and, where the caller is an agent, the list touch of its keeper, the keeper as a second sequence key (Term
-  // list touch, App check 52; SKIP otherwise)
-  "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.caller}:is-agent`], [{ actionScope: `${c.caller}:keeper` }],
-                          [c.caller, `${c.answers[0]}:author`], [c.caller, `${c.answers[0]}:member`],
-                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:author`],
-                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:member`], [c.caller, c.answers[0]],
-                          [keeperOf(c.answers[2], c.caller), c.answers[0]]][i],
   // issue agent key: Read of the agent's `agent key` credentials; Revoke of each effective-active one, the caller as
   // revoked_by_ref and the reason `replaced` (EACH; the on end calls end its sessions); Register of the agent, the key
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
@@ -228,9 +213,6 @@ const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
 // AI-built: a call the row makes only where an earlier answer holds (`or, where none is effective-active, Register`).
 // Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
 const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
-  // make list: the keeper's two grants and its list touch only where the caller is an agent (Permitted answered
-  // permitted) whose keeper stands
-  "make list": (c, i) => (i === 5 || i === 6 || i === 8) && !(c.answers[1] === "permitted" && keeperOf(c.answers[2], c.caller)),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
 };
