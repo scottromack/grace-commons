@@ -246,6 +246,20 @@ export const stepRt = {
   record: (names: readonly string[], values: readonly unknown[]) => Object.fromEntries(names.map((n, i) => [n, values[i]])),
   // an answer that is the values one after another, in their order (the form `the answer carries each <record> of <a call's answer> with its <field>`: read invitations)
   listOf: (vs: readonly unknown[]): unknown[] => [...vs],
+  // the values that are not blank, the first of equals kept, an optional one as the value it holds (a list worked out
+  // from earlier answers: each actor id once, Term person on the list)
+  once: (vs: readonly any[]): unknown[] => {
+    const out: unknown[] = [];
+    for (const v of vs) {
+      const x = v !== null && typeof v === "object" && v.tag === "given" ? v.value : v;
+      if (x !== undefined && x !== null && x !== "" && !(typeof x === "object" && (x as any).tag === "none") && !out.includes(x)) out.push(x);
+    }
+    return out;
+  },
+  // the first instant is before the second, instants compared as instants (Term overdue, Term due today)
+  precedes: (a: string, b: string) => rt.instantKey(a) < rt.instantKey(b),
+  // the blank value an answer carries for a field that holds none (GRACE-lang Term blank)
+  blank: null,
   // the records an answer holds, in its order
   items: (v: unknown): unknown[] => (Array.isArray(v) ? v : []),
   // the value's text with the suffix taken off where it ends in it (Term scope length)

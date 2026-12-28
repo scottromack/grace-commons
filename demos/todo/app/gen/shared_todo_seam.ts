@@ -63,6 +63,18 @@ export interface Runtime {
    */
   readonly listOf: ((...args: any[]) => any);
   /**
+   * the values that are not blank, the first of equals kept, an optional one as the value it holds (a list worked out: each actor id once, Term person on the list)
+   */
+  readonly once: ((...args: any[]) => any);
+  /**
+   * the first instant is before the second, instants compared as instants (Term overdue, Term due today)
+   */
+  readonly precedes: ((...args: any[]) => any);
+  /**
+   * the blank value an answer carries for a field that holds none (GRACE-lang Term blank)
+   */
+  readonly blank: Value;
+  /**
    * the value's text with that suffix taken off where it ends in it (Term scope length)
    */
   readonly dropSuffix: ((...args: any[]) => any);

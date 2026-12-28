@@ -1089,6 +1089,57 @@ def main() -> int:
     except LA.Unprinted as e:
         check("a rule that names another Term than the Term's stops the print, naming the row",
               "read invitations row" in str(e) and "person on the list" in str(e), str(e))
+    # read list calls for each record it answers (unit `build: the join prints a read that calls for each record it answers`):
+    # the calls and the answer are read from the row's words, and a print that moves one of them stops, naming it
+    import copy
+    rl = LA.step_moves(stl, "read list", sflows["read list"])
+    LA.list_read_checked("read list", rl)
+    rcalls = [m for m in rl if m["kind"] == "call"]
+    check("the read list print makes each call the row names once, the ones for each record over a list worked out",
+          [(m["atom"], m["action"]) for m in rcalls if m.get("each")].count(("Profile", "Read Profile")) == 4
+          and sum(1 for m in rcalls if m.get("each")) == 12 and rl[-1]["kind"] == "answer", [m["action"] for m in rcalls])
+
+    def tampered(edit):
+        t = copy.deepcopy(rl)
+        edit(t)
+        try:
+            LA.list_read_checked("read list", t)
+        except LA.Unprinted as e:
+            return str(e)
+        return ""
+
+    def lets(t, n):
+        return next(m for m in t if m["kind"] == "let" and m["name"] == n)
+
+    def order(t):       # the tasks the calls are made for are the places of Read Order, not the tasks Task's Read answered
+        ro = next(m for m in t if m["kind"] == "call" and m["action"] == "Read Order")
+        lets(t, "tasks")["value"] = ("items", ("answer", ro["place"]))
+    check("a call made for a task Task's Read did not answer stops the print",
+          "Task's Read answered" in tampered(order), tampered(order))
+
+    def look(t):        # a Look Up made for every task, not the tasks whose Count answers one
+        lets(t, "asked")["value"] = ("pairs", ("var", "taskIds"), ("var", "subjects"))
+    check("a Look Up made where Count answers none stops the print", "Look Up" in tampered(look) and "Count" in tampered(look),
+          tampered(look))
+
+    def left_out(t):    # the tasks in the order Task's Read gave them, not the sequence's
+        out = t[-1]["value"][1][0][1]
+        keep = out[2]
+        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], (out[0], out[1], ("keep list", keep[1], ("var", "tasks"), keep[3]), out[3]))
+    check("a task left out of its order stops the print", "in the order" in tampered(left_out), tampered(left_out))
+
+    def renumbered(t):  # the places counted after the tasks Task's Read did not answer are left out
+        out = t[-1]["value"][1][0][1]
+        keep = out[2]
+        placed = ("placed", ("map list", "q", keep[2], ("var", "q")))
+        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], (out[0], out[1], ("keep list", keep[1], placed, keep[3]), out[3]))
+    check("a place renumbered stops the print", "its own number" in tampered(renumbered), tampered(renumbered))
+
+    def no_keeper(t):   # the keeper of each actor id is not read
+        i = next(j for j, m in enumerate(t) if m["kind"] == "call" and m["action"] == "Read" and m["atom"] == "Permissions"
+                 and m.get("each") and m["each"]["list"] == ("var", "actors"))
+        del t[i]
+    check("a keeper not read stops the print", "keeper" in tampered(no_keeper), tampered(no_keeper))
     # the words of a branch are read against the call's signature: a word that is no arm of it fails the print
     try:
         LA.branch_test(stl["lx"], "make list", {"atom": "Permissions", "action": "Permitted"}, "granted")
