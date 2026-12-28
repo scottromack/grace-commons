@@ -452,15 +452,6 @@ Definition twin_gate_cancelInvitation_2_subject : Prop :=
 Definition twin_gate_cancelInvitation_2_scope : Prop :=
   gate_asks grace.shared_todo_twins.cancelInvitation_gate2_scope 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
-Definition twin_gate_accept_1_unread : Prop :=
-  gate_ends grace.shared_todo_twins.accept_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition twin_gate_accept_1_dropped : Prop :=
-  gate_ends grace.shared_todo_twins.accept_gate1_dropped 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition twin_gate_accept_1_ahead : Prop :=
-  gate_first grace.shared_todo_twins.accept_gate1_ahead 1.
-
 Definition twin_gate_decline_1_unread : Prop :=
   gate_ends grace.shared_todo_twins.decline_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
 
