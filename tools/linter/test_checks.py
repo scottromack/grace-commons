@@ -1660,6 +1660,8 @@ def check_notation_synthetic(problems: list[str]) -> int:
         for sec in ("how", "evidence", "community", "log", "essays"):
             for f in (real / sec).glob("*.md"):
                 _w(root / sec / f.name).write_bytes(f.read_bytes())
+        for v in sorted(real.glob("demos/todo/*/proof/*.v")):   # stats.json counts the to-do statements and proofs
+            _w(root / v.relative_to(real)).write_bytes(v.read_bytes())
         ledger = real / "tools/harness/states.tsv"          # stats.json totals it
         if ledger.exists():
             (root / "tools/harness").mkdir(parents=True)

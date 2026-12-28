@@ -3782,7 +3782,7 @@ def check_views_current(root: Path) -> list[Finding]:
     `_data/patterns.json`, `_data/stats.json`, `enforcement.md` — match what their generators produce
     from the corpus now (council read 204: thirteen migrations passed with the views
     behind). stats.json is compared without `commits`, which counts the repository's
-    history and so is no function of the corpus's text."""
+    history and so is no function of the corpus's text, and so is `proof.read`, the day the to-do proof folders were read."""
     import shutil
     import subprocess
     import tempfile
@@ -3794,6 +3794,9 @@ def check_views_current(root: Path) -> list[Finding]:
             import json
             data = json.loads(text)
             data.pop("commits", None)
+            # the day the proof folders were read moves with the generator's run, not with the corpus's text
+            if isinstance(data.get("proof"), dict):
+                data["proof"].pop("read", None)
             return json.dumps(data, sort_keys=True)
         return text
     out: list[Finding] = []
@@ -3809,6 +3812,9 @@ def check_views_current(root: Path) -> list[Finding]:
         if (root / "_data" / "moves.json").exists():
             (t / "_data").mkdir(exist_ok=True)
             shutil.copy(root / "_data" / "moves.json", t / "_data" / "moves.json")
+        for v in sorted(root.glob("demos/todo/*/proof/*.v")):   # stats.json counts the to-do statements and their proofs
+            (t / v.relative_to(root)).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(v, t / v.relative_to(root))
         ledger = root / "tools/harness/states.tsv"      # stats.json totals it
         if ledger.exists():
             (t / "tools/harness").mkdir(parents=True, exist_ok=True)

@@ -183,7 +183,7 @@ def proof_status(folder: Path, mod: str) -> dict:
             continue
         for _, typ, body, end in THEOREM.findall(f.read_text(encoding="utf-8")):
             t = " ".join(typ.split()).rstrip(".").strip()
-            m = re.fullmatch(r"(?:.*->\s*)?(~\s*)?(?:\w+\.)?(\w+)", t)  # hypotheses first, as Task's disproofs
+            m = re.fullmatch(r"(?:.*->\s*)?(~\s*)?(?:\w+\.)?(\w+)(?:\s+grace\.\w+\.\w+)*", t)  # hypotheses first, as Task's disproofs
             if not m or m[2] not in known or end == "Admitted":
                 continue
             if m[1]:
