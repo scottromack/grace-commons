@@ -395,3 +395,69 @@ Definition invariant_7_3_kept_by_delete_list_tasks : Prop :=
     grace.task_service.deleteListTasks rt reads listId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_3 rt (after reads (grace.task_seam.deleteListTasksOutcome_writes out)).
+
+(* Invariant 8.2, of [Edit]: A task id MUST NOT change. *)
+Definition invariant_8_2_unchanging_edit : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (newNote : string) (before after : list grace.task.Task) (task : grace.task.Task) (out : grace.task_seam.EditOutcome),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    grace.task_service.edit rt reads taskId newDescription newNote = inr out ->
+    (* every task the call writes carries the addressed one's value of each field *)
+    forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.editOutcome_writes out) -> grace.task.task_taskId w = grace.task.task_taskId task.
+
+(* Invariant 8.2, of [Complete]: A task id MUST NOT change. *)
+Definition invariant_8_2_unchanging_complete : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task) (out : grace.task_seam.CompleteOutcome),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    grace.task_service.complete rt reads taskId completer = inr out ->
+    (* every task the call writes carries the addressed one's value of each field *)
+    forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.completeOutcome_writes out) -> grace.task.task_taskId w = grace.task.task_taskId task.
+
+(* Invariant 8.2, of [Reopen]: A task id MUST NOT change. *)
+Definition invariant_8_2_unchanging_reopen : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task) (out : grace.task_seam.ReopenOutcome),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    grace.task_service.reopen rt reads taskId = inr out ->
+    (* every task the call writes carries the addressed one's value of each field *)
+    forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.reopenOutcome_writes out) -> grace.task.task_taskId w = grace.task.task_taskId task.
+
+(* Invariant 8.2, of [Delete]: A task id MUST NOT change. *)
+Definition invariant_8_2_unchanging_delete : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task) (out : grace.task_seam.DeleteOutcome),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    grace.task_service.delete rt reads taskId = inr out ->
+    (* every task the call writes carries the addressed one's value of each field *)
+    forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.deleteOutcome_writes out) -> grace.task.task_taskId w = grace.task.task_taskId task.
+
+(* Invariant 8.2, of [Restore]: A task id MUST NOT change. *)
+Definition invariant_8_2_unchanging_restore : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task) (out : grace.task_seam.RestoreOutcome),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    grace.task_service.restore rt reads taskId = inr out ->
+    (* every task the call writes carries the addressed one's value of each field *)
+    forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.restoreOutcome_writes out) -> grace.task.task_taskId w = grace.task.task_taskId task.
+
+(* Invariant 8.2, of [Move]: A task id MUST NOT change. *)
+Definition invariant_8_2_unchanging_move : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (listId : string) (before after : list grace.task.Task) (task : grace.task.Task) (out : grace.task_seam.MoveOutcome),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    grace.task_service.move rt reads taskId listId = inr out ->
+    (* every task the call writes carries the addressed one's value of each field *)
+    forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.moveOutcome_writes out) -> grace.task.task_taskId w = grace.task.task_taskId task.

@@ -118,5 +118,37 @@ Definition execution_contract_input_4_rename_list : Prop :=
       (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_listId w = listId) /\
       (forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_name w = name).
 
+(* Execution Contract Read 8, for [Make List]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_make_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (name : string) (author : string) (out : grace.list_seam.MakeListOutcome),
+    makeList rt reads name author = inr out ->
+    (* every write the call makes is one a rule of the action names: a record *)
+    forall w, In w (grace.list_seam.makeListOutcome_writes out) -> (exists r : grace.list.List, w = grace.list_seam.Write_Record r).
+
+(* Execution Contract Read 8, for [Rename List]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_rename_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (name : string) (out : grace.list_seam.RenameListOutcome),
+    renameList rt reads listId name = inr out ->
+    (* every write the call makes is one a rule of the action names: a record *)
+    forall w, In w (grace.list_seam.renameListOutcome_writes out) -> (exists r : grace.list.List, w = grace.list_seam.Write_Record r).
+
+(* Execution Contract Read 8, the fields, for [Rename List]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (list id, name named). *)
+Definition execution_contract_read_8_fields_rename_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (name : string) (before after : list grace.list.List) (list : grace.list.List) (out : grace.list_seam.RenameListOutcome),
+    (* the list the call addresses: the first of the read's lists that carries the list id the call carries *)
+    grace.list_seam.read_lists reads = before ++ list :: after ->
+    Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
+    grace.list.list_listId list = listId ->
+    renameList rt reads listId name = inr out ->
+    forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> grace.list.list_listId w = grace.list.list_listId list ->
+      grace.list.list_author w = grace.list.list_author list.
+
+(* Execution Contract Read 8, for [Delete List]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_delete_list : Prop :=
+  forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (out : grace.list_seam.DeleteListOutcome),
+    deleteList rt reads listId = inr out ->
+    (* every write the call makes is one a rule of the action names: a take out *)
+    forall w, In w (grace.list_seam.deleteListOutcome_writes out) -> w = grace.list_seam.Write_TakeOut listId.
+
 
 End AnyBuild.

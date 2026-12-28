@@ -118,3 +118,34 @@ Ltac kept_setup :=
   cbn; intros; kept_members; cbn in *; call_facts; kept_facts.
 
 Ltac kept_form := kept_setup; kept_close.
+
+(* A rule that a field of a record MUST NOT change (`A <record>'s <field> MUST NOT change between two versions of the
+   <record>`, tools/grace/rocq_statements.py, unit `proof: one outcome is one line an action, and an unchanging field
+   prints`): for an action that addresses a record by the key the call carries, every record the call writes carries
+   the addressed record's value of the field. The addressed record is the first the read holds that carries the key
+   (the statement's facts); the call finds it, and each write of a record is built from it. *)
+Lemma find_first {A K} `{Equal_means K} (k : A -> K) (v : K) (b : list A) (x : A) (a : list A) :
+  Forall (fun r => k r <> v) b -> k x = v ->
+  hydra.core.lib.lists.find (fun r => hydra.core.lib.equality.equal (k r) v) (b ++ x :: a) = Some x.
+Proof.
+  intros F E. induction b as [|r b IH]; unfold hydra.core.lib.equality.equal in *; cbn.
+  - rewrite (proj2 (equal_means (k x) v) E). reflexivity.
+  - inversion F as [|? ? Hr Fb]. destruct (hydra_eq (k r) v) eqn:Er.
+    + apply equal_means in Er. contradiction.
+    + apply IH. exact Fb.
+Qed.
+
+Ltac unchanging_form :=
+  hnf; intros;
+  match goal with
+  | L : _ = List.app ?b (List.cons ?x ?a), F : Forall _ ?b, K : _ = _, H : ?call = inr _ |- _ =>
+      let h := head_of call in unfold h in H; cbv beta in H; rewrite L in H;
+      rewrite (find_first _ _ _ _ _ F K) in H;
+      unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or,
+             hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.strings.length,
+             hydra.core.lib.equality.equal in H;
+      kept_branch H
+  end;
+  (* each branch that answers: a write of a record is the one the call builds from the addressed record *)
+  match goal with Hin : In _ _ |- _ => cbn in Hin;
+    repeat (destruct Hin as [Hin|Hin]; [first [discriminate Hin | (injection Hin as <-; cbn; reflexivity)] |]); try contradiction end.

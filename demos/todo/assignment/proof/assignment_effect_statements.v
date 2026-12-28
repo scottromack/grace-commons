@@ -1,6 +1,6 @@
 (* Generated from library/atoms/assignment.idd by tools/grace/rocq_statements.py: one statement for each rule
    of the form `[Action] MUST <effect>`, about the function Hydra's coder
-   printed (grace.assignment_service). Never edited: a statement changes only when its rule or the printer does. *)
+   printed (grace.assignment_service), or of any build of the action's type: the function is a Variable, and a theorem about the printed one applies it. Never edited: a statement changes only when its rule or the printer does. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.assignment grace.assignment_seam grace.assignment_service.
@@ -8,6 +8,13 @@ Require Import grace.assignment grace.assignment_seam grace.assignment_service.
 (* Invariant 1.1: Two active assignments MUST NOT share a task reference. Owed by the atom's invariants: a later form proves that every action keeps it. *)
 Definition invariant_1_1 (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) : Prop :=
   forall a b : grace.assignment.Assignment, In a (grace.assignment_seam.read_assignments reads) -> In b (grace.assignment_seam.read_assignments reads) -> grace.assignment.assignment_status a = (grace.assignment.AssignmentState_Active tt) -> grace.assignment.assignment_status b = (grace.assignment.AssignmentState_Active tt) -> grace.assignment.assignment_taskRef a = grace.assignment.assignment_taskRef b -> a = b.
+
+Section AnyBuild.
+Variable assign : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.AssignRejection) (grace.assignment_seam.AssignOutcome).
+Variable reassign : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignRejection) (grace.assignment_seam.ReassignOutcome).
+Variable recall : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (grace.assignment_seam.RecallRejection) (grace.assignment_seam.RecallOutcome).
+Variable recallForTask : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.RecallForTaskOutcome).
+Variable release : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReleaseRejection) (grace.assignment_seam.ReleaseOutcome).
 
 (* State 5: [Assign] MUST stamp assignment instant from the injected now. *)
 Definition state_5 : Prop :=
@@ -23,7 +30,7 @@ Definition state_5 : Prop :=
     (* not Operation 6: an active assignment EXISTS for the task reference *)
     ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.AssignOutcome,
-      grace.assignment_service.assign rt reads taskRef assigneeRef = inr out /\
+      assign rt reads taskRef assigneeRef = inr out /\
       (* State 5: every assignment the call writes carries the assignment instant it is given, and it writes one at least *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.assignOutcome_writes out)) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.assignOutcome_writes out) -> grace.assignment.assignment_assignedAt w = grace.assignment_seam.read_now reads).
@@ -41,7 +48,7 @@ Definition state_6 : Prop :=
     (* not Operation 10: the assignment's status EQUALS transferred *)
     grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Transferred tt) ->
     exists out : grace.assignment_seam.RecallOutcome,
-      grace.assignment_service.recall rt reads assignmentId = inr out /\
+      recall rt reads assignmentId = inr out /\
       (* State 6: every assignment the call writes carries the recall instant it is given, and it writes one at least *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out)) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) -> grace.assignment.assignment_recalledAt w = Some (grace.assignment_seam.read_now reads)).
@@ -66,12 +73,12 @@ Definition state_7 : Prop :=
     (* Capability requirement 5: the host supplies an assignment id no assignment has carried *)
     Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> grace.assignment_seam.read_allocatedAssignmentId reads) (grace.assignment_seam.read_assignments reads) ->
     exists out : grace.assignment_seam.ReassignOutcome,
-      grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out /\
+      reassign rt reads assignmentId newAssigneeRef = inr out /\
       (* State 7: the old assignment, under the key the call addresses, carries the transfer instant it is given *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) /\ grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment -> grace.assignment.assignment_transferredAt w = Some (grace.assignment_seam.read_now reads)).
 
-(* Operation 40, for [Assign]: [Assign], [Recall] and [Reassign] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
+(* Operation 40, for [Assign]: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
 Definition operation_40_assign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
     (* an admitted call *)
@@ -85,11 +92,11 @@ Definition operation_40_assign : Prop :=
     (* not Operation 6: an active assignment EXISTS for the task reference *)
     ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.AssignOutcome,
-      grace.assignment_service.assign rt reads taskRef assigneeRef = inr out /\
+      assign rt reads taskRef assigneeRef = inr out /\
       (* Operation 40: the call appends exactly one assignment events record *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.assignOutcome_writes out)) = 1.
 
-(* Operation 40, for [Recall]: [Assign], [Recall] and [Reassign] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
+(* Operation 40, for [Recall]: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
 Definition operation_40_recall : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
     (* an admitted call *)
@@ -102,11 +109,11 @@ Definition operation_40_recall : Prop :=
     (* not Operation 10: the assignment's status EQUALS transferred *)
     grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Transferred tt) ->
     exists out : grace.assignment_seam.RecallOutcome,
-      grace.assignment_service.recall rt reads assignmentId = inr out /\
+      recall rt reads assignmentId = inr out /\
       (* Operation 40: the call appends exactly one assignment events record *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.recallOutcome_writes out)) = 1.
 
-(* Operation 40, for [Reassign]: [Assign], [Recall] and [Reassign] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
+(* Operation 40, for [Reassign]: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call. *)
 Definition operation_40_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
     (* an admitted call *)
@@ -124,7 +131,7 @@ Definition operation_40_reassign : Prop :=
     grace.assignment_seam.runtime_isMalformed rt assignmentId = false ->
     grace.assignment_seam.runtime_isMalformed rt newAssigneeRef = false ->
     exists out : grace.assignment_seam.ReassignOutcome,
-      grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out /\
+      reassign rt reads assignmentId newAssigneeRef = inr out /\
       (* Operation 40: the call appends exactly one assignment events record *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.reassignOutcome_writes out)) = 1.
 
@@ -142,7 +149,7 @@ Definition operation_1 : Prop :=
     (* not Operation 6: an active assignment EXISTS for the task reference *)
     ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.AssignOutcome,
-      grace.assignment_service.assign rt reads taskRef assigneeRef = inr out /\
+      assign rt reads taskRef assigneeRef = inr out /\
       (* Operation 1: the call writes exactly one assignment *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Record _ => true | _ => false end) (grace.assignment_seam.assignOutcome_writes out)) = 1.
 
@@ -160,7 +167,7 @@ Definition operation_2 : Prop :=
     (* not Operation 6: an active assignment EXISTS for the task reference *)
     ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.AssignOutcome,
-      grace.assignment_service.assign rt reads taskRef assigneeRef = inr out /\
+      assign rt reads taskRef assigneeRef = inr out /\
       (* Operation 2: every assignment the call writes stands in active, and it writes one at least *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.assignOutcome_writes out)) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.assignOutcome_writes out) -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Active tt)).
@@ -178,7 +185,7 @@ Definition operation_11 : Prop :=
     (* not Operation 10: the assignment's status EQUALS transferred *)
     grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Transferred tt) ->
     exists out : grace.assignment_seam.RecallOutcome,
-      grace.assignment_service.recall rt reads assignmentId = inr out /\
+      recall rt reads assignmentId = inr out /\
       (* Operation 11: every assignment the call writes stands in recalled, and it writes one at least *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out)) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Recalled tt)).
@@ -198,7 +205,7 @@ Definition operation_12 : Prop :=
     (* not Operation 10: the assignment's status EQUALS transferred *)
     grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Transferred tt) ->
     exists out : grace.assignment_seam.RecallOutcome,
-      grace.assignment_service.recall rt reads assignmentId = inr out /\
+      recall rt reads assignmentId = inr out /\
       (* Operation 12: every active assignment the read holds carrying the task reference of the assignment the call addresses is written under its key out of active, and none the call writes carrying it stands in active *)
       (forall t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) -> grace.assignment.assignment_status t = (grace.assignment.AssignmentState_Active tt) -> grace.assignment.assignment_taskRef t = grace.assignment.assignment_taskRef assignment -> exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) /\ grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId t /\ grace.assignment.assignment_status w <> (grace.assignment.AssignmentState_Active tt)) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) -> grace.assignment.assignment_taskRef w = grace.assignment.assignment_taskRef assignment -> grace.assignment.assignment_status w <> (grace.assignment.AssignmentState_Active tt)).
@@ -210,7 +217,7 @@ Definition operation_49 : Prop :=
     (* not Operation 52: no active assignment EXISTS for the task reference *)
     (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.RecallForTaskOutcome,
-      grace.assignment_service.recallForTask rt reads taskRef = inr out /\
+      recallForTask rt reads taskRef = inr out /\
       (* Operation 49: every assignment the call writes stands in recalled, and it writes one at least *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallForTaskOutcome_writes out)) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallForTaskOutcome_writes out) -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Recalled tt)).
@@ -222,7 +229,7 @@ Definition operation_50 : Prop :=
     (* not Operation 52: no active assignment EXISTS for the task reference *)
     (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.RecallForTaskOutcome,
-      grace.assignment_service.recallForTask rt reads taskRef = inr out /\
+      recallForTask rt reads taskRef = inr out /\
       (* Operation 50: every assignment the call writes standing in recalled carries the recall instant it is given *)
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallForTaskOutcome_writes out) -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Recalled tt) -> grace.assignment.assignment_recalledAt w = Some (grace.assignment_seam.read_now reads)).
 
@@ -233,7 +240,7 @@ Definition operation_53 : Prop :=
     (* not Operation 52: no active assignment EXISTS for the task reference *)
     (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
     exists out : grace.assignment_seam.RecallForTaskOutcome,
-      grace.assignment_service.recallForTask rt reads taskRef = inr out /\
+      recallForTask rt reads taskRef = inr out /\
       (* Operation 53: one assignment events record for every assignment the call writes standing in recalled, and as many *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.recallForTaskOutcome_writes out)) = List.length (List.filter (fun x => match x with grace.assignment_seam.Write_Record y => match grace.assignment.assignment_status y with grace.assignment.AssignmentState_Recalled _ => true | _ => false end | _ => false end) (grace.assignment_seam.recallForTaskOutcome_writes out)).
 
@@ -257,7 +264,7 @@ Definition operation_18 : Prop :=
     (* Capability requirement 5: the host supplies an assignment id no assignment has carried *)
     Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> grace.assignment_seam.read_allocatedAssignmentId reads) (grace.assignment_seam.read_assignments reads) ->
     exists out : grace.assignment_seam.ReassignOutcome,
-      grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out /\
+      reassign rt reads assignmentId newAssigneeRef = inr out /\
       (* Operation 18: the call writes the old assignment, under another key than the one it addresses, and it carries the status the rule names *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) /\ grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Transferred tt)).
@@ -282,7 +289,7 @@ Definition operation_19 : Prop :=
     (* Capability requirement 5: the host supplies an assignment id no assignment has carried *)
     Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> grace.assignment_seam.read_allocatedAssignmentId reads) (grace.assignment_seam.read_assignments reads) ->
     exists out : grace.assignment_seam.ReassignOutcome,
-      grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out /\
+      reassign rt reads assignmentId newAssigneeRef = inr out /\
       (* Operation 19: the call writes exactly one assignment under another key than the one it addresses, the new assignment, and it carries the status, the old assignment's task reference the rule names *)
       List.length (List.filter (fun x => match x with grace.assignment_seam.Write_Record y => negb (String.eqb (grace.assignment.assignment_assignmentId y) (grace.assignment.assignment_assignmentId assignment)) | _ => false end) (grace.assignment_seam.reassignOutcome_writes out)) = 1 /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w <> grace.assignment.assignment_assignmentId assignment -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef w = grace.assignment.assignment_taskRef assignment).
@@ -307,7 +314,7 @@ Definition operation_30b : Prop :=
     (* Capability requirement 5: the host supplies an assignment id no assignment has carried *)
     Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> grace.assignment_seam.read_allocatedAssignmentId reads) (grace.assignment_seam.read_assignments reads) ->
     exists out : grace.assignment_seam.ReassignOutcome,
-      grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out /\
+      reassign rt reads assignmentId newAssigneeRef = inr out /\
       (* Operation 30b: the new assignment, under another key than the one the call addresses, carries the assignment instant it is given *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) /\ grace.assignment.assignment_assignmentId w <> grace.assignment.assignment_assignmentId assignment) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w <> grace.assignment.assignment_assignmentId assignment -> grace.assignment.assignment_assignedAt w = grace.assignment_seam.read_now reads).
@@ -332,7 +339,106 @@ Definition operation_38 : Prop :=
     (* Capability requirement 5: the host supplies an assignment id no assignment has carried *)
     Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> grace.assignment_seam.read_allocatedAssignmentId reads) (grace.assignment_seam.read_assignments reads) ->
     exists out : grace.assignment_seam.ReassignOutcome,
-      grace.assignment_service.reassign rt reads assignmentId newAssigneeRef = inr out /\
+      reassign rt reads assignmentId newAssigneeRef = inr out /\
       (* Operation 38: the new assignment, under another key than the one the call addresses, carries the assignee reference it is given *)
       (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) /\ grace.assignment.assignment_assignmentId w <> grace.assignment.assignment_assignmentId assignment) /\
       (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w <> grace.assignment.assignment_assignmentId assignment -> grace.assignment.assignment_assigneeRef w = newAssigneeRef).
+
+(* Execution Contract Input 4, for [Recall]: an admitted call records the inputs its record keeps. *)
+Definition execution_contract_input_4_recall : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
+    (* an admitted call *)
+    (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
+    grace.assignment_seam.read_assignments reads = before ++ assignment :: after ->
+    Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> assignmentId) before ->
+    grace.assignment.assignment_assignmentId assignment = assignmentId ->
+    (* not Operation 9: the assignment's status EQUALS recalled *)
+    grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Recalled tt) ->
+    (* not Operation 10: the assignment's status EQUALS transferred *)
+    grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Transferred tt) ->
+    exists out : grace.assignment_seam.RecallOutcome,
+      recall rt reads assignmentId = inr out /\
+      (* Execution Contract Input 4: every list the call writes carries the assignment id the call carries *)
+      (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) -> grace.assignment.assignment_assignmentId w = assignmentId).
+
+(* Execution Contract Input 4, for [Reassign]: an admitted call records the inputs its record keeps. *)
+Definition execution_contract_input_4_reassign : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
+    (* an admitted call *)
+    (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
+    grace.assignment_seam.read_assignments reads = before ++ assignment :: after ->
+    Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> assignmentId) before ->
+    grace.assignment.assignment_assignmentId assignment = assignmentId ->
+    (* not Operation 15: the assignment's status EQUALS recalled *)
+    grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Recalled tt) ->
+    (* not Operation 16: the assignment's status EQUALS transferred *)
+    grace.assignment.assignment_status assignment <> (grace.assignment.AssignmentState_Transferred tt) ->
+    (* not Operation 17: new assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt newAssigneeRef = false ->
+    (* not Execution Contract Input 3: the assignment id is malformed OR the new assignee ref is malformed *)
+    grace.assignment_seam.runtime_isMalformed rt assignmentId = false ->
+    grace.assignment_seam.runtime_isMalformed rt newAssigneeRef = false ->
+    exists out : grace.assignment_seam.ReassignOutcome,
+      reassign rt reads assignmentId newAssigneeRef = inr out /\
+      (* Execution Contract Input 4: every list the call writes carries the assignment id the call carries *)
+      (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w = assignmentId).
+
+(* Execution Contract Read 8, for [Assign]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_assign : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.AssignOutcome),
+    assign rt reads taskRef assigneeRef = inr out ->
+    (* every write the call makes is one a rule of the action names: a record or a journal record *)
+    forall w, In w (grace.assignment_seam.assignOutcome_writes out) -> (exists r : grace.assignment.Assignment, w = grace.assignment_seam.Write_Record r) \/ (exists e : grace.assignment_seam.Event, w = grace.assignment_seam.Write_Append e).
+
+(* Execution Contract Read 8, for [Recall]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_recall : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (out : grace.assignment_seam.RecallOutcome),
+    recall rt reads assignmentId = inr out ->
+    (* every write the call makes is one a rule of the action names: a record or a journal record *)
+    forall w, In w (grace.assignment_seam.recallOutcome_writes out) -> (exists r : grace.assignment.Assignment, w = grace.assignment_seam.Write_Record r) \/ (exists e : grace.assignment_seam.Event, w = grace.assignment_seam.Write_Append e).
+
+(* Execution Contract Read 8, the fields, for [Recall]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (assignment id, recall instant, status, task reference named). *)
+Definition execution_contract_read_8_fields_recall : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment) (out : grace.assignment_seam.RecallOutcome),
+    (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
+    grace.assignment_seam.read_assignments reads = before ++ assignment :: after ->
+    Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> assignmentId) before ->
+    grace.assignment.assignment_assignmentId assignment = assignmentId ->
+    recall rt reads assignmentId = inr out ->
+    forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment ->
+      grace.assignment.assignment_assigneeRef w = grace.assignment.assignment_assigneeRef assignment /\ grace.assignment.assignment_assignedAt w = grace.assignment.assignment_assignedAt assignment /\ grace.assignment.assignment_transferredAt w = grace.assignment.assignment_transferredAt assignment.
+
+(* Execution Contract Read 8, for [Recall For Task]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_recall_for_task : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (out : grace.assignment_seam.RecallForTaskOutcome),
+    recallForTask rt reads taskRef = inr out ->
+    (* every write the call makes is one a rule of the action names: a record or a journal record *)
+    forall w, In w (grace.assignment_seam.recallForTaskOutcome_writes out) -> (exists r : grace.assignment.Assignment, w = grace.assignment_seam.Write_Record r) \/ (exists e : grace.assignment_seam.Event, w = grace.assignment_seam.Write_Append e).
+
+(* Execution Contract Read 8, for [Release]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_release : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.ReleaseOutcome),
+    release rt reads taskRef assigneeRef = inr out ->
+    (* every write the call makes is one a rule of the action names: a record or a journal record *)
+    forall w, In w (grace.assignment_seam.releaseOutcome_writes out) -> (exists r : grace.assignment.Assignment, w = grace.assignment_seam.Write_Record r) \/ (exists e : grace.assignment_seam.Event, w = grace.assignment_seam.Write_Append e).
+
+(* Execution Contract Read 8, for [Reassign]: an admitted call writes only what a rule of its action names. *)
+Definition execution_contract_read_8_reassign : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignOutcome),
+    reassign rt reads assignmentId newAssigneeRef = inr out ->
+    (* every write the call makes is one a rule of the action names: a record or a journal record *)
+    forall w, In w (grace.assignment_seam.reassignOutcome_writes out) -> (exists r : grace.assignment.Assignment, w = grace.assignment_seam.Write_Record r) \/ (exists e : grace.assignment_seam.Event, w = grace.assignment_seam.Write_Append e).
+
+(* Execution Contract Read 8, the fields, for [Reassign]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (assignee reference, assignment id, assignment instant, status, task reference, transfer instant named). *)
+Definition execution_contract_read_8_fields_reassign : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment) (out : grace.assignment_seam.ReassignOutcome),
+    (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
+    grace.assignment_seam.read_assignments reads = before ++ assignment :: after ->
+    Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> assignmentId) before ->
+    grace.assignment.assignment_assignmentId assignment = assignmentId ->
+    reassign rt reads assignmentId newAssigneeRef = inr out ->
+    forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment ->
+      grace.assignment.assignment_recalledAt w = grace.assignment.assignment_recalledAt assignment.
+
+
+End AnyBuild.

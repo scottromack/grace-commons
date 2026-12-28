@@ -77,6 +77,15 @@ Inductive RecallRejection : Type :=
 | RecallRejection_NotKnown : forall (_ : unit) , RecallRejection
 | RecallRejection_NotActive : forall (_ : unit) , RecallRejection.
 
+Record ReleaseOutcome : Type := Build_ReleaseOutcome {
+releaseOutcome_answer : string ;
+releaseOutcome_writes : (list) (grace.assignment_seam.Write) ;
+}.
+
+Inductive ReleaseRejection : Type :=
+| ReleaseRejection_InvalidRequest : forall (_ : unit) , ReleaseRejection
+| ReleaseRejection_NotHeld : forall (_ : unit) , ReleaseRejection.
+
 Record Runtime : Type := Build_Runtime {
 runtime_isBlank : forall (_ : string) , bool ;
 runtime_isMalformed : forall (_ : string) , bool ;

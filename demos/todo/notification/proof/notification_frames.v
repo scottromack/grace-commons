@@ -8,6 +8,6 @@ Require Import grace.notification grace.notification_seam grace.notification_ser
 Require Import refusal_form call_form notification_frame_statements.
 Import ListNotations.
 
-Theorem identity_4_holds : notification_frame_statements.identity_4. Proof. caller_form. Qed.
+Theorem identity_4_holds : notification_frame_statements.identity_4 grace.notification_service.create. Proof. caller_form. Qed.
 
 Print Assumptions identity_4_holds.

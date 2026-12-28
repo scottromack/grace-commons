@@ -11,3 +11,5 @@ Import ListNotations.
 Theorem invariant_1_1_kept_by_make_list_holds : invariant_1_1_kept_by_make_list grace.list_service.makeList. Proof. kept_form. Qed.
 Theorem invariant_1_1_kept_by_rename_list_holds : invariant_1_1_kept_by_rename_list grace.list_service.renameList. Proof. kept_form. Qed.
 Theorem invariant_1_1_kept_by_delete_list_holds : invariant_1_1_kept_by_delete_list grace.list_service.deleteList. Proof. kept_form. Qed.
+Theorem invariant_2_1_unchanging_rename_list_holds : invariant_2_1_unchanging_rename_list grace.list_service.renameList. Proof. unchanging_form. Qed.
+Theorem invariant_2_1_unchanging_delete_list_holds : invariant_2_1_unchanging_delete_list grace.list_service.deleteList. Proof. unchanging_form. Qed.
