@@ -2021,6 +2021,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if not ok:
             raise Unprinted(f"{why} makes {R.possessive(k_['atom'])} {k_['call']} where {k_['cond']} is not the branch the "
                             f"Permitted of {k_['who']} stands under")
+        mv["rule"] += f", {k_['rule']}"      # the call that keeps the rule names it (ghost.py reads the labels a step names)
     for d in denials:     # a refusal on the answer of the row's own Permitted call of that scope (the form's words)
         at = next((j for j, mv in enumerate(row_moves) if mv["kind"] == "call" and (mv["atom"], mv["action"]) ==
                    ("Permissions", "Permitted") and mv["args"][1:] and mv["args"][1][0] == "join"
@@ -3124,7 +3125,7 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
         gateapps, gate_notproved, optional = gate
         gc = print_gate_statements(slug, rocq, gateapps, gate_notproved, printed, optional, left)
         print(f"{rocq}: the permission gate: {gc['checks']} checks of {len(gc['actions'])} actions' steps ({gc['need']} the need names), "
-              f"{gc['known']} known-caller statements, {gc['made']} shown made, {gc['goes']} shown to go on, {gc['twins']} planted bugs shown false; "
+              f"{gc['known']} known-caller statements, {gc['made']} shown made, {gc['goes']} shown to go on, {gc['twins']} planted bugs shown false, {gc['stated']} more stated and not shown false; "
               f"{len(gate_notproved)} actions the need names are not printed")
     print(f"{rocq}: {len(stated)} key checks stated over {len({a['action'] for a, _ in stated})} actions' steps, "
           f"{len(notstated)} checks not stated, {len(left)} actions left; {len(printed)} steps printed; the third promise: "
@@ -3220,6 +3221,14 @@ def gate_apps(sl: dict, printed: dict, left: dict) -> tuple[list[dict], list[tup
 _GUARDS = (("Permissions", "Permitted"), ("Session", "Validate"))
 
 
+def _same_on_inputs(moves: list, upto: int) -> bool:
+    """A refusal ahead of move `upto` tests two values against each other (`same`), as the witness's one text for every field
+    makes true."""
+    def has(t):
+        return isinstance(t, tuple) and (t[0] == "same" or (t[0] == "or" and any(has(x) for x in t[1])))
+    return any(m["kind"] == "refuse" and m.get("if") and m["if"][0] == "test" and has(m["if"][1]) for m in moves[:upto])
+
+
 def gate_twins(moves: list, c: dict, need_checks: list) -> dict[str, list]:
     """The planted bugs of one permission check (the unit's step 5), each the step's moves changed: the refusal on the
     answer left out (`unread`); the check and its refusal left out (`dropped`); the first call the check guards made
@@ -3280,7 +3289,8 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
             return f"{rt}join rt [" + "; ".join(ex(x, opt) for x in e[1]) + "]"
         raise GateFinding(f"no statement form for the value {e!r}")
 
-    count = {"checks": 0, "need": 0, "actions": set(), "known": 0, "made": 0, "goes": 0, "twins": 0}
+    count = {"checks": 0, "need": 0, "actions": set(), "known": 0, "made": 0, "goes": 0, "twins": 0, "stated": 0}
+    unshown = []
     by_action = {}
     for c in gateapps:
         by_action.setdefault(c["action"], []).append(c)
@@ -3339,6 +3349,14 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
                 if tfn is None:
                     continue
                 stmt, ans = _gate_answers(moves, c, kind, tm)
+                if stmt == "asks" and _same_on_inputs(tm, next(x for x, m in enumerate(tm) if m["kind"] == "call" and (m["atom"], m["action"]) not in _GUARDS)):
+                    # the witness runs every field as the same text, so a refusal on two input values being the same fires before
+                    # the call this twin is told apart by: no answers reach it, and the twin is stated, not shown false
+                    unshown.append(f"twin_gate_{fn}_{g}_{kind}")
+                    tf = f"grace.{slug}_twins.{tfn}"
+                    tst.append(f"Definition twin_gate_{fn}_{g}_{kind} : Prop :=\n  {asks(tf)}.\n\n")
+                    count["stated"] += 1
+                    continue
                 tf = f"grace.{slug}_twins.{tfn}"
                 body = {"ends": f"gate_ends {tf} {g} {b}", "first": f"gate_first {tf} {g}", "asks": asks(tf)}[stmt]
                 tnm = f"twin_{nm}_{kind}"
@@ -3349,6 +3367,10 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
               + "   not printed (left to app.ts): " + "; ".join(f"{k}" for k in left) + ". *)\n")
     rocq.mkdir(parents=True, exist_ok=True)
     (rocq / "twins").mkdir(exist_ok=True)
+    if unshown:
+        tpf.append("(* Stated and not shown false, each with why: the witness (gate_witness.v's G) reads every field as the same text, so the\n"
+                   "   refusal of a call whose new list is its list fires ahead of the call the twin differs by, and no answers reach it:\n"
+                   + "".join(f"   {n}\n" for n in unshown) + "   (the same refusal is printed in the step, and the real statement of each check is proved). *)\n")
     (rocq / f"{slug}_gate_statements.v").write_text("".join(st), encoding="utf-8")
     (rocq / f"{slug}_gates.v").write_text("".join(pf), encoding="utf-8")
     (rocq / "twins" / f"{slug}_gate_twin_statements.v").write_text("".join(tst), encoding="utf-8")
