@@ -6,6 +6,8 @@ import { Conflict, StorageFailure, Unavailable, keyOf, toRow, fromRow, type Foun
 import { T, again, end, fresh, kind, thing, unreachable } from "./fixtures.js";
 import { execFileSync } from "node:child_process";
 import * as printed from "../app/gen/shared_todo_runner.js";
+import { act, ATOMS, TABLES } from "../app/app.js";
+import { runApp as runApp_ } from "./runner.js";
 
 after(end);
 const keys = (fs: Found[]) => fs.map((f) => keyOf(T, f.record));
@@ -414,4 +416,28 @@ test("the printed runner: a call for each of nothing asks nothing and goes on to
   const r = loop([() => make(), () => make(a), (d) => answer(d.length)], () => ({ tag: "ok", value: 1 }));
   assert.deepEqual(r.made.map((q) => q.action), ["a"]);
   assert.equal(r.end.value, 2);
+});
+
+// The check of a key (Bonds Key 22), made through the app (the adapter of owed calls hands the runner `check` calls): a call whose key names no record is refused.
+// Report: this test does not fail where app.ts's adapter drops the `check` calls (rounds/side/store-trust/mutate-app.txt): another refusal of the accept answers first.
+test("Bonds Key 22: accept by a session whose actor no one minted is refused not-known and the invitation stays open; the same accept by a person who stands commits", async () => {
+  const s = fresh(); for (const t of TABLES as Table[]) await s.declare(t);
+  let n = 0;
+  const deps = { clock: () => "2026-12-01T12:00:00Z", id: () => `k${++n}` };
+  const sent: any[] = [];
+  const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
+  ok(await act(s, deps, "request sign up", null, { email: "ann@example.com" }, (m) => sent.push(m)));
+  const link = sent.pop();
+  const ann = ok(await act(s, deps, "finish sign up", null, { "actor id": link.actorId, "link token": link.token, email: "ann@example.com", password: "Ann pass phrase long", "user name": "Ann" })).value.sessionTokenDigest;
+  const list = ok(await act(s, deps, "make list", ann, { name: "home" }));
+  ok(await act(s, deps, "invite", ann, { "list id": list, email: "bea@example.com" }, (m) => sent.push(m)));
+  const token = sent.pop().token;
+  // a session for an actor no one minted (as app.test.ts makes one), whose accept the follow-up's check of the actor (Read Actor) must refuse
+  const ghost: any = await runApp_(s, deps, async (call) => call(ATOMS.Session, "issue", ["ghost", "cred-ghost", "shared todo", null]), []);
+  const refused: any = await act(s, deps, "accept", ghost.value.answer.value.sessionTokenDigest, { "invitation token": token });
+  assert.equal(refused.tag, "left"); assert.equal(refused.value.tag, "notKnown");
+  // the refused accept wrote nothing: the same invitation is still open to a person who stands
+  await runApp_(s, { ...deps, id: () => "bea" }, async (call) => call(ATOMS["Actor Identity"], "mintActorId", []), []);
+  const bea: any = await runApp_(s, deps, async (call) => call(ATOMS.Session, "issue", ["bea", "cred-bea", "shared todo", null]), []);
+  ok(await act(s, deps, "accept", bea.value.answer.value.sessionTokenDigest, { "invitation token": token }));
 });
