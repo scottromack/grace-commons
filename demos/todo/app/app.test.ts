@@ -53,6 +53,17 @@ test("add task places each new task at the bottom; read list answers them in ord
   assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t1, 1], [t2, 2]]);
 });
 
+test("read list keeps each task's number in the whole sequence: a removed task between two others leaves its number out of the places, and the others are not renumbered (the read list row)", async () => {
+  const s = await store(); const a = await signIn(s, "ana");
+  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
+  const t1 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
+  const t2 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
+  const t3 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "tea" }));
+  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
+  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
+  assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t1, 1], [t3, 3]]);
+});
+
 test("complete, then move task of a done task answers not-known (App check 5); reopen task undoes complete", async () => {
   const s = await store(); const a = await signIn(s, "ana");
   const l = ok(await act(s, deps(), "make list", a, { name: "home" }));

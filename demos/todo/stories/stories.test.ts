@@ -17,7 +17,7 @@ import { end, fresh } from "../store/fixtures.js";
 after(end);
 let ids = 0;
 const clock = Date.parse("2026-11-30T12:00:00Z");
-const deps = (): Deps => ({ clock: () => new Date(clock).toISOString(), id: () => `id${++ids}` });
+const deps = (): Deps => ({ clock: () => new Date(clock).toISOString(), id: () => `id${String(++ids).padStart(6, "0")}` });
 const file = JSON.parse(readFileSync(new URL("./stories.json", import.meta.url), "utf8"));
 
 const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };

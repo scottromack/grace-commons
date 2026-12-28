@@ -8,7 +8,6 @@ export const left = {
  "request reset": "the request reset row: `of the owner's credentials of type `reset link``: no field of Credential's Term filter names whose they are, or of which type",
  "delete account": "the delete account row: List's Delete List of `each list id an active grant of the caller on a scope `author` names`: no value the row's words name",
  "read my lists": "App check 74 names read my lists, and no form of the step prints it",
- "read list": "the read list row: `where Count answers a tally of one or more reaction names,`: a branch on an answer's contents (the form `when` on contents)",
  "issue agent key": "the issue agent key row: Credential's Revoke of `each effective-active one`: no value the row's words name",
  "App permission 10 (a deployment action)": "App permission 10: the rule names no input of the run (`for a call carrying a <Term>`)",
  "App permission 87 (a deployment action)": "App permission 87: the rule names no input of the run (`for a call carrying a <Term>`)",
