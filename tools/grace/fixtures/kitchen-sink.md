@@ -30,6 +30,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Event Type](../../../library/atoms/event-type.idd)
 - [Favorite](../../../library/atoms/favorite.idd)
 - [Gift Card](../../../library/atoms/gift-card.idd)
+- [Idempotency Result Memo](../../../library/atoms/idempotency-result-memo.idd)
 - [Invitation](../../../library/atoms/invitation.idd)
 - [Lease](../../../library/atoms/lease.idd)
 - [Legal Hold](../../../library/atoms/legal-hold.idd)

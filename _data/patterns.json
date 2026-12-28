@@ -407,7 +407,7 @@
  "idempotency-result-memo": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 3,
   "kind": "atom",
   "models": {
@@ -416,7 +416,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-28",
   "title": "Idempotency Result Memo"
  },
  "invitation": {
