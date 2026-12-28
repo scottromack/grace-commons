@@ -315,7 +315,7 @@ Term bounds: string cap (the bound on a subset reference's length in Unicode cod
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: seal, sealed record set, subset reference, sealed record, seam, proof, uncovered cut, cut failure, presented records, subset check, verification failure, verification set, string cap.
 

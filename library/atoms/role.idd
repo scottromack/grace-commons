@@ -570,7 +570,7 @@ Term bounds: string cap (the bound on a person reference's length in Unicode cod
 
 Term cadences: empty.
 
-Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from GLM's rough draft.
+Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector.
 
 Term terms: holding, holdings, holding id, person reference, granter reference, role name, role names, action name, action names, role table, parent role, allowed actions, self-grant, string cap, seam, status, held, revoked, granted instant, revoker reference, revoked instant, holding action, reading action, decision, version.
 
@@ -636,7 +636,7 @@ Deleted: Capability requirement 4. Term role table owns it: a role table that na
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — From GLM's rough draft, drafted through the Grace connector mirroring Reaction.** *Chose:* GLM's shape — a role table the deployment declares, holdings with who and when, an ask that only reads and answers allow or deny, deny by default under every setting, grant and revoke governed by the same table, an optional parent role and an optional self-grant. *Over:* resolving roles into Permissions grants, as the forum sketch first had it. *Because:* an atom stands alone; Permissions answers for one person on one item and Role for a whole class of action, and the composing pattern chooses which to ask. Changed from the rough draft: a cycle in parent roles is refused when the deployment declares the table, since the table is the deployment's and grant never writes it; Tenure is named so its other sense of "role" stays apart.
+- **2026-11-18 — From a rough draft, drafted through the Grace connector mirroring Reaction.** *Chose:* the draft's shape — a role table the deployment declares, holdings with who and when, an ask that only reads and answers allow or deny, deny by default under every setting, grant and revoke governed by the same table, an optional parent role and an optional self-grant. *Over:* resolving roles into Permissions grants, as the forum sketch first had it. *Because:* an atom stands alone; Permissions answers for one person on one item and Role for a whole class of action, and the composing pattern chooses which to ask. Changed from the rough draft: a cycle in parent roles is refused when the deployment declares the table, since the table is the deployment's and grant never writes it; Tenure is named so its other sense of "role" stays apart.
 
 </details>
 

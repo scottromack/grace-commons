@@ -50,6 +50,7 @@ from lint import (  # noqa: E402
     check_term_prose,
     TERM_PROSE_PENDING,
     check_pattern_not_page,
+    check_no_person,
     check_part_order,
     check_standard_sentences,
     check_case_rows,
@@ -729,6 +730,39 @@ def check_pattern_not_page_synthetic(problems: list[str]) -> int:
         got = run(text, "library/atoms/a.md")
         if got != want:
             problems.append(f"Y-pattern-not-page: {label}: {got} finding(s), want {want}")
+    return len(cases)
+
+
+# ── Y-no-person, pinned synthetically ────────────────────────────────────── #
+# A public page names no person of the council, quotes none, gives no clock time of a ruling and no path of the council's
+# repository (unit `pages: no name and no quote of a person on a public page`); a source's author, a time zone named
+# US/Central and the maintainer as a role stay silent.
+def check_no_person_synthetic(problems: list[str]) -> int:
+    import tempfile
+
+    def run(text: str, name: str) -> int:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.write_text(text, encoding="utf-8")
+            return len(check_no_person(root))
+
+    cases = [
+        ("a name in an atom", "A rule (Scott, 2026-12-01).\n", "library/atoms/a.idd", 1),
+        ("a name and a time in one line, two findings", "Ruled by Scott at 9:06 PM Central.\n", "library/a.md", 2),
+        ("a time with the morning words", "It was ruled at 9:37 in the morning Central.\n", "how/a.md", 1),
+        ("a council path", "See rounds/escalations.md.\n", "library/apps/x/index.md", 1),
+        ("the council's repository", "In the council's repository (`grace-council`).\n", "how/a.md", 1),
+        ("a design path", "See assets/design/shape/marks.md.\n", "how/a.md", 1),
+        ("a source's author, a role and a zone", "Daniel Jackson's concept; the maintainer decided; the link US/Central.\n",
+         "library/atoms/a.idd", 0),
+        ("a page outside library and how", "Scott said yes.\n", "essays/a.md", 0),
+    ]
+    for label, text, name, want in cases:
+        got = run(text, name)
+        if got != want:
+            problems.append(f"Y-no-person: {label}: {got} finding(s), want {want}")
     return len(cases)
 
 
@@ -4724,6 +4758,14 @@ def main(argv: list[str]) -> int:
         print(f"Y-pattern-not-page: {n_page} synthetic fixtures hold (a pattern, a rule and this pattern said to be a "
               "page each fire; GitHub Pages, a page size, a screen in an example, the Ledger, Decisions, "
               "a dated open note and a history file stay silent) \u2713")
+
+    person_problems: list[str] = []
+    n_person = check_no_person_synthetic(person_problems)
+    failures.extend(person_problems)
+    if not person_problems:
+        print(f"Y-no-person: {n_person} synthetic fixtures hold (a name, the clock time of a ruling and a path of the "
+              "council's repository each fire; a source's author, a role, a time zone and a page outside library and "
+              "how stay silent) \u2713")
 
     count_problems: list[str] = []
     n_count = check_typed_counts_synthetic(count_problems)

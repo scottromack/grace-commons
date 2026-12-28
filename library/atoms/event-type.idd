@@ -478,7 +478,7 @@ Term bounds: lengths (minute counts no less than 1); buffers (minute counts no l
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first (Scott, 2026-12-25 1:42 PM Central).
+Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
 Term terms: event type, name, length, buffer before, buffer after, slot interval, capacity, standing, open, retired, event type's terms, call's terms, minute count, lengths, buffers, slot intervals, capacities, standings, found, none, default slot interval, string cap.
 

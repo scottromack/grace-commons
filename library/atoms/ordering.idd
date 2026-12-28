@@ -19,9 +19,9 @@ Ordering keeps the sequence of one holder's items, named by a sequence key the a
 <details markdown="block">
 <summary>WHY</summary>
 
-A list people arrange by hand needs one answer, the same for every reader and every build, to which item comes before which. The items are made and deleted by other atoms, so this atom holds the sequence and nothing else: who may move an item is the app's permission, what the order means is the author's, and who wins a race is the Execution Contract's commit order (Scott, 2026-11-24 3:23 and 3:25 PM Central: the order is per list, a new item goes at the bottom, only the author reorders, and the order is the author's priority).
+A list people arrange by hand needs one answer, the same for every reader and every build, to which item comes before which. The items are made and deleted by other atoms, so this atom holds the sequence and nothing else: who may move an item is the app's permission, what the order means is the author's, and who wins a race is the Execution Contract's commit order (the order is per list, a new item goes at the bottom, only the author reorders, and the order is the author's priority).
 
-A sequence is named by a key of the app's choosing, a list id or any other value, so one app may keep each list's tasks in one instance of the atom and each person's lists in a second instance, a key naming a sequence only in the instance whose database holds it (Execution Contract Database 7; Scott, 2026-12-08 3:48 PM Central, ruling shape A).
+A sequence is named by a key of the app's choosing, a list id or any other value, so one app may keep each list's tasks in one instance of the atom and each person's lists in a second instance, a key naming a sequence only in the instance whose database holds it (Execution Contract Database 7).
 
 </details>
 
@@ -329,7 +329,7 @@ Term need key: key item; pairs entries; on end Remove Item Everywhere.
 
 Term need key: key opaque; pairs sequences; on end Remove List Sequence.
 
-NOTE: why the sequence need keys on opaque and on no kind — a sequence key names whose sequence it is, a list in one instance and a person in another, and no one kind holds both; the app's bond instance names, for each instance, the offer that serves the need (Bonds Bond 4, Bond 7). Scott's ruling of 2026-12-08 3:48 PM Central, shape A, keys this one need on opaque and sets aside for it alone his ruling of 10:16 AM that a general atom's need keys on a kind.
+NOTE: why the sequence need keys on opaque and on no kind — a sequence key names whose sequence it is, a list in one instance and a person in another, and no one kind holds both; the app's bond instance names, for each instance, the offer that serves the need (Bonds Bond 4, Bond 7). This one need keys on opaque, which sets aside for it alone the rule that a general atom's need keys on a kind.
 
 ## Left to others
 
@@ -397,7 +397,7 @@ Term bounds: empty.
 
 Term cadences: empty.
 
-Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-24) from GLM's Ordering draft.
+Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-24).
 
 Term terms: sequence, entry, sequence key, item id, place, first place, last place, bottom, destination, items.
 

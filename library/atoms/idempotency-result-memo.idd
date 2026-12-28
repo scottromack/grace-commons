@@ -19,7 +19,7 @@ Idempotency Result Memo keeps the result an app's action gave to a call carrying
 <details markdown="block">
 <summary>WHY</summary>
 
-A retried call must get the answer the first call got, and no atom kept that answer: Duplicate Prevention answers seen or not-seen and keeps no result (Duplicate Prevention Operation 5 through 7), and the Execution Contract names the result kept for a key as the worked case of state no replay of the atoms' records reproduces, whose extraction this atom is (its *Not derivable: an extracted atom*). This atom is that memo, at its smallest: one memo per key, a window the keep opens and no read extends, and no pending entry, eviction or journal. One memo stands for both halves a retry asks, whether the key was used and what it got, so no second record can fall out of step with it; the atom stands alone for that reason, and composes no Duplicate Prevention and leans on none of its seen or not-seen answers (Scott, 2026-12-25 7:02 PM Central). The key is the caller's and means nothing once its window has passed, so each memo also carries a memo id the host mints, which another record can keep and pair on (Bonds Key 9) and which the memo keeps when its key is kept again after its window; and a keep inside a live window is refused rather than taken in silence, so the memo holds the first result whether or not the app read first.
+A retried call must get the answer the first call got, and no atom kept that answer: Duplicate Prevention answers seen or not-seen and keeps no result (Duplicate Prevention Operation 5 through 7), and the Execution Contract names the result kept for a key as the worked case of state no replay of the atoms' records reproduces, whose extraction this atom is (its *Not derivable: an extracted atom*). This atom is that memo, at its smallest: one memo per key, a window the keep opens and no read extends, and no pending entry, eviction or journal. One memo stands for both halves a retry asks, whether the key was used and what it got, so no second record can fall out of step with it; the atom stands alone for that reason, and composes no Duplicate Prevention and leans on none of its seen or not-seen answers. The key is the caller's and means nothing once its window has passed, so each memo also carries a memo id the host mints, which another record can keep and pair on (Bonds Key 9) and which the memo keeps when its key is kept again after its window; and a keep inside a live window is refused rather than taken in silence, so the memo holds the first result whether or not the app read first.
 
 </details>
 
@@ -418,7 +418,7 @@ Term bounds: zero duration (the floor a memo window exceeds); memo window (24 ho
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: memo, key, request digest, result, kept instant, memo end, end bound, kept, mismatch, none, found, now, memo window, window length, zero duration, credential, string cap.
 

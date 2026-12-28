@@ -507,7 +507,7 @@ Term bounds: string cap (the bound on a saga id's length and on a compensation's
 
 Term cadences: empty.
 
-Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first (Scott, 2026-12-24 9:12 PM Central).
+Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
 Term terms: saga, phase, phases, step, step number, compensation, step state, step count, positive step number, standing count, next number, next step, none, string cap, seam.
 

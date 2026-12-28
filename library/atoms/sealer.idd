@@ -296,7 +296,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-12-16 — Sealer's page is cut to its predesign.** *Chose:* every window a gap between run starts, the events arm a periodic run with a threshold, per-event the append-step run after the commit plus the time arm, a refusal of its own for the seal-19 stop, one writer per stream and per guard key as start checks (rounds/side/sealer/predesign.md). *Over:* five delta rounds that cured one bound at a time. *Because:* every finding of Final Critiques 2 to 5 was a bound or duty with no origin instant, evaluation instant or channel (Scott's yes, 2026-12-16 02:17Z, on the commit rule).
+- **2026-12-16 — Sealer's page is cut to its predesign.** *Chose:* every window a gap between run starts, the events arm a periodic run with a threshold, per-event the append-step run after the commit plus the time arm, a refusal of its own for the seal-19 stop, one writer per stream and per guard key as start checks. *Over:* five delta rounds that cured one bound at a time. *Because:* every finding of Final Critiques 2 to 5 was a bound or duty with no origin instant, evaluation instant or channel (on the commit rule).
 </details>
 
 NOTE: End of Sealer.
