@@ -11,6 +11,7 @@
 import { flows } from "./gen/shared_todo_flow.js";
 import { owed } from "./gen/shared_todo_owed.js";
 import * as steps from "./gen/shared_todo_service.js";
+import * as runner from "./gen/shared_todo_runner.js";
 import { draws } from "./gen/shared_todo_draws.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
@@ -406,6 +407,31 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
     answers.push(...OWING.get(call)!.followed.splice(0).map((f) => f.answer));
   }
 }
+/** The runner's loop (unit `proof: the runner is one printed function, on accept alone`): the core (gen/shared_todo_runner.ts,
+ *  proved over its print in proof/runner_form.v) says which call is next, this makes the one call and tells the core its
+ *  reply, until the core says the action is over. It runs an action whose step is printed over entries (`<name>OverEntries`).
+ *  The core holds the order, the owed calls (gen/shared_todo_owed.ts, handed in as `owing`) and where a refusal ends the
+ *  action; a call a refusal ends the action by throwing (runApp) as it did, and the checked memory of `runCall` is not kept. */
+async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
+  const injected = injection(draws), seen: unknown[] = [];
+  const entries = (d: unknown) => step(stepRt, input, session ?? undefined, injected, d);
+  const owing = (q: any, v: unknown) => owed(OWING.get(call)!.action, q.atom, q.action, q.args, v).map((o) => ({
+    tag: { tag: o.kind === "check" ? "check" : o.kind === "follow-up" ? "followUp" : "onEnd" },
+    ask: { atom: o.atom, action: o.action, args: o.args, answersRefusal: false, seam: undefined } }));
+  const none = (v: any) => (Array.isArray(v) ? v.length === 0 : v?.tag === "none");
+  let st: any = runner.start(entries);
+  while (st.over.tag === "none") {
+    const q = st.todo[0].ask, k = `${q.atom} ${q.action}`;
+    const seam = q.seam === undefined ? CALL_SEAM[k]?.(q.args) : { ...CALL_SEAM[k]?.(q.args), ...q.seam };
+    const a = await callOf(call)(q.atom, q.action, q.args, { ...(q.answersRefusal ? { refusal: "answer" as const } : {}), ...(seam ? { seam } : {}) });
+    const refused = q.answersRefusal && a !== null && typeof a === "object" && "refused" in a;
+    if (refused) seen.push(a.refused);
+    st = runner.advance(entries, owing, none, "notKnown", (c: string) => ({ refused: seen[Number(c)] }), st,
+                        refused ? { tag: "refused", value: String(seen.length - 1) } : { tag: "ok", value: a });
+  }
+  const end = st.over.value;
+  return end.tag === "answered" ? end.value : refuse(end.value.code, end.value.carries.tag === "given" ? end.value.carries.value : undefined);
+}
 /** What the host supplies at the seam for an atom's call, keyed by the call and never by an app action (join.md's SEAM
  *  row): the digest of the invitation token Accept and Decline carry (App permission 30; Invitation Term token digest). */
 // The pin's App check 64 and App check 65 (cancel invitation's confirm that Invitation's Read of a filter naming the
@@ -441,8 +467,9 @@ export async function act(store: Store, deps: Deps, action: string, session: str
    // `within`: the host's own calls in the action's one transaction, after its answer (App permission 97: the agent make
    // agent answers kept as the client's agent, in the transaction of make agent); a refusal of one commits nothing
    OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
-   const step = (steps as any)[stepName(action)];
-   const answer = step ? await drive(call, step, input, session, refuse) : await (async () => {
+   const step = (steps as any)[stepName(action)], overEntries = (steps as any)[`${stepName(action)}OverEntries`];
+   const answer = overEntries ? await driveByRunner(call, overEntries, input, session, refuse)
+     : step ? await drive(call, step, input, session, refuse) : await (async () => {
     const c = callOf(call);
     // the refusal order (Term refusal order; App answer 32): each refusal below is decided in the order the page lists
     // them, and the first that applies answers, so no later refusal answers where an earlier one applies

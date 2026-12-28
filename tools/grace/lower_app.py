@@ -2395,7 +2395,14 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     def lit(s):
         return {"literal": {"string": s}}
 
+    ent = {"on": False}     # an action's step printed over the runner's entries, not the flat answers (accept alone)
+    rnm = f"grace.{slug}_runner"
+
     def ans(k):
+        if ent["on"]:    # the first of the own answers of the entry at place k (the follow-up answers are the entry's `kept`)
+            entry = LA.prim("optionals.withDefault", LA.record(f"{rnm}.Entry", [("own", {"list": []}), ("kept", {"list": []})]),
+                            LA.prim("lists.at", LA.int_lit(k), V("entries")))
+            return LA.prim("optionals.withDefault", r("nothing"), LA.prim("lists.at", LA.int_lit(0), LA.project(f"{rnm}.Entry", "own", entry)))
         return LA.prim("optionals.withDefault", r("nothing"), LA.prim("lists.at", LA.int_lit(k), V("answers")))
 
     def expr(e, env):
@@ -2532,7 +2539,20 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         raise Unprinted(f"no form for the condition {c!r}")
 
     def nxt(field, term):
+        if ent["on"]:
+            if field == "call":
+                return LA.inject(f"{rnm}.Plan", "make", {"list": [term]})
+            if field == "refuse":
+                return LA.inject(f"{rnm}.Plan", "refuse", LA.record(f"{rnm}.Stop", [("code", term), ("carries", {"optional": None})]))
+            if field == "answer":
+                return LA.inject(f"{rnm}.Plan", "answer", term)
+            raise Unprinted("an action made for each record has no entry form yet")
         return LA.inject(f"{seam}.Next", field, term)
+
+    def nxt_carrying(code, carries):
+        if ent["on"]:
+            return LA.inject(f"{rnm}.Plan", "refuse", LA.record(f"{rnm}.Stop", [("code", code), ("carries", {"optional": carries})]))
+        return nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", code), ("carries", carries)]))
 
     keyapps: list[dict] = []     # `--step-rocq`: each referential integrity check the printed steps make (Bonds Key 24)
     cur = {"name": None, "hook": True}
@@ -2579,7 +2599,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             return LA.if_else(cond(mv["if"], env), nxt("answer", expr(mv["value"], env)), gen(moves, i + 1, k, env))
         if mv["kind"] == "no session":
             return LA.if_else(r("isAbsent", V("session")),
-                              nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit("invalid")), ("carries", r("arm", lit("notKnown")))])),
+                              nxt_carrying(lit("invalid"), r("arm", lit("notKnown"))),
                               gen(moves, i + 1, k, env))
         if mv["kind"] == "refuse" and mv.get("pass"):     # the refusal the call answered, as it answered it
             return LA.if_else(cond(mv["if"], env), nxt("refuse", r("tagOf", r("valueOf", ans(env["places"][mv["if"][1]])))),
@@ -2590,8 +2610,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         if mv["kind"] == "refuse":
             if rocq and cur["hook"]:
                 key_application(moves, i, k, env)
-            then = (nxt("refuseCarrying", LA.record(f"{seam}.Refusal", [("code", lit(camel_arm(mv["code"]))),
-                                                                        ("carries", expr(mv["carry"], env))]))
+            then = (nxt_carrying(lit(camel_arm(mv["code"])), expr(mv["carry"], env))
                     if mv.get("carry") else nxt("refuse", lit(camel_arm(mv["code"]))))
             return LA.if_else(cond(mv["if"], env), then, gen(moves, i + 1, k, env))
         if mv["kind"] == "followed":
@@ -2599,7 +2618,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             # call answered the arm the follow-up offer names
             q = env["places"].get(mv["after"])
             skip = dict(env, places={**env["places"], mv["place"]: None})
-            if q is None:
+            if q is None or ent["on"]:    # over entries a follow-up's answer takes no place: it is kept in the entry of the call it follows
                 return gen(moves, i + 1, k, skip)
             if mv.get("certain"):     # every other arm of the call it follows is refused above
                 return gen(moves, i + 1, k + 1, dict(env, places={**env["places"], mv["place"]: k}))
@@ -2613,6 +2632,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         if mv["atom"] == "Session" and mv["action"] == "Validate" and mv["see"]:
             made["validate"] = mv["place"]
         if mv.get("each"):
+            if ent["on"]:
+                raise Unprinted("an action made for each record has no entry form yet")
             e = mv["each"]
             overs = e["over"] if isinstance(e["over"], list) else [e["over"]]
             qs = [env["places"].get(o) for o in overs]
@@ -2644,7 +2665,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                                                                ("answersRefusal", {"literal": {"boolean": mv["see"]}}),
                                                                ("seam", expr(("record", mv["seam"]), env) if mv.get("seam")
                                                                 else r("nothing"))]))
-        take = LA.if_else(LA.prim("ordering.gt", LA.prim("lists.length", V("answers")), LA.int_lit(k)),
+        take = LA.if_else(LA.prim("ordering.gt", LA.prim("lists.length", V("entries" if ent["on"] else "answers")), LA.int_lit(k)),
                           gen(moves, i + 1, k + 1, made), the_call)
         if mv.get("if none"):       # `where none is <adjective>`: made where the earlier call's record is not found
             take = LA.if_else(r("isAbsent", expr(mv["if none"], env)), take, gen(moves, i + 1, k, env))
@@ -2704,8 +2725,20 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                                     f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] in ("call", "followed") else "")
                                     + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
         printed[name] = moves
+    # accept's step over the runner's entries (unit `proof: the runner is one printed function, on accept alone`, step 4): the
+    # same moves, the places counted over calls alone, what it does next a Plan; no other action has one yet
+    if ENTRY_FORM in printed:
+        cur["name"], cur["hook"], ent["on"] = ENTRY_FORM, False, True
+        flow = flows[ENTRY_FORM]
+        moves = step_moves(sl, ENTRY_FORM, flow)
+        body = gen(moves, 0, 0, {"places": {}, "validate": None, "optional": {i["name"] for i in flow["inputs"] if i["optional"]}})
+        ent["on"] = False
+        defs.append(LA.term_def(f"{svc}.{lower_camel_words(ENTRY_FORM)}OverEntries",
+                                [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")),
+                                 ("entries", {"list": {"variable": f"{rnm}.Entry"}})], {"variable": f"{rnm}.Plan"}, body,
+                                f"{ENTRY_FORM}, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
-               "dependencies": [{"module": seam}], "definitions": defs}
+               "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}
     twin_mod = None
     gateapps, gate_notproved = (gate_apps(sl, printed, left) if rocq else ([], []))   # the permission checks, read twice
     if rocq:
@@ -2787,8 +2820,14 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     (work / "json" / "grace").mkdir(parents=True)
     (work / "json" / "grace" / f"{slug}_seam.json").write_text(json.dumps(seam_mod, indent=1), encoding="utf-8")
     (work / "json" / "grace" / f"{slug}_service.json").write_text(json.dumps(svc_mod, indent=1), encoding="utf-8")
+    # the runner, one pure module that names no app, no atom and no action (unit `proof: the runner is one printed function, on
+    # accept alone`, step 2), printed beside the seam module to TypeScript and to Rocq
+    import lower_runner
+    runner_mod, runner_twins = lower_runner.runner_module(slug, str(page.relative_to(ROOT) if page.is_absolute() else page))
+    (work / "json" / "grace" / f"{slug}_runner.json").write_text(json.dumps(runner_mod, indent=1), encoding="utf-8")
     if rocq:
         (work / "json" / "grace" / f"{slug}_twins.json").write_text(json.dumps(twin_mod, indent=1), encoding="utf-8")
+        (work / "json" / "grace" / f"{slug}_runner_twins.json").write_text(json.dumps(runner_twins, indent=1), encoding="utf-8")
         optional = {n: {i["name"] for i in flows[n]["inputs"] if i["optional"]} for n in printed if n in flows}
         return print_key_statements(page, slug, svc, keyapps, left, printed, rocq, out, sl, (gateapps, gate_notproved, optional))
     src = lower_build.generate(work / "json", hydra, work)
@@ -2814,6 +2853,9 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     for n, why in left.items():
         print(f"  left: {n}: {why}")
     return 0
+
+
+ENTRY_FORM = "accept"    # the one action whose step is also printed over entries (the runner trial)
 
 
 class KeyFinding(Exception):

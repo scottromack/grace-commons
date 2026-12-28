@@ -465,6 +465,23 @@ test("Job 7, share a list: A invites B by email; B accepts and signs up from the
   assert.equal(refused(await act(s, deps(), "invite", B, { "list id": l, email: "cy@example.com" })), "denied");
 });
 
+test("accept where Invitation's Accept answers something other than accepted: no Grant is made, and the action ends (the runner's entries)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const toB = await invite(s, A.session, l, "bea@example.com");
+  // Invitation's Accept answers `pending`, not `accepted`, and Permissions' Grant is counted: the runner asks the step over
+  // the entries, where a follow-up's answer takes no place, so the next call is the one place 4 names, and none is a Grant
+  const grants: unknown[][] = [];
+  const real = { invitation: ATOMS.Invitation.service, permissions: ATOMS.Permissions.service };
+  (ATOMS.Invitation as any).service = { ...real.invitation, accept: () => ({ tag: "right", value: { answer: { tag: "pending", value: {} }, writes: [] } }) };
+  (ATOMS.Permissions as any).service = { ...real.permissions, grant: (...a: unknown[]) => { grants.push(a); return (real.permissions as any).grant(...a); } };
+  try {
+    assert.equal(refused(await act(s, deps(), "accept", B.session, { "invitation token": toB.mail.token })), "notKnown");
+  } finally { (ATOMS.Invitation as any).service = real.invitation; (ATOMS.Permissions as any).service = real.permissions; }
+  assert.equal(grants.length, 0);
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", B.session, {})), []);
+});
+
 test("Job 7, a person who holds an account accepts with a session; a decline leaves the invitee outside the list", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
   const B = await signUp(s, "bea@example.com", "Bea"); const C = await signUp(s, "cy@example.com", "Cy");
