@@ -956,6 +956,34 @@ Definition twin_bond_accept_5_w1_ahead (rt : grace.shared_todo_seam.Runtime) : P
     (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
+Definition twin_bond_readList_2_w1_dropped (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.readList_2_dropped_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Read Order"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
+    (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
+
+Definition twin_bond_readList_2_w1_ahead (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.readList_2_ahead_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Read Order"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
+    (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
+
+Definition twin_bond_readList_2_w2_dropped (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.readList_2_dropped_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
+    (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
+
+Definition twin_bond_readList_2_w2_ahead (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.readList_2_ahead_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
+    (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
+
 Definition twin_bond_addAgent_5_w1_dropped (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.addAgent_5_dropped_entries rt input session injected d)

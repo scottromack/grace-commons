@@ -396,7 +396,7 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
  *  (gen/shared_todo_owed.ts, handed in as `owing`) and where a refusal ends the action: it answers stopped, and this
  *  returns that (runApp commits nothing). The `checked` memory of `runCall` is not kept. */
 async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
-  const injected = injection(draws), seen: any[] = [];
+  const injected = { ...injection(draws), now: NOW.get(call) }, seen: any[] = [];      // Term now too: read list's marks overdue and due today read it
   const entries = (d: unknown) => step(stepRt, input, session ?? undefined, injected, d);
   const owing = (q: any, v: unknown) => owed(OWING.get(call)!.action, q.atom, q.action, q.args, v).map((o) => ({
     tag: { tag: o.kind === "check" ? "check" : o.kind === "follow-up" ? "followUp" : "onEnd" },

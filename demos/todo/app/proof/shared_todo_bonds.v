@@ -276,6 +276,14 @@ Theorem bond_accept_5_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_acce
 Proof. bond_proof 4. Qed.
 Print Assumptions bond_accept_5_w1_holds.
 
+Theorem bond_readList_2_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_readList_2_w1 rt.
+Proof. bond_proof 2. Qed.
+Print Assumptions bond_readList_2_w1_holds.
+
+Theorem bond_readList_2_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_readList_2_w2 rt.
+Proof. bond_proof 2. Qed.
+Print Assumptions bond_readList_2_w2_holds.
+
 Theorem bond_addAgent_5_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_addAgent_5_w1 rt.
 Proof. bond_proof 5. Qed.
 Print Assumptions bond_addAgent_5_w1_holds.

@@ -1093,6 +1093,34 @@ Theorem gate_whoIActFor_1_asks_e_holds : gate_whoIActFor_1_asks_e.
 Proof. unfold gate_whoIActFor_1_asks_e. asks_proof_e. Qed.
 Print Assumptions gate_whoIActFor_1_asks_e_holds.
 
+Theorem gate_readList_known_e_holds : gate_readList_known_e.
+Proof. unfold gate_readList_known_e. ends_proof_e. Qed.
+Print Assumptions gate_readList_known_e_holds.
+
+Theorem gate_readList_1_ends_e_holds : gate_readList_1_ends_e.
+Proof. unfold gate_readList_1_ends_e. ends_proof_e. Qed.
+Print Assumptions gate_readList_1_ends_e_holds.
+
+Theorem gate_readList_1_first_e_holds : gate_readList_1_first_e.
+Proof. unfold gate_readList_1_first_e. first_proof_e. Qed.
+Print Assumptions gate_readList_1_first_e_holds.
+
+Theorem gate_readList_1_denies_e_holds : gate_readList_1_denies_e.
+Proof. unfold gate_readList_1_denies_e. denies_proof_e. Qed.
+Print Assumptions gate_readList_1_denies_e_holds.
+
+Theorem gate_readList_1_made_e_holds : gate_readList_1_made_e.
+Proof. unfold gate_readList_1_made_e. made_check_e false ["valid"]. Qed.
+Print Assumptions gate_readList_1_made_e_holds.
+
+Theorem gate_readList_1_goes_e_holds : gate_readList_1_goes_e.
+Proof. unfold gate_readList_1_goes_e. go_on_e false ["valid"; "permitted"]. Qed.
+Print Assumptions gate_readList_1_goes_e_holds.
+
+Theorem gate_readList_1_asks_e_holds : gate_readList_1_asks_e.
+Proof. unfold gate_readList_1_asks_e. asks_proof_e. Qed.
+Print Assumptions gate_readList_1_asks_e_holds.
+
 Theorem gate_makeAgent_known_e_holds : gate_makeAgent_known_e.
 Proof. unfold gate_makeAgent_known_e. ends_proof_e. Qed.
 Print Assumptions gate_makeAgent_known_e_holds.
