@@ -32,7 +32,7 @@
 # modules, checks them against the proof folder's, byte for byte, prints the statements again (rocq_statements.py)
 # and checks they are the proof folder's five statement modules (refusals, effects, answers, frames, and the invariants
 # kept: unit `proof: the invariants are kept by every action`); assembles one tree (rocq-assemble.sh) with the shared
-# proofs (Task's folder: refusal_form.v, call_form.v, invariant_form.v, outcome_form.v, equality.v, and host_laws.v, what the host
+# proofs (Task's folder: refusal_form.v, call_form.v, invariant_form.v, list_form.v, outcome_form.v, equality.v, and host_laws.v, what the host
 # owes) and compiles every file with Rocq in dependency order; finds no `Admitted`, and no
 # `Print Assumptions` answer naming hydra_fix or hydra_unreachable. It lists, for each atom, the host's laws its
 # statements take as named hypotheses and the hypotheses its atom's invariants owe (no Print Assumptions names
@@ -58,7 +58,7 @@ for m in model packaging paths typing util; do cp "$KJSON/hydra/core/$m.json" "$
 rm -rf "$WORK/printed-kernel"; print "$WORK/kjson" "$WORK/printed-kernel"
 same "$WORK/printed-kernel/src/main/rocq/hydra" "$SHARED/printed/hydra"
 ROOTS=("$WORK/printed-kernel/src/main/rocq")
-HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v" "$SHARED/outcome_form.v")
+HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v" "$SHARED/list_form.v" "$SHARED/outcome_form.v")
 for atom in $ATOMS; do
   if [ "$atom" = shared-todo ]; then
     # The app's key checks (unit `proof: the key bond proved once in Rocq (Shared Todo)`): the step module lower_app.py

@@ -327,7 +327,7 @@ def main() -> int:
     check("Notification: [Pending For]'s statement gives the ids of one list of the records, strictly in Read 5's order, the creation "
           "instant's key then the id",
           "exists l : list grace.notification.Notification, " in op19 and "Stdlib.Sorting.Sorted.StronglySorted" in op19
-          and op19.count("hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt") == 4
+          and op19.count("hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt") == 2
           and "hydra.core.lib.ordering.lt (grace.notification.notification_notificationId a) (grace.notification.notification_notificationId b) = true" in op19
           and "their order is Execution Contract Read 5's: the ids of one list" in op19, op19[:600])
     check("Notification: what the order takes of the read is named, owed by the store: the read lists each notification id once",
