@@ -62,7 +62,7 @@
  "capability": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 13,
   "kind": "atom",
   "models": {
@@ -71,7 +71,7 @@
    "twins": 24
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-21",
+  "status": "doing",
   "title": "Capability"
  },
  "capacity-constraint-enforcement": {
