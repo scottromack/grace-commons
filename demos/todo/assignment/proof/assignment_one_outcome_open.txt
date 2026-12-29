@@ -2,8 +2,6 @@ Assign
   (inl (AssignRejection_AlreadyAssigned tt
   (inr {| assignOutcome_answer := assignment_assignmentId {| assignment_taskRef := taskRef; assignment_assigneeRef := assigneeRef; assignment_assignedAt := read_now reads; assignment_recalledAt := None; assignment_transferredAt := None; assignment_status := AssignmentState_Active tt; assignment_assignmentId := read_allocatedAssignmentId reads |}; assignOutcome_writes := lists.cons_ (Write_Record {| assignment_taskRef := taskRef; assignment_assigneeRef := assigneeRef; assignment_assignedAt := read_now reads; assignment_recalledAt := None; assignment_transferredAt := None; assignment_status := Ass
 Recall
-  (inl (RecallRejection_NotActive tt
-  (inl (RecallRejection_NotActive tt
   (inr {| recallOutcome_answer := "ok"; recallOutcome_writes := lists.cons_ (Write_Record {| assignment_taskRef := assignment_taskRef found; assignment_assigneeRef := assignment_assigneeRef found; assignment_assignedAt := assignment_assignedAt found; assignment_recalledAt := Some (read_now reads); assignment_transferredAt := assignment_transferredAt found; assignment_status := AssignmentState_Recalled tt; assignment_assignmentId := assignment_assignmentId found |}) (lists.cons_ (Write_Append {| event_action := "Recall"; event_assignment := {| assignment_taskRef := assignment_taskRef found; assig
 Recall For Task
   (inr {| recallForTaskOutcome_answer := "ok"; recallForTaskOutcome_writes := lists.concat (lists.map (fun r : Assignment => lists.cons_ (Write_Record {| assignment_taskRef := assignment_taskRef r; assignment_assigneeRef := assignment_assigneeRef r; assignment_assignedAt := assignment_assignedAt r; assignment_recalledAt := Some (read_now reads); assignment_transferredAt := assignment_transferredAt r; assignment_status := AssignmentState_Recalled tt; assignment_assignmentId := assignment_assignmentId r |}) (lists.cons_ (Write_Append {| event_action := "Recall For Task"; event_assignment := {| ass
@@ -11,9 +9,6 @@ Release
   (inl (ReleaseRejection_NotHeld tt
   (inr {| releaseOutcome_answer := "ok"; releaseOutcome_writes := lists.concat (lists.map (fun r : Assignment => lists.cons_ (Write_Record {| assignment_taskRef := assignment_taskRef r; assignment_assigneeRef := assignment_assigneeRef r; assignment_assignedAt := assignment_assignedAt r; assignment_recalledAt := Some (read_now reads); assignment_transferredAt := assignment_transferredAt r; assignment_status := AssignmentState_Recalled tt; assignment_assignmentId := assignment_assignmentId r |}) (lists.cons_ (Write_Append {| event_action := "Release"; event_assignment := {| assignment_taskRef := a
 Reassign
-  (inl (ReassignRejection_NotActive tt
-  (inl (ReassignRejection_NotActive tt
-  (inl (ReassignRejection_InvalidRequest tt
   (inl (ReassignRejection_InvalidRequest tt
   (inl (ReassignRejection_InvalidRequest tt
   (inr {| reassignOutcome_answer := assignment_assignmentId {| assignment_taskRef := assignment_taskRef found; assignment_assigneeRef := newAssigneeRef; assignment_assignedAt := read_now reads; assignment_recalledAt := None; assignment_transferredAt := None; assignment_status := AssignmentState_Active tt; assignment_assignmentId := read_allocatedAssignmentId reads |}; reassignOutcome_writes := lists.cons_ (Write_Record {| assignment_taskRef := assignment_taskRef found; assignment_assigneeRef := assignment_assigneeRef found; assignment_assignedAt := assignment_assignedAt found; assignment_recalle

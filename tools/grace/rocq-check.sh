@@ -32,7 +32,7 @@
 # modules, checks them against the proof folder's, byte for byte, prints the statements again (rocq_statements.py)
 # and checks they are the proof folder's five statement modules (refusals, effects, answers, frames, and the invariants
 # kept: unit `proof: the invariants are kept by every action`); assembles one tree (rocq-assemble.sh) with the shared
-# proofs (Task's folder: refusal_form.v, call_form.v, invariant_form.v, outcome_form.v, equality.v, and host_laws.v, what the host
+# proofs (Task's folder: refusal_form.v, call_form.v, invariant_form.v, list_form.v, outcome_form.v, equality.v, and host_laws.v, what the host
 # owes) and compiles every file with Rocq in dependency order; finds no `Admitted`, and no
 # `Print Assumptions` answer naming hydra_fix or hydra_unreachable. It lists, for each atom, the host's laws its
 # statements take as named hypotheses and the hypotheses its atom's invariants owe (no Print Assumptions names
@@ -58,7 +58,7 @@ for m in model packaging paths typing util; do cp "$KJSON/hydra/core/$m.json" "$
 rm -rf "$WORK/printed-kernel"; print "$WORK/kjson" "$WORK/printed-kernel"
 same "$WORK/printed-kernel/src/main/rocq/hydra" "$SHARED/printed/hydra"
 ROOTS=("$WORK/printed-kernel/src/main/rocq")
-HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v" "$SHARED/outcome_form.v")
+HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v" "$SHARED/list_form.v" "$SHARED/outcome_form.v")
 for atom in $ATOMS; do
   if [ "$atom" = shared-todo ]; then
     # The app's key checks (unit `proof: the key bond proved once in Rocq (Shared Todo)`): the step module lower_app.py
@@ -130,7 +130,7 @@ for atom in $ATOMS; do
   echo "rocq-check: $atom: printed $(find "$PRINTED" -name '*.v' | wc -l | tr -d ' ') files, the same as the proof folder's"
   # a folder that holds its one-outcome file has it printed again too, and the file that shows no statement idle
   # (unit `proof: one outcome is one line an action, and an unchanging field prints`)
-  OUTCOME=""; ONE=""; [ ! -f "$PROOF/${mod}_one_outcome.v" ] || { OUTCOME="${mod}_one_outcome ${mod}_one_outcome_bites"; ONE=--one-outcome; }
+  OUTCOME=""; ONE=""; [ ! -f "$PROOF/${mod}_one_outcome.v" ] || { OUTCOME="${mod}_one_outcome ${mod}_one_outcome_bites"; ONE=--one-outcome; [ ! -f "$PROOF/${mod}_value_sets.v" ] || OUTCOME="$OUTCOME ${mod}_value_sets"; }
   # the actions whose one outcome the proof leaves open are stated, not proved (tools/grace/outcome_try.py lists them)
   [ ! -f "$PROOF/${mod}_one_outcome_open.txt" ] || ONE="$ONE --open $PROOF/${mod}_one_outcome_open.txt"
   (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" $ONE >/dev/null)
@@ -147,6 +147,10 @@ for atom in $ATOMS; do
   kept=$(grep -cE '^Definition [a-z0-9_]+_kept_by_' "$PROOF/${mod}_invariant_statements.v" || true)
   false_=$(cat "$PROOF/${mod}_invariants.v" 2>/dev/null | grep -cE '^Theorem [a-z0-9_]+_not_kept_by_' || true)  # none yet: Ordering
   echo "rocq-check: $atom: $kept statements that an invariant is kept, $false_ of them shown false"
+  # the statements no theorem proves or shows false, against the list the folder keeps (unit `proof: no printed statement is
+  # false of the printed code, and four open actions close`): a new one fails the run until it is added by hand or proved
+  openl=$(cd "$ROOT" && python3 tools/grace/open_statements.py "$PROOF" "$mod") || { echo "rocq-check: $atom: $openl" >&2; exit 1; }
+  echo "rocq-check: $atom: statements open: $openl"
   ROOTS+=("$PRINTED"); HAND+=("$PROOF")
 done
 

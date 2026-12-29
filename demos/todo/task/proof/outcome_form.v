@@ -4,7 +4,7 @@
    together. Two builds that pass then agree with each other, each through the printed one. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.micromega.Lia Stdlib.Bool.Bool.
 Require Import hydra.lib.base hydra.core.lib.equality hydra.core.lib.lists hydra.core.lib.logic hydra.core.lib.optionals hydra.core.lib.ordering hydra.core.lib.strings.
-Require Import equality refusal_form.
+Require Import equality refusal_form list_form.
 Import ListNotations.
 Local Open Scope list_scope.
 
@@ -95,7 +95,9 @@ Inductive told {P Q : Prop} (h : P) (j : Q) : Prop := told_once.
 Ltac each_write := repeat match goal with J : In _ ?l, H : forall v, In (@?g v) ?l -> _ |- _ =>
     lazymatch goal with _ : told H J |- _ => fail | _ => idtac end;
     let K := fresh "K" in pose proof (H _ J) as K; pose proof (told_once H J) end;
-  repeat match goal with M : told _ _ |- _ => clear M end; open_all.
+  repeat match goal with M : told _ _ |- _ => clear M end;
+  (* the fields statement's one premise more, that the record written has the key of the record addressed *)
+  repeat match goal with K : ?x = ?y -> _ |- _ => let p := fresh in assert (p : x = y) by congruence; specialize (K p); clear p end; open_all.
 Ltac same_record := first [ solve [congruence]
   | match goal with |- ?c ?x = ?c ?y => apply (f_equal c) end;
     match goal with |- ?r = _ => is_var r; destruct r | |- _ = ?r => is_var r; destruct r end; cbn in *; subst; congruence ].
@@ -104,5 +106,5 @@ Ltac out_of_build := let Iw := fresh "Iw" in intros Iw; each_write; repeat match
   cbn; repeat first [ solve [left; same_record] | right ].
 Ltac into_build := let Iw := fresh "Iw" in intros Iw; repeat (destruct Iw as [<-|Iw]); [..|contradiction Iw]; each_write;
   match goal with J : In ?e ?l |- In ?d ?l => replace d with e; [exact J|same_record] end.
-Ltac finish := cbn; split; [first [congruence | solve [each_write; congruence]]|intros w; first [an_empty | split; [out_of_build | into_build]]].
+Ltac finish := cbn; split; [first [congruence | solve [each_write; congruence] | solve [list_answer]]|intros w; first [an_empty | split; [out_of_build | into_build]]].
 Ltac one_outcome h := intros; walk h; first [solve [refuses] | solve [gather; finish] | idtac].

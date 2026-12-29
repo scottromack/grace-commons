@@ -183,7 +183,7 @@ delete_list(list_id)
 
 ```
 Operation 8: [Delete List] MUST answer ok.
-Operation 9: IF no list carries the list id THEN [Delete List] MUST NOT write.
+Operation 9: IF no list EXISTS for the list id THEN [Delete List] MUST NOT write.
 ```
 
 | Call | Case | Answer | Effect on the lists |

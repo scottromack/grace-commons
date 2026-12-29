@@ -293,6 +293,63 @@ def main() -> int:
     lp = RS.Printer(lpage, lpre, lproof / "printed")
     lst, lun = lp.run()
     leff, leff_un = lp.run_effects()
+    # named fields (unit `proof: no printed statement is false of the printed code, and four open actions close`): a rule's
+    # words that are a Term over several fields name the field its `per action` row gives the action; a field a rule only
+    # mentions is not named; the rule that names no field stops the printer
+    def printer_of(slug):
+        pg = ROOT / "library" / "atoms" / f"{slug}.idd"
+        return RS.Printer(pg, pretest(pg), ROOT / "demos" / "todo" / slug / "proof" / "printed")
+    npr, apr = printer_of("notification"), printer_of("assignment")
+    nact = {a.name: a for a in npr.lx.actions.values()}
+    aact = {a.name: a for a in apr.lx.actions.values()}
+    try:
+        apr.named_fields(aact["Reassign For Task"])
+        stops = ""
+    except RS.Unstated as e:
+        stops = str(e)
+    check("Notification: [Deliver], [Fail] and [Expire] name the stamp each writes, so no fields statement says it is kept",
+          {"delivery instant", "failure instant", "lapse instant"} == {f for n in ("Deliver", "Fail", "Expire")
+                                                                        for f in npr.named_fields(nact[n]) if f.endswith("instant")}
+          and all("terminal stamp" not in npr.named_fields(nact[n]) for n in ("Deliver", "Fail", "Expire")),
+          [sorted(npr.named_fields(nact[n])) for n in ("Deliver", "Fail", "Expire")])
+    check("Assignment: [Recall] keeps its task reference (Operation 12 mentions it and sets none); a rule naming no field stops the printer",
+          "task reference" not in apr.named_fields(aact["Recall"]) and "Operation 62" in stops and "no field" in stops,
+          (sorted(apr.named_fields(aact["Recall"])), stops))
+    check("a value set the rules compare gets one trusted statement of what equal means and the instance it gives: Notification's",
+          any("Axiom equal_notification_state : forall a b : grace.notification.NotificationState" in l
+              for l in npr.value_set_equalities())
+          and any("#[export] Instance equal_means_notification_state" in l for l in npr.value_set_equalities())
+          and printer_of("list").value_set_equalities() == [], npr.value_set_equalities())
+    # an answer that is a list says its order (unit `proof: an answer that is a list says its order, on Pending For alone`):
+    # Execution Contract Read 5's, from the contract and the rule's tree, with what it takes of the read named
+    ans_text = (ROOT / "demos/todo/notification/proof/notification_answer_statements.v").read_text()
+    op19 = ans_text.split("Definition operation_19 : Prop :=")[1].split("Definition operation_33")[0]
+    check("Notification: [Pending For]'s statement gives the ids of one list of the records, strictly in Read 5's order, the creation "
+          "instant's key then the id",
+          "exists l : list grace.notification.Notification, " in op19 and "Stdlib.Sorting.Sorted.StronglySorted" in op19
+          and op19.count("hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt") == 2
+          and "hydra.core.lib.ordering.lt (grace.notification.notification_notificationId a) (grace.notification.notification_notificationId b) = true" in op19
+          and "their order is Execution Contract Read 5's: the ids of one list" in op19, op19[:600])
+    check("Notification: what the order takes of the read is named, owed by the store: the read lists each notification id once",
+          "notification_ids_listed_once rt reads ->" in op19 and "owed by the store: Execution Contract Database 8" in op19
+          and "Definition notification_ids_listed_once" in ans_text and "NoDup (List.map" in ans_text, ans_text[:900])
+    check("no other folder prints an ordered list answer: Assignment, Permissions, Due Date and List have none",
+          not any("Stdlib.Sorting.Sorted" in (ROOT / f"demos/todo/{a}/proof/{m}_answer_statements.v").read_text()
+                  for a, m in (("assignment", "assignment"), ("permissions", "permissions"), ("due-date", "due_date"), ("list", "list"))
+                  if (ROOT / f"demos/todo/{a}/proof/{m}_answer_statements.v").exists()), "")
+    check("a folder's value sets are a module of their own, which its one-outcome file reads: Notification's, none for List",
+          npr.value_sets_module().startswith("(* Generated from library/atoms/notification.idd") and "equal_notification_state" in npr.value_sets_module()
+          and "Require Export notification_value_sets." in (ROOT / "demos/todo/notification/proof/notification_one_outcome.v").read_text()
+          and printer_of("list").value_sets_module() == "", "")
+    # a `MUST NOT write` rule says an absence as a refusal does (unit `tooling: the lowering reads EXISTS for in a rule that
+    # does not write`): List's Operation 9 reads `IF no list EXISTS for the list id`, Operation 5's wording; the lowering
+    # lowers Delete List through it, and the statement printed from it is the proof folder's (List's four modules, below)
+    with tempfile.TemporaryDirectory() as td:
+        low = subprocess.run([sys.executable, str(HERE / "lower_actions.py"), str(lpage), td], capture_output=True, text=True)
+    check("List: Operation 9 reads `no list EXISTS for the list id`, and the lowering lowers Delete List through it, none stopped",
+          "Operation 9: IF no list EXISTS for the list id THEN [Delete List] MUST NOT write." in lpage.read_text()
+          and "lowered Delete List: 7 parts" in low.stdout and "stopped" not in low.stdout and low.returncode == 0,
+          low.stdout[-300:] + low.stderr[-200:])
     lans, lans_un = lp.run_form(lp.answers, lp.answer_statement)
     lnots, lnots_un = lp.run_form(lp.nots, lp.frame_statement)
     check("List: 9 statements of 9 rules, none unstated; a rule naming two actions is stated for each; the seam's Execution "

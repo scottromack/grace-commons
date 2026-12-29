@@ -38,11 +38,11 @@ Definition operation_7 : Prop :=
     | inl _ => True
     end.
 
-(* Operation 9: IF no list carries the list id THEN [Delete List] MUST NOT write. *)
+(* Operation 9: IF no list EXISTS for the list id THEN [Delete List] MUST NOT write. *)
 Definition operation_9 : Prop :=
   forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string),
     (* every call *)
-    (* Operation 9: no list carries the list id *)
+    (* Operation 9: no list EXISTS for the list id *)
     ~ (exists o : grace.list.List, In o (grace.list_seam.read_lists reads) /\ grace.list.list_listId o = listId) ->
     match deleteList rt reads listId with
     | inr out => (* Operation 9: the call writes nothing *)

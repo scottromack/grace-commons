@@ -397,7 +397,7 @@ Definition execution_contract_read_8_recall : Prop :=
     (* every write the call makes is one a rule of the action names: a record or a journal record *)
     forall w, In w (grace.assignment_seam.recallOutcome_writes out) -> (exists r : grace.assignment.Assignment, w = grace.assignment_seam.Write_Record r) \/ (exists e : grace.assignment_seam.Event, w = grace.assignment_seam.Write_Append e).
 
-(* Execution Contract Read 8, the fields, for [Recall]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (assignment id, recall instant, status, task reference named). *)
+(* Execution Contract Read 8, the fields, for [Recall]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (assignment id, recall instant, status named). *)
 Definition execution_contract_read_8_fields_recall : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment) (out : grace.assignment_seam.RecallOutcome),
     (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
@@ -406,7 +406,7 @@ Definition execution_contract_read_8_fields_recall : Prop :=
     grace.assignment.assignment_assignmentId assignment = assignmentId ->
     recall rt reads assignmentId = inr out ->
     forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.recallOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment ->
-      grace.assignment.assignment_assigneeRef w = grace.assignment.assignment_assigneeRef assignment /\ grace.assignment.assignment_assignedAt w = grace.assignment.assignment_assignedAt assignment /\ grace.assignment.assignment_transferredAt w = grace.assignment.assignment_transferredAt assignment.
+      grace.assignment.assignment_taskRef w = grace.assignment.assignment_taskRef assignment /\ grace.assignment.assignment_assigneeRef w = grace.assignment.assignment_assigneeRef assignment /\ grace.assignment.assignment_assignedAt w = grace.assignment.assignment_assignedAt assignment /\ grace.assignment.assignment_transferredAt w = grace.assignment.assignment_transferredAt assignment.
 
 (* Execution Contract Read 8, for [Recall For Task]: an admitted call writes only what a rule of its action names. *)
 Definition execution_contract_read_8_recall_for_task : Prop :=
@@ -429,7 +429,7 @@ Definition execution_contract_read_8_reassign : Prop :=
     (* every write the call makes is one a rule of the action names: a record or a journal record *)
     forall w, In w (grace.assignment_seam.reassignOutcome_writes out) -> (exists r : grace.assignment.Assignment, w = grace.assignment_seam.Write_Record r) \/ (exists e : grace.assignment_seam.Event, w = grace.assignment_seam.Write_Append e).
 
-(* Execution Contract Read 8, the fields, for [Reassign]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (assignee reference, assignment id, assignment instant, status, task reference, transfer instant named). *)
+(* Execution Contract Read 8, the fields, for [Reassign]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (assignment id, status, transfer instant named). *)
 Definition execution_contract_read_8_fields_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment) (out : grace.assignment_seam.ReassignOutcome),
     (* the assignment the call addresses: the first of the read's assignments that carries the assignment id the call carries *)
@@ -438,7 +438,7 @@ Definition execution_contract_read_8_fields_reassign : Prop :=
     grace.assignment.assignment_assignmentId assignment = assignmentId ->
     reassign rt reads assignmentId newAssigneeRef = inr out ->
     forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.reassignOutcome_writes out) -> grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment ->
-      grace.assignment.assignment_recalledAt w = grace.assignment.assignment_recalledAt assignment.
+      grace.assignment.assignment_taskRef w = grace.assignment.assignment_taskRef assignment /\ grace.assignment.assignment_assigneeRef w = grace.assignment.assignment_assigneeRef assignment /\ grace.assignment.assignment_assignedAt w = grace.assignment.assignment_assignedAt assignment /\ grace.assignment.assignment_recalledAt w = grace.assignment.assignment_recalledAt assignment.
 
 
 End AnyBuild.
