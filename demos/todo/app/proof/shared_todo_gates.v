@@ -897,30 +897,6 @@ Theorem gate_decline_1_goes_holds : gate_decline_1_goes.
 Proof. unfold gate_decline_1_goes. go_on false ["valid"; "x"]. Qed.
 Print Assumptions gate_decline_1_goes_holds.
 
-Theorem gate_signOut_known_holds : gate_signOut_known.
-Proof. unfold gate_signOut_known. ends_proof. Qed.
-Print Assumptions gate_signOut_known_holds.
-
-Theorem gate_signOut_1_ends_holds : gate_signOut_1_ends.
-Proof. unfold gate_signOut_1_ends. ends_proof. Qed.
-Print Assumptions gate_signOut_1_ends_holds.
-
-Theorem gate_signOut_1_first_holds : gate_signOut_1_first.
-Proof. unfold gate_signOut_1_first. first_proof. Qed.
-Print Assumptions gate_signOut_1_first_holds.
-
-Theorem gate_signOut_1_denies_holds : gate_signOut_1_denies.
-Proof. unfold gate_signOut_1_denies. denies_proof. Qed.
-Print Assumptions gate_signOut_1_denies_holds.
-
-Theorem gate_signOut_1_made_holds : gate_signOut_1_made.
-Proof. unfold gate_signOut_1_made. made_check false ["valid"]. Qed.
-Print Assumptions gate_signOut_1_made_holds.
-
-Theorem gate_signOut_1_goes_holds : gate_signOut_1_goes.
-Proof. unfold gate_signOut_1_goes. go_on false ["valid"; "x"]. Qed.
-Print Assumptions gate_signOut_1_goes_holds.
-
 Theorem gate_setUserName_known_holds : gate_setUserName_known.
 Proof. unfold gate_setUserName_known. ends_proof. Qed.
 Print Assumptions gate_setUserName_known_holds.

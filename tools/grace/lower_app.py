@@ -3705,7 +3705,7 @@ def _list(xs: list) -> str:
 # The actions whose flat step has left (unit `proof: the runner ends an action itself, and its proofs print for every action`,
 # step 6): the app drives them over the runner's entries, so the flat step and the flat statements of it (key, value, twin and
 # gate statements) are not printed; their bond statements, over the entries, are. Each action that moves to the runner joins it.
-FLAT_GONE = frozenset({"accept", "who am I", "who I act for", "read my email"})
+FLAT_GONE = frozenset({"accept", "who am I", "who I act for", "read my email", "sign out"})
 
 
 def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], left: dict, printed: dict,
