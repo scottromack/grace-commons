@@ -14,8 +14,13 @@ export type Atom = {
   table: Table & { read: { now: string; allocated?: string; allocatedMore?: string[]; records: string } };
   plans: Record<string, Plan>;
   rt: unknown;
-  /** The journal a stand-in keeps the atom's journal records in, until Event Log's offer is wired. */
-  journal: string;
+  /** The journal table a stand-in keeps the records in when the atom's own generated tests run it alone (`run`): an app
+   *  action does not use it. */
+  journal?: string;
+  /** Where the atom's journal need is served in an app action (`runApp`): Event Log's atom, and the stream the app
+   *  supplies at the seam on every append of the need (Bonds journal 8, Event Log Term supplied stream). An `append`
+   *  write of the atom is one call of Event Log's `append`; an atom with no stream has no journal need. */
+  stream?: { log: Atom; name: string };
   /** The atom's other tables, by the tag the generated Write gives a row of it (Event Log's one row per stream,
    *  `eventLogStream`): a read names its table by that tag, the generated Read holds each table's records under its
    *  own `read.records`, and a write so tagged stands as given in that table. One commit spans them all
@@ -185,8 +190,11 @@ function toWrites(atom: Atom, ws: any[]): Write[] {
     // carries the record where the atom's key is no allocated id, its key read from it
     if (w.tag === "erase")
       return { kind: "erase", table, key: typeof w.value === "object" && w.value !== null ? keyOf(table, w.value) : keyOf(table, { [table.key as string]: w.value }) };
-    // the stand-in journal names its own records; Event Log mints its own event id once it is wired
-    if (w.tag === "append") return { kind: "append", journal: atom.journal, id: randomUUID(), event: w.value };
+    // the stand-in journal, for an atom's own generated tests run alone; an app action's appends go to Event Log (runApp)
+    if (w.tag === "append") {
+      if (!atom.journal) throw new Error("an append of an atom with no stand-in journal");
+      return { kind: "append", journal: atom.journal, id: randomUUID(), event: w.value };
+    }
     throw new Error(`a write the store does not know: ${w.tag}`);
   });
 }
@@ -208,6 +216,10 @@ export type AppFlow = (call: AppCall, args: unknown[], refuse: AppRefuse) => Pro
 class CallRefused extends Error {
   constructor(readonly outcome: Outcome) { super("an atom call refused"); }
 }
+
+/** A string's bytes in UTF-8, the encoding Execution Contract Logic confinement 10 names (App permission 56 counts the
+ *  record's JSON in it). */
+const bytesOf = (s: string): number[] => Array.from(new TextEncoder().encode(s));
 
 /** The writes of the calls before, laid over what a call read (a put replaces by key, a remove or erase drops), so
  *  each call decides on the records as the action has left them so far (database-layer.md, *Rules of the runner*). */
@@ -258,7 +270,16 @@ export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unkn
           const out = fn(atom.rt, inj, ...cargs);
           if (out.tag !== "right" && opts?.refusal === "answer") return { refused: out.value };
           if (out.tag !== "right") throw new CallRefused(out);
-          writes.push(...toWrites(atom, out.value.writes));
+          // each append is one call of Event Log's `append`, in the writes' order, by this same path: its own read plan,
+          // the writes before it laid over what it read, its checks beside the others, its writes in this commit
+          for (const w of out.value.writes) {
+            if (w.tag !== "append") { writes.push(...toWrites(atom, [w])); continue; }
+            if (!atom.stream) throw new Error("an append of an atom the app gives no stream");
+            const sent = await call(atom.stream.log, "append", [bytesOf(JSON.stringify(w.value))],
+                                    { refusal: "answer", seam: { suppliedStream: bytesOf(atom.stream.name) } });
+            // an append Event Log refuses is a declaration App permission 56 forbids: nothing of the action commits
+            if (sent?.refused) throw new Error(`Event Log refused an append to ${atom.stream.name}: ${sent.refused.tag}`);
+          }
           return out.value.answer;
         };
         try {

@@ -16,7 +16,8 @@
 # who I act for, leave list and Capability and Delegation (unit `build: the todo takes the Shared Todo page edits`) from 6b9fc534.
 # Built again from the page at b40582f9, once, with every atom it calls (unit `build: the to-do app is built again, once`):
 # gen/shared_todo_connector.ts, the connector's tools, is printed from the page's Connector table by lower_app.py
-# --connector, never edited.
+# --connector, never edited. gen/shared_todo_journals.ts, the stream the page names for each journal need, is printed by
+# lower_app.py --journals, never edited; app.ts gives each of those atoms Event Log's atom and its stream (runner.ts runApp).
 
 Spec: Shared Todo app actions (service)
 
