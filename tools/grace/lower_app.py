@@ -3367,7 +3367,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
                "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}
     twin_mod = None
-    gateapps, gate_notproved = (gate_apps(sl, {k: v for k, v in printed.items() if k not in FLAT_GONE}, left) if rocq else ([], []))   # the permission checks, read twice
+    gate_all, gate_notproved = (gate_apps(sl, printed, left) if rocq else ([], []))   # the permission checks, read twice
+    gateapps = [c for c in gate_all if c["action"] not in FLAT_GONE]     # those whose flat step stays
     if rocq:
         # the planted bugs, one pair for each key check: the check's refusal dropped, and the first call that takes the
         # checked value made ahead of the check (the twins of the unit's step 5); each is printed by the same form
@@ -3441,22 +3442,38 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                                                      "ahead": "the first call that takes the checked value made ahead of the check"}[kind]))
                         a.setdefault("twins_entries", {})[kind] = f"{fn}_entries"
         params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
-        for c in gateapps:        # the planted bugs of each permission check (unit `proof: the permission gate proved in Rocq (Shared Todo)`)
-            nec = [x for x in gateapps if x["action"] == c["action"] and x["kind"] == "need"]
-            c["twin_moves"], c["twins"] = gate_twins(printed[c["action"]], c, nec), {}
+        gate_what = {"unread": "the refusal on the answer left out", "dropped": "the check and its refusal left out",
+                     "ahead": "the first call the check guards made ahead of it", "subject": "the check asks another subject",
+                     "scope": "the check asks another list's scope", "twice": "an earlier check's answer read for this one"}
+        for c in gate_all:        # the planted bugs of each permission check (unit `proof: the permission gate proved in Rocq (Shared Todo)`),
+                                  # and over the runner's entries (unit `proof: the permission gate is stated over the entries the runner keeps`)
+            nec = [x for x in gate_all if x["action"] == c["action"] and x["kind"] == "need"]
+            c["twin_moves"], c["twins"], c["twins_entries"] = gate_twins(printed[c["action"]], c, nec), {}, {}
             for kind, mvs in c["twin_moves"].items():
                 env = {"places": {}, "validate": None, "optional": {x["name"] for x in flows[c["action"]]["inputs"] if x["optional"]}}
-                try:
-                    body = gen(mvs, 0, 0, env)
-                except (Unprinted, KeyError):
-                    continue
                 fn = f"{lower_camel_words(c['action'])}_gate{c['place']}_{kind}"
-                tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}", params, T("Next"), body,
-                                         f"{c['action']}, planted bug at its permission check {c['place']}: " + {
-                                             "unread": "the refusal on the answer left out", "dropped": "the check and its refusal left out",
-                                             "ahead": "the first call the check guards made ahead of it", "subject": "the check asks another subject",
-                                             "scope": "the check asks another list's scope", "twice": "an earlier check's answer read for this one"}[kind]))
-                c["twins"][kind] = fn
+                if c["action"] not in FLAT_GONE:
+                    try:
+                        body = gen(mvs, 0, 0, env)
+                    except (Unprinted, KeyError):
+                        body = None
+                    if body is not None:
+                        tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}", params, T("Next"), body,
+                                                 f"{c['action']}, planted bug at its permission check {c['place']}: {gate_what[kind]}"))
+                        c["twins"][kind] = fn
+                if c["action"] in entered:
+                    cur["name"], ent["on"] = c["action"], True
+                    try:
+                        ebody = gen(mvs, 0, 0, env)
+                    except (Unprinted, KeyError):
+                        ebody = None
+                    finally:
+                        ent["on"] = False
+                    if ebody is not None:
+                        tdefs.append(LA.term_def(f"grace.{slug}_twins.{fn}_entries", params[:4] + [("entries", {"list": {"variable": f"{rnm}.Entry"}})],
+                                                 {"variable": f"{rnm}.Plan"}, ebody,
+                                                 f"{c['action']}, over the runner's entries, planted bug at its permission check {c['place']}: {gate_what[kind]}"))
+                        c["twins_entries"][kind] = f"{fn}_entries"
         twin_mod = {"name": f"grace.{slug}_twins", "metadata": {"description": "Generated by tools/grace/lower_app.py --step-rocq: each key check's planted bugs", "comments": [], "seeAlso": [], "provisions": []},
                     "dependencies": [{"module": seam}, {"module": rnm}], "definitions": tdefs}
     work = out / "json-work" if rocq else hydra / f"step-{slug}"
@@ -3474,7 +3491,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         (work / "json" / "grace" / f"{slug}_twins.json").write_text(json.dumps(twin_mod, indent=1), encoding="utf-8")
         (work / "json" / "grace" / f"{slug}_runner_twins.json").write_text(json.dumps(runner_twins, indent=1), encoding="utf-8")
         optional = {n: {i["name"] for i in flows[n]["inputs"] if i["optional"]} for n in printed if n in flows}
-        return print_key_statements(page, slug, svc, keyapps, left, printed, rocq, out, sl, (gateapps, gate_notproved, optional), left_entries)
+        return print_key_statements(page, slug, svc, keyapps, left, printed, rocq, out, sl, (gate_all, gate_notproved, optional, entered), left_entries)
     src = lower_build.generate(work / "json", hydra, work)
     out.mkdir(parents=True, exist_ok=True)
     for f in sorted(src.rglob("*.ts")):
@@ -3619,14 +3636,45 @@ def _expr_val(e, names: bool) -> str:
     return "x"
 
 
-def _pass_answers(moves: list, upto: int, names: bool) -> list:
+def _absent_val(c) -> str:
+    """The answer (key_witness.v's string) a check gives where it says the parent is absent."""
+    return camel_arm(c[2]) if c[0] == "tag is" else ("absent" if c[0] == "no record" else "other")
+
+
+def _bond_hint(a: dict, kind: str, wcall: tuple, callx: int, place: int, c: tuple):
+    """The entries (as key_witness.v's strings, a hint Rocq checks by running the step on them) that show a planted bug of a bond
+    statement false (entries_witness.v's `refute_bond`): where the refusal on the check's answer is dropped, the step on the entries
+    that end at the write with the check answering absent; where the write is made ahead of the check, the step on the entries that
+    end at it. None where the planted bug leaves that write's statement as it was (the write made ahead is another one)."""
+    moves, tm, i = a["moves"], a["twin_moves"].get(kind), a["i"]
+    if tm is None:
+        return None
+    am = _mode(moves[:callx])
+    if kind == "dropped":
+        wi = next((x for x in range(callx + 1, len(moves)) if moves[x]["kind"] == "call" and (moves[x]["atom"], moves[x]["action"]) == wcall), None)
+        if wi is None or wi <= i:
+            return None
+        ans = _pass_answers(tm, wi - 1, am, True)       # the refusal at `i` has gone from the twin
+        if len(ans) <= place:
+            return None
+        ans[place] = _absent_val(c)
+        return am, ans
+    if kind == "ahead" and (tm[i - 1]["atom"], tm[i - 1]["action"]) == wcall:
+        return am, _pass_answers(tm, i - 1, am, True)
+    return None
+
+
+def _pass_answers(moves: list, upto: int, names: bool, entries: bool = False) -> list:
     """The answers (key_witness.v's strings, a tag being the string itself) that let a step run through `moves[:upto]` and
     make the call at `upto`: each call before it answers `x`, but where a refusal after it holds unless the answer is an
     arm (`tag is not valid`) the answer is that arm, and where a refusal tests the answer against a value it is that value.
+    Over the runner's entries (`entries`) a follow-up's answer takes no place of its own: it is kept in the entry of the call it follows.
     A hint, not a proof: Rocq runs the step on the answers and refuses a wrong one."""
     pos, arms = {}, {}
     for m in moves[:upto]:
         if m["kind"] in ("call", "followed"):
+            if entries and m["kind"] == "followed":
+                continue
             if m.get("if found") or m.get("if none"):
                 continue         # a call made only where a record stands, or an input is left out: not on this path
             w = m.get("when")
@@ -3806,8 +3854,7 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
                 vpf.append(f"Theorem reach_{fn}_{slug_}_holds : reach_{fn}_{slug_}.\nProof. unfold reach_{fn}_{slug_}. reach {str(rm).lower()} {_list(_pass_answers(moves, widx, rm))}. Qed.\nPrint Assumptions reach_{fn}_{slug_}_holds.\n\n")
                 vcount["reach"] += 1
         # step 1d: the check can say the parent is absent
-        def absent_val(c):
-            return camel_arm(c[2]) if c[0] == "tag is" else ("absent" if c[0] == "no record" else "other")
+        absent_val = _absent_val
         pre = lambda mode: _pass_answers(moves, callx, mode) + [absent_val(c)]
         for mode in (False, True):
             if len(pre(mode)) != a["place"] + 1:
@@ -3858,11 +3905,14 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
                  f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service runner_form.\n\n"]
     bpf = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
                  f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service key_form runner_form {slug}_bond_statements.\n\n"]
-    bnot, bcount, btcount = [], 0, 0
+    bnot, bcount, btcount, brcount = [], 0, 0, 0
     btst = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
                   f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_twins runner_form.\n\n"]
     btpf = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
                   f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_twins key_form runner_form {slug}_bond_twin_statements.\n\n"]
+    brf = [head, f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
+                 f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_twins key_form runner_form gate_witness entries_witness {slug}_bond_twin_statements.\n"
+                 f"Import ListNotations. Open Scope string_scope.\n\n"]
     S_ = f"grace.{slug}_seam"
     for n, (a, text) in enumerate(stated, 1):
         moves, c = a["moves"], tuple(a["cond"])
@@ -3907,8 +3957,14 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
                             f"    (fun q ky => {S_}.call_atom q = {q(wa)}%string /\\ {S_}.call_action q = {q(wn)}%string /\\ List.nth_error ({S_}.call_args q) {rd['k']} = Some ky)\n"
                             f"    (fun ck ky => {ckpred})\n"
                             f"    {absent}.\n\n")
-                btpf.append(f"Goal forall rt : {S_}.Runtime, twin_{nm}_w{w}_{kind} rt.\nProof. intro rt. Fail (solve [bond_proof {place}]). Abort.\n\n")
-                btcount += 1
+                hint = _bond_hint(a, kind, (wa, wn), callx, place, c)
+                if hint is None:        # no entries show it false: it is shown not proved
+                    btpf.append(f"Goal forall rt : {S_}.Runtime, twin_{nm}_w{w}_{kind} rt.\nProof. intro rt. Fail (solve [bond_proof {place}]). Abort.\n\n")
+                    btcount += 1
+                else:                   # shown false by a computed case
+                    brf.append(f"Theorem twin_{nm}_w{w}_{kind}_false : ~ twin_{nm}_w{w}_{kind} (G {str(hint[0]).lower()}).\n"
+                               f"Proof. unfold twin_{nm}_w{w}_{kind}. refute_bond {str(hint[0]).lower()} {_list(hint[1])}. Qed.\nPrint Assumptions twin_{nm}_w{w}_{kind}_false.\n\n")
+                    brcount += 1
     bst.append("(* Not stated, each with why:\n" + "".join(f"   {x}: {y}\n" for x, y in bnot) + "   *)\n")
     why = ("a value_ statement of a call made where a list answer holds one, which same_proof does not step through (a refusal on two "
            "input values being the same is not the reason: the witness's second mode, `W true`, reads each field as its own name)")
@@ -3926,17 +3982,23 @@ def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], l
     (rocq / "twins").mkdir(exist_ok=True)
     (rocq / "twins" / f"{slug}_bond_twin_statements.v").write_text("".join(btst), encoding="utf-8")
     (rocq / "twins" / f"{slug}_bond_twins.v").write_text("".join(btpf), encoding="utf-8")
+    (rocq / "twins" / f"{slug}_bond_twin_false.v").write_text("".join(brf), encoding="utf-8")
     (rocq / "twins" / f"{slug}_twin_statements.v").write_text("".join(tst), encoding="utf-8")
     (rocq / "twins" / f"{slug}_twins.v").write_text("".join(tpf), encoding="utf-8")
     if gate:
-        gateapps, gate_notproved, optional = gate
+        gate_all, gate_notproved, optional, entered = gate
+        gateapps = [c for c in gate_all if c["action"] not in FLAT_GONE]
         gc = print_gate_statements(slug, rocq, gateapps, gate_notproved, printed, optional, left)
+        ge = print_gate_statements(slug, rocq, gate_all, gate_notproved, printed, optional, left, entries=(entered, left_entries or {}))
+        print(f"{rocq}: the permission gate over the runner's entries: {ge['checks']} checks of {len(ge['actions'])} actions' steps, "
+              f"{ge['known']} known-caller statements, {ge['made']} shown made, {ge['goes']} shown to go on, {ge['twins']} planted bugs shown false; "
+              f"{ge['flat_only']} checks of {ge['flat_only_actions']} actions' steps with no entry form (stated over the flat step alone), {ge['named']} named with a reason")
         print(f"{rocq}: the permission gate: {gc['checks']} checks of {len(gc['actions'])} actions' steps ({gc['need']} the need names), "
               f"{gc['known']} known-caller statements, {gc['made']} shown made, {gc['goes']} shown to go on, {gc['twins']} planted bugs shown false; "
               f"{len(gate_notproved)} actions the need names are not printed")
     print(f"{rocq}: {len([x for x in stated if x[0]['action'] not in FLAT_GONE])} key checks stated over {len({a['action'] for a, _ in stated if a['action'] not in FLAT_GONE})} actions' steps, "
           f"{len(notstated)} checks not stated, {len(left)} actions left; {len(printed)} steps printed; the third promise: "
-          f"{bcount} bond_in_step statements over entries ({len(bnot)} checks not stated, {btcount} planted bugs shown not proved), "
+          f"{bcount} bond_in_step statements over entries ({len(bnot)} checks not stated, {brcount} planted bugs of the bond statements shown false by a computed case, {btcount} shown not proved), "
           f"{vcount['same']} key_same and {vcount['held']} key_held, {vcount['reach']} calls shown reached, {vcount['absent']} checks shown able "
           f"to say absent, {vcount['twins']} twins shown false")
     return 0
@@ -4081,22 +4143,38 @@ def _gate_answers(moves: list, c: dict, kind: str, twin: list, names: bool = Fal
     return "asks", _pass_answers(twin, guard, names)
 
 
-def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved: list, printed: dict, optional: dict, left: dict) -> dict:
+def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved: list, printed: dict, optional: dict, left: dict,
+                          entries: tuple | None = None) -> dict:
     """The permission gate's statements (`{slug}_gate_statements.v`), the proofs (`{slug}_gates.v`) and the planted bugs'
-    statements and proofs of their negation (`twins/{slug}_gate_twin_statements.v`, `twins/{slug}_gate_twins.v`)."""
+    statements and proofs of their negation (`twins/{slug}_gate_twin_statements.v`, `twins/{slug}_gate_twins.v`).
+
+    With `entries` (the actions that have an entry form, and why the others have none; unit `proof: the permission gate is stated
+    over the entries the runner keeps`) the same statements over each such step's print over the runner's entries, by
+    gate_entries_form.v's promise, in `{slug}_gate_entry_statements.v`, `{slug}_gate_entries.v` and the twins beside them; a check
+    of an action with no entry form is named in the file's closing comment with that reason, and the comment's last lines
+    carry the count rocq-check.sh reads again."""
     seam, rt, q = f"grace.{slug}_seam", f"grace.{slug}_seam.runtime_", json.dumps
+    E = "_e" if entries else ""
+    runner = f"grace.{slug}_runner"
+    entered, left_entries = entries if entries else (None, {})
+    stem = f"{slug}_gate_entry" if entries else f"{slug}_gate"
     head = ("(* Generated from library/apps/shared-todo/index.md by tools/grace/lower_app.py --step-rocq; never edited. *)\n\n")
+    form = "key_form gate_form gate_witness gate_entries_form entries_witness" if entries else "key_form gate_form gate_witness"
     imp = (f"Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.\nRequire Import hydra.lib.base hydra.core.lib.lists "
-           f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} grace.{slug}_service key_form gate_form gate_witness")
-    st, pf = [head, imp + ".\nImport ListNotations. Open Scope string_scope.\n\n"], [head, imp + f" {slug}_gate_statements.\nImport ListNotations. Open Scope string_scope.\n\n"]
+           f"hydra.core.lib.logic hydra.core.lib.optionals.\nRequire Import {seam} {runner + ' ' if entries else ''}grace.{slug}_service {form}")
+    st, pf = [head, imp + ".\nImport ListNotations. Open Scope string_scope.\n\n"], [head, imp + f" {stem}_statements.\nImport ListNotations. Open Scope string_scope.\n\n"]
     tst = [head, imp + f" grace.{slug}_twins.\nImport ListNotations. Open Scope string_scope.\n\n"]
-    tpf = [head, imp + f" grace.{slug}_twins {slug}_gate_twin_statements.\nImport ListNotations. Open Scope string_scope.\n\n"]
-    rans = lambda k: f"(hydra.core.lib.optionals.withDefault ({rt}nothing rt) (hydra.core.lib.lists.at_ ({k})%Z answers))"
+    tpf = [head, imp + f" grace.{slug}_twins {stem}_twin_statements.\nImport ListNotations. Open Scope string_scope.\n\n"]
+    if entries:     # the answer at place k: the first of the own answers of the entry there (the entry the step reads it from)
+        rans = lambda k: (f"(hydra.core.lib.optionals.withDefault ({rt}nothing rt) (hydra.core.lib.lists.at_ (0)%Z ({runner}.entry_own "
+                          f"(hydra.core.lib.optionals.withDefault ({runner}.Build_Entry [] []) (hydra.core.lib.lists.at_ ({k})%Z answers)))))")
+    else:
+        rans = lambda k: f"(hydra.core.lib.optionals.withDefault ({rt}nothing rt) (hydra.core.lib.lists.at_ ({k})%Z answers))"
     blocked = lambda g, pol: (f"(fun rt input session injected answers => {rt}tagOf rt {rans(g)} {'<>' if pol else '='} \"permitted\"%string)")
 
     def ex(e, opt):
         if e == ("caller",):
-            return "caller_of rt answers"
+            return f"caller_of{E} rt answers"
         if e[0] == "input":
             return f"{rt}{'omitted' if e[1] in opt else 'field'} rt {q(e[1])}%string input"
         if e[0] == "text":
@@ -4105,22 +4183,27 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
             return f"{rt}join rt [" + "; ".join(ex(x, opt) for x in e[1]) + "]"
         raise GateFinding(f"no statement form for the value {e!r}")
 
-    count = {"checks": 0, "need": 0, "actions": set(), "known": 0, "made": 0, "goes": 0, "twins": 0}
+    count = {"checks": 0, "need": 0, "actions": set(), "known": 0, "made": 0, "goes": 0, "twins": 0, "flat_only": 0, "named": 0}
+    flat_only: dict[str, list] = {}
+    named: list = []
     by_action = {}
     for c in gateapps:
+        if entries and c["action"] not in entered:
+            (named if c["action"] in FLAT_GONE else flat_only.setdefault(c["action"], [])).append(c)
+            count["named" if c["action"] in FLAT_GONE else "flat_only"] += 1
+            continue
         by_action.setdefault(c["action"], []).append(c)
-    from_moves = lambda name: printed[name]
     for name, cs in by_action.items():
         fn = lower_camel_words(name)
-        f = f"grace.{slug}_service.{fn}"
+        f = f"grace.{slug}_service.{fn}" + ("OverEntries" if entries else "")
         opt = optional.get(name, set())
         moves = printed[name]
         count["actions"].add(name)
         # permission 6: a call with no known caller, the session not answered valid, is refused before any check
         st.append(f"(* {name}: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it "
-                  f"(Bonds permission 6; App answer 34). *)\nDefinition gate_{fn}_known : Prop :=\n  gate_ends {f} 0 "
+                  f"(Bonds permission 6; App answer 34). *)\nDefinition gate_{fn}_known{E} : Prop :=\n  gate_ends{E} {f} 0 "
                   f"(fun rt input session injected answers => {rt}tagOf rt {rans(0)} <> \"valid\"%string).\n\n")
-        pf.append(f"Theorem gate_{fn}_known_holds : gate_{fn}_known.\nProof. unfold gate_{fn}_known. ends_proof. Qed.\nPrint Assumptions gate_{fn}_known_holds.\n\n")
+        pf.append(f"Theorem gate_{fn}_known{E}_holds : gate_{fn}_known{E}.\nProof. unfold gate_{fn}_known{E}. ends_proof{E}. Qed.\nPrint Assumptions gate_{fn}_known{E}_holds.\n\n")
         count["known"] += 1
         needs = [x for x in cs if x["kind"] == "need"]
         for c in cs:
@@ -4135,35 +4218,35 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
             wfirst = next(x for x, m in enumerate(moves) if m["kind"] == "call" and (m["atom"], m["action"]) not in _GUARDS)
             first_stated = c["i"] < wfirst
             st.append(f"(* {name}, permission check at place {g}: {what}. *)\n"
-                      f"Definition {nm}_ends : Prop :=\n  gate_ends {f} {g} {b}.\n\n"
-                      + (f"Definition {nm}_first : Prop :=\n  gate_first {f} {g}.\n\n" if first_stated else "")
-                      + f"Definition {nm}_denies : Prop :=\n  gate_denies {f} {g} {b}.\n\n"
-                      f"Definition {nm}_made : Prop :=\n  check_made {f} {g}.\n\n"
-                      f"Definition {nm}_goes : Prop :=\n  goes_on {f} {g} {b}.\n\n")
-            pf += [f"Theorem {nm}_ends_holds : {nm}_ends.\nProof. unfold {nm}_ends. ends_proof. Qed.\nPrint Assumptions {nm}_ends_holds.\n\n"]
+                      f"Definition {nm}_ends{E} : Prop :=\n  gate_ends{E} {f} {g} {b}.\n\n"
+                      + (f"Definition {nm}_first{E} : Prop :=\n  gate_first{E} {f} {g}.\n\n" if first_stated else "")
+                      + f"Definition {nm}_denies{E} : Prop :=\n  gate_denies{E} {f} {g} {b}.\n\n"
+                      f"Definition {nm}_made{E} : Prop :=\n  check_made{E} {f} {g}.\n\n"
+                      f"Definition {nm}_goes{E} : Prop :=\n  goes_on{E} {f} {g} {b}.\n\n")
+            pf += [f"Theorem {nm}_ends{E}_holds : {nm}_ends{E}.\nProof. unfold {nm}_ends{E}. ends_proof{E}. Qed.\nPrint Assumptions {nm}_ends{E}_holds.\n\n"]
             if first_stated:
-                pf.append(f"Theorem {nm}_first_holds : {nm}_first.\nProof. unfold {nm}_first. first_proof. Qed.\nPrint Assumptions {nm}_first_holds.\n\n")
-            pf += [f"Theorem {nm}_denies_holds : {nm}_denies.\nProof. unfold {nm}_denies. denies_proof. Qed.\nPrint Assumptions {nm}_denies_holds.\n\n"]
+                pf.append(f"Theorem {nm}_first{E}_holds : {nm}_first{E}.\nProof. unfold {nm}_first{E}. first_proof{E}. Qed.\nPrint Assumptions {nm}_first{E}_holds.\n\n")
+            pf += [f"Theorem {nm}_denies{E}_holds : {nm}_denies{E}.\nProof. unfold {nm}_denies{E}. denies_proof{E}. Qed.\nPrint Assumptions {nm}_denies{E}_holds.\n\n"]
             widx = next(x for x in range(c["r"] + 1, len(moves)) if moves[x]["kind"] == "call" and (moves[x]["atom"], moves[x]["action"]) not in _GUARDS)
-            pf.append(f"Theorem {nm}_made_holds : {nm}_made.\nProof. unfold {nm}_made. made_check false {_list(_pass_answers(moves, c['i'], False))}. Qed.\n"
-                      f"Print Assumptions {nm}_made_holds.\n\n")
+            pf.append(f"Theorem {nm}_made{E}_holds : {nm}_made{E}.\nProof. unfold {nm}_made{E}. made_check{E} false {_list(_pass_answers(moves, c['i'], False))}. Qed.\n"
+                      f"Print Assumptions {nm}_made{E}_holds.\n\n")
             count["checks"] += 1
             count["made"] += 1
             # go_on runs the step on the witness's mode: where a refusal on two input values being the same stands before the
             # action's own work, the witness reads each field as its own name (G true), so the two differ and the refusal does not fire
             gm = _mode(moves[:widx])
-            pf.append(f"Theorem {nm}_goes_holds : {nm}_goes.\nProof. unfold {nm}_goes. go_on {str(gm).lower()} {_list(_pass_answers(moves, widx, gm))}. Qed.\n"
-                      f"Print Assumptions {nm}_goes_holds.\n\n")
+            pf.append(f"Theorem {nm}_goes{E}_holds : {nm}_goes{E}.\nProof. unfold {nm}_goes{E}. go_on{E} {str(gm).lower()} {_list(_pass_answers(moves, widx, gm))}. Qed.\n"
+                      f"Print Assumptions {nm}_goes{E}_holds.\n\n")
             count["goes"] += 1
-            asks = lambda fnn: (f"gate_asks {fnn} {g} (fun rt input answers => {ex(c['subject'], opt)}) "
+            asks = lambda fnn: (f"gate_asks{E} {fnn} {g} (fun rt input answers => {ex(c['subject'], opt)}) "
                                 f"(fun rt input answers => {ex(c['scope'], opt)})")
             if c["kind"] == "need":
                 count["need"] += 1
-                st.append(f"Definition {nm}_asks : Prop :=\n  {asks(f)}.\n\n")
-                pf.append(f"Theorem {nm}_asks_holds : {nm}_asks.\nProof. unfold {nm}_asks. asks_proof. Qed.\nPrint Assumptions {nm}_asks_holds.\n\n")
+                st.append(f"Definition {nm}_asks{E} : Prop :=\n  {asks(f)}.\n\n")
+                pf.append(f"Theorem {nm}_asks{E}_holds : {nm}_asks{E}.\nProof. unfold {nm}_asks{E}. asks_proof{E}. Qed.\nPrint Assumptions {nm}_asks{E}_holds.\n\n")
             # the planted bugs, each false by a proof of its negation
             for kind, tm in (c.get("twin_moves") or {}).items():
-                tfn = c["twins"].get(kind)
+                tfn = c["twins_entries" if entries else "twins"].get(kind)
                 if tfn is None:
                     continue
                 stmt, ans = _gate_answers(moves, c, kind, tm)
@@ -4175,19 +4258,31 @@ def print_gate_statements(slug: str, rocq: Path, gateapps: list[dict], notproved
                 if gm:
                     stmt, ans = _gate_answers(moves, c, kind, tm, True)
                 tf = f"grace.{slug}_twins.{tfn}"
-                body = {"ends": f"gate_ends {tf} {g} {b}", "first": f"gate_first {tf} {g}", "asks": asks(tf)}[stmt]
-                tnm = f"twin_{nm}_{kind}"
+                body = {"ends": f"gate_ends{E} {tf} {g} {b}", "first": f"gate_first{E} {tf} {g}", "asks": asks(tf)}[stmt]
+                tnm = f"twin_{nm}_{kind}{E}"
                 tst.append(f"Definition {tnm} : Prop :=\n  {body}.\n\n")
-                tpf.append(f"Theorem {tnm}_false : ~ {tnm}.\nProof. unfold {tnm}. refute_{stmt} {str(gm).lower()} {_list(ans)}. Qed.\nPrint Assumptions {tnm}_false.\n\n")
+                tpf.append(f"Theorem {tnm}_false : ~ {tnm}.\nProof. unfold {tnm}. refute_{stmt}{E} {str(gm).lower()} {_list(ans)}. Qed.\nPrint Assumptions {tnm}_false.\n\n")
                 count["twins"] += 1
-    st.append("(* Not stated, each with why:\n" + "".join(f"   {n}: the need names it, and {why}\n" for n, why in notproved)
-              + "   not printed (left to app.ts): " + "; ".join(f"{k}" for k in left) + ". *)\n")
+    if entries:
+        for n, cs in flat_only.items():
+            why = left_entries.get(n, "the action has no entry form")
+            for c in cs:
+                st.append(f"(* flat only: {n}, permission check at place {c['place']}: stated over the flat step alone; its step has no entry form: {why} *)\n")
+        for c in named:
+            st.append(f"(* named: {c['action']}, permission check at place {c['place']}: the flat step has gone and the step has no entry form *)\n")
+        total = count["checks"] + count["flat_only"] + count["named"]
+        count["flat_only_actions"] = len(flat_only)
+        st.append(f"(* count: {total} checks in {len(count['actions']) + len(flat_only) + len({c['action'] for c in named})} steps = {count['checks']} over entries + {count['flat_only']} over the flat step alone "
+                  f"+ {count['named']} named. *)\n")
+    else:
+        st.append("(* Not stated, each with why:\n" + "".join(f"   {n}: the need names it, and {why}\n" for n, why in notproved)
+                  + "   not printed (left to app.ts): " + "; ".join(f"{k}" for k in left) + ". *)\n")
     rocq.mkdir(parents=True, exist_ok=True)
     (rocq / "twins").mkdir(exist_ok=True)
-    (rocq / f"{slug}_gate_statements.v").write_text("".join(st), encoding="utf-8")
-    (rocq / f"{slug}_gates.v").write_text("".join(pf), encoding="utf-8")
-    (rocq / "twins" / f"{slug}_gate_twin_statements.v").write_text("".join(tst), encoding="utf-8")
-    (rocq / "twins" / f"{slug}_gate_twins.v").write_text("".join(tpf), encoding="utf-8")
+    (rocq / f"{stem}_statements.v").write_text("".join(st), encoding="utf-8")
+    (rocq / (f"{slug}_gate_entries.v" if entries else f"{slug}_gates.v")).write_text("".join(pf), encoding="utf-8")
+    (rocq / "twins" / f"{stem}_twin_statements.v").write_text("".join(tst), encoding="utf-8")
+    (rocq / "twins" / f"{stem}_twins.v").write_text("".join(tpf), encoding="utf-8")
     return count
 
 

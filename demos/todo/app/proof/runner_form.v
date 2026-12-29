@@ -29,7 +29,9 @@
    goes on after a refusal; a refusal ends the action with a code that is not the one told; a refusal read as an answer ends the
    action; a check that finds none goes on; a follow-up call dropped; a follow-up's answer put among the step's own; a call for
    each of nothing that never goes on. The planted bugs of each bond statement (the check's refusal dropped, the write made ahead
-   of the check) stand in twins/shared_todo_bond_twins.v, each shown not proved by `bond_proof`.
+   of the check) stand in twins/shared_todo_bond_twin_false.v, each shown false by a computed case on entries_witness.v's world
+   (`refute_bond`), and in twins/shared_todo_bond_twins.v, each shown not proved by `bond_proof` where no entries were found that
+   show it false (the write made ahead is another write than the statement's).
 
    Each theorem is closed under the global context but the bond statements, which rest on equality.v's four trusted statements
    (what `equal` and `gt` mean on strings and whole numbers) as every statement of key_form.v does. *)
