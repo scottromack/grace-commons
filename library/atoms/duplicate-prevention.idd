@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Duplicate Prevention remembers each identity a containing pattern records, for a set time window, and answers whether an identity is still within it.
+Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats. A double click that would post twice, a retried charge, a replayed message and an item added again soon after it was removed are each a repeat. The system records an identity for each thing, a value that names it, asks later whether that identity was recorded within a time window it chose, and decides for itself what to do with a repeat. Also known as a cooldown window, a recency guard or temporal idempotency.
 
 ## What it keeps
 
@@ -189,7 +189,7 @@ Record failure 3: The atom MUST NOT treat a failed write as a breach of an invar
 
 ### What undoes a write
 
-A [Record] is not undone by this atom: no action of the atom takes an entry out of the recorded set, and a guard that has elapsed ends by the window (Operation 7, Non-goal 14; Execution Contract Database 4, Undo 4); a [Check] writes nothing (Invariant 3.1).
+A [Record] is not undone: no action of the atom takes an entry out of the recorded set, and its guard ends when the window duration has elapsed (Operation 7, Non-goal 14; Execution Contract Database 4, Undo 4).
 
 ## While something is so
 
@@ -220,6 +220,8 @@ Non-goal 12: The atom MUST NOT correct clock skew.
 Non-goal 13: A pattern needing a guard whose order never repeats or goes backward MUST compose a logical-clock pattern.
 Non-goal 14: A pattern needing the entry of an identity whose guard has elapsed erased MUST compose a retention pattern.
 ```
+
+NOTE: the owners — a Coordination pattern *(forthcoming)*, for one guard across every instance (Non-goal 4, Non-goal 5); [Event Log](./event-log.idd) (Non-goal 7); Sliding Window *(forthcoming)* (Non-goal 9); [Calendar Time](./calendar-time.idd) (Non-goal 10, Non-goal 11); a Logical Clock pattern *(forthcoming)* (Non-goal 13); [Retention Window](./retention-window.idd) (Non-goal 14).
 
 ## Example
 
