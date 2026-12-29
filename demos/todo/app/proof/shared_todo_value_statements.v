@@ -4,106 +4,7 @@ Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.
 Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.core.lib.optionals.
 Require Import grace.shared_todo_seam grace.shared_todo_service key_form key_witness.
 
-(* Key check 1, call 1: List's Read List is asked about the very value Task's Read Active takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_4_w1 : Prop :=
-  key_same grace.shared_todo_service.moveToList 4 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
-
-(* move to list makes Task's Read Active on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_Task_Read_Active : Prop :=
-  reached grace.shared_todo_service.moveToList "Task"%string "Read Active"%string.
-
-(* Key check 1, call 2: List's Read List is asked about the very value task Ordering's Remove Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_4_w2 : Prop :=
-  key_same grace.shared_todo_service.moveToList 4 "List"%string "Read List"%string 0 "task Ordering"%string "Remove Item"%string 0.
-
-(* move to list makes task Ordering's Remove Item on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_task_Ordering_Remove_Item : Prop :=
-  reached grace.shared_todo_service.moveToList "task Ordering"%string "Remove Item"%string.
-
-(* move to list's check (List's Read List) can say the parent is absent: the promise is not true of a check that never does. *)
-Definition absent_key_moveToList_4 : Prop :=
-  says_absent grace.shared_todo_service.moveToList 4 "List"%string "Read List"%string
-    (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
-
-(* Key check 2, call 1: List's Read List is asked about the very value Task's Move takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_5_w1 : Prop :=
-  key_same grace.shared_todo_service.moveToList 5 "List"%string "Read List"%string 0 "Task"%string "Move"%string 1.
-
-(* move to list makes Task's Move on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_Task_Move : Prop :=
-  reached grace.shared_todo_service.moveToList "Task"%string "Move"%string.
-
-(* Key check 2, call 2: List's Read List is asked about the very value task Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_5_w2 : Prop :=
-  key_same grace.shared_todo_service.moveToList 5 "List"%string "Read List"%string 0 "task Ordering"%string "Place Item"%string 0.
-
-(* move to list makes task Ordering's Place Item on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_task_Ordering_Place_Item : Prop :=
-  reached grace.shared_todo_service.moveToList "task Ordering"%string "Place Item"%string.
-
-(* move to list's check (List's Read List) can say the parent is absent: the promise is not true of a check that never does. *)
-Definition absent_key_moveToList_5 : Prop :=
-  says_absent grace.shared_todo_service.moveToList 5 "List"%string "Read List"%string
-    (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (5)%Z answers)) = "none"%string).
-
-(* Key check 3, call 1: Task's Read Active is asked about the very value Task's Move takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w1 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "Task"%string "Move"%string 0.
-
-(* Key check 3, call 2: Task's Read Active is asked about the very value task Ordering's Remove Item takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w2 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "task Ordering"%string "Remove Item"%string 1.
-
-(* Key check 3, call 3: Task's Read Active is asked about the very value task Ordering's Place Item takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w3 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "task Ordering"%string "Place Item"%string 1.
-
-(* Key check 3, call 4: Task's Read Active is asked about the very value Assignment's Active For takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w4 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "Assignment"%string "Active For"%string 0.
-
-(* move to list makes Assignment's Active For on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_Assignment_Active_For : Prop :=
-  reached grace.shared_todo_service.moveToList "Assignment"%string "Active For"%string.
-
-(* Key check 3, call 5: Task's Read Active is asked about the very value Assignment's Recall For Task takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w5 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "Assignment"%string "Recall For Task"%string 0.
-
-(* move to list makes Assignment's Recall For Task on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_Assignment_Recall_For_Task : Prop :=
-  reached grace.shared_todo_service.moveToList "Assignment"%string "Recall For Task"%string.
-
-(* Key check 3, call 6: Task's Read Active is asked about the very value Reaction's Count takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w6 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "Reaction"%string "Count"%string 0.
-
-(* move to list makes Reaction's Count on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_Reaction_Count : Prop :=
-  reached grace.shared_todo_service.moveToList "Reaction"%string "Count"%string.
-
-(* Key check 3, call 7: Task's Read Active is asked about the very value Reaction's Look Up takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w7 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "Reaction"%string "Look Up"%string 1.
-
-(* move to list makes Reaction's Look Up on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_Reaction_Look_Up : Prop :=
-  reached grace.shared_todo_service.moveToList "Reaction"%string "Look Up"%string.
-
-(* Key check 3, call 8: Task's Read Active is asked about the very value Reaction's Clear takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_moveToList_7_w8 : Prop :=
-  key_held grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string (found "taskId"%string) "Reaction"%string "Clear"%string 0.
-
-(* move to list makes Reaction's Clear on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_moveToList_Reaction_Clear : Prop :=
-  reached grace.shared_todo_service.moveToList "Reaction"%string "Clear"%string.
-
-(* move to list's check (Task's Read Active) can say the parent is absent: the promise is not true of a check that never does. *)
-Definition absent_key_moveToList_7 : Prop :=
-  says_absent grace.shared_todo_service.moveToList 7 "Task"%string "Read Active"%string
-    (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
-
-(* Key check 4, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 1, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_readList_2_w1 : Prop :=
   key_same grace.shared_todo_service.readList 2 "List"%string "Read List"%string 0 "task Ordering"%string "Read Order"%string 0.
 
@@ -111,7 +12,7 @@ Definition value_key_readList_2_w1 : Prop :=
 Definition reach_readList_task_Ordering_Read_Order : Prop :=
   reached grace.shared_todo_service.readList "task Ordering"%string "Read Order"%string.
 
-(* Key check 4, call 2: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 1, call 2: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_readList_2_w2 : Prop :=
   key_same grace.shared_todo_service.readList 2 "List"%string "Read List"%string 0 "Task"%string "Read"%string 0.
 

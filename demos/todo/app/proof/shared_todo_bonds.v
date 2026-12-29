@@ -72,6 +72,54 @@ Theorem bond_restoreTask_5_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond
 Proof. bond_proof 5. Qed.
 Print Assumptions bond_restoreTask_5_w1_holds.
 
+Theorem bond_moveToList_4_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_4_w1 rt.
+Proof. bond_proof 4. Qed.
+Print Assumptions bond_moveToList_4_w1_holds.
+
+Theorem bond_moveToList_4_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_4_w2 rt.
+Proof. bond_proof 4. Qed.
+Print Assumptions bond_moveToList_4_w2_holds.
+
+Theorem bond_moveToList_5_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_5_w1 rt.
+Proof. bond_proof 5. Qed.
+Print Assumptions bond_moveToList_5_w1_holds.
+
+Theorem bond_moveToList_5_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_5_w2 rt.
+Proof. bond_proof 5. Qed.
+Print Assumptions bond_moveToList_5_w2_holds.
+
+Theorem bond_moveToList_7_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w1 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w1_holds.
+
+Theorem bond_moveToList_7_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w2 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w2_holds.
+
+Theorem bond_moveToList_7_w3_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w3 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w3_holds.
+
+Theorem bond_moveToList_7_w4_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w4 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w4_holds.
+
+Theorem bond_moveToList_7_w5_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w5 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w5_holds.
+
+Theorem bond_moveToList_7_w6_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w6 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w6_holds.
+
+Theorem bond_moveToList_7_w7_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w7 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w7_holds.
+
+Theorem bond_moveToList_7_w8_holds (rt : grace.shared_todo_seam.Runtime) : bond_moveToList_7_w8 rt.
+Proof. bond_proof 7. Qed.
+Print Assumptions bond_moveToList_7_w8_holds.
+
 Theorem bond_setDueDate_3_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_setDueDate_3_w1 rt.
 Proof. bond_proof 3. Qed.
 Print Assumptions bond_setDueDate_3_w1_holds.

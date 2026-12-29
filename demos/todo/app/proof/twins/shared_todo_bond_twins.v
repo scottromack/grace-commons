@@ -25,6 +25,33 @@ Proof. intro rt. Fail (solve [bond_proof 3]). Abort.
 Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_deleteTask_3_w2_ahead rt.
 Proof. intro rt. Fail (solve [bond_proof 3]). Abort.
 
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_4_w2_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 4]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_5_w2_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 5]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_7_w2_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 7]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_7_w3_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 7]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_7_w4_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 7]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_7_w5_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 7]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_7_w6_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 7]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_7_w7_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 7]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_7_w8_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 7]). Abort.
+
 Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_setDueDate_3_w2_ahead rt.
 Proof. intro rt. Fail (solve [bond_proof 3]). Abort.
 

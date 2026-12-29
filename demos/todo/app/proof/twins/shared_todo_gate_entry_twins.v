@@ -229,6 +229,62 @@ Theorem twin_gate_restoreTask_2_scope_e_false : ~ twin_gate_restoreTask_2_scope_
 Proof. unfold twin_gate_restoreTask_2_scope_e. refute_asks_e false ["valid"; "x"; "permitted"]. Qed.
 Print Assumptions twin_gate_restoreTask_2_scope_e_false.
 
+Theorem twin_gate_moveToList_1_unread_e_false : ~ twin_gate_moveToList_1_unread_e.
+Proof. unfold twin_gate_moveToList_1_unread_e. refute_ends_e false ["valid"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_1_unread_e_false.
+
+Theorem twin_gate_moveToList_1_dropped_e_false : ~ twin_gate_moveToList_1_dropped_e.
+Proof. unfold twin_gate_moveToList_1_dropped_e. refute_ends_e false ["valid"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_1_dropped_e_false.
+
+Theorem twin_gate_moveToList_1_ahead_e_false : ~ twin_gate_moveToList_1_ahead_e.
+Proof. unfold twin_gate_moveToList_1_ahead_e. refute_first_e false ["valid"]. Qed.
+Print Assumptions twin_gate_moveToList_1_ahead_e_false.
+
+Theorem twin_gate_moveToList_2_unread_e_false : ~ twin_gate_moveToList_2_unread_e.
+Proof. unfold twin_gate_moveToList_2_unread_e. refute_ends_e false ["valid"; "x"; "denied"]. Qed.
+Print Assumptions twin_gate_moveToList_2_unread_e_false.
+
+Theorem twin_gate_moveToList_2_dropped_e_false : ~ twin_gate_moveToList_2_dropped_e.
+Proof. unfold twin_gate_moveToList_2_dropped_e. refute_asks_e true ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_2_dropped_e_false.
+
+Theorem twin_gate_moveToList_2_ahead_e_false : ~ twin_gate_moveToList_2_ahead_e.
+Proof. unfold twin_gate_moveToList_2_ahead_e. refute_first_e false ["valid"; "x"]. Qed.
+Print Assumptions twin_gate_moveToList_2_ahead_e_false.
+
+Theorem twin_gate_moveToList_2_subject_e_false : ~ twin_gate_moveToList_2_subject_e.
+Proof. unfold twin_gate_moveToList_2_subject_e. refute_asks_e true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_2_subject_e_false.
+
+Theorem twin_gate_moveToList_2_scope_e_false : ~ twin_gate_moveToList_2_scope_e.
+Proof. unfold twin_gate_moveToList_2_scope_e. refute_asks_e true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_2_scope_e_false.
+
+Theorem twin_gate_moveToList_3_unread_e_false : ~ twin_gate_moveToList_3_unread_e.
+Proof. unfold twin_gate_moveToList_3_unread_e. refute_ends_e true ["valid"; "x"; "permitted"; "denied"]. Qed.
+Print Assumptions twin_gate_moveToList_3_unread_e_false.
+
+Theorem twin_gate_moveToList_3_dropped_e_false : ~ twin_gate_moveToList_3_dropped_e.
+Proof. unfold twin_gate_moveToList_3_dropped_e. refute_asks_e true ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_3_dropped_e_false.
+
+Theorem twin_gate_moveToList_3_ahead_e_false : ~ twin_gate_moveToList_3_ahead_e.
+Proof. unfold twin_gate_moveToList_3_ahead_e. refute_first_e false ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_3_ahead_e_false.
+
+Theorem twin_gate_moveToList_3_subject_e_false : ~ twin_gate_moveToList_3_subject_e.
+Proof. unfold twin_gate_moveToList_3_subject_e. refute_asks_e true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_3_subject_e_false.
+
+Theorem twin_gate_moveToList_3_scope_e_false : ~ twin_gate_moveToList_3_scope_e.
+Proof. unfold twin_gate_moveToList_3_scope_e. refute_asks_e true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_3_scope_e_false.
+
+Theorem twin_gate_moveToList_3_twice_e_false : ~ twin_gate_moveToList_3_twice_e.
+Proof. unfold twin_gate_moveToList_3_twice_e. refute_asks_e true ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions twin_gate_moveToList_3_twice_e_false.
+
 Theorem twin_gate_setDueDate_1_unread_e_false : ~ twin_gate_setDueDate_1_unread_e.
 Proof. unfold twin_gate_setDueDate_1_unread_e. refute_ends_e false ["valid"; "permitted"]. Qed.
 Print Assumptions twin_gate_setDueDate_1_unread_e_false.

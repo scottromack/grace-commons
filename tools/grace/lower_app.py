@@ -3877,7 +3877,7 @@ def _list(xs: list) -> str:
 # The actions whose flat step has left (unit `proof: the runner ends an action itself, and its proofs print for every action`,
 # step 6): the app drives them over the runner's entries, so the flat step and the flat statements of it (key, value, twin and
 # gate statements) are not printed; their bond statements, over the entries, are. Each action that moves to the runner joins it.
-FLAT_GONE = frozenset({"leave list", "finish reset", "change password", "revoke agent key", "remove agent", "App permission 49", "accept", "who am I", "who I act for", "read my email", "sign out", "set user name", "set my place", "rename list", "make list", "add task", "edit task", "move task", "delete task", "restore task", "set due date", "clear due date", "set reaction", "replace reaction", "clear reaction", "clear any reaction", "take", "drop", "unassign", "reassign", "complete", "reopen task", "cancel invitation", "decline", "make agent", "add agent", "delete list", "sign in", "finish sign up"})
+FLAT_GONE = frozenset({"leave list", "move to list", "finish reset", "change password", "revoke agent key", "remove agent", "App permission 49", "accept", "who am I", "who I act for", "read my email", "sign out", "set user name", "set my place", "rename list", "make list", "add task", "edit task", "move task", "delete task", "restore task", "set due date", "clear due date", "set reaction", "replace reaction", "clear reaction", "clear any reaction", "take", "drop", "unassign", "reassign", "complete", "reopen task", "cancel invitation", "decline", "make agent", "add agent", "delete list", "sign in", "finish sign up"})
 
 
 def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], left: dict, printed: dict,

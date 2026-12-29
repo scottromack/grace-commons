@@ -278,6 +278,64 @@ Definition gate_restoreTask_2_goes_e : Prop :=
 Definition gate_restoreTask_2_asks_e : Prop :=
   gate_asks_e grace.shared_todo_service.restoreTaskOverEntries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
+(* move to list: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
+Definition gate_moveToList_known_e : Prop :=
+  gate_ends_e grace.shared_todo_service.moveToListOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
+
+(* move to list, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
+Definition gate_moveToList_1_ends_e : Prop :=
+  gate_ends_e grace.shared_todo_service.moveToListOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition gate_moveToList_1_first_e : Prop :=
+  gate_first_e grace.shared_todo_service.moveToListOverEntries 1.
+
+Definition gate_moveToList_1_denies_e : Prop :=
+  gate_denies_e grace.shared_todo_service.moveToListOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition gate_moveToList_1_made_e : Prop :=
+  check_made_e grace.shared_todo_service.moveToListOverEntries 1.
+
+Definition gate_moveToList_1_goes_e : Prop :=
+  goes_on_e grace.shared_todo_service.moveToListOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+(* move to list, permission check at place 2: Term need permission asks `<list id>:author` of the known caller (Bonds permission 2, 3). *)
+Definition gate_moveToList_2_ends_e : Prop :=
+  gate_ends_e grace.shared_todo_service.moveToListOverEntries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition gate_moveToList_2_first_e : Prop :=
+  gate_first_e grace.shared_todo_service.moveToListOverEntries 2.
+
+Definition gate_moveToList_2_denies_e : Prop :=
+  gate_denies_e grace.shared_todo_service.moveToListOverEntries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition gate_moveToList_2_made_e : Prop :=
+  check_made_e grace.shared_todo_service.moveToListOverEntries 2.
+
+Definition gate_moveToList_2_goes_e : Prop :=
+  goes_on_e grace.shared_todo_service.moveToListOverEntries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition gate_moveToList_2_asks_e : Prop :=
+  gate_asks_e grace.shared_todo_service.moveToListOverEntries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+(* move to list, permission check at place 3: Term need permission asks `<new list id>:author` of the known caller (Bonds permission 2, 3). *)
+Definition gate_moveToList_3_ends_e : Prop :=
+  gate_ends_e grace.shared_todo_service.moveToListOverEntries 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (3)%Z answers))))) <> "permitted"%string).
+
+Definition gate_moveToList_3_first_e : Prop :=
+  gate_first_e grace.shared_todo_service.moveToListOverEntries 3.
+
+Definition gate_moveToList_3_denies_e : Prop :=
+  gate_denies_e grace.shared_todo_service.moveToListOverEntries 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (3)%Z answers))))) <> "permitted"%string).
+
+Definition gate_moveToList_3_made_e : Prop :=
+  check_made_e grace.shared_todo_service.moveToListOverEntries 3.
+
+Definition gate_moveToList_3_goes_e : Prop :=
+  goes_on_e grace.shared_todo_service.moveToListOverEntries 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (3)%Z answers))))) <> "permitted"%string).
+
+Definition gate_moveToList_3_asks_e : Prop :=
+  gate_asks_e grace.shared_todo_service.moveToListOverEntries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
 (* set due date: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_setDueDate_known_e : Prop :=
   gate_ends_e grace.shared_todo_service.setDueDateOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
@@ -1064,10 +1122,7 @@ Definition gate_leaveList_5_made_e : Prop :=
 Definition gate_leaveList_5_goes_e : Prop :=
   goes_on_e grace.shared_todo_service.leaveListOverEntries 5 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (5)%Z answers))))) = "permitted"%string).
 
-(* flat only: move to list, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* flat only: move to list, permission check at place 2: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* flat only: move to list, permission check at place 3: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read list, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read invitations, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read invitations, permission check at place 2: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* count: 59 checks in 37 steps = 53 over entries + 6 over the flat step alone + 0 named. *)
+(* count: 59 checks in 37 steps = 56 over entries + 3 over the flat step alone + 0 named. *)

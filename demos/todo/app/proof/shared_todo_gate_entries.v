@@ -341,6 +341,78 @@ Theorem gate_restoreTask_2_asks_e_holds : gate_restoreTask_2_asks_e.
 Proof. unfold gate_restoreTask_2_asks_e. asks_proof_e. Qed.
 Print Assumptions gate_restoreTask_2_asks_e_holds.
 
+Theorem gate_moveToList_known_e_holds : gate_moveToList_known_e.
+Proof. unfold gate_moveToList_known_e. ends_proof_e. Qed.
+Print Assumptions gate_moveToList_known_e_holds.
+
+Theorem gate_moveToList_1_ends_e_holds : gate_moveToList_1_ends_e.
+Proof. unfold gate_moveToList_1_ends_e. ends_proof_e. Qed.
+Print Assumptions gate_moveToList_1_ends_e_holds.
+
+Theorem gate_moveToList_1_first_e_holds : gate_moveToList_1_first_e.
+Proof. unfold gate_moveToList_1_first_e. first_proof_e. Qed.
+Print Assumptions gate_moveToList_1_first_e_holds.
+
+Theorem gate_moveToList_1_denies_e_holds : gate_moveToList_1_denies_e.
+Proof. unfold gate_moveToList_1_denies_e. denies_proof_e. Qed.
+Print Assumptions gate_moveToList_1_denies_e_holds.
+
+Theorem gate_moveToList_1_made_e_holds : gate_moveToList_1_made_e.
+Proof. unfold gate_moveToList_1_made_e. made_check_e false ["valid"]. Qed.
+Print Assumptions gate_moveToList_1_made_e_holds.
+
+Theorem gate_moveToList_1_goes_e_holds : gate_moveToList_1_goes_e.
+Proof. unfold gate_moveToList_1_goes_e. go_on_e true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions gate_moveToList_1_goes_e_holds.
+
+Theorem gate_moveToList_2_ends_e_holds : gate_moveToList_2_ends_e.
+Proof. unfold gate_moveToList_2_ends_e. ends_proof_e. Qed.
+Print Assumptions gate_moveToList_2_ends_e_holds.
+
+Theorem gate_moveToList_2_first_e_holds : gate_moveToList_2_first_e.
+Proof. unfold gate_moveToList_2_first_e. first_proof_e. Qed.
+Print Assumptions gate_moveToList_2_first_e_holds.
+
+Theorem gate_moveToList_2_denies_e_holds : gate_moveToList_2_denies_e.
+Proof. unfold gate_moveToList_2_denies_e. denies_proof_e. Qed.
+Print Assumptions gate_moveToList_2_denies_e_holds.
+
+Theorem gate_moveToList_2_made_e_holds : gate_moveToList_2_made_e.
+Proof. unfold gate_moveToList_2_made_e. made_check_e false ["valid"; "x"]. Qed.
+Print Assumptions gate_moveToList_2_made_e_holds.
+
+Theorem gate_moveToList_2_goes_e_holds : gate_moveToList_2_goes_e.
+Proof. unfold gate_moveToList_2_goes_e. go_on_e true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions gate_moveToList_2_goes_e_holds.
+
+Theorem gate_moveToList_2_asks_e_holds : gate_moveToList_2_asks_e.
+Proof. unfold gate_moveToList_2_asks_e. asks_proof_e. Qed.
+Print Assumptions gate_moveToList_2_asks_e_holds.
+
+Theorem gate_moveToList_3_ends_e_holds : gate_moveToList_3_ends_e.
+Proof. unfold gate_moveToList_3_ends_e. ends_proof_e. Qed.
+Print Assumptions gate_moveToList_3_ends_e_holds.
+
+Theorem gate_moveToList_3_first_e_holds : gate_moveToList_3_first_e.
+Proof. unfold gate_moveToList_3_first_e. first_proof_e. Qed.
+Print Assumptions gate_moveToList_3_first_e_holds.
+
+Theorem gate_moveToList_3_denies_e_holds : gate_moveToList_3_denies_e.
+Proof. unfold gate_moveToList_3_denies_e. denies_proof_e. Qed.
+Print Assumptions gate_moveToList_3_denies_e_holds.
+
+Theorem gate_moveToList_3_made_e_holds : gate_moveToList_3_made_e.
+Proof. unfold gate_moveToList_3_made_e. made_check_e false ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions gate_moveToList_3_made_e_holds.
+
+Theorem gate_moveToList_3_goes_e_holds : gate_moveToList_3_goes_e.
+Proof. unfold gate_moveToList_3_goes_e. go_on_e true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions gate_moveToList_3_goes_e_holds.
+
+Theorem gate_moveToList_3_asks_e_holds : gate_moveToList_3_asks_e.
+Proof. unfold gate_moveToList_3_asks_e. asks_proof_e. Qed.
+Print Assumptions gate_moveToList_3_asks_e_holds.
+
 Theorem gate_setDueDate_known_e_holds : gate_setDueDate_known_e.
 Proof. unfold gate_setDueDate_known_e. ends_proof_e. Qed.
 Print Assumptions gate_setDueDate_known_e_holds.
