@@ -246,7 +246,7 @@ Definition execution_contract_read_8_deliver : Prop :=
     (* every write the call makes is one a rule of the action names: a record *)
     forall w, In w (grace.notification_seam.deliverOutcome_writes out) -> (exists r : grace.notification.Notification, w = grace.notification_seam.Write_Record r).
 
-(* Execution Contract Read 8, the fields, for [Deliver]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (notification id, status, terminal stamp named). *)
+(* Execution Contract Read 8, the fields, for [Deliver]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (delivery instant, notification id, status named). *)
 Definition execution_contract_read_8_fields_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification) (out : grace.notification_seam.DeliverOutcome),
     (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
@@ -255,7 +255,7 @@ Definition execution_contract_read_8_fields_deliver : Prop :=
     grace.notification.notification_notificationId notification = notificationId ->
     deliver rt reads notificationId = inr out ->
     forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.deliverOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification ->
-      grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification /\ grace.notification.notification_deliveredAt w = grace.notification.notification_deliveredAt notification /\ grace.notification.notification_failedAt w = grace.notification.notification_failedAt notification /\ grace.notification.notification_expiredAt w = grace.notification.notification_expiredAt notification.
+      grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification /\ grace.notification.notification_failedAt w = grace.notification.notification_failedAt notification /\ grace.notification.notification_expiredAt w = grace.notification.notification_expiredAt notification.
 
 (* Execution Contract Read 8, for [Fail]: an admitted call writes only what a rule of its action names. *)
 Definition execution_contract_read_8_fail : Prop :=
@@ -264,7 +264,7 @@ Definition execution_contract_read_8_fail : Prop :=
     (* every write the call makes is one a rule of the action names: a record *)
     forall w, In w (grace.notification_seam.failOutcome_writes out) -> (exists r : grace.notification.Notification, w = grace.notification_seam.Write_Record r).
 
-(* Execution Contract Read 8, the fields, for [Fail]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (notification id, status, terminal stamp named). *)
+(* Execution Contract Read 8, the fields, for [Fail]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (failure instant, notification id, status named). *)
 Definition execution_contract_read_8_fields_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification) (out : grace.notification_seam.FailOutcome),
     (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
@@ -273,7 +273,7 @@ Definition execution_contract_read_8_fields_fail : Prop :=
     grace.notification.notification_notificationId notification = notificationId ->
     fail rt reads notificationId = inr out ->
     forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.failOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification ->
-      grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification /\ grace.notification.notification_deliveredAt w = grace.notification.notification_deliveredAt notification /\ grace.notification.notification_failedAt w = grace.notification.notification_failedAt notification /\ grace.notification.notification_expiredAt w = grace.notification.notification_expiredAt notification.
+      grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification /\ grace.notification.notification_deliveredAt w = grace.notification.notification_deliveredAt notification /\ grace.notification.notification_expiredAt w = grace.notification.notification_expiredAt notification.
 
 (* Execution Contract Read 8, for [Expire]: an admitted call writes only what a rule of its action names. *)
 Definition execution_contract_read_8_expire : Prop :=
@@ -282,7 +282,7 @@ Definition execution_contract_read_8_expire : Prop :=
     (* every write the call makes is one a rule of the action names: a record *)
     forall w, In w (grace.notification_seam.expireOutcome_writes out) -> (exists r : grace.notification.Notification, w = grace.notification_seam.Write_Record r).
 
-(* Execution Contract Read 8, the fields, for [Expire]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (notification id, status, terminal stamp named). *)
+(* Execution Contract Read 8, the fields, for [Expire]: a record the call writes under the key of the record it addresses keeps that record's value of each field no rule of the action names (lapse instant, notification id, status named). *)
 Definition execution_contract_read_8_fields_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification) (out : grace.notification_seam.ExpireOutcome),
     (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
@@ -291,7 +291,7 @@ Definition execution_contract_read_8_fields_expire : Prop :=
     grace.notification.notification_notificationId notification = notificationId ->
     expire rt reads notificationId = inr out ->
     forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.expireOutcome_writes out) -> grace.notification.notification_notificationId w = grace.notification.notification_notificationId notification ->
-      grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification /\ grace.notification.notification_deliveredAt w = grace.notification.notification_deliveredAt notification /\ grace.notification.notification_failedAt w = grace.notification.notification_failedAt notification /\ grace.notification.notification_expiredAt w = grace.notification.notification_expiredAt notification.
+      grace.notification.notification_recipientRef w = grace.notification.notification_recipientRef notification /\ grace.notification.notification_payload w = grace.notification.notification_payload notification /\ grace.notification.notification_createdAt w = grace.notification.notification_createdAt notification /\ grace.notification.notification_deliveredAt w = grace.notification.notification_deliveredAt notification /\ grace.notification.notification_failedAt w = grace.notification.notification_failedAt notification.
 
 
 End AnyBuild.

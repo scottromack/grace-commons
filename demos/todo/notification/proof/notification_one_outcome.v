@@ -16,6 +16,10 @@ Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.
 #[local] Instance gt_means_z : Gt_means.
 Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.
 
+(* What equal means on NotificationState, a value set the rules compare: two of its values are equal exactly when they are the same value. Trusted, not proved; a person reads it. *)
+Axiom equal_notification_state : forall a b : grace.notification.NotificationState, @hydra_eq grace.notification.NotificationState a b = true <-> a = b.
+#[export] Instance equal_means_notification_state : Equal_means grace.notification.NotificationState := equal_notification_state.
+
 (* What it is for a build to pass [Create]: every statement the page makes about it alone. *)
 Definition passes_create (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.notification_seam.CreateRejection) (grace.notification_seam.CreateOutcome)) : Prop :=
   operation_4 f /\

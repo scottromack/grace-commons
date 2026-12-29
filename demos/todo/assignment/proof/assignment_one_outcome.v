@@ -16,6 +16,10 @@ Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.
 #[local] Instance gt_means_z : Gt_means.
 Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.
 
+(* What equal means on AssignmentState, a value set the rules compare: two of its values are equal exactly when they are the same value. Trusted, not proved; a person reads it. *)
+Axiom equal_assignment_state : forall a b : grace.assignment.AssignmentState, @hydra_eq grace.assignment.AssignmentState a b = true <-> a = b.
+#[export] Instance equal_means_assignment_state : Equal_means grace.assignment.AssignmentState := equal_assignment_state.
+
 (* What it is for a build to pass [Assign]: every statement the page makes about it alone. *)
 Definition passes_assign (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.AssignRejection) (grace.assignment_seam.AssignOutcome)) : Prop :=
   execution_contract_input_3_assign f /\

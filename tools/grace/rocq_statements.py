@@ -4382,17 +4382,30 @@ class Printer:
         return kinds
 
     def named_fields(self, act: R.Action) -> set[str]:
-        """The fields a rule of the action names as written, read from the rules' trees and never from the printed function:
-        the field an effect rule stamps, gives, sets or replaces (`field`, `member ... sets`), and each input the contract's
-        Input 4 has the call record as the field of its name, for an action that records."""
+        """The fields a rule of the action sets, read from the rules' trees and never from the printed function: the
+        field an effect rule stamps, gives, sets or records on the record the call addresses (`field`, `member ... sets`),
+        and each input the contract's Input 4 has the call record as the field of its name, for an action that records.
+        A field a rule only mentions is not named: `leave the assignment's task reference with no active assignment`
+        (Assignment Operation 12) and `record ... for the old assignment's task reference` (Operation 19) set none, and a
+        field of the new record (`role new`) is no field of the addressed one. Where a rule's words are a Term over
+        several fields (Notification's `terminal stamp`), the field the rule's `per action` row gives this action is the
+        one named; where they are the name of no field and stand for none, the printer stops and names the rule (unit
+        `proof: no printed statement is false of the printed code, and four open actions close`, step 2 and 7)."""
         named: set[str] = set()
         for er in self.effects:
             if act.name not in [a.name for a in er["acts"]]:
                 continue
+            verb = next((((s.get("detail") or {}).get("verb")) for s in er["shapes"] if s["shape"] == "effect"), None)
             for sh in er["shapes"]:
                 d = sh.get("detail") or {}
                 if sh["shape"] == "field" and d.get("field"):
-                    named.add(d["field"])
+                    f = (d.get("per action") or {}).get(act.name, d["field"])
+                    if verb == "leave" or d.get("role") == "new" or (verb == "record" and d.get("role") == "old"):
+                        continue
+                    if f not in self.lx.fields:
+                        raise Unstated(f"{er['label']}: '{f}' is the name of no field of the {self.lx.record}, and "
+                                       f"the rule gives none for [{act.name}]")
+                    named.add(f)
                 if sh["shape"] == "member" and d.get("sets"):
                     named.add(d["sets"])
         if "record" in self.write_kinds(act):
@@ -4723,8 +4736,25 @@ class Printer:
                 "Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.",
                 "#[local] Instance gt_means_z : Gt_means.",
                 "Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.",
-                ""]
+                ""] + self.value_set_equalities()
         return "\n".join(head + [b + "\n" for b in body])
+
+    def value_set_equalities(self) -> list[str]:
+        """What `equal` means on each value set the atom prints (Notification's state, Permissions' grant state,
+        Assignment's state): one trusted statement for each, in the words of task_equality.v's `equal_task_state`, and the
+        instance it gives refusal_form's class, which a branch that tests a status reads (unit `proof: no printed
+        statement is false of the printed code, and four open actions close`, step 4). Trusted, not proved: Hydra's
+        library declares hydra_eq an axiom over every type."""
+        out: list[str] = []
+        for t, cs in self.pr.ctors.items():
+            if not t.startswith(self.ns + ".") or not all(self.pr.ctor_arg.get(c) == "unit" for c in cs):
+                continue
+            n = re.sub(r"(?<!^)([A-Z])", r"_\1", t.split(".")[-1]).lower()
+            out += [f"(* What equal means on {t.split('.')[-1]}, a value set the rules compare: two of its values are equal exactly "
+                    "when they are the same value. Trusted, not proved; a person reads it. *)",
+                    f"Axiom equal_{n} : forall a b : {t}, @hydra_eq {t} a b = true <-> a = b.",
+                    f"#[export] Instance equal_means_{n} : Equal_means {t} := equal_{n}.", ""]
+        return out
 
     def module(self, stmts: list[Statement], form: str = FORM) -> str:
         head = [f"(* Generated from library/{self.page.parent.name}/{self.page.name} by tools/grace/rocq_statements.py: one "
