@@ -5,6 +5,7 @@
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.notification grace.notification_seam grace.notification_service.
+Require Import host_laws.
 
 (* The read after a call's writes, as the store keeps them (demos/todo/store/store.sdd: a put stands the
    record under its key in place of any record the key named, a remove takes out the record the key names;
@@ -348,6 +349,8 @@ Definition invariant_8_1_kept_by_deliver : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.DeliverOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt a) (grace.notification_seam.runtime_instantKey rt b)) (grace.notification_seam.read_now reads) (fun i : string => exists t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) /\ grace.notification.notification_createdAt t = i) ->
     deliver rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.notification_seam.deliverOutcome_writes out)).
@@ -393,6 +396,8 @@ Definition invariant_8_2_kept_by_fail : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.FailOutcome),
     (* the invariant holds of the read *)
     invariant_8_2 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt a) (grace.notification_seam.runtime_instantKey rt b)) (grace.notification_seam.read_now reads) (fun i : string => exists t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) /\ grace.notification.notification_createdAt t = i) ->
     fail rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.notification_seam.failOutcome_writes out)).
@@ -438,6 +443,8 @@ Definition invariant_8_3_kept_by_expire : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (out : grace.notification_seam.ExpireOutcome),
     (* the invariant holds of the read *)
     invariant_8_3 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt a) (grace.notification_seam.runtime_instantKey rt b)) (grace.notification_seam.read_now reads) (fun i : string => exists t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) /\ grace.notification.notification_createdAt t = i) ->
     expire rt reads notificationId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_3 rt (after reads (grace.notification_seam.expireOutcome_writes out)).

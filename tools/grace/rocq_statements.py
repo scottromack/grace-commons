@@ -5586,7 +5586,15 @@ class Invariants:
                 continue
             ds = [x.get("detail") or {} for x in e["shapes"]]
             if any(d.get("constant") in ("now", "injected now") for d in ds):
-                out |= {f for d in ds for f in (d.get("field"), d.get("as"))
+                # a Term over several fields (Notification's `terminal stamp`) stands for the field its `per action` row
+                # gives the action, or any of them where no action is named (unit `atom: Notification cites the
+                # contract's clock rule, and its folder is printed again`)
+                def named(d):
+                    pa = d.get("per action") or {}
+                    if not pa or d.get("field") in self.pr.lx.fields:
+                        return [d.get("field"), d.get("as")]
+                    return [pa.get(act.name)] if act is not None else list(pa.values())
+                out |= {f for d in ds for f in named(d)
                         if f in self.pr.lx.fields and not (act is not None and d.get("role") == "new")}
         return out
 

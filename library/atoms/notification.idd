@@ -500,7 +500,7 @@ Term transition: the evaluation of one call against the notification records, as
 
 Term business caller: the business caller per Execution Contract Logic confinement 14.
 
-Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance: [Deliver], [Fail] and [Expire] are the operations that compare, since Invariant 8.1 through 8.3 compare the terminal stamp each writes from now only with the creation instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance: [Deliver], [Fail] and [Expire] are the operations that compare, since Invariant 8.1 through 8.3 compare the terminal stamp each writes from now only with the creation instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7, Execution Contract Logic confinement 18 and Execution Contract Logic confinement 24).
 
 Term assurance level: whether the deployment is a high-assurance deployment, `high-assurance` or `standard`; `standard` where a deployment declares none (Capability requirement 10).
 
