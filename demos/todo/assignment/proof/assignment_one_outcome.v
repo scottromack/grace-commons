@@ -25,6 +25,7 @@ Definition passes_assign (f : forall (_ : grace.assignment_seam.Runtime) , foral
   operation_6 f /\
   state_5 f /\
   operation_40_assign f /\
+  operation_72_assign f /\
   operation_1 f /\
   operation_2 f /\
   execution_contract_read_8_assign f /\
@@ -48,6 +49,7 @@ Definition passes_recall (f : forall (_ : grace.assignment_seam.Runtime) , foral
   operation_10 f /\
   state_6 f /\
   operation_40_recall f /\
+  operation_72_recall f /\
   operation_11 f /\
   operation_12 f /\
   execution_contract_input_4_recall f /\
@@ -69,6 +71,7 @@ Definition recall_one_outcome (f : forall (_ : grace.assignment_seam.Runtime) , 
 
 (* What it is for a build to pass [Recall For Task]: every statement the page makes about it alone. *)
 Definition passes_recall_for_task (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.RecallForTaskOutcome)) : Prop :=
+  operation_72_recall_for_task f /\
   operation_49 f /\
   operation_50 f /\
   operation_53 f /\
@@ -115,6 +118,7 @@ Definition passes_reassign (f : forall (_ : grace.assignment_seam.Runtime) , for
   operation_17 f /\
   state_7 f /\
   operation_40_reassign f /\
+  operation_73_reassign f /\
   operation_18 f /\
   operation_19 f /\
   operation_30b f /\
