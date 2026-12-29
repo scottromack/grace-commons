@@ -97,38 +97,6 @@ Theorem absent_key_moveToList_7_holds : absent_key_moveToList_7.
 Proof. unfold absent_key_moveToList_7. say_absent true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
 Print Assumptions absent_key_moveToList_7_holds.
 
-Theorem value_key_drop_2_w1_holds : value_key_drop_2_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_drop_2_w1_holds.
-
-Theorem reach_drop_Task_Read_Active_holds : reach_drop_Task_Read_Active.
-Proof. unfold reach_drop_Task_Read_Active. reach false ["valid"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions reach_drop_Task_Read_Active_holds.
-
-Theorem value_key_drop_2_w2_holds : value_key_drop_2_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_drop_2_w2_holds.
-
-Theorem reach_drop_list_Ordering_Place_Item_holds : reach_drop_list_Ordering_Place_Item.
-Proof. unfold reach_drop_list_Ordering_Place_Item. reach false ["valid"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_drop_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_drop_2_holds : absent_key_drop_2.
-Proof. unfold absent_key_drop_2. say_absent false ["valid"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_drop_2_holds.
-
-Theorem value_key_drop_4_w1_holds : value_key_drop_4_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_drop_4_w1_holds.
-
-Theorem reach_drop_Assignment_Release_holds : reach_drop_Assignment_Release.
-Proof. unfold reach_drop_Assignment_Release. reach false ["valid"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_drop_Assignment_Release_holds.
-
-Theorem absent_key_drop_4_holds : absent_key_drop_4.
-Proof. unfold absent_key_drop_4. say_absent false ["valid"; "permitted"; "x"; "x"; "absent"]. Qed.
-Print Assumptions absent_key_drop_4_holds.
-
 Theorem value_key_unassign_2_w1_holds : value_key_unassign_2_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_unassign_2_w1_holds.

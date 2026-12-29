@@ -71,21 +71,6 @@ Definition twin_gate_moveToList_3_scope : Prop :=
 Definition twin_gate_moveToList_3_twice : Prop :=
   gate_asks grace.shared_todo_twins.moveToList_gate3_twice 3 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
-Definition twin_gate_drop_1_unread : Prop :=
-  gate_ends grace.shared_todo_twins.drop_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) <> "permitted"%string).
-
-Definition twin_gate_drop_1_dropped : Prop :=
-  gate_asks grace.shared_todo_twins.drop_gate1_dropped 1 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
-
-Definition twin_gate_drop_1_ahead : Prop :=
-  gate_first grace.shared_todo_twins.drop_gate1_ahead 1.
-
-Definition twin_gate_drop_1_subject : Prop :=
-  gate_asks grace.shared_todo_twins.drop_gate1_subject 1 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
-
-Definition twin_gate_drop_1_scope : Prop :=
-  gate_asks grace.shared_todo_twins.drop_gate1_scope 1 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
-
 Definition twin_gate_unassign_1_unread : Prop :=
   gate_ends grace.shared_todo_twins.unassign_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) <> "permitted"%string).
 

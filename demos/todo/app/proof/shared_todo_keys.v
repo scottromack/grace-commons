@@ -64,26 +64,6 @@ Theorem key_moveToList_7_w8_holds : key_moveToList_7_w8.
 Proof. precedes_proof. Qed.
 Print Assumptions key_moveToList_7_w8_holds.
 
-Theorem key_drop_2_holds : key_drop_2.
-Proof. key_proof. Qed.
-Print Assumptions key_drop_2_holds.
-
-Theorem key_drop_2_w1_holds : key_drop_2_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_drop_2_w1_holds.
-
-Theorem key_drop_2_w2_holds : key_drop_2_w2.
-Proof. precedes_proof. Qed.
-Print Assumptions key_drop_2_w2_holds.
-
-Theorem key_drop_4_holds : key_drop_4.
-Proof. key_proof. Qed.
-Print Assumptions key_drop_4_holds.
-
-Theorem key_drop_4_w1_holds : key_drop_4_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_drop_4_w1_holds.
-
 Theorem key_unassign_2_holds : key_unassign_2.
 Proof. key_proof. Qed.
 Print Assumptions key_unassign_2_holds.
