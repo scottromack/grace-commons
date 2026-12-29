@@ -123,6 +123,22 @@ test("Operation 80 does not fire: [Register] answers right", async () => {
   assert.equal(outcome(await register(rt, inj, "a principal ref", "a credential material", "a credential type", "2026-12-31T09:00:00Z")), "right");
 });
 
+test("Operation 87 fires: [Register] answers invalidRequest", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type c1", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  assert.equal(outcome(await register(rt, inj, "a principal ref", "a credential material", "a type with no default", "  ")), "left:invalidRequest");
+});
+
+test("Operation 87 does not fire: [Register] answers right", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type c1", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  assert.equal(outcome(await register(rt, inj, "a principal ref", "a credential material", "a credential type", "  ")), "right");
+});
+
 test("String 7 fires (1 of 2): [Register] answers invalidRequest", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
       { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type c1", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -307,6 +323,22 @@ test("Operation 81 does not fire: [Rotate] answers right", async () => {
   assert.equal(outcome(await rotate(rt, inj, "c1", "a new credential material", "2026-12-31T09:00:00Z")), "right");
 });
 
+test("Operation 88 fires: [Rotate] answers invalidRequest", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a type with no default", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  assert.equal(outcome(await rotate(rt, inj, "c1", "a new credential material", "  ")), "left:invalidRequest");
+});
+
+test("Operation 88 does not fire: [Rotate] answers right", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  assert.equal(outcome(await rotate(rt, inj, "c1", "a new credential material", "  ")), "right");
+});
+
 test("Execution Contract Input 3 fires (1 of 2) (on the credential id: notKnown answers first): [Rotate] answers notKnown", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
       { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type c1", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -478,6 +510,28 @@ test("case row 260: [Revoke] no credential carries the credential id answers [No
   const me: any = undefined;
   const r: any = await revoke(rt, inj, "c9", "a revoked by ref", "a reason");
   assert.equal(outcome(r), "left:notKnown");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 329: [Register] a blank expiry instant, for a credential type naming no default validity answers [Invalid Request]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type c1", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  const me: any = undefined;
+  const r: any = await register(rt, inj, "a principal ref", "a credential material", "a type with no default", "  ");
+  assert.equal(outcome(r), "left:invalidRequest");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 452: [Rotate] the credential effective-active and alone, a blank expiry instant, its credential type naming no default validity answers [Invalid Request]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a type with no default", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  const me: any = { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a type with no default", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } };
+  const r: any = await rotate(rt, inj, "c1", "a new credential material", "  ");
+  assert.equal(outcome(r), "left:invalidRequest");
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 

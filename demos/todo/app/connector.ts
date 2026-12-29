@@ -7,40 +7,28 @@
 // Read, Delegation's Validate Token, Credential's Read and Session's Issue, one transaction, Term access token); the
 // handler calls the one action with that session and hands the session token to no caller (App permission 51). A call
 // whose token does not verify answers 401 and calls no action of the app (App permission 50, App permission 54).
-// Nothing here is written by hand per action: the tool list is read from the flows the page lowers.
+// Nothing here is written by hand per action: the tool list, each tool's inputs and its description are printed from
+// the page's Connector table (tools/grace/lower_app.py --connector).
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { bearerAuth } from "@hono/mcp/auth";
-import { act, AGENTS_ACTIONS, openAgentSession, openTokenSession } from "./app.js";
+import { act, openAgentSession, openTokenSession } from "./app.js";
+import { tools as printed } from "./gen/shared_todo_connector.js";
 import { resourceMetadata } from "./oauth.js";
-import { flows } from "./gen/shared_todo_flow.js";
 import type { Store } from "../store/store.js";
 import type { Deps } from "../store/runner.js";
 
-const WORDS: Record<string, string> = {
-  "make list": "Make a new list you author; the person you act for is its author too.",
-  "read list": "Read a list you are on: its tasks, who is on it, and who holds each task.",
-  "read my lists": "Read every list you are on, with its name and open task count.",
-  "take": "Take a task that no one holds, so it is yours.",
-  "drop": "Drop a task you hold.",
-  "complete": "Check a task off.",
-  "reopen task": "Put a checked task back.",
-  "set reaction": "Set your one emoji on a task (heart, fire, ice, thumbs-up, thumbs-down, eyes).",
-  "clear reaction": "Clear the emoji you set on a task.",
-};
-const toolName = (action: string) => action.replace(/ /g, "_");
 // An input's name as the tool schema spells it: the Anthropic API takes only ^[a-zA-Z0-9_.-]{1,64}$ in a property name, so
 // the Actions table's "list id" is `list_id` here (the app's own spelling is kept inside; a call may carry either).
 export const propName = (input: string) => input.replace(/ /g, "_");
-const actionOf = new Map([...AGENTS_ACTIONS].map((a) => [toolName(a), a]));
+const actionOf = new Map<string, string>(printed.map((t) => [t.name, t.action]));
 
-/** The tools, read from the flows the page lowers: one for each agent's action, its inputs the Actions table's. */
-export const tools = () => [...AGENTS_ACTIONS].sort().map((action) => {
-  const inputs: { name: string; optional: boolean }[] = (flows as any)[action].inputs;
-  return { name: toolName(action), description: WORDS[action] ?? action,
-           inputSchema: { type: "object", properties: Object.fromEntries(inputs.map((i) => [propName(i.name), { type: "string" }])),
-                          required: inputs.filter((i) => !i.optional).map((i) => propName(i.name)) } };
-});
+/** The tools, as the page's Connector table prints them (gen/shared_todo_connector.ts): one for each row, in its order,
+ *  its name, its Description and its inputs in the Actions table's order. */
+export const tools = () => printed.map((t) => ({
+  name: t.name, description: t.description,
+  inputSchema: { type: "object", properties: Object.fromEntries(t.inputs.map((i) => [propName(i.name), { type: "string" }])),
+                 required: t.inputs.filter((i) => !i.optional).map((i) => propName(i.name)) } }));
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -96,7 +84,7 @@ async function handle(store: Store, deps: () => Deps, req: Request, session: str
   if (method === "tools/call") {
     const action = actionOf.get(String(params?.name));
     if (!action) return rpcError(id, -32602, `no tool ${params?.name}`);
-    const names = new Map<string, string>(((flows as any)[action].inputs as { name: string }[]).map((i) => [propName(i.name), i.name]));
+    const names = new Map<string, string>(printed.find((t) => t.action === action)!.inputs.map((i) => [propName(i.name), i.name]));
     const args = Object.fromEntries(Object.entries(params?.arguments ?? {}).map(([k, v]) => [names.get(k) ?? k, v]));
     const out: any = await act(store, deps(), action, session, args);
     const ok = out.tag === "right";

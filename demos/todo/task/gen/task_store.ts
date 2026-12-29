@@ -16,5 +16,6 @@ export const plans: Record<string, Plan> = {
   move: {"inputs": ["taskId", "listId"], "reads": [{"name": "r1", "kind": "key", "where": [{"field": "taskId", "from": {"input": "taskId"}}]}, {"name": "r2", "kind": "set", "where": [{"field": "listId", "from": {"input": "listId"}}, {"field": "state", "from": {"member": "pending"}}]}]},
   deleteListTasks: {"inputs": ["listId"], "reads": [{"name": "r1", "kind": "set", "where": [{"field": "listId", "from": {"input": "listId"}}]}]},
   read: {"inputs": ["listId", "window"], "reads": [{"name": "r1", "kind": "set", "where": [{"field": "listId", "from": {"input": "listId"}}, {"field": "state", "from": {"member": "pending"}}]}, {"name": "r2", "kind": "set", "where": [{"field": "listId", "from": {"input": "listId"}}, {"field": "state", "from": {"member": "done"}}]}]},
+  readActive: {"inputs": ["listId"], "reads": [{"name": "r1", "kind": "set", "where": [{"field": "listId", "from": {"input": "listId"}}, {"field": "state", "from": {"member": "pending"}}]}]},
   readTask: {"inputs": ["taskId"], "reads": [{"name": "r1", "kind": "key", "where": [{"field": "taskId", "from": {"input": "taskId"}}]}]},
 };

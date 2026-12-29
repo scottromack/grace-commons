@@ -100,12 +100,17 @@ seal 34: IF another instance of the atom that the deployment declares names the 
 
 No cut of [Seal] is undone: Capability requirement 2 holds the latest checkpoint's place from falling, so a cut stays final, and a later [Seal] cuts a later slice (Execution Contract Undo 4).
 
-## While something is so
+## What is and what should never be (Invariants)
 
 ```
 Deleted: Invariant 1. Capability requirement 1 owns it: the atom keeps no record, so the claim over the log's records is the seal offer's to meet (Standard label 15, Standard label 16).
 Deleted: Invariant 2. Capability requirement 2 owns it, for the same reason.
 Deleted: Invariant 3. Capability requirement 3 owns it: one holder per key is the lock offer's (Lease Invariant 1), and seal 16 and seal 31 bind this atom's acquires.
+```
+
+## While something is so
+
+```
 Deleted: seal cadence 4a. The run's own slice read under the lock is the count; the starter counts nothing (seal 17, seal 3).
 Deleted: seal cadence 4b. With no starter count, no count stands for the slice.
 Deleted: seal cadence 5. The time arm is per-event's backstop (seal cadence 3); the run of seal cadence 5a is its common path.
@@ -161,7 +166,7 @@ A rule that the deployment MUST set a setting is met by the setting's default wh
   Term chained mechanism: a mechanism under which each seal commits to its predecessor.
 
 - **mechanism credential**
-  Term mechanism credential: the material [Seal] passes to the seal's Seal on every seal: a signing key for a keyed mechanism, a client credential of a time-stamp authority for an anchored one. *Default:* empty (unkeyed).
+  Term mechanism credential: the material [Seal] passes to the seal's Seal on every seal: a signing key for a keyed mechanism, a client credential of a time-stamp authority for an anchored one. Where the deployment rotates the signing key, the key id that signs is the one Signing Key Ring answers as the ring's current key (Signing Key Ring Operation 11). *Default:* empty (unkeyed).
   ```
   mechanism credential 1: The atom MUST pass mechanism credential to the seal's Seal on every seal.
   mechanism credential 2: The atom MUST pass mechanism credential through unchanged.
@@ -205,11 +210,11 @@ Term need lock: key opaque; holder opaque; span duration; calls acquire, time le
 
 Term need journal: records log record; calls read; arms events, invalid-query; keep duration; tamper sealed; stream the log the instance seals.
 
-Term need seal: calls Seal, Reaches; arms Seal: evidence id, mechanism-failure, invalid-request, storage-failure / Reaches: reach place, none; reach sequence number.
+Term need seal: calls Seal, Reaches; arms evidence id, mechanism-failure, invalid-request, storage-failure, reach place, none; reach sequence number; stream the log the instance seals.
 
 Term lock span: `(seal completion bound + call timeout)`.
 
-The lock need's arms are the offer's, by call: the acquire answers expires_at or unavailable, the time left call answers remaining_term or none, and the release answers released or not-held, each of them also no answer (Lease Term offer lock). The lock need is met by a lock offer, its key the one the deployment's declaration of the instance names and its holder the seal holder; its span is the lock span (Lease Operation 3). The journal need is the read of the log's records beginning past sealed through and of its tail, over the stream the instance seals. The seal need is met by a seal offer whose reach word is sequence number (Bonds seal 1): its request for a checkpoint is the one of [Seal] (seal 4) and its read of the latest checkpoint is how [Seal] reads sealed through (seal 17). The host makes both seal calls at this atom's seam, in a call of [Seal], whose rules name them (Bonds seal 2). A state-unavailable a call answers is none of a need's arms (Bonds Term partial failure); it is [Seal]'s own answer, unchanged (Execution Contract Partial failure 3): the call wrote nothing (Execution Contract Read 3), so no seal stands over it, and seal 21 releases the lock. The atom keeps no seal record and needs no key of the offering atom: what a cut answered is read back by the read of the latest checkpoint.
+The lock need's arms are the offer's, by call: the acquire answers expires_at or unavailable, the time left call answers remaining_term or none, and the release answers released or not-held, each of them also no answer (Lease Term offer lock). The lock need is met by a lock offer, its key the one the deployment's declaration of the instance names and its holder the seal holder; its span is the lock span (Lease Operation 3). The journal need is the read of the log's records beginning past sealed through and of its tail, over the stream the instance seals. The seal need names the stream the journal need names, the log the instance seals, and is met by a seal offer whose reach word is sequence number (Bonds seal 1 and Bonds seal 5): its request for a checkpoint is the one of [Seal] (seal 4) and its read of the latest checkpoint is how [Seal] reads sealed through (seal 17). The host makes both seal calls at this atom's seam, in a call of [Seal], whose rules name them (Bonds seal 2). A state-unavailable a call answers is none of a need's arms (Bonds Term partial failure); it is [Seal]'s own answer, unchanged (Execution Contract Partial failure 3): the call wrote nothing (Execution Contract Read 3), so no seal stands over it, and seal 21 releases the lock. The atom keeps no seal record and needs no key of the offering atom: what a cut answered is read back by the read of the latest checkpoint.
 
 ## Left to others
 
@@ -291,7 +296,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-12-16 — Sealer's page is cut to its predesign.** *Chose:* every window a gap between run starts, the events arm a periodic run with a threshold, per-event the append-step run after the commit plus the time arm, a refusal of its own for the seal-19 stop, one writer per stream and per guard key as start checks (rounds/side/sealer/predesign.md). *Over:* five delta rounds that cured one bound at a time. *Because:* every finding of Final Critiques 2 to 5 was a bound or duty with no origin instant, evaluation instant or channel (Scott's yes, 2026-12-16 02:17Z, on the commit rule).
+- **2026-12-16 — Sealer's page is cut to its predesign.** *Chose:* every window a gap between run starts, the events arm a periodic run with a threshold, per-event the append-step run after the commit plus the time arm, a refusal of its own for the seal-19 stop, one writer per stream and per guard key as start checks. *Over:* five delta rounds that cured one bound at a time. *Because:* every finding of Final Critiques 2 to 5 was a bound or duty with no origin instant, evaluation instant or channel (on the commit rule).
 </details>
 
 NOTE: End of Sealer.

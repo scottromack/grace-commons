@@ -38,7 +38,7 @@ Projection: due date
 Identity 1: The atom MUST identify a due date by the item reference.
 ```
 
-Term item reference: the string naming the item a due date is for, such as a task, a loan or a bill, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it.
+Term item reference: the string naming the item a due date is for, such as a task, a loan or a bill, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Item Reference
 
@@ -241,14 +241,12 @@ A [Set] that recorded a due date is undone by a [Clear], and one that moved a du
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 3: The deployment MUST NOT normalize an item reference at the seam.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term string cap: the bound on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it.
-
-NOTE: Capability requirement 3 is the atom's own rule for the canonical form of an item reference, which stands in place of Execution Contract Logic confinement 13, so each item reference is recorded as the call carries it (Execution Contract Input 4; Identity 2, Identity 3).
 
 ## Needs
 
@@ -271,7 +269,7 @@ Non-goal 7: The atom MUST NOT tell who may set a due date.
 NOTE: the owners — a composing pattern that keeps a time of day at a place, as [Calendar Time](./calendar-time.idd)'s note on keeping a time of day says (Non-goal 1); [Calendar Time](./calendar-time.idd), which keeps places (Non-goal 2); the composing pattern that knows the reader's place, which reads a due day's span there through [Calendar Time](./calendar-time.idd) (Non-goal 3, Composition note 2); Scheduler *(forthcoming)* (Non-goal 4); [Recurrence](./recurrence.idd) (Non-goal 5); the composing pattern, through the key need (Non-goal 6); the app's permission, gated before the call (Non-goal 7).
 
 ```
-Composition note 1: A composing pattern MUST own what this atom declines.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern that tells a person where a due day stands from the person's date MUST read the due day in the person's place.
 ```
 
@@ -368,10 +366,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-08
-formal: pending — no model; the proof of record is Rocq against the generated code
+formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 and Composition note 1 deleted, each owned by the Execution Contract line its tombstone names), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-08 — Final Critique 3, a delta round, frozen at 2d22c5df — foundational count 0, clean
 
-retired labels: 0
+retired labels: 2
 open: none
 ```
 

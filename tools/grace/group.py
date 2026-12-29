@@ -3,7 +3,7 @@
 (assets/design/lowering-task.md, *One action, one function*; unit `build: Task lowers by form`, step 3).
 
     python3 tools/grace/group.py library/atoms/task.idd [--json]
-    python3 tools/grace/group.py library/apps/todo/index.md [--json]     (an app page: group_app)
+    python3 tools/grace/group.py library/apps/shared-todo/index.md [--json]     (an app page: group_app)
 
 Each code-bearing rule that resolve.py resolved goes to every action its subject names, in one role:
   read     the addressed record, read inside the transaction (Execution Contract Database 1, 2; Read 1)

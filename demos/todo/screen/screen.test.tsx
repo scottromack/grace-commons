@@ -1,6 +1,6 @@
 // ai-built: the 1.0 pages' tests (screen.sdd), run on the memory store through the app's actions, as the server
 // answers them: a page's address loaded whole, and the page's own requests (FX-Request) for a piece or a call, script
-// being required (Scott, 2026-12-06): with script off a page shows only the layout's notice. Each page, each Job of library/apps/todo/index.md the pages carry, the wrapper-div rule, an id on every island
+// being required (Scott, 2026-12-06): with script off a page shows only the layout's notice. Each page, each Job of library/apps/shared-todo/index.md the pages carry, the wrapper-div rule, an id on every island
 // and every row in it. A person is made through the pages themselves (sign up from the mailed link), as the app's own
 // tests make one through its actions; what a browser keeps across a redraw is morph.test.tsx's.
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES, openAppPlace } from "../app/app.js";
+import { act, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, nextFreeName, screen } from "./screen.js";
 import { providers, settingsOf } from "../app/provider.js";
@@ -24,8 +24,7 @@ const FX = { "FX-Request": "true" };
 async function fresh() {
   const store = new MemoryStore();
   for (const t of TABLES) await store.declare(t);
-  await openAppPlace(store, deps());
-  const sent: { mail: Mail; link: string }[] = [];
+    const sent: { mail: Mail; link: string }[] = [];
   return { store, sent, app: screen({ store, deps, mail: (mail, link) => sent.push({ mail, link }) }) };
 }
 type App = Awaited<ReturnType<typeof fresh>>;
@@ -594,7 +593,7 @@ test("Job 7: an address that holds an account opens accept or decline, signed in
                "This invitation has expired or was already answered.");
 });
 
-test("Job 2 and 3 on the page: a member takes and drops; the author drops; the first check-off shows its completer's circle", async () => {
+test("Job 2 and 3 on the page: a member takes and drops; the author's Drop calls unassign; the first check-off shows its completer's circle (the drop and unassign rows)", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
   // a list no one else is on shows no Take or Drop (the Take and Drop bullet)
@@ -610,11 +609,12 @@ test("Job 2 and 3 on the page: a member takes and drops; the author drops; the f
   html = await text(req(a, `/tasks/${milk}/drop?list=${id}`, { body: {}, session: bo }));
   assert.match(html, new RegExp(`id="take-${milk}"`));
   await req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo });
-  // the author sees who holds it and Drop; a second take says someone is on it
+  // the author sees who holds it and Drop, which calls unassign (drop answers not-held on another's claim: the drop row,
+  // the unassign row; Assignment Operation 66); a second take says someone is on it
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(card(html, id), new RegExp(`id="drop-${milk}"`));
+  assert.match(card(html, id), new RegExp(`action="/tasks/${milk}/unassign\\?list=${id}"[^>]*>\\s*<button id="drop-${milk}"`));
   assert.equal(said(await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Someone is already on that task.");
-  html = await text(req(a, `/tasks/${milk}/drop?list=${id}`, { body: {}, session: ana }));
+  html = await text(req(a, `/tasks/${milk}/unassign?list=${id}`, { body: {}, session: ana }));
   assert.match(html, new RegExp(`id="take-${milk}"`));
   assert.doesNotMatch(html, new RegExp(`id="who-${milk}"`));
   // the old addresses are gone
@@ -734,8 +734,9 @@ test("your account: set user name, change password and delete account, each by i
 
 // ---- Shared Todo's due-dates module and the task row on the pages (units `build: the live app takes due dates and the
 // completed view` and `build: the live app takes the task row`): the date on a row and its popover, the emoji, set my
-// place; the Today and Completed pages left with `build: the live app drops Today and Completed`. The tests' clock reads 2026-12-04 00:00Z, the evening of 2026-12-03 in the app
-// place (America/Chicago), so that is today where the reader holds no place of their own.
+// place; the Today and Completed pages left with `build: the live app drops Today and Completed`. The tests' clock reads 2026-12-04 00:00Z, so 2026-12-04 is today in Calendar Time's
+// default place, UTC, where the reader holds no place of their own (Term caller's place; no app place: App permission
+// 61, 62 deleted).
 test("Job 8 on the page: the author's date is a button opening the date picker popover; set due date and No date; an overdue date alone is red; a day that is no date says so", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
@@ -752,7 +753,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   assert.doesNotMatch(new RegExp(`<li id="task-${milk}"[^>]*>`).exec(html)![0], /destructive/);
   assert.match(html, new RegExp(`id="date-${milk}"[^>]*autofocus=""|id="date-${milk}"`));
   assert.match(html, new RegExp(`<button type="button" id="date-clear-${milk}"[^>]*fx-action="/tasks/${milk}/due/clear\\?list=${id}"[^>]*>No date</button>`));
-  html = await text(req(a, `/tasks/${eggs}/due?list=${id}`, { body: { "due day": "2026-12-03" }, session: ana, fx: true }));
+  html = await text(req(a, `/tasks/${eggs}/due?list=${id}`, { body: { "due day": "2026-12-04" }, session: ana, fx: true }));
   assert.doesNotMatch(new RegExp(`id="date-${eggs}"[^>]*>`).exec(html)![0], /destructive/);   // due today: not red
   assert.doesNotMatch(new RegExp(`id="date-${eggs}"[^>]*>.*?</button>`, "s").exec(html)![0], /data-overdue/);   // and no !
   // February 29 of a year with none: said on the list (Due Date's invalid-date); the picker offers only real dates
@@ -764,11 +765,11 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": milk });
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(html, new RegExp(`<span id="date-${eggs}" data-col="date" class="block w-full px-3 py-2 text-right text-base text-muted-foreground"><time datetime="2026-12-03"`));
+  assert.match(html, new RegExp(`<span id="date-${eggs}" data-col="date" class="block w-full px-3 py-2 text-right text-base text-muted-foreground"><time datetime="2026-12-04"`));
   assert.doesNotMatch(html, new RegExp(`id="date-${milk}"|Due\\?`));
 });
 
-test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?, no X; anyone on the list sets the one emoji; the setter clears it; the author changes it; to anyone else it is no button", async () => {
+test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?, no X; anyone on the list sets the one emoji; the setter clears it; the author replaces it (replace reaction); to anyone else it is no button", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
   await act(a.store, deps(), "set due date", ana, { "list id": id, "task id": milk, "due day": "2026-12-10" });
@@ -794,11 +795,13 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
   assert.match(cys, new RegExp(`<span id="emoji-${milk}" class="grid place-items-center p-2.5 text-xl leading-5">🔥</span><span class="tip">Set by bo@example.com</span>`));
   assert.equal(said(await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "ice" }, session: cy, fx: true })), `said-${id}`),
                "Someone already set this task&#39;s emoji.");
-  // to ana, the author: a button opening the six, the set one marked, with Clear
+  // to ana, the author: a button opening the six, the set one marked, each calling replace reaction, with Clear calling
+  // clear any reaction (the replace reaction and clear any reaction rows)
   const anas = card(await text(req(a, "/lists", { session: ana })), id);
   assert.match(anas, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" class="[^"]*">🔥</button><span class="tip">Set by bo@example.com</span>`));
-  assert.match(anas, new RegExp(`<button type="button" id="emoji-clear-${milk}"[^>]*fx-action="/tasks/${milk}/unreact\\?list=${id}"`));
-  html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "ice" }, session: ana, fx: true }));
+  assert.match(anas, new RegExp(`<form id="emoji-pop-${milk}" popover="auto" method="post" action="/tasks/${milk}/replace\\?list=${id}"`));
+  assert.match(anas, new RegExp(`<button type="button" id="emoji-clear-${milk}"[^>]*fx-action="/tasks/${milk}/unreact-any\\?list=${id}"`));
+  html = await text(req(a, `/tasks/${milk}/replace?list=${id}`, { body: { "reaction name": "ice" }, session: ana, fx: true }));
   assert.match(html, new RegExp(`id="emoji-${milk}"[^>]*>🧊</button><span class="tip">Set by ana@example.com</span>`));
   html = await text(req(a, `/tasks/${milk}/unreact?list=${id}`, { body: {}, session: ana, fx: true }));
   assert.match(html, new RegExp(`id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk"`));
@@ -834,11 +837,12 @@ test("set my place on the lists page's load: the lists read again in the reader'
   // the page calls set my place on load, then reads the lists again in that place (Term caller's place)
   assert.match(main, /<form id="place" method="post" action="\/place" hidden="" fx-action="\/place" fx-method="post" fx-target="#lists" fx-swap="morph">/);
   assert.doesNotMatch(/<form id="place".*?<\/form>/s.exec(main)![0], /name="then"/);
-  assert.doesNotMatch(new RegExp(`id="date-${milk}"[^>]*>`).exec(main)![0], /destructive/);   // due today in Chicago
-  // in Tokyo, 2026-12-04 has begun: milk is overdue there, its date red
-  const there = await text(req(a, "/place", { body: { "time zone": "Asia/Tokyo", "week start": "monday" }, session: ana, fx: true }));
+  // no place of the reader's own: the default place, UTC, where 2026-12-03 has ended, so milk is overdue, its date red
+  assert.match(new RegExp(`id="date-${milk}"[^>]*>`).exec(main)![0], /text-destructive/);
+  // in Los Angeles it is still 2026-12-03: milk is due today there, not red
+  const there = await text(req(a, "/place", { body: { "time zone": "America/Los_Angeles", "week start": "sunday" }, session: ana, fx: true }));
   assert.ok(there.startsWith('<section id="lists"'));
-  assert.match(there, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive`));
+  assert.doesNotMatch(new RegExp(`id="date-${milk}"[^>]*>`).exec(there)![0], /destructive/);
   // the deleted pages: the app's own not-found, signed in or out (Scott, 2026-12-17 1:47 PM Central)
   for (const path of ["/today", "/completed", `/lists/${id}/completed`]) {
     for (const session of [ana, undefined]) {

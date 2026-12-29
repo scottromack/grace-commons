@@ -62,7 +62,7 @@ Two cautions on record:
 - **`modules.txt` is the wrong-axis index, not the concept list.** It manifests Frappe app modules (Accounts, Stock, Selling, HR…) — ERPNext's decomposition by business area. Concepts are smeared across those boundaries (the wrong-axis problem above); the file says *where to point the extractor*, not *what the concepts are*. Do not mistake the module list for the concept inventory.
 - **Phase-2, not the first experiment.** ERPNext is large precisely *because* it is juicy. The first run must be small with single-concept ground truth (the experiment above); ERPNext is the saturation test — "does mining a real ERP keep surfacing the ~27 atoms, or expose gaps?" — run only once the pipeline works on something tiny.
 
-## Phase-1 candidate repos (shortlisted 2026-06-12, not yet sized — Scott to run SpecGraph)
+## Phase-1 candidate repos (shortlisted 2026-06-12, not yet sized — the maintainer to run SpecGraph)
 
 The first run is a *pipeline debug*, so the target must be small with single-concept ground truth (an existing atom). Two surfaced from a quick search; sequence them:
 

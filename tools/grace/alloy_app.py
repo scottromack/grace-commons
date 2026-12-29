@@ -16,7 +16,10 @@ What it reads, from the page and its atoms alone:
   carries`, which resolve.py stops on; a scope of an agent or of the caller (`keeper`, `is-agent`) is reported, not
   modeled;
 - the referential integrity checks, in the refusal order (Term refusal order): the resolved confirm and refuse-where forms (App check 1
-  and 7, 3 and 8, 5, 17 and 18), and the forms resolve.py stops on: `<action> MUST answer `denied` where Permissions'
+  and 7, 3 and 8, 5, 17 and 18), App check 1's `the read of Task the action's row names` where the row names Task's Read
+  Active (a done task not-known at App check 1, App check 5's job until 2026-12-25), the atom guards GUARDS names
+  (Assignment Operation 6, and Operation 57 for reassign's not-known, App check 23's until 2026-12-25), App check 82 for
+  remove agent's recall (App check 47's until 2026-12-25), and the forms resolve.py stops on: `<action> MUST answer `denied` where Permissions'
   Permitted of the new assignee on the scope `member` of the list ... does not answer permitted` (App check 22),
   `... MUST answer `not-known` where Assignment's Active For of the task id the call carries answers none` (App
   check 23), `... MUST answer `not-known` where List's Read List of the new list id ... answers none` (App check 28),
@@ -114,15 +117,24 @@ WRITES = {
                                  r"\[Reassign\] MUST record EXACTLY ONE active assignment for the old assignment's task "
                                  r"reference\."],
     ("Assignment", "Recall"): [r"\[Recall\] MUST stand the assignment in recalled"],
+    ("Assignment", "Reassign For Task"): [r"\[Reassign For Task\] MUST stand the task reference's active assignment in "
+                                          r"transferred\.",
+                                          r"\[Reassign For Task\] MUST record EXACTLY ONE active assignment for the task "
+                                          r"reference\."],
     ("Permissions", "Grant"): [r"IF no active grant matches the pair THEN \[Grant\] MUST record EXACTLY ONE grant per "
                                r"successful call, the grant carrying the pair\.",
                                r"IF no active grant matches the pair THEN \[Grant\] MUST stand the grant in active\."],
     ("Permissions", "Revoke"): [r"\[Revoke\] MUST stand the grant in revoked"],
 }
-# An atom's own refusal the model holds, a guard of the form `IF an active <record> EXISTS for the <input> THEN [A]
-# MUST answer <refusal>` (Assignment Operation 6).
-GUARDS = {("Assignment", "Assign"): r"IF an active assignment EXISTS for the task reference THEN \[Assign\] MUST answer "
-                                    r"already-assigned\."}
+# An atom's own refusal the model holds, a guard of the form `IF [no] active <record> EXISTS for the <input> THEN [A]
+# MUST answer <refusal>` (Assignment Operation 6; Operation 57, Reassign For Task's not-known, which the app's reassign
+# answers since App check 23 left the page with the unit `app: the designs' moves that need no ruling`): (its form, the
+# model's condition, the model's answer).
+GUARDS = {("Assignment", "Assign"): (r"IF an active assignment EXISTS for the task reference THEN \[Assign\] MUST answer "
+                                     r"already-assigned\.", "some a: S.activeA | a.atask = t", "Refused"),
+          ("Assignment", "Reassign For Task"): (r"IF no active assignment EXISTS for the task reference THEN \[Reassign For "
+                                                r"Task\] MUST answer not-known\.", "no a: S.activeA | a.atask = t",
+                                                "NotKnown")}
 READS = {("Permissions", "Permitted"), ("Permissions", "Read"), ("Assignment", "Active For"), ("Assignment", "History For"),
          ("Task", "Read"), ("Task", "Read Task"), ("List", "Read List")}
 JOINED = ("Permissions", "List", "Task", "Assignment")
@@ -204,7 +216,7 @@ class AppPrinter:
             found = [self._atom_has(atom, p) for p in pats]
             self.writes_ok[(atom, action)] = all(found)
             rep["writes from"][f"{atom}'s {action}"] = [f"{atom} {f}" if f else "not found" for f in found]
-        self.guards_ok = {k: self._atom_has(k[0], p) for k, p in GUARDS.items()}
+        self.guards_ok = {k: self._atom_has(k[0], g[0]) for k, g in GUARDS.items()}
         # the gate
         self.gate = {}
         for a in self.app["actions"]:
@@ -255,7 +267,8 @@ class AppPrinter:
             ("App check 5", "pending", "NotKnown", r"MUST answer `not-known` where the task App check 1's read answers "
                                                    r"is a done task"),
             ("App check 22", "assignee member", "Denied", r"MUST answer `denied` where Permissions' Permitted of the new "
-                                                          r"assignee on the scope `member` of the list the call carries "
+                                                          r"assignee on the scope `member` of the list the call carries"
+                                                          r"(?:, asked in the action's one transaction,)? "
                                                           r"does not answer permitted"),
             ("App check 23", "active", "NotKnown", r"MUST answer `not-known` where Assignment's Active For of the task id "
                                                    r"the call carries answers none"),
@@ -264,7 +277,8 @@ class AppPrinter:
             ("App check 54", "own or author", "Denied", r"MUST answer `denied` where the task App check 1's read answers has "
                                                         r"an active assignee other than the caller AND Permissions' "
                                                         r"Permitted of the caller on the scope `author` of the list the "
-                                                        r"call carries does not answer permitted"),
+                                                        r"call carries(?:, asked in the action's one transaction,)? does "
+                                                        r"not answer permitted"),
         ]
         found = {}
         # a referential integrity check the page no longer states is Bonds Key 21, Key 24 and Key 33 (the key taken, not only written)
@@ -276,6 +290,8 @@ class AppPrinter:
                 "App check 18": ["restore task"], "App check 28": ["move to list"]}
         for labl, kind, ans, pat in forms:
             t = self.rules.get(labl, "")
+            if not t and labl not in owed:
+                continue        # a check the page no longer carries (App check 5, App check 23) owes nothing here
             if not t and widened and labl in owed:
                 for a in owed[labl]:
                     if a in self.checks:
@@ -288,6 +304,15 @@ class AppPrinter:
                 rep["checks"].append(labl)
             else:
                 rep["unstated"].append(f"{labl}: no form for its words")
+        # App check 1 confirms the read of Task the action's row names (the unit `app: the designs' moves that need no
+        # ruling`, cross.md, C5's home): where that read is Task's Read Active, which answers the active set alone (Task
+        # Term active set: pending tasks, none removed), a done task is not-known at App check 1 (App check 5 until then)
+        if re.search(r"MUST confirm, in the action's one transaction, that the read of Task the action's row names "
+                     r"answers the task id", self.rules.get("App check 1", "")):
+            for a in acts_of("App check 1"):
+                if a in self.checks and "Task's Read Active" in self._row(a):
+                    found.setdefault(a, []).append(("App check 1", "pending", "NotKnown"))
+            rep["checks"].append("App check 1")
         # App answer 27: decided on the call's inputs alone, after the gate and ahead of every check
         if re.search(r"^IF the new list id the call carries EQUALS the list id the call carries THEN move to list MUST "
                      r"answer invalid-request", self.rules.get("App answer 27", "")):
@@ -302,10 +327,13 @@ class AppPrinter:
                 base = {"App check 7": "App check 1", "App check 8": "App check 3", "App check 18": "App check 17",
                         "App check 22": "App check 2", "App check 28": "App check 27",
                         "App check 54": "App check 53"}.get(c[0], c[0])
-                i = row.find(base + ",") if row.find(base + ",") >= 0 else row.find(base + ")")
-                if i < 0:
-                    i = row.find(base)
-                return i if i >= 0 else 10 ** 6
+                # the first place the row names the check, by its whole label; a check folded into another (App
+                # check 2 into App check 22, App check 53 into App check 54) by its own label where the row names
+                # no other
+                for b in (base, c[0]):
+                    if (m := re.search(rf"\b{re.escape(b)}(?!\d)", row)):
+                        return m.start()
+                return 10 ** 6
             self.checks[a] = sorted(cs, key=at)
         self.recall_checks = {}
         if re.search(r"^move to list MUST call Assignment's Recall For Task of the task id the call carries where the task "
@@ -316,6 +344,15 @@ class AppPrinter:
                      r"the call carries AND whose task Task's Read Task answers with the list id the call carries AND "
                      r"with no completion instant", self.rules.get("App check 47", "")):
             self.recall_checks["remove agent"] = "App check 47"
+        # App check 82 since App check 47 folded into it (the unit `app: the designs' moves that need no ruling`): every
+        # action that revokes a grant of `member` recalls its subject's claims; the model's revoke of a member's grant is
+        # remove agent's (leave list's and delete account's revokes are the row's words, read as before)
+        if "remove agent" in self.app["actions"] and re.search(
+                r"^EVERY action that calls Permissions' Revoke of a grant on the scope `member` of a list MUST call "
+                r"Assignment's Recall of EVERY active assignment whose assignee is the subject of that grant AND whose "
+                r"task Task's Read Task answers with that list's list id AND with no completion instant",
+                self.rules.get("App check 82", "")) and "Permissions' Revoke" in self._row("remove agent"):
+            self.recall_checks["remove agent"] = "App check 82"
         m = re.search(r"A grant is taken back only by (.+?);", self.text)
         self.taken_back = []
         if m:
@@ -418,14 +455,18 @@ class AppPrinter:
             upd["asg"] = "S.asg + na"
             upd["activeA"] = "S.activeA + na"
             if self.guards_ok.get(("Assignment", "Assign")):
-                extra["guard"] = "some a: S.activeA | a.atask = t"
+                g = GUARDS[("Assignment", "Assign")]
+                extra.setdefault("guards", []).append((g[1], g[2], f"Assignment {self.guards_ok[('Assignment', 'Assign')]}"))
         if w("Assignment", "Recall For Task"):
             upd["activeA"] = "S.activeA - { a: S.activeA | a.atask = t }"
-        if w("Assignment", "Reassign"):
+        if w("Assignment", "Reassign") or w("Assignment", "Reassign For Task"):
             P["na"] = "Assignment"
             pre.append("na not in S.asg and na.atask = t and na.assignee = x")
             upd["asg"] = "S.asg + na"
             upd["activeA"] = "(S.activeA - { a: S.activeA | a.atask = t }) + na"
+            k = ("Assignment", "Reassign For Task")
+            if w(*k) and self.guards_ok.get(k):
+                extra.setdefault("guards", []).append((GUARDS[k][1], GUARDS[k][2], f"Assignment {self.guards_ok[k]}"))
         st = None
         if w("Permissions", "Grant") and a not in ("make list",):
             if a in ("accept", "accept and sign up"):
@@ -497,9 +538,9 @@ class AppPrinter:
                     "assignee member": "not holds[x, l, Member]", "active": "no a: S.activeA | a.atask = t",
                     "new list": "nl not in S.lists", "distinct": "nl = l",
                     "own or author": "(some a: S.activeA | a.atask = t and a.assignee != c) and not holds[c, l, Author]"}[kind]
-            if plant == "assign-unchecked" and a == "take" and labl in ("App check 7", "App check 5"):
+            if plant == "assign-unchecked" and a == "take" and labl in ("App check 7", "App check 5", "App check 1"):
                 continue
-            if plant == "unassigned-for-unknown" and a == "drop" and labl in ("App check 7", "App check 5"):
+            if plant == "unassigned-for-unknown" and a == "drop" and labl in ("App check 7", "App check 5", "App check 1"):
                 continue
             cks.append((cond, ans, labl))
         if plant == "read-before-gate" and any(c[2] == "App check 7" for c in cks):
@@ -508,8 +549,7 @@ class AppPrinter:
             chain = first + chain + [c for c in cks if c[2] != "App check 7"]
         else:
             chain = chain + cks
-        if "guard" in extra:
-            chain.append((extra["guard"], "Refused", "Assignment Operation 6"))
+        chain += extra.get("guards", [])
         params = ", ".join(f"{k}: {v}" for k, v in P.items())
         body = [f"S.act' = {ident(a)}", "S.caller' = c",
                 f"S.onL' = {on_l}" if on_l != "none" else "no S.onL'",
@@ -705,6 +745,11 @@ class AppPrinter:
             out.append(("A_App_check_2", "App check 2", f"(S.act' = {ident('reassign')} and S.ans' = Ok) implies "
                                                         f"(all a: S.asg' - S.asg | holds[a.assignee, S.onL', Member])"))
             stated.append("App check 2: an assignment a reassign records names someone holding `member` of the list")
+        elif "reassign" in steps_of and "assignee member" in [k for _, k, _ in self.checks.get("reassign", [])]:
+            # App check 2 folded into App check 22 (the unit `app: the designs' moves that need no ruling`, cross.md)
+            out.append(("A_App_check_22_assignee", "App check 22", f"(S.act' = {ident('reassign')} and S.ans' = Ok) "
+                        f"implies (all a: S.asg' - S.asg | holds[a.assignee, S.onL', Member])"))
+            stated.append("App check 22: an assignment a reassign records names someone holding `member` of the list")
         if "claim" in steps_of and re.search(r"claim: claim MUST be Assignment's Assign whose assignee is the caller",
                                              self.text):
             out.append(("A_Glue_claim", "Glue, claim", f"(S.act' = {ident('claim')}) implies (all a: S.asg' - S.asg | "
@@ -716,10 +761,11 @@ class AppPrinter:
             stated.append("App check 42: after a move to list, no active assignment of the task names someone without "
                           "`member` of the new list")
         if "remove agent" in self.recall_checks and "remove agent" in steps_of:
-            out.append(("A_App_check_47", "App check 47", f"(S.act' = {ident('remove agent')} and S.ans' = Ok) implies "
+            rc = self.recall_checks["remove agent"]
+            out.append((lab(rc), rc, f"(S.act' = {ident('remove agent')} and S.ans' = Ok) implies "
                         f"(no a: S.activeA' | a.assignee = S.newA' and a.atask in S.tlist.(S.onL') and "
                         f"a.atask not in S.done)"))
-            stated.append("App check 47: after a remove agent, no active assignment of a task of the list not done "
+            stated.append(f"{rc}: after a remove agent, no active assignment of a task of the list not done "
                           "names the agent")
         # read list's row (App check 24 until the unit `app: Shared Todo's reads come from the bonds`, 2026-12-23):
         # it calls Assignment's Active For of each task and answers each task with its active assignment

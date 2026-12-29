@@ -10,7 +10,7 @@
 import type { Context } from "hono";
 import { mcpAuthRouter } from "@hono/mcp/auth";
 import { AccessDeniedError, InvalidGrantError, ServerError, UnsupportedGrantTypeError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
-import { act, callerOf, deploymentAction } from "./app.js";
+import { act, deploymentAction } from "./app.js";
 import { agentOf } from "./clients.js";
 import { declarations, derive, drawLinkToken } from "./host.js";
 import { NO_EXPIRY } from "../capability/capability.service.js";
@@ -72,7 +72,9 @@ export function provider(o: SignInOptions) {
     async authorize(client: any, params: any, c: Context) {
       const request = requestOf(client.client_id, params);
       const session = o.sessionOf(c);
-      const person = session ? await callerOf(store, deps(), session) : undefined;
+      // the person: the caller's actor id who am I answers, none where it answers none or refuses
+      const who: any = session ? await act(store, deps(), "who am I", session, {}) : undefined;
+      const person: string | undefined = who?.tag === "right" ? who.value.answer?.actorId : undefined;
       if (!session || !person) {   // no person: sign in, then back to the request
         c.res = c.redirect(`/signin?next=${encodeURIComponent(`/authorize?${new URLSearchParams(request)}`)}`, 303);
         return;

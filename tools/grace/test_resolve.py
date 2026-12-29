@@ -36,8 +36,10 @@ def main() -> int:
     lx = R.build_lexicon(PAGE)
     add = [lx.actions["Add"]]
     problems: list[str] = []
+    ran: list[str] = []
 
     def check(name: str, ok: bool, got) -> None:
+        ran.append(name)
         print(("ok   " if ok else "FAIL ") + name)
         if not ok:
             problems.append(f"{name}: {got}")
@@ -232,11 +234,12 @@ def main() -> int:
           and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
     tcode = [r for r in res if r.get("kind") == "code"]
     # Task at the final shape (bb99f9c8) added Read Active, Operation 93 to 98, in cross.md's words (planning,
-    # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" is a phrase no form reads yet
+    # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" reads as a record outside a set
+    # the page's Term defines (unit `tooling: Task, Permissions and Assignment lower whole again`)
     # GRACE-lang Closed vocabulary 36 (unit `tooling: an action's one answer is read from its signature`): Complete,
     # Reopen, Delete, Restore and Move answer ok from their signatures, five rules more, each resolved
-    check("Task resolves every code-bearing rule but the seam rule and Read Active's Operation 94", len(tcode) == 98
-          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4", "Operation 94"],
+    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 98
+          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
           [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
     # `grant` the rules say; its state is `status` (Term value sets), not `grant state`
@@ -285,24 +288,27 @@ def main() -> int:
     check("record EXACTLY ONE record in all", gc1[0].shape == "lookup" and gc1[0].detail.get("in all") is True
           and gc1[0].detail["new"] is True, gc1)
     pcode = [r for r in pres if r["kind"] == "code"]
-    # (since Final Critique 27 to 31, the page the demo is built from at 8ae377b7: Grant concurrency 3 and 4, String 9
-    # and 10 stop here and the lowering holds each by its form, lower_actions.held_stopped; every other resolves)
+    # (since Final Critique 27 to 31, the page the demo is built from at cb2c034a, whose Read takes a filter, Operation
+    # 40 and 41 resolved: Grant concurrency 3 and 4, String 9 and 10 stop here and the lowering holds each by its form,
+    # lower_actions.held_stopped; every other resolves)
     held = ["Grant concurrency 3", "Grant concurrency 4", "String 9", "String 10"]
     # Revoke answers ok from its signature (GRACE-lang Closed vocabulary 36), one rule more, resolved
-    check("Permissions resolves every code-bearing rule but the four the lowering holds by form", len(pcode) == 32
+    check("Permissions resolves every code-bearing rule but the four the lowering holds by form", len(pcode) == 34
           and sorted(r["label"] for r in pcode if r["verdict"] != "resolved") == sorted(held),
           (len(pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"]))
     # an app page (unit `tooling: the resolver reads an app page's actions and gates`): its actions are the rows of its
     # Actions table and each row's atom calls; the gate form; the checks and the answers the first slice needs
-    apage = ROOT / "library" / "apps" / "todo" / "index.md"
+    apage = ROOT / "library" / "apps" / "shared-todo" / "index.md"   # the plain Todo's page left at a7d4b40e
     check("an app page is one by its Actions table, and an atom page is not",
           R.is_app_page(apage.read_text(encoding="utf-8")) and not R.is_app_page(PAGE.read_text(encoding="utf-8")), None)
     alx = R.build_app_lexicon(apage)
     names = list(alx.actions)
+    arows = [ln for ln in apage.read_text(encoding="utf-8").split("\n## Actions\n", 1)[1].split("\n## ", 1)[0].splitlines()
+             if ln.startswith("| ") and not ln.startswith("| Action |")]   # the count, read from the page's own table
     dl = [(c.atom, c.action) for c in alx.actions["delete list"].calls]
     ad = [(c.atom, c.action) for c in alx.actions["add task"].calls]
     check("an app's actions are its table's rows, each with its atom calls in the row's order",
-          len(names) == 19 and names[0] == "make list" and dl == [("List", "Delete List")]
+          len(names) == len(arows) and names[0] == "make list" and dl == [("List", "Delete List")]
           and ad == [("Task", "Add"), ("task Ordering", "Place Item"), ("list Ordering", "Place Item")], (names, dl, ad))
     # an atom the page lists twice is two atom instances, each named by its instance name (unit `app: lists keep the
     # person's order, a new list at the bottom`, 2026-12-08: task Ordering and list Ordering)
@@ -318,57 +324,38 @@ def main() -> int:
           "and `no further call` admits none",
           [c.when for c in rs] == [None, (0, "none"), (0, "none"), (0, "none")]
           and [c.when for c in rr] == [None] + [(0, "found")] * 4
-          and all(c.when is None for n, a in alx.actions.items() if n not in ("request sign up", "request reset")
+          and all(c.when is None for n, a in alx.actions.items()
+                  if n not in ("request sign up", "request reset", "make list", "invite", "sign in with a provider",
+                               "set my place", "move to list", "delete account")
                   for c in a.calls), ([c.when for c in rs], [c.when for c in rr]))
     apre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
                                      capture_output=True, text=True, check=True).stdout)
     ares = {r["label"]: r for r in R.run(apage, apre)}
-    # Todo's need line names each action's scopes (unit `lane: Todo as an app's need line in the per-action form`,
-    # 2026-12-24, App permission 1 and 2 retired into it; bonds.md Term per-action field)
-    p3 = ares["App permission 3"]
-    check("MUST NOT gate: the actions ungated", p3.get("form") == "ungated" and "make list" in p3["actions"], p3)
+    # Shared Todo's need line names each action's scopes (bonds.md Term per-action field); the `MUST NOT gate` form
+    # (`ungated`) and the check of it went with the plain Todo's page (a7d4b40e): Shared Todo's App permission 3 left on
+    # 2026-12-25, so no standing page holds the form (report.md, *For planning: code no page reaches*)
     cov = R.gate_cover(alx, list(ares.values()))
-    twice = R.gate_cover(alx, list(ares.values()) + [{**p3, "actions": ["rename list"], "label": "again"}])
     check("the need gates its actions on the scopes it names, every other action ungated, none gated twice",
-          alx.gates is not None and len(alx.gates) == 10
+          alx.gates is not None and len(alx.gates) == 30
           and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
           and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
-          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 7
-          and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == []
-          and "rename list" in twice["twice"],
-          (alx.gates, cov, twice["twice"]))
+          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 16
+          and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == [],
+          (alx.gates, cov))
     c1 = ares["App check 1"]
-    check("a check confirms an atom call's answer: its inputs from the call and a Term, the record it answers",
-          c1.get("form") == "confirm" and c1["call"] == {"atom": "Task", "action": "Read"}
-          and c1["inputs"]["list id"] == {"from": "the call"} and c1["inputs"]["window"]["term"] == "one week"
+    check("a check confirms an atom call's answer: the read each action's row names, the record it answers",
+          c1.get("form") == "confirm" and c1["call"] == {"atom": "Task", "action": "the read the row names"}
+          and c1["per action"]["edit task"] == {"action": "Read"} and c1["per action"]["move task"] == {"action": "Read Active"}
           and c1["answers"]["record carrying"] == "task id", c1)
-    c8, c5 = ares["App check 8"], ares["App check 5"]
-    check("a check's refusal: where the call answers none, or where another check's read answers a state",
-          c8.get("refusal") == "not-known" and c8["where"]["answers"] == {"arm": "none"}
-          and c5["where"] == {"read of": "App check 1", "record": "task", "state": "done"}, (c8, c5))
-    e20, e21 = ares["App check 20"], ares["App check 21"]
-    check("a read answers one field of the record a call of the caller answers found, and none where it answers none",
-          e20.get("form") == "answer a field" and e20["field"] == "email" and e20["arm"] == "found"
-          and e20["call"] == {"atom": "Profile", "action": "Read Profile"} and e20["inputs"] == {"actor id": {"from": "the caller"}}
-          and e21.get("form") == "answer none where" and e21["answers"] == {"arm": "none"} and e21["call"] == e20["call"],
-          (e20, e21))
+    # a check's refusal where a call answers none (App check 8, 5) and `answer a field` / `answer none where` (App check
+    # 20, 21) went with the plain Todo's page (a7d4b40e): Shared Todo holds neither form (report.md)
     a3 = ares["App answer 3"]
     check("an action that writes answers its first writing call's answer, the rules' exceptions out",
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
-          and a3["per action"]["add task"]["whether or not it writes"] is True and "request sign up" in a3["but"]
+          and "add task" in a3["but"] and "request sign up" in a3["but"]
           and "sign in" in a3["actions"], a3)
-    c17 = ares["App check 17"]
-    check("a confirm reads one record's field in a call that answers one record",
-          c17.get("form") == "confirm" and c17["call"] == {"atom": "Task", "action": "Read Task"}
-          and c17["answers"] == {"record carrying": "list id", "value": "the call's", "of": "task"}, c17)
-    # unit `build: the open count and the note`: a count of the records an atom call answers, per record carried
-    c19 = ares["App check 19"]
-    k19 = (c19.get("carries") or [{}])[0]
-    check("carry a count: the pending tasks Task's Read of the carried list's list id answers",
-          c19.get("form") == "carry" and k19.get("count of") == "task" and k19.get("state") == "pending"
-          and k19["in"]["call"] == {"atom": "Task", "action": "Read"}
-          and k19["in"]["inputs"]["list id"] == {"from": "the record", "record": "list", "field": "list id"}
-          and k19["in"]["inputs"]["window"]["term"] == "one week" and k19["projection"] == "pending_task_count", c19)
+    # a confirm of one record's field (App check 17) and carry a count (App check 19) went with the plain Todo's page
+    # (a7d4b40e): Shared Todo holds neither form (report.md)
     check("delete list answers its first writing call's answer, List's Delete List",
           a3["per action"]["delete list"] == {"answer of": ["List", "Delete List"]}, a3["per action"]["delete list"])
     # unit `app: Todo names each action's inputs and answers`: the Inputs column, two calls of one action, the joins
@@ -378,27 +365,26 @@ def main() -> int:
           and alx.actions["finish sign up"].inputs[-1] == {"name": "user name", "optional": True}
           and alx.actions["sign out"].inputs == [], (alx.actions["edit task"].inputs, alx.actions["sign out"].inputs))
     check("a row naming one atom action twice is two calls", [(c.atom, c.action) for c in alx.actions["make list"].calls]
-          == [("List", "Make List"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item")],
+          == [("List", "Make List"), ("Permissions", "Permitted"), ("Permissions", "Read"), ("Permissions", "Grant"),
+              ("Permissions", "Grant"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
+              ("list Ordering", "Place Item")],
           alx.actions["make list"].calls)
-    c6, c13 = ares["App check 6"], ares["App check 13"]
-    check("EVERY <record> whose <key> an active grant of the caller names AND whose <call> answers found",
-          c6.get("form") == "answer every" and c6["where"][0]["named by"]["scope"]["standing"] == "member"
-          and c6["where"][0]["named by"]["state"]["member"] == "active" and c6["where"][1]["answers"] == {"arm": "found"}, c6)
-    check("EVERY <record> that <call> answers AND whose <key> <call> answers",
-          c13.get("form") == "answer every" and c13["where"][0]["source"]["call"] == {"atom": "Task", "action": "Read"}
-          and c13["where"][1]["in answer of"]["call"] == {"atom": "task Ordering", "action": "Read Order"}, c13)
-    c10, c11, c15 = ares["App check 10"], ares["App check 11"], ares["App check 15"]
-    check("none outside, and the order by a field or by a call's answer",
-          c10.get("form") == "none outside" and c10["of"] == "App check 6"
-          # App check 11 reads the caller's order of lists (unit `app: lists keep the person's order`): the order a
-          # Term of the page defines (`the <records> in the <Term>`), whose evaluation is the interpreter's
-          and c11.get("form") == "order" and c11["by"] == {"term": "caller's order of lists"}
-          and c15["by"]["answer of"]["call"]["action"] == "Read Order" and c15["by"]["field"] == "task id", (c10, c11, c15))
-    c12, c16 = ares["App check 12"], ares["App check 16"]
-    check("carry: the record's fields, a Term of a field with the calls its definition names, a field of a call's answer",
-          [i.get("field") for i in c12["carries"][:3]] == ["list id", "name", "author"]
-          and c12["carries"][3]["calls"] == [{"atom": "Profile", "action": "Read Profile"}]
-          and c16["carries"][0]["field of the call"] == "place" and c16["carries"][1]["of field"] == "completer", (c12, c16))
+    # read my lists' records come from its row (lower_app.py's from_bonds): Permissions' Read of a filter (unit `tooling:
+    # the tools read Permissions' Read of a filter, and its designs land`, 2026-12-25); the plain Todo's App check 6, the
+    # `EVERY <record> whose <key> an active grant of the caller names` that stopped, went with its page (a7d4b40e), and
+    # Shared Todo's App check 6 left on 2026-12-25 (report.md)
+    import lower_app as LA
+    trm = LA.from_bonds(R, alx, "read my lists", apage.read_text(encoding="utf-8"), {})
+    tnb = trm["every"]["where"][0]["named by"]
+    check("the row's records: Permissions' Read of a filter naming the caller and active, the key the scope `member` "
+          "names, the record the key's call answers found",
+          (tnb["atom"], tnb["read"]) == ("Permissions", "Read")
+          and tnb["filter"] == {"subject reference": "the caller", "status": "active"}
+          and tnb["scope"]["standing"] == "member" and tnb["state"]["member"] == "active"
+          and trm["every"]["where"][1]["answers"] == {"arm": "found"}
+          and trm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, trm)
+    # `answer every` (App check 13), none outside and `order` (App check 10, 11, 15) and `carry` (App check 12, 16) went
+    # with the plain Todo's page (a7d4b40e): Shared Todo holds none of the forms (report.md)
     a1 = ares["App answer 1"]
     check("a rule needing a choice the page makes in no form stops and names it",
           a1["verdict"] == "stop" and a1["phrase"] == "the action" and "prose" in a1["why"], a1)
@@ -410,8 +396,24 @@ def main() -> int:
     check("an input no input of the atom's action reads stops", stopped, None)
     # Session (unit `build: Session lowers by form`, sitting 2)
     slx = R.build_lexicon(ROOT / "library" / "atoms" / "session.idd")
-    check("Term bounds split at its top level", "maximum length" in slx.bounds
-          and "1,024 where a deployment declares none" in slx.bound_text["maximum length"], sorted(slx.bounds))
+    # since `atom: Session at the final shape` (1dadd2b1) the page's maximum length carries its default in a Term
+    # entry of its own, and Term bounds names it with a plain parenthesis: the resolver reads the entry first
+    check("Term bounds names Session's four bounds, maximum length's default at its own Term entry",
+          slx.bounds == {"token entropy", "default session duration", "zero duration", "maximum length"}
+          and slx.bound_text["maximum length"] == "the cap per string input"
+          and "1,024 code points where a deployment declares none" in slx.terms["maximum length"],
+          (sorted(slx.bounds), slx.bound_text.get("maximum length"), slx.terms.get("maximum length")))
+    # the split at the top level, on a page of the test's own: a comma or a semicolon inside a parenthesis splits nothing
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        tp = Path(d) / "bounds.idd"
+        tp.write_text("# Bounds\n\nTerm bounds: zero duration (the floor a duration must exceed); maximum length "
+                      "(the cap per string input, 1,024 where a deployment declares none; a filter's value takes "
+                      "the cap of its field), page size.\n", encoding="utf-8")
+        blx = R.build_lexicon(tp)
+    check("Term bounds split at its top level", blx.bounds == {"zero duration", "maximum length", "page size"}
+          and "1,024 where a deployment declares none; a filter's value" in blx.bound_text["maximum length"],
+          (sorted(blx.bounds), blx.bound_text))
     iss, rev = [slx.actions["Issue"]], [slx.actions["Revoke"]]
     g50 = R.effect_object("give", "the session the principal reference the call carries".split(), slx, iss)
     check("give from the input the field projects to", g50[0].detail["field"] == "principal reference"
@@ -621,13 +623,21 @@ def main() -> int:
     ccode = [r for r in cres.values() if r["kind"] == "code"]
     check("a rule addressed to the deployment is contract", cres["External check 12"]["kind"] == "contract",
           cres["External check 12"])
-    # Credential at the final shape (7605cb33): Operation 87 and 88 ask for the credential type's own default validity,
-    # and Composition note 12, 14 and 15 say "EVERY call of [Register] MUST come ...", read as the atom's own code; the
-    # credential-shape unit left all five unresolved for stage F, not reworded
-    check("Credential resolves every code-bearing rule but Operation 87, 88 and Composition note 12, 14 and 15",
+    # Credential at the final shape (7605cb33): Composition note 12, 14 and 15 say "EVERY call of [Register] MUST come
+    # ...", read as the atom's own code and left unresolved, the lowering holding each as the caller's (held_stopped);
+    # Operation 87 and 88 ask for the credential type's own default validity, a setting per value (unit `tooling:
+    # Credential lowers whole again`)
+    check("Credential resolves every code-bearing rule but Composition note 12, 14 and 15",
           [r["label"] for r in ccode if r["verdict"] != "resolved"]
-          == ["Operation 87", "Operation 88", "Composition note 12", "Composition note 14", "Composition note 15"],
+          == ["Composition note 12", "Composition note 14", "Composition note 15"],
           [(r["label"], r.get("phrase")) for r in ccode if r["verdict"] != "resolved"])
+    p87 = next(x for x in cres["Operation 87"]["shapes"] if x["shape"] == "predicate")["detail"]
+    check("<input> names no <bound declared for each value of a word> is a setting per value",
+          p87.get("predicate") == "declares" and p87.get("negated") and p87.get("setting") == "default validity"
+          and p87["for"]["detail"].get("input") == "credential type", p87)
+    p88 = next(x for x in cres["Operation 88"]["shapes"] if x["shape"] == "predicate")["detail"]
+    check("<record>'s <field> names no <setting per value>: the addressed record's field", p88.get("setting")
+          == "default validity" and p88["for"]["detail"].get("which") == "addressed", p88)
     # Notification (build: Notification lowers by form)
     nlx = R.build_lexicon(ROOT / "library" / "atoms" / "notification.idd")
     nres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "notification.idd", json.loads(subprocess.run(
@@ -817,16 +827,34 @@ def main() -> int:
     stp = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(st)],
                                     capture_output=True, text=True, check=True).stdout)
     sres = {r["label"]: r for r in R.run_app(st, stp)}
-    check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions",
-          sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
-          and "issue agent key" in sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
+    # App answer 3's exception reads `the actions whose row names the action's answer and the action App answer 28 names`
+    # since the unit `app: the designs' moves that need no ruling` (2026-12-25, chain.md): issue agent key is out by App
+    # answer 28's stopped subject, as before, and move to list by its row's `the action answers`
+    # App check 6 named its grants by `Permissions' active grant set`, which no one read of every grant answers since
+    # Permissions' Read takes a filter (unit `tooling: the tools read Permissions' Read of a filter, and its designs
+    # land`, 2026-12-25, read.md *Tools*); it retired with the rules that filter covers (unit `app: the designs' moves
+    # Scott ruled yes`, 2026-12-25), read my lists' records coming from its row, below, and the stop stays pinned on
+    # Todo's page's App check 6 above
+    check("App check 6 retired: Permissions' Read answers the grants a filter matches; App answer 3 excludes a stopped "
+          "rule's actions and the actions whose row names their answer",
+          "App check 6" not in sres and "App check 11" not in sres
+          and sres["App answer 3"].get("verdict") == "resolved"
+          and "issue agent key" in sres["App answer 3"]["but"] and "move to list" in sres["App answer 3"]["but"]
+          and sres["App answer 16"].get("but") == sres["App answer 3"]["but"], sres["App answer 3"])
     # the need line names each action's scopes (unit `bonds: the permission need names each action's scopes`,
     # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
-    # every action outside it is ungated
+    # every action outside it is ungated; the unit `app: the plain cure for the author's override` (2026-12-25, marks.md)
+    # made three actions six: drop, set reaction and clear reaction on `member`, and their pairs unassign, replace
+    # reaction and clear any reaction on `author`, so the need gates 30 actions
     scov = R.gate_cover(slx, list(sres.values()))
     check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
           "ungated, and none gated twice",
-          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 26
+          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 30
+          and all(slx.gates[a] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
+                  for a in ("drop", "set reaction", "clear reaction"))
+          and all(slx.gates[a] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
+                  for a in ("unassign", "replace reaction", "clear any reaction"))
+          and slx.gates["read invitations"] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
           and scov["need"]["move to list"] == ["<list id>:author", "<new list id>:author"]
           and scov["need"]["add agent"] == ["<list id>:author", "<agent>:keeper"]
           and scov["need"]["who I act for"] == ["<caller>:is-agent"]
@@ -834,19 +862,29 @@ def main() -> int:
           and "make list" in scov["ungated"] and "who I act for" not in scov["ungated"]
           and scov["none"] == [] and scov["twice"] == [] and scov["faults"] == [],
           (slx.gates, scov))
-    sp3 = sres["App permission 3"]
+    # App permission 3 (the app MUST NOT gate ...) retired into Bonds Bond 22 (b) with the unit `app: the designs' moves
+    # that need no ruling` (gate.md): an ungating rule is made here, of the form resolve.py reads
+    sp3 = {"label": "again", "verdict": "resolved", "form": "ungated", "actions": ["who I act for"]}
     check("a rule that ungates an action the need gates names it twice; a need entry over an input its row lacks is a "
           "fault",
-          R.gate_cover(slx, list(sres.values()) + [{**sp3, "label": "again", "actions": ["who I act for"]}])["twice"]
-          == ["who I act for"]
+          "App permission 3" not in sres
+          and not any(r.get("form") in ("gate", "ungated") for r in sres.values())
+          and R.gate_cover(slx, list(sres.values()) + [sp3])["twice"] == ["who I act for"]
           and R.gate_cover(type(slx)(**{**slx.__dict__, "gates": {**slx.gates, "take": [
               {"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]}}), list(sres.values()))["faults"]
           == ["take: <agent>:keeper names no input of the take row"], sp3)
-    s1, s5 = sres["App check 1"], sres["App check 5"]
-    check("a confirm's answered value set off by a comma from words saying what the read is (App check 1), and the "
-          "check that reads its answer (App check 5)",
-          s1.get("form") == "confirm" and s1["answers"] == {"record carrying": "task id", "value": "the call's", "of": "task"}
-          and s5.get("where") == {"read of": "App check 1", "record": "task", "state": "done"}, (s1, s5))
+    # App check 1 confirms `the read of Task the action's row names` (Task's Read Active, or Task's Read with a window of
+    # one week) since the unit `app: the designs' moves that need no ruling` (cross.md, C5's home), and App check 5 is gone:
+    # Read Active answers no done task. The confirm's call is each row's one read of Task (unit `tooling: the step
+    # printer reads the rows the designs wrote`); Todo as an app's App check 1 and App check 5 keep the forms, above
+    s1 = sres["App check 1"]
+    check("App check 1 confirms the read of Task each row names, the one read of Task the row calls, and App check 5 is "
+          "gone",
+          s1.get("form") == "confirm" and s1["call"]["atom"] == "Task" and "App check 5" not in sres
+          and s1["per action"]["take"] == {"action": "Read Active"} and s1["per action"]["edit task"] == {"action": "Read"}
+          and s1["answers"] == {"record carrying": "task id", "value": "the call's", "of": "task"}
+          and "Task's Read Active of the list id (App check 1)" in next(c for a, c, _ in R.app_rows(st.read_text(
+              encoding="utf-8")) if a == "take"), s1)
     # Shared Todo's reads come from the bonds (unit `app: Shared Todo's reads come from the bonds`, 2026-12-23): where
     # a read's rules no longer say its join or its fields, lower_app.py takes them from the bonds and the read's row
     import lower_app as LA
@@ -860,7 +898,19 @@ def main() -> int:
           and rl["every"]["where"][1]["key"] == "task id"
           and rl["order"]["answer of"]["call"] == {"atom": "task Ordering", "action": "Read Order"}
           and rl["carries"]["items"][0]["field of the call"] == "place", rl)
-    rm = LA.from_bonds(R, slx, "read my lists", stext, {"every": sres["App check 6"]})
+    # read my lists' records, from its row: Permissions' Read of a filter naming the caller and active, the list id each
+    # grant on a scope `member` names, the lists List's Read List answers found, and none outside them (read.md, *Tools*)
+    rm = LA.from_bonds(R, slx, "read my lists", stext, {})
+    nb = rm["every"]["where"][0]["named by"]
+    check("a read of the records a grant names: Permissions' Read of a filter naming the caller and active, the key the "
+          "scope `member` names, the record the key's call answers found, none outside them",
+          rm["every"]["rule"] == "the read my lists row" and rm["every"]["record"] == "list"
+          and (nb["atom"], nb["read"]) == ("Permissions", "Read")
+          and nb["filter"] == {"subject reference": "the caller", "status": "active"}
+          and nb["scope"]["bytes"] == "<list id>:member" and rm["every"]["where"][0]["key"] == "list id"
+          and rm["every"]["where"][1]["call"] == {"atom": "List", "action": "Read List"}
+          and rm["every"]["where"][1]["answers"] == {"arm": "found"}
+          and rm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, rm)
     check("over the records a rule answers: the record read's own fields, the shown name and the count the row names",
           [i.get("field") for i in rm["carries"]["items"][:3]] == ["list id", "name", "author"]
           and rm["carries"]["items"][3].get("term") == "shown name" and rm["carries"]["items"][3].get("of field") == "author"
@@ -888,7 +938,9 @@ def main() -> int:
           and (fv["atom"], fv["action"]) == ("Session", "Issue")
           and [(k["atom"], k["action"], k["place"], k.get("filter")) for k in fv["checks"]]
           == [("Actor Identity", "Read Actor", 0, None), ("Credential", "Read", 1, "credentialId")]
-          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 6
+          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 7
+          # App permission 49's rule stands for a row (unit `build: the join is printed in join.md's order`, step 3)
+          and fv["supplied"]["App permission 49 (a deployment action)"] == ["shared todo", None]
           and follows["Invitation Accept"][0]["supplied"] == {"accept": [], "accept and sign up": []} and left == [],
           (follows, left))
     # Shared Todo's steps are printed from its rows (unit `build: Shared Todo's steps are printed from its rows`,
@@ -897,18 +949,28 @@ def main() -> int:
     stl = LA.step_lexicon(st)
     sflows, _ = LA.lower_flows(st, set(stl["lx"].atoms) | {i.split(" ")[-1] for i in stl["lx"].atoms}, None)
     moves = {}
-    for nm in ("take", "cancel invitation", "add agent", "revoke agent key", "accept", "set my place"):
+    for nm in ("take", "cancel invitation", "add agent", "revoke agent key", "accept", "set my place", "read my email",
+               "who am I", "who I act for", "remove agent", "delete account"):
         try:
             moves[nm] = LA.step_moves(stl, nm, sflows[nm])
         except LA.Unprinted as e:
             moves[nm] = str(e)
     calls = lambda nm: [(m["atom"], m["action"], tuple(m.get("args") or ())) for m in moves[nm] if m["kind"] == "call"]
     tk = calls("take")
-    check("a step's moves in Term refusal order: Validate, the gate, the confirm of the record (Term one week) and its checks, the "
-          "row's calls with the arguments its words give (`the caller as assignee`), the answer",
+    # the read App check 1 confirms is the row's own call since the unit `app: the designs' moves that need no ruling`:
+    # take's row names Task's Read Active, which answers no done task (App check 5 is gone), and App check 1's not-known
+    # follows it (Bonds Key 24); edit task's row names Task's Read with the window of Term one week
+    rd = next(i for i, m in enumerate(moves["take"]) if m["kind"] == "call" and m["atom"] == "Task")
+    check("a step's moves in Term refusal order: Validate, the gate, the row's read of the record App check 1 confirms and "
+          "its not-known, the row's calls with the arguments its words give (`the caller as assignee`), the answer",
           [m["kind"] for m in moves["take"]][:5] == ["no session", "call", "refuse", "call", "refuse"]
-          and tk[2] == ("Task", "Read", (("input", "list id"), ("seconds", 604800)))
-          and tk[3] == ("Assignment", "Assign", (("input", "task id"), ("caller",)))
+          # the key checks the row's calls owe come ahead of the row's first call (unit `tooling: a row's calls print
+          # the key checks the bonds owe`): List's Read List of the list id, Actor Identity's Read Actor of the caller
+          and tk[2:4] == [("List", "Read List", (("input", "list id"),)), ("Actor Identity", "Read Actor", (("caller",),))]
+          and tk[4] == ("Task", "Read Active", (("input", "list id"),))
+          and moves["take"][rd + 1]["code"] == "not-known" and moves["take"][rd + 1]["if"][:2] == ("no record", moves["take"][rd]["place"])
+          and tk[5] == ("Assignment", "Assign", (("input", "task id"), ("caller",)))
+          and not any(m.get("code") == "no" for m in moves["take"])
           and moves["take"][-1]["kind"] == "answer", moves["take"])
     ci, ad, rk = calls("cancel invitation"), calls("add agent"), calls("revoke agent key")
     check("a filter naming an input (`of a filter naming the invitation id`), Bonds Key 33's confirm of the record it "
@@ -918,16 +980,210 @@ def main() -> int:
           and any(m.get("rule") == "Bonds Key 33, Key 34" for m in moves["cancel invitation"])
           and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"][1:]
           == ["Term need permission", "Term need permission"]
-          and ad[4] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
+          and ad[7] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
           and next(m for m in moves["revoke agent key"] if m["kind"] == "call" and m["action"] == "Revoke")["each"]
           == {"over": 3, "field": "effectiveStatus", "arm": "active", "rule": "Credential Term effective-active credential"}
           and rk[3][2][0][0] == "filter", (ci, ad, rk))
     check("a follow-up the bonds owe takes its row's place after the call it follows (`Permissions' Grant follows it`), "
           "and an action no form prints yet is left with the rule it stops at",
-          [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-3:] == ["call", "followed", "call"]
-          and moves["set my place"] == "App permission 60 names set my place, and no form of the step prints it",
-          (moves["accept"], moves["set my place"]))
-    n_tests = 212
+          # List's Read List of the offered scope's list id, after Accept answers it (Bond instance 7, Bonds Key 22)
+          [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-4:] == ["call", "followed", "call", "call"]
+          # App permission 61 retired with the app place (unit `app: the designs' moves Scott ruled yes`, settings.md
+          # S3); delete account's row branches on what Destroy answers (read since the unit `build: the join prints a
+          # branch on what an answer holds`) and stops at the first repeat no form reads: a call made for each list id an
+          # active grant of the caller on a scope names
+          and moves["delete account"] == ("the delete account row: List's Delete List of `each list id an active grant of "
+                                          "the caller on a scope `author` names`: no value the row's words name"),
+          (moves["accept"], moves["delete account"]))
+    # unit `build: the join prints a branch and a repeat over an answer`: set my place's row calls Change seeing its
+    # refusal and Open where it answers not-known, every other refusal passed through (Execution Contract Partial
+    # failure 1); remove agent's Revoke of the grant its Read found, made where one stands, and its repeats over Read
+    # Order's items and over the answers of two calls made for each of them, item by item
+    sp = [m for m in moves["set my place"] if m["kind"] == "call" and m["atom"] == "Calendar Time"]
+    ra = {m["action"]: m for m in moves["remove agent"] if m["kind"] == "call"}
+    check("a branch on a named call's refusal, a value found in an earlier answer, and a repeat over an answer's items "
+          "and over two calls' answers for the same items",
+          [(m["action"], m["see"]) for m in sp] == [("Change", True), ("Open", False)]
+          and sp[1]["when"] == (sp[0]["place"], ("refusal", "not-known"))
+          and any(m.get("pass") and m["if"][0] == "refused but" for m in moves["set my place"])
+          and ra["Revoke"]["if found"][0] == "found" and ra["Revoke"]["if found"][1] == ("answer", ra["Read"]["place"])
+          and [pv[0] for pv in ra["Revoke"]["if found"][2]] == ["status", "subjectRef", "actionScope"]
+          and ra["Read"]["args"][0][1][2] == ("status", ("text", "active"))
+          and ra["Read Task"]["each"]["over"] == ra["Active For"]["each"]["over"] == [ra["Read Order"]["place"]]
+          and ra["Read Task"]["args"] == ra["Active For"]["args"] == [("item",)]
+          and ra["Recall"]["each"]["over"] == [ra["Active For"]["place"], ra["Read Task"]["place"]]
+          and ra["Recall"]["each"]["test"] == ("and", [
+              ("tag", ("part", 0), "assignment"),
+              ("same", ("field", "assigneeRef", ("value", ("part", 0))), ("input", "agent")),
+              ("same", ("field", "listId", ("part", 1)), ("input", "list id")),
+              ("blank", ("field", "completedAt", ("part", 1)))])
+          and ra["Recall"]["args"] == [("field", "assignmentId", ("value", ("part", 0)))],
+          (sp, moves["remove agent"]))
+    # unit `build: the join prints a branch on what an answer holds`: `where it answers <arm>,`, `where <call> does not
+    # answer <arm>,` and `where <call> answers a <noun> of one or more <names>,` (move to list, make list), read against
+    # the signature of the call they name; a word that is no arm and no list stops the print naming the row and the word
+    mm = {nm: LA.step_moves(stl, nm, sflows[nm]) for nm in ("move to list", "make list")}
+    mc = {}
+    for m in mm["move to list"]:
+        if m["kind"] == "call":
+            mc.setdefault(m["action"], []).append(m)
+    af, pm1, pm2 = mc["Active For"][0], mc["Permitted"][-2], mc["Permitted"][-1]
+    ct = mc["Count"][0]
+    mk = [m for m in mm["make list"] if m["kind"] == "call"]
+    rd = next(m for m in mk if m["action"] == "Read")
+    ks = [m for m in mk if m["atom"] == "Permissions" and m["action"] == "Grant" and m["when"] == (rd["place"], ("holds one",))]
+    check("a branch on an arm (`where it answers an assignment,`), on an arm denied (`where Permitted does not answer "
+          "permitted,`) and on a list holding one (`where Count answers a tally of one or more reaction names,`), the "
+          "setter of Term task's reaction, and a call made for each of two inputs",
+          pm1["when"] == (af["place"], "assignment")
+          and mc["Recall For Task"][0]["when"] == (pm1["place"], ("not", "permitted"))
+          and pm1["args"][0] == ("field", "assigneeRef", ("value", ("answer", af["place"])))
+          and mc["Read"][0]["when"] == (ct["place"], ("holds one",))
+          and mc["Look Up"][0]["each"]["over"] == mc["Read"][0]["place"] and mc["Look Up"][0]["when"] == (ct["place"], ("holds one",))
+          and pm2["args"][0][0] == "setter" and pm2["when"] == (ct["place"], ("holds one",))
+          and mc["Clear"][0]["when"] == (pm2["place"], ("not", "permitted"))
+          and [m for m in mm["move to list"] if m["kind"] == "call" and m["action"] == "Place Item"][-1]["each"]["values"]
+          == [("input", "list id"), ("input", "new list id")]
+          and len(ks) == 2 and mk[-1]["when"] == (rd["place"], ("holds one",)) and mk[-2]["when"] is None,
+          (mm["move to list"], mm["make list"]))
+    # App check 74 is the keeper's two Grants (unit `proof: move to list is reached by the witness's second mode`, step 5): the
+    # step names it at those two calls and nowhere else, and a rule that names other scopes than the row grants stops the print
+    check("make list's two Grants to the agent's keeper name App check 74, and no other call of the row does",
+          [m["rule"] for m in mk if "App check 74" in m["rule"]] == [m["rule"] for m in ks] and len(ks) == 2
+          and all(m["rule"] == "the make list row, App check 74" for m in ks), [m["rule"] for m in mk])
+    stl74 = dict(stl, rules=dict(stl["rules"], **{"App check 74": stl["rules"]["App check 74"].replace("Grant of `member`", "Grant of `owner`")}))
+    try:
+        LA.step_moves(stl74, "make list", sflows["make list"])
+        check("a rule that names a scope the row does not grant to the keeper stops the print", False, "")
+    except LA.Unprinted as e:
+        check("a rule that names a scope the row does not grant to the keeper stops the print",
+              "App check 74" in str(e) and "`owner`" in str(e), str(e))
+    # read invitations' answer joins two reads (unit `build: the join prints a read whose answer joins two reads`): the
+    # pending invitations Invitation's Read answers, those whose effective status is pending (Term pending invitation) and
+    # whose invitee reference no email Profile's Read Profile answers for a person on the list (App check 62), the
+    # Read Profile made once for each subject Permissions' Read answers; the print reads it from the row, the rule and the
+    # Terms, never from the action's name, and App check 62 is a check of the moves
+    ri = LA.step_moves(stl, "read invitations", sflows["read invitations"])
+    rj = LA.read_join(stl, "read invitations")
+    ria = ri[-1]
+    rcalls = [m for m in ri if m["kind"] == "call"]
+    check("a read's answer carries each record of one call's answer with the fields the row names, those whose status is the "
+          "Term's and whose field no value a call made for each subject answers (App check 62)",
+          [(m["atom"], m["action"]) for m in rcalls[-4:]] == [("List", "Read List"), ("Invitation", "Read"),
+                                                             ("Permissions", "Read"), ("Profile", "Read Profile")]
+          and rcalls[-1]["each"]["over"] == [rcalls[-2]["place"]] and rcalls[-1]["args"] == [("item field", "subjectRef")]
+          and ria["kind"] == "answer" and ria["value"][0] == "carry each" and ria["value"][1] == rcalls[-3]["place"]
+          and ria["value"][2][0] == ("tag", ("item field", "effectiveStatus"), "pending")
+          and ria["value"][2][1][0] == "none among" and ria["value"][2][1][2] == rcalls[-1]["place"]
+          and ria["value"][3] == [("invitedEmail", ("value", ("item field", "inviteeRef"))),
+                                  ("invitationId", ("item field", "invitationId"))]
+          and "App check 62" in ria["rule"] and rj["rule"] == "App check 62", ri[-5:])
+    bare = {**ria, "value": (ria["value"][0], ria["value"][1], ria["value"][2][:1], ria["value"][3])}
+    try:
+        LA.read_join_checked("read invitations", rj, ri[:-1] + [bare])
+        check("a print that answers an invitation without App check 62's test stops, naming the rule", False, "")
+    except LA.Unprinted as e:
+        check("a print that answers an invitation without App check 62's test stops, naming the rule",
+              "App check 62" in str(e) and "read invitations" in str(e), str(e))
+    stl62 = dict(stl, rules=dict(stl["rules"], **{"App check 62": stl["rules"]["App check 62"].replace("for a person on the list", "for a stranger")}))
+    try:
+        LA.step_moves(stl62, "read invitations", sflows["read invitations"])
+        check("a rule that names another Term than the Term's stops the print, naming the row", False, "")
+    except LA.Unprinted as e:
+        check("a rule that names another Term than the Term's stops the print, naming the row",
+              "read invitations row" in str(e) and "person on the list" in str(e), str(e))
+    # read list calls for each record it answers (unit `build: the join prints a read that calls for each record it answers`):
+    # the calls and the answer are read from the row's words, and a print that moves one of them stops, naming it
+    import copy
+    rl = LA.step_moves(stl, "read list", sflows["read list"])
+    LA.list_read_checked("read list", rl)
+    rcalls = [m for m in rl if m["kind"] == "call"]
+    check("the read list print makes each call the row names once, the ones for each record over a list worked out",
+          [(m["atom"], m["action"]) for m in rcalls if m.get("each")].count(("Profile", "Read Profile")) == 4
+          and sum(1 for m in rcalls if m.get("each")) == 12 and rl[-1]["kind"] == "answer", [m["action"] for m in rcalls])
+
+    def tampered(edit):
+        t = copy.deepcopy(rl)
+        edit(t)
+        try:
+            LA.list_read_checked("read list", t)
+        except LA.Unprinted as e:
+            return str(e)
+        return ""
+
+    def lets(t, n):
+        return next(m for m in t if m["kind"] == "let" and m["name"] == n)
+
+    def order(t):       # the tasks the calls are made for are the places of Read Order, not the tasks Task's Read answered
+        ro = next(m for m in t if m["kind"] == "call" and m["action"] == "Read Order")
+        lets(t, "tasks")["value"] = ("items", ("answer", ro["place"]))
+    check("a call made for a task Task's Read did not answer stops the print",
+          "Task's Read answered" in tampered(order), tampered(order))
+
+    def look(t):        # a Look Up made for every task, not the tasks whose Count answers one
+        lets(t, "asked")["value"] = ("pairs", ("list var", "taskIds"), ("list var", "subjects"))
+    check("a Look Up made where Count answers none stops the print", "Look Up" in tampered(look) and "Count" in tampered(look),
+          tampered(look))
+
+    def left_out(t):    # the tasks in the order Task's Read gave them, not the sequence's
+        out = t[-1]["value"][1][0][1][1]
+        keep = out[2]
+        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], ("list of", (out[0], out[1], ("keep list", keep[1], ("list var", "tasks"), keep[3]), out[3])))
+    check("a task left out of its order stops the print", "in the order" in tampered(left_out), tampered(left_out))
+
+    def renumbered(t):  # the places counted after the tasks Task's Read did not answer are left out
+        out = t[-1]["value"][1][0][1][1]
+        keep = out[2]
+        placed = ("placed", ("map list", "q", keep[2], ("var", "q")))
+        t[-1]["value"][1][0] = (t[-1]["value"][1][0][0], ("list of", (out[0], out[1], ("keep list", keep[1], placed, keep[3]), out[3])))
+    check("a place renumbered stops the print", "its own number" in tampered(renumbered), tampered(renumbered))
+
+    def no_keeper(t):   # the keeper of each actor id is not read
+        i = next(j for j, m in enumerate(t) if m["kind"] == "call" and m["action"] == "Read" and m["atom"] == "Permissions"
+                 and m.get("each") and m["each"]["list"] == ("list var", "actors"))
+        del t[i]
+    check("a keeper not read stops the print", "keeper" in tampered(no_keeper), tampered(no_keeper))
+    # the words of a branch are read against the call's signature: a word that is no arm of it fails the print
+    try:
+        LA.branch_test(stl["lx"], "make list", {"atom": "Permissions", "action": "Permitted"}, "granted")
+        check("a word that is no arm of the named call's answers stops the print, naming the row and the word", False, "")
+    except LA.Unprinted as e:
+        check("a word that is no arm of the named call's answers stops the print, naming the row and the word",
+              "make list row" in str(e) and "`granted`" in str(e) and "permitted | denied" in str(e), str(e))
+    try:
+        LA.branch_test(stl["lx"], "read list", {"atom": "Reaction", "action": "Count"}, "holds a tally of one or more grants")
+        check("a list the call does not answer stops the print", False, "")
+    except LA.Unprinted as e:
+        check("a list the call does not answer stops the print", "not that list" in str(e), str(e))
+    # an action's answer is its row's `the action answers ...` since App answer 4 and App answer 15 went into the rows
+    # (chain.md): `ok`, an arm, for the three App answer 4 named on main
+    check("a row's `the action answers ok` is the step's answer, read from the row",
+          all(moves[nm][-1]["kind"] == "answer" and moves[nm][-1]["value"] == ("arm", "ok")
+              and moves[nm][-1]["rule"] == f"the {nm} row" for nm in ("cancel invitation", "add agent", "revoke agent key")),
+          [moves[nm][-1] for nm in ("cancel invitation", "add agent", "revoke agent key")])
+    # the form `answer none where` (unit `build: the to-do app is built again, once`, step 4): `the answer carries
+    # <items>, or none where Read Profile answers none`; none where the call answers none, else the items from its found
+    # answer: one item is the answer (read my email), more a record (who am I); a Term an earlier call finds is a field of
+    # the one record it answers (who I act for: `which finds the agent's keeper (Term agent's keeper)`)
+    rp = lambda nm: next(m["place"] for m in moves[nm] if m["kind"] == "call" and m["action"] == "Read Profile")
+    found = lambda nm: ("value", ("answer", rp(nm)))
+    pr = next((m for m in moves["who I act for"] if m["kind"] == "call" and m["action"] == "Read"), None)
+    check("a read's answer of the found arm's fields, or none where the call answers none (the form `answer none where`)",
+          all(not isinstance(moves[nm], str) and moves[nm][-2] == {
+              "kind": "answer if", "if": ("tag is", rp(nm), "none"), "value": ("arm", "none"), "rule": moves[nm][-1]["rule"]}
+              for nm in ("read my email", "who am I", "who I act for"))
+          and moves["read my email"][-1]["value"] == ("field", "email", found("read my email"))
+          and moves["who am I"][-1]["value"] == ("record", [
+              ("actorId", ("caller",)), ("shownName", ("field", "displayName", found("who am I"))),
+              ("email", ("field", "email", found("who am I")))])
+          and moves["who am I"][-1]["rule"] == "the who am I row, Term shown name"
+          and moves["who I act for"][-1]["value"] == ("record", [
+              ("shownName", ("field", "displayName", found("who I act for"))),
+              ("email", ("field", "email", found("who I act for")))])
+          and pr is not None and calls("who I act for")[-1] == (
+              "Profile", "Read Profile", (("field", "subjectRef", ("only", ("answer", pr["place"]))),)),
+          [moves[nm] for nm in ("read my email", "who am I", "who I act for")])
+    n_tests = len(ran)   # the checks that ran, counted, never typed (213 on the plain Todo's page, before a7d4b40e)
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

@@ -1,9 +1,11 @@
-// ai-built (capability.sdd): Capability's table and the read plan of each action it holds, in the shape
-// tools/grace/lower_store.py writes for a lowered atom, so store/runner.ts runs it as it runs one. A capability is
-// identified by its token digest (Identity 1); the host supplies the digest, the token material and the capability id
-// at the seam for an Allocate (Identity 4, 14; Capability requirement 10, 11), and the digest of the token a Redeem or
-// a Read's filter carries (Term token digest). The expiry instant is optional: a capability allocated with no expiry
-// carries none, its column empty (Operation 81).
+// ai-built (capability.sdd): Capability's table and the read plan of each action it holds (library/atoms/capability.idd
+// at 4fd622c1), in the shape tools/grace/lower_store.py writes for a lowered atom, so store/runner.ts runs it as it
+// runs one. A capability is identified by its token digest (Identity 1), the record carrying the digest in place of
+// the token (State 17; Execution Contract Logic confinement 21); the host supplies the digest, the token material and
+// the capability id at the seam for an Allocate (Identity 4, 14; Capability requirement 10, 11), and the digest of the
+// token a Redeem or a Read's filter carries (Term token digest). The expiry instant is optional: a capability allocated
+// with no expiry carries none, its column empty (Operation 81). The revocation fields keep their columns, empty on every
+// capability this piece writes (State 7), since Revoke is not held.
 import type { Table, Plan } from "../store/store.js";
 
 export const table: Table & { read: { now: string; allocated: string; allocatedMore: string[]; records: string } } = {
@@ -25,7 +27,8 @@ export const table: Table & { read: { now: string; allocated: string; allocatedM
           records: "capabilities" },
 };
 
-/** Every capability, read by its stored status, for a Read's filter (Term filter matches on the record). */
+/** Every capability, read by its stored status, for a Read's filter (Term filter matches on the record), the whole
+ *  match and no cap (Execution Contract Read 6). */
 const everyStatus = ["allocated", "redeemed", "revoked"].map((m, i) =>
   ({ name: `r${i + 1}`, kind: "set" as const, where: [{ field: "status", from: { member: m } }] }));
 export const plans: Record<string, Plan> = {

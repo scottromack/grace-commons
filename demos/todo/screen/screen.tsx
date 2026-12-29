@@ -10,7 +10,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { act, callerOf } from "../app/app.js";
+import { act } from "../app/app.js";
 import { ANSWER_PATH, relayAnswer, signInRouter } from "../app/oauth.js";
 import { mountConnector } from "../app/connector.js";
 import { rt } from "../runtime/runtime.js";
@@ -452,9 +452,11 @@ const query = (s: Shown) => {
 
 type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string };
 
-/** The reader: Term caller, the actor id Session's Validate answers for the session (app.ts callerOf). The card tells
- *  the reader among the persons on a list by it, and the list's author by read my lists' author (screen.sdd). */
-const readerOf = (s: Screen, session: string) => callerOf(s.store, s.deps(), session);
+/** The reader: Term caller, the actor id who am I answers for the session (the page's read of the caller), none where
+ *  it answers none or refuses. The card tells the reader among the persons on a list by it, and the list's author by
+ *  read my lists' author (screen.sdd). */
+const readerOf = async (s: Screen, session: string): Promise<string | undefined> =>
+  (answerOf(await act(s.store, s.deps(), "who am I", session, {})) as any)?.actorId;
 
 /** The list that stands open (the lists bullet): the one the person opened last where read my lists still answers it,
  *  else the top list read my lists answers, none where it answers none. */
@@ -485,7 +487,7 @@ function keptOf(lists: ListMeta[]): Kept[] {
   return ((lists as any)?.agents ?? []).filter((a: any) => a.keyActive)
     .map((a: any) => ({ ...a, lists: lists.filter((l) => (a.listIds ?? []).includes(l.listId)) }));
 }
-type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; invitations?: Pending[] };
+type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string };
 
 /** A person's circle, the letter alone (`.avatar`, screen.css): a person on the list in the person's colour from the
  *  render's palette, or a pending invitation, `invited`, with the same dashed border as New list's card (the task row
@@ -557,7 +559,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   // everyone on the list but the reader, then, to the author, each pending invitation: Sharing's people (the circles are gone
   // from the header: Scott, 2026-12-18 5:51 PM Central)
   const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
-  const pending = own ? read.invitations ?? [] : [];
+  const pending: Pending[] = own ? answerOf(await act(s.store, s.deps(), "read invitations", session, { "list id": l.listId })) ?? [] : [];
   const mineIds = new Set<string>(((lists as any)?.agents ?? []).map((a: any) => a.actorId));   // the AIs the reader is the keeper of (App check 44)
   // the assistants the author keeps with an active key that are not on this list, offered beside Add AI (the Sharing bullet)
   const connected = own ? (kept ?? keptOf(lists ?? [])).filter((k) => !(read.persons ?? []).some((p) => p.actorId === k.actorId)) : [];
@@ -792,9 +794,10 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
     : t.assignment?.assigneeRef;
   const whoName = done ? t.completedByShownName : t.assignment?.assigneeShownName;
   const who = whoName ? (done ? `Done by ${whoName}` : `${whoName} is on it`) : "";
-  // Take where no one holds it; Drop to the person on it and to the author where someone does; none on a done task, and
-  // none on a list no one else is on (the Take and Drop bullet; App check 5, 53, 54, 55)
-  const hold = done || !shared ? undefined : !t.assignment ? "take" : own || t.assignment.assigneeRef === reader ? "drop" : undefined;
+  // Take where no one holds it; Drop to the person on it, calling drop; to the author where another holds it, Drop calls
+  // unassign (drop answers not-held where another holds the claim: the drop row, the unassign row, Assignment Operation
+  // 66); none on a done task, and none on a list no one else is on (the Take and Drop bullet; App check 5, 53)
+  const hold = done || !shared ? undefined : !t.assignment ? "take" : t.assignment.assigneeRef === reader ? "drop" : own ? "unassign" : undefined;
   const editable = own && !done;
   const note = t.note?.tag === "given" ? t.note.value : "";
   return (
@@ -821,7 +824,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
       {hold ? (
         <form data-col="take" method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
+          <button id={`${hold === "take" ? "take" : "drop"}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
             {hold === "take" ? "Take" : "Drop"}</button>
         </form>
       ) : ""}
@@ -878,22 +881,24 @@ const shortDate = (d: string) => {
 /** A task's emoji (the emoji bullet; Term task's reaction): one at most, the same for everyone on the list, no count.
  *  Where none is set, `☺`, shown on hover or focus where the device hovers and always where it does not, which opens
  *  the six, one tap calling set reaction. A set emoji's words, for a screen reader and on hover and focus, are `Set by
- *  <shown name>`: tapped by its setter it calls clear reaction; tapped by the author it opens the six to change it, or
- *  Clear; to anyone else it is no button. */
+ *  <shown name>`: tapped by its setter it calls clear reaction; tapped by the author it opens the six, each calling
+ *  replace reaction, and Clear, calling clear any reaction (the replace reaction and clear any reaction rows); to anyone
+ *  else it is no button. */
 function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolean; reader?: string }) {
   const card = `#list-${listId}`;
   const r = t.reaction as { reactionName: string; setter: string; setterShownName: string } | null | undefined;
   const pop = `emoji-pop-${t.taskId}`;
+  // the six: set reaction where none is set; the author's, on another's emoji, replace reaction
   const six = (clear: boolean) => (
-    <form id={pop} popover="auto" method="post" action={`/tasks/${t.taskId}/react?list=${listId}`} aria-label="Pick an emoji"
-          fx-action={`/tasks/${t.taskId}/react?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph"
+    <form id={pop} popover="auto" method="post" action={`/tasks/${t.taskId}/${clear ? "replace" : "react"}?list=${listId}`} aria-label="Pick an emoji"
+          fx-action={`/tasks/${t.taskId}/${clear ? "replace" : "react"}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph"
           class={`${ui.popover} gap-0.5 p-1 [position-anchor:--emoji] [&:popover-open]:flex`}>
       {EMOJI.map(([name, glyph]) => (
         <button id={`emoji-${name}-${t.taskId}`} name="reaction name" value={name}
                 class={`${ui.button} p-2.5 text-xl leading-5 hover:bg-accent ${r?.reactionName === name ? "bg-accent" : ""}`}>{glyph}</button>
       ))}
       {clear ? <button type="button" id={`emoji-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost}`}
-                       fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">Clear</button> : ""}
+                       fx-action={`/tasks/${t.taskId}/unreact-any?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">Clear</button> : ""}
     </form>
   );
   const slot = "flex shrink-0 justify-center";
@@ -1455,10 +1460,15 @@ export function screen(s: Screen) {
   // take and drop (named claim and unclaim until the task row; Scott, 2026-12-16 12:13 PM Central: "(Take - Drop)")
   change("/tasks/:taskId/take", "take", task, (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/drop", "drop", task, (c) => c.req.query("list") ?? "");
-  // the emoji: set reaction and clear reaction, anyone on the list's (App permission 2)
+  change("/tasks/:taskId/unassign", "unassign", task, (c) => c.req.query("list") ?? "");
+  // the emoji: set reaction and clear reaction, anyone on the list's (App permission 2); replace reaction and clear any
+  // reaction, the author's (their gate, `author` of the list)
   change("/tasks/:taskId/react", "set reaction", (c, f) => ({ ...task(c), "reaction name": str(f, "reaction name") }), (c) => c.req.query("list") ?? "",
          (c) => ({ focus: `emoji-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/replace", "replace reaction", (c, f) => ({ ...task(c), "reaction name": str(f, "reaction name") }), (c) => c.req.query("list") ?? "",
+         (c) => ({ focus: `emoji-${c.req.param("taskId")}` }));
   change("/tasks/:taskId/unreact", "clear reaction", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `emoji-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/unreact-any", "clear any reaction", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `emoji-${c.req.param("taskId")}` }));
   // the date, from its popover: set due date and clear due date, the author's
   change("/tasks/:taskId/due", "set due date", (c, f) => ({ ...task(c), "due day": str(f, "due day") }), (c) => c.req.query("list") ?? "",
          (c) => ({ focus: `date-${c.req.param("taskId")}` }));

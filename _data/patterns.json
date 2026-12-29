@@ -41,7 +41,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-11-25",
+  "status": "done \u2014 2026-12-27",
   "title": "Assignment"
  },
  "calendar-time": {
@@ -62,7 +62,7 @@
  "capability": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 13,
   "kind": "atom",
   "models": {
@@ -71,7 +71,7 @@
    "twins": 24
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-21",
+  "status": "doing",
   "title": "Capability"
  },
  "capacity-constraint-enforcement": {
@@ -149,6 +149,21 @@
   "status": "done \u2014 2026-12-11",
   "title": "Communication"
  },
+ "compensating-workflow": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-27",
+  "title": "Compensating Workflow"
+ },
  "condition-register": {
   "audience": "common",
   "domain": null,
@@ -161,7 +176,7 @@
    "twins": 24
   },
   "recordless": false,
-  "status": "done \u2014 2026-11-28",
+  "status": "done \u2014 2026-12-28",
   "title": "Condition Register"
  },
  "consent": {
@@ -236,7 +251,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-11",
+  "status": "done \u2014 2026-12-28",
   "title": "Deletion Record"
  },
  "dropped-connection": {
@@ -287,7 +302,7 @@
  "durable-intent": {
   "audience": "common",
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 4,
   "kind": "atom",
   "models": {
@@ -296,8 +311,23 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-12",
+  "status": "doing",
   "title": "Durable Intent"
+ },
+ "erasable-content": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Erasable Content"
  },
  "escalation": {
   "audience": "common",
@@ -329,6 +359,21 @@
   "status": "done \u2014 2026-12-10",
   "title": "Event Log"
  },
+ "event-type": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 0,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-28",
+  "title": "Event Type"
+ },
  "favorite": {
   "audience": "common",
   "domain": null,
@@ -358,6 +403,21 @@
   "recordless": false,
   "status": "done \u2014 2026-11-30",
   "title": "Gift Card"
+ },
+ "idempotency-result-memo": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-28",
+  "title": "Idempotency Result Memo"
  },
  "invitation": {
   "audience": "common",
@@ -434,6 +494,21 @@
   "status": "done \u2014 2026-11-29",
   "title": "Medication Order"
  },
+ "message-delivery": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 5,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Message Delivery"
+ },
  "moderation": {
   "audience": "common",
   "domain": null,
@@ -509,6 +584,21 @@
   "status": "done \u2014 2026-12-11",
   "title": "Observation"
  },
+ "open-time": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Open Time"
+ },
  "ordering": {
   "audience": "common",
   "domain": null,
@@ -536,8 +626,23 @@
    "twins": 32
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-10",
+  "status": "done \u2014 2026-12-28",
   "title": "Owed Record"
+ },
+ "parent-link": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Parent Link"
  },
  "party-identity": {
   "audience": "common",
@@ -583,6 +688,21 @@
   "recordless": false,
   "status": "done \u2014 2026-11-23",
   "title": "Post"
+ },
+ "product-catalog": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-28",
+  "title": "Product Catalog"
  },
  "profile": {
   "audience": "common",
@@ -644,6 +764,36 @@
   "status": "done \u2014 2026-11-30",
   "title": "Punch Card"
  },
+ "quorum": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 5,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Quorum"
+ },
+ "rate-limit": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Rate Limit"
+ },
  "reaction": {
   "audience": "common",
   "domain": null,
@@ -656,7 +806,7 @@
    "twins": 38
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-10",
+  "status": "done \u2014 2026-12-27",
   "title": "Reaction"
  },
  "recurrence": {
@@ -677,7 +827,7 @@
  "registered-client": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 2,
   "kind": "atom",
   "models": {
@@ -686,7 +836,7 @@
    "twins": 0
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-26",
   "title": "Registered Client"
  },
  "restorable-delete": {
@@ -779,6 +929,51 @@
   "status": "done \u2014 2026-12-02",
   "title": "Session"
  },
+ "shipping-option": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-28",
+  "title": "Shipping Option"
+ },
+ "sign-in-attempts": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 4,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Sign-in Attempts"
+ },
+ "signing-key-ring": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 5,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Signing Key Ring"
+ },
  "state-machine": {
   "audience": "common",
   "domain": null,
@@ -808,6 +1003,21 @@
   "recordless": false,
   "status": "done \u2014 2026-11-28",
   "title": "Subscription"
+ },
+ "subset-proof": {
+  "audience": "common",
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": true,
+  "status": "doing",
+  "title": "Subset Proof"
  },
  "sweep": {
   "audience": "common",
@@ -868,6 +1078,21 @@
   "recordless": false,
   "status": "done \u2014 2026-12-21",
   "title": "Task"
+ },
+ "task-relation": {
+  "audience": "common",
+  "domain": null,
+  "done": true,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "status": "done \u2014 2026-12-26",
+  "title": "Task Relation"
  },
  "tenure": {
   "audience": "common",

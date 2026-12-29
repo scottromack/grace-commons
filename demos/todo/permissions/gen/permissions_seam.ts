@@ -7,6 +7,12 @@
 import type * as $type_permissions from "./permissions.js";
 
 /**
+ * Term filter: a [Filter], opaque to the atom; its shape and its tests are the runtime's
+ */
+export interface Filter {}
+
+
+/**
  * The shared runtime pieces, written once per target (lowering-task.md)
  */
 export interface Runtime {
@@ -26,6 +32,14 @@ export interface Runtime {
    * Term string cap
    */
   readonly stringCap: number;
+  /**
+   * Term filter: what makes a filter malformed
+   */
+  readonly isMalformedFilter: ((...args: any[]) => any);
+  /**
+   * Term filter: whether a grant matches the filter (each range holds both its ends, Execution Contract Query 2)
+   */
+  readonly grantFilterMatches: ((...args: any[]) => any);
   /**
    * an instant as a key whose text order is time order (Execution Contract Logic confinement 10; PRECEDES)
    */
@@ -117,10 +131,26 @@ export interface PermittedOutcome {
 
 
 /**
- * What Read answers when admitted (every grant), and the writes it asks of the transaction
+ * One grant as Read answers it: subject reference, action scope, grant instant, revocation instant, status, grant id
+ */
+export interface ReadGrant {
+  readonly subjectRef: string;
+  readonly actionScope: string;
+  /**
+   * instant
+   */
+  readonly grantedAt: string;
+  readonly revokedAt: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
+  readonly status: $type_permissions.GrantState;
+  readonly grantId: string;
+}
+
+
+/**
+ * What Read answers when admitted (the matching grants), and the writes it asks of the transaction
  */
 export interface ReadOutcome {
-  readonly answer: ReadonlyArray<$type_permissions.Grant>;
+  readonly answer: ReadonlyArray<ReadGrant>;
   readonly writes: ReadonlyArray<Write>;
 }
 

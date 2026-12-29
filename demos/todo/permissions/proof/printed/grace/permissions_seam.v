@@ -10,6 +10,8 @@ event_action : string ;
 event_grant : grace.permissions.Grant ;
 }.
 
+Definition Filter : Type := string.
+
 Inductive Write : Type :=
 | Write_Record : forall (_ : grace.permissions.Grant) , Write
 | Write_Append : forall (_ : grace.permissions_seam.Event) , Write
@@ -34,6 +36,15 @@ read_allocatedGrantId : string ;
 read_grants : (list) (grace.permissions.Grant) ;
 }.
 
+Record ReadGrant : Type := Build_ReadGrant {
+readGrant_subjectRef : string ;
+readGrant_actionScope : string ;
+readGrant_grantedAt : string ;
+readGrant_revokedAt : (option) (string) ;
+readGrant_status : grace.permissions.GrantState ;
+readGrant_grantId : string ;
+}.
+
 Inductive ReadGrantAnswer : Type :=
 | ReadGrantAnswer_Grant : forall (_ : grace.permissions.Grant) , ReadGrantAnswer
 | ReadGrantAnswer_None : forall (_ : unit) , ReadGrantAnswer.
@@ -44,7 +55,7 @@ readGrantOutcome_writes : (list) (grace.permissions_seam.Write) ;
 }.
 
 Record ReadOutcome : Type := Build_ReadOutcome {
-readOutcome_answer : (list) (grace.permissions.Grant) ;
+readOutcome_answer : (list) (grace.permissions_seam.ReadGrant) ;
 readOutcome_writes : (list) (grace.permissions_seam.Write) ;
 }.
 
@@ -62,6 +73,8 @@ runtime_isBlank : forall (_ : string) , bool ;
 runtime_isMalformed : forall (_ : string) , bool ;
 runtime_normalize : forall (_ : string) , string ;
 runtime_stringCap : Z ;
+runtime_isMalformedFilter : forall (_ : grace.permissions_seam.Filter) , bool ;
+runtime_grantFilterMatches : forall (_ : grace.permissions_seam.Filter) , forall (_ : grace.permissions.Grant) , bool ;
 runtime_instantKey : forall (_ : string) , string ;
 runtime_instantMinus : forall (_ : string) , forall (_ : string) , string ;
 }.

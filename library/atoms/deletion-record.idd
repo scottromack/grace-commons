@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Deletion Record keeps the permanent record that one record was destroyed, and under what authority. When a pattern purges a record at the end of its retention, or erases it on a person's request, it records a deletion record in the same transaction: which record (its id and the pattern it belonged to), when it was destroyed, under what authority (the kind — a retention purge, an erasure request or a kind the deployment declares — and a reference to the deciding record), who carried it out, and the key values the call supplies (each the word of a key the destroyed record carried, such as an attestation id, and its value). The deletion record keeps none of the destroyed record's content, so it can be kept forever. A key the destroyed record carried is a reference to another pattern's record, not content of its own, so a reader who follows that reference from the deletion record still reaches the record it named, or, where that record was destroyed too, its deletion record. Anything that still names the destroyed id — an index entry, a seal (a tamper-evidence pattern's permanent record of a record set's fingerprint), a composing pattern's own records — finds, by [Read Deletion Record], *destroyed at this instant under this authority* instead of *not found*. The atom does not delete anything itself, does not decide whether a destruction is lawful and does not weigh an erasure request against a retention obligation; those belong to the patterns that compose it.
+Deletion Record keeps the permanent record that one record was destroyed, and under what authority. When a pattern purges a record at the end of its retention, or erases it on a person's request, it records a deletion record in the same transaction: which record (its id and the pattern it belonged to), when it was destroyed, under what authority (the kind — a retention purge, an erasure request or a kind the deployment declares — and a reference to the deciding record), who carried it out, and the key values the call supplies (each the word of a key the destroyed record carried, such as an attestation id, and its value). The deletion record keeps none of the destroyed record's content, so it can be kept forever. A key the destroyed record carried is a reference to another pattern's record, not content of its own, so a reader who follows that reference from the deletion record, by the bond that pairs its key word with the other pattern ([Bonds](../bonds.md), Term foreign key), still reaches the record it named, or, where that record was destroyed too, its deletion record. Anything that still names the destroyed id — an index entry, a seal (a tamper-evidence pattern's permanent record of a record set's fingerprint), a composing pattern's own records — finds, by [Read Deletion Record], *destroyed at this instant under this authority* instead of *not found*. The atom does not delete anything itself, does not decide whether a destruction is lawful and does not weigh an erasure request against a retention obligation; those belong to the patterns that compose it.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -125,8 +125,6 @@ Operation 23: The atom MUST NOT offer a removal action.
 
 NOTE: watch the listing page (Operation 15, Operation 24, Term matching deletion record).
 
-NOTE: watch the blank optional input (Term matching deletion record).
-
 NOTE: watch the untyped input (Operation 27, Operation 28, Term window start, Term string input).
 
 Term recognized kinds: retention-purge, erasure-request, and EVERY deployment kind the deployment declared.
@@ -139,11 +137,7 @@ Term window start: the earliest destruction instant a [List Destroyed] call asks
 
 Term window end: the instant the [List Destroyed] window closes — a [Window End], malformed where it is not an instant.
 
-Term listing key: a deletion record's destruction instant paired with its destroyed id, compared first by instant, then by id in code point order (Execution Contract Logic confinement 10) — the order [List Destroyed] answers in.
-
-Term continuation key: the listing key of the last deletion record a previous [List Destroyed] call answered — a [Continuation Key], malformed where it is not an instant paired with a destroyed id that is not blank and does not EXCEED the reference cap, the pair carried as one structured input and not as a delimited string; what a caller passes to read the next page.
-
-Term matching deletion record: a deletion record of the destroyed pattern whose destruction instant falls in the window and, where the continuation key DOES NOT EQUAL blank, whose listing key EXCEEDS the continuation key in Term listing key's order. Where none match the answer is empty.
+Term matching deletion record: a deletion record of the destroyed pattern whose destruction instant falls in the window. Where none match the answer is empty.
 
 Term none: the answer [Read Deletion Record] gives where no deletion record names the destroyed pattern and the destroyed id — never destroyed through this atom, which is not the same as never existing.
 
@@ -222,7 +216,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Record Destruction] | every field present, within its cap, a recognized kind, key values none or more and well-formed, no deletion record for the pair, database accepts | [Recorded] | one deletion record lands, carrying the call's key values, empty where the call supplied none, destruction instant stamped from now, and no field of it changes afterward (Operation 1, Operation 2, Operation 3, Invariant 1.1) |
 | [Record Destruction] | a deletion record already names the pair | [Duplicate] | none (Operation 4) |
-| [Record Destruction] | a blank field, a field over its cap, a string input that is not a string, a kind not recognized, or key values with a blank or over-long word or value, two values under one key word, more values than the key value cap or a shape that is not a list of word and value pairs, or an input beside the six the signature names, for a pair no deletion record names (where one does, [Duplicate] answers first, Execution Contract Refusal 1) | [Invalid Request] | none (Operation 5 through 9, Operation 28 through 33, Invariant 3.2), and the caller's delete is not made (Composition note 6) |
+| [Record Destruction] | a blank destroyed pattern, destroyed id, authority reference or actor reference, a field over its cap, a string input that is not a string, a kind not recognized, or key values with a blank or over-long word or value, two values under one key word, more values than the key value cap or a shape that is not a list of word and value pairs, or an input beside the six the signature names, for a pair no deletion record names (where one does, [Duplicate] answers first, Execution Contract Refusal 1) | [Invalid Request] | none (Operation 5 through 9, Operation 28 through 33, Invariant 3.2), and the caller's delete is not made (Composition note 6) |
 | [Record Destruction] | database refuses the write | [Storage Failure] | none, and the caller's delete in the same transaction rolls back with it (Operation 10, Execution Contract Partial failure 1) |
 
 `record_destruction(destroyed_pattern: "event-log", destroyed_id: "inv_9d02", authority_kind: "cleanup", authority_ref: "ret_31f0", actor_ref: "svc_retention_r01")` → invalid-request: "cleanup" is no recognized kind (Operation 7).
@@ -231,7 +225,7 @@ The case space, and the rule that owns each case:
 
 `record_destruction(destroyed_pattern: "event-log", destroyed_id: "inv_9d02", authority_kind: retention-purge, authority_ref: "ret_31f0", actor_ref: "svc_retention_r01", key_values: [(attestation id, "att_77a1"), (attestation id, "att_77a2")])` → invalid-request: two key values under one key word (Operation 31).
 
-`record_destruction(...)` whose write the database refuses → storage-failure, and the delete it rode with rolls back: the record is still there, and still under retention (Operation 10, Execution Contract Partial failure 1).
+`record_destruction(...)` whose write the database refuses → storage-failure, and the delete it rode with rolls back: the destroyed record is still there in the database (Operation 10, Execution Contract Partial failure 1).
 
 #### Recorded
 
@@ -285,20 +279,20 @@ Projection: none
 Kind: Operation
 
 ```
-list_destroyed(destroyed_pattern, window_start, window_end, optional continuation_key)
+list_destroyed(destroyed_pattern, window_start, window_end)
   answers the matching deletion records
   refuses invalid-request
 ```
 
 ```
-Operation 15: [List Destroyed] MUST answer the matching deletion records with the earliest listing keys, up to the page size.
-Operation 16: [List Destroyed] MUST order the answer by destruction instant, then by destroyed id (Execution Contract Read 5).
+Operation 15: [List Destroyed] MUST answer EVERY matching deletion record.
+Operation 16: [List Destroyed] MUST order the answer by destruction instant, earliest first, and two deletion records sharing a destruction instant by destroyed id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 Operation 18: IF window end PRECEDES window start THEN [List Destroyed] MUST answer invalid-request.
 Operation 19: IF destroyed pattern EQUALS blank OR destroyed pattern EXCEEDS the pattern name cap OR a string input of the call is malformed THEN [List Destroyed] MUST answer invalid-request (Execution Contract Query 1, Execution Contract Query 5).
 Operation 21: [List Destroyed] MUST NOT write.
 Operation 24: [List Destroyed] MUST NOT answer a deletion record that is not a matching deletion record.
 Operation 25: IF window start EQUALS blank OR window end EQUALS blank THEN [List Destroyed] MUST answer invalid-request.
-Operation 26: IF continuation key DOES NOT EQUAL blank AND the continuation key is malformed THEN [List Destroyed] MUST answer invalid-request.
+Deleted: Operation 26. Execution Contract Read 6 owns it: a read answers the whole match, so [List Destroyed] takes no continuation key.
 Operation 27: IF window start is malformed OR window end is malformed THEN [List Destroyed] MUST answer invalid-request (Execution Contract Query 1).
 ```
 
@@ -306,8 +300,8 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [List Destroyed] | a pattern, a window, an optional continuation key | the matching deletion records with the earliest listing keys, up to the page size, in listing-key order; an empty answer where none match | none (Operation 15, Operation 16, Operation 24) |
-| [List Destroyed] | a window that ends before the window starts, a blank or malformed window start or window end, a malformed continuation key, or a blank, over-long or non-string pattern | [Invalid Request] | none (Operation 18, Operation 19, Operation 25, Operation 26, Operation 27) |
+| [List Destroyed] | a pattern, a window | every matching deletion record, by destruction instant, earliest first, then by destroyed id ascending; an empty answer where none match | none (Operation 15, Operation 16, Operation 24) |
+| [List Destroyed] | a window that ends before the window starts, a blank or malformed window start or window end, or a blank, over-long or non-string pattern | [Invalid Request] | none (Operation 18, Operation 19, Operation 25, Operation 27) |
 
 `list_destroyed(destroyed_pattern: "event-log", window_start: 2033-04-01T00:00:00Z, window_end: 2033-03-01T00:00:00Z)` → invalid-request: the window ends before it starts (Operation 18).
 
@@ -322,12 +316,6 @@ Projection:   window_start
 Kind:         Parameter
 Parameter of: List Destroyed
 Projection:   window_end
-
-#### Continuation Key
-
-Kind:         Parameter
-Parameter of: List Destroyed
-Projection:   continuation_key
 
 ## What is and what should never be (Invariants)
 
@@ -354,7 +342,7 @@ Projection:   continuation_key
   ```
 - **Invariant 5 — Listing is deterministic.**
   ```
-  Invariant 5.1: Two [List Destroyed] calls with one destroyed pattern, one window, one continuation key and one page size MUST answer one sequence of deletion records over one database state.
+  Invariant 5.1: Two [List Destroyed] calls with one destroyed pattern and one window MUST answer one sequence of deletion records over one database state.
   ```
 
 Invariants 1 and 2 give *permanence*: a deletion record, once recorded, reads the same forever, and a destroyed record has at most one. No writing action of this atom is undone, and none needs an undo: a [Record Destruction] leaves a deletion record that no action changes or removes (Invariant 1.1, Invariant 1.2), so no undo is owed (Execution Contract Undo 4). Invariant 3 gives *lawful permanence*: the deletion record holds nothing of what was destroyed, which is why the deletion record may outlive the retention of the record the deletion record names; a key value is the reference the destroyed record held to another pattern's record, not its content, so [Read Deletion Record] still answers where a key followed from the destroyed record leads. Invariant 4 gives *authority*: every deletion record answers under what and by whom. Invariant 5 gives *rebuildability*: a seal or an index that lists the destroyed members of a range gets, over one database state, the same members in the same order every time.
@@ -392,32 +380,29 @@ String 4: The atom MUST NOT case-fold a string input.
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the deletion records PER Execution Contract Database 1 through 8, Execution Contract Order 2, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1, Execution Contract Query 3, Execution Contract Query 4, Execution Contract Query 5, Execution Contract Input 1 and Execution Contract Input 2.
-Capability requirement 3: The deployment MAY declare a deployment kind.
+Capability requirement 3: The deployment MAY declare a deployment kind ONLY IF the deployment kind DOES NOT EQUAL blank.
 Capability requirement 4: The deployment MUST NOT remove retention-purge from the recognized kinds.
 Capability requirement 5: The deployment MUST NOT remove erasure-request from the recognized kinds.
-Capability requirement 6: The deployment MAY override the reference cap.
-Capability requirement 7: The deployment MAY override the pattern name cap.
-Capability requirement 8: The deployment MAY override the page size.
-Capability requirement 9: The deployment MAY override a bound ONLY IF the override EXCEEDS zero.
+Deleted: Capability requirement 6. Execution Contract Input 2 owns it.
+Deleted: Capability requirement 7. Execution Contract Input 2 owns it.
+Deleted: Capability requirement 8. Execution Contract Input 2 owns it.
+Deleted: Capability requirement 9. Execution Contract Input 9 owns it.
 Capability requirement 10: The deployment MUST NOT remove a deployment kind from the recognized kinds.
-Capability requirement 11: The deployment MAY override the key value cap.
+Deleted: Capability requirement 11. Execution Contract Input 2 owns it.
+Deleted: Capability requirement 12. Execution Contract Read 6 owns it: a read answers the whole match, and a specification sets no cap on it, so [List Destroyed] has no page size.
 ```
 
 Term reference cap: 256 Unicode code points (Execution Contract Input 2) — the longest authority reference, destroyed id, actor reference, key word or key value's value an action accepts, unless the deployment overrides it.
 
 Term pattern name cap: 128 Unicode code points (Execution Contract Input 2) — the longest destroyed pattern an action accepts, unless the deployment overrides it.
 
-Term page size: 1,000 deletion records — the most [List Destroyed] answers in one call, unless the deployment overrides it.
-
 Term key value cap: 16 key values — the most key values [Record Destruction] accepts in one call, unless the deployment overrides it.
-
-Term zero: the count of nothing — the floor an overriding bound must exceed.
 
 Term seam: the atom's I/O (input and output) boundary, as Execution Contract Logic confinement 14 declares it; the host injects the clock reading here.
 
-Term deployment kind: an authority kind the deployment declares beside retention-purge and erasure-request, such as a court order; a deployment that declares none leaves the recognized kinds at those two (Execution Contract Logic confinement 15).
+Term deployment kind: an authority kind the deployment declares beside retention-purge and erasure-request, such as a court order; no deployment kind where a deployment declares none, which leaves the recognized kinds at those two (Execution Contract Logic confinement 15).
 
 Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it.
 
@@ -429,9 +414,9 @@ Deleted: Non-goal 2. Non-goal 1 owns it: the atom destroys no record, and which 
 Non-goal 3: The atom MUST NOT judge whether a destruction is lawful.
 Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no destruction's lawfulness, and which pattern does is the app's choice.
 Non-goal 5: The atom MUST NOT weigh an erasure request against a retention obligation.
-Non-goal 6: A deployment facing an erasure request MUST compose an erasure coordination pattern.
+Non-goal 6: A deployment facing an erasure request MUST compose an erasable content pattern.
 Non-goal 7: The atom MUST NOT delete a record.
-Non-goal 8: A deployment needing a storage-layer destruction MUST compose a shred pattern.
+Deleted: Non-goal 8. Non-goal 7 owns it: the atom deletes no record, and how a destruction outside the database is done is the app's choice.
 Non-goal 9: The atom MUST NOT attest an actor reference.
 Deleted: Non-goal 10. Non-goal 9 owns it: the atom attests no actor, and which pattern does is the app's choice.
 Non-goal 11: The atom MUST NOT seal a deletion record against modification.
@@ -439,10 +424,10 @@ Deleted: Non-goal 12. Non-goal 11 owns it: the atom seals no deletion record, an
 Non-goal 13: The atom MUST NOT purge a deletion record.
 Non-goal 14: The atom MUST NOT gate a read of a deletion record.
 Deleted: Non-goal 15. Non-goal 14 owns it: the atom gates no read; the app's permission does.
-Non-goal 16: The atom MUST NOT hold the pages of one [List Destroyed] listing to one database state.
+Deleted: Non-goal 16. Execution Contract Read 6 owns it: a deployment delivers the whole answer at one commit, however it delivers it.
 ```
 
-NOTE: the owners — a lawful-disposal pattern (Non-goal 1 through 4); Erasure Coordination *(forthcoming)* (Non-goal 5, Non-goal 6); Shred *(forthcoming)* (Non-goal 7, Non-goal 8); an attestation pattern (Non-goal 9, Non-goal 10); Tamper Evidence (Non-goal 11, Non-goal 12); the atom's own permanence, Invariant 1.2 (Non-goal 13); the app's permission (Non-goal 14, Non-goal 15); the rebuilding auditor's second listing from the window start, which finds a deletion record that committed under an earlier listing key after a page was read (Non-goal 16, External check 3).
+NOTE: the owners — a lawful-disposal pattern (Non-goal 1, Non-goal 3); the composing pattern's erasure action, which reads [Retention Window](./retention-window.idd) and [Legal Hold](./legal-hold.idd) itself before it erases (Non-goal 5); [Erasable Content](./erasable-content.idd) (Non-goal 6); for a record in the database, the pattern that keeps it, and for a key or a copy an outside service keeps, the app's choice (Non-goal 7); an attestation pattern (Non-goal 9); Tamper Evidence (Non-goal 11); the atom's own permanence, Invariant 1.2 (Non-goal 13); the app's permission (Non-goal 14).
 
 ```
 Composition note 1: A composing pattern MUST call [Record Destruction] in the transaction that removes the destroyed record (Execution Contract Database 1).
@@ -474,16 +459,12 @@ A year later an auditor's seal verification meets `inv_8c21` in the coverage of 
 
 A person asks a clinic to erase their marketing preferences. The clinic's erasure pattern, having found no retention obligation in force, deletes the preference record `pref_19aa` and records `record_destruction(destroyed_pattern: "notification-preference", destroyed_id: "pref_19aa", authority_kind: erasure-request, authority_ref: "req_e402", actor_ref: "svc_privacy_p01")` → recorded. The person's request `req_e402` is the authority; the deletion record names it and holds nothing else of the person.
 
-### A listing across pages
-
-A deployment overrides the page size to 2 (Capability requirement 8), and three deletion records of `event-log` fall in a window, with listing keys `(2033-03-02T04:00:00Z, inv_8c21)`, `(2033-03-02T04:00:00Z, inv_9d02)` and `(2033-03-03T01:00:00Z, inv_a410)`. `list_destroyed(destroyed_pattern: "event-log", window_start: 2033-03-01T00:00:00Z, window_end: 2033-04-01T00:00:00Z)` → the first two, in that order (Operation 15, Operation 16). The caller passes the second one's listing key as `continuation_key: (2033-03-02T04:00:00Z, inv_9d02)` → the third alone (Term matching deletion record); a call with the third's key → an empty answer.
-
 ### Regulated adversarial scenarios
 
 - **Regulator audit — was this record destroyed or lost?** A regulator finds an index entry naming a transaction the database no longer holds. [Read Deletion Record] answers the destruction instant, the retention that authorized it and the service that carried it out. An answer of none means the record left by no destruction this atom recorded, and that is itself the finding to investigate (Operation 13).
-- **Rebuilding a seal's coverage.** An auditor rebuilding the coverage of a day's seal lists the destroyed members of that day with [List Destroyed], page by page, and two auditors running over one database state get the same members in the same order, so two auditors reach one coverage (Invariant 5.1); an auditor lists again from the window start after the last page, to meet a deletion record that committed under an earlier listing key meanwhile (Non-goal 16, External check 3).
+- **Rebuilding a seal's coverage.** An auditor rebuilding the coverage of a day's seal lists the records destroyed in that day's window with [List Destroyed], and two auditors running over one database state get the same records in the same order, so two auditors reach one coverage (Invariant 5.1).
 - **A person asks whether their record was erased.** A data subject disputes that their preference record went. [Read Deletion Record] for the pair answers the destruction instant, the authority kind (an erasure-request) and the request that authorized it; an answer of none is no proof the record was never erased by another route (Operation 12, Operation 13, Non-goal 1).
-- **A breach investigation.** After a breach, investigators ask which records left lawfully before it. [List Destroyed] over the breach window lists the matching deletion records, earliest first, page by page, each page one database state's answer, so a record gone with no deletion record stands out from one destroyed with its authority recorded; a deletion record that commits after a page was read stands on a later page of that listing only where its listing key follows the continuation key, and on a fresh listing from the window start always, since the clock's order and the commit order are not one (Execution Contract Order 2, Execution Contract Logic confinement 7; Operation 15, Invariant 5.1, Non-goal 16).
+- **A breach investigation.** After a breach, investigators ask which records left lawfully before it. [List Destroyed] over the breach window lists every matching deletion record, earliest first, one database state's answer, so a record gone with no deletion record stands out from one destroyed with its authority recorded (Operation 15, Invariant 5.1).
 - **An erasure that came back.** A backup is restored and a deleted record reappears. Its deletion record still stands, naming when and why it was destroyed, so the restore's reconciliation finds the record that should not be there (Invariant 1.1). A second destruction of the restored record answers duplicate and the deletion record keeps the first destruction's instant and authority (Operation 4).
 
 ---
@@ -514,7 +495,7 @@ Check 2.1: An auditor MUST find no two deletion records sharing a destroyed patt
 Check 3.1: An auditor MUST find no field on any deletion record beside the seven State 1 names (Invariant 3.1, State 4).
 Check 4.1: An auditor MUST find no deletion record whose authority kind IS NOT IN the recognized kinds (Invariant 4.1).
 Check 6.1: An auditor MUST find no deletion record whose destroyed pattern, destroyed id, authority reference or actor reference EQUALS blank (Operation 5, Invariant 1.1, Invariant 4.2, Invariant 4.3).
-Check 7.1: An auditor MUST find two [List Destroyed] calls with one destroyed pattern, one window, one continuation key and one page size answering one sequence over one database state (Invariant 5.1).
+Check 7.1: An auditor MUST find no two [List Destroyed] calls with one destroyed pattern and one window answering different sequences over one database state (Invariant 5.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -526,7 +507,7 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 ```
 External check 1: An auditor MUST read whether a destruction was lawful from the destroying pattern's records (Non-goal 3).
 External check 2: An auditor MUST read whether the destroyed record left the database from the destroyed pattern's database (Non-goal 1).
-External check 3: An auditor MUST list again from the window start, once the last page is read, to find a deletion record that committed under an earlier listing key meanwhile (Non-goal 16).
+Deleted: External check 3. Execution Contract Read 6 owns it: the whole match is answered at one commit, so an answer is complete at that commit.
 ```
 
 ### Vocabulary
@@ -541,13 +522,13 @@ Term record verbs: name, commit, gate, identify, share, interpret, carry, offer,
 
 Term value sets: authority kind = retention-purge | erasure-request | a deployment kind.
 
-Term bounds: reference cap (the longest reference, key word or key value's value an action accepts); pattern name cap (the longest destroyed pattern an action accepts); page size (the most deletion records [List Destroyed] answers in one call); key value cap (the most key values [Record Destruction] accepts in one call); zero (the floor an overriding bound must exceed).
+Term bounds: reference cap (the longest reference, key word or key value's value an action accepts); pattern name cap (the longest destroyed pattern an action accepts); key value cap (the most key values [Record Destruction] accepts in one call).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-11-01) through the Grace connector.
 
-Term terms: deletion record, destroyed record, destroyed id, destroyed pattern, authority reference, actor reference, key value, key word, key values, key value cap, seam, authority kind, deployment kind, reference cap, pattern name cap, page size, zero, now, destruction instant, recognized kinds, string input, derived from a person's data, window, window start, window end, listing key, continuation key, matching deletion record, none, committed version.
+Term terms: deletion record, destroyed record, destroyed id, destroyed pattern, authority reference, actor reference, key value, key word, key values, key value cap, seam, authority kind, deployment kind, reference cap, pattern name cap, now, destruction instant, recognized kinds, string input, derived from a person's data, window, window start, window end, matching deletion record, none, committed version.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -569,7 +550,6 @@ Term cited: malformed: Shared vocabulary.
 [None]: #none
 [Window Start]: #window-start
 [Window End]: #window-end
-[Continuation Key]: #continuation-key
 [Retention Purge]: #retention-purge
 [Erasure Request]: #erasure-request
 [Duplicate]: #duplicate
@@ -578,7 +558,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-12-11` — see the Ledger.
+`done — 2026-12-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -586,11 +566,11 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-12-11
-formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
-last gate: 2026-12-11 — Final Critique 11, a delta round, frozen at 1256e6b7 — foundational count 0, clean
+status: done — 2026-12-28
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/deletion-record/proof); the hand-written models and their 29 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model); the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 3 bounds a deployment kind to one that is not blank; Capability requirement 1, 6, 7, 8, 9 and 11 deleted, owned by the Execution Contract lines their tombstones name), so its proofs are generated again in the rewrite's last stage
+last gate: 2026-12-28 — Final Critique 14, a delta round, frozen at c456cbed — foundational count 0, clean
 
-retired labels: 8
+retired labels: 18
 open: none
 ```
 

@@ -110,8 +110,21 @@ Proof.
   assert (Hk := H rt0 (one t0 b) "k" "y" "" _ ltac:(intros t x y [<- | []] Hx Hy; discriminate Hx) Hc0).
   cbn in Hk. pose proof (Hk _ b a (or_introl eq_refl) eq_refl eq_refl) as Hf; cbn in Hf; congruence.
 Qed.
+Theorem invariant_8_2_unchanging_edit_holds : invariant_8_2_unchanging_edit. Proof. unchanging_form. Qed.
+Theorem invariant_8_2_unchanging_complete_holds : invariant_8_2_unchanging_complete. Proof. unchanging_form. Qed.
+Theorem invariant_8_2_unchanging_reopen_holds : invariant_8_2_unchanging_reopen. Proof. unchanging_form. Qed.
+Theorem invariant_8_2_unchanging_delete_holds : invariant_8_2_unchanging_delete. Proof. unchanging_form. Qed.
+Theorem invariant_8_2_unchanging_restore_holds : invariant_8_2_unchanging_restore. Proof. unchanging_form. Qed.
+Theorem invariant_8_2_unchanging_move_holds : invariant_8_2_unchanging_move. Proof. unchanging_form. Qed.
+
 Print Assumptions identity_5_kept_by_restore_holds.
 Print Assumptions invariant_6_1_kept_by_restore_holds.
 Print Assumptions invariant_7_1_kept_by_restore_holds.
 Print Assumptions invariant_7_2_kept_by_restore_holds.
 Print Assumptions invariant_7_3_kept_by_restore_holds.
+Print Assumptions invariant_8_2_unchanging_edit_holds.
+Print Assumptions invariant_8_2_unchanging_complete_holds.
+Print Assumptions invariant_8_2_unchanging_reopen_holds.
+Print Assumptions invariant_8_2_unchanging_delete_holds.
+Print Assumptions invariant_8_2_unchanging_restore_holds.
+Print Assumptions invariant_8_2_unchanging_move_holds.

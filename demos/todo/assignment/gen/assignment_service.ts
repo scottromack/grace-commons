@@ -209,6 +209,73 @@ export function reassign (rt: $type_assignment_seam.Runtime, reads: $type_assign
 }
 
 /**
+ * Reassign For Task (reassign_for_task): Operation 57 (guard, not-known: the lookup by key); Operation 58 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 63 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); Operation 40 (effect, append); Operation 59 (effect, stand); Operation 60 (effect, record: a successor carrying the assignment's status active, task reference); Operation 61 (effect, set: the successor's assignee reference); Operation 62 (effect, stamp: the successor's assignment instant and the assignment's transfer instant, from the call's reading of now); Identity 2 (the successor's assignment id, the host's allocation at the seam); answer: new assignment id (Reassign For Task's signature block)
+ */
+export function reassignForTask (rt: $type_assignment_seam.Runtime, reads: $type_assignment_seam.Read, taskRef: string, newAssigneeRef: string) : any {
+  const lookupAssignment = $mod_core_lib_lists.find (
+    (r: any) => $mod_core_lib_logic.and (
+      $mod_core_lib_equality.equal (r.status, ({
+        tag : "active"} as any)),
+      $mod_core_lib_equality.equal (r.taskRef, taskRef)),
+    reads.assignments);
+  return $mod_core_lib_optionals.match (
+    lookupAssignment,
+    () => ({
+      tag : "left",
+      value : ({
+        tag : "notKnown"} as any)} as any),
+    (assignment: any) => $mod_core_lib_logic.ifElse (
+      rt.isBlank (newAssigneeRef),
+      () => ({
+        tag : "left",
+        value : ({
+          tag : "invalidRequest"} as any)} as any),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.or (rt.isMalformed (taskRef), rt.isMalformed (newAssigneeRef)),
+        () => ({
+          tag : "left",
+          value : ({
+            tag : "invalidRequest"} as any)} as any),
+        () => (() => {
+          const changedAssignment = {
+            taskRef : assignment.taskRef,
+            assigneeRef : assignment.assigneeRef,
+            assignedAt : assignment.assignedAt,
+            recalledAt : assignment.recalledAt,
+            transferredAt : ({
+              tag : "given",
+              value : reads.now} as any),
+            status : ({
+              tag : "transferred"} as any),
+            assignmentId : assignment.assignmentId};
+          const successorAssignment = {
+            taskRef : taskRef,
+            assigneeRef : newAssigneeRef,
+            assignedAt : reads.now,
+            recalledAt : ({
+              tag : "none"} as any),
+            transferredAt : ({
+              tag : "none"} as any),
+            status : ({
+              tag : "active"} as any),
+            assignmentId : reads.allocatedAssignmentId};
+          return ({
+            tag : "right",
+            value : {
+              answer : successorAssignment.assignmentId,
+              writes : [({
+                tag : "record",
+                value : changedAssignment} as any), ({
+                tag : "record",
+                value : successorAssignment} as any), ({
+                tag : "append",
+                value : {
+                  action : "Reassign For Task",
+                  assignment : changedAssignment}} as any)]}} as any);
+        }) ())));
+}
+
+/**
  * Recall (recall): Operation 8 (guard, not-known: the lookup by key); Operation 9 (guard, not-active); Operation 10 (guard, not-active); Operation 12 (frame: the guards leave the assignment active, the one active assignment carrying its task reference (Invariant 1.1), Operation 11 stands it in another member and Recall records no assignment); Operation 13 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); Operation 39 (answer: ok); State 6 (effect, stamp); Operation 40 (effect, append); Operation 11 (effect, stand); answer: ok (Recall's signature block)
  */
 export function recall (rt: $type_assignment_seam.Runtime, reads: $type_assignment_seam.Read, assignmentId: string) : any {
@@ -293,4 +360,75 @@ export function recallForTask (rt: $type_assignment_seam.Runtime, reads: $type_a
               assignment : assignment}} as any)];
         }) (),
         stood))}} as any);
+}
+
+/**
+ * Release (release): Operation 67 (effect: every active assignment carrying the task reference and the assignee reference stands in recalled); Operation 64 (guard, invalid-request); Operation 65 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 66 (guard, not-held); Operation 68 (effect: each assignment the call stands in recalled stamps recall instant from the call's reading of now); Operation 69 (effect: one journal record for each assignment the call stands in recalled, holding the record as the call leaves it); Operation 70 (frame: an empty set gives no write); Operation 71 (answer: ok); answer: ok (Release's signature block)
+ */
+export function release (rt: $type_assignment_seam.Runtime, reads: $type_assignment_seam.Read, taskRef: string, assigneeRef: string) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isBlank (taskRef),
+    () => ({
+      tag : "left",
+      value : ({
+        tag : "invalidRequest"} as any)} as any),
+    () => $mod_core_lib_logic.ifElse (
+      rt.isBlank (assigneeRef),
+      () => ({
+        tag : "left",
+        value : ({
+          tag : "invalidRequest"} as any)} as any),
+      () => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_logic.or (rt.isMalformed (taskRef), rt.isMalformed (assigneeRef)),
+        () => ({
+          tag : "left",
+          value : ({
+            tag : "invalidRequest"} as any)} as any),
+        () => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find (
+            (r: any) => $mod_core_lib_logic.and (
+              $mod_core_lib_equality.equal (r.status, ({
+                tag : "active"} as any)),
+              $mod_core_lib_logic.and (
+                $mod_core_lib_equality.equal (r.taskRef, taskRef),
+                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (r.assigneeRef, assigneeRef)))),
+            reads.assignments)),
+          () => ({
+            tag : "left",
+            value : ({
+              tag : "notHeld"} as any)} as any),
+          () => (() => {
+            const stood = $mod_core_lib_lists.filter (
+              (r: any) => $mod_core_lib_equality.equal (r.status, ({
+                tag : "active"} as any)),
+              $mod_core_lib_lists.filter (
+                (r: any) => $mod_core_lib_equality.equal (r.assigneeRef, assigneeRef),
+                $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.taskRef, taskRef), reads.assignments)));
+            return ({
+              tag : "right",
+              value : {
+                answer : "ok",
+                writes : $mod_core_lib_lists.concat ($mod_core_lib_lists.map (
+                  (r: any) => (() => {
+                    const assignment = {
+                      taskRef : r.taskRef,
+                      assigneeRef : r.assigneeRef,
+                      assignedAt : r.assignedAt,
+                      recalledAt : ({
+                        tag : "given",
+                        value : reads.now} as any),
+                      transferredAt : r.transferredAt,
+                      status : ({
+                        tag : "recalled"} as any),
+                      assignmentId : r.assignmentId};
+                    return [({
+                      tag : "record",
+                      value : assignment} as any), ({
+                      tag : "append",
+                      value : {
+                        action : "Release",
+                        assignment : assignment}} as any)];
+                  }) (),
+                  stood))}} as any);
+          }) ()))));
 }

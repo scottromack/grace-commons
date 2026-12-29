@@ -54,9 +54,9 @@ Identity 4: The atom MUST NOT change a step id.
 Identity 5: Two steps in one database instance MUST NOT share a step id.
 Identity 8: The atom MUST NOT identify a step by the subject reference.
 Identity 9: The atom MUST admit a second step carrying a recorded subject reference.
-Identity 11: The atom MUST NOT normalize a reference.
+Deleted: Identity 11. Execution Contract Logic confinement 13 owns it.
 Identity 12: The atom MUST NOT confirm that a subject reference names a known subject.
-Identity 13: The atom MUST NOT interpret a scope.
+Deleted: Identity 13. Execution Contract Logic confinement 26 owns it.
 ```
 
 Term step: one authorization gate — one subject, one approver, one submitter, one scope and one outcome; an [Approval Step], the record this atom holds.
@@ -69,7 +69,7 @@ Term submitter reference: the opaque reference naming the actor requesting appro
 
 Term scope: the string naming the kind of approval requested — a [Scope]; recorded and filtered on, never interpreted.
 
-Term reference: subject reference, approver reference, submitter reference, deciding actor, withdrawing actor, step id OR scope — every string this atom compares for equality, a reason, a decision reason and a withdrawal reason excepted.
+Term reference: subject reference, approver reference, submitter reference, deciding actor, withdrawing actor, step id OR scope — every string this atom compares for equality, a reason, a decision reason and a withdrawal reason excepted — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 ```
 State 2: The atom MUST NOT offer a re-open surface.
@@ -261,8 +261,8 @@ Operation 20: A resolving action MUST answer invalid-request on an attribution f
 Operation 21: IF deciding actor DOES NOT EQUAL approver reference THEN a deciding action MUST answer unauthorized.
 Operation 32: An admitted resolve MUST answer the action's success token.
 Operation 33: A resolving action MUST NOT change a submission field.
-Operation 34: IF the database refuses the write THEN a writing action MUST answer storage-failure.
-Operation 36: A refused action MUST leave the step as the call found the step.
+Deleted: Operation 34. Execution Contract Read 4 owns it.
+Deleted: Operation 36. Execution Contract Read 4 owns it.
 Operation 37: A refused action MUST NOT record an attribution field.
 ```
 
@@ -280,7 +280,7 @@ Term resolving action: [Approve] | [Reject] | [Withdraw] — the three actions t
 
 Term deciding action: [Approve] | [Reject] — the two a guard on approver reference covers.
 
-Term writing action: [Submit] | [Approve] | [Reject] | [Withdraw] — every action but [Read].
+Term writing action: [Submit] | [Approve] | [Reject] | [Withdraw] — every action but [Read] and [Read Pending].
 
 Term deciding reference: deciding actor on a deciding action, and withdrawing actor on [Withdraw] — the actor reference a resolving action carries.
 
@@ -335,7 +335,7 @@ The case space, and the rule that owns each case:
 | 3 | the step exists, it stands in a terminal state | [Not Pending] | Operation 13 |
 | 4 | the step stands in pending, an attribution check fails | [Invalid Request] | Operation 20; Operation 15 through 19, Operation 57, Operation 64 through 65 |
 | 5 | every attribution check passes, the deciding reference is not the authorization anchor | [Unauthorized] | Operation 21, Operation 22 |
-| 6 | every precondition passes, the database refuses the write | [Storage Failure] | Operation 34 |
+| 6 | every precondition passes, the database refuses the write | [Storage Failure] | Execution Contract Read 4 |
 | 7 | every precondition passes, the database accepts the write | the success token | Operation 32; Invariant 1.1, Invariant 9.1 |
 
 Where two rows hold at once, the earlier row answers: the rows follow the refuses line (Execution Contract Refusal 1), and row 4 answers only on a pending step (Operation 20).
@@ -439,7 +439,7 @@ Operation 30: An admitted approve MUST record a supplied reason as decision reas
 Operation 57: IF a carried reason EQUALS blank THEN [Approve] MUST answer invalid-request.
 ```
 
-`approve("step-001", decided_by: "controller_morgan")` → unauthorized. The submitter is not the approver, and the step stays pending with nothing written (Operation 21, Operation 36).
+`approve("step-001", decided_by: "controller_morgan")` → unauthorized. The submitter is not the approver, and the step stays pending with nothing written (Operation 21, Execution Contract Read 4).
 
 `approve("step-001", decided_by: "finance_director_chen")` against the already-approved step → not-pending. Not unauthorized, even though the caller is the right actor — the step refuses every resolving call, and saying so sends the caller to the right problem (Operation 13, Operation 20).
 
@@ -507,7 +507,7 @@ read(query)
 ```
 Operation 38: An admitted read MUST answer the matching steps in submission instant ascending order.
 Operation 39: An admitted read MUST order two steps sharing a submission instant by step id ascending (Execution Contract Logic confinement 10).
-Operation 40: An admitted read MUST answer EVERY step matching the supplied filters.
+Deleted: Operation 40. Execution Contract Read 6 owns it.
 Operation 41: An admitted read MUST NOT answer a step failing a supplied filter.
 Operation 42: IF no step matching the supplied filters EXISTS THEN an admitted read MUST answer an empty step sequence.
 Operation 44: IF a filter's axis IS NOT IN the filter axes THEN [Read] MUST answer invalid-query.
@@ -537,6 +537,41 @@ Kind:       Member
 Member of:  the Read rejection
 Role:       Outcome
 Projection: invalid-query
+
+### Read Pending
+
+#### Read Pending
+
+The read-only behavior that answers the step a [Step Id] names while the step stands in [Pending], and none once the step is approved, rejected or withdrawn, or where no step carries the id. It is the existence check of the step id this atom offers, so a decided step's id is one no record carries. It changes nothing: [Read] still answers a decided step.
+
+Kind: Operation
+
+```
+read_pending(step_id)
+  answers step | none
+```
+
+```
+Operation 67: IF a pending step carries the step id THEN [Read Pending] MUST answer the step.
+Operation 68: IF no pending step carries the step id THEN [Read Pending] MUST answer none.
+Operation 69: [Read Pending] MUST NOT write.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the steps |
+|---|---|---|---|
+| [Read Pending] | a step carries the id and stands in pending | that step | none (Operation 67, Operation 69) |
+| [Read Pending] | no step carries the id, a blank or malformed one included, or the step stands in a terminal state | [None] | none (Operation 68, Operation 69) |
+
+`read_pending("step-001")` → answers `step-001` while it stands in pending, and none once it is approved (Operation 67, Operation 68); `read({step_id: "step-001"})` still answers it, approved, for the auditor (Operation 38).
+
+#### None
+
+Kind:       Member
+Member of:  the Read Pending answer
+Role:       Outcome
+Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -603,9 +638,9 @@ Indeterminate outcome 4: A deployment needing a lost [Submit] told from an earli
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-String 2: The atom MUST NOT trim a string input.
-String 3: The atom MUST NOT normalize a string input.
-String 4: The atom MUST NOT case-fold a string input.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
 String 6: The atom MUST read an absent string input that the signature does not mark optional as blank.
 ```
 
@@ -618,7 +653,7 @@ NOTE: watch the cap's measure (Term string cap).
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam (Execution Contract Logic confinement 11).
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the step records PER Execution Contract Database 1 through 5, Execution Contract Database 7, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1 through 4 and Execution Contract Input 1.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 7: The deployment MUST supply at the seam a step id no step in the database instance has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
@@ -648,7 +683,7 @@ Term need key: key actor id; pairs steps.
 
 The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
-Term offer key: key step id; carried by steps; calls Read.
+Term offer key: key step id; carried by steps; ends Approve, Reject, Withdraw; calls Read Pending.
 
 ## Left to others
 
@@ -656,13 +691,13 @@ Term offer key: key step id; carried by steps; calls Read.
 Non-goal 1: The atom MUST NOT read two [Submit] calls carrying one field set as one step.
 Deleted: Non-goal 2. Non-goal 1 owns it: the atom reads two submits of one field set as two steps, and which pattern makes a submission at-most-once is the app's choice.
 Non-goal 3: The atom MUST NOT decide whether a subject's open gates are enough.
-Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no quorum over a subject's gates, and which pattern does is the app's choice.
+Deleted: Non-goal 4. Non-goal 3 owns it: the atom decides no quorum over a subject's gates, and Quorum does, where the app picks it.
 Non-goal 5: The atom MUST NOT bind a second actor to stand in for an approver reference.
 Non-goal 6: A deployment needing delegation MUST compose a delegation pattern.
 Non-goal 7: The atom MUST NOT confirm that a subject stands in a state ready for approval.
 Non-goal 8: The atom MUST NOT interpret what an approved step permits.
-Non-goal 9: The atom MUST NOT decide who may call an action.
-Deleted: Non-goal 10. Non-goal 9 owns it: the atom decides no caller's authority; the app's permission does.
+Deleted: Non-goal 9. Bonds permission 7 owns it.
+Deleted: Non-goal 10. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 11: The atom MUST NOT notify an approver reference.
 Deleted: Non-goal 12. Non-goal 11 owns it: the atom notifies no approver, and which pattern does is the app's choice.
 Non-goal 13: The atom MUST NOT refuse a submitter reference matching the step's approver reference.
@@ -673,21 +708,21 @@ Deleted: Non-goal 17. Non-goal 16 owns it: the atom detects no rewrite, and whic
 Non-goal 18: The atom MUST NOT declare which gates a subject requires.
 Non-goal 19: The atom MUST NOT detect a subject carrying no step.
 Non-goal 20: The atom MUST NOT bound submission instant from below.
-Non-goal 21: A deployment needing a verifiable time anchor MUST compose a trusted time-stamping pattern.
+Deleted: Non-goal 21. Execution Contract Composition 1 owns it.
 Non-goal 22: The atom MUST NOT own the guarantee that the clock never goes backward (Execution Contract Logic confinement 7).
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a quorum pattern (Non-goal 3, Non-goal 4; Non-goal 13, Composition note 3); Delegation *(forthcoming)* (Non-goal 5, Non-goal 6); the app's permission (Non-goal 9, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20, Non-goal 21).
+NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); [Quorum](./quorum.idd) (Non-goal 3, Non-goal 4; Composition note 6); a pattern that binds a second actor to stand in for an approver reference (Non-goal 5, Non-goal 6; Composition note 7); the app's permission (Bonds permission 7, Non-goal 10; Non-goal 13, Composition note 3); a notification pattern (Non-goal 11, Non-goal 12; Composition note 5); an attestation pattern (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16, Non-goal 17); a gated-workflow pattern (Non-goal 7, Non-goal 8); the composing pattern that owns the required gate mapping (Non-goal 18, Composition note 10); the deployment (Non-goal 19, Non-goal 22, External check 2); Trusted Timestamping *(forthcoming)* (Non-goal 20; a verifiable time anchor, Execution Contract Composition 1).
 
 ---
 
 ```
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it: every deployment declares which composing patterns it wired in.
-Composition note 2: A composing pattern MUST own the authorization of a call.
+Deleted: Composition note 2. Bonds permission 7 owns it.
 Composition note 3: A composing pattern MUST own the segregation policy over a submitter reference and an approver reference.
 Composition note 4: A composing pattern MUST own the attestation binding a deciding actor.
 Composition note 5: A composing pattern MUST own the notification of an approver reference.
-Composition note 6: A composing pattern MUST own a quorum rule over two steps.
+Composition note 6: A composing pattern MUST own a quorum rule over two steps (Quorum Operation 15 through 17).
 Composition note 7: A composing pattern MUST own the delegation of an approver reference.
 Composition note 8: A composing pattern MUST own the tamper seal over the step records.
 Composition note 9: A composing pattern MUST own at-most-once submission.
@@ -720,7 +755,7 @@ A cross-border entry needs both finance and tax sign-off. Two [Submit] calls pro
 
 - **Regulator audit.** A SOX section 404 examiner asks for evidence that the materiality control operated on a sample of entries. `read({scope: "financial:journal-entry:post", submitted_at: {start: …, end: …}})` answers the gates with full attribution, and Check 2.1 through 3.5 are what make each one usable. What the atom cannot answer is which entries *should* have had a gate and did not — that comparison needs the transaction set, which lives outside (Non-goal 18, External check 2).
 - **Disputed approval.** A director denies approving an entry under a Food and Drug Administration Part 11 signature challenge. The record shows deciding actor equal to approver reference, byte for byte, with the instant and the reason. That proves the call carried their reference and proves nothing about who made the call — the cryptographic binding is another pattern's, and the atom says so rather than letting the record be read as a signature (Non-goal 14, External check 3).
-- **Breach forensics.** An investigator examining unauthorized approval attempts finds that the database holds no record of them: a refused call writes nothing (Operation 36, Operation 37), so unauthorized attempts leave no trace here at all. The attempt log is the composing another pattern's, and these records' contribution is the negative evidence — every decision that *did* land, fully attributed (External check 4).
+- **Breach forensics.** An investigator examining unauthorized approval attempts finds that the database holds no record of them: a refused call writes nothing (Execution Contract Read 4, Operation 37), so unauthorized attempts leave no trace here at all. The attempt log is the composing another pattern's, and these records' contribution is the negative evidence — every decision that *did* land, fully attributed (External check 4).
 
 ---
 
@@ -805,6 +840,7 @@ Term cited: malformed: Shared vocabulary.
 [Reject]: #reject
 [Withdraw]: #withdraw
 [Read]: #read
+[Read Pending]: #read-pending
 [Step Id]: #step-id
 [Subject Reference]: #subject-reference
 [Approver Reference]: #approver-reference
@@ -830,6 +866,7 @@ Term cited: malformed: Shared vocabulary.
 [Unauthorized]: #unauthorized
 [Storage Failure]: #storage-failure
 [Invalid Query]: #invalid-query
+[None]: #none
 
 ---
 
@@ -844,10 +881,10 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-10
-formal: verified — approval-step.tla + 3 twins (2026-06-03); approval-step.als + 10 twins (the static data model, 2026-11-11: Invariant 2.1, 4.1, 4.2, 5.1, 6.1 through 6.4, 7.1, 8.1, 8.2 and State 13 checked on every record [Submit] or one admitted resolve leaves, Invariant 4 and 5 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1, 3, 9 and 10: each compares a step with a later version of it or with a second step, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1 and Invariant 3 (across steps); owed rows: Invariant 1; Invariant 3, 2026-11-11
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Identity 11 and 13, String 2 through 4 and Non-goal 9 deleted, then Capability requirement 1, Operation 34, 36 and 40 and Composition note 2, each owned by the line its tombstone names, and then the key offer's ends and [Read Pending], Operation 67 through 69, added, and then Non-goal 21 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (approval-step.tla + 3 twins, approval-step.als + 10 twins) are left as they were
 last gate: 2026-12-10 — Final Critique 23, a delta round, frozen at 3e7d0434 — foundational count 0, clean
 
-retired labels: 52
+retired labels: 64
 open: none
 ```
 
@@ -864,7 +901,7 @@ Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 4. State 15 owns it.
-Deleted: Clock semantics 5. Non-goal 21 owns it.
+Deleted: Clock semantics 5. Execution Contract Composition 1 owns it.
 Deleted: Operation 59. Execution Contract Input 1 owns it.
 Deleted: Operation 12. Execution Contract Refusal 1 owns it.
 Deleted: Operation 14. Execution Contract Refusal 1 owns it.

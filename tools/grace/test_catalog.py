@@ -76,14 +76,27 @@ class Catalog(unittest.TestCase):
     def test_bond_graph_hubs_are_tags(self):
         v = catalog.bond_layers(self.data)
         hubs = {self.data["titles"][o] for o, _ in v["hubs"]}
-        self.assertEqual(hubs, {"Actor Identity", "Event Log"})
+        # Event Log's journal is no hub since Event Type, the 73rd atom (0e828b2e): its 12 needing atoms are under one in HUB_SHARE
+        self.assertEqual(hubs, {"Actor Identity"})
         lines = catalog.bond_graph(ROOT, self.data)
         # no arrow points at a hub; the needing atoms carry its word as a tag
         # unit `audit trail: the residue` (2026-12-09): Event Log's follow-up offer is no hub, so Retention Window's
-        # follow-up need draws the one arrow to Event Log, labelled with the action it runs; the journal hub draws none
+        # follow-up need draws an arrow to Event Log, labelled with the action it runs; the journal hub drew none
+        # the unit that made the atom now named Erasable Content (129c3ab9): Erasable Content's key need on
+        # event id meets Event Log's key offer, which only it needs and so is no hub, and draws the other arrow
         self.assertFalse(any("-->" in ln and ln.rstrip().endswith("_actor_identity") for ln in lines))
-        self.assertFalse(any("-->" in ln and ln.rstrip().endswith("_event_log") and '"Place Under Retention"' not in ln
-                             for ln in lines))
+        to_log = [ln for ln in lines if "-->" in ln and ln.rstrip().endswith("_event_log")]
+        self.assertTrue(to_log)
+        # the journal, no hub since Event Type (0e828b2e), draws one arrow from each atom whose journal need it meets,
+        # labelled with the records that need journals
+        journal = {re.sub(r"\W", "_", p.stem): catalog.word(b) for p in self.data["atoms"] for b in self.data["lines"][p]
+                   if b["side"] == "need" and b["kind"] == "journal"}
+        self.assertIn('  b1_task -->|"task events"| b1_event_log', lines)
+        for ln in to_log:
+            m = re.search(r'_([a-z_]+) -->\|"([^"]+)"\|', ln)
+            self.assertTrue(re.search(r'_retention_window -->\|"Place Under Retention"\|', ln)
+                            or re.search(r'_erasable_content -->\|"event id"\|', ln)
+                            or (m and journal.get(m.group(1)) == m.group(2)), ln)
         self.assertTrue(any(ln.startswith('  b1_task["Task<br/><small>actor id') for ln in lines))
 
     def test_bond_graph_leaves_out_stand_alones(self):
@@ -107,7 +120,7 @@ class Catalog(unittest.TestCase):
         # an atom that needs nothing is layer 0; an atom is one deeper than the deepest atom it needs
         self.assertEqual(by["List"], 0)
         self.assertEqual(by["Task"], 1)
-        self.assertEqual(by["Assignment"], 2)
+        self.assertEqual(by["Assignment"], 3)   # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): its item need draws from Approval Step too
         for p, arrows in v["arrows"].items():
             for q, _ in arrows:
                 self.assertGreater(v["layer"][p], v["layer"][q])
@@ -188,8 +201,10 @@ class Connections(unittest.TestCase):
         # unit `app: Shared Todo's design session` (2026-12-21): Capability and Delegation join, Delegation's credential
         # id and capability id needs two key arrows and the actor id needs of both two tags, so 25 bonds become 29
         # (unit `atom: the assistant's sign-in is an atom`, 2026-12-23): Registered Client joins, its actor id need one more tag, so 30
-        self.assertIn("**30 bonds**: 2 follow-up arrows, 6 key arrows, 16 tags (actor id 13, journal 3), and 6 bond instances. "
-                      "**No glue lines.**", page)
+        # Event Type, the 73rd atom (0e828b2e), left Event Log's journal no hub: its 3 tags are 3 journal arrows, still 30
+        # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Assignment's task key arrow is Bond instance 11, so 6 key arrows and 6 instances become 5 and 7
+        self.assertIn("**30 bonds**: 2 follow-up arrows, 3 journal arrows, 5 key arrows, 13 tags (actor id 13), and 7 bond "
+                      "instances. **No glue lines.**", page)
         self.assertIn('  c_due_date -->|"instance 9: task id"| c_task', page)
         self.assertIn('  c_reaction -->|"instance 10: task id"| c_task', page)
         self.assertNotIn("c_favorite", page)
@@ -205,24 +220,11 @@ class Connections(unittest.TestCase):
         # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
         # Calendar Time join beside Deletion Record, 17; unit `app: Shared Todo's design session` (2026-12-21):
         # Capability and Delegation join, 19
-        self.assertIn("title: atomic weight 20 · lines written 6", page)   # 19 until Registered Client joined (2026-12-23)
+        # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Bond instance 11, 6 lines become 7
+        self.assertIn("title: atomic weight 20 · lines written 7", page)   # 19 until Registered Client joined (2026-12-23)
         self.assertIn('  c_delegation -->|"capability id"| c_capability', page)
         self.assertIn('  c_delegation -->|"credential id"| c_credential', page)
         self.assertNotIn("glue: sign in", page)
-
-    def test_todo_for_one_person_is_cut_with_no_glue(self):
-        # unit `app: Todo for one person, cut from Shared Todo` (Scott 2026-12-01 3:24 PM Central): eleven atoms,
-        # no glue, and Permissions' follow-up need meets no offer (Bonds Follow-up 6), so it is listed and no arrow
-        page = catalog.connections_page(ROOT / "library" / "apps" / "todo" / "index.md", catalog.corpus(ROOT))
-        # unit `vocabulary: every reference gets a kind — item and party` (2026-12-08): Ordering's item need and
-        # Notification's party need meet one offer each, so the two bond instances go and no line is written
-        # unit `app: lists keep the person's order, a new list at the bottom` (2026-12-08): Ordering held twice, its
-        # four needs ambiguous, four bond instances written
-        self.assertIn("title: atomic weight 11 · lines written 4", page)
-        self.assertIn("**15 bonds**: 1 follow-up arrow, 2 key arrows, 8 tags (actor id 7, journal 1), and 4 bond "
-                      "instances. **No glue lines.**", page)
-        self.assertIn("Needs no offer of the app's atoms meets: Permissions (follow-up Grant).", page)
-        self.assertNotIn("c_assignment", page)
 
     def test_every_app_gets_one_and_glue_naming_no_atom_is_listed(self):
         # Scott 2026-11-27 11:25 AM Central: "yes every app"
@@ -231,7 +233,7 @@ class Connections(unittest.TestCase):
         # unit `app: Recoverable Invocation deleted, it was a test` (Scott 2026-11-28 7:51 AM Central): the to-do
         # app is the one app; a glue line names its atom in the tally
         page = catalog.connections_page(ROOT / "library" / "apps" / "shared-todo" / "index.md", catalog.corpus(ROOT))
-        self.assertIn('  c_assignment -->|"task id"| c_task', page)
+        self.assertIn('  c_assignment -->|"instance 11: task id"| c_task', page)   # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Bond instance 11
         # the one glue line it listed, claim's, died at 96bb3190; a glue line naming one atom is still listed as a tag,
         # which the fixture test above holds
         self.assertNotIn("| glue |", page)

@@ -55,6 +55,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import re
 import subprocess
 import sys
 import tempfile
@@ -293,13 +294,97 @@ def main() -> int:
     lp = RS.Printer(lpage, lpre, lproof / "printed")
     lst, lun = lp.run()
     leff, leff_un = lp.run_effects()
+    # named fields (unit `proof: no printed statement is false of the printed code, and four open actions close`): a rule's
+    # words that are a Term over several fields name the field its `per action` row gives the action; a field a rule only
+    # mentions is not named; the rule that names no field stops the printer
+    def printer_of(slug):
+        pg = ROOT / "library" / "atoms" / f"{slug}.idd"
+        return RS.Printer(pg, pretest(pg), ROOT / "demos" / "todo" / slug / "proof" / "printed")
+    npr, apr = printer_of("notification"), printer_of("assignment")
+    nact = {a.name: a for a in npr.lx.actions.values()}
+    aact = {a.name: a for a in apr.lx.actions.values()}
+    try:
+        apr.named_fields(aact["Reassign For Task"])
+        stops = ""
+    except RS.Unstated as e:
+        stops = str(e)
+    check("Notification: [Deliver], [Fail] and [Expire] name the stamp each writes, so no fields statement says it is kept",
+          {"delivery instant", "failure instant", "lapse instant"} == {f for n in ("Deliver", "Fail", "Expire")
+                                                                        for f in npr.named_fields(nact[n]) if f.endswith("instant")}
+          and all("terminal stamp" not in npr.named_fields(nact[n]) for n in ("Deliver", "Fail", "Expire")),
+          [sorted(npr.named_fields(nact[n])) for n in ("Deliver", "Fail", "Expire")])
+    check("Assignment: [Recall] keeps its task reference (Operation 12 mentions it and sets none); a rule naming no field stops the printer",
+          "task reference" not in apr.named_fields(aact["Recall"]) and "Operation 62" in stops and "no field" in stops,
+          (sorted(apr.named_fields(aact["Recall"])), stops))
+    check("a value set the rules compare gets one trusted statement of what equal means and the instance it gives: Notification's",
+          any("Axiom equal_notification_state : forall a b : grace.notification.NotificationState" in l
+              for l in npr.value_set_equalities())
+          and any("#[export] Instance equal_means_notification_state" in l for l in npr.value_set_equalities())
+          and printer_of("list").value_set_equalities() == [], npr.value_set_equalities())
+    # an answer that is a list says its order (unit `proof: an answer that is a list says its order, on Pending For alone`):
+    # Execution Contract Read 5's, from the contract and the rule's tree, with what it takes of the read named
+    ans_text = (ROOT / "demos/todo/notification/proof/notification_answer_statements.v").read_text()
+    op19 = ans_text.split("Definition operation_19 : Prop :=")[1].split("Definition operation_33")[0]
+    check("Notification: [Pending For]'s statement gives the ids of one list of the records, strictly in Read 5's order, the creation "
+          "instant's key then the id",
+          "exists l : list grace.notification.Notification, " in op19 and "Stdlib.Sorting.Sorted.StronglySorted" in op19
+          and op19.count("hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt") == 2
+          and "hydra.core.lib.ordering.lt (grace.notification.notification_notificationId a) (grace.notification.notification_notificationId b) = true" in op19
+          and "their order is Execution Contract Read 5's: the ids of one list" in op19, op19[:600])
+    check("Notification: what the order takes of the read is named, owed by the store: the read lists each notification id once",
+          "notification_ids_listed_once rt reads ->" in op19 and "owed by the store: Execution Contract Database 8" in op19
+          and "Definition notification_ids_listed_once" in ans_text and "NoDup (List.map" in ans_text, ans_text[:900])
+    check("no other folder prints an ordered list answer: Assignment, Permissions, Due Date and List have none",
+          not any("Stdlib.Sorting.Sorted" in (ROOT / f"demos/todo/{a}/proof/{m}_answer_statements.v").read_text()
+                  for a, m in (("assignment", "assignment"), ("permissions", "permissions"), ("due-date", "due_date"), ("list", "list"))
+                  if (ROOT / f"demos/todo/{a}/proof/{m}_answer_statements.v").exists()), "")
+    check("a folder's value sets are a module of their own, which its one-outcome file reads: Notification's, none for List",
+          npr.value_sets_module().startswith("(* Generated from library/atoms/notification.idd") and "equal_notification_state" in npr.value_sets_module()
+          and "Require Export notification_value_sets." in (ROOT / "demos/todo/notification/proof/notification_one_outcome.v").read_text()
+          and printer_of("list").value_sets_module() == "", "")
+    # a `MUST NOT write` rule says an absence as a refusal does (unit `tooling: the lowering reads EXISTS for in a rule that
+    # does not write`): List's Operation 9 reads `IF no list EXISTS for the list id`, Operation 5's wording; the lowering
+    # lowers Delete List through it, and the statement printed from it is the proof folder's (List's four modules, below)
+    with tempfile.TemporaryDirectory() as td:
+        low = subprocess.run([sys.executable, str(HERE / "lower_actions.py"), str(lpage), td], capture_output=True, text=True)
+    check("List: Operation 9 reads `no list EXISTS for the list id`, and the lowering lowers Delete List through it, none stopped",
+          "Operation 9: IF no list EXISTS for the list id THEN [Delete List] MUST NOT write." in lpage.read_text()
+          and "lowered Delete List: 7 parts" in low.stdout and "stopped" not in low.stdout and low.returncode == 0,
+          low.stdout[-300:] + low.stderr[-200:])
     lans, lans_un = lp.run_form(lp.answers, lp.answer_statement)
     lnots, lnots_un = lp.run_form(lp.nots, lp.frame_statement)
-    check("List: 17 statements of 15 rules, none unstated; a rule naming two actions is stated for each",
-          sorted(s.label for s in lst) == ["Operation 1 [Delete List]", "Operation 1 [Rename List]",
-                                          "Operation 2 [Make List]", "Operation 2 [Rename List]", "Operation 3", "Operation 5"]
-          and len(leff) == 3 and len(lans) == 5 and len(lnots) == 4 and not (lun or leff_un or lans_un or lnots_un),
+    check("List: 9 statements of 9 rules, none unstated; a rule naming two actions is stated for each; the seam's Execution "
+          "Contract Input 3 is stated for each of three actions, and Execution Contract Input 4 for the two that write a list",
+          sorted(s.label for s in lst) == ["Execution Contract Input 3 [Delete List]", "Execution Contract Input 3 [Make List]",
+                                          "Execution Contract Input 3 [Rename List]", "Operation 1 [Delete List]",
+                                          "Operation 1 [Rename List]", "Operation 2 [Make List]", "Operation 2 [Rename List]",
+                                          "Operation 3", "Operation 5"]
+          and sorted(s.label for s in leff) == ["Execution Contract Input 4 [Make List]", "Execution Contract Input 4 [Rename List]",
+                                               "Execution Contract Read 8 [Delete List]", "Execution Contract Read 8 [Make List]",
+                                               "Execution Contract Read 8 [Rename List]",
+                                               "Execution Contract Read 8, the fields [Rename List]", "List 1", "List 4", "List 6"]
+          and len(lans) == 5 and len(lnots) == 4 and not (lun or leff_un or lans_un or lnots_un),
           ([s.label for s in lst + leff + lans + lnots], lun, leff_un, lans_un, lnots_un))
+    # the any-build form (unit `proof: List's statements hold any build to one outcome`): List's statements are over any
+    # function of the action's type, a Section's Variable, and name the printed function nowhere; no other atom's are
+    lmods = [lp.module(lst), lp.module(leff, RS.EFFECT), lp.module(lans, RS.ANSWER), lp.module(lnots, RS.FRAME)]
+    check("List: every statement is over any build of the action's type: a Section of Variables, the printed function named nowhere",
+          all("Section AnyBuild." in m and "End AnyBuild." in m and not re.search(r"grace\.list_service\.\w", m.split("Section AnyBuild.")[1]) for m in lmods)
+          and "Variable makeList : forall (_ : grace.list_seam.Runtime)" in lmods[0]
+          and "Definition operation_2_make_list : Prop :=" in lmods[0], [m[:300] for m in lmods])
+    i3m = next(s for s in lst if s.label == "Execution Contract Input 3 [Rename List]")
+    check("List: Execution Contract Input 3 states a malformed list id, a malformed name or a list id over the cap answers invalid-request",
+          "grace.list_seam.runtime_isMalformed rt listId = true \\/ grace.list_seam.runtime_isMalformed rt name = true \\/ "
+          "(Z.of_nat (String.length listId) > (grace.list_seam.runtime_stringCap rt))%Z" in i3m.text
+          and "renameList rt reads listId name = inl (grace.list_seam.RenameListRejection_InvalidRequest tt)" in i3m.text, i3m.text)
+    i4m = next(s for s in leff if s.label == "Execution Contract Input 4 [Rename List]")
+    check("List: Execution Contract Input 4 states every list a rename writes carries the list id and the name the call carries",
+          "grace.list.list_listId w = listId" in i4m.text and "grace.list.list_name w = name" in i4m.text
+          and "renameList rt reads listId name = inr out" in i4m.text, i4m.text)
+    tmod = RS.Printer(PAGE, pretest(), PRINTED)
+    tst, _ = tmod.run()
+    check("another atom's statements are not over any build: Task's module has no Section and names its printed function",
+          "Section AnyBuild." not in tmod.module(tst) and "grace.task_service." in tmod.module(tst), tmod.module(tst)[:300])
     o8 = next(s for s in lans if s.label == "Operation 8")
     check("an admitted Delete List rules out the seam's invalid-request (Execution Contract Input 3) and invalid-id",
           o8.hyps[:3] == ["grace.list_seam.runtime_isMalformed rt listId = false",
@@ -320,7 +405,7 @@ def main() -> int:
     i3 = next(s for s in lnots if s.label == "Identity 3")
     check("List: Identity 3, the caller form: two calls on one read, any inputs, every list written carrying one list id",
           "(name : string) (author : string) (name' : string) (author' : string)," in i3.text
-          and "match grace.list_service.makeList rt reads name author, grace.list_service.makeList rt reads name' author' with"
+          and "match makeList rt reads name author, makeList rt reads name' author' with"
               in i3.text
           and "| inr out, inr out' =>" in i3.text and "| _, _ => True" in i3.text
           and "forall w w' : grace.list_seam.Write, In w (grace.list_seam.makeListOutcome_writes out) -> In w' " in i3.text
@@ -343,6 +428,64 @@ def main() -> int:
           and "grace.actor_identity_seam.Write_Actor r, grace.actor_identity_seam.Write_Actor r' => "
               "grace.actor_identity.actor_actorId r = grace.actor_identity.actor_actorId r' | _, _ => True end" in i12.text
           and not any(u["label"] == "Identity 12" for u in ai_un), i12.text if i12 else ai_un)
+    # unit `proof: one outcome is one line an action, and an unchanging field prints`: A <record>'s <field> MUST NOT change,
+    # printed for every action that addresses a record by the key the call carries, and the one-outcome file of the folder
+    lkinv = RS.Invariants(lp)
+    lkept, lkept_un = lkinv.run(set())
+    unch = {s.name: s for s in lkept if "_unchanging_" in s.name}
+    check("List: Invariant 2.1 (a list's author MUST NOT change) is printed for Rename List and Delete List, the actions "
+          "that address a list by the id the call carries, and for neither Make List nor Read List",
+          sorted(unch) == ["invariant_2_1_unchanging_delete_list", "invariant_2_1_unchanging_rename_list"]
+          and not any(u["label"].startswith("Invariant 2.1") for u in lkept_un), (sorted(unch), lkept_un))
+    ur = unch.get("invariant_2_1_unchanging_rename_list")
+    check("List: the unchanging statement is over any build: the list the call addresses is the first the read holds that "
+          "carries the id, and every list the call writes carries its author",
+          ur is not None and "read_lists reads = before ++ list :: after ->" in ur.text
+          and "Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->" in ur.text
+          and "grace.list.list_listId list = listId ->" in ur.text and "renameList rt reads listId name = inr out ->" in ur.text
+          and "forall w : grace.list.List, In (grace.list_seam.Write_Record w) (grace.list_seam.renameListOutcome_writes out) -> "
+              "grace.list.list_author w = grace.list.list_author list." in ur.text, ur.text if ur else None)
+    check("List: the form reads only a rule of the shape `A <record>'s <field> MUST NOT change`: a field the record lacks, "
+          "and a rule of another shape, are no unchanging rule",
+          lkinv.unchanging_fields("A list's author MUST NOT change between two versions of the list.") == ["author"]
+          and lkinv.unchanging_fields("A list's author and name MUST NOT change.") == ["author", "name"]
+          and lkinv.unchanging_fields("A list MUST NOT change the author.") is None
+          and lkinv.unchanging_fields("A move MUST NOT change the relative order of the entries.") is None
+          and lkinv.unchanging_fields("A shape MUST NOT change.") is None, "reads")
+    r8 = {s.name: s.text for s in leff if "read_8" in s.name and "_fields_" not in s.name}
+    r8f = {s.name: s.text for s in leff if "_read_8_fields_" in s.name}
+    check("List: Execution Contract Read 8 is printed for each action whose rules name a write: a record for Make and Rename, "
+          "the take out of the id the call carries for Delete, none for Read",
+          sorted(r8) == ["execution_contract_read_8_delete_list", "execution_contract_read_8_make_list",
+                         "execution_contract_read_8_rename_list"]
+          and "w = grace.list_seam.Write_TakeOut listId." in r8["execution_contract_read_8_delete_list"]
+          and "exists r : grace.list.List, w = grace.list_seam.Write_Record r" in r8["execution_contract_read_8_rename_list"], sorted(r8))
+    check("List: Execution Contract Read 8, the fields, is printed for Rename List alone (the one action that writes a record under the key "
+          "the call carries): every field its rules do not name keeps the addressed list's value",
+          list(r8f) == ["execution_contract_read_8_fields_rename_list"]
+          and "grace.list.list_author w = grace.list.list_author list" in r8f["execution_contract_read_8_fields_rename_list"]
+          and "list_name w = " not in r8f["execution_contract_read_8_fields_rename_list"].split("->")[-1], list(r8f))
+    oo = lp.one_outcome_module([("refusal", lst), ("effect", leff), ("answer", lans), ("frame", lnots), ("invariant", lkept)])
+    check("List: the one-outcome file holds, for each of four actions, the statements about it alone as one definition of "
+          "what passes, the contract's Read 8 among them, a theorem proved by the one line, and a theorem for two builds",
+          all(f"Theorem {a}_one_outcome " in oo and f"Theorem {a}_two_builds " in oo and f"Definition passes_{a} " in oo
+              for a in ("make_list", "rename_list", "delete_list", "read_list"))
+          and "execution_contract_read_8_rename_list f /\\" in oo and "execution_contract_read_8_delete_list f /\\" in oo
+          and "read_8_read_list" not in oo and "Definition frame_" not in oo
+          and "one_outcome renameList. Unshelve. Qed." in oo
+          and "invariant_2_1_unchanging_rename_list f.\n" in oo, oo[:300])
+    bites = lp.one_outcome_bites()
+    check("List: the file that shows the method bites takes each statement of Rename List away in turn, and names the "
+          "statements the one outcome of one call has no use for",
+          bites.count("[Rename List] without") == 12 and bites.count("a branch stays open") >= 25
+          and "[Rename List] without invariant_1_1_kept_by_rename_list: idle" in bites
+          and "[Rename List] without execution_contract_read_8_fields_rename_list: idle" in bites
+          and "[Delete List] without invariant_2_1_unchanging_delete_list: idle" in bites
+          and "[Rename List] without list_4: a branch stays open" in bites, bites.count("without"))
+    check("List: the proof folder's one-outcome file and the file that shows the method bites print again",
+          oo == (lproof / "list_one_outcome.v").read_text() and bites == (lproof / "list_one_outcome_bites.v").read_text(),
+          "differs")
+
     lp.rules = [r for r in lp.rules if r.label != "Operation 1"]
     _, un8 = lp.run_form(lp.answers, lp.answer_statement)
     check("a refusal the function can answer with no stated rule stops every admitted statement of the action",
@@ -565,22 +708,42 @@ def main() -> int:
           ["invariant_11_1"] == [n for s in pans if s.name == "operation_33" for n in s.owed]
           and any(u["label"] == "Grant concurrency 1" and "over the calls together" in u["why"] for u in peff_un),
           (pans, peff_un))
-    check("leave EVERY record other than the addressed: every record written or taken out is the call's; EVERY record "
-          "of the states named is answered",
-          "-> grace.permissions.grant_grantId w = grantId) /\\\n      (forall k : string" in ptext["identity_8"]
-          and "(grace.permissions.grant_status t = (grace.permissions.GrantState_Active tt) \\/ "
-              "grace.permissions.grant_status t = (grace.permissions.GrantState_Revoked tt)) -> In t" in ptext["operation_26"],
+    check("leave EVERY record other than the addressed: every record written or taken out is the call's",
+          "-> grace.permissions.grant_grantId w = grantId) /\\\n      (forall k : string" in ptext["identity_8"],
           ptext["identity_8"][-400:])
-    pmod = pinv.module(pkept)
+    # Operation 26 as the designs left it (unit `tooling: the tools read Permissions' Read of a filter, and its designs
+    # land`, 2026-12-25; read.md): [Read] answers EVERY grant the filter matches, active AND revoked alike. The
+    # generator states nothing for it, and prints why: resolve.py reads no `the filter matches` (no rule of the page is
+    # reworded for the generator, change 13). The proof folder, printed from the page before the filter, still holds the
+    # old Operation 26, every grant of the two states answered, until it is printed again (stage F)
+    o26 = next((o for o in pp.others if o["label"] == "Operation 26"), {})
+    check("Operation 26, every grant the filter matches answered, is stated nothing, by the reason the generator prints",
+          "operation_26" not in ptext and o26.get("form") == "not resolved"
+          and o26.get("why") == "no input, field, term, member, bound or record on the page reads it", o26)
     check("Invariant 5.1 and 11.1 kept by [Grant] and [Revoke]",
           sorted(s.name for s in pkept) == ["invariant_11_1_kept_by_grant", "invariant_11_1_kept_by_revoke",
                                             "invariant_5_1_kept_by_grant", "invariant_5_1_kept_by_revoke"], pkept)
+    # the proof folder against the page it was printed from (built_page: the demo's pin, as Credential's and
+    # Assignment's), the live page having moved past it with the filter; the old page's Operation 26 the form
+    # `EVERY record of the states named is answered`
+    fpage = built_page.page("permissions", proof=True)
+    fp = RS.Printer(fpage, pretest(fpage), pproof / "printed")
+    fst, _ = fp.run()
+    feff, _ = fp.run_effects()
+    fans, _ = fp.run_form(fp.answers, fp.answer_statement)
+    fnots, _ = fp.run_form(fp.nots, fp.frame_statement)
+    finv = RS.Invariants(fp)
+    fkept, _ = finv.run({n for s in fans for n in s.owed})
+    check("EVERY record of the states named is answered (Operation 26 of the page the proof folder was printed from)",
+          "(grace.permissions.grant_status t = (grace.permissions.GrantState_Active tt) \\/ "
+          "grace.permissions.grant_status t = (grace.permissions.GrantState_Revoked tt)) -> In t"
+          in next((s.text for s in fans if s.name == "operation_26"), ""), fpage)
     check("Permissions' five modules are the proof folder's",
-          (pp.module(pst) == (pproof / "permissions_statements.v").read_text(),
-           pp.module(peff, RS.EFFECT) == (pproof / "permissions_effect_statements.v").read_text(),
-           pp.module(pans, RS.ANSWER) == (pproof / "permissions_answer_statements.v").read_text(),
-           pp.module(pnots, RS.FRAME) == (pproof / "permissions_frame_statements.v").read_text(),
-           pmod == (pproof / "permissions_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+          (fp.module(fst) == (pproof / "permissions_statements.v").read_text(),
+           fp.module(feff, RS.EFFECT) == (pproof / "permissions_effect_statements.v").read_text(),
+           fp.module(fans, RS.ANSWER) == (pproof / "permissions_answer_statements.v").read_text(),
+           fp.module(fnots, RS.FRAME) == (pproof / "permissions_frame_statements.v").read_text(),
+           finv.module(fkept) == (pproof / "permissions_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     # Session, the sixth (unit `proof: generated checks for Session`): `the maximum length` counted in code points, a
     # whole-number input against the zero duration and tested blank by isBlankInt, Term lapsed and Term effective
@@ -891,7 +1054,7 @@ def main() -> int:
     # assignment for the task reference, a refusal and Assign's guard; the old and the new [Reassign] writes (State 7,
     # Operation 18, 19, 30b, 38) under Capability requirement 5; Operation 50 and 53 under the call's own stand;
     # Operation 12 and 25 under Invariant 1.1 owed; Operation 26's condition kept; Operation 27's list and 28's order
-    apage = ROOT / "library" / "atoms" / "assignment.idd"
+    apage = built_page.page("assignment", proof=True)  # Assignment as its proof folder was printed from it
     aproof = ROOT / "demos" / "todo" / "assignment" / "proof"
     ap_ = RS.Printer(apage, pretest(apage), aproof / "printed")
     ast_, aun = ap_.run()

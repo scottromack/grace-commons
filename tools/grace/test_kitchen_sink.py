@@ -4,7 +4,11 @@ grounded atom and is read by derive_bonds; the collision and kindless-id reading
 sins each planted alone, a variant replayed exactly by its seed, and the verdict's caught, flagged and escaped. The
 tests read the live library, never the committed fixtures, which are snapshots a settle may outdate; the gate and
 lint runs of evil.py take minutes and are not run here. The chains of owed calls (unit `tooling: the chain of owed
-calls is printed`) are read from Shared Todo's page, and a fault from a planted pair of owed calls."""
+calls is printed`) are read from Shared Todo's page, and a fault from a planted pair of owed calls; its deployment
+actions (unit `bonds: Bond 15 narrowed, with Term deployment action`) print among its actions, and a planted one owing
+two calls no line orders, and a planted one whose phrase resolves to nothing, each fail the print. The connector's tools
+(unit `tooling: the connector's table is printed`) print from the page's Connector table, and four faults planted on a
+copy of the page each stop the print, naming the row."""
 import os
 import sys
 import tempfile
@@ -58,7 +62,9 @@ class KitchenSinkTest(unittest.TestCase):
         heads = [l[:2] for l in lines if not l.startswith(" ")]
         self.assertEqual(heads, ["A.", "B.", "C."])
         self.assertEqual(cycles, [])
-        self.assertIn("   chain:  List.Delete List -> Task.Delete List Tasks -> Assignment.Recall For Task", lines)
+        # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Assignment's item need has five producers, so its on end is bound per app, no forced chain
+        self.assertTrue(any(l.startswith("   Assignment.Recall For Task  (item)  <-  several, producers 6, bound per app: ")
+                            and "Task.Delete List Tasks" in l for l in lines))
         self.assertTrue(any(l.startswith("   Invitation.Accept [accepted]  ->  Permissions.Grant") for l in lines))
 
     def test_a_cycle_among_forced_edges_fails_and_names_its_closing_edge(self):
@@ -93,7 +99,8 @@ class ChainsTest(unittest.TestCase):
     def test_every_row_call_is_in_its_chain_and_every_owed_call_names_its_bond(self):
         import resolve
         lx = resolve.build_app_lexicon(ks.SHARED_TODO)
-        self.assertEqual(sorted(self.ch["actions"]), sorted(lx.actions))
+        runs = [n for n, _ in ks.deployment_actions(ks.SHARED_TODO, lx)]
+        self.assertEqual(sorted(self.ch["actions"]), sorted(list(lx.actions) + runs))
         for name, a in self.ch["actions"].items():
             self.assertEqual([c["place"] for c in a["calls"]], list(range(1, len(a["calls"]) + 1)), name)
             for c in a["calls"]:
@@ -125,10 +132,111 @@ class ChainsTest(unittest.TestCase):
         self.assertIn("on end Revoke List Invitations", faults[0])
         self.assertIn("on end Read (a planted need, Bonds Key 3)", faults[0])
 
+    def test_the_deployment_actions_print_with_their_owed_calls(self):
+        a = self.ch["actions"]
+        self.assertEqual([(c["atom"], c["action"], c["kind"]) for c in a["App permission 10 (a deployment action)"]["calls"]],
+                         [("Credential", "Revoke", "row"), ("Session", "Revoke Sessions For Credential", "on end"),
+                          ("Delegation", "Revoke Delegations For Client", "on end")])
+        self.assertEqual([(c["atom"], c["action"], c["kind"]) for c in a["App permission 49 (a deployment action)"]["calls"]],
+                         [("Credential", "Verify", "row"), ("Actor Identity", "Read Actor", "check"),
+                          ("Credential", "Read", "check"), ("Session", "Issue", "follow-up")])
+        self.assertIn("App permission 87 (a deployment action)", a)
+        self.assertIn("App permission 89 (a deployment action)", a)
+
+    def planted(self, rule: str) -> object:
+        """A copy of the page's text with one more rule, read as the page's deployment actions are."""
+        real = ks.deployment_actions
+        text = ks.SHARED_TODO.read_text(encoding="utf-8").replace("\n## Actions\n", f"\n{rule}\n\n## Actions\n", 1)
+        return mock.patch.object(ks, "deployment_actions", lambda page, lx: real(page, lx, text))
+
+    def test_a_planted_deployment_action_owing_two_calls_no_line_orders_fails(self):
+        import lower_app
+        ends, follows, left = lower_app.owed_calls(ks.SHARED_TODO)
+        e = ends["List Delete List"]
+        two = {**ends, "List Delete List": {**e, "calls": e["calls"] + [
+            {"atom": "Invitation", "action": "Read", "bond": "a planted need, Bonds Key 3"}]}}
+        rule = ("App permission 900: IF the deployment ends a list outside the flow of an action of the app THEN the "
+                "deployment MUST call List's Delete List, in one transaction, the calls being one action of the deployment.")
+        with self.planted(rule), mock.patch.object(lower_app, "owed_calls", return_value=(two, follows, left)):
+            ch = ks.chains()
+        faults = ch["actions"]["App permission 900 (a deployment action)"]["faults"]
+        self.assertEqual(len(faults), 1)
+        self.assertIn("List Delete List owes Invitation two calls no line orders (Bonds Follow-up 11)", faults[0])
+        self.assertIn("on end Revoke List Invitations", faults[0])
+        self.assertIn("on end Read (a planted need, Bonds Key 3)", faults[0])
+
+    def test_a_planted_deployment_rule_whose_phrase_resolves_to_nothing_fails(self):
+        rule = ("App permission 901: IF the deployment tidies outside the flow of an action of the app THEN the "
+                "deployment MUST call Task's Tidy Everything, in one transaction, the calls being one action of the "
+                "deployment.")
+        with self.planted(rule):
+            ch = ks.chains()
+        a = ch["actions"]["App permission 901 (a deployment action)"]
+        self.assertEqual(a["calls"], [])
+        self.assertEqual(a["faults"], ["App permission 901 (a deployment action) says its calls are one action of the "
+                                       "deployment, and its phrases resolve to no action of an atom of the page"])
+
     def test_the_print_ends_with_the_longest_chain(self):
         lines = ks.chain_lines(self.ch)
         top = max(len(a["calls"]) for a in self.ch["actions"].values())
         self.assertTrue(any(l.startswith(f"Longest chain: {top} calls (") for l in lines))
+
+
+class ConnectorTest(unittest.TestCase):
+    """lower_app.py --connector: the page's Connector table, one tool a row; each planted fault stops the print."""
+    @classmethod
+    def setUpClass(cls):
+        cls.text = ks.SHARED_TODO.read_text(encoding="utf-8")
+
+    def stop(self, text: str) -> str:
+        """The print run on a copy of the page holding `text`: the stop's words."""
+        import lower_app
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "index.md"
+            page.write_text(text, encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                lower_app.print_connector(page, Path(tmp) / "connector.ts")
+        return str(e.exception)
+
+    def in_table(self, old: str, new: str) -> str:
+        """The page's text with `old` replaced once inside its Connector section alone."""
+        head, sec = self.text.split("\n## Connector\n", 1)
+        self.assertIn(old, sec)
+        return head + "\n## Connector\n" + sec.replace(old, new, 1)
+
+    def test_the_print_is_the_tables_rows_with_the_actions_inputs(self):
+        import lower_app
+        import resolve
+        tools = lower_app.connector_tools(self.text)
+        lx = resolve.build_app_lexicon(ks.SHARED_TODO)
+        rows = [l.split("|")[1].strip() for l in self.text.split("\n## Connector\n", 1)[1].split("\n## ", 1)[0]
+                .splitlines() if l.startswith("| ") and not l.startswith("| Tool ")]
+        self.assertEqual([t["action"] for t in tools], rows)
+        for t in tools:
+            self.assertEqual(t["name"], t["action"].replace(" ", "_"))
+            self.assertEqual(t["inputs"], lx.actions[t["action"]].inputs, t["action"])
+            self.assertTrue(t["description"].strip(), t["action"])
+        self.assertEqual(next(t for t in tools if t["action"] == "take")["inputs"],
+                         [{"name": "list id", "optional": False}, {"name": "task id", "optional": False}])
+
+    def test_a_row_naming_no_action_stops(self):
+        self.assertEqual(self.stop(self.in_table("\n| take | list id, task id |", "\n| grab | list id, task id |")),
+                         "stop: the Connector row 'grab' names no action of the Actions table")
+
+    def test_rows_and_term_agents_actions_not_the_same_set_stop(self):
+        self.assertEqual(self.stop(self.text.replace("reopen task, set reaction,", "reopen task, rename list, set reaction,", 1)),
+                         "stop: Term agent's actions names 'rename list', and no row of the Connector table is its")
+        self.assertEqual(self.stop(self.text.replace("reopen task, set reaction,", "set reaction,", 1)),
+                         "stop: the Connector row 'reopen task' names an action Term agent's actions does not name")
+
+    def test_a_row_whose_inputs_are_not_its_actions_stops(self):
+        self.assertEqual(self.stop(self.in_table("\n| drop | list id, task id |", "\n| drop | task id, list id |")),
+                         "stop: the Connector row 'drop' names the inputs 'task id, list id', and its action's are "
+                         "'list id, task id' (the Actions table)")
+
+    def test_a_blank_description_stops(self):
+        self.assertEqual(self.stop(self.in_table("| Check a task off. |", "|  |")),
+                         "stop: the Connector row 'complete' has a blank Description")
 
 
 class EvilTest(unittest.TestCase):

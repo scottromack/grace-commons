@@ -225,3 +225,33 @@ patterns:
   - id: 88
     retired: true
     last_name: Scheduled Publish
+  - id: 89
+    file: library/atoms/sign-in-attempts.idd
+  - id: 90
+    file: library/atoms/erasable-content.idd
+  - id: 91
+    file: library/atoms/subset-proof.idd
+  - id: 92
+    file: library/atoms/idempotency-result-memo.idd
+  - id: 93
+    file: library/atoms/quorum.idd
+  - id: 94
+    file: library/atoms/compensating-workflow.idd
+  - id: 95
+    file: library/atoms/rate-limit.idd
+  - id: 96
+    file: library/atoms/signing-key-ring.idd
+  - id: 97
+    file: library/atoms/message-delivery.idd
+  - id: 98
+    file: library/atoms/task-relation.idd
+  - id: 99
+    file: library/atoms/product-catalog.idd
+  - id: 100
+    file: library/atoms/shipping-option.idd
+  - id: 101
+    file: library/atoms/event-type.idd
+  - id: 102
+    file: library/atoms/open-time.idd
+  - id: 103
+    file: library/atoms/parent-link.idd

@@ -54,7 +54,7 @@ Draft all seven in one connector sitting; they share shape (a body on a target, 
 - Soft delete: Restorable Delete is a tombstone; restore reads the Store's history; purge removes every version (Store 5).
 - Derived state (slug, menu order, reputation, search index) is rebuildable and never canonical; an override is a stored field, the derivation is not.
 
-A finding a round re-finds is cured in the text, never with a note (2026-10-31 00:34Z). Whether that rule stops the re-finding loops is the number that decides the pace; it is reported daily.
+A finding a round re-finds is cured in the text, never with a note (2026-10-31). Whether that rule stops the re-finding loops is the number that decides the pace; it is reported daily.
 
 ## Timeline (estimate; assumes one to two pages a day)
 

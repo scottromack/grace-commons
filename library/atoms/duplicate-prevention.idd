@@ -41,7 +41,7 @@ Kind: Type
 Identity 1: The atom MUST identify a guarded entry by the identity.
 Identity 2: The atom MUST treat an identity as opaque.
 Identity 3: The atom MUST NOT interpret an identity.
-Identity 4: The atom MUST NOT normalize an identity.
+Deleted: Identity 4. Execution Contract Input 5 owns it.
 Identity 5: The containing pattern MUST supply the identity to [Record] and [Check] already reduced to the value the matching rule compares by.
 ```
 
@@ -136,7 +136,7 @@ record(identity)
 Operation 1: A landed record MUST place an identity that is not under guard under guard.
 Operation 3: A landed record MUST answer ok.
 Operation 4: [Record] MUST NOT refuse an identity under guard.
-Operation 14: IF the database refuses the write THEN [Record] MUST answer storage-failure.
+Deleted: Operation 14. Execution Contract Read 4 owns it.
 ```
 
 Term landed record: a [Record] call the action admits (Execution Contract Read 4).
@@ -151,7 +151,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Record] | no | ok | enters under guard, recording instant from the injected now (Operation 1, Clock semantics 1) |
 | [Record] | yes | ok | unchanged — the original recording instant stands (Invariant 2.1, Invariant 2.2) |
-| [Record] | either, and the database refuses the write | [Storage Failure] | unchanged — for an identity that was not under guard, the guard is missed; for one under guard, the guard stands (Operation 14, Record failure 2, Execution Contract Read 4, Execution Contract Database 3) |
+| [Record] | either, and the database refuses the write | [Storage Failure] | unchanged — for an identity that was not under guard, the guard is missed; for one under guard, the guard stands (Record failure 2, Execution Contract Read 4, Execution Contract Database 3) |
 
 #### Storage Failure
 
@@ -162,7 +162,7 @@ Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
-A comment system calls [Record] with a comment's text, and the database refuses the write: [Record] answers [Storage Failure], nothing is written, and the text, which was not under guard, stays unguarded, so a second post a moment later checks [Not Seen] and goes through (Operation 14, Record failure 2). Had the text been under guard already, the refused write would have left its guard standing.
+A comment system calls [Record] with a comment's text, and the database refuses the write: [Record] answers [Storage Failure], nothing is written, and the text, which was not under guard, stays unguarded, so a second post a moment later checks [Not Seen] and goes through (Execution Contract Read 4, Record failure 2). Had the text been under guard already, the refused write would have left its guard standing.
 
 ### Check
 
@@ -249,7 +249,7 @@ The atom claims behaviour and not storage: Operation 7 answers not-seen for an i
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 4, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 ```
 
@@ -374,16 +374,16 @@ Term terms: identity, matching rule, recorded set, recording instant, window dur
 
 ```
 status: done — 2026-11-20
-formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 14 reworded, as it named a retired composition), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (duplicate-prevention.tla + 1 twin, duplicate-prevention.als + 8 twins) are left as they were
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Non-goal 14 reworded, as it named a retired composition; Identity 4 and Operation 14 deleted, and Capability requirement 1 deleted with the copies of wave 3, each owned by the Execution Contract line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (duplicate-prevention.tla + 1 twin, duplicate-prevention.als + 8 twins) are left as they were
 last gate: 2026-12-02 — Final Critique 12, a delta round, frozen at 685f2c15 — foundational count 0, clean
 
-retired labels: 35
+retired labels: 38
 open: none
 ```
 
 ```
 Deleted: Operation 2. Clock semantics 1 owns it.
-Deleted: Operation 8. Capability requirement 1 owns it.
+Deleted: Operation 8. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 9. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 10. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 12. Non-goal 1 owns it: the atom does not decide the response, so the containing pattern owns it.
@@ -415,7 +415,7 @@ Deleted: Check unavailability 4. Non-goal 1 owns it.
 Deleted: Lazy expiry 1. Execution Contract Database 4 owns it.
 Deleted: Lazy expiry 2. Execution Contract Database 4 owns it.
 Deleted: Lazy expiry 3. Operation 7 owns it.
-Deleted: Record failure 1. Operation 14 owns it.
+Deleted: Record failure 1. Execution Contract Read 4 owns it.
 Deleted: Record failure 4. Execution Contract Database 3 owns it.
 ```
 

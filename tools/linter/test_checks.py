@@ -50,6 +50,7 @@ from lint import (  # noqa: E402
     check_term_prose,
     TERM_PROSE_PENDING,
     check_pattern_not_page,
+    check_no_person,
     check_part_order,
     check_standard_sentences,
     check_case_rows,
@@ -60,6 +61,7 @@ from lint import (  # noqa: E402
     check_unserved_links,
     heading_standard,
     check_migration_seam,
+    check_seam_injections,
     check_heading_standard,
     check_range_form,
     check_stripped_links,
@@ -731,6 +733,39 @@ def check_pattern_not_page_synthetic(problems: list[str]) -> int:
     return len(cases)
 
 
+# ── Y-no-person, pinned synthetically ────────────────────────────────────── #
+# A public page names no person of the council, quotes none, gives no clock time of a ruling and no path of the council's
+# repository (unit `pages: no name and no quote of a person on a public page`); a source's author, a time zone named
+# US/Central and the maintainer as a role stay silent.
+def check_no_person_synthetic(problems: list[str]) -> int:
+    import tempfile
+
+    def run(text: str, name: str) -> int:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.write_text(text, encoding="utf-8")
+            return len(check_no_person(root))
+
+    cases = [
+        ("a name in an atom", "A rule (Scott, 2026-12-01).\n", "library/atoms/a.idd", 1),
+        ("a name and a time in one line, two findings", "Ruled by Scott at 9:06 PM Central.\n", "library/a.md", 2),
+        ("a time with the morning words", "It was ruled at 9:37 in the morning Central.\n", "how/a.md", 1),
+        ("a council path", "See rounds/escalations.md.\n", "library/apps/x/index.md", 1),
+        ("the council's repository", "In the council's repository (`grace-council`).\n", "how/a.md", 1),
+        ("a design path", "See assets/design/shape/marks.md.\n", "how/a.md", 1),
+        ("a source's author, a role and a zone", "Daniel Jackson's concept; the maintainer decided; the link US/Central.\n",
+         "library/atoms/a.idd", 0),
+        ("a page outside library and how", "Scott said yes.\n", "essays/a.md", 0),
+    ]
+    for label, text, name, want in cases:
+        got = run(text, name)
+        if got != want:
+            problems.append(f"Y-no-person: {label}: {got} finding(s), want {want}")
+    return len(cases)
+
+
 # ── N-typed-count, pinned synthetically ──────────────────────────────────── #
 # A count of the corpus's own things is printed by a tool or written ~N (unit `lint: a typed count is written ~N`, parts
 # (1) and (3), landed with `tooling: the shape check`): a bare typed count fires on a published page; the same count
@@ -1214,6 +1249,51 @@ def check_doubled_section_synthetic(problems: list[str]) -> None:
                         "a subsection is not a second copy of its parent")
 
 
+def check_seam_clock_synthetic(problems: list[str]) -> None:
+    """M-seam-injection, the clock read from `Term now` (unit `tooling: the
+    seam check reads the clock from Term now`, 2026-12-24). Five fixtures: a
+    page declaring `Term now` by Execution Contract Logic confinement 11 with
+    no supply rule fires where its seam names no clock and is clean where it
+    names it; a page with neither is not checked; a supply rule with no
+    `Term now` is checked as before; and a page with both fires once."""
+    def run(name: str, text: str) -> list[str]:
+        path = Path(f"synthetic/atoms/{name}.md")
+        pat = Pattern(path=path, text=text, invariant_count=1, done=False)
+        return [f.message for f in check_seam_injections({path: pat})
+                if f.code == "M-seam-injection"]
+
+    now = ("Term now: the deployment's clock reading at the call, as "
+           "Execution Contract Logic confinement 11 declares it.\n")
+    bare = "Term seam: the actor reference and the item id.\n"
+    clock = "Term seam: the clock reading, the actor reference and the item id.\n"
+    supply = "Primitive policy 1: The deployment MUST supply now at the seam.\n"
+    # (1) Term now, no supply rule, a seam naming no clock: found
+    if len(run("now_no_clock", now + bare)) != 1:
+        problems.append("M-seam-injection: did not fire on a page declaring "
+                        "`Term now` by Logic confinement 11 whose seam names no "
+                        "clock — the clock is read from `Term now`, not only "
+                        "from a supply rule")
+    # (2) the same page naming the clock: clean
+    if run("now_clock", now + clock):
+        problems.append("M-seam-injection: fired on a page declaring `Term now` "
+                        "whose seam names the clock reading")
+    # (3) neither `Term now` nor a supply rule: not checked
+    if run("neither", bare):
+        problems.append("M-seam-injection: fired on a page with no `Term now` "
+                        "and no supply rule — nothing obliges a clock there")
+    # (4) a supply rule and no `Term now`: checked as before
+    if len(run("supply_only", supply + bare)) != 1:
+        problems.append("M-seam-injection: did not fire on `MUST supply now at "
+                        "the seam` with no clock in the seam and no `Term now` "
+                        "— the supply rule's own check was lost")
+    # (5) both: one finding, from `Term now`
+    got = run("both", now + supply + bare)
+    if len(got) != 1 or "`Term now`" not in got[0]:
+        problems.append(f"M-seam-injection: a page with `Term now` and a supply "
+                        f"rule and no clock gave {len(got)} finding(s), not the "
+                        f"one read from `Term now`")
+
+
 def check_caps_synthetic(problems: list[str]) -> None:
     """R-caps (tools/grace/check.py) — landed at council read 79, when
     WHILE, WHERE and EXIST were found in three normative rules both checkers
@@ -1580,6 +1660,8 @@ def check_notation_synthetic(problems: list[str]) -> int:
         for sec in ("how", "evidence", "community", "log", "essays"):
             for f in (real / sec).glob("*.md"):
                 _w(root / sec / f.name).write_bytes(f.read_bytes())
+        for v in sorted(real.glob("demos/todo/*/proof/*.v")):   # stats.json counts the to-do statements and proofs
+            _w(root / v.relative_to(real)).write_bytes(v.read_bytes())
         ledger = real / "tools/harness/states.tsv"          # stats.json totals it
         if ledger.exists():
             (root / "tools/harness").mkdir(parents=True)
@@ -4351,6 +4433,15 @@ def main(argv: list[str]) -> int:
               "and a doubled `###` fire; distinct headings and one name at two "
               "levels stay silent) \u2713")
 
+    seam_clock_problems: list[str] = []
+    check_seam_clock_synthetic(seam_clock_problems)
+    failures.extend(seam_clock_problems)
+    if not seam_clock_problems:
+        print("M-seam-injection: 5 synthetic fixtures hold (`Term now` with a "
+              "seam naming no clock fires, and is silent once it names the "
+              "clock; a page with neither stays silent; a supply rule alone "
+              "still fires; `Term now` and a supply rule fire once) \u2713")
+
     census_problems: list[str] = []
     check_census_synthetic(census_problems)
     failures.extend(census_problems)
@@ -4669,6 +4760,14 @@ def main(argv: list[str]) -> int:
         print(f"Y-pattern-not-page: {n_page} synthetic fixtures hold (a pattern, a rule and this pattern said to be a "
               "page each fire; GitHub Pages, a page size, a screen in an example, the Ledger, Decisions, "
               "a dated open note and a history file stay silent) \u2713")
+
+    person_problems: list[str] = []
+    n_person = check_no_person_synthetic(person_problems)
+    failures.extend(person_problems)
+    if not person_problems:
+        print(f"Y-no-person: {n_person} synthetic fixtures hold (a name, the clock time of a ruling and a path of the "
+              "council's repository each fire; a source's author, a role, a time zone and a page outside library and "
+              "how stay silent) \u2713")
 
     count_problems: list[str] = []
     n_count = check_typed_counts_synthetic(count_problems)

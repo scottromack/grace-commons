@@ -21,7 +21,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, ATOMS, TABLES, openAppPlace } from "../app/app.js";
+import { act, ATOMS, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, screen } from "./screen.js";
 import { Browser, hasChrome, serve, CHROME } from "./browser.js";
@@ -45,8 +45,7 @@ const answer = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); re
 async function page({ signedIn = true } = {}) {
   const store = new MemoryStore();
   for (const t of TABLES) await store.declare(t);
-  await openAppPlace(store, deps());
-  let link: Mail | undefined;
+    let link: Mail | undefined;
   answer(await act(store, deps(), "request sign up", null, { email: "ana@example.com" }, (m) => { link = m; }));
   const issued = answer(await act(store, deps(), "finish sign up", null,
     { "actor id": link!.actorId, "link token": link!.token, email: "ana@example.com", password: "correct horse staple", "user name": "Ana" }));
@@ -569,13 +568,13 @@ test("(s) a list's name edits in place (comp rule 7): a tap on it opens and clos
   } finally { await srv.close(); }
 });
 
-test("(u) set my place on load (comp rule 16): the person's own place, the browser's time zone by Temporal, kept under their actor id", { skip }, async () => {
+test("(u) set my place on load (comp rule 16): the person's own place, the browser's time zone by Temporal, kept under their actor id; no place of the app's own (Term caller's place; App permission 61, 62 deleted)", { skip }, async () => {
   const { store, srv } = await page();
   try {
     const zone = await b.eval<string>(`Temporal.Now.timeZoneId()`);
     const snap = await store.snapshot();
-    const places = (await store.readSet(snap, ATOMS["Calendar Time"].table, [])).map((p: any) => [p.record.placeId === "app place" ? "app place" : "own", p.record.timeZone]);
-    assert.deepEqual(places.sort(), [["app place", "America/Chicago"], ["own", zone]].sort());
+    const places = (await store.readSet(snap, ATOMS["Calendar Time"].table, [])).map((p: any) => p.record.timeZone);
+    assert.deepEqual(places, [zone]);
   } finally { await srv.close(); }
 });
 

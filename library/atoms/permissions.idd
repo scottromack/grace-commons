@@ -263,12 +263,15 @@ Projection: denied
 Kind: Operation
 
 ```
-read()
-  answers every grant
+read(filter)
+  answers the matching grants
 ```
 
 ```
-Operation 26: [Read] MUST answer EVERY grant, active AND revoked.
+Operation 26: [Read] MUST answer EVERY grant the filter matches, active AND revoked alike (Term filter; Execution Contract Read 6).
+Operation 39: [Read] MUST NOT answer a grant the filter does not match (Term filter).
+Operation 40: [Read] MUST answer the matching grants in grant instant order, earliest first, then by subject reference ascending, then by action scope ascending, then by grant id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
+Operation 41: [Read] MUST NOT refuse a filter.
 Operation 27: [Read] MUST answer a grant's grant id, subject reference, action scope, grant instant, status AND revocation instant.
 Operation 28: [Read] MUST NOT write.
 ```
@@ -277,7 +280,16 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the grant records |
 |---|---|---|---|
-| [Read] | any call | every grant, with its stored fields | none (Operation 26 through 28) |
+| [Read] | a filter some grant matches | the matching grants, each with its stored fields, in grant instant order | none (Operation 26 through 28, Operation 39, Operation 40, Term filter) |
+| [Read] | a filter no grant matches, a malformed one included | an empty answer, never a refusal | none (Operation 28, Operation 39, Operation 41, Term filter) |
+
+Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming subject reference, action scope and status, any combination of them, none among them; a grant matches a filter when it carries EVERY value the filter names, an action scope matched on its canonical value as [Permitted] matches one (String 9; Execution Contract Logic confinement 13), a status matched against the grant's stored status; so a filter naming no field matches EVERY grant, and a malformed filter (Execution Contract Query 1, Execution Contract Query 5) matches no grant; consumed per call, never stored.
+
+#### Filter
+
+Kind:         Parameter
+Parameter of: Read
+Projection:   filter
 
 ### Read Grant
 
@@ -598,7 +610,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: grant record, live at an instant, subject reference, seam, transition, business caller, now, string cap, status, grant instant, revocation instant, pair, matches, grant set, active grant set, committed version, high-assurance deployment.
+Term terms: grant record, live at an instant, subject reference, seam, transition, business caller, now, string cap, status, grant instant, revocation instant, pair, matches, grant set, active grant set, committed version, high-assurance deployment, filter.
 
 Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 
@@ -617,6 +629,7 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 [Status]: #status
 [Revocation Instant]: #revocation-instant
 [Now]: #now
+[Filter]: #filter
 [Active]: #active
 [Revoked]: #revoked
 [Permitted]: #permitted
@@ -638,7 +651,7 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 
 ```
 status: done — 2026-12-04
-formal: verified — permissions.als + 11 twins (the static data model, re-derived 2026-11-12 as every version an ordered sequence of admitted [Grant] and [Revoke] calls leaves, and 2026-11-19 over the rule of 2026-11-16: State 1 through 5, Identity 1, Invariant 8.1 and 11.1, Operation 2, 4 and 5, String 6, with Identity 7 checked through Invariant 11.1 on the records as they stand after every call; the 2026-06-03 model's pre/post checks of Invariant 1, 2, 3 and 10 and its checks of [Permitted]'s answer taken over by the TLA+ model); permissions.tla + 27 twins (the operation sequences, 2026-11-12, re-derived 2026-11-19 with [Grant] calls in flight together, while the clock moves: Invariant 1.1, 2.2, 4.1, 4.2, 5.1, 7.1, 9.1, 9.2, 10.1 and 11.1, Identity 8, Check 2.1, Operation 1, 7, 9, 10, 11, 15, 17, 20, 26, 28, 33 and 34, Grant concurrency 1, with Invariant 1.2, 3.2 and 6.1, Identity 6 and 7, Operation 3, 13, 18, 21 and 22 checked through them; Operation 6's check retired with the rule, and the twins permissions-buggy-check-latest-grant-only and permissions-buggy-revoke-by-pair, which the rule made equivalent to the model, replaced); Invariant 9.2 at an instant a grant was both granted and revoked in is a finding (the grant stood in active at that instant and is not live at it; the model reads an instant at its end); Grant concurrency 1 where a [Revoke] of the first call's grant commits between two concurrent calls' commits, the 2026-11-19 re-derivation's one finding against Operation 1 (two calls, two grants), is cured the same day (page-finding 41), with the third call in flight and the refused write that restating the check found: the rule now speaks of the admitted calls with no [Revoke] of the pair's grant between the calls' commits, and the check states it as it reads, holding with two calls in flight and, on a scratch copy, three; Invariant 6.2 cannot be stated; coverage 2026-11-19 (unit `atoms/permissions.md formal layer`): owed rows: Operation 27; String 1 through 4 and 7, 2026-11-19; State 11; String 8; String 9 and String 10, 2026-12-02; model redraw deferred to Rocq: permissions.als, State 11, 2026-11-25; model redraw deferred to Rocq: permissions.als, String 8, 2026-11-26; model redraw deferred to Rocq: permissions.tla, Grant concurrency 3 and Grant concurrency 4, 2026-12-02; model redraw deferred to Rocq: permissions.tla, Invariant 4.1 and Invariant 1.2 retired, 2026-12-02; model redraw deferred to Rocq: permissions.tla, Term live at an instant, 2026-12-02; model redraw deferred to Rocq: permissions.tla, Invariant 9.2 and Check 2.1, 2026-12-02; model redraw deferred to Rocq: permissions.als, Operation 2 and State 4, 2026-12-04; model redraw deferred to Rocq: permissions.tla, Invariant 1.3 and Check 1.7, 2026-12-04; model redraw deferred to Rocq: permissions.tla, Invariant 9.2 retired, 2026-12-04
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 26 reworded, as [Read] answers the grants a filter matches; Operation 39, Operation 40 and Operation 41 added, with Term filter), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (permissions.als + 11 twins, permissions.tla + 27 twins) are left as they were
 last gate: 2026-12-04 — Final Critique 31, a full round, frozen at e5dcf011 — foundational count 0, clean
 
 retired labels: 46

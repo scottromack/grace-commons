@@ -470,6 +470,11 @@ def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
     # action records, the old the one its key addresses
     if r in ("new", "old") and lx.key and acts and all(f"new {lx.key}" in a.answers and lx.key in a.inputs for a in acts):
         return {"which": "new", "role": r} if r == "new" else {"which": "addressed", "role": r}
+    # `the new assignment` (Assignment Operation 60 to 62): in an action that answers `new <key>` and takes no key, the
+    # record looked up by another field (Reassign For Task: `reassign_for_task(task_ref, new_assignee_ref)`), the new
+    # record is the one the action records all the same
+    if r == "new" and lx.key and acts and all(f"new {lx.key}" in a.answers and lx.key not in a.inputs for a in acts):
+        return {"which": "new", "role": r}
     # (a field set's member is only its first word, `successor` of `successor credential id`: no state)
     if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record or f"{r} {lx.record}" in lx.terms \
             or not re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", "")):
@@ -486,6 +491,17 @@ def seam_fn(ws: list[str], lx: Lexicon) -> str | None:
     deployment's function ..., declared for one credential type`): a function the deployment supplies at the seam."""
     t = " ".join(strip_det(list(ws))[0])
     return t if lx.terms.get(t, "").startswith("the deployment's function") else None
+
+
+def per_value_setting(ws: list[str], lx: Lexicon) -> str | None:
+    """`the default validity` (Credential Term default validity: `the duration the deployment declares for a credential
+    type, ...`): a bound of Term bounds the deployment declares one value of for each value of a word, a setting per
+    value. Answers the bound, or None."""
+    t = " ".join(strip_det(list(ws))[0])
+    return t if t in lx.bounds and PER_VALUE.match(lx.terms.get(t, "")) else None
+
+
+PER_VALUE = re.compile(r"the [a-z ]+? the deployment declares for an? ([a-z ]+?)[,;]")
 
 
 def as_field(r: Res, lx: Lexicon) -> Res:
@@ -532,6 +548,13 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # to ask that ...`), read before the determiners, since its name may open with one
     if (t := asked_value(ws, lx)):
         return Res("constant", phrase, {"constant": "asked value", "term": t[0], "field": t[1]})
+    # `EVERY grant the filter matches , active AND revoked alike` (Permissions Operation 26): the last of the members
+    # named, `alike` saying the answer holds a record in each of them the same way; a member of the record's state
+    if len(ws) > 1 and ws[-1] == "alike":
+        r = resolve(ws[:-1], lx, acts)
+        if r.shape == "member" and lx.members.get(r.detail.get("member")) == lx.state:
+            return Res("member", phrase, {**r.detail, "alike": True})
+        raise Stop(phrase, "`alike` after no member of the record's state")
     core, quant = strip_det(list(ws))
     s = " ".join(core)
     if not core:
@@ -560,6 +583,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                           rf"ascending", s)) \
             and f"matching {lx.record}" in lx.terms and m.group(1) in lx.fields and m.group(2) in lx.fields:
         return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
+    # `the matching grants in grant instant order , earliest first , then by subject reference ascending , then by
+    # action scope ascending , then by grant id ascending` (Permissions Operation 40): the records a structured input
+    # matches, where the input's Term says when a record matches it (Term filter), as `EVERY matching credential` reads,
+    # in the order the page names, each later key breaking the last's ties
+    if (m := re.fullmatch(rf"matching {re.escape(lx.records)} in ([a-z ]+?) order , earliest first((?: , then by [a-z ]+? "
+                          rf"ascending)+)", s)) \
+            and any(f"a {lx.record} matches a {i}" in (lx.terms.get(i) or "") for i in inputs):
+        by = [m.group(1)] + re.findall(r" , then by ([a-z ]+?) ascending", m.group(2))
+        if all(f in lx.fields for f in by):
+            return Res("order", phrase, {"record": lx.record, "by": by, "ascending": True})
     if len(core) > 1 and core[0] == "matching" and core[1] == lx.records and f"matching {lx.record}" in lx.terms:
         # `the matching deletion records with the earliest listing keys , up to the page size` (Deletion Record
         # Operation 15): every record of the page's Term `matching <record>`, the first ones by a Term's key, as many
@@ -903,6 +936,17 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # `the item's entry` (Ordering Ordering 4): the record a key part's owner holds, addressed by the call's key parts
     if "'s" in core and core[core.index("'s") + 1:] == [lx.record] and (k := key_owner(core[:core.index("'s")], lx, inputs)):
         return Res("lookup", phrase, addressed(lx, inputs, {"owner": k}))
+    # `the task reference's active assignment` (Assignment Operation 59): the record in the state carrying the input's
+    # value, as `the active assignment for the task reference` reads
+    if "'s" in core and len(core) == core.index("'s") + 3 and lx.members.get(core[-2]) == lx.state \
+            and core[-1] == lx.record:
+        try:
+            v = as_input(resolve(core[:core.index("'s")], lx, acts), lx, acts)
+        except Stop:
+            v = None
+        if v is not None and v.shape == "input" and held_field(v, lx) in lx.fields:
+            return Res("lookup", phrase, {"record": lx.record, "filter": {"state": core[-2], "carrying": v.__dict__},
+                                          "quant": quant, "for": True})
     # possessive: "the task's description", "that task's task id" (the addressed record, or the named one)
     if "'s" in core and owner_record(core[:core.index("'s")], lx):
         i = core.index("'s")
@@ -1098,6 +1142,17 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             if k < len(rest):
                 filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        # `a task outside the active set of the list id the call carries` (Task Operation 94): a record of no set the
+        # page's Term defines, the set read as `in` reads it
+        if rest[0] == "outside" and len(rest) > 2:
+            k = rest.index("of") if "of" in rest else len(rest)
+            setname = " ".join(strip_det(rest[1:k])[0])
+            if setname not in lx.terms:
+                raise Stop(phrase, f"no Term {setname!r} on the page")
+            filt["outside"] = setname
+            if k < len(rest):
+                filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
         # `the active assignment for the task reference`, `EXACTLY ONE active assignment for the old assignment's task
         # reference` (Assignment Operation 25, 19): the record carrying the value, as `carrying` reads
         if rest[0] == "for" and len(rest) > 1:
@@ -1232,6 +1287,27 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if a and a in acts and lx.records in a.answers:
             return Res("predicate", phrase, {"predicate": "answers", "action": a.name, "record": lx.record})
         raise Stop(phrase, "answers: the action's signature answers no records")
+    # `the active assignment of the task reference carries the assignee reference of the call` (Assignment Operation
+    # 67): a record in the state carrying the first value and the second, as `an active assignment carries ...` reads;
+    # `... carries an assignee reference other than the assignee reference of the call` (Operation 66): one in the state
+    # carrying the first value and, in the field named, a value other than the call's. `of the call` names the input.
+    if len(ws) > 7 and ws[0] == "the" and lx.members.get(ws[1]) == lx.state and ws[2] == lx.record and ws[3] == "of" \
+            and "carries" in ws and ws[-3:] == ["of", "the", "call"]:
+        k = ws.index("carries")
+        of = as_input(resolve(ws[4:k], lx, acts), lx, acts)
+        rest = ws[k + 1:-3]
+        other = "other" in rest and rest[rest.index("other") + 1:rest.index("other") + 2] == ["than"]
+        i = rest.index("other") if other else None
+        val = as_input(resolve(rest[i + 2:] if other else rest, lx, acts), lx, acts)
+        f1, f2 = held_field(of, lx), held_field(val, lx)
+        named = " ".join(strip_det(rest[:i])[0]) if other else f2
+        if f1 not in lx.fields or f2 not in lx.fields or named != f2 or f1 == f2:
+            raise Stop(phrase, f"carries: {f1!r} and {f2!r} are not two fields of {lx.record!r}")
+        if other:
+            return Res("predicate", phrase, {"predicate": "carries other", "record": lx.record, "state": ws[1],
+                                             "where": {f1: of.__dict__}, "field": f2, "than": val.__dict__})
+        return Res("predicate", phrase, {"predicate": "exists", "negated": False, "record": lx.record, "state": ws[1],
+                                         "where": {f1: of.__dict__, f2: val.__dict__}})
     # `the profile carries a user name` / `carries no user name` (Profile Operation 12, 23): whether the addressed
     # record holds a value in an optional field (State 1 names the fields every record carries; the rest are optional)
     if ws[:3] == ["the", lx.record, "carries"] and len(ws) > 4 and ws[3] in ("a", "an", "no") \
@@ -1341,6 +1417,13 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if sub in inputs and f"a {lx.record} matches a {sub}" in (lx.terms.get(sub) or "") \
             and (ws[2] == "names" or ws[2] == "carries"):
         return Res("predicate", phrase, {"predicate": "term clause", "input": sub, "term": sub, "clause": " ".join(ws[2:])})
+    # a setting the deployment declares for each value of an input, some values naming none (Credential Operation 87
+    # and 88, `the credential type names no default validity`, Term default validity: `the duration the deployment
+    # declares for a credential type, ...`): whether the deployment declares one for the value named
+    if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] == ["no"] \
+            and (b := per_value_setting(ws[ws.index("names") + 2:], lx)):
+        return Res("predicate", phrase, {"predicate": "declares", "negated": True, "setting": b,
+                                         "for": resolve(ws[:ws.index("names")], lx, acts).__dict__})
     # the seam's functions (Credential Operation 4, 22, 23, 66, 67, 68): whether the deployment declares one for the
     # value the call carries, what it answers, and its refusal
     if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] == ["no"] \
@@ -1403,6 +1486,15 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         if "'s" in core and (rl := role_of(core[:core.index("'s")], lx, acts)) \
                 and (f := " ".join(core[core.index("'s") + 1:])) in lx.fields:
             return [Res("field", " ".join(p[0]), {"record": lx.record, "field": f, **rl}), resolve(p[1], lx, acts)]
+        # `stamp the new assignment's assignment instant and the transfer instant from the injected now` (Assignment
+        # Operation 62): the field of the record in the role, and a field named bare, the addressed record's, as a bare
+        # field is everywhere on the page (State 7: `[Reassign] MUST stamp transfer instant ...`)
+        if "'s" in core and "and" in core and core.index("and") > core.index("'s") \
+                and (rl := role_of(core[:core.index("'s")], lx, acts)) and rl.get("which") == "new" \
+                and (f := " ".join(core[core.index("'s") + 1:core.index("and")])) in lx.fields \
+                and (g := " ".join(strip_det(core[core.index("and") + 1:])[0])) in lx.fields and g != f:
+            return [Res("field", " ".join(core[:core.index("and")]), {"record": lx.record, "field": f, **rl}),
+                    Res("field", g, {"record": lx.record, "field": g, "which": "addressed"}), resolve(p[1], lx, acts)]
         # `stamp the transition's terminal stamp from the injected now` (Notification State 8): a Term of the page
         # naming fields (Term terminal stamp: `delivery instant | failure instant | lapse instant`), the one each action
         # of the subject stamps being the field whose entry says it is stamped at that action (`stamped at [Deliver]`)
@@ -2438,7 +2530,7 @@ class AppLexicon:
     scopes: dict[str, str] = field(default_factory=dict)        # a standing -> the scope's bytes (`<list id>:author`)
     need: dict = field(default_factory=dict)                    # the page's permission need line, by its fields
     # the need's per-action field (bonds.md Term per-action field): action -> its gates, each {"scope": `<list id>:author`,
-    # "of": `list id`, "standing": `author`}; None where the need names its actions as a plain list (Todo as an app)
+    # "of": `list id`, "standing": `author`}; None where the need names its actions as a plain list
     gates: dict | None = None
 
 
@@ -2501,7 +2593,7 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     for a in atoms:
         for m in re.finditer(rf"(?<![\w-]){re.escape(possessive(a))} ", row):
             before = row[:m.start()].rstrip()
-            if before and before[-1] not in ";,:(" and before.split()[-1] not in ("then", "and", "or"):
+            if before and before[-1] not in ";,:(" and before.split()[-1] not in ("then", "and", "or", "where"):
                 continue
             rest = row[m.end():]
             act = next((x for x in sorted(atoms[a].actions, key=len, reverse=True)
@@ -2524,27 +2616,50 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     # that call's argument (`as invitee the actor id Find By Email answers or, where it answers none, the actor id Mint
     # Actor Id answers`), and opens no branch. `; where the <noun> was minted,` puts the calls of its clause under the
     # branch the row's Mint Actor Id stands under.
-    clauses = [(m.start(), m.group(1)) for m in re.finditer(r"\bwhere it answers ([a-z][a-z-]*),", row)
+    # The same branch said in the other words a row has (unit `build: the join prints a branch on what an answer holds`):
+    # `where it answers an assignment,` (the arm, its article dropped); `where <Action> does not answer <arm>,` (the arm
+    # denied: `not <arm>`); `where <Action> answers <arm>,` and `where <Atom's> <Action> of ... answers <arm>,` (the call
+    # the clause names: the last call of that action up to the clause's end, so the call the clause itself opens); and
+    # `answers a <noun> of one or more <names>,`, an answer that is a list holding one (`holds <the words>`), which the
+    # step checks against the call's own answers. A clause ahead of `or none` or `one at most` is no branch of this form.
+    arm_w = r"(?:an? |the )?([a-z][a-z-]*)"
+    list_w = r"(an? [a-z]+ of one or more [a-z]+(?: [a-z]+)?)"
+    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere it answers {arm_w},", row)
                if not row[:m.start()].rstrip().endswith("or,")]
+    names = sorted({c.action for c in calls}, key=len, reverse=True)
+    if names:
+        for m in re.finditer(rf"\bwhere (?:[A-Za-z]+'s? )?({'|'.join(re.escape(n) for n in names)})(?: of [^,;()]*?)? "
+                             rf"(does not answer|answers) (?:{list_w}|{arm_w}),(?! one at most)", row):
+            if row[:m.start()].rstrip().endswith(("or none", "or,")):
+                continue
+            ref = [k for k, c in enumerate(calls) if c.action == m.group(1) and c.at < m.end()]
+            if not ref:
+                continue
+            word = f"holds {m.group(3)}" if m.group(3) else m.group(4)
+            clauses.append((m.start(), ref[-1], f"not {word}" if m.group(2) == "does not answer" else word))
+    clauses.sort(key=lambda t: t[0])
     semis, depth = [], 0          # a `;` inside a parenthesis ends no clause
     for k, ch in enumerate(row):
         depth += (ch == "(") - (ch == ")")
         if ch == ";" and depth == 0:
             semis.append(k)
-    for i, (at, answer) in enumerate(clauses):
+    for i, (at, named, answer) in enumerate(clauses):
         end = min([clauses[i + 1][0] if i + 1 < len(clauses) else len(row)] + [x for x in semis if x > at])
         before = [k for k, c in enumerate(calls) if c.at < at]
-        if not before:
+        if named is None and not before:
             raise SystemExit(f"stop: {row[:40]!r}: `where it answers {answer}` follows no call")
         # a second clause after a branch (`where it answers found, ...; where it answers none, ...`) speaks of the same
         # call as the branch before it: `it` is the call that branch hangs on, never a call made inside that branch
         # (Shared Todo's sign in with a provider: the Register inside the found branch answers no `none`)
-        ref = before[-1]
-        inner = getattr(calls[ref], "when", None)
-        if i > 0 and inner is not None and inner[0] < ref and inner[0] in before:
-            ref = inner[0]
-        for c in calls:
-            if at < c.at < end:
+        if named is not None:
+            ref = named
+        else:
+            ref = before[-1]
+            inner = getattr(calls[ref], "when", None)
+            if i > 0 and inner is not None and inner[0] < ref and inner[0] in before:
+                ref = inner[0]
+        for k, c in enumerate(calls):
+            if at < c.at < end and k != ref:      # the call the clause names is made ahead of the branch it opens
                 c.when = (ref, answer)
     for m in re.finditer(r"\bwhere the [a-z ]+? was minted,", row):
         mint = [c for c in calls if c.at < m.start() and c.action == "Mint Actor Id"]
@@ -2899,9 +3014,9 @@ def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon,
     (`EVERY <record> whose ... AND whose ...`, and none outside them), in what order, and what each carries. None
     where the words are none of these."""
     o = " ".join(ow)
-    # one field of the one record a call answers in its found arm (App check 20: `the email that Profile's Read Profile
-    # of the caller answers`), and the call's none arm answered as none (App check 21: `none where <the same call>
-    # answers none`); unit `app: the you menu shows your email, and a password is at least 15 characters`
+    # one field of the one record a call answers in its found arm (`the email that Profile's Read Profile of the caller
+    # answers`), and the call's none arm answered as none (`none where <the same call> answers none`), the forms of a
+    # page that left the library (no app page holds them now); unit `app: the you menu shows your email, and a password is at least 15 characters`
     if modal == "Must" and (m := re.fullmatch(r"the ([a-z ]+?) that (.+) answers", o)) and (c := call_of(m.group(2).split(), lx)):
         alx = lx.atoms[c["call"]["atom"]]
         arms = alx.actions[c["call"]["action"]].answers
@@ -3099,6 +3214,26 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
                 before = {"call": [b[0].atom, b[0].action], "follows": [f[0].atom, f[0].action]}
         elif when:
             raise Stop(when, "confirm: words before `that` other than `in the action's one transaction`")
+        # `that the read of <Atom> the action's row names answers <x>` (Shared Todo App check 1 since the unit `app: the
+        # designs' moves that need no ruling`, cross.md: its read is a call of the row, Task's Read with the window the
+        # row's words give or Task's Read Active): the call is each action's own, the one read of the atom its row names
+        # (a call that does not write, the form writes_records reads), and its inputs are the row's words, read where
+        # the step is printed (lower_app.py)
+        if (m := re.fullmatch(r"the read of (.+?) the action 's row names answers (.+)", " ".join(ow[k + 1:]))) \
+                and m.group(1) in lx.atoms:
+            atom = m.group(1)
+            per, answers = {}, None
+            for a in acts:
+                reads = [c for c in lx.actions[a].calls if c.atom == atom and not writes_records(lx, c)]
+                if len(reads) != 1:
+                    raise Stop(" ".join(ow[k + 1:]), f"confirm: the {a} row names {len(reads)} reads of {atom}, not one")
+                got = call_answer(reads[0], m.group(2).split(), lx)
+                if answers is not None and got != answers:
+                    raise Stop(m.group(2), f"confirm: the {a} row's read of {atom} answers {got}, the others' {answers}")
+                per[a], answers = {"action": reads[0].action}, got
+            return {"form": "confirm", "actions": acts, "call": {"atom": atom, "action": "the read the row names"},
+                    "per action": per, "answers": answers, "in": "the action's one transaction",
+                    **({"before": before} if before else {})}
         c = atom_call(ow[k + 1:], lx)
         if not c:
             raise Stop(" ".join(ow[k + 1:]), "confirm: no `<Atom>'s <Action>` of the app's atoms after `that`")
@@ -3156,15 +3291,23 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
     if acts and v == "answer" and not cond and (r := resolve_app_read(acts, modal, ow, lx, done)):
         return r
     # the answers: `an action that writes, but the actions <rules> name, MUST answer the answer of the first atom action
-    # the action's row names that writes[, or, in <action>, the answer of <call> whether or not <Action> wrote]`
-    if (m := re.fullmatch(r"an action that writes , but the actions ((?:App answer \d+(?: and | , )?)+) name", " ".join(sw))):
-        but = re.findall(r"App answer \d+", m.group(1))
+    # the action's row names that writes[, or, in <action>, the answer of <call> whether or not <Action> wrote]`; or,
+    # `but the actions whose row names the action's answer[ and the action(s) <rules> name(s)]`: a row that names its
+    # action's answer says `the action answers ...` in its calls cell (unit `app: the designs' moves that need no
+    # ruling`, chain.md: App answer 4 and App answer 15 deleted, their answers written into the rows)
+    if (m := re.fullmatch(r"an action that writes , but the actions ((?:App answer \d+(?: and | , )?)+) name", " ".join(sw))
+            or re.fullmatch(r"an action that writes , but the actions whose row names the action 's answer"
+                            r"(?: and the actions? ((?:App answer \d+(?: and | , )?)+) names?)?", " ".join(sw))):
+        by_row = "whose row names" in m.group(0)
+        but = re.findall(r"App answer \d+", m.group(1) or "")
         # a rule named that stopped on its object still names its actions where its subject is a list of them
         # (App answer 28: `issue agent key MUST answer the bearer key ...`): those actions are excluded all the same
         named = {b: (done[b].get("actions", []) if b in done else getattr(lx, "stopped_subjects", {}).get(b)) for b in but}
         if missing := [b for b in but if named[b] is None]:
             raise Stop(", ".join(missing), "an action that writes, but ...: the rules named are not resolved, so their actions are not known")
         excluded = {a for b in but for a in named[b]}
+        if by_row:
+            excluded |= {n for n, a in lx.actions.items() if re.search(r"\bthe action answers\b", a.row)}
         writes = {n: [c for c in a.calls if writes_records(lx, c)] for n, a in lx.actions.items()}
         acts = [n for n, w in writes.items() if w and n not in excluded]
         o = " ".join(ow)

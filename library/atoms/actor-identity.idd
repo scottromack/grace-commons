@@ -204,7 +204,7 @@ Operation 9: IF registry answer EQUALS material AND credential check EQUALS fail
 Deleted: Operation 11. Execution Contract Database 1 owns it.
 Deleted: Operation 12. Invariant 1.1 owns it.
 Operation 13: [Attest] MUST NOT read the action content.
-Deleted: Operation 22. Capability requirement 1 owns it.
+Deleted: Operation 22. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 23. Capability requirement 4 owns it.
 Deleted: Operation 24. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 25. Execution Contract Logic confinement 3 owns it.
@@ -540,13 +540,13 @@ Verification caching 5: IF an attestation EXISTS for the attestation id AND a ca
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply now at the seam.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the attestation records PER Execution Contract Database 1, Execution Contract Database 3, Execution Contract Database 4, Execution Contract Database 5, Execution Contract Database 6, Execution Contract Database 8, Execution Contract Read 1 through 3, Execution Contract Read 5, Execution Contract Read 6, Execution Contract Refusal 1 and Execution Contract Conformance 9.
 Capability requirement 3: The deployment MUST supply the registry answer at the seam, with an era for every public material the registry answer carries, no two eras of one actor reference holding one instant.
 Capability requirement 4: The deployment MUST supply the cryptographic material at the seam (Execution Contract Logic confinement 8).
-Capability requirement 5: The deployment MAY declare the string cap ONLY IF the string cap EXCEEDS 0 PER Execution Contract Input 2.
+Deleted: Capability requirement 5. Execution Contract Input 2 owns it.
 Capability requirement 6: The deployment MUST supply at the seam on [Attest] an attestation id no attestation has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Capability requirement 7: The deployment MUST declare which composing patterns the deployment wired in.
+Deleted: Capability requirement 7. Execution Contract Conformance 9 owns it.
 Capability requirement 8: The deployment MUST supply at the seam on [Mint Actor Id] an actor id no actor has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 9: IF the current material at attestation instant IS IN the public material THEN the deployment MUST supply as the current material at attestation instant the current material the registry answer carried at the admitted attest that recorded the attestation.
 ```
@@ -562,8 +562,6 @@ Term business caller: the party whose action the call carries, as Execution Cont
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now or attestation instant with an era or with a revocation's effective instant, since an era is on the deployment's clock and a credential mechanism states a revocation's effective instant on the deployment's clock (Operation 9, Operation 18, Operation 19, Operation 36, Operation 40, Operation 41, Operation 42, Revocation status 5, Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term string cap: the bound on a string input's length in Unicode code points, counted as Execution Contract Input 2 counts it; 4,096 code points where a deployment declares none.
-
-NOTE: watch the cap's floor (Capability requirement 5).
 
 ## Offers
 
@@ -607,12 +605,11 @@ NOTE: the owners — patterns the app chooses: one that keeps an actor's public 
 Where the atom breaks down: when authorization cannot be reduced to one actor — truly anonymous attestation in a regulated context is a contradiction; when the credential mechanism cannot produce a verifiable proof — a shared secret anyone holding it could forge with; when the deployment has no actor registry a verifier can consult.
 
 ```
-Deleted: Composition note 1. Capability requirement 7 owns it.
-NOTE: watch the deployment's composition note (Capability requirement 7).
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
 Composition note 2: A composing pattern MUST carry the attestation id alongside the record the attestation attributes.
 Composition note 3: A composing pattern MUST trust a recorded actor field ONLY IF [Verify] answers verified.
 Composition note 4: A composing pattern MUST own the retention of an attestation.
-Composition note 5: This atom's invariant numbers MUST stand as a frozen contract surface.
+Deleted: Composition note 5. GRACE-lang Hard invariant 26 owns it.
 ```
 
 NOTE: composing patterns — an app names the atoms it composes; this pattern names none.
@@ -771,10 +768,10 @@ Term cited: actor id, attestation id: Shared vocabulary.
 
 ```
 status: done — 2026-12-06
-formal: verified — actor-identity.als + 16 twins (the static data model: State 1, 3, 4 and 7, Identity 2, Invariant 2.1, 3.1 and 5.1, Operation 1, 3, 6 through 9, 31, 33 and 36 through 40 checked on every attestation an admitted [Attest] records, with Operation 5 and 26 checked through them); actor-identity.tla + 20 twins (across steps, while the registry's view moves and revocation statuses arrive, each with the effective instant the mechanism supplies or none: Invariant 1.1, 6.3, 7.1, 8.2 and 9.1, State 5, Capability requirement 6, Operation 2, 14 through 20, 27, 29, 32, 41 and 42, with Identity 6, 7 and 8, State 6, Operation 21 and Non-goal 9 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 2.2 and 3.2 (the credential mechanism's unforgeability, computed at the seam), Invariant 8.1 (its condition is no fact the records carry), Operation 13 and External check 2 (an auditor's act outside the atom) cannot be stated; 2026-11-12, re-derived 2026-11-20 after the cures of open lines 2026-11-05-a and 2026-11-04-b (a revocation read as of attestation instant, a cached verification: the TLA+ model only, Invariant 8.2 and Operation 42 checked, Operation 32 and 41 checked where no cached verification result exists, as the model caches none, 3 twins added); owed rows: Identity 1; Operation 4, 10 and 28; Verification caching 1 through 5, 2026-11-20; model redraw deferred to Rocq: actor-identity.als and actor-identity.tla, Identity 10 through 12, State 8, Operation 43 through 45, Invariant 10.1 and Non-goal 1, 2026-11-25; model redraw deferred to Rocq: actor-identity.tla, Capability requirement 9, 2026-12-02
+formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1, 5 and 7 and Composition note 5 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (actor-identity.als + 16 twins, actor-identity.tla + 20 twins) are left as they were
 last gate: 2026-12-06 — Final Critique 36, a delta round, frozen at 965cf9ce — foundational count 0, clean
 
-retired labels: 34
+retired labels: 38
 open: none
 ```
 

@@ -586,6 +586,35 @@ export function read (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, 
 }
 
 /**
+ * Read Active (read_active): Operation 95 (answer: each record whole); Operation 96 (frame: the query writes nothing); answer: each task whole; its removal instant always none, since Operation 93 admit only a task carrying none; Operation 94 (frame: no task outside the active set is admitted; every admitting rule holds the active set's conditions, by form); Operation 93 (answer: admits the records it names); Operation 98 (the order: addition instant, then task id, rising); Operation 97 (answer: no tasks where it holds); answer: tasks (Read Active's signature block)
+ */
+export function readActive (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, listId: string) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isMalformed (listId),
+    () => ({
+      tag : "right",
+      value : {
+        answer : ([] as any),
+        writes : ([] as any)}} as any),
+    () => ({
+      tag : "right",
+      value : {
+        answer : $mod_core_lib_lists.sortBy (
+          (o: any) => rt.instantKey (o.addedAt),
+          $mod_core_lib_lists.sortBy (
+            (o: any) => o.taskId,
+            $mod_core_lib_lists.filter (
+              (t: any) => $mod_core_lib_logic.and (
+                $mod_core_lib_logic.and (
+                  $mod_core_lib_equality.equal (t.state, ({
+                    tag : "pending"} as any)),
+                  $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (t.removedAt))),
+                $mod_core_lib_equality.equal (t.listId, listId)),
+              reads.tasks))),
+        writes : ([] as any)}} as any));
+}
+
+/**
  * Read Task (read_task): Operation 54 (guard, not-known: the lookup by key); Operation 58 (guard, not-known); Operation 56 (frame: the action writes nothing); Operation 55 (answer: the record's fields); Operation 57 (answer: the record's fields); answer: task (Read Task's signature block)
  */
 export function readTask (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string) : any {

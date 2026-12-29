@@ -1,0 +1,12 @@
+Grant
+  (inr {| grantOutcome_answer := grant_grantId g; grantOutcome_writes := [] |}
+  (inr {| grantOutcome_answer := grant_grantId {| grant_subjectRef := subjectRef; grant_actionScope := actionScope; grant_grantedAt := read_now reads; grant_revokedAt := None; grant_status := GrantState_Active tt; grant_grantId := read_allocatedGrantId reads |}; grantOutcome_writes := lists.cons_ (Write_Record {| grant_subjectRef := subjectRef; grant_actionScope := actionScope; grant_grantedAt := read_now reads; grant_revokedAt := None; grant_status := GrantState_Active tt; grant_grantId := read_allocatedGrantId reads |}) [] |}
+Revoke
+  (inr {| revokeOutcome_answer := "ok"; revokeOutcome_writes := lists.cons_ (Write_Record {| grant_subjectRef := grant_subjectRef found; grant_actionScope := grant_actionScope found; grant_grantedAt := grant_grantedAt found; grant_revokedAt := Some (read_now reads); grant_status := GrantState_Revoked tt; grant_grantId := grant_grantId found |}) [] |}
+Permitted
+  (inr {| permittedOutcome_answer := "permitted"; permittedOutcome_writes := [] |}
+  (inr {| permittedOutcome_answer := "denied"; permittedOutcome_writes := [] |}
+Read
+  (inr {| readOutcome_answer := lists.map (fun t : Grant => {| readGrant_subjectRef := grant_subjectRef t; readGrant_actionScope := grant_actionScope t; readGrant_grantedAt := grant_grantedAt t; readGrant_revokedAt := grant_revokedAt t; readGrant_status := grant_status t; readGrant_grantId := grant_grantId t |}) (lists.sortBy (fun o : Grant => runtime_instantKey rt (grant_grantedAt o)) (lists.sortBy (fun o : Grant => grant_subjectRef o) (lists.sortBy (fun o : Grant => grant_actionScope o) (lists.sortBy (fun o : Grant => grant_grantId o) (lists.filter (fun t : Grant => (hydra_eq (grant_status t) 
+Read Grant
+  (inr {| readGrantOutcome_answer := ReadGrantAnswer_Grant found; readGrantOutcome_writes := [] |}

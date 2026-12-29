@@ -368,6 +368,17 @@ def rule_contracts(root: Path) -> list[Path]:
     return [root / c for c in layout.RULE_CONTRACTS if (root / c).exists()]
 
 
+# a page is held to the migration's checks as check.py's gate admits it (tools/grace/check.py, the gate's paths:
+# `p.suffix == ".idd" or MIGRATED.search(...)`, copied): every atom's page, since an atom drafted `new` (and Registered
+# Client and Sealer) carries no `migrated` qualifier, and a `.md` page only where it declares itself migrated (unit
+# `tooling: lint.py reads every atom page as the gate does`, 2026-12-26)
+MIGRATED = re.compile(r"^Term qualifiers:[^\n]*\bmigrated\b", re.M)
+
+
+def gated(p: "Pattern") -> bool:
+    return p.path.suffix == ".idd" or bool(MIGRATED.search(p.text))
+
+
 def load_patterns(root: Path) -> dict[Path, Pattern]:
     out: dict[Path, Pattern] = {}
     for d in PATTERN_DIRS:
@@ -661,8 +672,8 @@ def check_orphan_forthcoming(root: Path, patterns: dict[Path, Pattern]) -> list[
         if m:
             road += "\n" + TRAILING_PAREN.sub("", m.group(1).strip()).strip().lower()
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
-            continue  # the unmigrated corpus is not held to this
+        if not gated(p):
+            continue  # a `.md` page not migrated is not held to this
         seen: set[str] = set()
         for m in ORPHAN_FORTHCOMING.finditer(p.text):
             if m.group("linked"):
@@ -1521,8 +1532,8 @@ def check_acceptance_surface(patterns: dict[Path, Pattern]) -> list[Finding]:
     it (council read 65)."""
     findings: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
-            continue  # the unmigrated corpus is not held to this
+        if not gated(p):
+            continue  # a `.md` page not migrated is not held to this
         section = re.search(r"^(?:## Generation acceptance|[ \t]*<h2\b[^>]*>[ \t]*Generation acceptance[ \t]*</h2>)\s*$",
                             p.text, re.M)
         if section is None and is_tree(p.text):     # the tree order keeps it at `###` under `## Proof`
@@ -1613,8 +1624,8 @@ def check_end_marker(patterns: dict[Path, Pattern]) -> list[Finding]:
     enforcement is a convention with an expiry date."""
     findings: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
-            continue  # the marker is a migration convention
+        if not gated(p):
+            continue  # the marker is a migration convention (every atom page)
         lines = [ln for ln in p.text.rstrip().split("\n") if ln.strip()]
         if not lines:
             continue
@@ -1734,7 +1745,7 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
     field_re = re.compile(r"^(" + "|".join(re.escape(f) for f in sorted(fields, key=len, reverse=True)) + r"):[ \t]+(.*?)\s*$", re.M)
     out: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
+        if not gated(p):
             continue
         tree = is_tree(p.text)
         head = re.search(r"^## Terms\s*$", p.text, re.M)
@@ -2042,21 +2053,45 @@ def check_seam_injections(patterns: dict[Path, Pattern]) -> list[Finding]:
     the seam declaration. `now` is satisfied by the clock reading, which is
     what every seam declaration in the corpus calls it.
 
+    The clock is read from `Term now` (unit `tooling: the seam check reads the
+    clock from Term now`, 2026-12-24): a page whose `Term now` entry declares
+    the deployment's clock reading by citing Execution Contract Logic
+    confinement 11 must name the clock in its seam declaration, whether or not
+    it states `MUST supply now at the seam`, since Logic confinement 11 is
+    where that obligation is stated and its copies leave the pages. On such a
+    page a `MUST supply now` rule is not checked again; on a page without the
+    entry it is checked as before, and every other injected value is checked
+    from its own supply rule.
+
     The reverse direction — a seam naming an injection no rule consumes — is
     deliberately not checked; it has never failed, and a spec may name a seam
     input its rules reach only through a declared term."""
     findings: list[Finding] = []
     SUPPLY = re.compile(r"MUST supply (.+?) at the seam")
     SEAM = re.compile(r"^Term seam:(.+)$", re.M)
+    TERM_NOW = re.compile(r"^Term now:(.+)$", re.M)
+    CLOCK_CITED = re.compile(r"\bLogic confinement 11\b")
     STOP = {"the", "a", "an", "and", "or", "s"}
     for p in patterns.values():
         seam = SEAM.search(p.text)
         if not seam:
             continue  # a spec that declares no seam obliges nothing at one
         haystack = set(re.findall(r"[a-z_]+", seam.group(1).lower()))
+        now = TERM_NOW.search(p.text)
+        clock_injected = bool(now and CLOCK_CITED.search(now.group(1)))
+        if clock_injected and "clock" not in haystack:
+            findings.append(Finding(
+                p.path, line_of(p.text, now.start()), "M-seam-injection",
+                "`Term now` declares the deployment's clock reading, injected "
+                "at the seam (Execution Contract Logic confinement 11), and "
+                "the seam declaration does not name it (clock) — a transition "
+                "consuming an undeclared input is not the pure function logic "
+                "confinement claims"))
         for m in SUPPLY.finditer(p.text):
             phrase = m.group(1).lower()
             if phrase.strip() == "now":
+                if clock_injected:
+                    continue  # the clock is checked once, from `Term now`
                 words = {"clock"}
             else:
                 words = {w for w in re.findall(r"[a-z_]+", phrase) if w not in STOP}
@@ -2814,7 +2849,7 @@ def check_heading_standard(root: Path, patterns: dict[Path, Pattern]) -> list[Fi
     retired = retired_heading_names(sf_text)
     findings: list[Finding] = []
     for p in patterns.values():
-        if not re.search(r"^Term qualifiers:.*\bmigrated\b", p.text, re.M):
+        if not gated(p):
             continue
         shape = "composition" if "/compositions/" in p.path.as_posix() else "atom"
         if not is_tree(p.text):     # the section shape's rows left spec-format.md: the tree order is the one shape
@@ -3737,8 +3772,7 @@ def check_audit_claim(root: Path) -> list[Finding]:
 
 # the views generate_graph.py writes from the corpus: a tool prints each whole
 GENERATED_VIEWS = ("library/graph.md", "library/catalog.md", "_data/patterns.json", "_data/stats.json",
-                   "evidence/enforcement.md", "library/apps/shared-todo/connections.md",
-                   "library/apps/todo/connections.md")
+                   "evidence/enforcement.md", "library/apps/shared-todo/connections.md")
 
 
 def check_views_current(root: Path) -> list[Finding]:
@@ -3748,7 +3782,7 @@ def check_views_current(root: Path) -> list[Finding]:
     `_data/patterns.json`, `_data/stats.json`, `enforcement.md` — match what their generators produce
     from the corpus now (council read 204: thirteen migrations passed with the views
     behind). stats.json is compared without `commits`, which counts the repository's
-    history and so is no function of the corpus's text."""
+    history and so is no function of the corpus's text, and so is `proof.read`, the day the to-do proof folders were read."""
     import shutil
     import subprocess
     import tempfile
@@ -3760,6 +3794,9 @@ def check_views_current(root: Path) -> list[Finding]:
             import json
             data = json.loads(text)
             data.pop("commits", None)
+            # the day the proof folders were read moves with the generator's run, not with the corpus's text
+            if isinstance(data.get("proof"), dict):
+                data["proof"].pop("read", None)
             return json.dumps(data, sort_keys=True)
         return text
     out: list[Finding] = []
@@ -3775,6 +3812,9 @@ def check_views_current(root: Path) -> list[Finding]:
         if (root / "_data" / "moves.json").exists():
             (t / "_data").mkdir(exist_ok=True)
             shutil.copy(root / "_data" / "moves.json", t / "_data" / "moves.json")
+        for v in sorted(root.glob("demos/todo/*/proof/*.v")):   # stats.json counts the to-do statements and their proofs
+            (t / v.relative_to(root)).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(v, t / v.relative_to(root))
         ledger = root / "tools/harness/states.tsv"      # stats.json totals it
         if ledger.exists():
             (t / "tools/harness").mkdir(parents=True, exist_ok=True)
@@ -4035,6 +4075,46 @@ def check_pattern_not_page(root: Path, patterns: dict[Path, Pattern]) -> list[Fi
     return out
 
 
+# Y-no-person (gating): a public page of the library or of the method names no person of the council, quotes none,
+# gives no time of a ruling and gives no path of the council's repository (unit `pages: no name and no quote of a person
+# on a public page`; Scott's standing rule, "Public pages carry no names, quotes, council paths or undecided plans"; the
+# old lines stay in git, and his words stand whole in the council's own record). A source's author (Daniel Jackson) is a
+# citation and stays; so does the zone `US/Central`, which has no clock time before it.
+_PERSON_NAME = re.compile(r"\bScott\b")
+_PERSON_TIME = re.compile(r"\b\d{1,2}:\d{2}\b[^.\n]{0,24}?\bCentral\b|\bin the (?:morning|afternoon|evening),? Central\b")
+_PERSON_PATH = re.compile(r"grace-council|\brounds/|\bassets/(?:design|rewrite|side|grace-queue)\b")
+_PERSON_DIRS = ("library", "how")
+
+
+def check_no_person(root: Path) -> list[Finding]:
+    """Y-no-person: each line of a `.md` or `.idd` page under library/ and how/ that names Scott, gives the clock time of
+    a ruling (`9:06 PM Central`) or gives a path of grace-council (`rounds/`, `assets/design`, `grace-council`)."""
+    out: list[Finding] = []
+    for d in _PERSON_DIRS:
+        base = root / d
+        if not base.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = [x for x in dirnames if x not in BANNED_TOKEN_EXCLUDED_DIRS]
+            for name in sorted(filenames):
+                if not name.endswith((".md", ".idd")):
+                    continue
+                path = Path(dirpath) / name
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+                for i, line in enumerate(text.splitlines(), start=1):
+                    for rx, what in ((_PERSON_NAME, "a person of the council is named"),
+                                     (_PERSON_TIME, "the clock time of a ruling is given"),
+                                     (_PERSON_PATH, "a path of the council's repository is given")):
+                        if rx.search(line):
+                            out.append(Finding(path, i, "Y-no-person",
+                                               f"{what}: a public page names no person, quotes none and gives no council path; "
+                                               "the old words stay in git and in the council's own record"))
+    return out
+
+
 # Y-key-sentence, Y-owner-key-sentence, Y-link-sentence, Y-range-sentence, Y-record-type (advisory): a data claim said in
 # another way than its standard sentence (GRACE-lang, the section titled *Standard sentences*; unit `method: the forms of the
 # tree reorganisation and the standard sentences`, Scott 2026-11-19 9:39 and 9:42 PM Central). The reading is the IR's
@@ -4235,6 +4315,7 @@ def main(argv: list[str]) -> int:
     findings += check_term_prose(root, patterns)
     findings += check_requirement_text(patterns)
     findings += check_pattern_not_page(root, patterns)
+    findings += check_no_person(root)
     findings += check_part_order(patterns)
     findings += check_standard_sentences(patterns)
     findings += check_case_rows(patterns)

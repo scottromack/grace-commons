@@ -1,4 +1,4 @@
-# Built from library/atoms/event-log.idd at fcb9fc81 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/event-log.idd at 9bf386d0 by tools/grace/emit_demo.py; never edited.
 
 Spec: Event actions (service)
 
@@ -13,5 +13,5 @@ Can modify:
   ./gen/event_log_seam.ts
 
 Must:
-  Be built from library/atoms/event-log.idd at fcb9fc81 and never edited: change the pattern and build again.
+  Be built from library/atoms/event-log.idd at 9bf386d0 and never edited: change the pattern and build again.
 

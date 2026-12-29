@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Tests for tools/grammar/grammar.py: the tokenizer and lexicon always; the parse when `gf` is found."""
+import contextlib
+import io
+import json
 import shutil
 import sys
 import tempfile
@@ -9,6 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import grammar  # noqa: E402
+import printer  # noqa: E402
 
 ROOT = HERE.parents[1]
 MONEY = ROOT / "library" / "atoms" / "money.idd"
@@ -103,7 +107,7 @@ class Lexicon(unittest.TestCase):
     def test_an_app_page_takes_its_atoms_names(self):
         # unit `app: Todo's rules drafted in GRACE lang, one tree each, nothing landed`, step 3: an app page's
         # lexicon takes the action and outcome names of the atoms under its `## Atoms`, as their pages write them
-        app = ROOT / "library" / "apps" / "todo" / "index.md"
+        app = ROOT / "library" / "apps" / "shared-todo" / "index.md"   # the plain Todo's page left at a7d4b40e
         names = grammar.atom_names(app, app.read_text(encoding="utf-8"))
         self.assertIn("Profile's Find By Email", names)       # an action: a heading that opens a signature block
         self.assertIn("Session's Not Known", names)           # an outcome: a heading that is a refuses line's arm
@@ -159,6 +163,10 @@ class Parse(unittest.TestCase):
         toks = [grammar.tokenize(s) for s in cls.TEXTS]
         need = {t for ts in toks for t in ts}
         cls.pgf = grammar.build(MONEY, ROOT, cls.out, need, {t for ts in toks for t in grammar.paren_tokens(ts)})
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.out, ignore_errors=True)
 
     def trees(self, text):
         return grammar.parse_many(self.pgf, [("x", grammar.tokenize(text))])["x"]["trees"]
@@ -240,6 +248,95 @@ class Parse(unittest.TestCase):
     def test_ought_is_no_modal(self):
         # GLM's S2: "ought" is filed to the page, never admitted as a modal
         self.assertEqual(self.trees(self.TEXTS[5]), [])
+
+
+@unittest.skipUnless(gf_found(), "gf not found")
+class WorkFolders(unittest.TestCase):
+    """A call's build folder is removed when the call returns, unless it was given `keep` (17,906 left
+    folders filled the disk on 2026-12-25). Each test watches a temporary root of its own."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="grammar-work-test-")).resolve()
+        self.saved, tempfile.tempdir = tempfile.tempdir, str(self.tmp)
+
+    def tearDown(self):
+        tempfile.tempdir = self.saved
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def left(self):
+        return sorted(p.name for p in self.tmp.iterdir())
+
+    def test_a_pretest_removes_its_folder(self):
+        rep = grammar.pretest(MONEY, ROOT)
+        self.assertGreater(rep["rules"], 0)
+        self.assertIsNone(rep["build"])
+        self.assertEqual(self.left(), [])
+
+    def test_a_kept_pretest_keeps_its_folder(self):
+        keep = self.tmp / "kept"
+        rep = grammar.pretest(MONEY, ROOT, keep)
+        self.assertEqual(rep["build"], str(keep))
+        self.assertTrue((keep / "GraceLex.pgf").exists())
+        self.assertEqual(self.left(), ["kept"])
+
+    def test_a_refused_pretest_removes_its_folder(self):
+        real = grammar.build
+
+        def refused(page, root, out, *a, **k):
+            (out / "half.gf").write_text("", encoding="utf-8")
+            raise SystemExit("gf -make failed")
+        grammar.build = refused
+        try:
+            with self.assertRaises(SystemExit):
+                grammar.pretest(MONEY, ROOT)
+        finally:
+            grammar.build = real
+        self.assertEqual(self.left(), [])
+
+    def test_a_tree_removes_its_folder(self):
+        label = grammar.ir.parse(MONEY, ROOT)["rules"][0]["label"]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(grammar.main(["grammar.py", "tree", str(MONEY.relative_to(ROOT)), label]), 0)
+        self.assertIn(label, json.loads(out.getvalue()))
+        self.assertEqual(self.left(), [])
+
+
+class Printer(unittest.TestCase):
+    """tools/grammar/printer.py: a rule's sentence written back from its tree (unit `grammar: one meaning has one wording,
+    on List alone`)."""
+
+    def back(self, text):
+        return printer.detokenize(grammar.tokenize(text), printer.act_opened(text))
+
+    def test_the_laws_give_the_sentence_back(self):
+        for text in ["The atom MUST identify a list by the list's list id.",
+                     "IF no list EXISTS for the list id THEN [Rename List] MUST answer unknown-list.",
+                     "[Add] MUST answer PER Execution Contract Logic confinement 9.",
+                     "A list's author MUST NOT change between two versions of the list (Invariant 2.1, List 5).",
+                     "An auditor MUST find no two list records sharing a list id (Identity 4, Invariant 1.1)."]:
+            self.assertEqual(self.back(text), text)
+
+    def test_a_bracket_marker_and_a_code_span_keep_their_spaces(self):
+        self.assertEqual(self.back("[Rename List] MUST answer `no expiry`."), "[Rename List] MUST answer `no expiry`.")
+
+    def test_a_comma_at_the_edge_of_a_phrase_is_not_written(self):
+        # Money Check 8.1 as written: the comma after the act separates nothing (law 4)
+        self.assertEqual(self.back("The check MUST find, the sum."), "The check MUST find the sum.")
+
+    def test_the_comma_that_ends_the_act_stands_where_the_object_is_set_off(self):
+        # List Check 1.4: `MUST find, across ..., the list id` reads as one phrase and a stray comma without the first (step 4)
+        text = "An auditor MUST find, across two versions of a list whose names differ, the list id unchanged (Invariant 2.1, List 5)."
+        self.assertEqual(self.back(text), text)
+        # a verb and its preposition with no comma later in the object are one phrase (299 rules of the atoms)
+        self.assertEqual(self.back("[Add] MUST write to the list (Operation 1, Operation 2)."), "[Add] MUST write to the list (Operation 1, Operation 2).")
+        # a comma the page did not write after the act is not added, a preposition and a list after it notwithstanding
+        for text in ["EVERY step MUST stand in EXACTLY ONE OF pending, approved, rejected, withdrawn.",
+                     "The deployment MUST supply at the seam, for each [Add] call, an id (Operation 1)."]:
+            self.assertEqual(self.back(text), text)
+
+    @unittest.skipUnless(gf_found(), "gf not found")
+    def test_list_prints_as_it_is_written(self):
+        self.assertEqual(printer.table(ROOT / "library" / "atoms" / "list.idd", ROOT), [])
 
 
 if __name__ == "__main__":

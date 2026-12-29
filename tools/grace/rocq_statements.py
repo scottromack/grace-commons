@@ -84,6 +84,11 @@ from lower_types import camel, lower_camel  # noqa: E402
 from lower_actions import NUMBERS  # noqa: E402
 import lower_actions as LA  # noqa: E402
 
+# The atoms whose statements are printed over any build (unit `proof: List's statements hold any build to one outcome`):
+# a variable of the action's own type stands where the printed function's name does, in a Section of its own, so a
+# statement is a function of the build and today's theorem is that statement of the printed function. The other atoms'
+# statements stay as they were until the design review of that unit says otherwise.
+ANY_BUILD = {"list", "assignment", "notification", "permissions", "due_date"}
 FORM = "IF <condition> THEN [Action] MUST answer <refusal>"
 R_CMP = {"Equals": "EQUALS", "NotEquals": "DOES NOT EQUAL"}
 EFFECT = "[Action] MUST <effect>"
@@ -229,6 +234,7 @@ class Printer:
         self.ns = f"grace.{self.atom}"
         self.seam = f"{self.ns}_seam"
         self.svc = f"{self.ns}_service"
+        self.any_build = self.atom in ANY_BUILD
         self.rec_t = self.pr.need(f"{self.ns}.{camel(self.lx.record)}")
         self.addressed = lower_camel(self.lx.record)
         self.key = self.lx.key
@@ -951,6 +957,16 @@ class Printer:
             env["reads_addressed"] = True
             pos = f"{self.fld(self.key, self.addressed)} = {self.kp(self.key)}"
             return pos, f"~ ({pos})"
+        ex = c.get("exists") or []
+        if self.key and len(ex) == 2 and ex[0].get("text") == f"no {self.lx.record}" \
+                and (ex[1].get("detail") or {}).get("input") == self.key and self.absence(c, env):
+            # `IF no list EXISTS for the list id THEN [Delete List] MUST NOT write` (List Operation 9), where no refusal
+            # reads it: the same absence the refusal form says, read as `no list carries the list id` is (unit `tooling:
+            # the lowering reads EXISTS for in a rule that does not write`)
+            return self.clause({"pred": {"shape": "predicate", "text": f"no {self.lx.record} carries the {self.key}",
+                                         "detail": {"predicate": "exists", "negated": True, "record": self.lx.record,
+                                                    "where": {self.key: {"shape": "input", "text": f"the {self.key}",
+                                                                         "detail": {"input": self.key}}}}}}, env)
         raise Unstated(f"no statement form for the clause {json.dumps(c)[:80]}")
 
     def whole_fields(self, objs: list[dict]) -> list[str]:
@@ -1170,6 +1186,25 @@ class Printer:
         d = (f"(* {lab}: {rec} Owed by the atom's invariants: a later form proves that every action keeps it. *)\n"
              f"Definition {name} (rt : {rt_t}) ({self.read_var} : {read_t}) : Prop :=\n"
              f"  forall {a_} {b_} : {self.rec_t}, " + " -> ".join(parts) + f" -> {a_} = {b_}.\n")
+        self.owed_defs[name] = (lab, d)
+        return name
+
+    def owed_ids_once(self) -> str:
+        """What a list answer in Execution Contract Read 5's order takes of the read: a read lists each record once, so no
+        two entries of it carry one key (unit `proof: an answer that is a list says its order, on Pending For alone`). The
+        page's own rule is the one `The atom MUST NOT reuse a <key>` (Identity 5), which says two records sharing a key are
+        one record; the read is a list, and one record listed twice is two entries of it. Execution Contract Database 8
+        (a check of one state of the records holds at every commit: no two records share an id) is the store's. Owed like
+        the rule, and not read as an invariant the atom keeps: the statements of the invariants say nothing of it."""
+        name = f"{self.key.replace(' ', '_')}s_listed_once"
+        if name in self.owed_defs:
+            return name
+        lab = f"Execution Contract Database 8: a read lists each {self.lx.record} once, no two entries of it carry one {self.key}"
+        read_t = self.pr.need(f"{self.seam}.Read")
+        rt_t = self.pr.need(f"{self.seam}.Runtime")
+        d = (f"(* {lab}. Owed by the store: a write keeps it, which no statement of this folder says. *)\n"
+             f"Definition {name} (rt : {rt_t}) ({self.read_var} : {read_t}) : Prop :=\n"
+             f"  NoDup (List.map (fun o : {self.rec_t} => {self.fld(self.key, 'o')}) ({self.records()})).\n")
         self.owed_defs[name] = (lab, d)
         return name
 
@@ -2363,10 +2398,28 @@ class Printer:
                 raise Unstated(f"the refusal {rule.member} carries a {self.pr.ctor_arg[rej]}, which no rule the "
                                "printer reads names")
             arg = f"({self.fld(self.lx.state, self.addressed)})"
-        lines.append(f"    {self.svc}.{fn} {call} = inl ({rej} {arg}).")
+        lines.append(f"    {self.fnref(fn)} {call} = inl ({rej} {arg}).")
         return Statement(rule.label + (f" [{act.name}]" if rule.several else "") + (f" ({rule.arm})" if rule.arm else ""),
                          name, "\n".join(lines), act.name,
                          rule.member, [h for _, h in hyps])
+
+    def fnref(self, fn: str) -> str:
+        """How a statement names an action's function: the printed one, or (over any build) a variable of its type."""
+        return fn if self.any_build else f"{self.svc}.{fn}"
+
+    def any_section(self, texts: list[str]) -> tuple[list[str], list[str]]:
+        """Over any build: the Section's opening lines (a Variable for each action function the statements name, of the
+        type Hydra's coder printed it at) and its closing lines; none for an atom printed over its own function."""
+        if not self.any_build:
+            return [], []
+        svc = self.pr.text[f"{self.atom}_service"]
+        body = "\n".join(texts)
+        out = ["Section AnyBuild."]
+        for m in re.finditer(r"^Definition (\w+) : (.*?) :=\s", svc, re.M | re.S):
+            fn, ty = m.groups()
+            if re.search(rf"(?<![\w.]){re.escape(fn)} rt ", body):
+                out.append(f"Variable {fn} : {ty}.")
+        return out + [""], ["", "End AnyBuild."]
 
     def function(self, act: R.Action) -> tuple[str, list[tuple[str, str]]]:
         """The printed function for an action and its parameters. One printed as Hydra's `hydra_fix` of its body is
@@ -2907,7 +2960,7 @@ class Printer:
         # a hypothesis owed by the atom's invariants (Assignment Operation 12 under Invariant 1.1: unit `proof:
         # generated checks for Assignment`), first, as emit takes it
         owed = env.get("owed", [])
-        hyps = [(f"owed by the atom's invariants: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}") for n in owed] + hyps
+        hyps = [(f"owed by {'the store' if n.endswith('_listed_once') else 'the atom' + chr(39) + 's invariants'}: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}") for n in owed] + hyps
         seen, hs = set(), []
         for why, h in hyps + own + [(w_, h_) for _, _, w_, h_ in rows]:
             if h in seen:
@@ -2928,7 +2981,7 @@ class Printer:
                 lines.append(f"    (* {why} *)")
             lines.append(f"    {h} ->")
         lines.append(f"    exists out : {out_t},")
-        lines.append(f"      {self.svc}.{fn} {call} = inr out /\\")
+        lines.append(f"      {self.fnref(fn)} {call} = inr out /\\")
         lines.append(f"      (* {er['label']}: {what} *)")
         lines.append("      " + " /\\\n      ".join(concl) + ".")
         return Statement(er["label"] + ("" if len(er["acts"]) == 1 else f" [{act.name}]"), name, "\n".join(lines),
@@ -2970,7 +3023,7 @@ class Printer:
              shape: str, head: str = "an admitted call", env: dict | None = None) -> Statement:
         env = env or {}
         owed = env.get("owed", [])
-        hyps = self.law_hyps(env) + [(f"owed by the atom's invariants: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}")
+        hyps = self.law_hyps(env) + [(f"owed by {'the store' if n.endswith('_listed_once') else 'the atom' + chr(39) + 's invariants'}: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}")
                                      for n in owed] + list(hyps)
         self.laws_wanted += [{"label": er["label"], "law": w} for w in env.get("wanted", [])]
         seen, hs = set(), []
@@ -2994,17 +3047,17 @@ class Printer:
             lines.append(f"    {h} ->")
         if shape == "admitted":
             lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
-                      f"      {self.svc}.{fn} {call} = inr out /\\", f"      (* {er['label']}: {what} *)",
+                      f"      {self.fnref(fn)} {call} = inr out /\\", f"      (* {er['label']}: {what} *)",
                       "      " + " /\\\n      ".join(concl) + "."]
         elif shape == "answers":
             lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
-                      f"      {self.svc}.{fn} {call} = inr out (* {er['label']}: {what} *)."]
+                      f"      {self.fnref(fn)} {call} = inr out (* {er['label']}: {what} *)."]
         elif shape == "refusal":
-            lines += [f"    match {self.svc}.{fn} {call} with",
+            lines += [f"    match {self.fnref(fn)} {call} with",
                       f"    | inl r => (* {er['label']}: {what} *)",
                       "        " + " /\\\n        ".join(concl), "    | inr _ => True", "    end."]
         else:
-            lines += [f"    match {self.svc}.{fn} {call} with",
+            lines += [f"    match {self.fnref(fn)} {call} with",
                       f"    | inr out => (* {er['label']}: {what} *)",
                       "        " + " /\\\n        ".join(concl), "    | inl _ => True", "    end."]
         return Statement(er["label"], name, "\n".join(lines), act.name, shape, [h for _, h in hs] + concl,
@@ -3980,6 +4033,21 @@ class Printer:
             what = (f"the {self.key}s answered are those of every {filt.get('state', '')} {self.lx.record} carrying the "
                     f"{(filt.get('carrying') or {}).get('detail', {}).get('field', '')} the call carries, every one; their "
                     "order is Execution Contract Read 5's").replace("every  ", "every ")
+            if "creation instant" in self.lx.fields and not any(
+                    x["shape"] == "order" for o_ in self.answers if act.name in [a.name for a in o_["acts"]] for x in o_["shapes"]):
+                # the order Execution Contract Read 5 gives a read that names none: each record's creation instant, earliest
+                # first (the runtime's instant keys, Hydra's lt), then its id ascending; the answer is the ids of one list of
+                # the records, strictly in that order, holding the records the statement names (unit `proof: an answer that is
+                # a list says its order, on Pending For alone`). From the rule's tree and the contract's, never the printed code.
+                lt, ik = "hydra.core.lib.ordering.lt", self.rt("instantKey")
+                kc = lambda v: f"{ik} rt ({self.fld('creation instant', v)})"  # noqa: E731
+                before = (f"fun a b : {self.rec_t} => {lt} ({kc('a')}) ({kc('b')}) = true \\/ "
+                          f"({lt} ({kc('b')}) ({kc('a')}) = false /\\ {lt} ({kf('a')}) ({kf('b')}) = true)")
+                env.setdefault("owed", []).append(self.owed_ids_once())
+                concl.append(f"(exists l : list {self.rec_t}, {ans} = List.map (fun o : {self.rec_t} => {kf('o')}) l /\\\n"
+                             f"        Stdlib.Sorting.Sorted.StronglySorted ({before}) l /\\\n"
+                             f"        forall t : {self.rec_t}, In t l <-> In t ({self.records()}) /\\ " + " /\\ ".join(parts) + ")")
+                what += ": the ids of one list of the records, in the order of their creation instants, earliest first, then by id"
         elif o0.get("shape") == "constant" and od.get("constant") == "empty" and od.get("unmatched") in self.lx.fields \
                 and f"{self.seam}.runtime_{lower_camel(od['unmatched'])}Matches" not in self.pr.names:
             # `an empty list for a list id whose sequence holds no entry` (Ordering Operation 7): no record the read
@@ -4202,7 +4270,7 @@ class Printer:
         lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},",
                  "    (* two calls on one read, each carrying any inputs *)" if caller else
                  "    (* two calls on one read; the call carries no input, so the two are one *)",
-                 f"    match {self.svc}.{fn} {call}, {self.svc}.{fn} {call2} with",
+                 f"    match {self.fnref(fn)} {call}, {self.fnref(fn)} {call2} with",
                  f"    | inr out, inr out' => (* {er['label']}: {what} *)",
                  f"        forall w w' : {self.write_t()}, In w ({ws} out) -> In w' ({ws} out') ->",
                  f"        match w, w' with {rec} r, {rec} r' => {fld('r')} = {fld("r'")} | _, _ => True end",
@@ -4310,7 +4378,182 @@ class Printer:
                     out.append(self.effect_statement(er, act))
                 except Unstated as e:
                     unstated.append({"label": lab, "why": e.why})
+        if self.any_build:
+            for act in self.lx.actions.values():
+                if any(act.name in [a.name for a in er["acts"]] and er["shapes"][[x["shape"] for x in er["shapes"]].index("effect")]
+                       ["detail"].get("verb") in ("stand", "give", "stamp", "replace", "record") for er in self.effects):
+                    try:
+                        out.append(self.input_4_statement(act))
+                    except Unstated as e:
+                        unstated.append({"label": f"Execution Contract Input 4 [{act.name}]", "why": e.why})
+            # Execution Contract Read 8 (unit `shapes: an action changes only what its rules name`): the contract's own rule,
+            # stated for each action whose rules name a write, over any build
+            for act in self.lx.actions.values():
+                try:
+                    st = self.read_8_statement(act)
+                except Unstated as e:
+                    unstated.append({"label": f"Execution Contract Read 8 [{act.name}]", "why": e.why})
+                    continue
+                if st:
+                    out.append(st)
+                try:
+                    fs = self.fields_statement(act)
+                except Unstated as e:
+                    unstated.append({"label": f"Execution Contract Read 8, the fields [{act.name}]", "why": e.why})
+                    continue
+                if fs:
+                    out.append(fs)
         return out, unstated
+
+    def write_kinds(self, act: R.Action) -> list[str]:
+        """The writes the rules of an action name, by kind (record, takeOut, append, erase), in the page's order: the verb of each
+        effect rule that reaches the action."""
+        kinds: list[str] = []
+        for er in self.effects:
+            if act.name not in [a.name for a in er["acts"]]:
+                continue
+            verb = next((x["detail"].get("verb") for x in er["shapes"] if x["shape"] == "effect"), None)
+            kind = EFFECT_VERBS.get(verb or "")
+            if kind and kind not in kinds:
+                kinds.append(kind)
+        return kinds
+
+    def named_fields(self, act: R.Action) -> set[str]:
+        """The fields a rule of the action sets, read from the rules' trees and never from the printed function: the
+        field an effect rule stamps, gives, sets or records on the record the call addresses (`field`, `member ... sets`),
+        and each input the contract's Input 4 has the call record as the field of its name, for an action that records.
+        A field a rule only mentions is not named: `leave the assignment's task reference with no active assignment`
+        (Assignment Operation 12) and `record ... for the old assignment's task reference` (Operation 19) set none, and a
+        field of the new record (`role new`) is no field of the addressed one. Where a rule's words are a Term over
+        several fields (Notification's `terminal stamp`), the field the rule's `per action` row gives this action is the
+        one named; where they are the name of no field and stand for none, the printer stops and names the rule (unit
+        `proof: no printed statement is false of the printed code, and four open actions close`, step 2 and 7)."""
+        named: set[str] = set()
+        for er in self.effects:
+            if act.name not in [a.name for a in er["acts"]]:
+                continue
+            verb = next((((s.get("detail") or {}).get("verb")) for s in er["shapes"] if s["shape"] == "effect"), None)
+            for sh in er["shapes"]:
+                d = sh.get("detail") or {}
+                if sh["shape"] == "field" and d.get("field"):
+                    f = (d.get("per action") or {}).get(act.name, d["field"])
+                    if verb == "leave" or d.get("role") == "new" or (verb == "record" and d.get("role") == "old"):
+                        continue
+                    if f not in self.lx.fields:
+                        raise Unstated(f"{er['label']}: '{f}' is the name of no field of the {self.lx.record}, and "
+                                       f"the rule gives none for [{act.name}]")
+                    named.add(f)
+                if sh["shape"] == "member" and d.get("sets"):
+                    named.add(d["sets"])
+        if "record" in self.write_kinds(act):
+            named |= {i for i in act.inputs if i in self.lx.fields and i not in act.optional}
+        return named
+
+    def fields_statement(self, act: R.Action) -> Statement | None:
+        """Execution Contract Read 8, the fields half (unit `proof: the statements of four more atoms hold any build`, step 3):
+        where a record an admitted call writes carries the key of the record the call addresses, each field no rule of the
+        action names keeps the addressed record's value. None where the action addresses no record by the key the call
+        carries, writes none, or has every field named."""
+        if "record" not in self.write_kinds(act):
+            return None
+        fn, params = self.function(act)
+        if len(self.lx.keys) != 1 or self.kp(self.key) not in [n for n, _ in params]:
+            return None
+        named = self.named_fields(act)
+        keep = [f for f in self.lx.fields if f not in named and f != self.key]
+        if not keep:
+            return None
+        out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
+        ws = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_writes")
+        rec = self.write_ctor("record")
+        binders = " ".join(f"({n} : {t})" for n, t in params)
+        call = " ".join(n for n, _ in params)
+        a = self.addressed
+        name = "execution_contract_read_8_fields_" + re.sub(r"\W+", "_", act.name.lower())
+        lines = [f"(* Execution Contract Read 8, the fields, for [{act.name}]: a record the call writes under the key of the record it "
+                 f"addresses keeps that record's value of each field no rule of the action names ({', '.join(sorted(named)) or 'none'} named). *)",
+                 f"Definition {name} : Prop :=",
+                 f"  forall {binders} (before after : list {self.rec_t}) ({a} : {self.rec_t}) (out : {out_t}),"]
+        lines += [f"    {h} ->" if not why else f"    (* {why} *)\n    {h} ->" for why, h in self.bind()]
+        lines += [f"    {self.fnref(fn)} {call} = inr out ->",
+                  f"    forall w : {self.rec_t}, In ({rec} w) ({ws} out) -> {self.fld(self.key, 'w')} = {self.fld(self.key, a)} ->",
+                  "      " + " /\\ ".join(f"{self.fld(f, 'w')} = {self.fld(f, a)}" for f in keep) + "."]
+        return Statement(f"Execution Contract Read 8, the fields [{act.name}]", name, "\n".join(lines), act.name, "frame", [], [], [])
+
+    def read_8_statement(self, act: R.Action) -> Statement | None:
+        """Execution Contract Read 8, stated for an action whose rules name a write: every write an answered call makes is
+        one of the kinds a rule of the action names (a record, the take out of the key the call carries). None where no rule of
+        the action names a write: its Operation `MUST NOT write` says it, and the contract adds nothing to it."""
+        kinds = self.write_kinds(act)
+        if not kinds:
+            return None
+        fn, params = self.function(act)
+        out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
+        ws = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_writes")
+        named = []
+        for k in kinds:
+            ctor = self.write_ctor(k)
+            arg = self.pr.ctor_arg.get(ctor)
+            if k in ("record", "takeOut") and arg == self.rec_t:
+                named.append(f"(exists r : {self.rec_t}, w = {ctor} r)")
+            elif k == "takeOut" and arg != self.rec_t and self.kp(self.key) in [n for n, _ in params]:
+                named.append(f"w = {ctor} {self.kp(self.key)}")
+            elif k == "append" and arg:
+                # the journal's record the rule has the call append (Execution Contract Database 3): any one of its type
+                named.append(f"(exists e : {arg}, w = {ctor} e)")
+            else:
+                raise Unstated(f"a rule of [{act.name}] names a {k} write, which no frame statement is printed for")
+        binders = " ".join(f"({n} : {t})" for n, t in params)
+        call = " ".join(n for n, _ in params)
+        name = "execution_contract_read_8_" + re.sub(r"\W+", "_", act.name.lower())
+        lines = [f"(* Execution Contract Read 8, for [{act.name}]: an admitted call writes only what a rule of its action names. *)",
+                 f"Definition {name} : Prop :=", f"  forall {binders} (out : {out_t}),",
+                 f"    {self.fnref(fn)} {call} = inr out ->",
+                 "    (* every write the call makes is one a rule of the action names: " +
+                 " or ".join({"record": "a record", "takeOut": "a take out", "append": "a journal record"}[k] for k in kinds) + " *)",
+                 f"    forall w, In w ({ws} out) -> " + " \\/ ".join(named) + "."]
+        return Statement(f"Execution Contract Read 8 [{act.name}]", name, "\n".join(lines), act.name, "frame", [], [], [])
+
+    def input_4_statement(self, act: R.Action) -> Statement:
+        """Execution Contract Input 4, stated for an action that records: an admitted call writes only records that
+        carry each input the record keeps (an input and a field of one name) as that field, as the call carries it. The
+        page leans on the rule (it says `a list carries the name the call gives` nowhere); over any build it is a
+        statement of its own, else a build that saves every list under another name passes every rule of the page."""
+        fn, params = self.function(act)
+        env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
+        out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
+        ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+        hyps, bound = self.admitted(act, env)
+        if env.get("reads_addressed") and not bound:
+            # a frame (`MUST NOT write`) the admitted call is outside of reads the record the call addresses (Due Date's
+            # Operation 7): the lookup by key binds it
+            hyps = self.bind() + hyps
+            bound = True
+        keeps = [i for i in act.inputs if i in self.lx.fields and i not in act.optional]
+        if not keeps:
+            raise Unstated("no input of the call has a field of its name")
+        rec = self.write_ctor("record")
+        concl = [f"(forall w : {self.rec_t}, In ({rec} w) ({ws}) -> {self.fld(i, 'w')} = {lower_camel(i)})" for i in keeps]
+        binders = " ".join(f"({n} : {t})" for n, t in params)
+        if bound:
+            binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
+        name = "execution_contract_input_4_" + re.sub(r"\W+", "_", act.name.lower())
+        call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
+        what = "every list the call writes carries " + " and ".join(f"the {i} the call carries" for i in keeps)
+        lines = [f"(* Execution Contract Input 4, for [{act.name}]: an admitted call records the inputs its record keeps. *)",
+                 f"Definition {name} : Prop :=", f"  forall {binders},", "    (* an admitted call *)"]
+        seen = set()
+        for why, h in hyps:
+            if h in seen:
+                continue
+            seen.add(h)
+            if why:
+                lines.append(f"    (* {why} *)")
+            lines.append(f"    {h} ->")
+        lines += [f"    exists out : {out_t},", f"      {self.fnref(fn)} {call} = inr out /\\",
+                  f"      (* Execution Contract Input 4: {what} *)", "      " + " /\\\n      ".join(concl) + "."]
+        return Statement(f"Execution Contract Input 4 [{act.name}]", name, "\n".join(lines), act.name, "record",
+                         [h for _, h in hyps] + concl, [], [])
 
     def cond_text(self, rule) -> str:
         m = re.match(r"IF (.+?) THEN ", rule["text"] if isinstance(rule, dict) else rule.text)
@@ -4333,9 +4576,29 @@ class Printer:
             return ["Require hydra.core.lib.ordering.   (* Hydra's order, which the printed service does not load *)"]
         return []
 
+    def seam_rules(self) -> list[Rule]:
+        """Over any build, the contract's own answer for an input the call carries wrong, stated as a rule of the page's
+        form (unit `proof: List's statements hold any build to one outcome`, step 3): Execution Contract Input 3 (an input
+        that is no string, or malformed) and Input 2 (a value over its cap) answer invalid-request, the first refusal
+        of the action's refuses line. The condition is the one the printer assumed false in every other statement
+        (group.py's seam guard), now stated as a rule of its own."""
+        out = []
+        if not self.any_build:
+            return out
+        for act in self.lx.actions.values():
+            sg = G.seam_guard(self.lx, act, self.guard_conds.get(act.name, []))
+            if not sg or act.refuses.index("invalid-request") != 0:
+                continue
+            ds = sg["cond"].get("or", [sg["cond"]])
+            txt = " OR ".join(d["pred"]["text"] if "pred" in d else f"{d['left']['text']} EXCEEDS {d['right']['text']}"
+                              for d in ds)
+            out.append(Rule(sg["label"], f"IF {txt} THEN [{act.name}] MUST answer invalid-request (Execution Contract "
+                            "Input 2 and Input 3).", act, "invalid-request", sg["cond"], 0, True))
+        return out
+
     def run(self) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []
-        for r in self.rules:
+        for r in self.seam_rules() + self.rules:
             try:
                 env = {"params": {n for n, _ in self.function(r.action)[1]}}
                 rest = self.or_absence(r.cond, env)
@@ -4350,10 +4613,217 @@ class Printer:
                 unstated.append({"label": r.label, "why": e.why})
         return out, unstated
 
+    # ---- the one outcome, printed (unit `proof: one outcome is one line an action, and an unchanging field prints`) ----
+
+    def one_outcome_bites(self) -> str:
+        """The method bites (same unit, step 6): for each action, take each statement of it away in turn, and the proof
+        `one_outcome <printed function>` must leave a branch open, shown by `Fail`: no statement of the page is idle.
+        Read after one_outcome_module, which collects what it needs."""
+        mod = self.atom.replace("-", "_")
+        body = []
+        for name, ftype, hyp, agree, binders, args, fn, idle in self.bites:
+            for k in range(len(hyp)):
+                rest = hyp[:k] + hyp[k + 1:]
+                names = [f"H{i}" for i in range(len(rest))]
+                gap = hyp[k].rsplit(" f", 1)[0]
+                if gap in idle:
+                    # a statement about two calls, or that an invariant of the read is kept: it says nothing of the one
+                    # outcome of one call, and the proof closes every branch without it
+                    body.append(f"(* [{name}] without {gap}: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, of a field another statement keeps, or of an answer the ordered list says again). *)\n"
+                                f"Goal forall (f : {ftype}), " + "".join(f"{h} -> " for h in rest) +
+                                f"forall {binders}, {agree} (f {args}) ({fn} {args}).\n"
+                                f"Proof. intros f {' '.join(names)}" + (f"; hnf in {', '.join(names)}" if names else "") +
+                                f". one_outcome {fn}. Unshelve. Qed.")
+                    continue
+                body.append(f"(* [{name}] without {gap}: a branch stays open. *)\n"
+                            f"Goal forall (f : {ftype}), " + "".join(f"{h} -> " for h in rest) +
+                            f"forall {binders}, {agree} (f {args}) ({fn} {args}).\n"
+                            f"Proof. intros f {' '.join(names)}" + (f"; hnf in {', '.join(names)}" if names else "") + ".\n"
+                            f"Fail (one_outcome {fn}; fail). Abort.")
+        mods = [f"{self.atom}_{x}" for x in ("statements", "effect_statements", "answer_statements", "frame_statements",
+                                              "invariant_statements")]
+        head = [f"(* Generated from library/{self.page.parent.name}/{self.page.name} by tools/grace/rocq_statements.py: the method bites. Of each",
+                f"   action, each statement taken away in turn, `one_outcome` leaves a branch open (`Fail`), so no statement of the page",
+                f"   is idle in {self.atom}_one_outcome.v. *)",
+                "",
+                "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
+                f"Require Import {self.ns} {self.seam} {self.svc}.",
+                "Require Import " + " ".join(mods) + f" {self.atom}_one_outcome.",
+                "Require Import hydra.lib.base hydra.core.lib.ordering equality refusal_form outcome_form.",
+                "Import ListNotations.", "",
+                "(* What equal and gt mean on the two types the rules compare, from equality.v's statements. *)",
+                "#[local] Instance equal_means_string : Equal_means string.",
+                "Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.",
+                "#[local] Instance gt_means_z : Gt_means.",
+                "Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.",
+                ""]
+        return "\n".join(head + [b + "\n" for b in body])
+
+    def atom_mod(self) -> str:
+        return self.atom.replace("-", "_")
+
+    def open_actions(self, path: str | None) -> dict[str, list[str]]:
+        """The actions whose one outcome has a branch open, read from the folder's `<atom>_one_outcome_open.txt` (made by
+        tools/grace/outcome_try.py, which tries each action's proof and lists each branch the proof leaves): a line with no
+        indent names an action (`*`: every action, the first pass), the indented lines below it the branches."""
+        out: dict[str, list[str]] = {}
+        if not path or not Path(path).exists():
+            return out
+        cur = None
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            if line.startswith(" "):
+                if cur is not None:
+                    out[cur].append(line.strip())
+            else:
+                cur = line.strip()
+                out[cur] = []
+        return out
+
+    def one_outcome_module(self, groups: list[tuple[str, list[Statement]]], opened: dict[str, list[str]] | None = None) -> str:
+        """The file that holds any build to one outcome: for each action, the statements about that action alone, each a
+        function of the build, are the hypotheses of one theorem whose proof is the one line `one_outcome <printed
+        function>` (demos/todo/task/proof/outcome_form.v), then a theorem for two builds that pass them. The frame rule is
+        among them, printed from the contract's Read 8 (an admitted call writes only what a rule of its action names;
+        read_8_statement). A statement that takes what the host owes or what the atom's invariants owe is no hypothesis
+        a build can be asked for: the file is not printed. What the atom's invariants owe is a premise of each theorem about the
+        read (the call is made on a read where it holds)."""
+        mod = self.atom.replace("-", "_")
+        self.bites = []
+        opened = opened or {}
+        every = [s for _, ss in groups for s in ss]
+        for s in every:
+            if s.laws:
+                raise Unstated(f"{s.label} takes what the host owes: no build is asked for it")
+        seam = self.seam
+        body = []
+        self.no_outcome: list[tuple[str, str]] = []
+        for act in self.lx.actions.values():
+            ss = [s for s in every if s.action == act.name]
+            if not ss:
+                continue
+            try:
+                fn, params = self.function(act)
+            except Unstated as e:
+                self.no_outcome.append((act.name, e.why))    # an action the coder printed no function for: no outcome to hold
+                continue
+            t = self.pr.text[f"{self.atom}_service"]
+            m = re.search(rf"^Definition {re.escape(fn)} : (.*?) :=\s*fun", t, re.M | re.S)
+            if not m:
+                raise Unstated(f"the printed {fn} has no type to read")
+            ftype = m.group(1)
+            snake = act.name.lower().replace(" ", "_")
+            outcome = self.pr.need(f"{seam}.{lower_camel(act.name)}Outcome_answer")
+            writes = self.pr.need(f"{seam}.{lower_camel(act.name)}Outcome_writes")
+            args = " ".join(n for n, _ in params)
+            binders = " ".join(n for n, _ in params)
+            kinds = set(self.write_kinds(act))
+            owed = list(dict.fromkeys(n for s in ss for n in s.owed))
+            pre = "".join(f"{n} rt {self.read_var} -> " for n in owed)
+            ho = "".join(f" Ho{i}" for i in range(len(owed)))
+            hyp = [f"{s.name} f" for s in ss]
+            idle = {s.name for s in ss if "two calls on one read" in s.text or "_kept_by_" in s.name
+                    or ("_unchanging_" in s.name and "record" not in kinds)}   # an action that writes no record leaves a field alone
+            # the fields half of Read 8 says of each field no rule names what an unchanging rule says of its one (List's
+            # author, Invariant 2.1): where every field it keeps is kept by an unchanging statement of the action, it is idle
+            held = lambda t: set(re.findall(r"(grace\.[\w.]+) w = ", t.split("->")[-1]))
+            unch = set().union(*[held(u.text) for u in ss if "_unchanging_" in u.name and "record" in kinds])
+            idle |= {f.name for f in ss if "_read_8_fields_" in f.name and held(f.text) and held(f.text) <= unch}
+            # an answer that is the ids of one ordered list of the records the page names (Pending For's Operation 19) says
+            # which ids it holds, both ways: a statement that no record of another kind has its id answered says it again
+            if any("Stdlib.Sorting.Sorted.StronglySorted" in x.text for x in ss):
+                idle |= {x.name for x in ss if "-> ~ In (" in x.text and "Outcome_answer out" in x.text}
+            fld = set().union(*[held(f.text) for f in ss if "_read_8_fields_" in f.name])
+            idle |= {u.name for u in ss if "_unchanging_" in u.name and "record" in kinds and held(u.text) and held(u.text) <= fld}
+            self.bites.append((act.name, ftype, hyp, f"{pre}agree {outcome} {writes}", binders, args, self.fnref(fn), idle))
+            passes = f"passes_{snake}"
+            body.append(f"(* What it is for a build to pass [{act.name}]: every statement the page makes about it alone. *)\n"
+                        f"Definition {passes} (f : {ftype}) : Prop :=\n  " + " /\\\n  ".join(hyp) + ".")
+            names = [f"H{i}" for i in range(len(hyp))]
+            pat = " & ".join(names)
+            agree = f"{pre}agree {outcome} {writes}"
+            if act.name in opened or "*" in opened:
+                branches = opened.get(act.name) or opened.get("*") or []
+                self.bites.pop()
+                body.append(f"(* [{act.name}]: a build that passes answers as the printed one does, on every call. Stated, not proved: the\n"
+                            f"   proof leaves {str(len(branches)) + ' branch' + ('es' if len(branches) != 1 else '') if branches else 'a branch'} open (tools/grace/outcome_try.py"
+                            f", {self.atom_mod()}_one_outcome_open.txt):\n" +
+                            "".join(f"   - {b}\n" for b in branches) + "   *)\n"
+                            f"Definition {snake}_one_outcome (f : {ftype}) : Prop := {passes} f ->\n"
+                            f"  forall {binders}, {agree} (f {args}) ({self.fnref(fn)} {args}).")
+                continue
+            body.append(f"(* [{act.name}]: a build that passes answers as the printed one does, on every call. *)\n"
+                        f"Theorem {snake}_one_outcome (f : {ftype}) : {passes} f ->\n"
+                        f"  forall {binders}, {agree} (f {args}) ({self.fnref(fn)} {args}).\n"
+                        f"Proof. intros ({pat}). hnf in {', '.join(names)}. one_outcome {self.fnref(fn)}. Unshelve. Qed.\n"
+                        f"Print Assumptions {snake}_one_outcome.\n\n"
+                        f"(* [{act.name}]: two builds that pass give one outcome. *)\n"
+                        f"Theorem {snake}_two_builds (f g : {ftype}) : {passes} f -> {passes} g ->\n"
+                        f"  forall {binders}, {agree} (f {args}) (g {args}).\n"
+                        f"Proof. intros Pf Pg {binders}{ho}. exact (agree_trans _ _ _ _ _ ({snake}_one_outcome f Pf {args}{ho}) ({snake}_one_outcome g Pg {args}{ho})). Qed.")
+        if not body:
+            raise Unstated("no action has a statement about it")
+        mods = [f"{self.atom}_{x}" for x in ("statements", "effect_statements", "answer_statements", "frame_statements",
+                                              "invariant_statements")]
+        head = [f"(* Generated from library/{self.page.parent.name}/{self.page.name} by tools/grace/rocq_statements.py: any two builds that",
+                f"   pass every statement of the folder about an action give the same answer and the same set of writes on every call of it,",
+                f"   each through the printed function (outcome_form.v, one line an action). The statements are the printed ones, each a",
+                f"   function of the build, the frame rule (Execution Contract Read 8) among them. \"The same writes\" is the same set: no",
+                f"   statement says the order, or that a write is not repeated. *)",
+                "",
+                ] + [f"(* [{n}] has no one-outcome theorem: {why}. *)" for n, why in self.no_outcome] + [
+                "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
+                f"Require Import {self.ns} {seam} {self.svc}.",
+                "Require Import " + " ".join(m.replace("-", "_") for m in mods) + ".",
+                "Require Import hydra.lib.base hydra.core.lib.ordering equality refusal_form outcome_form.",
+                "Import ListNotations.", "",
+                "(* What equal and gt mean on the two types the rules compare, from equality.v's statements. *)",
+                "#[local] Instance equal_means_string : Equal_means string.",
+                "Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.",
+                "#[local] Instance gt_means_z : Gt_means.",
+                "Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.",
+                ""]
+        if self.value_set_equalities():
+            head.insert(head.index("Import ListNotations.") , f"Require Export {self.atom}_value_sets.")
+        return "\n".join(head + [b + "\n" for b in body])
+
+    def value_sets_module(self) -> str:
+        """What `equal` means on each value set of the atom, in a module of its own: the one-outcome file and a hand proof of a
+        printed function that tests a status both read it (unit `proof: an answer that is a list says its order, on Pending For
+        alone`). Empty where the atom has none."""
+        eqs = self.value_set_equalities()
+        if not eqs:
+            return ""
+        head = [f"(* Generated from library/{self.page.parent.name}/{self.page.name} by tools/grace/rocq_statements.py: what `equal` means",
+                "   on each value set the rules compare. Trusted, not proved: Hydra's library declares hydra_eq an axiom over every type. *)",
+                "", f"Require Import {self.ns}.", "Require Import hydra.lib.base equality refusal_form.", ""]
+        return "\n".join(head + eqs)
+
+    def value_set_equalities(self) -> list[str]:
+        """What `equal` means on each value set the atom prints (Notification's state, Permissions' grant state,
+        Assignment's state): one trusted statement for each, in the words of task_equality.v's `equal_task_state`, and the
+        instance it gives refusal_form's class, which a branch that tests a status reads (unit `proof: no printed
+        statement is false of the printed code, and four open actions close`, step 4). Trusted, not proved: Hydra's
+        library declares hydra_eq an axiom over every type."""
+        out: list[str] = []
+        for t, cs in self.pr.ctors.items():
+            if not t.startswith(self.ns + ".") or not all(self.pr.ctor_arg.get(c) == "unit" for c in cs):
+                continue
+            n = re.sub(r"(?<!^)([A-Z])", r"_\1", t.split(".")[-1]).lower()
+            out += [f"(* What equal means on {t.split('.')[-1]}, a value set the rules compare: two of its values are equal exactly "
+                    "when they are the same value. Trusted, not proved; a person reads it. *)",
+                    f"Axiom equal_{n} : forall a b : {t}, @hydra_eq {t} a b = true <-> a = b.",
+                    f"#[export] Instance equal_means_{n} : Equal_means {t} := equal_{n}.", ""]
+        return out
+
     def module(self, stmts: list[Statement], form: str = FORM) -> str:
         head = [f"(* Generated from library/{self.page.parent.name}/{self.page.name} by tools/grace/rocq_statements.py: one "
                 f"statement for each rule",
                 f"   of the form `{form}`, about the function Hydra's coder",
+                (f"   printed ({self.svc}), or of any build of the action's type: the function is a Variable, and a theorem about "
+                 f"the printed one applies it. Never edited: a statement changes only when its rule or the printer does. *)")
+                if self.any_build else
                 f"   printed ({self.svc}). Never edited: a statement changes only when its rule or the printer does. *)",
                 "",
                 "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
@@ -4361,12 +4831,15 @@ class Printer:
         if any(s.laws for s in stmts):
             head.append("Require Import host_laws.")      # what the host owes, each law with its rule (host_laws.v)
         head += self.ordering_require(s.text for s in stmts)
+        if any("Stdlib.Sorting.Sorted." in s.text for s in stmts):
+            head.append("Require Import Stdlib.Sorting.Sorted.   (* a list in one strict order *)")
         head.append("")
         owed: list[str] = []
         for s in stmts:
             owed += [n for n in s.owed if n not in owed]
         head += [self.owed_defs[n][1] for n in owed]
-        return "\n".join(head + [s.text + "\n" for s in stmts])
+        top, bottom = self.any_section([s.text for s in stmts])
+        return "\n".join(head + top + [s.text + "\n" for s in stmts] + bottom)
 
 
 # ---------------------------------------------------------------- the invariant form
@@ -4854,9 +5327,55 @@ class Invariants:
                f"  forall {binders} (out : {outcome}),\n"
                f"    (* the invariant holds of the read *)\n"
                f"    {name} rt {pr.read_var} ->\n" + fresh +
-               f"    {pr.svc}.{fn} {args} = inr out ->\n"
+               f"    {pr.fnref(fn)} {args} = inr out ->\n"
                f"    (* it holds of the read after the call's writes *)\n"
                f"    {name} rt (after {pr.read_var} ({ws} out)).")
+        return Statement(lab, sname, txt, act.name, "")
+
+    def unchanging_fields(self, text: str) -> list[str] | None:
+        """`A <record>'s <field> MUST NOT change[ between two versions of the <record>].` (List's Invariant 2.1; a list of
+        fields, `A recorded <record>'s <field>, <field> and <field> MUST NOT change.`): the fields, or None where the
+        rule is not of this form. A field the page's record does not have is reported unstated."""
+        lx = self.pr.lx
+        m = re.fullmatch(rf"An? (?:recorded |landed )?{re.escape(lx.record)}'s ([\w ,]+?) MUST NOT change"
+                         rf"(?: between two versions of the {re.escape(lx.record)})?\.", text)
+        if not m:
+            # `A task id MUST NOT change.` (Task's Invariant 8.2): the field alone, where the page's record has it
+            m = re.fullmatch(r"An? ([\w ]+?) MUST NOT change\.", text)
+            if not m or m.group(1) not in lx.fields:
+                return None
+        return [f.strip() for f in re.split(r",| and ", m.group(1)) if f.strip()]
+
+    def unchanging(self, lab: str, text: str, fields: list[str], act: R.Action) -> Statement | None:
+        """Unit `proof: one outcome is one line an action, and an unchanging field prints`, step 3: of an action that
+        addresses a record by the key the call carries, every record the call writes carries, for each of the fields, the
+        value of the record it addresses. None where the action does not carry the key (it addresses none)."""
+        pr = self.pr
+        lx = pr.lx
+        for f in fields:
+            if f not in lx.fields:
+                raise Unstated(f"`{f}` is no field of the {lx.record} the page declares")
+        fn, params = pr.function(act)
+        if pr.kp(pr.key) not in [n for n, _ in params] or len(lx.keys) != 1:
+            return None
+        outcome = pr.pr.need(f"{pr.seam}.{camel(act.name)}Outcome")
+        ws = pr.pr.need(f"{pr.seam}.{lower_camel(act.name)}Outcome_writes")
+        wr = pr.write_ctor("record")
+        binders = " ".join(f"({n} : {ty})" for n, ty in params)
+        args = " ".join(n for n, _ in params)
+        name = re.sub(r"\W+", "_", lab.lower())
+        sname = f"{name}_unchanging_{act.name.lower().replace(' ', '_')}"
+        a = pr.addressed
+        hyps = [h for _, h in pr.bind()]
+        concl = " /\\ ".join(f"{pr.fld(f, 'w')} = {pr.fld(f, a)}" for f in fields)
+        txt = (f"(* {lab}, of [{act.name}]: {text} *)\n"
+               f"Definition {sname} : Prop :=\n"
+               f"  forall {binders} (before after : list {pr.rec_t}) ({a} : {pr.rec_t}) (out : {outcome}),\n"
+               f"    (* the {lx.record} the call addresses: the first of the read's {lx.records} that carries the {pr.key} the call carries *)\n"
+               + "".join(f"    {h} ->\n" for h in hyps).replace("(read)", "") +
+               f"    {pr.fnref(fn)} {args} = inr out ->\n"
+               f"    (* every {lx.record} the call writes carries the addressed one's value of each field *)\n"
+               f"    forall w : {pr.rec_t}, In ({wr} w) ({ws} out) -> {concl}.")
         return Statement(lab, sname, txt, act.name, "")
 
     def host_fresh(self, field: str, fn: str) -> tuple[str, str] | None:
@@ -4878,6 +5397,21 @@ class Invariants:
         out, unstated = [], []
         self.pr.read_var = READS
         for lab, text in self.candidates():
+            fields = self.unchanging_fields(text)
+            if fields is not None:
+                made = 0
+                for a in self.writers():
+                    try:
+                        st = self.unchanging(lab, text, fields, a)
+                    except Unstated as e:
+                        unstated.append({"label": f"{lab}, [{a.name}]", "why": e.why})
+                        continue
+                    if st:
+                        out.append(st)
+                        made += 1
+                if not made:
+                    unstated.append({"label": lab, "why": "no action that writes addresses a record by the key the call carries"})
+                continue
             try:
                 name = self.read(lab, text, owed_names)
             except Unstated as e:
@@ -4895,7 +5429,8 @@ class Invariants:
         head = [f"(* Generated from library/{pr.page.parent.name}/{pr.page.name} by tools/grace/rocq_statements.py: one "
                 f"statement for each invariant",
                 f"   read as a property of one read, and each action that writes, of the form `{KEPT}`,",
-                f"   about the function Hydra's coder printed ({pr.svc}). Never edited: a statement changes only when its rule",
+                f"   about the function Hydra's coder printed ({pr.svc})" + (", or any build of the action's type" if pr.any_build else "")
+                + ". Never edited: a statement changes only when its rule",
                 f"   or the printer does. *)",
                 "",
                 "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
@@ -4909,7 +5444,8 @@ class Invariants:
         for n, (lab, d) in self.defs.items():
             if any(f" {n} rt " in s.text for s in stmts):
                 used.append(d)
-        return "\n".join(head + used + [s.text + "\n" for s in stmts])
+        top, bottom = pr.any_section([s.text for s in stmts])
+        return "\n".join(head + used + top + [s.text + "\n" for s in stmts] + bottom)
 
 
 def pretest_of(page: Path) -> dict:
@@ -4941,6 +5477,16 @@ def main(argv: list[str]) -> int:
         (d / f"{pr.atom}_answer_statements.v").write_text(pr.module(ans, ANSWER), encoding="utf-8")
         (d / f"{pr.atom}_frame_statements.v").write_text(pr.module(nots, FRAME), encoding="utf-8")
         (d / f"{pr.atom}_invariant_statements.v").write_text(inv.module(kept), encoding="utf-8")
+        if "--one-outcome" in argv:
+            opened = pr.open_actions(argv[argv.index("--open") + 1] if "--open" in argv else None)
+            (d / f"{pr.atom}_one_outcome.v").write_text(
+                pr.one_outcome_module([("refusal", stmts), ("effect", eff), ("answer", ans), ("frame", nots), ("invariant", kept)],
+                                      opened),
+                encoding="utf-8")
+            (d / f"{pr.atom}_one_outcome_bites.v").write_text(pr.one_outcome_bites(), encoding="utf-8")
+            vs = pr.value_sets_module()
+            if vs:
+                (d / f"{pr.atom}_value_sets.v").write_text(vs + "\n", encoding="utf-8")
     if "--json" in argv:
         print(json.dumps({"form": FORM, "stated": [s.label for s in stmts], "unstated": unstated,
                           "effects": [s.label for s in eff], "effects_unstated": eff_un,
@@ -4964,7 +5510,7 @@ def main(argv: list[str]) -> int:
     forms: dict[str, int] = {}
     for o in pr.others:
         forms[o["form"]] = forms.get(o["form"], 0) + 1
-    print(f"rocq_statements: {len(stmts)} of {len(pr.rules)} rules of the form `{FORM}` stated; "
+    print(f"rocq_statements: {len(stmts)} of {len(pr.rules) + len(pr.seam_rules())} rules of the form `{FORM}` stated; "
           f"{len(eff)} statements of the form `{EFFECT}` for {len(pr.effects)} rules; "
           f"{len(ans)} of {len(pr.answers)} of `{ANSWER}`; {len(nots)} of {len(pr.nots)} of `{FRAME}`; "
           f"{len(pr.others)} code-bearing rules in other forms; "

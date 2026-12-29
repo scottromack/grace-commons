@@ -213,6 +213,15 @@ export interface ReadOutcome {
 
 
 /**
+ * What Read Active answers when admitted (tasks), and the writes it asks of the transaction
+ */
+export interface ReadActiveOutcome {
+  readonly answer: ReadonlyArray<$type_task.Task>;
+  readonly writes: ReadonlyArray<Write>;
+}
+
+
+/**
  * The refusals Read Task's guards answer, in its refuses line's order
  */
 export type ReadTaskRejection = { readonly tag: "notKnown" };

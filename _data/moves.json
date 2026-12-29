@@ -95,7 +95,8 @@
   "atoms/waitlist.md": "library/atoms/waitlist.idd",
   "library/atoms/erasure-tombstone.idd": "library/atoms/deletion-record.idd",
   "library/contact-layer.md": "library/atoms/contact-layer.idd",
-  "library/atoms/message-preference.idd": "library/atoms/notification-preference.idd"
+  "library/atoms/message-preference.idd": "library/atoms/notification-preference.idd",
+  "library/atoms/erasure-coordination.idd": "library/atoms/erasable-content.idd"
  },
  "deleted": {
   "requested.md": "readme.md",

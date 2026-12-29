@@ -9,7 +9,7 @@ LIMIT: P4 P28 P5 P7 P9 P11 P19 P20 P21 P22 P36 P16 P31 P17 P27 P46 P47 P48 P56 P
 STANDARD: P13 P23 P29 P30 P15 P34 P53 P44 P45 P51 P82 P106 A6 A19 A24 A28 A29
 BOND: P6 P8 P10 P71 C3 C8 C4 C9 C27 C28 A13 A33
 CONTRACT: P24 P50 P54 P81 A14 A3 A16 A5 A7 A20 A11 A25 A9 A10 A32 A35
-SETTING: P25 P14 P35 P18 P26 P38 P55 P43 P58 P59 P61 P92 A21
+SETTING: P25 P14 P35 P18 P26 P38 P55 P43 P58 P59 P61 P92 P107 A21
 GATE: P1 P2 P3 P37 P41 P42 C43 C77 C80 C81 A1 A12 A34 C1 C7 C17 C18 C64 C65
 READ: C6 C10 C11 C12 C19 C13 C14 C15 C16 C26 C24 C25 C55 C56 C57 C58 C59 C60 C61 C62 C63 C66 C29 C30 C31 C49 C32 C50 C20 C21 C44 C45 C46 C48 C78 C79
 CROSS: C5 C2 C22 C53 C54 C42 C67 C68 C69 C70 C71 C72 C73 C74 C75 C47 C82 A2 A17 A18
@@ -44,6 +44,119 @@ the atom must not bound a n's retention: each atom leaves its own record's reten
 the atom must not detect a rewrite under the database: each copy is a scope line on the atom's own records, and Event Log and Tamper Evidence detect rewrites themselves
 the atom must not offer a removal surface: a State rule on four pages and an Invariant on four, which claim different things
 if the n's n equals n then [a] must stand the n in n: each copy is one transition of its own record, from its own state to its own state
+# Planning's too, by the same rule (*The homes, as settled*), from the council's assets/asks/shape-homes-2.answer.md
+# (ranks 41 to 84), -4 (126 to 164) and -5 (165 to 203), 2026-12-25: each shape is not one shape, or its home exists
+# and every copy is its page's own. A shape that waits on a line not yet written, or has a copy that goes, is not here.
+the atom must not change a n: each copy names its own record or field, as the copies of `the atom must not change a n's n` do
+an auditor must find every n standing in exactly one of n, n: each is the check of its own State rule, citing it on its own page, with its own record and two states
+every n must stand in exactly one of n, n: each copy is the atom's declared states, its own record and the states it stands in
+the atom must not seal a n against modification: each copy is a scope line about its own record
+if the n's n equals n then [a] must not write: each copy is one precondition of the atom's own action, its record and the state it reads
+if no n exists for the n id then [a] must answer not-known: each copy names its own record, its key and its action, and the answer not-known is each page's own
+every n must carry n and n: each copy lists its own record's fields
+an auditor must find every n carrying n, n, n, n and n: each is the check of its own State line, citing it on its own page
+an auditor must find every n carrying n, n, n, n, n and n: each is the check of its own State line, citing it on its own page
+an n must record exactly one n: each copy names its own record and the action that makes it, as the copies of `[a] must record exactly one n per successful call` do
+the atom must identify a n by the n id: each copy names its own record and its own key, as the copies of `the atom must identify a n by the n` do
+the atom must not expire a n: each copy is a scope line about its own record, and Execution Contract Database 4 says the database expires none, not that an atom's actions expire none
+a recorded n must not change: each copy names its own field
+[a] must not change a n: each copy names its own action and the field it leaves
+a n must not carry a n: each copy names its own record and the field it declines, in three families that share no rule but the word carry
+an auditor must find every n carrying n and n: each is the check of its own State line, citing it on its own page
+every n must carry n, n, n and n: each copy lists its own record's fields
+every revoked n must carry a n: each copy names its own record, and no line of the three pages says a revoked record carries a revocation instant
+the atom must admit a second n carrying a recorded n: each copy says of its own reference that it is no key
+an auditor needing an n confirmed as naming a real item must read the deployment's catalog: each copy names the evidence, the deployment's catalog, which no line of the three pages names; Execution Contract Boundary 1 says whose the check is
+a composing pattern must supply the n of the caller the composing pattern authenticated: each copy names the one field of its own record that carries the caller's id; Bonds Term known caller says who gives the call its actor id and obliges no one
+the atom must compare a string input byte for byte: the copies say byte where Execution Contract Input 5 says code point
+if n does not equal blank then n must not precede n: each copy names two of the atom's own instants; Execution Contract Logic confinement 24 says the clock never goes back, and which instant an atom stamps first is its own
+every n must carry a n as the n's n: each copy is GRACE-lang Standard sentence 4 written for its own field, as Standard sentence 7 asks
+[a] must answer an empty list for a n no n carries: each copy lands the empty answer for a value of its own axis; Execution Contract Read 6 and Query 3 imply it and neither writes it
+[a] must give the n the n id the host allocated for the call: each copy names its own action and record, and the verb give already says the value is the host's
+two n in one n must not share a n: each copy is the standard sentence written for its own key, as Standard sentence 7 asks
+a n may carry n: each copy names its own record and one field of its own, and no line of the three pages says a record may carry a field
+an auditor must find no n whose n precedes the n's n: each is the check of one ordering invariant of its own page, citing it there
+[a] must set n to the n: each copy is its action's own write, the field of its record and the term it is set to
+an auditor must find no n carrying two n: each is the check of one invariant of its own page, citing it there
+if n precedes the n then [a] must answer invalid-request: each copy refuses its own instant, and the contract names that refusal as the specification's own
+if no n exists for the n then a n must answer not-known: each copy names its own record, its own key and the actions that share the precondition
+the atom must identify an n by the n id: each copy names its own record and its own id, as the copies of `the atom must identify a n by the n` do
+the atom must not change an n: each copy names a field of its own record, as the copies of `the atom must not change a n` do
+the atom must not identify an n by the n: each copy names its own record and the value that is no key to it, as the copies of `the atom must not identify a n by the n` do
+the deployment must declare the n: each copy names another thing the deployment declares, and Execution Contract Logic confinement 15 makes a setting required only where the page states no answer for a blank one
+[a] must carry the n id on every answered n: each copy says what its own read's answer carries
+[a] must not answer a n: the copies read alike and say three different things, a verifier, a token digest and a withdrawn tenure
+[a] must not answer a n that is not a n: each copy is the other half of its page's own match term
+[a] must not consult a source outside the n: each copy names the set its own action decides on, declared by its own page
+[a] must stand the n in revoked: each copy is one transition of its own record, as the copies of `if the n's n equals n then [a] must stand the n in n` are
+a recorded n's fields must not change: each copy says it of its own record
+a revoked n must not leave revoked: each copy is one move of its own record that may not happen
+an auditor must find a n on every revoked n: each is the check of one invariant of its own page, citing it there
+an auditor must find every n carrying n, n and n: each is the check of its own page's first State rule, citing it there
+an auditor must find every n carrying the n of a n the database holds: each is the check of its own page's link rule, citing it there
+an auditor must find no n whose n, n, n or n equals blank: each is the check of rules of its own page, citing them there; Execution Contract Input 8 refuses a call, and this checks records
+two n must not share an n id: each copy is the standard sentence written for its own key, as Standard sentence 7 asks
+every n must carry an n: each copy names one field of its own record
+every n must carry n id, n, n, n and n: each copy lists its own record's fields
+every n must carry n, n and n: each copy lists its own record's fields
+every n must carry n, n, n, n, n, n and n: each copy lists its own record's fields
+if n does not equal blank and the n is malformed then [a] must answer invalid-request: each page's Term continuation key says what a malformed one is, and the three are reads, whose inputs the Input family does not reach
+if n equals n then [a] must answer invalid-request: each copy names its own two values, a count of zero, a change to the value the record holds, an expiry at now
+if n precedes n then [a] must answer invalid-request: two name a read's window that ends before it starts and one an expiry in the past, and no line of the Query family calls an inverted window malformed
+if no n exists for the n then [a] must answer not-known: each copy names its own record and the value that finds it
+if no n exists for the n then [a] must not write: each copy names its own record and the key that finds it
+if the n equals blank or the n exceeds the n then [a] must answer invalid-n: each copy names its own input and its own refusal, which Execution Contract Input 2 and Input 8 each keep in place of their own answer
+if the n equals the n's n then [a] must not write: each copy names the field a call would leave unchanged, a quantity, a place, a user name
+if the n's n equals revoked then [a] must answer already-terminal: each copy names its own record, and the answer is the atom's own
+the atom must assign every n a n no other n carries: each copy names its own record and id, and Execution Contract Logic confinement 16 says such a rule stands beside it
+the atom must match a n byte for byte: the copies say byte where Execution Contract Input 5 says code point, as the copies of `the atom must compare a n byte for byte` do
+the atom must not bound an n's retention: each atom leaves its own record's retention to its own owner, as the copies of `the atom must not bound a n's retention` do
+the atom must not change a n's n id: each copy names its own record's id, as the copies of `the atom must not change a n's n` do
+the atom must not convert a n: a scope line, each atom leaves the conversion to its own owner, a currency pattern named on its owners line
+the atom must not delete a n: each copy is about its own record, as the copies of `the atom must not remove a n` are, a State rule on two pages and an Invariant on one
+the atom must not delete a n record: each copy is about its own record, under an Invariant of its own page
+the atom must not identify a n by the n and the n: each copy names its own record and the pair that is no key to it, as the copies of `the atom must not identify a n by the n` do
+the atom must not offer a removal action: each copy is about its own record's removal, as the copies of `the atom must not remove a n` are; Execution Contract Database 6 says what such a rule binds and not that an atom has none
+the atom must not offer a window extension surface: each copy is about its own record's window, a credential's, an invitation's, a commitment's
+the atom must not purge a n: each copy names its own record, and its owners line names its own owner
+the atom must not record who called [a]: each copy names its own action, and its owners line names an attestation pattern
+the atom must not record who called an action: a scope line, each owners line names its own owner, an event log pattern or a pattern that attests actors
+the n must not supply n: each copy names its own instant, which the rule beside it stamps from the injected now, as the copies of `[a] must stamp n from the injected n` do
+two n must not share a n id: each copy is the standard sentence written for its own key, as the copies of `two n must not share a n` are
+# Planning's too, by the same rule, from the council's assets/asks/shape-homes-3.answer.md (ranks 85 to 125),
+# 2026-12-25: each shape is not one shape, or its home exists and every copy is its page's own. A shape that waits on
+# Scott, or has a copy that goes, is not here.
+if the n is not in the n then [a] must answer invalid-n: each copy states its input's type as a membership and names its own page's refusal of a malformed input, the own answer Input 1 and Input 3 keep
+an auditor must find every n carrying a n as the n's n: each is the check of its own page's range rule, cited on the line, with its own record and its own range field
+an auditor must find every n carrying n id, n and n: each is the check of its own page's State rule, cited on the line, and lists its own record's fields
+every n must carry n id, n and n: each lists its own record's fields, which Standard sentence 5 asks a page to declare
+if a member of the n equals blank or a member of the n exceeds the n then the deployment must not declare the n: each names its own declared set, and no line of the shared pages says it of a declared set's members
+if the n equals blank or the n exceeds the n then a n must answer invalid-person-reference: each states its page's own answer for a blank or over-cap reference, which Input 2 and Input 8 keep in place of invalid-request
+[a] must not answer not-known: each holds not-known off its own creating action, as Refusal 1 lets a rule do by naming the refusal
+[a] must stand the n in active: each is the creation of the atom's own record in its first state
+a guard must not read n: each says of its own guards that none uses the clock reading, a scope line no line can say of every atom
+a rejection must not rest on n: each says of its own refusals that none rests on the clock reading, a scope line no line can say of every atom
+an auditor must find no n carrying a n: each names its own record and the field no record of it carries, and cites the rule of its own page it checks
+an auditor must find no two n sharing a n id: each is the check of its own key and cites that key's rule on its own page
+an auditor must find no two n sharing an n: each is the check of its own key and cites that key's rule on its own page
+if the n equals blank or the n exceeds the n then a n must answer invalid-item-reference: each states its page's own answer for a blank or over-cap item reference, which Input 2 and Input 8 keep in place of invalid-request
+the atom must identify an n by the n: each names its own record and its own key
+the atom must not attest an n: each declines the attestation of its own reference, another pattern's record, and the atom's own rule stands
+the atom must not bind an n to an actor: each is a scope line naming its own reference, and no line of the shared pages says it
+the atom must not bound how long a n is kept: each leaves its own record's keeping to a composing pattern, and Retention Window and Legal Hold bound retention themselves
+the atom must not draw a n: each names its own record's content, the render's and not the atom's, and no line of the shared pages says it of an atom
+the atom must not hold a n's owner: each is a scope line about its own record's owner
+the atom must not offer a n removal surface: each is a scope line about its own atom's surface, three State rules and one Operation rule
+the atom must not offer an edit surface: each is a scope line about its own atom, and an atom may offer edit actions
+the atom must not offer an expire action: each is a scope line about its own atom's actions, and an atom may declare one
+the atom must not record a n history: each atom declines to record a transition history, and by Composition 1 the atom's own rule stands
+the atom must not record an answer the atom gave: each atom declines to record an answer it gave, and by Composition 1 the atom's own rule stands
+the atom must not remove an n from the database: each is about its own record, three Invariants and one State rule
+the deployment must supply the n: each names another value its own page needs, time zone rules, token digests, accepted currencies or a card code digest
+two n must not share an n: each copy is the standard sentence written for its own key
+# Scott's, by his yes of 2026-12-25 9:34 AM Central to the council's assets/the-rewrite.md, *Open for Scott*, question 3
+# (shape-homes-3, rank 121): Capability's copy left for Execution Contract Standard 2, and the copies that stay are these.
+the deployment must draw a n from a cryptographically secure random source: Gift Card's and Punch Card's copies each draw a card code, which a person may have to type, and Waitlist's draws its own spot id, a surrogate key no line of the shared pages says how to draw
 
 ## Stays
 # Lines of the joining files that are not joining lines printed from a page, by top-level declaration
@@ -54,6 +167,7 @@ demos/todo/store/runner.ts *: host — the target's one machine, the same for ev
 demos/todo/app/app.ts import ./gen/shared_todo_flow.js: host — imports the printed module
 demos/todo/app/app.ts import ./gen/shared_todo_owed.js: host — imports the printed module
 demos/todo/app/app.ts import ./gen/shared_todo_service.js: host — imports the printed module
+demos/todo/app/app.ts import ./gen/shared_todo_draws.js: host — imports the printed module's list of the draws the page names
 demos/todo/app/app.ts import ../store/runner.js: host — the host's machine
 demos/todo/app/app.ts import ../store/store.js: host — the host's machine
 demos/todo/app/app.ts import ../runtime/runtime.js: host — the host's machine
@@ -63,8 +177,6 @@ demos/todo/app/app.ts TABLES: host — every table for a store, generic
 demos/todo/app/app.ts fn: host — the name-to-module map, generic
 demos/todo/app/app.ts callOf: host — the name-to-module map, generic
 demos/todo/app/app.ts tokenSeam: host — the seam's digest function (Invitation Term token digest)
-demos/todo/app/app.ts SIGN_UP_LINK_LIFE: host — the deployment's declarations, read at start
-demos/todo/app/app.ts RESET_LINK_LIFE: host — the deployment's declarations, read at start
 demos/todo/app/app.ts PASSWORD_MINIMUM: host — the deployment's declarations, read at start
 demos/todo/app/app.ts PROVIDERS: host — the deployment's declarations, read at start
 demos/todo/app/app.ts SEAM: host — the deployment's derivation registry and token draws, keyed by the atom's call
@@ -76,8 +188,53 @@ demos/todo/app/app.ts deploymentCall: host — the driver of the deployment's ow
 demos/todo/app/app.ts stepName: host — an action's printed step by its name, generic
 demos/todo/app/app.ts drive: host — the driver: ask the printed step, make the call it names, keep its answer, ask again; generic (join.md, design item 4)
 demos/todo/app/app.ts CALL_SEAM: host — what the host supplies at the seam, keyed by the atom's call and never by an app action (join.md's SEAM row)
-demos/todo/app/app.ts callerOf: outside — the render reads Term caller by Session's Validate, outside every app action; no row answers the caller
-demos/todo/app/app.ts openAppPlace: outside — the deployment's own action before the app's first (App permission 38); no row to print it from
-demos/todo/app/app.ts openAgentSession: outside — the connector's sessions, outside every app action
-demos/todo/app/app.ts sessionOf: outside — the connector's sessions, outside every app action
-demos/todo/app/app.ts openTokenSession: outside — the connector's sessions, outside every app action
+demos/todo/app/app.ts openAgentSession: host — calls the deployment action App permission 49 names by its name, as the connector calls an app action; its printed step (gen/shared_todo_service.ts appPermission49) is run by drive
+demos/todo/app/app.ts sessionOf: outside — the connector's record of the session it opened, which the Connector section calls a derived index, a cache outside every action's atomicity (App permission 94); it answers the session's token digest, or the failing call's answer (App permission 71, 81)
+demos/todo/app/app.ts openTokenSession: outside — Term access token's session, a Term and no rule that names a run, so no deployment action prints it
+demos/todo/app/connector.ts import hono: host — the transport's library
+demos/todo/app/connector.ts import hono/http-exception: host — the transport's library
+demos/todo/app/connector.ts import @hono/mcp/auth: host — the authorization module (App permission 106)
+demos/todo/app/connector.ts import ./app.js: host — imports the driver
+demos/todo/app/connector.ts import ./oauth.js: host — imports the sign-in's router address
+demos/todo/app/connector.ts import ../store/store.js: host — the host's machine
+demos/todo/app/connector.ts import ../store/runner.js: host — the host's machine
+demos/todo/app/connector.ts propName: host — an input's name as the tool schema spells it, generic
+demos/todo/app/connector.ts actionOf: host — a tool's action by its name, over Term agent's actions, generic
+demos/todo/app/connector.ts tools: host — the tool list read from the printed module, generic
+demos/todo/app/connector.ts json: host — the transport's answer, generic
+demos/todo/app/connector.ts rpcError: host — the transport's answer, generic
+demos/todo/app/connector.ts Env: host — the transport's own type, generic
+demos/todo/app/connector.ts mountConnector: outside — the connector's bearer check, which opens the call's session outside every app action and answers its failures (App permission 49, 50, 54, 71, 81, 94)
+demos/todo/app/connector.ts connector: host — one request through the bearer check, generic
+demos/todo/app/connector.ts handle: host — the JSON-RPC transport, which calls the one action the tool names, generic
+demos/todo/app/oauth.ts import hono: host — the transport's library
+demos/todo/app/oauth.ts import @hono/mcp/auth: host — the authorization module (App permission 106)
+demos/todo/app/oauth.ts import @modelcontextprotocol/sdk/server/auth/errors.js: host — the authorization module (App permission 106)
+demos/todo/app/oauth.ts import ./app.js: host — imports the driver
+demos/todo/app/oauth.ts import ./host.js: host — the host's machine
+demos/todo/app/oauth.ts import ../store/store.js: host — the host's machine
+demos/todo/app/oauth.ts import ../store/runner.js: host — the host's machine
+demos/todo/app/oauth.ts SignInOptions: host — what the sign-in asks of the screen, generic
+demos/todo/app/oauth.ts ANSWER_PATH: host — the address the person's answer is posted to, generic
+demos/todo/app/oauth.ts requestOf: host — the standard's parameters, the authorization module's (App permission 106)
+demos/todo/app/oauth.ts clientRecord: outside — the sign-in's read of the registered client, outside every app action (App permission 100, App permission 106)
+demos/todo/app/oauth.ts provider: outside — the standard's sign-in, each run outside every app action (App permission 69, 79, 87, 89, 98, 100)
+demos/todo/app/oauth.ts signInRouter: host — the authorization module's router (App permission 106)
+demos/todo/app/oauth.ts resourceMetadata: host — the router's address of the protected resource's metadata, generic
+demos/todo/app/oauth.ts relayAnswer: host — the person's answer sent on to the module's own address, generic
+demos/todo/app/clients.ts import ../store/store.js: host — the host's machine
+demos/todo/app/host.ts import node:crypto: host — the host's library
+demos/todo/app/host.ts derive: host — the deployment's derivation registry, its link types' function (the settings table's derivation registry row)
+demos/todo/app/host.ts registerSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts verifySeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts SCRYPT: host — the deployment's derivation registry, the password type's parameters (the settings table's derivation registry row)
+demos/todo/app/host.ts KEY_BYTES: host — the deployment's derivation registry, the password type's parameters (the settings table's derivation registry row)
+demos/todo/app/host.ts derivePassword: host — the deployment's derivation registry, the password type's function (the settings table's derivation registry row)
+demos/todo/app/host.ts checkPassword: host — the deployment's derivation registry, the password type's check (the settings table's derivation registry row)
+demos/todo/app/host.ts registerPasswordSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts verifyPasswordSeam: host — the deployment's derivation registry at the seam (the settings table's derivation registry row)
+demos/todo/app/host.ts drawLinkToken: host — the token draws at the seam (App permission 13, 29, 44, 82)
+demos/todo/app/host.ts injection: host — the token draws at the seam, by each draw's own name, for a printed step's `injected` (App permission 13, 29, 44)
+demos/todo/app/host.ts Mail: host — the hand-off to the mail transport after commit (App answer 19)
+demos/todo/app/host.ts declarations: host — the deployment's declarations, read at start
+demos/todo/app/host.ts deploymentFails: host — the deployment's declarations held against the runtime's bounds at start

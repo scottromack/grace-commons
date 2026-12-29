@@ -18,7 +18,7 @@ NOTE: self-classification — this document obeys itself: fences classify by fir
 
 ### 1. Core Principles
 
-NOTE: What the grammar admits, who decides, and why it stays small: a form joins only when real patterns keep needing it, so hard behaviour is built from many short rules. The shortest rule in the library, from Recoverable Invocation: `yield 1: [Yield] MUST NOT write.`
+NOTE: What the grammar admits, who decides, and why it stays small: a form joins only when real patterns keep needing it, so hard behaviour is built from many short rules. The shortest rule in the library, from Durable Intent: `yield 1: [Yield] MUST NOT write.`
 
 ```
 Principle 1: The grammar MUST contain only forms earned by repeated use in real specifications.
@@ -189,9 +189,9 @@ NOTE: a copula enumeration is *X is one of a, b, c*.
 NOTE: the forms Rule shape 9 through 13 settle, from the grammar's run over the corpus: a citation mid-rule, `(Execution Contract Read 1) THEN ...`, moves to the rule's end; `invalid-request(step-3)` and `act-in-flight(invocation id)` sit in a code span; a tuple such as `(kind, act key)` sits in a code span, and a gloss in parentheses is rephrased; `[Assign], [Recall] and [Reassign] MUST append ...` joins its subjects in lower case, since upper-case AND joins a condition's clauses and an object's members; `a consent id that DOES NOT EQUAL blank AND DOES NOT EXCEED the string cap` and `PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16` are each one obligation.
 
 WHY:
-Rule shape 9 through 13 are v0.76's, the maintainer's ruling of 2026-11-27, 8:02 to 8:06 AM Central, on the grammar's run over the corpus: a citation that stands mid-rule cuts the statement in two, and the parser reads a closing citation alone, as `tools/grace/normalize.py` lowers a rule's cited field; an arm's payload against the arm's name is a spelling, so the payload sits in a code span as other spellings do (Earned vocabulary 16); a list of one subject's predicates, or of citations, adds no act, so the list obliges once.
+Rule shape 9 through 13 are v0.76's, on the grammar's run over the corpus: a citation that stands mid-rule cuts the statement in two, and the parser reads a closing citation alone, as `tools/grace/normalize.py` lowers a rule's cited field; an arm's payload against the arm's name is a spelling, so the payload sits in a code span as other spellings do (Earned vocabulary 16); a list of one subject's predicates, or of citations, adds no act, so the list obliges once.
 
-A label is read by people before a parser: *Non-goal 4* says where to look, *NG4* says nothing. Never mint an acronym (the entry *Never mint an acronym* in `spec-format.md`). In the section shape a rule's family is the heading it sits under, so Rule shape 7 reads as it read through v0.74; in the tree order a rule stands where its subject is first used, an Identity rule after the term entry of the field it rules over, and its standard family names it there (v0.75, the maintainer's approval of the tree order on 2026-11-18 and his question the same day, "should the parser be that brittle?").
+A label is read by people before a parser: *Non-goal 4* says where to look, *NG4* says nothing. Never mint an acronym (the entry *Never mint an acronym* in `spec-format.md`). In the section shape a rule's family is the heading it sits under, so Rule shape 7 reads as it read through v0.74; in the tree order a rule stands where its subject is first used, an Identity rule after the term entry of the field it rules over, and its standard family names it there (v0.75, the tree order approved on 2026-11-18).
 
 #### Standard label families
 
@@ -219,8 +219,10 @@ NOTE: the promotion census is `tools/grace/cites.py --drift`'s, checked by `lint
 
 NOTE: a pattern writes a move as what may not happen, *a cancelled status MUST NOT move to active*, or as where a record stands, the State family's EXACTLY ONE OF, never as a move a record owes; `tools/grace/check.py`'s `R-invariant-move` gates `MUST move` inside the Invariant family (Standard label 14).
 
+NOTE: a check that an auditor MUST find EVERY record carrying some fields tests that every record carries them, and a record that lacks one fails it. From Product Catalog: `An auditor MUST find EVERY product carrying product id, name AND options (State 1).` A check whose property is a relation to another record is written with `find no`, as Product Catalog's Check 1.3 is.
+
 WHY:
-Standard label 4 through 8 are the promotion path; the threshold is a count because the grammar carries no `≥`. Standard label 7 is the gate that matters: three names prove recurrence and nothing about meaning — the drift pass separates *the same word* from *the same concept*. Standard label 9 and 10 settle position from the dependence order a spec's sections already follow; Standard label 11 and 12 let an instrument read a spec's shape without a spec declaring it. A family carries meaning the rule's own words leave out, and declaring the families once makes that meaning owned rather than conventional (Principle 9 through 11). They are declared beside the heading tables rather than here because a family is the label of a heading: one list, in the document that owns the headings, where the instruments already read them, and two lists of one thing drift. Standard label 13 and 14 keep a safety claim from reading as a liveness claim: *A status MUST move from pending to …* obliges every pending record to move, so a pending record nobody resolves breaks a rule meant only to say which way a move goes. Standard label 15 and 16 keep an invariant something the records can falsify (Scott, 2026-12-01 12:04 PM Central, on the open question of the world-scope invariant): a rule about what the specification cannot observe, as every transmission of a subject's data, is the deployment's to meet, counted on its own line by `tools/harness/coverage.py` and never as checked or proved, and inside an app a bond closes the half the app can reach.
+Standard label 4 through 8 are the promotion path; the threshold is a count because the grammar carries no `≥`. Standard label 7 is the gate that matters: three names prove recurrence and nothing about meaning — the drift pass separates *the same word* from *the same concept*. Standard label 9 and 10 settle position from the dependence order a spec's sections already follow; Standard label 11 and 12 let an instrument read a spec's shape without a spec declaring it. A family carries meaning the rule's own words leave out, and declaring the families once makes that meaning owned rather than conventional (Principle 9 through 11). They are declared beside the heading tables rather than here because a family is the label of a heading: one list, in the document that owns the headings, where the instruments already read them, and two lists of one thing drift. Standard label 13 and 14 keep a safety claim from reading as a liveness claim: *A status MUST move from pending to …* obliges every pending record to move, so a pending record nobody resolves breaks a rule meant only to say which way a move goes. Standard label 15 and 16 keep an invariant something the records can falsify: a rule about what the specification cannot observe, as every transmission of a subject's data, is the deployment's to meet, counted on its own line by `tools/harness/coverage.py` and never as checked or proved, and inside an app a bond closes the half the app can reach.
 
 #### Casing tiers
 
@@ -308,11 +310,11 @@ Authority:
 
 Term IS AUTHORITATIVE FOR: is the one source that settles the named fact.
 
-A word or phrase a rule depends on is either a keyword, declared once in this list, or plain English that means what English means. There is no third kind: no defined phrase-term sits between them (Scott, 2026-12-23 9:15 AM Central).
+A word or phrase a rule depends on is either a keyword, declared once in this list, or plain English that means what English means. There is no third kind: no defined phrase-term sits between them.
 
-A specification borrows the established name for what it names, and invents a name only where the field has none: in specifications, least surprise is least invention (Scott, 2026-12-23 10:07 AM Central).
+A specification borrows the established name for what it names, and invents a name only where the field has none: in specifications, least surprise is least invention.
 
-At the higher level Grace pushes for the smallest number of well-defined layers possible: a design choice that adds a layer says which layer it replaces, or why none can carry it (Scott, 2026-12-23 9:16 AM Central).
+At the higher level Grace pushes for the smallest number of well-defined layers possible: a design choice that adds a layer says which layer it replaces, or why none can carry it.
 
 #### Standard sentences
 
@@ -346,7 +348,7 @@ NOTE: the forms in use, from Cart: `Two lines one cart carries MUST NOT share an
 NOTE: a key over several fields, a key over some of a record type's records (`Two active subscriptions`) and a link to a constituent's record from a composition have no standard sentence yet; `tools/linter/lint.py` reports each as said another way, and the maintainer decides its form.
 
 WHY:
-One claim, one sentence: a reader, the IR and a generator of the data half read a key, a link or a range in one form, so the generator needs no code for any one pattern. The form is admitted under Principle 2: the concept recurs across the specifications and is contested, read two ways by the generator that met the variants, and the maintainer decided on 2026-11-19 at 9:39 PM Central (Principle 8). Standard sentence 7 opens a retirement (Term retirement) of every other way of saying a data claim, which the reorganisation sweep closes one pattern at a time; `lint.py`'s `Y-key-sentence`, `Y-owner-key-sentence`, `Y-link-sentence`, `Y-range-sentence` and `Y-record-type` report each one left and stay advisory until the sweep is done, and `tools/grace/ir.py` reads each standard sentence into the IR's keys, links, ranges and records (Standard sentence 8). A link's field may be the linked record type's, since one term entry names one field, and the record that carries another record's id carries that record's term entry.
+One claim, one sentence: a reader, the IR and a generator of the data half read a key, a link or a range in one form, so the generator needs no code for any one pattern. The form is admitted under Principle 2: the concept recurs across the specifications and is contested, read two ways by the generator that met the variants, and the maintainer decided (Principle 8). Standard sentence 7 opens a retirement (Term retirement) of every other way of saying a data claim, which the reorganisation sweep closes one pattern at a time; `lint.py`'s `Y-key-sentence`, `Y-owner-key-sentence`, `Y-link-sentence`, `Y-range-sentence` and `Y-record-type` report each one left and stay advisory until the sweep is done, and `tools/grace/ir.py` reads each standard sentence into the IR's keys, links, ranges and records (Standard sentence 8). A link's field may be the linked record type's, since one term entry names one field, and the record that carries another record's id carries that record's term entry.
 
 ---
 
@@ -433,17 +435,17 @@ Earned vocabulary 28: The parser MUST read `the <name> the call carries` and `a 
 ```
 
 WHY:
-Earned vocabulary 27 and 28 are v0.77's, the maintainer's ruling of 2026-11-28, 2:44 PM Central ("yes to all six", on the language fixes the to-do app's lowering measure found): `IF the list id EQUALS blank` in List Operation 1 names the list id the call carries, as `the list id the call carries` and `a supplied ttl` do in other specifications, and twelve rules of the to-do app's atoms rest on reading it so. The longer spellings stay legal and mean the same.
+Earned vocabulary 27 and 28 are v0.77's, on the language fixes the to-do app's lowering measure found: `IF the list id EQUALS blank` in List Operation 1 names the list id the call carries, as `the list id the call carries` and `a supplied ttl` do in other specifications, and twelve rules of the to-do app's atoms rest on reading it so. The longer spellings stay legal and mean the same.
 
-Earned vocabulary 23 through 26 are v0.76's, the maintainer's ruling of 2026-11-27, 8:02 to 8:06 AM Central. A predicate is the corpus's commonest condition, `IF the database refuses the write`, 382 rules when the grammar first read the corpus: a declared verb reads one way, and rephrasing each as a comparison buys nothing. A relative comparison names a thing by a test, `a value that DOES NOT EQUAL blank`; one to a subject, an object or a clause, because the phrase *a field whose value EQUALS blank* reads the same as the comparison of *a field whose value* with blank, and a second operator in one phrase has two readings. Could and cannot inside a phrase say what is possible, `every code that could land on more than one side of the commit`, and the three modals stay the only obligations. A proper name is the dictionary's, never minted: *European* in *the European Union*; a negative number stays a named term (Closed vocabulary 34).
+Earned vocabulary 23 through 26 are v0.76's. A predicate is the corpus's commonest condition, `IF the database refuses the write`, 382 rules when the grammar first read the corpus: a declared verb reads one way, and rephrasing each as a comparison buys nothing. A relative comparison names a thing by a test, `a value that DOES NOT EQUAL blank`; one to a subject, an object or a clause, because the phrase *a field whose value EQUALS blank* reads the same as the comparison of *a field whose value* with blank, and a second operator in one phrase has two readings. Could and cannot inside a phrase say what is possible, `every code that could land on more than one side of the commit`, and the three modals stay the only obligations. A proper name is the dictionary's, never minted: *European* in *the European Union*; a negative number stays a named term (Closed vocabulary 34).
 
-One operator, one sense, each sense its line under Keywords (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, Audit Trail's *tail*, bare *section* beside *critical section*) are history, in the Changes section.
+One operator, one sense, each sense its line under Keywords (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, bare *section* beside *critical section*) are history, kept in git, as [the NOTE at this document's head](#changes) says.
 
 ---
 
 ### 5. Earned Tails
 
-NOTE: The endings that narrow a rule: ONLY AFTER, ONLY IF, WITHIN, PER and BEFORE. From Audit Trail: `Invariant 1.2: [Record Action] MUST NOT append BEFORE attesting.`
+NOTE: The endings that narrow a rule: ONLY AFTER, ONLY IF, WITHIN, PER and BEFORE. From Credential: `Operation 20: [Verify] MUST NOT check presented material BEFORE the window reading.`
 
 Term tail: `ONLY AFTER term` | `ONLY IF condition` | `WITHIN term` | `PER term` | `BEFORE term` (under MUST NOT only, Timing 5) — each word's meaning its line under Keywords.
 
@@ -482,13 +484,13 @@ Timing 13: A reader MUST NOT infer timing from rule order.
 WHY:
 `run_floor MUST NOT EXCEED run_bound` means `run_bound ≥ run_floor`. Timing 12 is no new form — a permission gated on a condition. A bound whose two readings, at or past, make different rules real is written by Timing 9 or Timing 12, so equality falls on a named side and no specification restates it. Positive `MUST … BEFORE` smuggles a liveness claim into an ordering claim; liveness goes through WITHIN.
 
-Term run_floor: `(hold_bound + closure_latency)` — Recoverable Invocation's declaration, borrowed with the name.
+Term run_floor: `(hold_bound + closure_latency)` — declared here for the example, over hold_bound and closure_latency.
 
 ---
 
 ### 7. WHEN Blocks
 
-NOTE: One condition over several rules: a WHEN line, then the rules it governs, indented under it. From Recoverable Invocation, a block's first line: `resolve 14: WHEN no closing stands:`
+NOTE: One condition over several rules: a WHEN line, then the rules it governs, indented under it. From Escalation, a block's first line: `resolve 14: WHEN no closing stands:`
 
 ```
 WHEN block 1: The parser MUST read EVERY child of a WHEN block as an independent rule.
@@ -555,7 +557,7 @@ Hard invariant 37: The parser MUST reject a division whose definition names no r
 Hard invariant 25: The parser MUST reserve the label a tombstone carries, wherever the tombstone stands in the spec, whatever the spec's status.
 Hard invariant 26: A writer MUST NOT renumber an invariant.
 Hard invariant 27: A writer MUST NOT reuse a tombstoned label.
-Hard invariant 28: A normative block MUST name another spec by the spec's name alone, written before the label in a cross-spec reference — `Lease Operation 2`, `Audit Trail Invariant 1.2`.
+Hard invariant 28: A normative block MUST name another spec by the spec's name alone, written before the label in a cross-spec reference — `Lease Operation 2`, `Sweep Invariant 4.2`.
 Hard invariant 29: The parser MUST read a range citation as a cross-rule reference to EVERY label of the cited family from the first number through the last number.
 Hard invariant 30: The parser MUST reject a range citation whose last number does not follow the first number.
 Hard invariant 31: The parser MUST reject a run of labels written in a form other than the range citation.
@@ -566,7 +568,7 @@ Hard invariant 34: The parser MUST reject `NOT EXCEEDS`.
 
 Term pronoun: it | its | itself | they | their | them | he | she | his | her, and this, that, these, those standing alone — the set Hard invariant 4 rejects and `tools/grace/check.py` enforces; a relative whose, that or which opening a clause is not a pronoun.
 
-Term tombstone: a line inside a normative block in the form `Deleted: Label. The owner, and why.` — the label, a period, one space, and a sentence ending with a period; it reserves the label (Hard invariant 25, Hard invariant 27), carries no obligation, and is recognized by that form alone. It stands in the spec whatever the spec's status: where the rule stood, or in a bare fence after the Ledger's own (the history files that held the tombstones of done specs left the tree on 2026-12-23, Scott, 2026-12-23 12:47 PM Central, "Delete and let Git sort it out"); the label is reserved wherever the line stands.
+Term tombstone: a line inside a normative block in the form `Deleted: Label. The owner, and why.` — the label, a period, one space, and a sentence ending with a period; it reserves the label (Hard invariant 25, Hard invariant 27), carries no obligation, and is recognized by that form alone. It stands in the spec whatever the spec's status: where the rule stood, or in a bare fence after the Ledger's own (the history files that held the tombstones of done specs left the tree on 2026-12-23); the label is reserved wherever the line stands.
 
 Term range citation: a run of labels of one family written as the first label, the word through and the last number — `Operation 3 through 7`, `Invariant 2.1 through 2.4`, `reconcile step 5.2 through 5.4`; a cross-spec range names the spec first (Hard invariant 28); the family is written once and singular, the last number carries the first number's shape, and both ends are included.
 
@@ -642,13 +644,13 @@ Term actor: a declared identifier that may serve as a rule's subject.
 Term agent: an actor that can perform a rule's verb — the grammar; the lock list (Section 17); the parser; a specification (a spec); a citing spec; an owner (the spec that declares a term); a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; a maintainer; a party. A rule whose subject is an actor and not an agent constrains the writer (obey).
 
 WHY:
-Closed vocabulary 35 and Term effect verbs are v0.77's, the maintainer's ruling of 2026-11-28, 2:44 PM Central. The 190 rules of the to-do app's ten atoms that step an action's records carry 27 verbs after the modal, and these ten carry 158 of them: record 46, answer 32, write 29, stand 18, stamp 16, take out 6, append 6, give 2, leave 2, replace 1. Each specification's Term record verbs still lists the verbs flat and stays as it is. The other seventeen, carry first among them, which states what a record holds rather than a change, keep the sense their specification gives them.
+Closed vocabulary 35 and Term effect verbs are v0.77's. The 190 rules of the to-do app's ten atoms that step an action's records carry 27 verbs after the modal, and these ten carry 158 of them: record 46, answer 32, write 29, stand 18, stamp 16, take out 6, append 6, give 2, leave 2, replace 1. Each specification's Term record verbs still lists the verbs flat and stays as it is. The other seventeen, carry first among them, which states what a record holds rather than a change, keep the sense their specification gives them.
 
-A named expression has one owner, and a diff can match it by name. Closed vocabulary 8 is what rejects the passive — no declared record verb after the modal. A citation form lets a composition use a constituent's term without restating it.
+A named expression has one owner, and a diff can match it by name. Closed vocabulary 8 is what rejects the passive — no declared record verb after the modal. A citation form lets a specification use a term declared elsewhere without restating it.
 
 ```
 NOTE:
-record verb record_action: Audit Trail
+From Event Log: `Term cited: malformed, omitted, event id: Shared vocabulary.`
 ```
 
 #### This document's own vocabulary
@@ -665,7 +667,7 @@ Term bounds: empty.
 
 Term cadences: empty.
 
-Term terms: contested, hold_bound, run_floor and the bounds the examples compute over — completion_bound, closure_latency, journal_write_bound, read_bound, borrowed from Recoverable Invocation and exemplars here, never citations (Hard invariant 28 does not reach an example) — and every other name declared in this document — a comprehension over the document's `Term` lines, determinate by construction.
+Term terms: contested, hold_bound, run_floor and the bounds the examples compute over — completion_bound, closure_latency, journal_write_bound, read_bound, borrowed, under their spaced names, from Durable Intent's and Sweep's bounds (invocation completion bound, closure latency, journal write bound, read bound) and exemplars here, never citations (Hard invariant 28 does not reach an example) — and every other name declared in this document — a comprehension over the document's `Term` lines, determinate by construction.
 
 Term value sets: force; quantifier, modal, condition operator; tail; diff result — ADDED | REMOVED | CHANGED; category (declared once, at `Term category`; cited here by Closed vocabulary 15).
 
@@ -713,7 +715,7 @@ Reverse diff 5: The reverse diff MUST NOT report a change to WHY: or UX:.
 
 ### 14. Candidate Forms
 
-NOTE: Forms on trial, which carry no force until the grammar admits them; the Watch list of cures the rounds keep making is in [governance](governance.md#watch-list). From Recoverable Invocation: `service identity 2: PROVISIONAL: Invariant 4's liveness arm DEGRADES TO surfaced under service identity EQUALS none.`
+NOTE: Forms on trial, which carry no force until the grammar admits them; the Watch list of cures the rounds keep making is in [governance](governance.md#watch-list). From Escalation: `Invariant 4.7: PROVISIONAL: Sweep Invariant 4.2 DEGRADES TO Invariant 4.6, and to Invariant 4.11 for a kind whose credential-refused stands.`
 
 ```
 Candidate form 1: The parser MUST treat a form as provisional until the lock list admits the form.

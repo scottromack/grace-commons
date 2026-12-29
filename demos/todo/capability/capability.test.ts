@@ -1,6 +1,7 @@
 // ai-built (capability.sdd): Capability's Allocate, Redeem and Read against the page's own rules, case tables and
-// examples (library/atoms/capability.idd: Operation 1 to 33, 50 to 54, 68 to 81, Expiry 2 to 7, Invariant 1.1, 10.1,
-// 13.1 to 13.4, String 7, Check 4.4), each function alone, then through the runner on the store GRACE_STORE names
+// examples (library/atoms/capability.idd at 4fd622c1: Operation 1 to 33, 51 to 54, 68 to 81, Expiry 2 to 7, Invariant
+// 1.1, 10.1, 12.2, 13.1 to 13.4, String 1 to 4 and 7, Check 4.4; Execution Contract Read 5, Read 6, Refusal 1), each
+// function alone, then through the runner on the store GRACE_STORE names
 // (memory by default, XTDB under test:xtdb), the host supplying the token material and the digests at the seam.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
@@ -95,7 +96,7 @@ test("Redeem answers revoked, and not-known for a digest naming nothing or a mal
   assert.deepEqual(answer(redeem(rt, { ...reads(T0, cap()), tokenDigest: "dg_7f3a" }, "t".repeat(1025))), { tag: "invalid", value: { tag: "notKnown" } });
 });
 
-test("Read answers the matching capabilities with their effective status and id, and writes nothing (Operation 50 to 52, 74; Term filter)", () => {
+test("Read answers the matching capabilities with their effective status and id, and writes nothing (Execution Contract Read 5, Read 6; Operation 51, 52, 74; Term filter)", () => {
   const now = "2026-09-01T11:00:00Z";
   const a = cap();                                                                            // lapsed: reads expired
   const b = cap({ tokenDigest: "dg_b", capabilityId: "cap_02", allocatedAt: "2026-09-01T08:00:00Z", expiresAt: none }); // no expiry
@@ -115,6 +116,41 @@ test("Read answers no capability for a blank or over-cap value, another field, o
   for (const f of [{ capabilityId: "" }, { allocatorRef: "x".repeat(1025) }, { scope: "reset-password::acct_a9931" },
                    { capabilityId: ["cap_01", "cap_02"] }, null, "cap_01"])
     assert.deepEqual(r(f), [], JSON.stringify(f));
+});
+
+test("Read answers the whole match, uncapped, in Read 5's order (Execution Contract Read 5, Read 6)", () => {
+  const many = Array.from({ length: 1500 }, (_, i) =>
+    cap({ tokenDigest: `dg_${i}`, capabilityId: `cap_${String(1500 - i).padStart(4, "0")}`, expiresAt: none,
+          allocatedAt: i % 2 ? T0 : "2026-09-01T08:00:00Z" }));
+  const out = (read(rt, reads(T0, ...many), { allocatorRef: "recovery_svc_r01" }) as any).value.answer;
+  assert.equal(out.length, 1500);
+  const key = (x: any) => `${Date.parse(x.allocatedAt)} ${x.capabilityId}`;
+  assert.deepEqual(out.map(key), [...out.map(key)].sort());
+  assert.equal(out[0].allocatedAt, "2026-09-01T08:00:00Z");
+});
+
+test("Strings are compared as given: nothing trimmed, normalized or case-folded (String 1 to 4)", () => {
+  const x: any = allocate(rt, reads(T0), " recovery_svc_r01", "Caf\u00e9");
+  assert.equal(x.value.writes[0].value.allocatorRef, " recovery_svc_r01");
+  assert.equal(x.value.writes[0].value.scope, "Caf\u00e9");
+  const r = (filter: unknown) => (read(rt, reads(T0, cap({ capabilityId: "Cap_\u00e9" })), filter) as any).value.answer.length;
+  assert.equal(r({ capabilityId: "Cap_\u00e9" }), 1);
+  for (const v of ["cap_\u00e9", "Cap_e\u0301", " Cap_\u00e9", "Cap_\u00e9 "]) assert.equal(r({ capabilityId: v }), 0, v);
+});
+
+test("Allocate answers invalid-request ahead of storage-failure, the refusal listed first (Execution Contract Refusal 1)", () => {
+  assert.equal(tag(allocate(rt, reads(T0, cap()), "a1", "")), "left:invalidRequest");
+  assert.equal(tag(allocate(rt, reads(T0, cap()), "a1", "s", 0)), "left:invalidRequest");
+});
+
+test("An instance whose default capability lifespan is no window length above the zero duration does not start (Operation 11, 80; Capability requirement 6)", () => {
+  for (const d of [0, -60, 1.5, "3600", "PT1H", NO_EXPIRY]) {
+    const bad = { ...rt, defaultCapabilityLifespan: d };
+    assert.throws(() => allocate(bad, reads(T0), "a1", "s", 1, 600), /Operation 11, Operation 80/, JSON.stringify(d));
+    assert.throws(() => redeem(bad, { ...reads(T0, cap()), tokenDigest: "dg_7f3a" }, "t"), /Operation 11/);
+    assert.throws(() => read(bad, reads(T0, cap()), {}), /Operation 11/);
+  }
+  assert.equal(tag(allocate({ ...rt, defaultCapabilityLifespan: 1 }, reads(T0), "a1", "s")), "right");
 });
 
 test("Read never shows expired for a capability carrying no expiry instant (Check 4.4; Invariant 10.1)", () => {
