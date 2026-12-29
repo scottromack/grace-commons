@@ -74,22 +74,35 @@ for atom in $ATOMS; do
       cmp -s "$WORK/printed-app/src/main/rocq/grace/$f.v" "$APPP/printed/grace/$f.v" || { echo "rocq-check: shared-todo: the printed $f.v differs from $APPP/printed/grace/$f.v" >&2; exit 1; }
     done
     no_unit_value "$WORK/printed-app/src/main/rocq/grace" shared-todo
-    for f in shared_todo_key_statements shared_todo_keys shared_todo_value_statements shared_todo_values shared_todo_bond_statements shared_todo_bonds shared_todo_gate_statements shared_todo_gates twins/shared_todo_bond_twin_statements twins/shared_todo_bond_twins twins/shared_todo_twin_statements twins/shared_todo_twins twins/shared_todo_gate_twin_statements twins/shared_todo_gate_twins; do
+    for f in shared_todo_key_statements shared_todo_keys shared_todo_value_statements shared_todo_values shared_todo_bond_statements shared_todo_bonds shared_todo_gate_statements shared_todo_gates twins/shared_todo_bond_twin_statements twins/shared_todo_bond_twins twins/shared_todo_bond_twin_false twins/shared_todo_twin_statements twins/shared_todo_twins twins/shared_todo_gate_twin_statements twins/shared_todo_gate_twins shared_todo_gate_entry_statements shared_todo_gate_entries twins/shared_todo_gate_entry_twin_statements twins/shared_todo_gate_entry_twins; do
       cmp -s "$WORK/statements-app/$f.v" "$APPP/$f.v" || { echo "rocq-check: shared-todo: the statements printed differ from $APPP/$f.v" >&2; diff "$WORK/statements-app/$f.v" "$APPP/$f.v" | head -20 >&2; exit 1; }
     done
     echo "rocq-check: shared-todo: the step module and the runner printed again, the same as the proof folder's four files; $(grep -c '^Definition key_' "$APPP/shared_todo_key_statements.v") key statements, $(grep -c '^Definition value_' "$APPP/shared_todo_value_statements.v") value statements ($(grep -c 'key_same ' "$APPP/shared_todo_value_statements.v") key_same, $(grep -c 'key_held ' "$APPP/shared_todo_value_statements.v") key_held), $(grep -c '^Definition reach_' "$APPP/shared_todo_value_statements.v") reached, $(grep -c '^Definition absent_' "$APPP/shared_todo_value_statements.v") able to say absent, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_twin_statements.v") twins, $(grep -c '_false :' "$APPP/twins/shared_todo_twins.v") shown false, printed again and the same"
-    echo "rocq-check: shared-todo: the key bond over the runner's entries printed again, the same as the proof folder's files; $(grep -c '^Definition bond_' "$APPP/shared_todo_bond_statements.v") bond_in_step statements, $(grep -c '^Theorem' "$APPP/shared_todo_bonds.v") proved by bond_proof, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_bond_twin_statements.v") planted bugs, $(grep -c '^Goal' "$APPP/twins/shared_todo_bond_twins.v") shown not proved by it"
+    echo "rocq-check: shared-todo: the key bond over the runner's entries printed again, the same as the proof folder's files; $(grep -c '^Definition bond_' "$APPP/shared_todo_bond_statements.v") bond_in_step statements, $(grep -c '^Theorem' "$APPP/shared_todo_bonds.v") proved by bond_proof, $(grep -c '^Definition twin_' "$APPP/twins/shared_todo_bond_twin_statements.v") planted bugs, $(grep -c '^Theorem' "$APPP/twins/shared_todo_bond_twin_false.v") shown false by a computed case (entries_witness.v), $(grep -c '^Goal' "$APPP/twins/shared_todo_bond_twins.v") shown not proved by bond_proof"
     echo "rocq-check: shared-todo: the permission gate printed again, the same as the proof folder's four files; $(grep -c '^Definition gate_.*_ends' "$APPP/shared_todo_gate_statements.v") checks stated in $(grep -c '^Definition gate_.*_known' "$APPP/shared_todo_gate_statements.v") steps ($(grep -c '^Definition gate_.*_asks' "$APPP/shared_todo_gate_statements.v") the need names, asked of the known caller for its scope), $(grep -c '^Theorem' "$APPP/shared_todo_gates.v") theorems, $(grep -c '^Theorem' "$APPP/twins/shared_todo_gate_twins.v") planted bugs shown false"
+    # The count of the permission checks (unit `proof: the permission gate is stated over the entries the runner keeps`, step 5): each check is
+    # counted once, stated over the entries the runner keeps, stated over the flat step alone (its step has no entry form yet, and the entry file's
+    # closing comment names it with that reason) or named; the three add to the checks the two statement files hold between them, read again here
+    # from the files and not from the printer's own line, and the run fails where they do not.
+    GE=$APPP/shared_todo_gate_entry_statements.v; GF=$APPP/shared_todo_gate_statements.v
+    g_all=$({ grep -ohE '^Definition gate_[A-Za-z0-9]+_[0-9]+_ends(_e)? ' "$GF" "$GE" || true; } | sed -E 's/^Definition (gate_[A-Za-z0-9]+_[0-9]+)_ends.*/\1/' | sort -u | wc -l | tr -d ' ')
+    g_ent=$(grep -cE '^Definition gate_[A-Za-z0-9]+_[0-9]+_ends_e ' "$GE" || true)
+    g_flat=$(grep -c '^(\* flat only: ' "$GE" || true); g_named=$(grep -c '^(\* named: ' "$GE" || true)
+    g_steps_all=$({ grep -ohE '^Definition gate_[A-Za-z0-9]+_known(_e)? ' "$GF" "$GE" || true; } | sed -E 's/^Definition (gate_[A-Za-z0-9]+)_known.*/\1/' | sort -u | wc -l | tr -d ' ')
+    g_said=$(grep -oE '^\(\* count: [0-9]+ checks in [0-9]+ steps = [0-9]+ over entries \+ [0-9]+ over the flat step alone \+ [0-9]+ named' "$GE" || true)
+    [ "$((g_ent + g_flat + g_named))" = "$g_all" ] || { echo "rocq-check: shared-todo: the permission checks fall: $g_ent over the entries + $g_flat over the flat step alone + $g_named named is not the $g_all the statement files hold" >&2; exit 1; }
+    [ "$g_said" = "(* count: $g_all checks in $g_steps_all steps = $g_ent over entries + $g_flat over the flat step alone + $g_named named" ] || { echo "rocq-check: shared-todo: the entry statements' count line says \`$g_said\` and the files say $g_all checks in $g_steps_all steps = $g_ent + $g_flat + $g_named" >&2; exit 1; }
+    echo "rocq-check: shared-todo: the permission gate over the runner's entries printed again, the same as the proof folder's four files; $g_all checks in $g_steps_all steps = $g_ent stated over the entries + $g_flat over the flat step alone (no entry form yet, each named with its reason) + $g_named named; $(grep -c '^Theorem' "$APPP/shared_todo_gate_entries.v") theorems, $(grep -c '^Theorem' "$APPP/twins/shared_todo_gate_entry_twins.v") planted bugs shown false"
     # The kinds' promises are hand-written once (key_form.v and gate_form.v name the rules of library/bonds.md they state on a `states:` line); the
     # text of each is kept in key_rules.txt, copied from the page here and never typed, and a rule whose text on the page is no
     # longer the kept text fails the run, named. GRACE_KEEP_RULES=1 copies the page's texts again (after the promise is read anew).
     states=""
-    for pf in key_form gate_form; do
+    for pf in key_form gate_form gate_entries_form; do
       line1=$(grep -oE '\(\* states: [^*]*\*\)' "$APPP/$pf.v" || true)
       [ -n "$line1" ] || { echo "rocq-check: shared-todo: $pf.v names no rule of library/bonds.md on a \`states:\` line" >&2; exit 1; }
       states="$states$(printf '%s\n' "$line1" | sed -E 's/^\(\* states: //; s/ \*\)$//; s/, /\n/g')"$'\n'
     done
-    states=$(printf '%s' "$states" | sed '/^$/d')
+    states=$(printf '%s' "$states" | sed '/^$/d' | awk '!seen[$0]++')    # a rule a second promise states again (the entries form's are the flat form's) is kept once
     : > "$WORK/key_rules.txt"
     while IFS= read -r rule; do
       line=$(grep -E "^$rule: " "$ROOT/library/bonds.md" || true)
