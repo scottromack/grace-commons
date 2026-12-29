@@ -5,34 +5,6 @@ Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.co
 Require Import grace.shared_todo_seam grace.shared_todo_service key_form key_witness shared_todo_value_statements.
 Import ListNotations. Open Scope string_scope.
 
-Theorem value_key_addTask_3_w1_holds : value_key_addTask_3_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_addTask_3_w1_holds.
-
-Theorem reach_addTask_Task_Add_holds : reach_addTask_Task_Add.
-Proof. unfold reach_addTask_Task_Add. reach false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions reach_addTask_Task_Add_holds.
-
-Theorem value_key_addTask_3_w2_holds : value_key_addTask_3_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_addTask_3_w2_holds.
-
-Theorem reach_addTask_task_Ordering_Place_Item_holds : reach_addTask_task_Ordering_Place_Item.
-Proof. unfold reach_addTask_task_Ordering_Place_Item. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_addTask_task_Ordering_Place_Item_holds.
-
-Theorem value_key_addTask_3_w3_holds : value_key_addTask_3_w3.
-Proof. same_proof. Qed.
-Print Assumptions value_key_addTask_3_w3_holds.
-
-Theorem reach_addTask_list_Ordering_Place_Item_holds : reach_addTask_list_Ordering_Place_Item.
-Proof. unfold reach_addTask_list_Ordering_Place_Item. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_addTask_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_addTask_3_holds : absent_key_addTask_3.
-Proof. unfold absent_key_addTask_3. say_absent false ["valid"; "x"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_addTask_3_holds.
-
 Theorem value_key_editTask_3_w1_holds : value_key_editTask_3_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_editTask_3_w1_holds.
