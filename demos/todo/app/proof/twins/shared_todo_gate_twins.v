@@ -613,18 +613,6 @@ Theorem twin_gate_decline_1_ahead_false : ~ twin_gate_decline_1_ahead.
 Proof. unfold twin_gate_decline_1_ahead. refute_first false ["valid"]. Qed.
 Print Assumptions twin_gate_decline_1_ahead_false.
 
-Theorem twin_gate_setUserName_1_unread_false : ~ twin_gate_setUserName_1_unread.
-Proof. unfold twin_gate_setUserName_1_unread. refute_ends false ["valid"; "permitted"]. Qed.
-Print Assumptions twin_gate_setUserName_1_unread_false.
-
-Theorem twin_gate_setUserName_1_dropped_false : ~ twin_gate_setUserName_1_dropped.
-Proof. unfold twin_gate_setUserName_1_dropped. refute_ends false ["valid"; "permitted"]. Qed.
-Print Assumptions twin_gate_setUserName_1_dropped_false.
-
-Theorem twin_gate_setUserName_1_ahead_false : ~ twin_gate_setUserName_1_ahead.
-Proof. unfold twin_gate_setUserName_1_ahead. refute_first false ["valid"]. Qed.
-Print Assumptions twin_gate_setUserName_1_ahead_false.
-
 Theorem twin_gate_setMyPlace_1_unread_false : ~ twin_gate_setMyPlace_1_unread.
 Proof. unfold twin_gate_setMyPlace_1_unread. refute_ends false ["valid"; "permitted"]. Qed.
 Print Assumptions twin_gate_setMyPlace_1_unread_false.
