@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Comment lets people answer an item in their own words — a post, a product, a photo — and answer each other, so the comments on an item form a tree of replies. Every comment has one author for good; only that author can change the wording or take the comment back. A comment taken back keeps its place in the tree, so the replies under it still make sense, but shows no words. Every earlier wording stays readable to an auditor, because the database keeps each version of the record. Who may comment, whether the item exists, hiding someone else's comment, reactions on a comment, and telling the item's author each belong to another pattern, which is why one comment serves a forum, a shop's reviews and a photo page alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Wherever people are shown something, they want to say something about it, and then to answer what others said. This atom is that and nothing more. Three decisions carry the weight. A comment either answers the item or answers another comment, and a reply always sits on the same item as the comment it answers, so the tree never crosses items. Only the author changes or takes back a comment, so one person can never erase another's words through this atom; a moderator's hiding is a different act, owned elsewhere. And a comment taken back is kept as retracted with its place in the tree, so replies are never orphaned and the record of what was said survives in the database's history. The item is named by the deployment's own reference and never read, which is why one comment serves any item. Taken in from the Massachusetts Institute of Technology's sync-engine Commenting concept (Daniel Jackson's group), which removes a retracted comment and has no replies; a forum needs the tree and the history, so this one keeps both.
-
-</details>
+Comment lets people answer an item in their own words (a post, a product, a photo) and answer each other, so the comments on an item form a tree of replies. A comment has one author for good, and only that author can change its wording or take it back; a comment taken back keeps its place in the tree with no words, so the replies under it still make sense. Who may comment, whether the item exists, hiding someone else's comment, reactions and telling the item's author are left to other patterns. Also known as a comment thread, a discussion or a review.
 
 ## What it keeps
 
@@ -30,10 +23,6 @@ Wherever people are shown something, they want to say something about it, and th
 ```
 Identity 1: The atom MUST identify a comment by the comment's comment id.
 Identity 2: The atom MUST assign EVERY comment a comment id no other comment carries, from the comment id the deployment supplies (Capability requirement 7).
-Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term comment: one person's words on one item, answering the item or another comment on the item — a [Comment].
@@ -60,13 +49,9 @@ Term retracted: the status of a comment the author took back — [Retracted]; th
 
 #### Comment
 
-One person's words on one item: recorded by [Add] or [Reply], changed by [Edit], stood in [Retracted] by [Retract]; never removed by the atom.
-
 Kind: Type
 
 #### Parent
-
-The comment id of the comment a reply answers; a comment that is not a reply has none, and [List] answers it blank (Operation 28). Set once, never changed.
 
 Kind:       Field
 Field of:   Comment
@@ -74,15 +59,11 @@ Projection: parent_comment_id
 
 #### Comment Id
 
-The string the atom assigns a comment when the comment is added, carried by no other comment; never changed.
-
 Kind:       Field
 Field of:   Comment
 Projection: comment_id
 
 #### Target Reference
-
-Names the item a comment is on, in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint; whether it names a real item is a catalog's question.
 
 Kind:       Field
 Field of:   Comment
@@ -90,15 +71,11 @@ Projection: target_reference
 
 #### Author Reference
 
-Names the person who wrote the comment, in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint; set once, never changed.
-
 Kind:       Field
 Field of:   Comment
 Projection: author_reference
 
 #### Text
-
-The comment's words as the author wrote them; replaced by [Edit]. How they are drawn is the composing pattern's.
 
 Kind:       Field
 Field of:   Comment
@@ -106,15 +83,11 @@ Projection: text
 
 #### Added Instant
 
-The instant of the [Add] or [Reply] call that recorded the comment, stamped from the injected now; never changed.
-
 Kind:       Field
 Field of:   Comment
 Projection: added_instant
 
 #### Status
-
-Where a comment stands: [Shown] or [Retracted].
 
 Kind:       Field
 Field of:   Comment
@@ -122,15 +95,11 @@ Projection: status
 
 #### Shown
 
-The status of a comment whose words [List] answers.
-
 Kind:       Member
 Member of:  the status
 Projection: shown
 
 #### Retracted
-
-The status of a comment the author took back; [List] and [Read Comment] answer it with blank text, in its place in the tree.
 
 Kind:       Member
 Member of:  the status
@@ -167,8 +136,6 @@ Term wording action: [Add] | [Reply] | [Edit] — the actions that set a text.
 
 Term comment action: [Reply] | [Edit] | [Retract] | [Read Comment] — the actions that name a comment by comment id.
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the comments |
 |---|---|---|---|
 | a comment action | the comment id is not a string, or no comment carries it | [Unknown Comment] | none (Operation 4) |
@@ -178,18 +145,7 @@ The case space, and the rule that owns each case:
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
-- `add("", "bo", "Hi")` — rejected as [Invalid Target Reference]: the reference is blank.
-- `add("p-7", "bo", "   ")` — rejected as [Invalid Text]: the text is blank.
-- `reply("c-999", "bo", "Hi")` — rejected as [Unknown Comment]: no comment carries the comment id.
-- `edit("c-1", "ana", "Hi")` — rejected as [Not Author]: Bo wrote the comment.
-- `edit("c-1", "bo", "Hi")` once the comment is retracted — rejected as [Comment Retracted].
-- `retract("c-1", "bo")` a second time — answers ok and writes nothing (Operation 17).
-
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 #### Invalid Target Reference
-
-The refusal of a blank [Target Reference], one over the string cap, or one that is not a string, on [Add] (Operation 1, Operation 23).
 
 Kind:       Member
 Member of:  the action rejection
@@ -198,16 +154,12 @@ Projection: invalid-target-reference
 
 #### Invalid Author Reference
 
-The refusal of a blank [Author Reference], one over the string cap, or one that is not a string, on any writing call (Operation 2, Operation 24).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-author-reference
 
 #### Invalid Text
-
-The refusal of a blank [Text], one over the text cap, or one that is not a string, on [Add], [Reply] or [Edit] (Operation 3, Operation 25).
 
 Kind:       Member
 Member of:  the action rejection
@@ -216,16 +168,12 @@ Projection: invalid-text
 
 #### Unknown Comment
 
-The refusal of a [Comment Id] that is not a string or that no comment carries, on [Reply], [Edit], [Retract] or [Read Comment] (Operation 4).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: unknown-comment
 
 #### Not Author
-
-The refusal of an [Edit] or a [Retract] whose author reference is not the comment's (Operation 11, Operation 12).
 
 Kind:       Member
 Member of:  the action rejection
@@ -234,16 +182,12 @@ Projection: not-author
 
 #### Comment Retracted
 
-The refusal of an [Edit] on a [Retracted] comment (Operation 13).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: comment-retracted
 
 #### Storage Failure
-
-The refusal a writing call answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
 
 Kind:       Member
 Member of:  the action rejection
@@ -253,8 +197,6 @@ Projection: storage-failure
 ### Add
 
 #### Add
-
-Records a new [Comment] on an item for an author, with a [Text], [Shown], stamping its [Added Instant]. Answers the comment's [Comment Id].
 
 Kind: Operation
 
@@ -270,8 +212,6 @@ Operation 5: [Add] MUST record EXACTLY ONE comment carrying the target reference
 Operation 23: IF the target reference is malformed THEN [Add] MUST answer invalid-target-reference (Execution Contract Input 1).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the comments |
 |---|---|---|---|
 | [Add] | target reference, author reference and text valid, database accepts | the comment id | one comment lands on the item, shown, its added instant now (Operation 5, Operation 8 through 10) |
@@ -280,8 +220,6 @@ The case space, and the rule that owns each case:
 ### Reply
 
 #### Reply
-
-Records a new comment under a [Parent], on the parent's item, for an author, with a [Text], [Shown], stamping its [Added Instant]. Answers the new comment's [Comment Id].
 
 Kind: Operation
 
@@ -296,8 +234,6 @@ Operation 6: [Reply] MUST record EXACTLY ONE reply carrying the author reference
 Operation 7: [Reply] MUST stamp the reply with the comment id AND the target reference of the parent the call names.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the comments |
 |---|---|---|---|
 | [Reply] | the parent exists, author reference and text valid | the comment id | one reply lands under the parent, on the parent's item, shown (Operation 6 through 10, State 3, State 4) |
@@ -306,8 +242,6 @@ The case space, and the rule that owns each case:
 ### Edit
 
 #### Edit
-
-Replaces a shown comment's text, for the comment's author only; the earlier wording stays in the comment's history. Answers ok.
 
 Kind: Operation
 
@@ -324,8 +258,6 @@ Operation 14: [Edit] MUST replace the comment's text with the text of the call.
 Operation 15: [Edit] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the comments |
 |---|---|---|---|
 | [Edit] | the caller wrote the comment, the comment stands shown, text valid | ok | the text replaced; the earlier wording stays in the comment's history (Operation 14) |
@@ -335,8 +267,6 @@ The case space, and the rule that owns each case:
 ### Retract
 
 #### Retract
-
-Stands a comment in [Retracted], for the comment's author only, and removes nothing. A comment already retracted is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -353,8 +283,6 @@ Operation 17: IF the comment's status EQUALS retracted THEN [Retract] MUST NOT w
 Operation 18: [Retract] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the comments |
 |---|---|---|---|
 | [Retract] | the caller wrote the comment, the comment stands shown | ok | the comment stands retracted; nothing is removed (Operation 16, State 5) |
@@ -364,8 +292,6 @@ The case space, and the rule that owns each case:
 ### List
 
 #### List
-
-Answers every comment on one item, in Operation 19's order, each with its parent's comment id where the comment is a reply and a blank parent comment id where it is not, and a [Retracted] comment with blank text; changes nothing.
 
 Kind: Operation
 
@@ -384,8 +310,6 @@ Operation 27: [List] MUST answer the comment id of the parent for EVERY reply ca
 Operation 28: [List] MUST answer a blank parent comment id for EVERY comment carrying the target reference that is not a reply.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the comments |
 |---|---|---|---|
 | [List] | the item has comments | every comment, in Operation 19's order, each with the parent's comment id where the comment is a reply and a blank parent comment id where it is not, retracted ones with blank text | none (Operation 19, Operation 20, Operation 22, Operation 27, Operation 28) |
@@ -394,8 +318,6 @@ The case space, and the rule that owns each case:
 ### Read Comment
 
 #### Read Comment
-
-Answers one comment by its [Comment Id] and changes nothing: its comment id, target reference, author reference, text, added instant, status and, for a reply, the parent's comment id; the text is blank for a retracted comment. It is the read an app's referential integrity check makes on a comment id (Bonds Key 26).
 
 Kind: Operation
 
@@ -410,8 +332,6 @@ Operation 29: [Read Comment] MUST answer the comment's comment id, target refere
 Operation 30: [Read Comment] MUST NOT write.
 Operation 31: IF the comment's status EQUALS retracted THEN [Read Comment] MUST answer blank text.
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
@@ -435,17 +355,9 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-Two [Reply] calls on one parent each record their own reply, and neither answer rests on the other. An [Edit] and a [Retract] on one comment are serialized (Execution Contract Database 2): an [Edit] that meets a retracted comment answers [Comment Retracted], and a [Retract] that meets an edited comment retracts the edited wording, which stays in the comment's history.
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Retract] where the first landed changes nothing a reader sees and answers ok; a repeated [Edit] writes its text again, which changes nothing only where no other [Edit] came between the two. A repeated [Add] or [Reply] records a second comment, so a caller whose answer was lost asks [List] before adding again.
-
 ### What undoes a write
 
-An [Edit] is undone by an [Edit] carrying the earlier wording, which the comment's history holds. A [Retract] is not undone by this atom: a comment taken back stays taken back, and the author adds a new one (Execution Contract Undo 4). An [Add] or a [Reply] is undone by a [Retract] of the comment it recorded, since State 5 keeps every comment (Execution Contract Undo 4).
+An [Add] or a [Reply] is undone by a [Retract] of the comment it recorded, an [Edit] by an [Edit] carrying the earlier wording, and a [Retract] is not undone: a comment taken back stays taken back, since the atom removes no comment (State 5; Execution Contract Undo 4).
 
 ## Optional
 
@@ -454,10 +366,7 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the text cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
-Deleted: Capability requirement 6. Execution Contract Logic confinement 13 owns it.
 Capability requirement 7: The deployment MUST supply EVERY comment id PER Execution Contract Logic confinement 16.
-Deleted: Capability requirement 8. Execution Contract Logic confinement 22 owns it.
 ```
 
 Term string cap: the bound on a target reference's length and on an author reference's length in Unicode code points; 1,024 code points where a deployment declares none.
@@ -468,17 +377,11 @@ Term seam: the atom's input and output boundary as the section titled Logic Conf
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27). A comment holds two references to records other atoms keep: the author reference, the actor id of the person who wrote it, and the target reference. The parent's comment id names a record this atom keeps and is no need (Bond 1).
-
 Term need key: key actor id; pairs comments.
 
 Term need key: key item; pairs comments.
 
-No on end is needed: a comment names its target by reference only, [List] answers the reference as recorded, and an app that wants an ended item's comments gone calls [Retract] for each.
-
 ## Offers
-
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
 Term offer key: key comment id; carried by comments; calls Read Comment.
 
@@ -495,43 +398,51 @@ Non-goal 7: The atom MUST NOT draw a text.
 Non-goal 8: The atom MUST NOT remove a comment's text from any version of the comment.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on a session or the app's permission (Non-goal 1, 2); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Non-goal 3; External check 1); [Moderation](./moderation.idd) (Non-goal 4); [Reaction](./reaction.idd) (Non-goal 5); the composing pattern that tells the author, such as one built on a notification pattern (Non-goal 6); the composing pattern that shows the comments, which draws each text as it likes (Non-goal 7); [Deletion Record](./deletion-record.idd) (Non-goal 8).
-
-Where the atom breaks down: a one-word answer from a short list, which is a reaction; a titled piece that stands on its own, which is a post pattern's.
+NOTE: the owners — Catalog *(forthcoming)* and [Product Catalog](./product-catalog.idd) (Non-goal 3; External check 1); [Moderation](./moderation.idd) (Non-goal 4); [Reaction](./reaction.idd) (Non-goal 5); [Deletion Record](./deletion-record.idd) (Non-goal 8).
 
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the author reference of the caller the composing pattern authenticated.
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Forum.
-
 ## Example
 
-The same pattern in two domains, then the rejection paths.
-
-### Forum
-
-On a post, `p-7`, a member `bo` writes `add("p-7", "bo", "Try crimson clover.")`, answered `c-1`. Another member, `ana`, answers him: `reply("c-1", "ana", "Does it handle wet feet?")`, answered `c-2`, which sits under `c-1` on `p-7`. Bo fixes a word with `edit("c-1", "bo", "Try crimson clover first.")`. Later he takes it back: `retract("c-1", "bo")`. `list("p-7")` answers `c-1` with blank text and status retracted, and `c-2` under it, still readable, so Ana's question still has a place.
-
-### Shop reviews
-
-A shop lets buyers comment on a product, `sku-55`. A buyer adds a comment; the shop's own staff reply under it. A second buyer tries to edit the first buyer's comment and is answered [Not Author]; hiding a rude comment is the shop's moderation, not an edit.
+| Run, in this order | Answer | The comments after |
+|---|---|---|
+| `add("p-7", "bo", "Try crimson clover.")` | c-1 | c-1 (bo, shown) |
+| `reply("c-1", "ana", "Does it handle wet feet?")` | c-2 | c-1 (bo, shown); c-2 (ana, shown) under c-1 |
+| `add("", "bo", "Hi")` | invalid-target-reference | as before |
+| `add("p-7", "bo", "   ")` | invalid-text | as before |
+| `reply("c-999", "bo", "Hi")` | unknown-comment | as before |
+| `add("p-7", "bo", "Hi")`, the database refuses the write | storage-failure | as before |
+| `edit("c-1", "ana", "Try red clover.")` | not-author | as before |
+| `edit("c-1", "bo", "Try crimson clover first.")` | ok | c-1 (bo, shown, the new wording; the first wording stays in its history) |
+| `edit("c-1", "bo", "Try crimson clover first.")` again | ok | as before, the same wording |
+| `retract("c-1", "ana")` | not-author | as before |
+| `list("p-7")` | c-1 (parent blank, bo, shown); c-2 (parent c-1, ana, shown), oldest first | as before |
+| `add("sku-55", "cy", "Fits well.")` | c-3 | c-1, c-2 on p-7; c-3 (cy, shown) on sku-55 |
+| `reply("c-3", "bo", "Thank you.")` | c-4 | c-4 (bo, shown) under c-3, on sku-55, not on p-7 |
+| `retract("c-1", "bo")` | ok | c-1 (bo, retracted, blank text) with c-2 under it |
+| `retract("c-1", "bo")` again | ok | as before, no write |
+| `edit("c-1", "bo", "Try again.")` | comment-retracted | as before |
+| `list("p-7")` | c-1 (parent blank, retracted, blank text); c-2 (parent c-1, ana, shown, its text) | as before |
+| `read_comment("c-1")` | c-1, every field, the text blank, retracted | as before |
+| `reply("c-1", "bo", "I take that back.")` | c-5 | c-5 (bo, shown) under the retracted c-1, on p-7 |
+| `reply("c-1", "bo", "I take that back.")` again | c-6 | c-5 and c-6, each under c-1, one wording |
+| `read_comment("c-999")` | unknown-comment | as before |
+| `list("p-9")`, no comment on it | an empty list | as before |
+| `list("")` | an empty list | as before |
+| `list("p-7")`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-Comment is a primitive with no regulatory anchor. It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design.
-- **The Massachusetts Institute of Technology's sync-engine, Commenting concept** (github.com/mit-sdg/sync-engine) — the taken-in source: authored comments on an outside target, retracted only by the author. This atom differs by adding replies and keeping a retracted comment in place.
+- Daniel Jackson, *The Essence of Software*
+- The Massachusetts Institute of Technology's sync-engine, Commenting concept (github.com/mit-sdg/sync-engine)
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the comments the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -552,8 +463,6 @@ Check 3.1: An auditor MUST find no two comments sharing a comment id (Invariant 
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -561,8 +470,6 @@ External check 1: An auditor needing a target reference confirmed as naming a re
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a comment; a reply; a writing action; a recording action; a wording action; a comment action; an auditor.
 
@@ -632,6 +539,14 @@ open: none
 ```
 Deleted: Identity 7. Execution Contract Logic confinement 22 owns it.
 Deleted: Identity 8. Execution Contract Logic confinement 22 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 8. Execution Contract Logic confinement 22 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 ```
 
 </details>
@@ -641,7 +556,7 @@ Deleted: Identity 8. Execution Contract Logic confinement 22 owns it.
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — Taken in from MIT's Commenting concept, drafted through the Grace connector mirroring Reaction.** *Chose:* a reply tree on one item, edit and retract by the author only, a retracted comment kept in place with no words. *Over:* MIT's flat list where a retracted comment is deleted. *Because:* a forum's replies must not be orphaned, and Execution Contract Database 5 keeps every wording.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/comment.idd`.
 
 </details>
 
