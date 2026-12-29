@@ -4,6 +4,11 @@
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.notification grace.notification_seam grace.notification_service.
+Require Import Stdlib.Sorting.Sorted.   (* a list in one strict order *)
+
+(* Execution Contract Database 8: a read lists each notification once, no two entries of it carry one notification id. Owed by the store: a write keeps it, which no statement of this folder says. *)
+Definition notification_ids_listed_once (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) : Prop :=
+  NoDup (List.map (fun o : grace.notification.Notification => grace.notification.notification_notificationId o) (grace.notification_seam.read_notifications reads)).
 
 Section AnyBuild.
 Variable create : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.notification_seam.CreateRejection) (grace.notification_seam.CreateOutcome).
@@ -45,6 +50,8 @@ Definition operation_17 : Prop :=
 Definition operation_19 : Prop :=
   forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string),
     (* an admitted call *)
+    (* owed by the store: Execution Contract Database 8: a read lists each notification once, no two entries of it carry one notification id *)
+    notification_ids_listed_once rt reads ->
     (* not Operation 33: a recipient reference is malformed *)
     grace.notification_seam.runtime_isMalformed rt recipientRef = false ->
     (* not String 8: recipient reference EXCEEDS string cap *)
@@ -53,9 +60,12 @@ Definition operation_19 : Prop :=
     grace.notification_seam.runtime_isBlank rt recipientRef = false ->
     exists out : grace.notification_seam.PendingForOutcome,
       pendingFor rt reads recipientRef = inr out /\
-      (* Operation 19: the notification ids answered are those of every pending notification carrying the recipient reference the call carries, every one; their order is Execution Contract Read 5's *)
+      (* Operation 19: the notification ids answered are those of every pending notification carrying the recipient reference the call carries, every one; their order is Execution Contract Read 5's: the ids of one list of the records, in the order of their creation instants, earliest first, then by id *)
       (forall t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) -> grace.notification.notification_status t = (grace.notification.NotificationState_Pending tt) -> grace.notification.notification_recipientRef t = recipientRef -> In (grace.notification.notification_notificationId t) (grace.notification_seam.pendingForOutcome_answer out)) /\
-      (forall k : string, In k (grace.notification_seam.pendingForOutcome_answer out) -> exists t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) /\ grace.notification.notification_status t = (grace.notification.NotificationState_Pending tt) /\ grace.notification.notification_recipientRef t = recipientRef /\ grace.notification.notification_notificationId t = k).
+      (forall k : string, In k (grace.notification_seam.pendingForOutcome_answer out) -> exists t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) /\ grace.notification.notification_status t = (grace.notification.NotificationState_Pending tt) /\ grace.notification.notification_recipientRef t = recipientRef /\ grace.notification.notification_notificationId t = k) /\
+      (exists l : list grace.notification.Notification, (grace.notification_seam.pendingForOutcome_answer out) = List.map (fun o : grace.notification.Notification => grace.notification.notification_notificationId o) l /\
+        Stdlib.Sorting.Sorted.StronglySorted (fun a b : grace.notification.Notification => hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt a)) (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt b)) = true \/ (hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt b)) (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt a)) = false /\ hydra.core.lib.ordering.lt (grace.notification.notification_notificationId a) (grace.notification.notification_notificationId b) = true)) l /\
+        forall t : grace.notification.Notification, In t l <-> In t (grace.notification_seam.read_notifications reads) /\ grace.notification.notification_status t = (grace.notification.NotificationState_Pending tt) /\ grace.notification.notification_recipientRef t = recipientRef).
 
 (* Operation 33: IF a recipient reference is malformed THEN [Pending For] MUST answer an empty list (Execution Contract Query 1). *)
 Definition operation_33 : Prop :=

@@ -117,7 +117,7 @@ for atom in $ATOMS; do
   echo "rocq-check: $atom: printed $(find "$PRINTED" -name '*.v' | wc -l | tr -d ' ') files, the same as the proof folder's"
   # a folder that holds its one-outcome file has it printed again too, and the file that shows no statement idle
   # (unit `proof: one outcome is one line an action, and an unchanging field prints`)
-  OUTCOME=""; ONE=""; [ ! -f "$PROOF/${mod}_one_outcome.v" ] || { OUTCOME="${mod}_one_outcome ${mod}_one_outcome_bites"; ONE=--one-outcome; }
+  OUTCOME=""; ONE=""; [ ! -f "$PROOF/${mod}_one_outcome.v" ] || { OUTCOME="${mod}_one_outcome ${mod}_one_outcome_bites"; ONE=--one-outcome; [ ! -f "$PROOF/${mod}_value_sets.v" ] || OUTCOME="$OUTCOME ${mod}_value_sets"; }
   # the actions whose one outcome the proof leaves open are stated, not proved (tools/grace/outcome_try.py lists them)
   [ ! -f "$PROOF/${mod}_one_outcome_open.txt" ] || ONE="$ONE --open $PROOF/${mod}_one_outcome_open.txt"
   (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" $ONE >/dev/null)

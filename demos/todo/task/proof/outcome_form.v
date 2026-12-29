@@ -4,7 +4,7 @@
    together. Two builds that pass then agree with each other, each through the printed one. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.micromega.Lia Stdlib.Bool.Bool.
 Require Import hydra.lib.base hydra.core.lib.equality hydra.core.lib.lists hydra.core.lib.logic hydra.core.lib.optionals hydra.core.lib.ordering hydra.core.lib.strings.
-Require Import equality refusal_form.
+Require Import equality refusal_form list_form.
 Import ListNotations.
 Local Open Scope list_scope.
 
@@ -106,5 +106,5 @@ Ltac out_of_build := let Iw := fresh "Iw" in intros Iw; each_write; repeat match
   cbn; repeat first [ solve [left; same_record] | right ].
 Ltac into_build := let Iw := fresh "Iw" in intros Iw; repeat (destruct Iw as [<-|Iw]); [..|contradiction Iw]; each_write;
   match goal with J : In ?e ?l |- In ?d ?l => replace d with e; [exact J|same_record] end.
-Ltac finish := cbn; split; [first [congruence | solve [each_write; congruence]]|intros w; first [an_empty | split; [out_of_build | into_build]]].
+Ltac finish := cbn; split; [first [congruence | solve [each_write; congruence] | solve [list_answer]]|intros w; first [an_empty | split; [out_of_build | into_build]]].
 Ltac one_outcome h := intros; walk h; first [solve [refuses] | solve [gather; finish] | idtac].

@@ -32,7 +32,6 @@ execution_contract_read_8_fail
 execution_contract_read_8_expire
 operation_3
 operation_17
-operation_19
 operation_33
 string_8
 string_9
