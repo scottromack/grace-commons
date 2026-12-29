@@ -1,6 +1,6 @@
 (* Task's rules of the form `[Action] MUST <effect>`: each statement generated from its rule's tree
    (task_effect_statements.v, by tools/grace/rocq_statements.py) and proved here against the function Hydra's
-   coder printed. Sixteen close by the shared proof for a call (call_form.v); Delete List Tasks' two take
+   coder printed. Sixteen close by the shared proof for a call (call_form.v), and Operation 75's seven by it and the journal's own (journal_form); Delete List Tasks' two take
    proofs of their own. The instances of what equal and gt mean come from task_refusals.v. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.
@@ -86,6 +86,13 @@ Theorem operation_65_holds : task_effect_statements.operation_65. Proof. call_fo
 Theorem operation_66_holds : task_effect_statements.operation_66. Proof. call_form. Qed.
 Theorem operation_67_holds : task_effect_statements.operation_67. Proof. call_form. Qed.
 Theorem operation_83_holds : task_effect_statements.operation_83. Proof. call_form. Qed.
+Theorem operation_75_add_holds : task_effect_statements.operation_75_add. Proof. call_form. all: journal_form. Qed.
+Theorem operation_75_edit_holds : task_effect_statements.operation_75_edit. Proof. call_form. all: journal_form. Qed.
+Theorem operation_75_complete_holds : task_effect_statements.operation_75_complete. Proof. call_form. all: journal_form. Qed.
+Theorem operation_75_reopen_holds : task_effect_statements.operation_75_reopen. Proof. call_form. all: journal_form. Qed.
+Theorem operation_75_delete_holds : task_effect_statements.operation_75_delete. Proof. call_form. all: journal_form. Qed.
+Theorem operation_75_restore_holds : task_effect_statements.operation_75_restore. Proof. call_form. all: journal_form. Qed.
+Theorem operation_75_move_holds : task_effect_statements.operation_75_move. Proof. call_form. all: journal_form. Qed.
 
 Print Assumptions state_5_holds.
 Print Assumptions state_6_holds.
@@ -115,3 +122,10 @@ Print Assumptions operation_74_holds.
 Print Assumptions operation_77_holds.
 Print Assumptions operation_80_holds.
 Print Assumptions operation_83_holds.
+Print Assumptions operation_75_add_holds.
+Print Assumptions operation_75_edit_holds.
+Print Assumptions operation_75_complete_holds.
+Print Assumptions operation_75_reopen_holds.
+Print Assumptions operation_75_delete_holds.
+Print Assumptions operation_75_restore_holds.
+Print Assumptions operation_75_move_holds.

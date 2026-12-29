@@ -305,3 +305,13 @@ Ltac caller_form :=
           try solve [exact I | discriminate | caller_close]);
   (* a branch the splits ruled out (a test both true and false) *)
   solve [exact I | discriminate | caller_close].
+
+(* `journal_form`, for a statement about an admitted call that ends in what the journal's record holds (a record carrying the
+   action AND the record the call leaves, Task Operation 75, Assignment Operation 72 and 73): after `call_form` has made each
+   branch of the call its outcome, every record the call appends is the one the printed function builds, and the record it
+   carries is one the call writes (and, where the statement says so, the one under the key the call carries, which a premise
+   gives). Nothing of one atom is named. Unit `proof: a take out names the record it takes, and Due Date closes whole`. *)
+Ltac journal_form := eexists; split; [reflexivity|]; intros e I; cbn in I;
+  repeat match goal with H : _ \/ _ |- _ => destruct H as [H|H] end; try contradiction; try discriminate;
+  match goal with H : ?c _ = ?c e |- _ => injection H as <-; cbn; repeat split;
+    first [ reflexivity | assumption | (cbn; repeat first [ left; reflexivity | right ]) ] end.

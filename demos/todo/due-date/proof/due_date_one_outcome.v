@@ -31,13 +31,16 @@ Definition passes_set (f : forall (_ : grace.due_date_seam.Runtime) , forall (_ 
   invariant_1_1_kept_by_set f /\
   invariant_3_1_kept_by_set f.
 
-(* [Set]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 2 branches open (tools/grace/outcome_try.py, due_date_one_outcome_open.txt):
-   - (inr {| setOutcome_answer := "ok"; setOutcome_writes := lists.cons_ (Write_Record {| dueDate_itemReference := dueDate_itemReference found; dueDate_dueDay := dueDay |}) [] |}
-   - (inr {| setOutcome_answer := "ok"; setOutcome_writes := lists.cons_ (Write_Record {| dueDate_itemReference := itemReference; dueDate_dueDay := dueDay |}) [] |}
-   *)
-Definition set_one_outcome (f : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.due_date_seam.SetRejection) (grace.due_date_seam.SetOutcome)) : Prop := passes_set f ->
+(* [Set]: a build that passes answers as the printed one does, on every call. *)
+Theorem set_one_outcome (f : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.due_date_seam.SetRejection) (grace.due_date_seam.SetOutcome)) : passes_set f ->
   forall rt reads itemReference dueDay, agree grace.due_date_seam.setOutcome_answer grace.due_date_seam.setOutcome_writes (f rt reads itemReference dueDay) (set rt reads itemReference dueDay).
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11. one_outcome set. Unshelve. Qed.
+Print Assumptions set_one_outcome.
+
+(* [Set]: two builds that pass give one outcome. *)
+Theorem set_two_builds (f g : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.due_date_seam.SetRejection) (grace.due_date_seam.SetOutcome)) : passes_set f -> passes_set g ->
+  forall rt reads itemReference dueDay, agree grace.due_date_seam.setOutcome_answer grace.due_date_seam.setOutcome_writes (f rt reads itemReference dueDay) (g rt reads itemReference dueDay).
+Proof. intros Pf Pg rt reads itemReference dueDay. exact (agree_trans _ _ _ _ _ (set_one_outcome f Pf rt reads itemReference dueDay) (set_one_outcome g Pg rt reads itemReference dueDay)). Qed.
 
 (* What it is for a build to pass [Clear]: every statement the page makes about it alone. *)
 Definition passes_clear (f : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ClearOutcome)) : Prop :=
@@ -49,12 +52,16 @@ Definition passes_clear (f : forall (_ : grace.due_date_seam.Runtime) , forall (
   invariant_1_1_kept_by_clear f /\
   invariant_3_1_kept_by_clear f.
 
-(* [Clear]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 1 branch open (tools/grace/outcome_try.py, due_date_one_outcome_open.txt):
-   - (inr {| clearOutcome_answer := "ok"; clearOutcome_writes := lists.cons_ (Write_TakeOut found) [] |}
-   *)
-Definition clear_one_outcome (f : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ClearOutcome)) : Prop := passes_clear f ->
+(* [Clear]: a build that passes answers as the printed one does, on every call. *)
+Theorem clear_one_outcome (f : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ClearOutcome)) : passes_clear f ->
   forall rt reads itemReference, agree grace.due_date_seam.clearOutcome_answer grace.due_date_seam.clearOutcome_writes (f rt reads itemReference) (clear rt reads itemReference).
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6). hnf in H0, H1, H2, H3, H4, H5, H6. one_outcome clear. Unshelve. Qed.
+Print Assumptions clear_one_outcome.
+
+(* [Clear]: two builds that pass give one outcome. *)
+Theorem clear_two_builds (f g : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ClearOutcome)) : passes_clear f -> passes_clear g ->
+  forall rt reads itemReference, agree grace.due_date_seam.clearOutcome_answer grace.due_date_seam.clearOutcome_writes (f rt reads itemReference) (g rt reads itemReference).
+Proof. intros Pf Pg rt reads itemReference. exact (agree_trans _ _ _ _ _ (clear_one_outcome f Pf rt reads itemReference) (clear_one_outcome g Pg rt reads itemReference)). Qed.
 
 (* What it is for a build to pass [Read]: every statement the page makes about it alone. *)
 Definition passes_read (f : forall (_ : grace.due_date_seam.Runtime) , forall (_ : grace.due_date_seam.Read) , forall (_ : string) , (sum) (unit) (grace.due_date_seam.ReadOutcome)) : Prop :=

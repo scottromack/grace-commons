@@ -89,6 +89,11 @@ import lower_actions as LA  # noqa: E402
 # statement is a function of the build and today's theorem is that statement of the printed function. The other atoms'
 # statements stay as they were until the design review of that unit says otherwise.
 ANY_BUILD = {"list", "assignment", "notification", "permissions", "due_date"}
+# The atoms whose effect statements put the premises that fix the record the call addresses before the premises that read it, as
+# Input 4's print does, so a proof that reads premises in order reads them (Due Date's Operation 6, under Operation 7's `not`;
+# unit `proof: a take out names the record it takes, and Due Date closes whole`). The other atoms' statements stay as they were
+# until the unit that closes their one outcome says otherwise.
+RECORD_FIRST = {"due_date"}
 FORM = "IF <condition> THEN [Action] MUST answer <refusal>"
 R_CMP = {"Equals": "EQUALS", "NotEquals": "DOES NOT EQUAL"}
 EFFECT = "[Action] MUST <effect>"
@@ -2755,10 +2760,18 @@ class Printer:
             app_, ev = self.write_ctor("append"), self.pr.need(f"{self.seam}.Event")
             ea = self.pr.need(f"{self.seam}.event_action")
             er_ = self.pr.need(f"{self.seam}.event_{self.addressed}")
+            old = (objs[1].get("detail") or {}).get("role") == "old"
+            if old and not self.has_kp(self.key, env):
+                raise Unstated(f"the old {self.lx.record} is the one the call addresses, and the printed function takes no {self.key}")
+            # `the old assignment` (Assignment Operation 73): the record the call addresses, by its key; the new one the
+            # call writes beside it is not the one the record carries (unit `proof: a take out names the record it takes,
+            # and Due Date closes whole`)
+            keyed = f" /\\ {self.fld(self.key, f'({er_} e)')} = {self.kp(self.key)}" if old else ""
             concl = [f"(forall e : {ev}, In ({app_} e) ({ws}) -> {ea} e = \"{act.name}\"%string /\\ "
-                     f"In ({rec} ({er_} e)) ({ws}))"]
+                     f"In ({rec} ({er_} e)) ({ws}){keyed})"]
             what = (f"every record the call appends carries the action's name and {'an' if self.lx.record[:1] in 'aeiou' else 'a'} "
-                    f"{self.lx.record} the call writes, as the call leaves it")
+                    f"{self.lx.record} the call writes, as the call leaves it" +
+                    (f", the {self.lx.record} the call addresses (the old one, not the new one it makes beside it)" if old else ""))
         elif sc:
             concl, what = self.stands_effect(sc, verb, objs, env, ws)
         elif he:
@@ -3056,7 +3069,14 @@ class Printer:
         if not concl:
             raise Unstated(f"{verb} {', '.join(o.get('text', '') for o in objs)}: no conclusion the printer reads")
         if (env.get("reads_addressed") or verb in ("take out",) and bound) and not bound:
-            hyps += self.bind()
+            # the premises that fix the record come first where a premise already read it (Due Date's Operation 6, under
+            # Operation 7's `not`), as Input 4's print has them: the proof reads the premises in order (unit `proof: a take
+            # out names the record it takes, and Due Date closes whole`)
+            fix = self.bind()
+            if self.atom in RECORD_FIRST and any(re.search(rf"(?<![\w.]){re.escape(self.addressed)}(?!\w)", h) for _, h in hyps):
+                hyps = fix + hyps
+            else:
+                hyps += fix
             bound = True
         rows = list(env.get("rows", {}).values())
         # a hypothesis owed by the atom's invariants (Assignment Operation 12 under Invariant 1.1: unit `proof:
@@ -4381,9 +4401,12 @@ class Printer:
 
     def journal_carry(self, r: dict) -> bool:
         """`A <record> events record an admitted [A], ... appends MUST carry the action AND the <record> as the call
-        leaves the <record>`, where one of the actions it names stands a set of records in a member (Invitation
-        Operation 68, which names [Revoke List Invitations]; the earlier atoms' rules of this wording name no such
-        action, and their statements are as they were) (unit `proof: generated checks for Invitation`)."""
+        leaves the <record>` (Invitation Operation 68, Assignment Operation 72): every record an action's call appends holds
+        the action's name and a record the call writes. The rule was read only where one of the actions it names stands a
+        set of records in a member (Invitation's [Revoke List Invitations], the one page then resolved whole); Assignment's
+        Operation 72 is resolved whole and names no such action, and was stated by no form (unit `proof: a take out names
+        the record it takes, and Due Date closes whole`). Where the rule names an action the printed service has no function
+        for, that action is skipped, and the rule stands if one has."""
         sh = r["shapes"]
         objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
         e = sh[[x["shape"] for x in sh].index("effect")]["detail"]
@@ -4396,8 +4419,7 @@ class Printer:
                 params = {n for n, _ in self.pr.params(lower_camel(a.name))}
             except Unstated:
                 continue      # an action the printed service defines no function for (Task's [Move], printed before it)
-            if self.sweep_set(a, None, {"params": params}):
-                return True
+            return True
         return False
 
     def sweep_set(self, act: R.Action, mem: str | None, env: dict):
@@ -4602,6 +4624,9 @@ class Printer:
         fn, params = self.function(act)
         out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
         ws = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_writes")
+        if kinds == ["takeOut"] and self.pr.ctor_arg.get(self.write_ctor("takeOut")) == self.rec_t \
+                and self.call_carries_key({"params": {n for n, _ in params}}):
+            return self.take_out_frame(act, fn, params, out_t, ws)
         named = []
         for k in kinds:
             ctor = self.write_ctor(k)
@@ -4624,6 +4649,28 @@ class Printer:
                  "    (* every write the call makes is one a rule of the action names: " +
                  " or ".join({"record": "a record", "takeOut": "a take out", "append": "a journal record"}[k] for k in kinds) + " *)",
                  f"    forall w, In w ({ws} out) -> " + " \\/ ".join(named) + "."]
+        return Statement(f"Execution Contract Read 8 [{act.name}]", name, "\n".join(lines), act.name, "frame", [], [], [])
+
+    def take_out_frame(self, act: R.Action, fn: str, params, out_t: str, ws: str) -> Statement:
+        """Execution Contract Read 8, for an action whose one write is a take out that carries the record itself (Due Date's
+        [Clear]): every write the call makes is the take out of the record the call addresses, that record said as every
+        other statement says it. `a take out of some record` lets a build that takes out every record the store holds
+        pass every statement printed about the action (unit `proof: a take out names the record it takes, and Due Date
+        closes whole`). A take out that carries the key is the call's own, and stands as it was."""
+        ctor = self.write_ctor("takeOut")
+        binders = " ".join(f"({n} : {t})" for n, t in params) + \
+            f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t}) (out : {out_t})"
+        call = " ".join(n for n, _ in params)
+        name = "execution_contract_read_8_" + re.sub(r"\W+", "_", act.name.lower())
+        lines = [f"(* Execution Contract Read 8, for [{act.name}]: an admitted call writes only what a rule of its action names. *)",
+                 f"Definition {name} : Prop :=", f"  forall {binders},"]
+        for why, h in self.bind():
+            if why:
+                lines.append(f"    (* {why} *)")
+            lines.append(f"    {h} ->")
+        lines += [f"    {self.fnref(fn)} {call} = inr out ->",
+                  f"    (* every write the call makes is the take out of the {self.lx.record} the call addresses *)",
+                  f"    forall w, In w ({ws} out) -> w = {ctor} {self.addressed}."]
         return Statement(f"Execution Contract Read 8 [{act.name}]", name, "\n".join(lines), act.name, "frame", [], [], [])
 
     def input_4_statement(self, act: R.Action) -> Statement:

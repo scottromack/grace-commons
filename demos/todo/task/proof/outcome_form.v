@@ -104,7 +104,14 @@ Ltac same_record := first [ solve [congruence]
 Ltac an_empty := match goal with H : ?l = [] |- _ <-> _ => rewrite H; reflexivity end.
 Ltac out_of_build := let Iw := fresh "Iw" in intros Iw; each_write; repeat match goal with H : _ \/ _ |- _ => destruct H end; open_all; subst; each_write;
   cbn; repeat first [ solve [left; same_record] | right ].
+(* An EXACTLY ONE the page says as a count (Due Date's Operation 5: one due date carries the item reference): the record is
+   the first the count's filter keeps, and the one outcome reads it as a found record. *)
+Lemma counted {A} (p : A -> bool) (l : list A) : List.length (List.filter p l) = 1 -> exists x, In x l /\ p x = true.
+Proof. intros H. destruct (List.filter p l) as [|x r] eqn:E; [discriminate|]. exists x. apply filter_In. rewrite E. left. reflexivity. Qed.
+Ltac count_one := repeat match goal with H : List.length (List.filter ?p ?l) = 1 |- _ =>
+  let x := fresh "one" in let I := fresh "I" in let P := fresh "P" in destruct (counted p l H) as (x & I & P); clear H; destruct x; try discriminate P; clear P end.
+(* Where a hypothesis already says the two writes are equal, the write is the one it names. *)
 Ltac into_build := let Iw := fresh "Iw" in intros Iw; repeat (destruct Iw as [<-|Iw]); [..|contradiction Iw]; each_write;
-  match goal with J : In ?e ?l |- In ?d ?l => replace d with e; [exact J|same_record] end.
+  match goal with J : In ?e ?l |- In ?d ?l => first [exact J | replace d with e; [exact J|same_record]] end.
 Ltac finish := cbn; split; [first [congruence | solve [each_write; congruence] | solve [list_answer]]|intros w; first [an_empty | split; [out_of_build | into_build]]].
-Ltac one_outcome h := intros; walk h; first [solve [refuses] | solve [gather; finish] | idtac].
+Ltac one_outcome h := intros; walk h; first [solve [refuses] | solve [gather; count_one; finish] | idtac].

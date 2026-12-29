@@ -203,6 +203,12 @@ def case_task() -> None:
               {u["label"] for u in un} == {"Operation 15", "Operation 16", "Operation 36", "Operation 42", "Operation 43"}
               and all("the printed complete takes" in u["why"] for u in un), un)
 
+    # Operation 75, the journal rule of Task's seven writers, resolved whole and stated by no form before the form read a rule that
+    # names no action standing a set of records in a member (unit `proof: a take out names the record it takes, and Due Date
+    # closes whole`): one statement for each of Add, Edit, Complete, Reopen, Delete, Restore and Move
+    eff0, _ = pr.run_effects()
+    s75 = sorted(s.label for s in eff0 if s.label.startswith("Operation 75 ["))
+    check("Task: Operation 75 is stated for each of the seven actions it names", len(s75) == 7, s75)
     # the effect form: 18 rules, Operation 48 once for each of its five actions; Reopen's Operation 66 (a replace of
     # two fields with blank) and 67 (every field but three left as it was), stated since `proof: what the host owes is
     # stated; Read's rules; Task with Reopen`; Move's Operation 91 and 92, and Operation 48 for it, since `proof: Task
@@ -965,6 +971,27 @@ def case_assignment() -> None:
               "b)) (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt a)) = false)"
               in atext["operation_28"]
           and any(o["label"] == "Operation 28a" for o in ap_.others), ap_.others)
+    # unit `proof: a take out names the record it takes, and Due Date closes whole`: Operation 72 and 73, the journal rules, are
+    # resolved whole on the page and were stated by no form, since the form read only a rule that names an action standing a set
+    # of records in a member (Invitation's); [Release] stays unstated (its admitted call needs Operation 66, which no form states),
+    # and [Reassign]'s record carried is the one the call addresses, by its key, not the successor the call makes beside it
+    lpage = ROOT / "library" / "atoms" / "assignment.idd"     # the live page: the one the folder is printed from (the page above is the older built one)
+    lp_ = RS.Printer(lpage, pretest(lpage), aproof / "printed")
+    leff, leff_un = lp_.run_effects()
+    ltext = texts(leff)
+    for act in ("assign", "recall", "recall_for_task"):
+        check(f"Assignment: Operation 72 for [{act.replace('_', ' ').title()}]: every event appended carries the action's name "
+              "and an assignment the call writes",
+              "grace.assignment_seam.event_action e = " in ltext[f"operation_72_{act}"]
+              and "In (grace.assignment_seam.Write_Record (grace.assignment_seam.event_assignment e))" in ltext[f"operation_72_{act}"],
+              ltext[f"operation_72_{act}"])
+    o73 = ltext["operation_73_reassign"]
+    check("Assignment: Operation 73's record carried is the one the call addresses, by its key",
+          o73.rstrip().endswith("grace.assignment.assignment_assignmentId (grace.assignment_seam.event_assignment e) = assignmentId).")
+          and "(forall e : grace.assignment_seam.Event, In (grace.assignment_seam.Write_Append e)" in o73, o73[-400:])
+    check("Assignment: Operation 72 for [Release] is unstated, and says its admitted call's rule is the one no form reads",
+          any(u["label"] == "Operation 72 [Release]" and "carries an assignee reference other than" in u["why"] for u in leff_un)
+          and "operation_72_release" not in {s.name for s in leff}, leff_un)
     amod = ainv.module(akept)
     check("Assignment: Invariant 1.1 read from the answers, kept by every writer; Hydra's order loaded",
           "Require Import assignment_answer_statements." in amod and "Definition invariant_1_1_kept_by_reassign" in amod
@@ -1172,6 +1199,21 @@ def case_due_date() -> None:
           f"    {nodue} ->" in dtext["operation_9"]
           and "In (grace.due_date_seam.Write_TakeOut dueDate) (grace.due_date_seam.clearOutcome_writes out)."
               in dtext["operation_9"] and f"~ {nodue} ->" in dtext["operation_10"], dtext["operation_9"])
+    # unit `proof: a take out names the record it takes, and Due Date closes whole`: Read 8's statement for [Clear] says each
+    # write is the take out of the due date the call addresses (not of some due date, which a build that clears every due date
+    # passes), that due date said as every other statement says it; and Operation 6's premises that fix the record come
+    # before the one that reads it
+    r8c = dtext["execution_contract_read_8_clear"]
+    check("Due Date: Read 8 for [Clear] names the due date the call addresses, bound by the first carrying the key",
+          "forall w, In w (grace.due_date_seam.clearOutcome_writes out) -> w = grace.due_date_seam.Write_TakeOut dueDate." in r8c
+          and "exists r" not in r8c
+          and "grace.due_date_seam.read_dueDates reads = before ++ dueDate :: after ->" in r8c
+          and "grace.due_date.dueDate_itemReference dueDate = itemReference ->" in r8c
+          and r8c.index("dueDate :: after") < r8c.index("clearOutcome_writes out) ->"), r8c)
+    o6 = dtext["operation_6"]
+    check("Due Date: Operation 6 fixes the record before its premise reads it (the premises of an Input 4 print's order)",
+          "dueDate :: after ->" in o6 and "~ (grace.due_date.dueDate_itemReference dueDate" in o6
+          and o6.index("dueDate :: after ->") < o6.index("~ (grace.due_date.dueDate_itemReference dueDate"), o6)
     check("Due Date: [Read] answers found, the addressed due date's due day, where Operation 15 does not hold",
           "(* not Operation 15:" in dtext["operation_13"]
           and "grace.due_date_seam.runtime_isMalformed rt itemReference = false ->" in dtext["operation_13"]

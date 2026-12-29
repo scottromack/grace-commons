@@ -35,6 +35,10 @@ Definition operation_5 : Prop :=
 Definition operation_6 : Prop :=
   forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string) (dueDay : string) (before after : list grace.due_date.DueDate) (dueDate : grace.due_date.DueDate),
     (* an admitted call *)
+    (* the due date the call addresses: the first of the read's due dates that carries the item reference the call carries *)
+    grace.due_date_seam.read_dueDates reads = before ++ dueDate :: after ->
+    Forall (fun r : grace.due_date.DueDate => grace.due_date.dueDate_itemReference r <> itemReference) before ->
+    grace.due_date.dueDate_itemReference dueDate = itemReference ->
     (* not Operation 1: the item reference EQUALS blank OR the item reference EXCEEDS the string cap *)
     grace.due_date_seam.runtime_isBlank rt itemReference = false ->
     (Z.of_nat (String.length itemReference) <= (grace.due_date_seam.runtime_stringCap rt))%Z ->
@@ -47,10 +51,6 @@ Definition operation_6 : Prop :=
     grace.due_date_seam.runtime_isMalformed rt dueDay = false ->
     (* not Operation 7: a due date EXISTS for the item reference AND the due date's due day EQUALS the due day the call carries *)
     ~ (grace.due_date.dueDate_itemReference dueDate = itemReference /\ grace.due_date.dueDate_dueDay dueDate = dueDay) ->
-    (* the due date the call addresses: the first of the read's due dates that carries the item reference the call carries *)
-    grace.due_date_seam.read_dueDates reads = before ++ dueDate :: after ->
-    Forall (fun r : grace.due_date.DueDate => grace.due_date.dueDate_itemReference r <> itemReference) before ->
-    grace.due_date.dueDate_itemReference dueDate = itemReference ->
     grace.due_date.dueDate_dueDay dueDate <> dueDay ->
     exists out : grace.due_date_seam.SetOutcome,
       set rt reads itemReference dueDay = inr out /\
@@ -108,10 +108,14 @@ Definition execution_contract_read_8_set : Prop :=
 
 (* Execution Contract Read 8, for [Clear]: an admitted call writes only what a rule of its action names. *)
 Definition execution_contract_read_8_clear : Prop :=
-  forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string) (out : grace.due_date_seam.ClearOutcome),
+  forall (rt : grace.due_date_seam.Runtime) (reads : grace.due_date_seam.Read) (itemReference : string) (before after : list grace.due_date.DueDate) (dueDate : grace.due_date.DueDate) (out : grace.due_date_seam.ClearOutcome),
+    (* the due date the call addresses: the first of the read's due dates that carries the item reference the call carries *)
+    grace.due_date_seam.read_dueDates reads = before ++ dueDate :: after ->
+    Forall (fun r : grace.due_date.DueDate => grace.due_date.dueDate_itemReference r <> itemReference) before ->
+    grace.due_date.dueDate_itemReference dueDate = itemReference ->
     clear rt reads itemReference = inr out ->
-    (* every write the call makes is one a rule of the action names: a take out *)
-    forall w, In w (grace.due_date_seam.clearOutcome_writes out) -> (exists r : grace.due_date.DueDate, w = grace.due_date_seam.Write_TakeOut r).
+    (* every write the call makes is the take out of the due date the call addresses *)
+    forall w, In w (grace.due_date_seam.clearOutcome_writes out) -> w = grace.due_date_seam.Write_TakeOut dueDate.
 
 
 End AnyBuild.
