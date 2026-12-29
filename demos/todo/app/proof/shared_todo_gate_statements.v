@@ -145,45 +145,6 @@ Definition gate_readInvitations_2_goes : Prop :=
 Definition gate_readInvitations_2_asks : Prop :=
   gate_asks grace.shared_todo_service.readInvitations 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
-(* revoke agent key: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
-Definition gate_revokeAgentKey_known : Prop :=
-  gate_ends grace.shared_todo_service.revokeAgentKey 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).
-
-(* revoke agent key, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
-Definition gate_revokeAgentKey_1_ends : Prop :=
-  gate_ends grace.shared_todo_service.revokeAgentKey 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_revokeAgentKey_1_first : Prop :=
-  gate_first grace.shared_todo_service.revokeAgentKey 1.
-
-Definition gate_revokeAgentKey_1_denies : Prop :=
-  gate_denies grace.shared_todo_service.revokeAgentKey 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_revokeAgentKey_1_made : Prop :=
-  check_made grace.shared_todo_service.revokeAgentKey 1.
-
-Definition gate_revokeAgentKey_1_goes : Prop :=
-  goes_on grace.shared_todo_service.revokeAgentKey 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-(* revoke agent key, permission check at place 2: Term need permission asks `<agent>:keeper` of the known caller (Bonds permission 2, 3). *)
-Definition gate_revokeAgentKey_2_ends : Prop :=
-  gate_ends grace.shared_todo_service.revokeAgentKey 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_revokeAgentKey_2_first : Prop :=
-  gate_first grace.shared_todo_service.revokeAgentKey 2.
-
-Definition gate_revokeAgentKey_2_denies : Prop :=
-  gate_denies grace.shared_todo_service.revokeAgentKey 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_revokeAgentKey_2_made : Prop :=
-  check_made grace.shared_todo_service.revokeAgentKey 2.
-
-Definition gate_revokeAgentKey_2_goes : Prop :=
-  goes_on grace.shared_todo_service.revokeAgentKey 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_revokeAgentKey_2_asks : Prop :=
-  gate_asks grace.shared_todo_service.revokeAgentKey 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
-
 (* Not stated, each with why:
    invite: the need names it, and the invite row: `where it answers found (Term link,`: a branch on an answer's contents (the form `when` on contents)
    issue agent key: the need names it, and the issue agent key row: Credential's Revoke of `each effective-active one`: no value the row's words name

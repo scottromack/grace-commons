@@ -837,6 +837,45 @@ Definition gate_makeAgent_1_made_e : Prop :=
 Definition gate_makeAgent_1_goes_e : Prop :=
   goes_on_e grace.shared_todo_service.makeAgentOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
 
+(* revoke agent key: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
+Definition gate_revokeAgentKey_known_e : Prop :=
+  gate_ends_e grace.shared_todo_service.revokeAgentKeyOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
+
+(* revoke agent key, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
+Definition gate_revokeAgentKey_1_ends_e : Prop :=
+  gate_ends_e grace.shared_todo_service.revokeAgentKeyOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition gate_revokeAgentKey_1_first_e : Prop :=
+  gate_first_e grace.shared_todo_service.revokeAgentKeyOverEntries 1.
+
+Definition gate_revokeAgentKey_1_denies_e : Prop :=
+  gate_denies_e grace.shared_todo_service.revokeAgentKeyOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition gate_revokeAgentKey_1_made_e : Prop :=
+  check_made_e grace.shared_todo_service.revokeAgentKeyOverEntries 1.
+
+Definition gate_revokeAgentKey_1_goes_e : Prop :=
+  goes_on_e grace.shared_todo_service.revokeAgentKeyOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+(* revoke agent key, permission check at place 2: Term need permission asks `<agent>:keeper` of the known caller (Bonds permission 2, 3). *)
+Definition gate_revokeAgentKey_2_ends_e : Prop :=
+  gate_ends_e grace.shared_todo_service.revokeAgentKeyOverEntries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition gate_revokeAgentKey_2_first_e : Prop :=
+  gate_first_e grace.shared_todo_service.revokeAgentKeyOverEntries 2.
+
+Definition gate_revokeAgentKey_2_denies_e : Prop :=
+  gate_denies_e grace.shared_todo_service.revokeAgentKeyOverEntries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition gate_revokeAgentKey_2_made_e : Prop :=
+  check_made_e grace.shared_todo_service.revokeAgentKeyOverEntries 2.
+
+Definition gate_revokeAgentKey_2_goes_e : Prop :=
+  goes_on_e grace.shared_todo_service.revokeAgentKeyOverEntries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition gate_revokeAgentKey_2_asks_e : Prop :=
+  gate_asks_e grace.shared_todo_service.revokeAgentKeyOverEntries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
 (* add agent: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_addAgent_known_e : Prop :=
   gate_ends_e grace.shared_todo_service.addAgentOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
@@ -1012,6 +1051,4 @@ Definition gate_leaveList_5_goes_e : Prop :=
 (* flat only: read list, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read invitations, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read invitations, permission check at place 2: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* flat only: revoke agent key, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* flat only: revoke agent key, permission check at place 2: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* count: 59 checks in 37 steps = 50 over entries + 9 over the flat step alone + 0 named. *)
+(* count: 59 checks in 37 steps = 52 over entries + 7 over the flat step alone + 0 named. *)

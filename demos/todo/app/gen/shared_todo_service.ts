@@ -9879,106 +9879,199 @@ export function restoreTaskOverEntries (
 }
 
 /**
- * revoke agent key: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call Credential's Read (the revoke agent key row); call Credential's Revoke (the revoke agent key row); answer (the revoke agent key row)
+ * revoke agent key: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call Credential's Read (the revoke agent key row); call Credential's Revoke (the revoke agent key row); answer (the revoke agent key row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
-export function revokeAgentKey (
+export function revokeAgentKeyOverEntries (
   rt: $type_shared_todo_seam.Runtime,
   input: $type_shared_todo_seam.Value,
   session: $type_shared_todo_seam.Value,
   injected: $type_shared_todo_seam.Value,
-  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
+  entries: ReadonlyArray<$type_shared_todo_runner.Entry>) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isAbsent (session),
     () => ({
-      tag : "refuseCarrying",
+      tag : "refuse",
       value : {
         code : "invalid",
-        carries : rt.arm ("notKnown")}} as any),
+        carries : ({
+          tag : "given",
+          value : rt.arm ("notKnown")} as any)}} as any),
     () => $mod_core_lib_logic.ifElse (
-      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 0),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "valid")),
+        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (
+          rt.tagOf ($mod_core_lib_optionals.withDefault (
+            () => rt.nothing,
+            $mod_core_lib_lists.at (
+              0,
+              $mod_core_lib_optionals.withDefault (
+                () => ({
+                  own : ([] as any),
+                  kept : ([] as any)}),
+                $mod_core_lib_lists.at (0, entries)).own))),
+          "valid")),
         () => ({
-          tag : "refuseCarrying",
+          tag : "refuse",
           value : {
             code : "invalid",
-            carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
+            carries : ({
+              tag : "given",
+              value : rt.valueOf ($mod_core_lib_optionals.withDefault (
+                () => rt.nothing,
+                $mod_core_lib_lists.at (
+                  0,
+                  $mod_core_lib_optionals.withDefault (
+                    () => ({
+                      own : ([] as any),
+                      kept : ([] as any)}),
+                    $mod_core_lib_lists.at (0, entries)).own)))} as any)}} as any),
         () => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))), "permitted"),
+            $mod_core_lib_equality.equal (
+              rt.tagOf ($mod_core_lib_optionals.withDefault (
+                () => rt.nothing,
+                $mod_core_lib_lists.at (
+                  0,
+                  $mod_core_lib_optionals.withDefault (
+                    () => ({
+                      own : ([] as any),
+                      kept : ([] as any)}),
+                    $mod_core_lib_lists.at (1, entries)).own))),
+              "permitted"),
             () => ({
               tag : "refuse",
-              value : "denied"} as any),
+              value : {
+                code : "denied",
+                carries : ({
+                  tag : "none"} as any)}} as any),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (2, answers))), "permitted")),
+                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (
+                  rt.tagOf ($mod_core_lib_optionals.withDefault (
+                    () => rt.nothing,
+                    $mod_core_lib_lists.at (
+                      0,
+                      $mod_core_lib_optionals.withDefault (
+                        () => ({
+                          own : ([] as any),
+                          kept : ([] as any)}),
+                        $mod_core_lib_lists.at (2, entries)).own))),
+                  "permitted")),
                 () => ({
                   tag : "refuse",
-                  value : "denied"} as any),
+                  value : {
+                    code : "denied",
+                    carries : ({
+                      tag : "none"} as any)}} as any),
                 () => $mod_core_lib_logic.ifElse (
                   $mod_core_lib_logic.not (rt.isText (rt.field ("agent", input))),
                   () => ({
                     tag : "refuse",
-                    value : "invalidRequest"} as any),
+                    value : {
+                      code : "invalidRequest",
+                      carries : ({
+                        tag : "none"} as any)}} as any),
                   () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 4),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
                       () => ({
                         tag : "answer",
                         value : rt.arm ("ok")} as any),
                       () => ({
-                        tag : "each",
-                        value : {
-                          atom : "Credential",
-                          action : "Revoke",
-                          args : $mod_core_lib_lists.map (
-                            (item: any) => [rt.field ("credentialId", item), rt.field (
+                        tag : "make",
+                        value : $mod_core_lib_lists.map (
+                          (item: any) => ({
+                            atom : "Credential",
+                            action : "Revoke",
+                            args : [rt.field ("credentialId", item), rt.field (
                               "principalRef",
-                              rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("key revoked")],
-                            $mod_core_lib_lists.filter (
-                              (item: any) => $mod_core_lib_equality.equal (rt.tagOf (rt.field ("effectiveStatus", item)), "active"),
-                              rt.items ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (3, answers)))))}} as any)),
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("key revoked")],
+                            answersRefusal : false,
+                            seam : rt.nothing}),
+                          $mod_core_lib_lists.filter (
+                            (item: any) => $mod_core_lib_equality.equal (rt.tagOf (rt.field ("effectiveStatus", item)), "active"),
+                            rt.items ($mod_core_lib_optionals.withDefault (
+                              () => rt.nothing,
+                              $mod_core_lib_lists.at (
+                                0,
+                                $mod_core_lib_optionals.withDefault (
+                                  () => ({
+                                    own : ([] as any),
+                                    kept : ([] as any)}),
+                                  $mod_core_lib_lists.at (3, entries)).own)))))} as any)),
                     () => ({
-                      tag : "call",
-                      value : {
+                      tag : "make",
+                      value : [{
                         atom : "Credential",
                         action : "Read",
                         args : [rt.filter (["principalRef", "credentialType"], [rt.field ("agent", input), rt.text ("agent key")])],
                         answersRefusal : false,
-                        seam : rt.nothing}} as any)))),
+                        seam : rt.nothing}]} as any)))),
               () => ({
-                tag : "call",
-                value : {
+                tag : "make",
+                value : [{
                   atom : "Permissions",
                   action : "Permitted",
                   args : [rt.field (
                     "principalRef",
-                    rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field ("agent", input), rt.text (":keeper")])],
+                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                      () => rt.nothing,
+                      $mod_core_lib_lists.at (
+                        0,
+                        $mod_core_lib_optionals.withDefault (
+                          () => ({
+                            own : ([] as any),
+                            kept : ([] as any)}),
+                          $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("agent", input), rt.text (":keeper")])],
                   answersRefusal : false,
-                  seam : rt.nothing}} as any))),
+                  seam : rt.nothing}]} as any))),
           () => ({
-            tag : "call",
-            value : {
+            tag : "make",
+            value : [{
               atom : "Permissions",
               action : "Permitted",
               args : [rt.field (
                 "principalRef",
-                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.join ([rt.field (
+                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                  () => rt.nothing,
+                  $mod_core_lib_lists.at (
+                    0,
+                    $mod_core_lib_optionals.withDefault (
+                      () => ({
+                        own : ([] as any),
+                        kept : ([] as any)}),
+                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field (
                 "principalRef",
-                rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text (":is-agent")])],
+                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                  () => rt.nothing,
+                  $mod_core_lib_lists.at (
+                    0,
+                    $mod_core_lib_optionals.withDefault (
+                      () => ({
+                        own : ([] as any),
+                        kept : ([] as any)}),
+                      $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":is-agent")])],
               answersRefusal : false,
-              seam : rt.nothing}} as any))),
+              seam : rt.nothing}]} as any))),
       () => ({
-        tag : "call",
-        value : {
+        tag : "make",
+        value : [{
           atom : "Session",
           action : "Validate",
           args : [session],
           answersRefusal : true,
-          seam : rt.nothing}} as any)));
+          seam : rt.nothing}]} as any)));
 }
 
 /**
