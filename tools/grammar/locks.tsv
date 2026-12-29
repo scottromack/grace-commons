@@ -22,7 +22,7 @@ duplicate-prevention	40	0			15
 durable-intent	319	39			42
 erasable-content	45	0			7
 escalation	89	21			35
-event-log	96	0	0	0	27
+event-log	97	0	0	0	27
 event-type	59	1			6
 favorite	59	0	0	0	8
 gift-card	75	4			18
@@ -74,4 +74,4 @@ task	174	2	7	0	27
 task-relation	41	0			4
 tenure	88	1			13
 waitlist	106	0			14
-total	7593	151	134	0	1202
+total	7594	151	134	0	1202
