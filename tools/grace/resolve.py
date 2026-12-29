@@ -2413,6 +2413,63 @@ def rule_kind(label: str, tree, lx: Lexicon) -> str:
     return "contract"
 
 
+# ---------------------------------------------------------------- an action's one answer (GRACE-lang Closed vocabulary 36)
+#
+# An action whose answers line carries one arm answers that arm for every call it admits (GRACE-lang Closed vocabulary 36;
+# unit `tooling: an action's one answer is read from its signature`, Scott 2026-12-24 7:14 PM Central). Where the page
+# writes no rule `[Action] MUST answer <arm>`, the parser (ir.py) reads that rule as if the page wrote it, after the
+# action's last rule, labelled `<Action> signature 1`; the grammar's pretest reads the IR's rules, so the resolver, the
+# lowering, the tests and the statements read it as every other rule, and the action reads, lowers, prints and is stated
+# as it is with the rule, but for the label. The arm is a member (`ok`, or one of the page's value sets), never the record, a field or a Type, which an
+# answer carries and no member names (Task's `answers tasks`).
+
+ONE_ANSWER = "GRACE-lang Closed vocabulary 36"
+
+
+def one_arm(lx: Lexicon, act: Action) -> str | None:
+    """The action's one arm where it is a member; None where its answers line carries more, or a record, a field or a Type,
+    or where the name the lexicon read is not the signature's (a page in the section shape, whose `### Operations` heading
+    stands over several signatures)."""
+    if re.sub(r"[^a-z0-9]+", "_", act.name.lower()).strip("_") != act.sig:
+        return None
+    if len(act.answers) != 1 or not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", arm := act.answers[0]):
+        return None
+    # a member the page declares: in a value set of a Term line (`Term value sets: ... status — granted | revoked`), or a
+    # Member term entry's Projection; not the members the lexicon takes from the answers lines themselves (`<Action> answer`)
+    declared = re.search(rf"^Term [^:\n]+:.*?(?:—|=|\|)[ \t]*{re.escape(arm)}[ \t]*(?:\||;|\.|$)", lx.text, re.M) or \
+        re.search(rf"^Kind:[ \t]+Member\n(?:.*\n){{0,3}}?Projection:[ \t]+{re.escape(arm)}[ \t]*$", lx.text, re.M)
+    if not (arm == "ok" or declared) or arm in (lx.record, lx.records) or arm in lx.fields:
+        return None
+    if re.search(rf"^#{{3,4}} {re.escape(arm)}[ \t]*\n(?:(?!^#).*\n)*?^Kind:[ \t]*Type\b", lx.text, re.M | re.I):
+        return None
+    return arm
+
+
+def answer_rule(act: Action, arm: str) -> re.Pattern:
+    """The rule `[Action] MUST answer <arm>.` as a page writes it, alone or under its IF (Task's Operation 10, `IF ... THEN
+    [Edit] MUST answer ok`, says the answer where the page has it say so, and the action reads as written)."""
+    return re.compile(rf"^[A-Z][\w ]*? \d+[a-z]?: (?:IF .* THEN )?\[{re.escape(act.name)}\] MUST answer {re.escape(arm)}\.$",
+                      re.M)
+
+
+def one_answers(lx: Lexicon) -> list[dict]:
+    """The rules Closed vocabulary 36 reads that the page does not write: label, text, action, and the line it stands
+    before (the heading after the action's signature, or the page's end)."""
+    lines = lx.text.split("\n")
+    out = []
+    for act in lx.actions.values():
+        arm = one_arm(lx, act)
+        if arm is None or answer_rule(act, arm).search(lx.text):
+            continue
+        at = next((i for i, ln in enumerate(lines) if ln.startswith(f"{act.sig}(")), None)
+        if at is None:
+            continue
+        end = next((i for i in range(at + 1, len(lines)) if re.match(r"#{1,3} ", lines[i])), len(lines))
+        out.append({"label": f"{act.name} signature 1", "text": f"[{act.name}] MUST answer {arm}.", "before": end + 1,
+                    "action": act.name})
+    return out
+
+
 def run(page: Path, pretest: dict, root: Path = ROOT) -> list[dict]:
     if is_app_page(page.read_text(encoding="utf-8")):
         return run_app(page, pretest, root)

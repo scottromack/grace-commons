@@ -1,7 +1,8 @@
 (* Task's rules of the form `[Action] MUST answer <its answer or fields>`: each statement generated from its
-   rule's tree (task_answer_statements.v) and proved here. All eleven close by the shared proofs (call_form.v): the
-   proof for a call, the one the effect form takes, ten; the proof for every call, Read's Operation 29. Read's
-   answer is a list of tasks, read as membership. Operation 4 is stated under the hypothesis Invariant 6.1 owes,
+   rule's tree (task_answer_statements.v) and proved here. All eighteen close by the shared proofs (call_form.v): the
+   proof for a call, the one the effect form takes, sixteen, five of them the rules the parser reads from the signature
+   (Closed vocabulary 36: Complete, Reopen, Delete, Restore and Move answer ok), and Read Active's Operation 97; the proof for every call,
+   Read's Operation 29 and Read Active's Operation 95. Read's and Read Active's answers are lists of tasks, read as membership. Operation 4 is stated under the hypothesis Invariant 6.1 owes,
    and Read's Operation 28 and 45 under the host's law that a blank window is not malformed (host_laws.v). *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.
@@ -35,6 +36,8 @@ Theorem operation_29_holds : task_answer_statements.operation_29. Proof. frame_f
 Theorem operation_45_holds : task_answer_statements.operation_45. Proof. call_form. Qed.
 Theorem operation_47_holds : task_answer_statements.operation_47. Proof. call_form. Qed.
 Theorem operation_49_holds : task_answer_statements.operation_49. Proof. call_form. Qed.
+Theorem operation_95_holds : task_answer_statements.operation_95. Proof. frame_form. Qed.
+Theorem operation_97_holds : task_answer_statements.operation_97. Proof. call_form. Qed.
 
 Print Assumptions operation_10_holds.
 Print Assumptions operation_51_holds.
@@ -47,3 +50,9 @@ Print Assumptions operation_29_holds.
 Print Assumptions operation_45_holds.
 Print Assumptions operation_47_holds.
 Print Assumptions operation_49_holds.
+
+Theorem complete_signature_1_holds : task_answer_statements.complete_signature_1. Proof. call_form. Qed.
+Theorem reopen_signature_1_holds : task_answer_statements.reopen_signature_1. Proof. call_form. Qed.
+Theorem delete_signature_1_holds : task_answer_statements.delete_signature_1. Proof. call_form. Qed.
+Theorem restore_signature_1_holds : task_answer_statements.restore_signature_1. Proof. call_form. Qed.
+Theorem move_signature_1_holds : task_answer_statements.move_signature_1. Proof. call_form. Qed.

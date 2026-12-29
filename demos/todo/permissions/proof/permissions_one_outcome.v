@@ -54,17 +54,22 @@ Definition passes_revoke (f : forall (_ : grace.permissions_seam.Runtime) , fora
   execution_contract_input_4_revoke f /\
   execution_contract_read_8_revoke f /\
   execution_contract_read_8_fields_revoke f /\
+  revoke_signature_1 f /\
   invariant_4_2_unchanging_revoke f /\
   invariant_5_1_kept_by_revoke f /\
   invariant_11_1_kept_by_revoke f /\
   invariant_1_1_unchanging_revoke f.
 
-(* [Revoke]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 1 branch open (tools/grace/outcome_try.py, permissions_one_outcome_open.txt):
-   - (inr {| revokeOutcome_answer := "ok"; revokeOutcome_writes := lists.cons_ (Write_Record {| grant_subjectRef := grant_subjectRef found; grant_actionScope := grant_actionScope found; grant_grantedAt := grant_grantedAt found; grant_revokedAt := Some (read_now reads); grant_status := GrantState_Revoked tt; grant_grantId := grant_grantId found |}) [] |}
-   *)
-Definition revoke_one_outcome (f : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , (sum) (grace.permissions_seam.RevokeRejection) (grace.permissions_seam.RevokeOutcome)) : Prop := passes_revoke f ->
+(* [Revoke]: a build that passes answers as the printed one does, on every call. *)
+Theorem revoke_one_outcome (f : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , (sum) (grace.permissions_seam.RevokeRejection) (grace.permissions_seam.RevokeOutcome)) : passes_revoke f ->
   forall rt reads grantId, agree grace.permissions_seam.revokeOutcome_answer grace.permissions_seam.revokeOutcome_writes (f rt reads grantId) (revoke rt reads grantId).
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12 & H13). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13. one_outcome revoke. Unshelve. Qed.
+Print Assumptions revoke_one_outcome.
+
+(* [Revoke]: two builds that pass give one outcome. *)
+Theorem revoke_two_builds (f g : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , (sum) (grace.permissions_seam.RevokeRejection) (grace.permissions_seam.RevokeOutcome)) : passes_revoke f -> passes_revoke g ->
+  forall rt reads grantId, agree grace.permissions_seam.revokeOutcome_answer grace.permissions_seam.revokeOutcome_writes (f rt reads grantId) (g rt reads grantId).
+Proof. intros Pf Pg rt reads grantId. exact (agree_trans _ _ _ _ _ (revoke_one_outcome f Pf rt reads grantId) (revoke_one_outcome g Pg rt reads grantId)). Qed.
 
 (* What it is for a build to pass [Permitted]: every statement the page makes about it alone. *)
 Definition passes_permitted (f : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (unit) (grace.permissions_seam.PermittedOutcome)) : Prop :=

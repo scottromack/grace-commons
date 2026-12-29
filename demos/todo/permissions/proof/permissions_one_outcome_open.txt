@@ -1,8 +1,6 @@
 Grant
   (inr {| grantOutcome_answer := grant_grantId g; grantOutcome_writes := [] |}
   (inr {| grantOutcome_answer := grant_grantId {| grant_subjectRef := subjectRef; grant_actionScope := actionScope; grant_grantedAt := read_now reads; grant_revokedAt := None; grant_status := GrantState_Active tt; grant_grantId := read_allocatedGrantId reads |}; grantOutcome_writes := lists.cons_ (Write_Record {| grant_subjectRef := subjectRef; grant_actionScope := actionScope; grant_grantedAt := read_now reads; grant_revokedAt := None; grant_status := GrantState_Active tt; grant_grantId := read_allocatedGrantId reads |}) [] |}
-Revoke
-  (inr {| revokeOutcome_answer := "ok"; revokeOutcome_writes := lists.cons_ (Write_Record {| grant_subjectRef := grant_subjectRef found; grant_actionScope := grant_actionScope found; grant_grantedAt := grant_grantedAt found; grant_revokedAt := Some (read_now reads); grant_status := GrantState_Revoked tt; grant_grantId := grant_grantId found |}) [] |}
 Permitted
   (inr {| permittedOutcome_answer := "permitted"; permittedOutcome_writes := [] |}
   (inr {| permittedOutcome_answer := "denied"; permittedOutcome_writes := [] |}

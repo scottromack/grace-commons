@@ -131,6 +131,8 @@ State 15: An assignment carrying transfer instant MUST stand in transferred.
 
 ```
 Operation 40: [Assign], [Recall], [Reassign] and [Reassign For Task] MUST append one assignment events record through the atom's journal need for EVERY admitted call.
+Operation 72: An assignment events record an admitted [Assign], [Recall], [Recall For Task] and [Release] appends MUST carry the action AND the assignment as the call leaves the assignment.
+Operation 73: An assignment events record an admitted [Reassign] and [Reassign For Task] appends MUST carry the action AND the old assignment as the call leaves the old assignment.
 ```
 
 The case space, and the rule that owns each case:
@@ -139,7 +141,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Recall] or [Reassign] | id names nothing | [Not Known] | none (Operation 8, Operation 14) |
 | any call | its read of the assignment records fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
-| [Assign], [Recall], [Reassign] or [Reassign For Task], admitted | the database accepts | the call's answer | one assignment events record appended (Operation 40) |
+| [Assign], [Recall], [Recall For Task], [Release], [Reassign] or [Reassign For Task], admitted | the database accepts | the call's answer | one assignment events record appended (Operation 40, Operation 53, Operation 69, Operation 72, Operation 73) |
 | [Assign], [Recall], [Reassign], [Recall For Task], [Reassign For Task] or [Release], preconditions pass | the journal refuses the append of Operation 40, Operation 53 or Operation 69 | [Storage Failure] | none, the writes to the assignment records roll back with it (Execution Contract Database 1, Execution Contract Partial failure 1) |
 
 Where two cases of one action hold at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1).
@@ -689,7 +691,7 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 ```
 status: done — 2026-12-27
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Operation 57 through 71 added, the actions Reassign For Task and Release, and Operation 40 and Capability requirement 5 widened to Reassign For Task, by the designs' wave, and Capability requirement 1 deleted, owned by the line its tombstone names), so its proofs are generated again in the rewrite's last stage; no model; the proof of record is Rocq against the generated code (demos/todo/assignment/proof); the hand-written models and their 12 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
-last gate: 2026-12-27 — Final Critique 22, a delta round, frozen at 93721d51 — foundational count 0, clean
+last gate: 2026-12-29 — Final Critique 23, a delta round, frozen at 0f1dbdd2 — foundational count 0, clean
 
 retired labels: 50
 open: none

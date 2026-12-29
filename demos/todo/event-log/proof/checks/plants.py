@@ -27,7 +27,7 @@ NEXT_OR_ONE = "((match_) (streamRow)) ((1)%Z))"
 NOW = "((fun r_ => (read_now) (r_)) (reads))"
 ALLOC = "((fun r_ => (read_allocatedEventId) (r_)) (reads))"
 CAP_TEST = ("(((hydra.core.lib.ordering.gt) (((fun r_ => (runtime_byteLength) (r_)) (rt)) (data))) "
-            "((fun r_ => (runtime_payloadCap) (r_)) (rt)))")
+            "((fun r_ => (runtime_maxPayloadSize) (r_)) (rt)))")
 ADD = "(hydra.core.lib.math.add)"
 ROW_WRITE = re.compile(r"\(\(cons\) \(\(grace\.event_log_seam\.Write_EventLogStream\) .*?\(\(1\)%Z\)\)\)\) \(nil\)\)")
 
@@ -38,12 +38,12 @@ PLANTS: dict[str, tuple[str, str, list | str]] = {
         "Append reads a stream the read holds no row for as beginning at zero",
         [("append", NEXT_OR_ONE, "((match_) (streamRow)) ((0)%Z))", 2)]),
     "cap-unguarded": (
-        "[Append] lands data over the payload cap (Operation 5's guard dropped)",
-        "Append's payload cap test reads false",
+        "[Append] lands data over the max payload size (Operation 5's guard dropped)",
+        "Append's max payload size test reads false",
         [("append", CAP_TEST, "(false)", 1)]),
     "filters-any-of": (
         "[Read] matches an event that matches any one of the query's ranges, not every one (Execution Contract Query 4)",
-        "not planted: the printed code carries no query ranges (the seam lowers Query to unit) and takes the match "
+        "not planted: the printed code carries no query ranges (the seam lowers Query to a string, which the code never reads) and takes the match "
         "from the runtime (runtime_queryMatches), the host's; how ranges combine is Execution Contract Query 4's, "
         "which no statement reads",
         []),

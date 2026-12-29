@@ -76,6 +76,11 @@ read_allocatedTaskId : string ;
 read_tasks : (list) (grace.task.Task) ;
 }.
 
+Record ReadActiveOutcome : Type := Build_ReadActiveOutcome {
+readActiveOutcome_answer : (list) (grace.task.Task) ;
+readActiveOutcome_writes : (list) (grace.task_seam.Write) ;
+}.
+
 Record ReadOutcome : Type := Build_ReadOutcome {
 readOutcome_answer : (list) (grace.task.Task) ;
 readOutcome_writes : (list) (grace.task_seam.Write) ;
