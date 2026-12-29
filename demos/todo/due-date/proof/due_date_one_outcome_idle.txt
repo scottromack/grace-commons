@@ -1,0 +1,2 @@
+# The statements an action's one outcome stands without, kept by hand: tools/grace/rocq_statements.py (--idle) prints each as a Goal that Rocq proves without it (<atom>_one_outcome_bites.v). One line: <Action> <statement> # <reason>.
+Clear operation_11 # Operation 12 says [Clear] answers ok on every call, malformed item reference or not; the bites file proves the outcome without Operation 11

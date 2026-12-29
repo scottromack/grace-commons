@@ -1,5 +1,0 @@
-Set
-  (inr {| setOutcome_answer := "ok"; setOutcome_writes := lists.cons_ (Write_Record {| dueDate_itemReference := dueDate_itemReference found; dueDate_dueDay := dueDay |}) [] |}
-  (inr {| setOutcome_answer := "ok"; setOutcome_writes := lists.cons_ (Write_Record {| dueDate_itemReference := itemReference; dueDate_dueDay := dueDay |}) [] |}
-Clear
-  (inr {| clearOutcome_answer := "ok"; clearOutcome_writes := lists.cons_ (Write_TakeOut found) [] |}

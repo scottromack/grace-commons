@@ -8,7 +8,6 @@ operation_6
 operation_9
 execution_contract_input_4_set
 execution_contract_read_8_set
-execution_contract_read_8_clear
 operation_8
 operation_11
 operation_12
