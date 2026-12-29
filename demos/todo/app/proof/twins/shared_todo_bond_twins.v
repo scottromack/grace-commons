@@ -28,6 +28,12 @@ Proof. intro rt. Fail (solve [bond_proof 3]). Abort.
 Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_4_w2_ahead rt.
 Proof. intro rt. Fail (solve [bond_proof 4]). Abort.
 
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_5_w1_dropped rt.
+Proof. intro rt. Fail (solve [bond_proof 5]). Abort.
+
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_5_w2_dropped rt.
+Proof. intro rt. Fail (solve [bond_proof 5]). Abort.
+
 Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_moveToList_5_w2_ahead rt.
 Proof. intro rt. Fail (solve [bond_proof 5]). Abort.
 
