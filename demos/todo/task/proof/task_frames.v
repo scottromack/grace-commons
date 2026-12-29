@@ -1,6 +1,6 @@
 (* Task's rules of the form `[Action] MUST NOT <verb>`: each statement generated from its rule's tree
-   (task_frame_statements.v) and proved here over every call. Four close by the shared proof for a frame
-   (frame_form, call_form.v), Read's Operation 30 and 46 among them; Operation 60 and Operation 52 take proofs of
+   (task_frame_statements.v) and proved here over every call. Six close by the shared proof for a frame
+   (frame_form, call_form.v), Read's Operation 30, 46 and 68 and Read Active's Operation 96 among them; Operation 60 and Operation 52 take proofs of
    their own. Identity 4 closes by the shared proof for the caller form (caller_form, call_form.v). *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.
@@ -12,6 +12,7 @@ Import ListNotations.
 Theorem identity_4_holds : task_frame_statements.identity_4. Proof. caller_form. Qed.
 Theorem operation_12_holds : task_frame_statements.operation_12. Proof. frame_form. Qed.
 Theorem operation_56_holds : task_frame_statements.operation_56. Proof. frame_form. Qed.
+Theorem operation_96_holds : task_frame_statements.operation_96. Proof. frame_form. Qed.
 
 (* Operation 60, by a proof of its own: the lookup found no task the description matches, and the statement's
    task is one the lookup searches and matches (find_none_all), the active set's three tests (the list, pending,

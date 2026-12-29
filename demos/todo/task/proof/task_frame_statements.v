@@ -91,6 +91,16 @@ Definition operation_68 : Prop :=
     | inl _ => True
     end.
 
+(* Operation 96: [Read Active] MUST NOT write. *)
+Definition operation_96 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string),
+    (* every call *)
+    match grace.task_service.readActive rt reads listId with
+    | inr out => (* Operation 96: the call writes nothing *)
+        grace.task_seam.readActiveOutcome_writes out = nil
+    | inl _ => True
+    end.
+
 (* Operation 56: [Read Task] MUST NOT write. *)
 Definition operation_56 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),

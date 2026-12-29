@@ -67,7 +67,7 @@ sys.path.insert(0, str(HERE))
 import rocq_statements as RS  # noqa: E402
 
 import built_page  # noqa: E402
-PAGE = built_page.page("task", proof=True)  # Task as its proof folder was printed from it (proof/pin.txt), else its demo's pin
+PAGE = built_page.page("task", proof=True)  # Task as its proof folder was printed from it: its demo's pin (the folder's own pin.txt left with the unit `proof: Task's folder printed again from its page, Read Active with it`)
 LIVE = ROOT / "library" / "atoms" / "task.idd"   # the page as it stands, which rocq-check.sh prints the proof folder from
 PROOF = ROOT / "demos" / "todo" / "task" / "proof"
 PRINTED = PROOF / "printed"
@@ -135,9 +135,8 @@ def main() -> int:
                      "Operation 75": "[Action] MUST carry <effect>", "Operation 76": "[Action] MUST carry <effect>",
                      # Read's order (be9b1936), the generated tests' as Operation 51's is
                      "Operation 85": "[Action] MUST order <effect>",
-                     # Read Active's (proof/pin.txt: lower_actions.py stops it at Operation 94, the first work of
-                     # stage F), and its order, as Read's
-                     "Operation 94": "not resolved", "Operation 98": "[Action] MUST order <effect>"},
+                     # Read Active's order, as Read's
+                     "Operation 98": "[Action] MUST order <effect>"},
           others)
 
     # Operation 16, whole: the statement the first proof's script proves
@@ -225,19 +224,20 @@ def main() -> int:
           "Write_Append" in s53.text and "Write_TakeOut" in s53.text and "grace.task_seam.event_task e" in s53.text,
           s53.text)
 
-    # the answer form: all sixteen, Read's six among them (a list of tasks, read as membership), and the five the parser
-    # reads from the signature (GRACE-lang Closed vocabulary 36: Complete, Reopen, Delete, Restore and Move answer ok);
-    # Operation 4 under the hypothesis Invariant 6.1 owes, where it stopped on two readings; Read Active's three stop, its
-    # function not printed (proof/pin.txt)
+    # the answer form: all eighteen, Read's six among them (a list of tasks, read as membership), Read Active's Operation
+    # 95 and 97, and the five the parser reads from the signature (GRACE-lang Closed vocabulary 36: Complete, Reopen,
+    # Delete, Restore and Move answer ok); Operation 4 under the hypothesis Invariant 6.1 owes, where it stopped on two
+    # readings; Read Active's Operation 93 is stopped, the form having none for an answer of the tasks of a set
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
     ab = {s.label: s for s in ans}
-    no_read_active = "the printed modules define no grace.task_service.readActive"
-    check("the answer form states all sixteen, Read Active's three stopped as unprinted",
+    no_form_93 = "an answer of 'task in the active set of the list id'"
+    check("the answer form states all eighteen, Read Active's Operation 95 and 97 among them, its Operation 93 stopped",
           sorted(ab) == sorted(["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59", "Operation 4",
                                 "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49",
+                                "Operation 95", "Operation 97",
                                 "Complete signature 1", "Reopen signature 1", "Delete signature 1", "Restore signature 1",
                                 "Move signature 1"])
-          and ans_un == [{"label": n, "why": no_read_active} for n in ("Operation 93", "Operation 95", "Operation 97")],
+          and ans_un == [{"label": "Operation 93", "why": no_form_93}],
           (sorted(ab), ans_un))
     with tempfile.TemporaryDirectory() as td:
         idle_f = Path(td) / "x_one_outcome_idle.txt"
@@ -263,22 +263,22 @@ def main() -> int:
         pr2 = RS.Printer(page2, pre, PRINTED)
         _, un2 = pr2.run_form(pr2.answers, pr2.answer_statement)
         check("with no rule of the page forbidding two matches, Operation 4 stops on its two readings",
-              [u["label"] for u in un2] == ["Operation 4", "Operation 93", "Operation 95", "Operation 97"]
-              and "two readings" in un2[0]["why"] and all(u["why"] == no_read_active for u in un2[1:]), un2)
+              [u["label"] for u in un2] == ["Operation 4", "Operation 93"]
+              and "two readings" in un2[0]["why"] and un2[1]["why"] == no_form_93, un2)
 
     # the frame form ranges over every call: a refusal writes nothing by its form
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
     f56 = next(s for s in nots if s.label == "Operation 56")
     f46 = next(s for s in nots if s.label == "Operation 46")
-    check("the frame form states eight over every call, Read's Operation 30, 46 and 68 among them, Identity 4 over two",
+    check("the frame form states nine over every call, Read's Operation 30, 46 and 68 and Read Active's 96 among them, Identity 4 over two",
           sorted(s.label for s in nots) == ["Identity 4", "Operation 12", "Operation 30", "Operation 46", "Operation 52",
-                                            "Operation 56", "Operation 60", "Operation 68"]
+                                            "Operation 56", "Operation 60", "Operation 68", "Operation 96"]
           and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text
           # Operation 84 (be9b1936), Add's new task carrying no last edit instant: the frame form keeps a field of an
           # addressed record, and Add addresses none; the lowering places it and the generated tests check it
           and [(u["label"], u["why"]) for u in nots_un] == [
               ("Operation 84", "a field kept on the addressed record, with no lookup by key"),
-              ("Operation 96", no_read_active)],
+              ("Operation 94", "MUST NOT answer task outside the active set of the list id")],
           (f56.text, nots_un))
     check("Operation 46: a done task whose completion instant precedes the window start is not answered, no law taken",
           "~ In t (grace.task_seam.readOutcome_answer out)" in f46.text and not f46.laws
