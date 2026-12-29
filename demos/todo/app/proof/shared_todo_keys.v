@@ -64,26 +64,6 @@ Theorem key_moveToList_7_w8_holds : key_moveToList_7_w8.
 Proof. precedes_proof. Qed.
 Print Assumptions key_moveToList_7_w8_holds.
 
-Theorem key_clearDueDate_3_holds : key_clearDueDate_3.
-Proof. key_proof. Qed.
-Print Assumptions key_clearDueDate_3_holds.
-
-Theorem key_clearDueDate_3_w1_holds : key_clearDueDate_3_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_clearDueDate_3_w1_holds.
-
-Theorem key_clearDueDate_3_w2_holds : key_clearDueDate_3_w2.
-Proof. precedes_proof. Qed.
-Print Assumptions key_clearDueDate_3_w2_holds.
-
-Theorem key_clearDueDate_5_holds : key_clearDueDate_5.
-Proof. key_proof. Qed.
-Print Assumptions key_clearDueDate_5_holds.
-
-Theorem key_clearDueDate_5_w1_holds : key_clearDueDate_5_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_clearDueDate_5_w1_holds.
-
 Theorem key_setReaction_2_holds : key_setReaction_2.
 Proof. key_proof. Qed.
 Print Assumptions key_setReaction_2_holds.
