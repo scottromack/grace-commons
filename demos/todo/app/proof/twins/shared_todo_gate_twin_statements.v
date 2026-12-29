@@ -461,15 +461,6 @@ Definition twin_gate_decline_1_dropped : Prop :=
 Definition twin_gate_decline_1_ahead : Prop :=
   gate_first grace.shared_todo_twins.decline_gate1_ahead 1.
 
-Definition twin_gate_setMyPlace_1_unread : Prop :=
-  gate_ends grace.shared_todo_twins.setMyPlace_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition twin_gate_setMyPlace_1_dropped : Prop :=
-  gate_ends grace.shared_todo_twins.setMyPlace_gate1_dropped 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition twin_gate_setMyPlace_1_ahead : Prop :=
-  gate_first grace.shared_todo_twins.setMyPlace_gate1_ahead 1.
-
 Definition twin_gate_changePassword_1_unread : Prop :=
   gate_ends grace.shared_todo_twins.changePassword_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
 

@@ -897,30 +897,6 @@ Theorem gate_decline_1_goes_holds : gate_decline_1_goes.
 Proof. unfold gate_decline_1_goes. go_on false ["valid"; "x"]. Qed.
 Print Assumptions gate_decline_1_goes_holds.
 
-Theorem gate_setMyPlace_known_holds : gate_setMyPlace_known.
-Proof. unfold gate_setMyPlace_known. ends_proof. Qed.
-Print Assumptions gate_setMyPlace_known_holds.
-
-Theorem gate_setMyPlace_1_ends_holds : gate_setMyPlace_1_ends.
-Proof. unfold gate_setMyPlace_1_ends. ends_proof. Qed.
-Print Assumptions gate_setMyPlace_1_ends_holds.
-
-Theorem gate_setMyPlace_1_first_holds : gate_setMyPlace_1_first.
-Proof. unfold gate_setMyPlace_1_first. first_proof. Qed.
-Print Assumptions gate_setMyPlace_1_first_holds.
-
-Theorem gate_setMyPlace_1_denies_holds : gate_setMyPlace_1_denies.
-Proof. unfold gate_setMyPlace_1_denies. denies_proof. Qed.
-Print Assumptions gate_setMyPlace_1_denies_holds.
-
-Theorem gate_setMyPlace_1_made_holds : gate_setMyPlace_1_made.
-Proof. unfold gate_setMyPlace_1_made. made_check false ["valid"]. Qed.
-Print Assumptions gate_setMyPlace_1_made_holds.
-
-Theorem gate_setMyPlace_1_goes_holds : gate_setMyPlace_1_goes.
-Proof. unfold gate_setMyPlace_1_goes. go_on false ["valid"; "x"]. Qed.
-Print Assumptions gate_setMyPlace_1_goes_holds.
-
 Theorem gate_changePassword_known_holds : gate_changePassword_known.
 Proof. unfold gate_changePassword_known. ends_proof. Qed.
 Print Assumptions gate_changePassword_known_holds.
