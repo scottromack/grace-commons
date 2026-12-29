@@ -90,7 +90,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item.
 
-**[Duplicate Prevention](./atoms/duplicate-prevention.idd)** (434 lines). Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats.
+**[Duplicate Prevention](./atoms/duplicate-prevention.idd)** (375 lines). Duplicate Prevention remembers each identity a containing pattern records, for a set time window, and answers whether an identity is still within it.
 
 - No bond lines yet.
 
