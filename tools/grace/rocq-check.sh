@@ -154,6 +154,9 @@ for atom in $ATOMS; do
   openl=$(cd "$ROOT" && python3 tools/grace/open_statements.py "$PROOF" "$mod") || { echo "rocq-check: $atom: $openl" >&2; exit 1; }
   echo "rocq-check: $atom: statements open: $openl"
   ROOTS+=("$PRINTED"); HAND+=("$PROOF")
+  # Event Log's append is the journal bond's `appends` (unit `proof: the journal bond, on Task alone`): the model's file stands
+  # in the app's folder, and is read by the Event Log folder's event_log_journal.v
+  if [ "$atom" = event-log ]; then HAND+=("$DEMO/app/proof/journal_form.v"); fi
 done
 
 "$HERE/rocq-assemble.sh" "$HYDRA" "$WORK/tree" "${ROOTS[@]}" -- "${HAND[@]}"
