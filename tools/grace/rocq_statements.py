@@ -4693,6 +4693,8 @@ class Printer:
             held = lambda t: set(re.findall(r"(grace\.[\w.]+) w = ", t.split("->")[-1]))
             unch = set().union(*[held(u.text) for u in ss if "_unchanging_" in u.name and "record" in kinds])
             idle |= {f.name for f in ss if "_read_8_fields_" in f.name and held(f.text) and held(f.text) <= unch}
+            fld = set().union(*[held(f.text) for f in ss if "_read_8_fields_" in f.name])
+            idle |= {u.name for u in ss if "_unchanging_" in u.name and "record" in kinds and held(u.text) and held(u.text) <= fld}
             self.bites.append((act.name, ftype, hyp, f"{pre}agree {outcome} {writes}", binders, args, self.fnref(fn), idle))
             passes = f"passes_{snake}"
             body.append(f"(* What it is for a build to pass [{act.name}]: every statement the page makes about it alone. *)\n"
