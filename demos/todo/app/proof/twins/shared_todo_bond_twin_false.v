@@ -113,21 +113,9 @@ Theorem twin_bond_restoreTask_5_w1_ahead_false : ~ twin_bond_restoreTask_5_w1_ah
 Proof. unfold twin_bond_restoreTask_5_w1_ahead. refute_bond false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
 Print Assumptions twin_bond_restoreTask_5_w1_ahead_false.
 
-Theorem twin_bond_moveToList_4_w1_dropped_false : ~ twin_bond_moveToList_4_w1_dropped (G true).
-Proof. unfold twin_bond_moveToList_4_w1_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "none"; "x"; "x"]. Qed.
-Print Assumptions twin_bond_moveToList_4_w1_dropped_false.
-
 Theorem twin_bond_moveToList_4_w1_ahead_false : ~ twin_bond_moveToList_4_w1_ahead (G true).
 Proof. unfold twin_bond_moveToList_4_w1_ahead. refute_bond true ["valid"; "x"; "permitted"; "permitted"]. Qed.
 Print Assumptions twin_bond_moveToList_4_w1_ahead_false.
-
-Theorem twin_bond_moveToList_4_w2_dropped_false : ~ twin_bond_moveToList_4_w2_dropped (G true).
-Proof. unfold twin_bond_moveToList_4_w2_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "none"; "x"; "x"; "task id"; "x"]. Qed.
-Print Assumptions twin_bond_moveToList_4_w2_dropped_false.
-
-Theorem twin_bond_moveToList_5_w1_ahead_false : ~ twin_bond_moveToList_5_w1_ahead (G true).
-Proof. unfold twin_bond_moveToList_5_w1_ahead. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"]. Qed.
-Print Assumptions twin_bond_moveToList_5_w1_ahead_false.
 
 Theorem twin_bond_moveToList_7_w1_dropped_false : ~ twin_bond_moveToList_7_w1_dropped (G true).
 Proof. unfold twin_bond_moveToList_7_w1_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.

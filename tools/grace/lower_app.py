@@ -3822,29 +3822,28 @@ def _bond_hint(a: dict, kind: str, wcall: tuple, callx: int, place: int, c: tupl
     if tm is None:
         return None
     am = _mode(moves[:callx])
+    # another call of the check's own atom and action before the write holds the statement (runner_form.v's bond_in_step names the check by
+    # atom and action, and by the key only where the value is an argument) wherever the world's one value, `x`, is the key of both
+    # (move to list reads the source list and then the destination): no entries in that world show the bug false, and it is shown not proved.
+    # Where the write is made ahead of the check, the calls before the check are the ones that count; where the refusal is dropped, the calls before the write.
+    def other_checks(upto: int) -> bool:
+        return any(m["kind"] == "call" and (m["atom"], m["action"]) == (moves[callx]["atom"], moves[callx]["action"])
+                   for x, m in enumerate(moves[:upto]) if x != callx)
     if kind == "dropped":
         wi = next((x for x in range(callx + 1, len(moves)) if moves[x]["kind"] == "call" and (moves[x]["atom"], moves[x]["action"]) == wcall), None)
-        if wi is None or wi <= i:
+        if wi is None or wi <= i or other_checks(wi):
             return None
-        pos: dict = {}
-        ans = _pass_answers(tm, wi - 1, am, True, pos)       # the refusal at `i` has gone from the twin
+        ans = _pass_answers(tm, wi - 1, am, True)       # the refusal at `i` has gone from the twin
         if len(ans) <= place:
-            return None
-        # a call of the check's own atom and action before the check holds the statement (runner_form.v's bond_in_step names the check
-        # by atom and action, and by the key only where the value is an argument) wherever the world's one value, `x`, is the key of both
-        # (move to list reads the source list and then the destination): no entries in that world show the bug false, and it is shown not proved
-        ck_call = moves[callx]
-        if any(m["kind"] == "call" and (m["atom"], m["action"]) == (ck_call["atom"], ck_call["action"]) and m["place"] in pos and pos[m["place"]] < place
-               for m in tm[:wi - 1]):
             return None
         ans[place] = _absent_val(c)
         return am, ans
-    if kind == "ahead" and (tm[i - 1]["atom"], tm[i - 1]["action"]) == wcall:
+    if kind == "ahead" and (tm[i - 1]["atom"], tm[i - 1]["action"]) == wcall and not other_checks(callx):
         return am, _pass_answers(tm, i - 1, am, True)
     return None
 
 
-def _pass_answers(moves: list, upto: int, names: bool, entries: bool = False, pos_out: dict | None = None) -> list:
+def _pass_answers(moves: list, upto: int, names: bool, entries: bool = False) -> list:
     """The answers (key_witness.v's strings, a tag being the string itself) that let a step run through `moves[:upto]` and
     make the call at `upto`: each call before it answers `x`, but where a refusal after it holds unless the answer is an
     arm (`tag is not valid`) the answer is that arm, and where a refusal tests the answer against a value it is that value.
@@ -3865,8 +3864,6 @@ def _pass_answers(moves: list, upto: int, names: bool, entries: bool = False, po
             elif w and w[1] != ("holds one",):
                 continue
             pos[m["place"]] = len(pos)
-    if pos_out is not None:
-        pos_out.update(pos)
     ans = ["x"] * len(pos)
     for q, arm in arms.items():
         ans[pos[q]] = arm
