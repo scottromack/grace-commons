@@ -138,7 +138,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints hold id. Needs key actor id. Offers key hold id.
 
-**[List](./atoms/list.idd)** (393 lines). List holds a name, an author and an id for each list an app makes.
+**[List](./atoms/list.idd)** (395 lines). List holds a name, an author and an id for each list an app makes, such as a shopping list or a reading list: make a list, rename it, delete it, read it.
 
 - Mints list id. Needs key actor id. Offers key list id.
 
