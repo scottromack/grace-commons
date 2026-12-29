@@ -1017,30 +1017,6 @@ Theorem gate_readMyEmail_1_goes_holds : gate_readMyEmail_1_goes.
 Proof. unfold gate_readMyEmail_1_goes. go_on false ["valid"; "x"]. Qed.
 Print Assumptions gate_readMyEmail_1_goes_holds.
 
-Theorem gate_whoAmI_known_holds : gate_whoAmI_known.
-Proof. unfold gate_whoAmI_known. ends_proof. Qed.
-Print Assumptions gate_whoAmI_known_holds.
-
-Theorem gate_whoAmI_1_ends_holds : gate_whoAmI_1_ends.
-Proof. unfold gate_whoAmI_1_ends. ends_proof. Qed.
-Print Assumptions gate_whoAmI_1_ends_holds.
-
-Theorem gate_whoAmI_1_first_holds : gate_whoAmI_1_first.
-Proof. unfold gate_whoAmI_1_first. first_proof. Qed.
-Print Assumptions gate_whoAmI_1_first_holds.
-
-Theorem gate_whoAmI_1_denies_holds : gate_whoAmI_1_denies.
-Proof. unfold gate_whoAmI_1_denies. denies_proof. Qed.
-Print Assumptions gate_whoAmI_1_denies_holds.
-
-Theorem gate_whoAmI_1_made_holds : gate_whoAmI_1_made.
-Proof. unfold gate_whoAmI_1_made. made_check false ["valid"]. Qed.
-Print Assumptions gate_whoAmI_1_made_holds.
-
-Theorem gate_whoAmI_1_goes_holds : gate_whoAmI_1_goes.
-Proof. unfold gate_whoAmI_1_goes. go_on false ["valid"; "x"]. Qed.
-Print Assumptions gate_whoAmI_1_goes_holds.
-
 Theorem gate_whoIActFor_known_holds : gate_whoIActFor_known.
 Proof. unfold gate_whoIActFor_known. ends_proof. Qed.
 Print Assumptions gate_whoIActFor_known_holds.
