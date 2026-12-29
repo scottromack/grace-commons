@@ -113,6 +113,5 @@ Definition key_leaveList_4_w2 : Prop :=
   key_precedes grace.shared_todo_service.leaveList 4 "list Ordering"%string "Remove Item"%string.
 
 (* Not stated, each with why:
-   cancel invitation: the check's refusal is a `no record carrying`
    read invitations: the call that takes the checked value takes it in a filter (Invitation's Read), and the key promise states the input of a call, not the field of a filter
    not printed (left to app.ts): invite; sign in with a provider; request sign up; accept and sign up; request reset; delete account; read my lists; issue agent key; App permission 10 (a deployment action); App permission 87 (a deployment action); App permission 89 (a deployment action). *)
