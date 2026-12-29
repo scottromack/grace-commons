@@ -81,6 +81,17 @@ def strip_cites(s: str) -> str:
     return re.sub(r"\s*\([^)]*\)", "", s).strip()
 
 
+def plain_tail(act, w, case: str, n: int, of: int) -> str:
+    """A case row of several ways to be so (its alternatives, one test each) names the way a test takes: by what is odd
+    about the call's inputs, or by the last alternative's own words (`, or the list was deleted`), or as the plain one."""
+    if of == 1:
+        return ""
+    if odd := GT.plain_inputs(act, w):
+        return odd
+    last = re.search(r", or (.+)$", strip_cites(case))
+    return f" (that is, {last[1]})" if n == of and last else " (that is, a list id no list carries)"
+
+
 def alt(names) -> str:
     return "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
 
@@ -2662,8 +2673,10 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
                     args = ", ".join(ts_arg(k.w.inputs[i]) for i in act.inputs)
                     recs = ",\n      ".join(k.w.ts_record(t) for t in k.w.tasks)
                     me = k.w.addressed()
-                    title = json.dumps(f"case row {line}" + (f".{n}" if len(alts) > 1 else "") +
-                                       f": [{name}] {case} answers {strip_cites(answer)}")
+                    title = json.dumps(
+                        f"given {strip_cites(case)}{plain_tail(act, k.w, case, n, len(alts))}, when {name} is called, then it answers "
+                        f"{GT.kebab(strip_cites(answer))}" if GT.PLAIN_ON else
+                        f"case row {line}" + (f".{n}" if len(alts) > 1 else "") + f": [{name}] {case} answers {strip_cites(answer)}")
                     body = [f"const inj = {k.w.ts_inj(recs)};",
                             f"const me: any = {k.w.ts_record(me) if me else 'undefined'};",
                             f"const r: any = await {fn}(rt, inj, {args});",
@@ -2723,7 +2736,8 @@ def run_other_group_tests(lx, text, res, grp, line, call, case, answer):
                 body += [f"assert.equal(r.value.answer, {w.run_last() + 1});  // as if absent: at the call's group's bottom"]
             else:
                 body += ["assert.deepEqual(r.value.writes, []);  // as if absent: nothing of the other group's entry is touched"]
-        title = json.dumps(f"case row {line}: [{name}] {case} answers {strip_cites(answer)}")
+        title = json.dumps(f"given {case}, when {name} is called, then it answers {GT.kebab(strip_cites(answer))}" if GT.PLAIN_ON else
+                           f"case row {line}: [{name}] {case} answers {strip_cites(answer)}")
         tests.append(f"test({title}, async () => {{\n  " + "\n  ".join(body) + "\n});\n")
         used.add(fn)
     return tests, used
