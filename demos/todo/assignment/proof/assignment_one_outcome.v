@@ -64,9 +64,7 @@ Definition passes_recall (f : forall (_ : grace.assignment_seam.Runtime) , foral
   invariant_2_1_unchanging_recall f.
 
 (* [Recall]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 3 branches open (tools/grace/outcome_try.py, assignment_one_outcome_open.txt):
-   - (inl (RecallRejection_NotActive tt
-   - (inl (RecallRejection_NotActive tt
+   proof leaves 1 branch open (tools/grace/outcome_try.py, assignment_one_outcome_open.txt):
    - (inr {| recallOutcome_answer := "ok"; recallOutcome_writes := lists.cons_ (Write_Record {| assignment_taskRef := assignment_taskRef found; assignment_assigneeRef := assignment_assigneeRef found; assignment_assignedAt := assignment_assignedAt found; assignment_recalledAt := Some (read_now reads); assignment_transferredAt := assignment_transferredAt found; assignment_status := AssignmentState_Recalled tt; assignment_assignmentId := assignment_assignmentId found |}) (lists.cons_ (Write_Append {| event_action := "Recall"; event_assignment := {| assignment_taskRef := assignment_taskRef found; assig
    *)
 Definition recall_one_outcome (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (grace.assignment_seam.RecallRejection) (grace.assignment_seam.RecallOutcome)) : Prop := passes_recall f ->
@@ -134,10 +132,7 @@ Definition passes_reassign (f : forall (_ : grace.assignment_seam.Runtime) , for
   invariant_2_1_unchanging_reassign f.
 
 (* [Reassign]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 6 branches open (tools/grace/outcome_try.py, assignment_one_outcome_open.txt):
-   - (inl (ReassignRejection_NotActive tt
-   - (inl (ReassignRejection_NotActive tt
-   - (inl (ReassignRejection_InvalidRequest tt
+   proof leaves 3 branches open (tools/grace/outcome_try.py, assignment_one_outcome_open.txt):
    - (inl (ReassignRejection_InvalidRequest tt
    - (inl (ReassignRejection_InvalidRequest tt
    - (inr {| reassignOutcome_answer := assignment_assignmentId {| assignment_taskRef := assignment_taskRef found; assignment_assigneeRef := newAssigneeRef; assignment_assignedAt := read_now reads; assignment_recalledAt := None; assignment_transferredAt := None; assignment_status := AssignmentState_Active tt; assignment_assignmentId := read_allocatedAssignmentId reads |}; reassignOutcome_writes := lists.cons_ (Write_Record {| assignment_taskRef := assignment_taskRef found; assignment_assigneeRef := assignment_assigneeRef found; assignment_assignedAt := assignment_assignedAt found; assignment_recalle

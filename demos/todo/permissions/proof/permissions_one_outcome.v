@@ -63,8 +63,7 @@ Definition passes_revoke (f : forall (_ : grace.permissions_seam.Runtime) , fora
   invariant_1_1_unchanging_revoke f.
 
 (* [Revoke]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 2 branches open (tools/grace/outcome_try.py, permissions_one_outcome_open.txt):
-   - (inl (RevokeRejection_NotActive tt
+   proof leaves 1 branch open (tools/grace/outcome_try.py, permissions_one_outcome_open.txt):
    - (inr {| revokeOutcome_answer := "ok"; revokeOutcome_writes := lists.cons_ (Write_Record {| grant_subjectRef := grant_subjectRef found; grant_actionScope := grant_actionScope found; grant_grantedAt := grant_grantedAt found; grant_revokedAt := Some (read_now reads); grant_status := GrantState_Revoked tt; grant_grantId := grant_grantId found |}) [] |}
    *)
 Definition revoke_one_outcome (f : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , (sum) (grace.permissions_seam.RevokeRejection) (grace.permissions_seam.RevokeOutcome)) : Prop := passes_revoke f ->

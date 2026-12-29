@@ -134,6 +134,10 @@ for atom in $ATOMS; do
   kept=$(grep -cE '^Definition [a-z0-9_]+_kept_by_' "$PROOF/${mod}_invariant_statements.v" || true)
   false_=$(cat "$PROOF/${mod}_invariants.v" 2>/dev/null | grep -cE '^Theorem [a-z0-9_]+_not_kept_by_' || true)  # none yet: Ordering
   echo "rocq-check: $atom: $kept statements that an invariant is kept, $false_ of them shown false"
+  # the statements no theorem proves or shows false, against the list the folder keeps (unit `proof: no printed statement is
+  # false of the printed code, and four open actions close`): a new one fails the run until it is added by hand or proved
+  openl=$(cd "$ROOT" && python3 tools/grace/open_statements.py "$PROOF" "$mod") || { echo "rocq-check: $atom: $openl" >&2; exit 1; }
+  echo "rocq-check: $atom: statements open: $openl"
   ROOTS+=("$PRINTED"); HAND+=("$PROOF")
 done
 

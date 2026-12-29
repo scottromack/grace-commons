@@ -1,0 +1,24 @@
+# The statements of this folder that no theorem proves or shows false, kept by hand: tools/grace/rocq-check.sh fails a run that finds one not named here (tools/grace/open_statements.py). Each is proved, or stays here with its reason; none is printed open again without a word.
+operation_1
+operation_2
+operation_3
+operation_4
+operation_5
+operation_6
+operation_9
+execution_contract_input_4_set
+execution_contract_read_8_set
+execution_contract_read_8_clear
+operation_8
+operation_11
+operation_12
+operation_13
+operation_14
+operation_15
+operation_7
+operation_10
+operation_16
+invariant_1_1_kept_by_set
+invariant_1_1_kept_by_clear
+invariant_3_1_kept_by_set
+invariant_3_1_kept_by_clear

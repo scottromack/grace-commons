@@ -293,6 +293,33 @@ def main() -> int:
     lp = RS.Printer(lpage, lpre, lproof / "printed")
     lst, lun = lp.run()
     leff, leff_un = lp.run_effects()
+    # named fields (unit `proof: no printed statement is false of the printed code, and four open actions close`): a rule's
+    # words that are a Term over several fields name the field its `per action` row gives the action; a field a rule only
+    # mentions is not named; the rule that names no field stops the printer
+    def printer_of(slug):
+        pg = ROOT / "library" / "atoms" / f"{slug}.idd"
+        return RS.Printer(pg, pretest(pg), ROOT / "demos" / "todo" / slug / "proof" / "printed")
+    npr, apr = printer_of("notification"), printer_of("assignment")
+    nact = {a.name: a for a in npr.lx.actions.values()}
+    aact = {a.name: a for a in apr.lx.actions.values()}
+    try:
+        apr.named_fields(aact["Reassign For Task"])
+        stops = ""
+    except RS.Unstated as e:
+        stops = str(e)
+    check("Notification: [Deliver], [Fail] and [Expire] name the stamp each writes, so no fields statement says it is kept",
+          {"delivery instant", "failure instant", "lapse instant"} == {f for n in ("Deliver", "Fail", "Expire")
+                                                                        for f in npr.named_fields(nact[n]) if f.endswith("instant")}
+          and all("terminal stamp" not in npr.named_fields(nact[n]) for n in ("Deliver", "Fail", "Expire")),
+          [sorted(npr.named_fields(nact[n])) for n in ("Deliver", "Fail", "Expire")])
+    check("Assignment: [Recall] keeps its task reference (Operation 12 mentions it and sets none); a rule naming no field stops the printer",
+          "task reference" not in apr.named_fields(aact["Recall"]) and "Operation 62" in stops and "no field" in stops,
+          (sorted(apr.named_fields(aact["Recall"])), stops))
+    check("a value set the rules compare gets one trusted statement of what equal means and the instance it gives: Notification's",
+          any("Axiom equal_notification_state : forall a b : grace.notification.NotificationState" in l
+              for l in npr.value_set_equalities())
+          and any("#[export] Instance equal_means_notification_state" in l for l in npr.value_set_equalities())
+          and printer_of("list").value_set_equalities() == [], npr.value_set_equalities())
     # a `MUST NOT write` rule says an absence as a refusal does (unit `tooling: the lowering reads EXISTS for in a rule that
     # does not write`): List's Operation 9 reads `IF no list EXISTS for the list id`, Operation 5's wording; the lowering
     # lowers Delete List through it, and the statement printed from it is the proof folder's (List's four modules, below)

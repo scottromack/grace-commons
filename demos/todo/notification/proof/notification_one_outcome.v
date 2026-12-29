@@ -71,9 +71,8 @@ Definition passes_deliver (f : forall (_ : grace.notification_seam.Runtime) , fo
   invariant_8_3_kept_by_deliver f.
 
 (* [Deliver]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 2 branches open (tools/grace/outcome_try.py, notification_one_outcome_open.txt):
+   proof leaves 1 branch open (tools/grace/outcome_try.py, notification_one_outcome_open.txt):
    - (inr {| deliverOutcome_answer := "ok"; deliverOutcome_writes := lists.cons_ (Write_Record {| notification_notificationId := notification_notificationId found; notification_recipientRef := notification_recipientRef found; notification_payload := notification_payload found; notification_createdAt := notification_createdAt found; notification_status := NotificationState_Delivered tt; notification_deliveredAt := Some (read_now reads); notification_failedAt := notification_failedAt found; notification_expiredAt := notification_expiredAt found |}) [] |}
-   - (inl (DeliverRejection_NotPending tt
    *)
 Definition deliver_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.DeliverRejection) (grace.notification_seam.DeliverOutcome)) : Prop := passes_deliver f ->
   forall rt reads notificationId, agree grace.notification_seam.deliverOutcome_answer grace.notification_seam.deliverOutcome_writes (f rt reads notificationId) (deliver rt reads notificationId).
@@ -100,9 +99,8 @@ Definition passes_fail (f : forall (_ : grace.notification_seam.Runtime) , foral
   invariant_8_3_kept_by_fail f.
 
 (* [Fail]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 2 branches open (tools/grace/outcome_try.py, notification_one_outcome_open.txt):
+   proof leaves 1 branch open (tools/grace/outcome_try.py, notification_one_outcome_open.txt):
    - (inr {| failOutcome_answer := "ok"; failOutcome_writes := lists.cons_ (Write_Record {| notification_notificationId := notification_notificationId found; notification_recipientRef := notification_recipientRef found; notification_payload := notification_payload found; notification_createdAt := notification_createdAt found; notification_status := NotificationState_Failed tt; notification_deliveredAt := notification_deliveredAt found; notification_failedAt := Some (read_now reads); notification_expiredAt := notification_expiredAt found |}) [] |}
-   - (inl (FailRejection_NotPending tt
    *)
 Definition fail_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.FailRejection) (grace.notification_seam.FailOutcome)) : Prop := passes_fail f ->
   forall rt reads notificationId, agree grace.notification_seam.failOutcome_answer grace.notification_seam.failOutcome_writes (f rt reads notificationId) (fail rt reads notificationId).
@@ -129,9 +127,8 @@ Definition passes_expire (f : forall (_ : grace.notification_seam.Runtime) , for
   invariant_8_3_kept_by_expire f.
 
 (* [Expire]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 2 branches open (tools/grace/outcome_try.py, notification_one_outcome_open.txt):
+   proof leaves 1 branch open (tools/grace/outcome_try.py, notification_one_outcome_open.txt):
    - (inr {| expireOutcome_answer := "ok"; expireOutcome_writes := lists.cons_ (Write_Record {| notification_notificationId := notification_notificationId found; notification_recipientRef := notification_recipientRef found; notification_payload := notification_payload found; notification_createdAt := notification_createdAt found; notification_status := NotificationState_Expired tt; notification_deliveredAt := notification_deliveredAt found; notification_failedAt := notification_failedAt found; notification_expiredAt := Some (read_now reads) |}) [] |}
-   - (inl (ExpireRejection_NotPending tt
    *)
 Definition expire_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.ExpireRejection) (grace.notification_seam.ExpireOutcome)) : Prop := passes_expire f ->
   forall rt reads notificationId, agree grace.notification_seam.expireOutcome_answer grace.notification_seam.expireOutcome_writes (f rt reads notificationId) (expire rt reads notificationId).

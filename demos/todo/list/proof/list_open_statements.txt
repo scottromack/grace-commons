@@ -1,0 +1,1 @@
+# The statements of this folder that no theorem proves or shows false, kept by hand: tools/grace/rocq-check.sh fails a run that finds one not named here (tools/grace/open_statements.py). Each is proved, or stays here with its reason; none is printed open again without a word.
