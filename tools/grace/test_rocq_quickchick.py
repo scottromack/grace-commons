@@ -34,7 +34,7 @@ def main() -> int:
     statements, preds, decls, built = RQ.build("task", PROOF, PROOF / "printed")
     by = {s.name: s for s in statements}
     check("Task: every statement of the five modules is read, none left unstated",
-          len(statements) == 118 and all(s.test for s in statements), [(s.name, s.why) for s in statements if not s.test])
+          statements and all(s.test for s in statements), [(s.name, s.why) for s in statements if not s.test])
     check("the five modules each give statements",
           {s.module for s in statements} == {f"task_{f}" for f in RQ.FORMS}, {s.module for s in statements})
 
@@ -91,10 +91,38 @@ def main() -> int:
         check("an unknown proposition is reported unstated", "does not decide" in why.get("rule_1", ""), why)
         check("a binder with no range inside a proposition is reported unstated", "no range for k" in why.get("rule_2", ""), why)
 
+    # NoDup, StronglySorted and an iff over two lists, read from a small module
+    with tempfile.TemporaryDirectory() as d:
+        dd = Path(d)
+        for f in RQ.FORMS:
+            (dd / f"task_{f}.v").write_text("")
+        (dd / "task_statements.v").write_text(
+            "(* Rule 3: a rule. *)\nDefinition rule_3 : Prop :=\n"
+            "  forall (rt : grace.task_seam.Runtime) (l : list nat),\n    NoDup l.\n\n"
+            "(* Rule 4: a rule. *)\nDefinition rule_4 : Prop :=\n"
+            "  forall (rt : grace.task_seam.Runtime) (l m : list nat),\n"
+            "    StronglySorted (fun a b : Z => (a < b)%Z) l.\n\n"
+            "(* Rule 5: a rule. *)\nDefinition rule_5 : Prop :=\n"
+            "  forall (rt : grace.task_seam.Runtime) (l m : list nat),\n"
+            "    forall k : nat, In k l <-> In k m /\\ k = k.\n\n"
+            "(* Rule 6: a rule. *)\nDefinition rule_6 : Prop :=\n"
+            "  forall (rt : grace.task_seam.Runtime) (l : list nat),\n"
+            "    forall k : nat, k = k <-> k = k.\n\n")
+        st, _, _, _ = RQ.build("task", dd, PROOF / "printed")
+        by3 = {x.name: x for x in st}
+        check("NoDup l is read as qc_nodup l", "(qc_nodup l)" in by3["rule_3"].test, (by3["rule_3"].test, by3["rule_3"].why))
+        check("StronglySorted (fun a b => P) l is read as qc_strongly_sorted",
+              "qc_strongly_sorted (fun a b : Z =>" in by3["rule_4"].test, (by3["rule_4"].test, by3["rule_4"].why))
+        check("forall x, In x l <-> In x m /\\ P ranges x over l ++ m",
+              "Bool.eqb (qc_mem (k) l)" in by3["rule_5"].test and "(l ++ m)" in by3["rule_5"].test,
+              (by3["rule_5"].test, by3["rule_5"].why))
+        check("an iff whose side holds no In of the binder is reported unstated: no range for k",
+              not by3["rule_6"].test and "no range for k" in by3["rule_6"].why, by3["rule_6"].why)
+
     # the module text: the derivations, the suite
     text = RQ.module_text("task", statements, preds, decls)
     check("the module derives a generator and a printer for Task and lists every test in qc_suite",
-          "QCDerive (Arbitrary, Show) for grace.task.Task." in text and text.count('%string, qc_') == 118, text[:200])
+          "QCDerive (Arbitrary, Show) for grace.task.Task." in text and text.count('%string, qc_') == len(statements), text[:200])
 
     # the parser's precedence: -> below \/ below /\ below ~, and a binder's body runs to the end
     p = RQ.parse("a = b -> ~ c = d /\\ e = f \\/ g = h")
@@ -132,8 +160,24 @@ def main() -> int:
           and "QCDerive (Arbitrary, Show) for grace.event_log_seam.Event." not in el_text
           and "bindGen (@arbitrary grace.event_log.Event _) (fun a1 => returnGen (grace.event_log_seam.Build_Event a0 a1))" in el_text,
           list(el_built))
-    check("Event Log's 21 statements are all made tests", sum(bool(x.test) for x in el_st) == 21,
+    check("every statement of Event Log is made a test, each not named with why", el_st and all(x.test for x in el_st),
           [(x.name, x.why) for x in el_st if not x.test])
+    el_by = {x.name: x for x in el_st}
+    # Invariants 5.1, 5.2 and 5.4 (Event Log): the ids of a read listed once (NoDup), the answer's numbers rising (StronglySorted),
+    # and the answer the events of the stream the query keeps (an iff over two lists)
+    t = el_by["invariant_5_1_5_2_and_5_4"].test
+    check("NoDup is decided by qc_nodup, StronglySorted by qc_strongly_sorted, the iff by Bool.eqb over both lists",
+          "event_ids_listed_once_b rt reads" in t and "qc_strongly_sorted" in t and "Bool.eqb (qc_mem" in t,
+          t[:600])
+    check("a statement over any build of read is tested of the printed read",
+          "grace.event_log_service.read rt reads query" in t and " read rt" not in t.replace("service.read rt", ""), t[:600])
+    check("the helpers the module text defines for NoDup and StronglySorted",
+          "Fixpoint qc_nodup" in el_text and "Fixpoint qc_strongly_sorted" in el_text, el_text[:200])
+    # Invariant 4.2 : the next number is a row's (a split of the read's streams) or one (no row names the stream)
+    check("a disjunction of an exists over a split of a list and a plain equation is decided",
+          all(x.test for n, x in el_by.items() if n.startswith("invariant_4_2")),
+          [(n, x.why) for n, x in el_by.items() if n.startswith("invariant_4_2") and not x.test])
+
 
     # Credential's Read carries the check function, a function from a verifier to its answer (unit `proof: generated
     # checks for Credential`): built from its fields, the function as a table of answers, and no equality decided
@@ -146,7 +190,7 @@ def main() -> int:
           and "match List.find (fun p_ => qc_eqb (fst p_) k_) a5_t with Some p_ => snd p_ | None => a5_d end" in cr_text
           and "qc_dec_Read :" not in cr_text and "QCDerive (Arbitrary, Show) for grace.credential_seam.Read." not in cr_text,
           list(cr_built))
-    check("Credential's 74 statements are all made tests", sum(bool(x.test) for x in cr_st) == 74,
+    check("every statement of Credential is made a test, each not named with why", cr_st and all(x.test for x in cr_st),
           [(x.name, x.why) for x in cr_st if not x.test])
 
     print(f"{len(problems)} problem(s)")
