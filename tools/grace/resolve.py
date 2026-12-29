@@ -2553,14 +2553,9 @@ def app_rows(text: str) -> list[tuple[str, str, str | None]]:
     """Each row of the Actions table: the action, its calls cell and its Inputs cell (None where the table has no
     Inputs column). The columns are found by the header's names (`Action`, `Inputs`, `Atoms' actions it calls`)."""
     m = re.search(r"^## Actions\n((?:(?!^## ).*\n)*)", text, re.M)
-    rows, head, skip, prev = [], None, False, ""
+    rows, head = [], None
     for line in (m.group(1) if m else "").splitlines():
-        # a table of the section that is not the Actions table (its header's first cell is not `Action`: the runs of an
-        # action, unit `tests: two of the to-do app's actions, given, when and then from its page`) names no action
-        if line.startswith("|") and not prev.startswith("|"):
-            skip = line.strip().strip("|").split("|")[0].strip() != "Action"
-        prev = line
-        if not line.startswith("|") or skip:
+        if not line.startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if cells[0] == "Action":

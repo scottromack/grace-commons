@@ -218,12 +218,26 @@ One table, one row a heading, the shape that carries it first. A heading a row n
 | app | Glue | 2 | | no | no |
 | app | Actions | 2 | | yes | no |
 | app | Connector | 2 | | no | no |
+| app | Example | 2 | | no | any order |
 | app | Status | 2 | | yes | no |
 
 The rule families the corpus files as hard cases — `Atomic writes`, `Concurrency` and `Indeterminate outcome` under `When something happens`, `Clock dependence`, `Clock semantics`, `Retention asymmetry` and `String policy` under `While something is so` — are rows of the table, so one family has one address; a prose case is an unplaced heading after them. A heading that names the same thing as a row takes the row's name. Which of them are standard label families, and what each of those means, is the table titled *Rule families* below; the rest are promotion candidates (`GRACE-lang.md` Standard label 4), and each carries the meaning of its heading (Standard label 3).
 
 - `Clock dependence`: *whether, and under what condition, a guard's decision may depend on the current clock reading* (the maintainer's ruling of 2026-09-15, council read 75).
 - `Clock semantics`: the family `Clock dependence` was cut out of on 2026-09-15; it "answers at least five questions", and `Clock dependence` is "the first" (council read 75).
+
+### The runs of an app's action
+
+An app's `## Example` holds, for each action of the Actions table that has runs, a `###` heading of the action's name, a lead-in sentence beginning `The runs of <action>,` and one table of runs under it: the app's own tests, every row one test (`tools/grace/gen_tests.py` prints it: one test for each row, named *given, when, then*, run against the store `GRACE_STORE` names, the memory store and XTDB). The table's four columns and the forms of each cell; a cell in no form stops the generation at its row and names it:
+
+| Column | Form | Example |
+|---|---|---|
+| Before | facts joined by `; ` that the app's own actions bring about, a person and a list each named by its words: `<person> has the list <list>`, `<list> holds <task>, <task>`, `<person> is on <list>`, `<person> is signed in`, `<task> is done` or `<task> is done by <person>`, `<list> is deleted`, `a week and a second pass` | `ana has the list home; home holds milk, eggs; bo is on home` |
+| Run | `<who>: <action>(<inputs>)`, `<who>` a person of Before or `no session`; an input in the order of the action's Actions row, a quoted string, a task by its words, `a task no one added`, or `a description one over the cap` and `a note one over the cap` | `bo: complete(home, milk)` |
+| Answer | `ok`, the answer's value (`the new task's id`, `the id of <task>`) or a refusal's tag in the page's own words (`denied`, `not-known`) | `not-pending` |
+| After | `unchanged` (the whole store as it was before the call) or `<list> reads: <place> <words>[ (note: <note>)][ (done by <person>)], ...` (what its author then reads from read list) | `home reads: 1 milk (done by bo), 2 eggs` |
+
+A row says nothing that no rule of the page says: a row that would be a new rule is not written here.
 
 ### Rule families
 

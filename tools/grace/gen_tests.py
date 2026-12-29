@@ -1683,14 +1683,14 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
 
 # ---------------------------------------------------------------------------------------------------------------------
 # An app page's tests (unit `tests: two of the to-do app's actions, given, when and then from its page`): one test for
-# each row of a table of runs under the Actions section, `The runs of <action>, ...`, through the app's `act` against
+# each row of a table of runs under the Example section, `The runs of <action>, ...`, through the app's `act` against
 # the store GRACE_STORE names. A row is: what stands before (facts, `; ` between), the call and who makes it, the
 # answer, what stands after (what the author reads from read list, or `unchanged`). A word of a row in no form read
 # here stops the generation at the row and names it; nothing is guessed.
 
 APP_HEAD = '''// Note: this is an automatically generated file. Do not edit.
 // Generated from library/apps/{app}/index.md by tools/grace/gen_tests.py: one test for each row of the tables of runs
-// under its Actions section, named in plain words, given what stands before, when the call is made, then its answer
+// under its Example section, named in plain words, given what stands before, when the call is made, then its answer
 // and what stands after. The rules a row rests on are in the comment under its name.
 import {{ after, test }} from "node:test";
 import assert from "node:assert/strict";
@@ -1797,9 +1797,9 @@ def split_top(s: str) -> list[str]:
 
 
 def app_runs(text: str) -> list[tuple[str, list[list[str]]]]:
-    """Each `The runs of <action>, ...` paragraph of the Actions section with the table of runs after it: the action and
+    """Each `The runs of <action>, ...` paragraph of the Example section with the table of runs after it: the action and
     its rows (Before, Run, Answer, After)."""
-    m = re.search(r"^## Actions\n((?:(?!^## ).*\n)*)", text, re.M)
+    m = re.search(r"^## Example\n((?:(?!^## ).*\n)*)", text, re.M)
     out, action, rows = [], None, []
     for line in (m.group(1) if m else "").splitlines():
         h = re.match(r"The runs of ([a-z][a-z ]*?)[,.]", line)

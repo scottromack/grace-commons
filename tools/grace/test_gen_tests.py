@@ -71,7 +71,7 @@ def list_checks() -> list[str]:
 
 
 def app_tests() -> list[str]:
-    """The to-do app's tests, one for each row of the tables of runs under its Actions section (unit `tests: two of the
+    """The to-do app's tests, one for each row of the tables of runs under its Example section (unit `tests: two of the
     to-do app's actions, given, when and then from its page`): each row a test named in plain words, a row in a form the
     generator does not read stopping it at that row."""
     import tempfile

@@ -1,6 +1,6 @@
 // Note: this is an automatically generated file. Do not edit.
 // Generated from library/apps/shared-todo/index.md by tools/grace/gen_tests.py: one test for each row of the tables of runs
-// under its Actions section, named in plain words, given what stands before, when the call is made, then its answer
+// under its Example section, named in plain words, given what stands before, when the call is made, then its answer
 // and what stands after. The rules a row rests on are in the comment under its name.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";

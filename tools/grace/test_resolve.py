@@ -304,16 +304,8 @@ def main() -> int:
           R.is_app_page(apage.read_text(encoding="utf-8")) and not R.is_app_page(PAGE.read_text(encoding="utf-8")), None)
     alx = R.build_app_lexicon(apage)
     names = list(alx.actions)
-    # the count, read from the page's own table (the Actions table, not the tables of runs under it: unit `tests: two of
-    # the to-do app's actions, given, when and then from its page`)
-    arows, in_table = [], False
-    for ln in apage.read_text(encoding="utf-8").split("\n## Actions\n", 1)[1].split("\n## ", 1)[0].splitlines():
-        if ln.startswith("| Action |"):
-            in_table = True
-        elif not ln.startswith("|"):
-            in_table = False
-        elif in_table and ln.startswith("| ") and not ln.startswith("| Action |"):
-            arows.append(ln)
+    arows = [ln for ln in apage.read_text(encoding="utf-8").split("\n## Actions\n", 1)[1].split("\n## ", 1)[0].splitlines()
+             if ln.startswith("| ") and not ln.startswith("| Action |")]   # the count, read from the page's own table
     dl = [(c.atom, c.action) for c in alx.actions["delete list"].calls]
     ad = [(c.atom, c.action) for c in alx.actions["add task"].calls]
     check("an app's actions are its table's rows, each with its atom calls in the row's order",
