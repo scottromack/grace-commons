@@ -8,6 +8,7 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.notification grace.notification_seam grace.notification_service.
 Require Import notification_statements notification_effect_statements notification_answer_statements notification_frame_statements notification_invariant_statements.
 Require Import hydra.lib.base hydra.core.lib.ordering equality refusal_form outcome_form.
+Require Export notification_value_sets.
 Import ListNotations.
 
 (* What equal and gt mean on the two types the rules compare, from equality.v's statements. *)
@@ -15,10 +16,6 @@ Import ListNotations.
 Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.
 #[local] Instance gt_means_z : Gt_means.
 Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.
-
-(* What equal means on NotificationState, a value set the rules compare: two of its values are equal exactly when they are the same value. Trusted, not proved; a person reads it. *)
-Axiom equal_notification_state : forall a b : grace.notification.NotificationState, @hydra_eq grace.notification.NotificationState a b = true <-> a = b.
-#[export] Instance equal_means_notification_state : Equal_means grace.notification.NotificationState := equal_notification_state.
 
 (* What it is for a build to pass [Create]: every statement the page makes about it alone. *)
 Definition passes_create (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.notification_seam.CreateRejection) (grace.notification_seam.CreateOutcome)) : Prop :=
@@ -160,9 +157,13 @@ Definition passes_pending_for (f : forall (_ : grace.notification_seam.Runtime) 
   operation_20 f /\
   operation_23 f.
 
-(* [Pending For]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 1 branch open (tools/grace/outcome_try.py, notification_one_outcome_open.txt):
-   - (inr {| pendingForOutcome_answer := lists.map (fun o : Notification => notification_notificationId o) (lists.sortBy (fun o : Notification => runtime_instantKey rt (notification_createdAt o)) (lists.sortBy (fun o : Notification => notification_notificationId o) (lists.filter (fun t : Notification => (hydra_eq (notification_status t) (NotificationState_Pending tt) && hydra_eq (notification_recipientRef t) recipientRef)%bool) (read_notifications reads)))); pendingForOutcome_writes := [] |}
-   *)
-Definition pending_for_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (unit) (grace.notification_seam.PendingForOutcome)) : Prop := passes_pending_for f ->
-  forall rt reads recipientRef, identity_5 rt reads -> agree grace.notification_seam.pendingForOutcome_answer grace.notification_seam.pendingForOutcome_writes (f rt reads recipientRef) (pendingFor rt reads recipientRef).
+(* [Pending For]: a build that passes answers as the printed one does, on every call. *)
+Theorem pending_for_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (unit) (grace.notification_seam.PendingForOutcome)) : passes_pending_for f ->
+  forall rt reads recipientRef, notification_ids_listed_once rt reads -> identity_5 rt reads -> agree grace.notification_seam.pendingForOutcome_answer grace.notification_seam.pendingForOutcome_writes (f rt reads recipientRef) (pendingFor rt reads recipientRef).
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5). hnf in H0, H1, H2, H3, H4, H5. one_outcome pendingFor. Unshelve. Qed.
+Print Assumptions pending_for_one_outcome.
+
+(* [Pending For]: two builds that pass give one outcome. *)
+Theorem pending_for_two_builds (f g : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (unit) (grace.notification_seam.PendingForOutcome)) : passes_pending_for f -> passes_pending_for g ->
+  forall rt reads recipientRef, notification_ids_listed_once rt reads -> identity_5 rt reads -> agree grace.notification_seam.pendingForOutcome_answer grace.notification_seam.pendingForOutcome_writes (f rt reads recipientRef) (g rt reads recipientRef).
+Proof. intros Pf Pg rt reads recipientRef Ho0 Ho1. exact (agree_trans _ _ _ _ _ (pending_for_one_outcome f Pf rt reads recipientRef Ho0 Ho1) (pending_for_one_outcome g Pg rt reads recipientRef Ho0 Ho1)). Qed.

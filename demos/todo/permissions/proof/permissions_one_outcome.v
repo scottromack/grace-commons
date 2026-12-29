@@ -8,6 +8,7 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.permissions grace.permissions_seam grace.permissions_service.
 Require Import permissions_statements permissions_effect_statements permissions_answer_statements permissions_frame_statements permissions_invariant_statements.
 Require Import hydra.lib.base hydra.core.lib.ordering equality refusal_form outcome_form.
+Require Export permissions_value_sets.
 Import ListNotations.
 
 (* What equal and gt mean on the two types the rules compare, from equality.v's statements. *)
@@ -15,10 +16,6 @@ Import ListNotations.
 Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.
 #[local] Instance gt_means_z : Gt_means.
 Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.
-
-(* What equal means on GrantState, a value set the rules compare: two of its values are equal exactly when they are the same value. Trusted, not proved; a person reads it. *)
-Axiom equal_grant_state : forall a b : grace.permissions.GrantState, @hydra_eq grace.permissions.GrantState a b = true <-> a = b.
-#[export] Instance equal_means_grant_state : Equal_means grace.permissions.GrantState := equal_grant_state.
 
 (* What it is for a build to pass [Grant]: every statement the page makes about it alone. *)
 Definition passes_grant (f : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.permissions_seam.GrantRejection) (grace.permissions_seam.GrantOutcome)) : Prop :=

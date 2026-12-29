@@ -320,6 +320,27 @@ def main() -> int:
               for l in npr.value_set_equalities())
           and any("#[export] Instance equal_means_notification_state" in l for l in npr.value_set_equalities())
           and printer_of("list").value_set_equalities() == [], npr.value_set_equalities())
+    # an answer that is a list says its order (unit `proof: an answer that is a list says its order, on Pending For alone`):
+    # Execution Contract Read 5's, from the contract and the rule's tree, with what it takes of the read named
+    ans_text = (ROOT / "demos/todo/notification/proof/notification_answer_statements.v").read_text()
+    op19 = ans_text.split("Definition operation_19 : Prop :=")[1].split("Definition operation_33")[0]
+    check("Notification: [Pending For]'s statement gives the ids of one list of the records, strictly in Read 5's order, the creation "
+          "instant's key then the id",
+          "exists l : list grace.notification.Notification, " in op19 and "Stdlib.Sorting.Sorted.StronglySorted" in op19
+          and op19.count("hydra.core.lib.ordering.lt (grace.notification_seam.runtime_instantKey rt (grace.notification.notification_createdAt") == 2
+          and "hydra.core.lib.ordering.lt (grace.notification.notification_notificationId a) (grace.notification.notification_notificationId b) = true" in op19
+          and "their order is Execution Contract Read 5's: the ids of one list" in op19, op19[:600])
+    check("Notification: what the order takes of the read is named, owed by the store: the read lists each notification id once",
+          "notification_ids_listed_once rt reads ->" in op19 and "owed by the store: Execution Contract Database 8" in op19
+          and "Definition notification_ids_listed_once" in ans_text and "NoDup (List.map" in ans_text, ans_text[:900])
+    check("no other folder prints an ordered list answer: Assignment, Permissions, Due Date and List have none",
+          not any("Stdlib.Sorting.Sorted" in (ROOT / f"demos/todo/{a}/proof/{m}_answer_statements.v").read_text()
+                  for a, m in (("assignment", "assignment"), ("permissions", "permissions"), ("due-date", "due_date"), ("list", "list"))
+                  if (ROOT / f"demos/todo/{a}/proof/{m}_answer_statements.v").exists()), "")
+    check("a folder's value sets are a module of their own, which its one-outcome file reads: Notification's, none for List",
+          npr.value_sets_module().startswith("(* Generated from library/atoms/notification.idd") and "equal_notification_state" in npr.value_sets_module()
+          and "Require Export notification_value_sets." in (ROOT / "demos/todo/notification/proof/notification_one_outcome.v").read_text()
+          and printer_of("list").value_sets_module() == "", "")
     # a `MUST NOT write` rule says an absence as a refusal does (unit `tooling: the lowering reads EXISTS for in a rule that
     # does not write`): List's Operation 9 reads `IF no list EXISTS for the list id`, Operation 5's wording; the lowering
     # lowers Delete List through it, and the statement printed from it is the proof folder's (List's four modules, below)
