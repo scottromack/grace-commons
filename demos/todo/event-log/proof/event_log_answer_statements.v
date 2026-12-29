@@ -4,10 +4,19 @@
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.event_log grace.event_log_seam grace.event_log_service.
+Require Import Stdlib.Sorting.Sorted.   (* a list in one strict order *)
 
 (* Identity 5: The atom MUST NOT reuse an event id. Owed by the atom's invariants: a later form proves that every action keeps it. *)
 Definition identity_5 (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
   forall a b : grace.event_log.Event, In a (grace.event_log_seam.read_events reads) -> In b (grace.event_log_seam.read_events reads) -> grace.event_log.event_eventId a = grace.event_log.event_eventId b -> a = b.
+
+(* Execution Contract Database 8: a read lists each event once, no two entries of it carry one event id. Owed by the store: a write keeps it, which no statement of this folder says. *)
+Definition event_ids_listed_once (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
+  NoDup (List.map (fun o : grace.event_log.Event => grace.event_log.event_eventId o) (grace.event_log_seam.read_events reads)).
+
+(* Invariant 3.1: Two distinct landed events of one stream MUST NOT share a sequence number. Owed by the atom's invariants: a later form proves that every action keeps it. *)
+Definition invariant_3_1 (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
+  forall a b : grace.event_log.Event, In a (grace.event_log_seam.read_events reads) -> In b (grace.event_log_seam.read_events reads) -> grace.event_log.event_stream a = grace.event_log.event_stream b -> grace.event_log.event_sequenceNumber a = grace.event_log.event_sequenceNumber b -> a = b.
 
 (* Operation 4: [Append] MUST answer event id. *)
 Definition operation_4 : Prop :=
@@ -83,3 +92,26 @@ Definition operation_29 : Prop :=
       grace.event_log_service.readEvent rt reads eventId = inr out /\
       (* Operation 29: the call answers none *)
       grace.event_log_seam.readEventOutcome_answer out = (grace.event_log_seam.ReadEventAnswer_None tt).
+
+Section AnyBuild.
+Variable read : forall (_ : grace.event_log_seam.Runtime) , forall (_ : grace.event_log_seam.Read) , forall (_ : grace.event_log_seam.Query) , (sum) (grace.event_log_seam.ReadRejection) (grace.event_log_seam.ReadOutcome).
+
+(* Invariant 5.1, 5.2 and 5.4: A read that takes a query MUST answer EVERY landed event of the supplied stream the read's query matches. A read MUST answer the events by sequence number, rising. A read MUST NOT answer an event of a stream other than the supplied stream. *)
+Definition invariant_5_1_5_2_and_5_4 : Prop :=
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (query : grace.event_log_seam.Query),
+    (* an admitted call *)
+    (* owed by the store: Execution Contract Database 8: a read lists each event once, no two entries of it carry one event id *)
+    event_ids_listed_once rt reads ->
+    (* owed by the atom's invariants: Invariant 3.1 *)
+    invariant_3_1 rt reads ->
+    (* not Operation 27: the supplied stream is malformed *)
+    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = false ->
+    (* not Operation 15: the query is malformed *)
+    grace.event_log_seam.runtime_isMalformedQuery rt query = false ->
+    exists out : grace.event_log_seam.ReadOutcome,
+      read rt reads query = inr out /\
+      (* Invariant 5.1, 5.2 and 5.4: the call answers the events of the supplied stream the query matches, the read's, by sequence number rising *)
+      Stdlib.Sorting.Sorted.StronglySorted (fun a b : grace.event_log.Event => (grace.event_log.event_sequenceNumber a < grace.event_log.event_sequenceNumber b)%Z) (grace.event_log_seam.readOutcome_answer out) /\
+      forall e : grace.event_log.Event, In e (grace.event_log_seam.readOutcome_answer out) <-> In e (grace.event_log_seam.read_events reads) /\ grace.event_log.event_stream e = (grace.event_log_seam.read_suppliedStream reads) /\ grace.event_log_seam.runtime_queryMatches rt query e = true.
+
+End AnyBuild.

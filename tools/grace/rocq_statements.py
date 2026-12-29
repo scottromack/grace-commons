@@ -222,6 +222,7 @@ class Statement:
     hyps: list[str] = field(default_factory=list)
     laws: list[str] = field(default_factory=list)       # the host laws it takes, by name
     owed: list[str] = field(default_factory=list)       # the hypotheses owed by the atom's invariants, by name
+    any_fn: str = ""      # the action's function, a Variable in a Section of its own (a statement of any build, over one function)
 
 
 class Printer:
@@ -253,6 +254,7 @@ class Printer:
             self.pairs = {**self.pairs, "type": self.pr.need(f"{self.ns}.{camel(self.pairs['element'])}")}
         text = R.above_status(page.read_text(encoding="utf-8"))
         self.page_text = text
+        self.pretest_rows = {row["label"]: row for row in pretest["rows"]}
         # the page's own derived inputs, read as lower_actions.py reads them: Term <x>: `a <input> as the call carries
         # it, with its leading and trailing whitespace taken off (GRACE-lang Term blank)` (Profile's trimmed user name),
         # and Term normalized <input>: `a <input> as the call carries it, ...` (Profile's normalized email)
@@ -1207,6 +1209,106 @@ class Printer:
              f"  NoDup (List.map (fun o : {self.rec_t} => {self.fld(self.key, 'o')}) ({self.records()})).\n")
         self.owed_defs[name] = (lab, d)
         return name
+
+    def owed_distinct(self, field: str, same: str) -> str:
+        """The page's own rule that no two distinct records of the read carrying one <same> share the field:
+        `Two distinct [<qualifier> ]<records> of one <same> MUST NOT share a <field>.` (Event Log's Invariant 3.1, no two
+        landed events of one stream share a sequence number), where a qualifier is a Term that defines it as every
+        record a successful call wrote, which every record the read holds is. Printed once, as owed_unique prints its rule:
+        a hypothesis owed by the atom's invariants, which a later form proves that every action keeps."""
+        lab = rec = None
+        for m in re.finditer(r"^\s*([A-Z][\w ]*? \d+(?:\.\d+)?): (.+)$", self.page_text, re.M):
+            a = re.fullmatch(rf"Two distinct ((?:\w+ )*?){re.escape(self.lx.records)} of one ([\w ]+?) MUST NOT share an? "
+                             rf"([\w ]+)\.", m.group(2))
+            if a and (a.group(2), a.group(3)) == (same, field) and all(
+                    re.fullmatch(rf"an? {re.escape(self.lx.record)} a successful \[\w[\w ]*\] wrote\.?", self.lx.terms.get(q, ""))
+                    for q in a.group(1).split()):
+                lab, rec = m.group(1), m.group(2)
+                break
+        if not lab:
+            raise Unstated(f"two {self.lx.records} of one {same} may share a {field}, and no rule of the page forbids it")
+        name = re.sub(r"\W+", "_", lab.lower())
+        if name in self.owed_defs:
+            return name
+        a_, b_ = "a", "b"
+        d = (f"(* {lab}: {rec} Owed by the atom's invariants: a later form proves that every action keeps it. *)\n"
+             f"Definition {name} (rt : {self.pr.need(f'{self.seam}.Runtime')}) ({self.read_var} : "
+             f"{self.pr.need(f'{self.seam}.Read')}) : Prop :=\n"
+             f"  forall {a_} {b_} : {self.rec_t}, In {a_} ({self.records()}) -> In {b_} ({self.records()}) -> "
+             f"{self.fld(same, a_)} = {self.fld(same, b_)} -> {self.fld(field, a_)} = {self.fld(field, b_)} -> {a_} = {b_}.\n")
+        self.owed_defs[name] = (lab, d)
+        return name
+
+    def read_rules(self) -> tuple[list[tuple[str, str, str]], list[dict]]:
+        """The invariants about what a read answers (`A read ... MUST [NOT] answer ...`), read from the rules' trees, never
+        from the printed code: those the form takes, (label, text, what it says), and those it does not, each with the
+        words it cannot read. Three rules together say which records a read answers and in what order: `EVERY <qualifier>
+        <record> of the supplied <stream> the read's <query> matches` (Event Log's Invariant 5.1), `the <records> by <field>,
+        rising` (5.2) and `an <record> of a <stream> other than the supplied <stream>` (5.4)."""
+        lx = self.lx
+        rec, recs = lx.record.split(), lx.records.split()
+        quals = [q for q, d in lx.terms.items() if re.fullmatch(rf"an? {re.escape(lx.record)} a successful \[\w[\w ]*\] wrote\.?", d)]
+        forms = {"every": ("Must", ["EVERY", *quals[:1], *rec, "of", "the", "supplied", "stream", "the", "read", "'s", "query", "matches"]),
+                 "order": ("Must", ["the", *recs, "by", "sequence", "number", ",", "rising"]),
+                 "other": ("MustNot", ["an", *rec, "of", "a", "stream", "other", "than", "the", "supplied", "stream"])}
+        subjects = (["a", "read"], ["a", "read", "that", "takes", "a", "query"])
+        taken, unread = [], []
+        for m in re.finditer(r"^\s*(Invariant \d+(?:\.\d+)?): (An? read\b.+)$", self.page_text, re.M):
+            lab, text = m.group(1), m.group(2)
+            row = self.pretest_rows.get(lab)
+            tree = R.parse_tree(row["tree"]) if row and row.get("tree") else None
+            what = None
+            if tree and tree[0] == "RPlain" and tree[2][0] == "MkObl" and tree[2][3][0] == "OAtom" and tree[2][2] == "v_answer" \
+                    and R.words_of(tree[1][1]) in subjects:
+                obj = R.words_of(tree[2][3][1])
+                what = next((k for k, (modal, ws) in forms.items() if tree[2][1] == modal and obj == ws), None)
+            if what:
+                taken.append((lab, text, what))
+            else:
+                unread.append({"label": lab, "why": "a rule about what a read answers, which the printer states in no form: "
+                               "the form reads `a read` that answers every landed record of the supplied stream its query "
+                               "matches, the records by a field rising, or no record of another stream"})
+        if taken and sorted(w for _, _, w in taken) != sorted(forms):
+            unread += [{"label": lab, "why": f"a read's answer is stated from the three rules together ({', '.join(forms)}), "
+                        "and the page lacks one of them"} for lab, _, _ in taken]
+            taken = []
+        return taken, unread
+
+    def read_statement(self, taken: list[tuple[str, str, str]]) -> Statement:
+        """What a read answers, of the read it reaches, from its three rules (unit `proof: Event Log's [Read] says which
+        events it answers, and in what order`): the answer rises strictly by sequence number, and a record is in it exactly
+        where the read holds it, it carries the supplied stream and the query matches it. The strictness is the page's
+        Invariant 3.1 (no two distinct landed events of one stream share a sequence number) and the store's, that a read
+        lists each event once, both owed. Over any build of the action's type, in a Section of its own: a build that
+        never answers an event is refused by it, the printed function is proved to meet it."""
+        lx = self.lx
+        acts = [a for a in lx.actions.values() if a.inputs == ["query"]
+                and self.pr.field_type.get(self.pr.need(f"{self.seam}.{lower_camel(a.name)}Outcome_answer")) == f"(list) ({self.rec_t})"]
+        if len(acts) != 1:
+            raise Unstated("a read that takes a query: no one action answers a list of the records for it")
+        act = acts[0]
+        fn, params = self.function(act)
+        env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
+        hyps, bound = self.admitted(act, env, frames=False)
+        if bound:
+            raise Unstated("a read that addresses a record")
+        env.setdefault("owed", []).extend([self.owed_ids_once(), self.owed_distinct("sequence number", "stream")])
+        ans = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_answer')} out"
+        seq, supplied = "sequence number", self.pr.need(f"{self.seam}.read_suppliedStream")
+        qv = lower_camel(act.inputs[0])
+        concl = [f"Stdlib.Sorting.Sorted.StronglySorted (fun a b : {self.rec_t} => ({self.fld(seq, 'a')} < {self.fld(seq, 'b')})%Z) ({ans})",
+                 f"forall e : {self.rec_t}, In e ({ans}) <-> In e ({self.records()}) /\\ {self.fld('stream', 'e')} = ({supplied} "
+                 f"{self.read_var}) /\\ {self.rt('queryMatches')} rt {qv} e = true"]
+        labs = [lab for lab, _, _ in taken]
+        head = labs[0].rsplit(" ", 1)[0]
+        label = f"{head} {', '.join(l.rsplit(' ', 1)[1] for l in labs[:-1])} and {labs[-1].rsplit(' ', 1)[1]}"
+        er = {"label": label, "text": " ".join(t for _, t, _ in taken)}
+        st = self.emit(er, act, fn, params, False, hyps, concl,
+                       f"the call answers the events of the supplied stream the query matches, the read's, by sequence number rising",
+                       "admitted", env=env)
+        st.text = st.text.replace(f"      {self.svc}.{fn} rt", f"      {fn} rt")
+        st.any_fn = fn
+        return st
 
     def owed_key_unique(self) -> str:
         """The page's own rule that no two records of the read carry every part of one key a Term names as two fields:
@@ -4367,6 +4469,16 @@ class Printer:
                 out.append(build(er, er["acts"][0]))
             except Unstated as e:
                 unstated.append({"label": er["label"], "why": e.why})
+        if build == self.answer_statement:
+            # what a read answers, as the invariants say it (unit `proof: Event Log's [Read] says which events it
+            # answers, and in what order`): stated of the read, with the answers
+            taken, unread = self.read_rules()
+            unstated += unread
+            if taken:
+                try:
+                    out.append(self.read_statement(taken))
+                except Unstated as e:
+                    unstated += [{"label": lab, "why": e.why} for lab, _, _ in taken]
         return out, unstated
 
     def run_effects(self) -> tuple[list[Statement], list[dict]]:
@@ -4858,8 +4970,14 @@ class Printer:
         for s in stmts:
             owed += [n for n in s.owed if n not in owed]
         head += [self.owed_defs[n][1] for n in owed]
-        top, bottom = self.any_section([s.text for s in stmts])
-        return "\n".join(head + top + [s.text + "\n" for s in stmts] + bottom)
+        top, bottom = self.any_section([s.text for s in stmts if not s.any_fn])
+        body = [s.text + "\n" for s in stmts if not s.any_fn]
+        svc = self.pr.text[f"{self.atom}_service"]
+        for s in stmts:
+            if s.any_fn:
+                ty = re.search(rf"^Definition {re.escape(s.any_fn)} : (.*?) :=\s", svc, re.M | re.S).group(1)
+                body += ["Section AnyBuild.", f"Variable {s.any_fn} : {ty}.", "", s.text + "\n", "End AnyBuild.", ""]
+        return "\n".join(head + top + body + bottom)
 
 
 # ---------------------------------------------------------------- the invariant form
@@ -5246,6 +5364,9 @@ class Invariants:
             for q in m.group(1).split():
                 if not re.fullmatch(rf"an? {rec} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(q, "")):
                     raise Unstated(f"the qualifier {q!r}: no Term defines it as every {lx.record} a successful call wrote")
+            if (name := re.sub(r"\W+", "_", lab.lower())) in owed_names:
+                self.read_from_answers.add(name)   # a read's answer takes it as owed (Printer.read_statement)
+                return name
             return self.unique(lab, text, m.group(3), [m.group(2)])
         # added by `proof: generated checks for Notification`: what a record carrying an optional field stands in
         # (Invariant 4.2, 4.4, 4.6), and the one field of a value set of fields every record not in a state carries
@@ -5304,7 +5425,7 @@ class Invariants:
             raise Unstated("an order of two records, which no form reads: the order a stream's events stand in is their "
                            "sequence numbers' (Invariant 7.2's form), so it says no more than that no two share one")
         if re.match(r"An? read\b", text):
-            raise Unstated("a rule about a read's answer, stated as the read's own rules")
+            raise Unstated("a rule about what a read answers, which the printer states in no form")
         if "IS AUTHORITATIVE FOR" in text:
             raise Unstated("a definition (what decides the order), no state to keep")
         raise Unstated("a form the invariant form does not read")
@@ -5416,7 +5537,10 @@ class Invariants:
     def run(self, owed_names: set[str]) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []
         self.pr.read_var = READS
+        taken, unread = self.pr.read_rules()
         for lab, text in self.candidates():
+            if lab in [t[0] for t in taken] + [u["label"] for u in unread]:
+                continue   # a rule about what a read answers: stated of the read with the answers, or unstated by their form
             fields = self.unchanging_fields(text)
             if fields is not None:
                 made = 0
@@ -5533,7 +5657,7 @@ def main(argv: list[str]) -> int:
         forms[o["form"]] = forms.get(o["form"], 0) + 1
     print(f"rocq_statements: {len(stmts)} of {len(pr.rules) + len(pr.seam_rules())} rules of the form `{FORM}` stated; "
           f"{len(eff)} statements of the form `{EFFECT}` for {len(pr.effects)} rules; "
-          f"{len(ans)} of {len(pr.answers)} of `{ANSWER}`; {len(nots)} of {len(pr.nots)} of `{FRAME}`; "
+          f"{len(ans)} of {len(pr.answers) + sum(1 for s in ans if s.any_fn)} of `{ANSWER}`; {len(nots)} of {len(pr.nots)} of `{FRAME}`; "
           f"{len(pr.others)} code-bearing rules in other forms; "
           f"{len(kept)} statements of `{KEPT}` for {len({s.label for s in kept})} invariants")
     for f, n in sorted(forms.items(), key=lambda x: -x[1]):
