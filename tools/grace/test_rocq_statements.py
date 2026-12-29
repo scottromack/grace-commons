@@ -310,19 +310,24 @@ def case_list() -> None:
     npr, apr = printer_of("notification"), printer_of("assignment")
     nact = {a.name: a for a in npr.lx.actions.values()}
     aact = {a.name: a for a in apr.lx.actions.values()}
+    # [Reassign For Task]'s Operation 62 names two stamps, each of its record (unit `tooling: [Reassign For Task] lowers again with its
+    # statements, and every action of a page with a proof folder lowers`): it stopped the printer before, "no field of the record"
     try:
-        apr.named_fields(aact["Reassign For Task"])
+        rft = apr.named_fields(aact["Reassign For Task"])
         stops = ""
     except RS.Unstated as e:
-        stops = str(e)
+        rft, stops = set(), str(e)
     check("Notification: [Deliver], [Fail] and [Expire] name the stamp each writes, so no fields statement says it is kept",
           {"delivery instant", "failure instant", "lapse instant"} == {f for n in ("Deliver", "Fail", "Expire")
                                                                         for f in npr.named_fields(nact[n]) if f.endswith("instant")}
           and all("terminal stamp" not in npr.named_fields(nact[n]) for n in ("Deliver", "Fail", "Expire")),
           [sorted(npr.named_fields(nact[n])) for n in ("Deliver", "Fail", "Expire")])
-    check("Assignment: [Recall] keeps its task reference (Operation 12 mentions it and sets none); a rule naming no field stops the printer",
-          "task reference" not in apr.named_fields(aact["Recall"]) and "Operation 62" in stops and "no field" in stops,
-          (sorted(apr.named_fields(aact["Recall"])), stops))
+    check("Assignment: [Recall] keeps its task reference (Operation 12 mentions it and sets none)",
+          "task reference" not in apr.named_fields(aact["Recall"]),
+          sorted(apr.named_fields(aact["Recall"])))
+    check("Assignment: [Reassign For Task]'s Operation 62 names the old assignment's transfer instant (and the status Operation 59 names), "
+          "and the printer no longer stops at it",
+          not stops and rft == {"status", "transfer instant"}, (sorted(rft), stops))
     check("a value set the rules compare gets one trusted statement of what equal means and the instance it gives: Notification's",
           any("Axiom equal_notification_state : forall a b : grace.notification.NotificationState" in l
               for l in npr.value_set_equalities())

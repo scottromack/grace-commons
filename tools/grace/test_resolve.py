@@ -730,6 +730,13 @@ def main() -> int:
     check("a carry rule of the old assignment as the call leaves the old assignment resolves, the addressed one's role old",
           o73["verdict"] == "resolved" and o73["shapes"][-1]["shape"] == "lookup"
           and o73["shapes"][-1]["detail"] == {"record": "assignment", "which": "left", "role": "old"}, o73)
+    # one stamp of two records' fields (Operation 62, of [Reassign For Task], which takes no key): the new record's and the
+    # old one's, the one the call looks up; the same words with the second field bare are the same rule
+    want62 = [{"record": "assignment", "field": "assignment instant", "which": "new", "role": "new"},
+              {"record": "assignment", "field": "transfer instant", "which": "addressed", "role": "old"}]
+    o62 = lres["Operation 62"]
+    check("a stamp of the new record's field AND the old one's is two fields, each of its record",
+          o62["verdict"] == "resolved" and [x["detail"] for x in o62["shapes"][1:3]] == want62, o62)
     (ROOT / "build").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as td:   # the grammar reads a page inside the tree; build/ is ignored
         bare = Path(td) / "assignment.idd"

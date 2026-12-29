@@ -8,6 +8,7 @@ Require Import grace.assignment grace.assignment_seam grace.assignment_service.
 Section AnyBuild.
 Variable assign : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.AssignRejection) (grace.assignment_seam.AssignOutcome).
 Variable reassign : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignRejection) (grace.assignment_seam.ReassignOutcome).
+Variable reassignForTask : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignForTaskRejection) (grace.assignment_seam.ReassignForTaskOutcome).
 Variable recall : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (grace.assignment_seam.RecallRejection) (grace.assignment_seam.RecallOutcome).
 Variable release : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReleaseRejection) (grace.assignment_seam.ReleaseOutcome).
 
@@ -139,6 +140,25 @@ Definition operation_17 : Prop :=
     (* Operation 17: new assignee reference EQUALS blank *)
     grace.assignment_seam.runtime_isBlank rt newAssigneeRef = true ->
     reassign rt reads assignmentId newAssigneeRef = inl (grace.assignment_seam.ReassignRejection_InvalidRequest tt).
+
+(* Operation 57: IF no active assignment EXISTS for the task reference THEN [Reassign For Task] MUST answer not-known. *)
+Definition operation_57 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (newAssigneeRef : string),
+    (* Operation 57: no active assignment EXISTS for the task reference *)
+    ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
+    reassignForTask rt reads taskRef newAssigneeRef = inl (grace.assignment_seam.ReassignForTaskRejection_NotKnown tt).
+
+(* Operation 58: IF new assignee reference EQUALS blank THEN [Reassign For Task] MUST answer invalid-request. *)
+Definition operation_58 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
+    (* the assignment the call addresses: the first active assignment of the read's assignments that carries the task reference the call carries (Operation 57) *)
+    grace.assignment_seam.read_assignments reads = before ++ assignment :: after ->
+    Forall (fun r : grace.assignment.Assignment => ~ (grace.assignment.assignment_status r = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef r = taskRef)) before ->
+    grace.assignment.assignment_status assignment = (grace.assignment.AssignmentState_Active tt) ->
+    grace.assignment.assignment_taskRef assignment = taskRef ->
+    (* Operation 58: new assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt newAssigneeRef = true ->
+    reassignForTask rt reads taskRef newAssigneeRef = inl (grace.assignment_seam.ReassignForTaskRejection_InvalidRequest tt).
 
 
 End AnyBuild.
