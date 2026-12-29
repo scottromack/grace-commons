@@ -40,30 +40,6 @@ Definition twin_key_moveToList_7_value : Prop :=
 Definition twin_key_moveToList_7_read : Prop :=
   key_held grace.shared_todo_twins.moveToList_7_read 7 "Task"%string "Read Active"%string (found "taskId"%string) "Task"%string "Move"%string 0.
 
-Definition twin_key_setDueDate_3_dropped : Prop :=
-  key_kept grace.shared_todo_twins.setDueDate_3_dropped 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) = "none"%string).
-
-Definition twin_key_setDueDate_3_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.setDueDate_3_ahead 3 "Task"%string "Read Active"%string.
-
-Definition twin_key_setDueDate_3_value : Prop :=
-  key_same grace.shared_todo_twins.setDueDate_3_value 3 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
-
-Definition twin_key_setDueDate_3_read : Prop :=
-  key_same grace.shared_todo_twins.setDueDate_3_read 3 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
-
-Definition twin_key_setDueDate_5_dropped : Prop :=
-  key_kept grace.shared_todo_twins.setDueDate_5_dropped 5 (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (5)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
-
-Definition twin_key_setDueDate_5_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.setDueDate_5_ahead 5 "Due Date"%string "Set"%string.
-
-Definition twin_key_setDueDate_5_value : Prop :=
-  key_held grace.shared_todo_twins.setDueDate_5_value 5 "Task"%string "Read Active"%string (found "taskId"%string) "Due Date"%string "Set"%string 0.
-
-Definition twin_key_setDueDate_5_read : Prop :=
-  key_held grace.shared_todo_twins.setDueDate_5_read 5 "Task"%string "Read Active"%string (found "taskId"%string) "Due Date"%string "Set"%string 0.
-
 Definition twin_key_clearDueDate_3_dropped : Prop :=
   key_kept grace.shared_todo_twins.clearDueDate_3_dropped 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) = "none"%string).
 

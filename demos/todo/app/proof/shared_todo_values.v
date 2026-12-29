@@ -97,38 +97,6 @@ Theorem absent_key_moveToList_7_holds : absent_key_moveToList_7.
 Proof. unfold absent_key_moveToList_7. say_absent true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
 Print Assumptions absent_key_moveToList_7_holds.
 
-Theorem value_key_setDueDate_3_w1_holds : value_key_setDueDate_3_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_setDueDate_3_w1_holds.
-
-Theorem reach_setDueDate_Task_Read_Active_holds : reach_setDueDate_Task_Read_Active.
-Proof. unfold reach_setDueDate_Task_Read_Active. reach false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions reach_setDueDate_Task_Read_Active_holds.
-
-Theorem value_key_setDueDate_3_w2_holds : value_key_setDueDate_3_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_setDueDate_3_w2_holds.
-
-Theorem reach_setDueDate_list_Ordering_Place_Item_holds : reach_setDueDate_list_Ordering_Place_Item.
-Proof. unfold reach_setDueDate_list_Ordering_Place_Item. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_setDueDate_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_setDueDate_3_holds : absent_key_setDueDate_3.
-Proof. unfold absent_key_setDueDate_3. say_absent false ["valid"; "x"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_setDueDate_3_holds.
-
-Theorem value_key_setDueDate_5_w1_holds : value_key_setDueDate_5_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_setDueDate_5_w1_holds.
-
-Theorem reach_setDueDate_Due_Date_Set_holds : reach_setDueDate_Due_Date_Set.
-Proof. unfold reach_setDueDate_Due_Date_Set. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_setDueDate_Due_Date_Set_holds.
-
-Theorem absent_key_setDueDate_5_holds : absent_key_setDueDate_5.
-Proof. unfold absent_key_setDueDate_5. say_absent false ["valid"; "x"; "permitted"; "x"; "x"; "absent"]. Qed.
-Print Assumptions absent_key_setDueDate_5_holds.
-
 Theorem value_key_clearDueDate_3_w1_holds : value_key_clearDueDate_3_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_clearDueDate_3_w1_holds.

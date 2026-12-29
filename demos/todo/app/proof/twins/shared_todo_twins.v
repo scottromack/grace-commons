@@ -89,62 +89,6 @@ Theorem twin_key_moveToList_7_read_false : ~ twin_key_moveToList_7_read.
 Proof. unfold twin_key_moveToList_7_read. refute_held true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "task id"]. Qed.
 Print Assumptions twin_key_moveToList_7_read_false.
 
-Goal twin_key_setDueDate_3_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_setDueDate_3_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_setDueDate_3_dropped_false : ~ twin_key_setDueDate_3_dropped.
-Proof. unfold twin_key_setDueDate_3_dropped. refute_kept false ["valid"; "x"; "permitted"; "none"]. Qed.
-Print Assumptions twin_key_setDueDate_3_dropped_false.
-
-Theorem twin_key_setDueDate_3_ahead_false : ~ twin_key_setDueDate_3_ahead.
-Proof. unfold twin_key_setDueDate_3_ahead. refute_precedes false ["valid"; "x"; "permitted"]. Qed.
-Print Assumptions twin_key_setDueDate_3_ahead_false.
-
-Goal twin_key_setDueDate_3_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_setDueDate_3_value_false : ~ twin_key_setDueDate_3_value.
-Proof. unfold twin_key_setDueDate_3_value. refute_same false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions twin_key_setDueDate_3_value_false.
-
-Goal twin_key_setDueDate_3_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_setDueDate_3_read_false : ~ twin_key_setDueDate_3_read.
-Proof. unfold twin_key_setDueDate_3_read. refute_same false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions twin_key_setDueDate_3_read_false.
-
-Goal twin_key_setDueDate_5_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_setDueDate_5_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_setDueDate_5_dropped_false : ~ twin_key_setDueDate_5_dropped.
-Proof. unfold twin_key_setDueDate_5_dropped. refute_kept false ["valid"; "x"; "permitted"; "x"; "x"; "absent"]. Qed.
-Print Assumptions twin_key_setDueDate_5_dropped_false.
-
-Theorem twin_key_setDueDate_5_ahead_false : ~ twin_key_setDueDate_5_ahead.
-Proof. unfold twin_key_setDueDate_5_ahead. refute_precedes false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions twin_key_setDueDate_5_ahead_false.
-
-Goal twin_key_setDueDate_5_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_setDueDate_5_value_false : ~ twin_key_setDueDate_5_value.
-Proof. unfold twin_key_setDueDate_5_value. refute_held false ["valid"; "x"; "permitted"; "x"; "x"; "another value"]. Qed.
-Print Assumptions twin_key_setDueDate_5_value_false.
-
-Goal twin_key_setDueDate_5_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_setDueDate_5_read_false : ~ twin_key_setDueDate_5_read.
-Proof. unfold twin_key_setDueDate_5_read. refute_held false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_setDueDate_5_read_false.
-
 Goal twin_key_clearDueDate_3_dropped.
 Proof. Fail (solve [key_proof]). Abort.
 
