@@ -396,7 +396,7 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
  *  (gen/shared_todo_owed.ts, handed in as `owing`) and where a refusal ends the action: it answers stopped, and this
  *  returns that (runApp commits nothing). The `checked` memory of `runCall` is not kept. */
 async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
-  const injected = injection(draws), seen: any[] = [];
+  const injected = { ...injection(draws), now: NOW.get(call) }, seen: any[] = [];      // Term now too: read list's marks overdue and due today read it
   const entries = (d: unknown) => step(stepRt, input, session ?? undefined, injected, d);
   const owing = (q: any, v: unknown) => owed(OWING.get(call)!.action, q.atom, q.action, q.args, v).map((o) => ({
     tag: { tag: o.kind === "check" ? "check" : o.kind === "follow-up" ? "followUp" : "onEnd" },
@@ -404,6 +404,8 @@ async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: u
   const none = (v: any) => (Array.isArray(v) ? v.length === 0 : v?.tag === "none");
   let st: any = runner.start(entries);
   while (st.over.tag === "none") {
+    // a call made for each of nothing: the plan asks for no call, so there is none to make; the core goes on (runner_form.v's empty_goes_on)
+    if (st.todo.length === 0) { st = runner.advance(entries, owing, none, "notKnown", (c: string) => ({ refused: seen[Number(c)] }), st, { tag: "ok", value: null }); continue; }
     const q = st.todo[0].ask, k = `${q.atom} ${q.action}`;
     const seam = q.seam === undefined ? CALL_SEAM[k]?.(q.args) : { ...CALL_SEAM[k]?.(q.args), ...q.seam };
     const a = await callOf(call)(q.atom, q.action, q.args, { refusal: "answer", ...(seam ? { seam } : {}) });
@@ -712,12 +714,12 @@ function deploymentCall(call: AppCall): DeploymentCall {
  *  (gen/shared_todo_owed.ts), in one transaction. Answers the session's token digest, which the connector hands to no
  *  caller (App permission 51), or undefined where Verify fails (App permission 50). */
 export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined | { failure: string }> {
-  // the deployment action's printed step (gen/shared_todo_service.ts appPermission49), driven as an app action's is:
+  // the deployment action's printed step over the runner's entries (gen/shared_todo_service.ts appPermission49OverEntries), driven as an app action's is:
   // its Verify, the referential integrity checks and the Issue `owed` owes after it (Bonds Key 22, Follow-up 1)
   const action = "App permission 49 (a deployment action)";
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
     OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
-    return drive(call, steps.appPermission49, { "bearer key": bearer }, null, refuse);
+    return driveByRunner(call, steps.appPermission49OverEntries, { "bearer key": bearer }, null, refuse);
   }, []);
   return sessionOf(out);
 }
