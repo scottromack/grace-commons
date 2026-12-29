@@ -232,6 +232,18 @@ Theorem bond_addAgent_5_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_ad
 Proof. bond_proof 5. Qed.
 Print Assumptions bond_addAgent_5_w1_holds.
 
+Theorem bond_removeAgent_4_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_removeAgent_4_w1 rt.
+Proof. bond_proof 4. Qed.
+Print Assumptions bond_removeAgent_4_w1_holds.
+
+Theorem bond_removeAgent_4_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_removeAgent_4_w2 rt.
+Proof. bond_proof 4. Qed.
+Print Assumptions bond_removeAgent_4_w2_holds.
+
+Theorem bond_removeAgent_4_w3_holds (rt : grace.shared_todo_seam.Runtime) : bond_removeAgent_4_w3 rt.
+Proof. bond_proof 4. Qed.
+Print Assumptions bond_removeAgent_4_w3_holds.
+
 Theorem bond_leaveList_4_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_leaveList_4_w1 rt.
 Proof. bond_proof 4. Qed.
 Print Assumptions bond_leaveList_4_w1_holds.

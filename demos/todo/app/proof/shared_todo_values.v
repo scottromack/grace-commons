@@ -117,34 +117,6 @@ Theorem absent_key_readList_2_holds : absent_key_readList_2.
 Proof. unfold absent_key_readList_2. say_absent false ["valid"; "permitted"; "none"]. Qed.
 Print Assumptions absent_key_readList_2_holds.
 
-Theorem value_key_removeAgent_4_w1_holds : value_key_removeAgent_4_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_removeAgent_4_w1_holds.
-
-Theorem reach_removeAgent_task_Ordering_Read_Order_holds : reach_removeAgent_task_Ordering_Read_Order.
-Proof. unfold reach_removeAgent_task_Ordering_Read_Order. reach false ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_removeAgent_task_Ordering_Read_Order_holds.
-
-Theorem value_key_removeAgent_4_w2_holds : value_key_removeAgent_4_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_removeAgent_4_w2_holds.
-
-Theorem reach_removeAgent_list_Ordering_Remove_Item_holds : reach_removeAgent_list_Ordering_Remove_Item.
-Proof. unfold reach_removeAgent_list_Ordering_Remove_Item. reach false ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "x"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_removeAgent_list_Ordering_Remove_Item_holds.
-
-Theorem value_key_removeAgent_4_w3_holds : value_key_removeAgent_4_w3.
-Proof. same_proof. Qed.
-Print Assumptions value_key_removeAgent_4_w3_holds.
-
-Theorem reach_removeAgent_list_Ordering_Place_Item_holds : reach_removeAgent_list_Ordering_Place_Item.
-Proof. unfold reach_removeAgent_list_Ordering_Place_Item. reach false ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "x"; "x"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_removeAgent_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_removeAgent_4_holds : absent_key_removeAgent_4.
-Proof. unfold absent_key_removeAgent_4. say_absent false ["valid"; "x"; "permitted"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_removeAgent_4_holds.
-
 (* Stated and not shown, each with why: a value_ statement of a call made where a list answer holds one, which same_proof does not step through (a refusal on two input values being the same is not the reason: the witness's second mode, `W true`, reads each field as its own name):
    value_key_moveToList_7_w7
    *)
