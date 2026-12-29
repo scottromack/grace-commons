@@ -53,6 +53,7 @@ set and a value that is not blank; and the lowering the statements are about, lo
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import re
 import subprocess
@@ -224,17 +225,27 @@ def main() -> int:
           "Write_Append" in s53.text and "Write_TakeOut" in s53.text and "grace.task_seam.event_task e" in s53.text,
           s53.text)
 
-    # the answer form: all eleven, Read's six among them (a list of tasks, read as membership); Operation 4 under the
-    # hypothesis Invariant 6.1 owes, where it stopped on two readings; Read Active's three stop, its function not
-    # printed (proof/pin.txt)
+    # the answer form: all sixteen, Read's six among them (a list of tasks, read as membership), and the five the parser
+    # reads from the signature (GRACE-lang Closed vocabulary 36: Complete, Reopen, Delete, Restore and Move answer ok);
+    # Operation 4 under the hypothesis Invariant 6.1 owes, where it stopped on two readings; Read Active's three stop, its
+    # function not printed (proof/pin.txt)
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
     ab = {s.label: s for s in ans}
     no_read_active = "the printed modules define no grace.task_service.readActive"
-    check("the answer form states all eleven, Read Active's three stopped as unprinted",
+    check("the answer form states all sixteen, Read Active's three stopped as unprinted",
           sorted(ab) == sorted(["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59", "Operation 4",
-                                "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"])
+                                "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49",
+                                "Complete signature 1", "Reopen signature 1", "Delete signature 1", "Restore signature 1",
+                                "Move signature 1"])
           and ans_un == [{"label": n, "why": no_read_active} for n in ("Operation 93", "Operation 95", "Operation 97")],
           (sorted(ab), ans_un))
+    with tempfile.TemporaryDirectory() as td:
+        idle_f = Path(td) / "x_one_outcome_idle.txt"
+        idle_f.write_text("# header\n\nRevoke identity_8 # said again by the writes\nPending For operation_19\n", encoding="utf-8")
+        idle = pr.idle_named(str(idle_f))
+    check("a folder's idle list is `<Action> <statement> # <reason>`: comments and blanks skipped, the action's words kept, the reason optional",
+          idle == {("Revoke", "identity_8"): "said again by the writes", ("Pending For", "operation_19"): ""}
+          and pr.idle_named(None) == {}, idle)
     a4 = ab["Operation 4"]
     check("Operation 4: any task the condition finds, under Invariant 6.1, named and owed by the atom's invariants",
           a4.owed == ["invariant_6_1"] and "invariant_6_1 rt reads ->" in a4.text and "(that : grace.task.Task)" in a4.text
@@ -1292,6 +1303,43 @@ def main() -> int:
            fp_.module(fans, RS.ANSWER) == (fproof / "favorite_answer_statements.v").read_text(),
            fp_.module(fnots, RS.FRAME) == (fproof / "favorite_frame_statements.v").read_text(),
            fmod == (fproof / "favorite_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+    # GRACE-lang Closed vocabulary 36 (unit `tooling: an action's one answer is read from its signature`): Favorite with
+    # Operation 8 and 12 (`[Mark] MUST answer ok`, `[Unmark] MUST answer ok`) cut reads each from its signature, and
+    # its refusal, effect, answer and frame modules print as the proof folder's but for the two labels; with the rules
+    # on the page none is read
+    cut_rules = ("Operation 8: [Mark] MUST answer ok.\n", "Operation 12: [Unmark] MUST answer ok.\n")
+    fpre = [r["label"] for r in pretest(fpage)["rows"]]
+    check("Favorite: with Operation 8 and 12 on the page, no answer is read from a signature",
+          RS.R.one_answers(RS.R.build_lexicon(fpage)) == [] and not [r for r in fpre if r.endswith(" signature 1")],
+          fpre)
+    (ROOT / "build").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:  # the grammar reads a page inside the tree; build/ is ignored
+        cut = Path(tmp) / "library" / "atoms" / "favorite.idd"
+        cut.parent.mkdir(parents=True)
+        ctext = fpage.read_text()
+        for r in cut_rules:
+            ctext = ctext.replace(r, "")
+        cut.write_text(ctext)
+        cpre = pretest(cut)
+        cp_ = RS.Printer(cut, cpre, fproof / "printed")
+        cmods = (cp_.module(cp_.run()[0]), cp_.module(cp_.run_effects()[0], RS.EFFECT),
+                 cp_.module(cp_.run_form(cp_.answers, cp_.answer_statement)[0], RS.ANSWER),
+                 cp_.module(cp_.run_form(cp_.nots, cp_.frame_statement)[0], RS.FRAME))
+        swap = {"Operation 8": "Mark signature 1", "operation_8": "mark_signature_1",
+                "Operation 12": "Unmark signature 1", "operation_12": "unmark_signature_1"}
+        want = []
+        for f in ("favorite_statements.v", "favorite_effect_statements.v", "favorite_answer_statements.v",
+                  "favorite_frame_statements.v"):
+            w = (fproof / f).read_text()
+            for a, b in swap.items():
+                w = re.sub(rf"\b{a}\b", b, w)
+            want.append(w)
+        check("Favorite cut of Operation 8 and 12: Mark and Unmark answer ok from their signatures, stated the same "
+              "but for the two labels",
+              [r["label"] for r in cpre["rows"] if r["label"].endswith(" signature 1")] == ["Mark signature 1",
+                                                                                         "Unmark signature 1"]
+              and tuple(want) == cmods and "Definition mark_signature_1 " in cmods[2],
+              [i for i, (a, b) in enumerate(zip(want, cmods)) if a != b])
 
     # Due Date, the fourteenth (unit `proof: generated checks for Due Date`): the key of one field (Identity 1), its
     # absence (Operation 5, 10, 14) and its found record (6, 7, 13), [Set]'s record of the call's key and due day under

@@ -236,7 +236,9 @@ def main() -> int:
     # Task at the final shape (bb99f9c8) added Read Active, Operation 93 to 98, in cross.md's words (planning,
     # 2026-12-24 20:50Z); Operation 94's "task outside the active set of the list id" reads as a record outside a set
     # the page's Term defines (unit `tooling: Task, Permissions and Assignment lower whole again`)
-    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 93
+    # GRACE-lang Closed vocabulary 36 (unit `tooling: an action's one answer is read from its signature`): Complete,
+    # Reopen, Delete, Restore and Move answer ok from their signatures, five rules more, each resolved
+    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 98
           and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
           [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
@@ -290,7 +292,8 @@ def main() -> int:
     # 40 and 41 resolved: Grant concurrency 3 and 4, String 9 and 10 stop here and the lowering holds each by its form,
     # lower_actions.held_stopped; every other resolves)
     held = ["Grant concurrency 3", "Grant concurrency 4", "String 9", "String 10"]
-    check("Permissions resolves every code-bearing rule but the four the lowering holds by form", len(pcode) == 33
+    # Revoke answers ok from its signature (GRACE-lang Closed vocabulary 36), one rule more, resolved
+    check("Permissions resolves every code-bearing rule but the four the lowering holds by form", len(pcode) == 34
           and sorted(r["label"] for r in pcode if r["verdict"] != "resolved") == sorted(held),
           (len(pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"]))
     # an app page (unit `tooling: the resolver reads an app page's actions and gates`): its actions are the rows of its

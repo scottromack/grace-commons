@@ -12,6 +12,9 @@ Definition notification_ids_listed_once (rt : grace.notification_seam.Runtime) (
 
 Section AnyBuild.
 Variable create : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.notification_seam.CreateRejection) (grace.notification_seam.CreateOutcome).
+Variable deliver : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.DeliverRejection) (grace.notification_seam.DeliverOutcome).
+Variable expire : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.ExpireRejection) (grace.notification_seam.ExpireOutcome).
+Variable fail : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.FailRejection) (grace.notification_seam.FailOutcome).
 Variable pendingFor : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (unit) (grace.notification_seam.PendingForOutcome).
 Variable statusOf : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.StatusOfRejection) (grace.notification_seam.StatusOfOutcome).
 
@@ -30,6 +33,57 @@ Definition operation_3 : Prop :=
       (* Operation 3: the call answers the notification id of the notification it writes, and it writes one at least *)
       (exists w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.createOutcome_writes out)) /\
       (forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.createOutcome_writes out) -> grace.notification_seam.createOutcome_answer out = grace.notification.notification_notificationId w).
+
+(* Deliver signature 1: [Deliver] MUST answer ok. *)
+Definition deliver_signature_1 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification),
+    (* an admitted call *)
+    (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
+    grace.notification_seam.read_notifications reads = before ++ notification :: after ->
+    Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
+    grace.notification.notification_notificationId notification = notificationId ->
+    (* not Operation 32: a notification id is malformed *)
+    grace.notification_seam.runtime_isMalformed rt notificationId = false ->
+    (* not Operation 9: the notification's status DOES NOT EQUAL pending *)
+    grace.notification.notification_status notification = (grace.notification.NotificationState_Pending tt) ->
+    exists out : grace.notification_seam.DeliverOutcome,
+      deliver rt reads notificationId = inr out /\
+      (* Deliver signature 1: the call answers ok *)
+      grace.notification_seam.deliverOutcome_answer out = "ok"%string.
+
+(* Fail signature 1: [Fail] MUST answer ok. *)
+Definition fail_signature_1 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification),
+    (* an admitted call *)
+    (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
+    grace.notification_seam.read_notifications reads = before ++ notification :: after ->
+    Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
+    grace.notification.notification_notificationId notification = notificationId ->
+    (* not Operation 32: a notification id is malformed *)
+    grace.notification_seam.runtime_isMalformed rt notificationId = false ->
+    (* not Operation 9: the notification's status DOES NOT EQUAL pending *)
+    grace.notification.notification_status notification = (grace.notification.NotificationState_Pending tt) ->
+    exists out : grace.notification_seam.FailOutcome,
+      fail rt reads notificationId = inr out /\
+      (* Fail signature 1: the call answers ok *)
+      grace.notification_seam.failOutcome_answer out = "ok"%string.
+
+(* Expire signature 1: [Expire] MUST answer ok. *)
+Definition expire_signature_1 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification),
+    (* an admitted call *)
+    (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
+    grace.notification_seam.read_notifications reads = before ++ notification :: after ->
+    Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
+    grace.notification.notification_notificationId notification = notificationId ->
+    (* not Operation 32: a notification id is malformed *)
+    grace.notification_seam.runtime_isMalformed rt notificationId = false ->
+    (* not Operation 9: the notification's status DOES NOT EQUAL pending *)
+    grace.notification.notification_status notification = (grace.notification.NotificationState_Pending tt) ->
+    exists out : grace.notification_seam.ExpireOutcome,
+      expire rt reads notificationId = inr out /\
+      (* Expire signature 1: the call answers ok *)
+      grace.notification_seam.expireOutcome_answer out = "ok"%string.
 
 (* Operation 17: [Status Of] MUST answer the notification's stored fields. *)
 Definition operation_17 : Prop :=

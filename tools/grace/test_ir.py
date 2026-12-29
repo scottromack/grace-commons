@@ -441,6 +441,55 @@ class PartGoldens(unittest.TestCase):
         self.check("wiring")
 
 
+class OneAnswer(unittest.TestCase):
+    """GRACE-lang Closed vocabulary 36 (unit `tooling: an action's one answer is read from its signature`): an action whose
+    answers line carries one arm answers it. Favorite with Operation 8 and 12 (`[Mark] MUST answer ok`, `[Unmark] MUST
+    answer ok`) cut reads each from its signature, the same rule but for its label; with them on the page none is read; a
+    rule that answers another member than the one arm is the proof's finding."""
+
+    PAGE = HERE.parents[1] / "library" / "atoms" / "favorite.idd"
+    CUT = ("Operation 8: [Mark] MUST answer ok.\n", "Operation 12: [Unmark] MUST answer ok.\n")
+
+    def read(self, text: str) -> tuple[dict, list]:
+        tmp, root = root_with("")
+        with tmp:
+            page = root / "library" / "atoms" / "favorite.idd"
+            page.write_text(text, encoding="utf-8")
+            doc = ir.parse(page, root)
+            return doc, ir.prove(root, [doc])
+
+    def test_with_the_rules_on_the_page_no_answer_is_read_from_a_signature(self):
+        doc, found = self.read(self.PAGE.read_text(encoding="utf-8"))
+        self.assertFalse([r for r in doc["rules"] if r.get("implied")])
+        self.assertFalse([f for f in found if f[2] in ("IR-count", "IR-one-answer")])
+
+    def test_cut_the_rules_read_the_same_but_for_their_labels(self):
+        text = self.PAGE.read_text(encoding="utf-8")
+        whole, _ = self.read(text)
+        for r in self.CUT:
+            text = text.replace(r, "")
+        cut, found = self.read(text)
+        self.assertFalse([f for f in found if f[2] in ("IR-count", "IR-one-answer", "IR-projectable")])
+        swap = {"Operation 8": "Mark signature 1", "Operation 12": "Unmark signature 1"}
+        by = {r["label"]: r for r in cut["rules"]}
+        for old, new in swap.items():
+            was, got = next(r for r in whole["rules"] if r["label"] == old), by[new]
+            self.assertEqual(got.get("implied"), "GRACE-lang Closed vocabulary 36")
+            self.assertEqual({k: v for k, v in got.items() if k not in ("label", "number", "line", "implied")},
+                             {k: v for k, v in was.items() if k not in ("label", "number", "line")})
+            self.assertEqual(cut["normalized"]["rules"][new], whole["normalized"]["rules"][old])
+            self.assertEqual({k: v for k, v in next(x for x in cut["projectable"] if x["rule"] == new).items() if k not in ("rule", "line")},
+                             {k: v for k, v in next(x for x in whole["projectable"] if x["rule"] == old).items() if k not in ("rule", "line")})
+        self.assertEqual([swap.get(r["label"], r["label"]) for r in whole["rules"]], [r["label"] for r in cut["rules"]])
+
+    def test_a_rule_answering_another_member_than_the_one_arm_is_a_finding(self):
+        text = self.PAGE.read_text(encoding="utf-8").replace(self.CUT[0], "Operation 8: [Mark] MUST answer unmarked.\n")
+        _, found = self.read(text)
+        got = [f for f in found if f[2] == "IR-one-answer"]
+        self.assertEqual(len(got), 1)
+        self.assertIn("Operation 8 answers unmarked", got[0][3])
+
+
 if __name__ == "__main__":
     if "--update-golden" in sys.argv:
         sys.argv.remove("--update-golden")
