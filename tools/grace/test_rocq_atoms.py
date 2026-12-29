@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -77,6 +79,62 @@ class Task(unittest.TestCase):
         self.assertTrue(p["same"], p)
         self.assertEqual(p["files_differing"], [])
         self.assertIsNone(RA.against_proof("cart", PROOF / "printed"))   # no proof folder
+
+
+class Lowered(unittest.TestCase):
+    """A function a page stops lowering is a red (unit `tooling: [Reassign] and [List Destroyed] lower again, and a function
+    a page stops lowering is a red`): two page changes each stopped a printed function of an atom the to-do app uses, and
+    no test said so. The app is built from its pins, so nothing a person uses was wrong; the next build of either atom
+    would have come out without the function. For each atom with a proof folder's printed modules, every function its printed
+    service module defines is one lower_actions.py lowers from the live page. No Hydra and no Rocq: the lowering alone."""
+
+    @staticmethod
+    def lost(printed: Path) -> str:
+        """What of the atom's printed service module the live page no longer lowers, with the tool's own stop, or ''."""
+        atom = printed.parent.parent.name
+        mod = atom.replace("-", "_")
+        page, svc = HERE.parents[1] / "library" / "atoms" / f"{atom}.idd", printed / "grace" / f"{mod}_service.v"
+        if not (page.is_file() and svc.is_file()):
+            return ""
+        # the coder escapes a name Rocq reserves with a trailing underscore (Favorite's `list_` is `list`)
+        had = {d.removesuffix("_") for d in re.findall(r"^Definition (\w+) ", svc.read_text(encoding="utf-8"), re.M)}
+        with tempfile.TemporaryDirectory(prefix="test-rocq-atoms-low-") as td:
+            low = RA.lowering(page, Path(td))
+            out = Path(td) / "grace" / f"{mod}_service.json"
+            got = {d["term"]["name"].rsplit(".", 1)[1] for d in json.loads(out.read_text(encoding="utf-8"))["definitions"]} \
+                if out.is_file() else set()
+        if not had - got:
+            return ""
+        return f"{atom}: the printed {', '.join(sorted(had - got))} no longer lowers: " + (
+            "; ".join(f"stopped {s['action']} at {s['label']}: {s['why']}" for s in low["stops"]) or low["lowered"])
+
+    def test_every_printed_function_is_lowered_from_the_live_page(self):
+        folders = sorted((HERE.parents[1] / "demos" / "todo").glob("*/proof/printed"))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            red = [r for r in pool.map(self.lost, folders) if r]
+        self.assertEqual(red, [], "\n" + "\n".join(red))
+
+
+    def test_a_carry_rule_naming_neither_record_stops_the_action_with_its_words(self):
+        # the append hands over the record the call addresses, which on [Reassign] is the old one: Operation 73 names it
+        # (`the old assignment as the call leaves the old assignment`) and [Reassign] lowers; a rule that names neither
+        # the old nor the new, of an action that makes a new record beside it, stops at its rule, with the words
+        root = HERE.parents[1]
+        live = root / "library" / "atoms" / "assignment.idd"
+        (root / "build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root / "build", prefix="test-rocq-atoms-") as td:
+            low = RA.lowering(live, Path(td) / "live")
+            bare = Path(td) / "assignment.idd"   # a page of its own: the grammar reads a page inside the tree
+            bare.write_text(live.read_text(encoding="utf-8").replace(
+                "the old assignment as the call leaves the old assignment", "the assignment as the call leaves the assignment"),
+                encoding="utf-8")
+            low2 = RA.lowering(bare, Path(td) / "bare")
+        self.assertIn("Reassign", low["lowered_actions"])
+        self.assertNotIn("Reassign", [s["action"] for s in low["stops"]])
+        stop = next(s for s in low2["stops"] if s["action"] == "Reassign")
+        self.assertEqual(stop["label"], "Operation 73")
+        self.assertIn("the assignment as the call leaves the assignment", stop["why"])
+        self.assertNotIn("Reassign", low2["lowered_actions"])
 
 
 class Rows(unittest.TestCase):

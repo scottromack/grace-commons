@@ -2339,7 +2339,17 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                 if w == ["the", "action"]:
                     shapes.append(Res("constant", x, {"constant": "action name"}))
                 elif w == ["the", lx.record, "as", "the", "call", "leaves", "the", lx.record]:
+                    if lx.key and any(f"new {lx.key}" in a.answers for a in acts):
+                        # the append hands over the record the call addresses; where the action also makes a new record
+                        # beside it (Assignment's [Reassign], which answers `new <key>`), a rule naming neither would lower
+                        # as the addressed one, unsaid (unit `tooling: [Reassign] and [List Destroyed] lower again, and a
+                        # function a page stops lowering is a red`)
+                        raise Stop(x, f"the call makes a new {lx.record} beside the {lx.record} it addresses, and the rule "
+                                      f"names neither: the old {lx.record} or the new {lx.record}")
                     shapes.append(Res("lookup", x, {"record": lx.record, "which": "left"}))
+                elif w == ["the", "old", lx.record, "as", "the", "call", "leaves", "the", "old", lx.record]:
+                    # `[Reassign] ... the old assignment as the call leaves the old assignment` (Assignment Operation 73)
+                    shapes.append(Res("lookup", x, {"record": lx.record, "which": "left", "role": "old"}))
                 else:
                     shapes.append(resolve(w, lx, acts))
             return

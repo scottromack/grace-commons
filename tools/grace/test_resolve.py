@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -714,6 +715,31 @@ def main() -> int:
         "record": "assignment", "tie of": "assignment instant", "by commit": "recording commit", "ascending": True},
           ares["Operation 28a"])
     acode = [r for r in ares.values() if r["kind"] == "code"]
+    # the live page, where Operation 73 carries the old assignment as the call leaves it (unit `tooling: [Reassign] and
+    # [List Destroyed] lower again, and a function a page stops lowering is a red`): the append hands over the record the
+    # call addresses, which on [Reassign] is the old one, so a carry rule of an action that also makes a new record names
+    # which, or stops with the words
+    live = ROOT / "library" / "atoms" / "assignment.idd"
+
+    def run_page(page: Path) -> dict:
+        return {r["label"]: r for r in R.run(page, json.loads(subprocess.run(
+            [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+            capture_output=True, text=True, check=True).stdout))}
+    lres = run_page(live)
+    o73 = lres["Operation 73"]
+    check("a carry rule of the old assignment as the call leaves the old assignment resolves, the addressed one's role old",
+          o73["verdict"] == "resolved" and o73["shapes"][-1]["shape"] == "lookup"
+          and o73["shapes"][-1]["detail"] == {"record": "assignment", "which": "left", "role": "old"}, o73)
+    (ROOT / "build").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as td:   # the grammar reads a page inside the tree; build/ is ignored
+        bare = Path(td) / "assignment.idd"
+        bare.write_text(live.read_text(encoding="utf-8").replace(
+            "the old assignment as the call leaves the old assignment", "the assignment as the call leaves the assignment"),
+            encoding="utf-8")
+        b73 = run_page(bare)["Operation 73"]
+    check("where the action makes a new record beside the addressed one, a carry rule naming neither stops, with the words",
+          b73["verdict"] != "resolved" and b73.get("phrase") == "the assignment as the call leaves the assignment"
+          and "names neither" in b73.get("why", ""), b73)
     check("Assignment resolves every code-bearing rule", [r["label"] for r in acode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in acode if r["verdict"] != "resolved"])
     # Invitation (unit `proof: generated checks for Invitation`): the matching records in one instant's order, then by
