@@ -39,9 +39,10 @@ class Task(unittest.TestCase):
     def test_lowering_names_its_first_stop(self):
         low = self.low
         self.assertIn("Add", low["lowered_actions"])
-        self.assertEqual([s["action"] for s in low["stops"]], ["Read Active"])   # pin.txt: stopped at Operation 94
-        self.assertTrue(low["lowered"].startswith("stopped Read Active at Operation 94: resolve stopped:"), low["lowered"])
-        self.assertEqual(low["actions"], low["lowered_actions"] + ["Read Active"])
+        self.assertEqual(low["stops"], [])   # Read Active lowers since Operation 94 resolves (it stopped there at f5db55e4)
+        self.assertEqual(low["lowered"], "yes")
+        self.assertIn("Read Active", low["lowered_actions"])
+        self.assertEqual(low["actions"], low["lowered_actions"])
         self.assertTrue((self.tmp / "json" / "grace" / "task_service.json").is_file())
 
     def test_printed_actions_are_the_service_module_functions(self):

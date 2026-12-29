@@ -268,6 +268,27 @@ Definition operation_49 : Prop :=
       (* Operation 49: the call answers no tasks *)
       (grace.task_seam.readOutcome_answer out) = nil.
 
+(* Operation 95: IF [Read Active] answers a task THEN [Read Active] MUST answer the task's task id, list id, description, note, task state, addition instant, last edit instant, completion instant AND completer. *)
+Definition operation_95 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string),
+    (* every call *)
+    match grace.task_service.readActive rt reads listId with
+    | inr out => (* Operation 95: every task the call answers carries the task id, list id, description, note, task state, addition instant, last edit instant, completion instant, completer of one the read holds *)
+        (forall t : grace.task.Task, In t (grace.task_seam.readActiveOutcome_answer out) -> exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_taskId t = grace.task.task_taskId o /\ grace.task.task_listId t = grace.task.task_listId o /\ grace.task.task_description t = grace.task.task_description o /\ grace.task.task_note t = grace.task.task_note o /\ grace.task.task_state t = grace.task.task_state o /\ grace.task.task_addedAt t = grace.task.task_addedAt o /\ grace.task.task_lastEditedAt t = grace.task.task_lastEditedAt o /\ grace.task.task_completedAt t = grace.task.task_completedAt o /\ grace.task.task_completedBy t = grace.task.task_completedBy o)
+    | inl _ => True
+    end.
+
+(* Operation 97: IF the list id is malformed THEN [Read Active] MUST answer no tasks (Execution Contract Query 5). *)
+Definition operation_97 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string),
+    (* an admitted call *)
+    (* Operation 97: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = true ->
+    exists out : grace.task_seam.ReadActiveOutcome,
+      grace.task_service.readActive rt reads listId = inr out /\
+      (* Operation 97: the call answers no tasks *)
+      (grace.task_seam.readActiveOutcome_answer out) = nil.
+
 (* Operation 55: [Read Task] MUST answer the task's task id, list id, description, addition instant AND task state. *)
 Definition operation_55 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
