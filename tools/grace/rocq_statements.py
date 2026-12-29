@@ -237,6 +237,7 @@ class Statement:
 class Printer:
     def __init__(self, page: Path, pretest: dict, printed: Path):
         self.read_var = READS  # set from each printed function (function())
+        self.lookup: tuple[str, list[tuple[str, str]]] | None = None    # set with it, for a call that carries no key
         self.page = page
         self.lx = R.build_lexicon(page)
         self.atom = page.stem.replace("-", "_")
@@ -1764,6 +1765,13 @@ class Printer:
         return (k == self.key and bool(self.seam_key) and self.seam_key_of in env["params"]) or self.kp(k) in env["params"]
 
     def bind(self) -> list[tuple[str, str]]:
+        if self.lookup:
+            words, by = self.lookup
+            return [(f"the {self.lx.record} the call addresses: {words}",
+                     f"{self.records()} = before ++ {self.addressed} :: after"),
+                    ("", f"Forall (fun r : {self.rec_t} => ~ ("
+                         + " /\\ ".join(f"{self.fld(f, 'r')} = {v}" for f, v in by) + ")) before")] + \
+                [("", f"{self.fld(f, self.addressed)} = {v}") for f, v in by]
         return [(f"the {self.lx.record} the call addresses: the first of the read's {self.lx.records} that carries "
                  f"the {self.key} the call carries", f"{self.records()} = before ++ {self.addressed} :: after"),
                 ("", f"Forall (fun r : {self.rec_t} => {self.key_ne('r')}) before")] + \
@@ -2372,6 +2380,12 @@ class Printer:
             return None
         d0 = (objs[0].get("detail") or {}) if objs else {}
         w, rec = "w", self.write_ctor("record")
+        if verb == "stamp" and len(objs) == 3 and [(o.get("detail") or {}).get("role") for o in objs[:2]] == ["new", "old"]:
+            # `stamp the new assignment's assignment instant AND the old assignment's transfer instant from the injected
+            # now` (Operation 62): the two stamps, each of its record
+            new, old = (self.handoff_effect(act, verb, [o, objs[2]], env, ws, own) for o in objs[:2])
+            own.pop(0)      # the host's hypothesis, once
+            return new[0] + old[0], f"{new[1]}, and {old[1]}"
         if verb in ("stamp", "set", "give") and len(objs) == 2 and objs[0]["shape"] == "field" \
                 and d0.get("field") in self.lx.fields and (d0.get("role") in ("old", "new")
                                                            or not d0.get("role") and d0.get("which") == "addressed"):
@@ -2460,7 +2474,7 @@ class Printer:
                 bound = True
                 hyps.append((f"not {g.label}: {self.cond_text(g)}", self.clause(rest, env)[1]))
                 continue
-            if self.absence(g.cond, env):
+            if self.absence(g.cond, env) or self.lookup_guard(g.cond, env):
                 hyps += self.bind()
                 bound = True
                 continue
@@ -2555,7 +2569,24 @@ class Printer:
         want = ["rt", self.read_var] + [lower_camel(i) for i in act.inputs]
         if names != want:
             raise Unstated(f"the printed {fn} takes ({', '.join(names)}), where the signature gives ({', '.join(want)})")
+        self.lookup = self.looked_up(act, {"params": set(names), "types": dict(params)})
         return fn, params
+
+    def lookup_guard(self, c: dict, env: dict) -> bool:
+        """`no <member> <record> EXISTS for the <input>` where the call carries no key: the lookup that finds the record
+        the call addresses (Assignment Operation 57, of [Reassign For Task], which takes a task reference)."""
+        se = self.state_exists(c) if self.lx.keys and not any(self.has_kp(k, env) for k in self.lx.keys) else None
+        return bool(se and se[0])
+
+    def looked_up(self, act: R.Action, env: dict) -> tuple[str, list[tuple[str, str]]] | None:
+        """What the record such a call addresses is found by: the words, and each field with the value it stands at."""
+        for g in self.rules:
+            if g.action.name == act.name and self.lookup_guard(g.cond, env):
+                _, st, f, inp = self.state_exists(g.cond)
+                return (f"the first {st} {self.lx.record} of the read's {self.lx.records} that carries the {f} the call "
+                        f"carries ({g.label})",
+                        [(self.lx.state, f"({self.member({'member': st, 'of': self.lx.state})})"), (f, self.value(inp, env))])
+        return None
 
     # ---- the effect form ------------------------------------------------------------------------------
     @staticmethod
@@ -2640,7 +2671,7 @@ class Printer:
                 bound = True
                 hyps.append((f"not {g.label}: {self.cond_text(g)}", self.clause(rest, env)[1]))
                 continue
-            if self.absence(g.cond, env):
+            if self.absence(g.cond, env) or self.lookup_guard(g.cond, env):
                 hyps += self.bind()
                 bound = True
                 continue
@@ -2765,12 +2796,15 @@ class Printer:
             ea = self.pr.need(f"{self.seam}.event_action")
             er_ = self.pr.need(f"{self.seam}.event_{self.addressed}")
             old = (objs[1].get("detail") or {}).get("role") == "old"
-            if old and not self.has_kp(self.key, env):
+            if old and not self.has_kp(self.key, env) and not self.lookup:
                 raise Unstated(f"the old {self.lx.record} is the one the call addresses, and the printed function takes no {self.key}")
             # `the old assignment` (Assignment Operation 73): the record the call addresses, by its key; the new one the
             # call writes beside it is not the one the record carries (unit `proof: a take out names the record it takes,
             # and Due Date closes whole`)
-            keyed = f" /\\ {self.fld(self.key, f'({er_} e)')} = {self.kp(self.key)}" if old else ""
+            # a call that carries no key (Operation 73 of [Reassign For Task]) addresses the record its guard looks up, bound
+            # above: the record the event carries has that one's key
+            held = self.kp(self.key) if self.has_kp(self.key, env) else self.fld(self.key, self.addressed)
+            keyed = f" /\\ {self.fld(self.key, f'({er_} e)')} = {held}" if old else ""
             concl = [f"(forall e : {ev}, In ({app_} e) ({ws}) -> {ea} e = \"{act.name}\"%string /\\ "
                      f"In ({rec} ({er_} e)) ({ws}){keyed})"]
             what = (f"every record the call appends carries the action's name and {'an' if self.lx.record[:1] in 'aeiou' else 'a'} "
@@ -4595,7 +4629,7 @@ class Printer:
         if "record" not in self.write_kinds(act):
             return None
         fn, params = self.function(act)
-        if len(self.lx.keys) != 1 or self.kp(self.key) not in [n for n, _ in params]:
+        if len(self.lx.keys) != 1 or self.kp(self.key) not in [n for n, _ in params] and not self.lookup:
             return None
         named = self.named_fields(act)
         keep = [f for f in self.lx.fields if f not in named and f != self.key]
@@ -4612,7 +4646,10 @@ class Printer:
                  f"addresses keeps that record's value of each field no rule of the action names ({', '.join(sorted(named)) or 'none'} named). *)",
                  f"Definition {name} : Prop :=",
                  f"  forall {binders} (before after : list {self.rec_t}) ({a} : {self.rec_t}) (out : {out_t}),"]
-        lines += [f"    {h} ->" if not why else f"    (* {why} *)\n    {h} ->" for why, h in self.bind()]
+        # a call that also makes a new record: the key the host supplies for it is none the read holds (Assignment Capability
+        # requirement 5), or the new record could stand under the addressed one's key and keep none of its values
+        hyps = self.bind() + ([self.fresh_hyp()] if self.handoff_action(act) else [])
+        lines += [f"    {h} ->" if not why else f"    (* {why} *)\n    {h} ->" for why, h in hyps]
         lines += [f"    {self.fnref(fn)} {call} = inr out ->",
                   f"    forall w : {self.rec_t}, In ({rec} w) ({ws} out) -> {self.fld(self.key, 'w')} = {self.fld(self.key, a)} ->",
                   "      " + " /\\ ".join(f"{self.fld(f, 'w')} = {self.fld(f, a)}" for f in keep) + "."]
