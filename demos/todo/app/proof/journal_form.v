@@ -1,7 +1,9 @@
 (* The journal bond, the whole promise as one equation: a stream IS what the committed actions' rules name for it, in
    commit order, numbered 1, 2, 3 and on. Lost, doubled, misnumbered, misordered, misfiled, reworded and extra records
    each break the equation. The numbering is Event Log's own: a row for each stream holds the next number, is read with
-   the action, and is written in the same batch (demos/todo/event-log, `append`). *)
+   the action, and is written in the same batch (demos/todo/event-log, `append`).
+   Not claimed here: that the app appends to Event Log, which it does not yet (demos/todo/CORNERS.md, the stand-in journals);
+   no page and no count names the journal bond as proved for the app. *)
 Require Import Stdlib.Lists.List Stdlib.Arith.Arith Stdlib.Bool.Bool Stdlib.micromega.Lia.
 Import ListNotations.
 Section Journal.
