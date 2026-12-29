@@ -64,111 +64,91 @@ Definition key_moveToList_7_w7 : Prop :=
 Definition key_moveToList_7_w8 : Prop :=
   key_precedes grace.shared_todo_service.moveToList 7 "Reaction"%string "Clear"%string.
 
-(* Key check 4: reassign: List's Read List, the answer at place 3 among the answers (Task's key need of list id that pairs tasks, Bonds Key 22); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); the calls after it: Actor Identity's Read Actor, Actor Identity's Read Actor, Task's Read Active, Permissions's Permitted, Assignment's Reassign For Task, list Ordering's Place Item. *)
-Definition key_reassign_3 : Prop :=
-  key_kept grace.shared_todo_service.reassign 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) = "none"%string).
-
-(* Key check 4, call 1: Task's Read Active takes the checked value, so the step makes it only with the check among the answers. *)
-Definition key_reassign_3_w1 : Prop :=
-  key_precedes grace.shared_todo_service.reassign 3 "Task"%string "Read Active"%string.
-
-(* Key check 4, call 2: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
-Definition key_reassign_3_w2 : Prop :=
-  key_precedes grace.shared_todo_service.reassign 3 "list Ordering"%string "Place Item"%string.
-
-(* Key check 5: reassign: Task's Read Active, the answer at place 6 among the answers (the reassign row); where it says the parent is absent, the step refuses not-known (App check 1, Bonds Key 24 (the Actions section)); the calls after it: Permissions's Permitted, Assignment's Reassign For Task, list Ordering's Place Item. *)
-Definition key_reassign_6 : Prop :=
-  key_kept grace.shared_todo_service.reassign 6 (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (6)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
-
-(* Key check 5, call 1: Assignment's Reassign For Task takes the checked value, so the step makes it only with the check among the answers. *)
-Definition key_reassign_6_w1 : Prop :=
-  key_precedes grace.shared_todo_service.reassign 6 "Assignment"%string "Reassign For Task"%string.
-
-(* Key check 6: complete: List's Read List, the answer at place 2 among the answers (Task's key need of list id that pairs tasks, Bonds Key 22); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); the calls after it: Actor Identity's Read Actor, Task's Read, Task's Complete, list Ordering's Place Item. *)
+(* Key check 4: complete: List's Read List, the answer at place 2 among the answers (Task's key need of list id that pairs tasks, Bonds Key 22); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); the calls after it: Actor Identity's Read Actor, Task's Read, Task's Complete, list Ordering's Place Item. *)
 Definition key_complete_2 : Prop :=
   key_kept grace.shared_todo_service.complete 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 
-(* Key check 6, call 1: Task's Read takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 4, call 1: Task's Read takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_complete_2_w1 : Prop :=
   key_precedes grace.shared_todo_service.complete 2 "Task"%string "Read"%string.
 
-(* Key check 6, call 2: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 4, call 2: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_complete_2_w2 : Prop :=
   key_precedes grace.shared_todo_service.complete 2 "list Ordering"%string "Place Item"%string.
 
-(* Key check 7: complete: Task's Read, the answer at place 4 among the answers (the complete row); where it says the parent is absent, the step refuses not-known (App check 1, Bonds Key 24 (the Actions section)); the calls after it: Task's Complete, list Ordering's Place Item. *)
+(* Key check 5: complete: Task's Read, the answer at place 4 among the answers (the complete row); where it says the parent is absent, the step refuses not-known (App check 1, Bonds Key 24 (the Actions section)); the calls after it: Task's Complete, list Ordering's Place Item. *)
 Definition key_complete_4 : Prop :=
   key_kept grace.shared_todo_service.complete 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
 
-(* Key check 7, call 1: Task's Complete takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 5, call 1: Task's Complete takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_complete_4_w1 : Prop :=
   key_precedes grace.shared_todo_service.complete 4 "Task"%string "Complete"%string.
 
-(* Key check 8: reopen task: List's Read List, the answer at place 2 among the answers (Task's key need of list id that pairs tasks, Bonds Key 22); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); the calls after it: Actor Identity's Read Actor, Task's Read, Task's Reopen, list Ordering's Place Item. *)
+(* Key check 6: reopen task: List's Read List, the answer at place 2 among the answers (Task's key need of list id that pairs tasks, Bonds Key 22); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); the calls after it: Actor Identity's Read Actor, Task's Read, Task's Reopen, list Ordering's Place Item. *)
 Definition key_reopenTask_2 : Prop :=
   key_kept grace.shared_todo_service.reopenTask 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 
-(* Key check 8, call 1: Task's Read takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 6, call 1: Task's Read takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_reopenTask_2_w1 : Prop :=
   key_precedes grace.shared_todo_service.reopenTask 2 "Task"%string "Read"%string.
 
-(* Key check 8, call 2: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 6, call 2: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_reopenTask_2_w2 : Prop :=
   key_precedes grace.shared_todo_service.reopenTask 2 "list Ordering"%string "Place Item"%string.
 
-(* Key check 9: reopen task: Task's Read, the answer at place 4 among the answers (the reopen task row); where it says the parent is absent, the step refuses not-known (App check 1, Bonds Key 24 (the Actions section)); the calls after it: Task's Reopen, list Ordering's Place Item. *)
+(* Key check 7: reopen task: Task's Read, the answer at place 4 among the answers (the reopen task row); where it says the parent is absent, the step refuses not-known (App check 1, Bonds Key 24 (the Actions section)); the calls after it: Task's Reopen, list Ordering's Place Item. *)
 Definition key_reopenTask_4 : Prop :=
   key_kept grace.shared_todo_service.reopenTask 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
 
-(* Key check 9, call 1: Task's Reopen takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 7, call 1: Task's Reopen takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_reopenTask_4_w1 : Prop :=
   key_precedes grace.shared_todo_service.reopenTask 4 "Task"%string "Reopen"%string.
 
-(* Key check 10: read list: List's Read List, the answer at place 2 among the answers (the read list row, Bonds Key 21, Key 24); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (the row's own Read List, Bonds Key 21)); the calls after it: task Ordering's Read Order, Task's Read, Assignment's Active For, Assignment's History For, Permissions's Read, Profile's Read Profile, Permissions's Read, Profile's Read Profile, Due Date's Read, Reaction's Count, Reaction's Look Up, Profile's Read Profile, Permissions's Read, Profile's Read Profile, Calendar Time's Read, Calendar Time's Day. *)
+(* Key check 8: read list: List's Read List, the answer at place 2 among the answers (the read list row, Bonds Key 21, Key 24); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (the row's own Read List, Bonds Key 21)); the calls after it: task Ordering's Read Order, Task's Read, Assignment's Active For, Assignment's History For, Permissions's Read, Profile's Read Profile, Permissions's Read, Profile's Read Profile, Due Date's Read, Reaction's Count, Reaction's Look Up, Profile's Read Profile, Permissions's Read, Profile's Read Profile, Calendar Time's Read, Calendar Time's Day. *)
 Definition key_readList_2 : Prop :=
   key_kept grace.shared_todo_service.readList 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 
-(* Key check 10, call 1: task Ordering's Read Order takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 8, call 1: task Ordering's Read Order takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_readList_2_w1 : Prop :=
   key_precedes grace.shared_todo_service.readList 2 "task Ordering"%string "Read Order"%string.
 
-(* Key check 10, call 2: Task's Read takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 8, call 2: Task's Read takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_readList_2_w2 : Prop :=
   key_precedes grace.shared_todo_service.readList 2 "Task"%string "Read"%string.
 
-(* Key check 11: add agent: List's Read List, the answer at place 5 among the answers (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); the calls after it: Actor Identity's Read Actor, Permissions's Grant, list Ordering's Place Item, list Ordering's Place Item. *)
+(* Key check 9: add agent: List's Read List, the answer at place 5 among the answers (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); the calls after it: Actor Identity's Read Actor, Permissions's Grant, list Ordering's Place Item, list Ordering's Place Item. *)
 Definition key_addAgent_5 : Prop :=
   key_kept grace.shared_todo_service.addAgent 5 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (5)%Z answers)) = "none"%string).
 
-(* Key check 11, call 1: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 9, call 1: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_addAgent_5_w1 : Prop :=
   key_precedes grace.shared_todo_service.addAgent 5 "list Ordering"%string "Place Item"%string.
 
-(* Key check 12: remove agent: List's Read List, the answer at place 4 among the answers (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6)); the calls after it: Actor Identity's Read Actor, Actor Identity's Read Actor, Permissions's Read, Permissions's Revoke, task Ordering's Read Order, Task's Read Task, Assignment's Active For, Assignment's Recall, list Ordering's Remove Item, list Ordering's Place Item. *)
+(* Key check 10: remove agent: List's Read List, the answer at place 4 among the answers (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6)); the calls after it: Actor Identity's Read Actor, Actor Identity's Read Actor, Permissions's Read, Permissions's Revoke, task Ordering's Read Order, Task's Read Task, Assignment's Active For, Assignment's Recall, list Ordering's Remove Item, list Ordering's Place Item. *)
 Definition key_removeAgent_4 : Prop :=
   key_kept grace.shared_todo_service.removeAgent 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
 
-(* Key check 12, call 1: task Ordering's Read Order takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 10, call 1: task Ordering's Read Order takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_removeAgent_4_w1 : Prop :=
   key_precedes grace.shared_todo_service.removeAgent 4 "task Ordering"%string "Read Order"%string.
 
-(* Key check 12, call 2: list Ordering's Remove Item takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 10, call 2: list Ordering's Remove Item takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_removeAgent_4_w2 : Prop :=
   key_precedes grace.shared_todo_service.removeAgent 4 "list Ordering"%string "Remove Item"%string.
 
-(* Key check 12, call 3: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 10, call 3: list Ordering's Place Item takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_removeAgent_4_w3 : Prop :=
   key_precedes grace.shared_todo_service.removeAgent 4 "list Ordering"%string "Place Item"%string.
 
-(* Key check 13: leave list: List's Read List, the answer at place 4 among the answers (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6)); the calls after it: Permissions's Permitted, Permissions's Read, Permissions's Revoke, task Ordering's Read Order, Task's Read Task, Assignment's Active For, Assignment's Recall, list Ordering's Remove Item. *)
+(* Key check 11: leave list: List's Read List, the answer at place 4 among the answers (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6)); the calls after it: Permissions's Permitted, Permissions's Read, Permissions's Revoke, task Ordering's Read Order, Task's Read Task, Assignment's Active For, Assignment's Recall, list Ordering's Remove Item. *)
 Definition key_leaveList_4 : Prop :=
   key_kept grace.shared_todo_service.leaveList 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
 
-(* Key check 13, call 1: task Ordering's Read Order takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 11, call 1: task Ordering's Read Order takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_leaveList_4_w1 : Prop :=
   key_precedes grace.shared_todo_service.leaveList 4 "task Ordering"%string "Read Order"%string.
 
-(* Key check 13, call 2: list Ordering's Remove Item takes the checked value, so the step makes it only with the check among the answers. *)
+(* Key check 11, call 2: list Ordering's Remove Item takes the checked value, so the step makes it only with the check among the answers. *)
 Definition key_leaveList_4_w2 : Prop :=
   key_precedes grace.shared_todo_service.leaveList 4 "list Ordering"%string "Remove Item"%string.
 

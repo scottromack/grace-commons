@@ -71,36 +71,6 @@ Definition twin_gate_moveToList_3_scope : Prop :=
 Definition twin_gate_moveToList_3_twice : Prop :=
   gate_asks grace.shared_todo_twins.moveToList_gate3_twice 3 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
-Definition twin_gate_reassign_1_unread : Prop :=
-  gate_ends grace.shared_todo_twins.reassign_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition twin_gate_reassign_1_dropped : Prop :=
-  gate_ends grace.shared_todo_twins.reassign_gate1_dropped 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition twin_gate_reassign_1_ahead : Prop :=
-  gate_first grace.shared_todo_twins.reassign_gate1_ahead 1.
-
-Definition twin_gate_reassign_2_unread : Prop :=
-  gate_ends grace.shared_todo_twins.reassign_gate2_unread 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition twin_gate_reassign_2_dropped : Prop :=
-  gate_asks grace.shared_todo_twins.reassign_gate2_dropped 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
-
-Definition twin_gate_reassign_2_ahead : Prop :=
-  gate_first grace.shared_todo_twins.reassign_gate2_ahead 2.
-
-Definition twin_gate_reassign_2_subject : Prop :=
-  gate_asks grace.shared_todo_twins.reassign_gate2_subject 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
-
-Definition twin_gate_reassign_2_scope : Prop :=
-  gate_asks grace.shared_todo_twins.reassign_gate2_scope 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
-
-Definition twin_gate_reassign_7_unread : Prop :=
-  gate_ends grace.shared_todo_twins.reassign_gate7_unread 7 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) <> "permitted"%string).
-
-Definition twin_gate_reassign_7_dropped : Prop :=
-  gate_ends grace.shared_todo_twins.reassign_gate7_dropped 7 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) <> "permitted"%string).
-
 Definition twin_gate_complete_1_unread : Prop :=
   gate_ends grace.shared_todo_twins.complete_gate1_unread 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) <> "permitted"%string).
 

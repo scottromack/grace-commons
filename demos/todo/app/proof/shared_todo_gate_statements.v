@@ -102,58 +102,6 @@ Definition gate_moveToList_3_goes : Prop :=
 Definition gate_moveToList_3_asks : Prop :=
   gate_asks grace.shared_todo_service.moveToList 3 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
-(* reassign: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
-Definition gate_reassign_known : Prop :=
-  gate_ends grace.shared_todo_service.reassign 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).
-
-(* reassign, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
-Definition gate_reassign_1_ends : Prop :=
-  gate_ends grace.shared_todo_service.reassign 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_reassign_1_first : Prop :=
-  gate_first grace.shared_todo_service.reassign 1.
-
-Definition gate_reassign_1_denies : Prop :=
-  gate_denies grace.shared_todo_service.reassign 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_reassign_1_made : Prop :=
-  check_made grace.shared_todo_service.reassign 1.
-
-Definition gate_reassign_1_goes : Prop :=
-  goes_on grace.shared_todo_service.reassign 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-(* reassign, permission check at place 2: Term need permission asks `<list id>:author` of the known caller (Bonds permission 2, 3). *)
-Definition gate_reassign_2_ends : Prop :=
-  gate_ends grace.shared_todo_service.reassign 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_reassign_2_first : Prop :=
-  gate_first grace.shared_todo_service.reassign 2.
-
-Definition gate_reassign_2_denies : Prop :=
-  gate_denies grace.shared_todo_service.reassign 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_reassign_2_made : Prop :=
-  check_made grace.shared_todo_service.reassign 2.
-
-Definition gate_reassign_2_goes : Prop :=
-  goes_on grace.shared_todo_service.reassign 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_reassign_2_asks : Prop :=
-  gate_asks grace.shared_todo_service.reassign 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
-
-(* reassign, permission check at place 7: App check 22 asks the permission check and refuses `denied` where it answers anything but permitted. *)
-Definition gate_reassign_7_ends : Prop :=
-  gate_ends grace.shared_todo_service.reassign 7 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) <> "permitted"%string).
-
-Definition gate_reassign_7_denies : Prop :=
-  gate_denies grace.shared_todo_service.reassign 7 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) <> "permitted"%string).
-
-Definition gate_reassign_7_made : Prop :=
-  check_made grace.shared_todo_service.reassign 7.
-
-Definition gate_reassign_7_goes : Prop :=
-  goes_on grace.shared_todo_service.reassign 7 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) <> "permitted"%string).
-
 (* complete: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_complete_known : Prop :=
   gate_ends grace.shared_todo_service.complete 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).

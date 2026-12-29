@@ -97,38 +97,6 @@ Theorem absent_key_moveToList_7_holds : absent_key_moveToList_7.
 Proof. unfold absent_key_moveToList_7. say_absent true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
 Print Assumptions absent_key_moveToList_7_holds.
 
-Theorem value_key_reassign_3_w1_holds : value_key_reassign_3_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_reassign_3_w1_holds.
-
-Theorem reach_reassign_Task_Read_Active_holds : reach_reassign_Task_Read_Active.
-Proof. unfold reach_reassign_Task_Read_Active. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_reassign_Task_Read_Active_holds.
-
-Theorem value_key_reassign_3_w2_holds : value_key_reassign_3_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_reassign_3_w2_holds.
-
-Theorem reach_reassign_list_Ordering_Place_Item_holds : reach_reassign_list_Ordering_Place_Item.
-Proof. unfold reach_reassign_list_Ordering_Place_Item. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"; "permitted"; "x"]. Qed.
-Print Assumptions reach_reassign_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_reassign_3_holds : absent_key_reassign_3.
-Proof. unfold absent_key_reassign_3. say_absent false ["valid"; "x"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_reassign_3_holds.
-
-Theorem value_key_reassign_6_w1_holds : value_key_reassign_6_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_reassign_6_w1_holds.
-
-Theorem reach_reassign_Assignment_Reassign_For_Task_holds : reach_reassign_Assignment_Reassign_For_Task.
-Proof. unfold reach_reassign_Assignment_Reassign_For_Task. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"; "permitted"]. Qed.
-Print Assumptions reach_reassign_Assignment_Reassign_For_Task_holds.
-
-Theorem absent_key_reassign_6_holds : absent_key_reassign_6.
-Proof. unfold absent_key_reassign_6. say_absent false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
-Print Assumptions absent_key_reassign_6_holds.
-
 Theorem value_key_complete_2_w1_holds : value_key_complete_2_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_complete_2_w1_holds.

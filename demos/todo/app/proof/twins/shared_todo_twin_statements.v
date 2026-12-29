@@ -40,30 +40,6 @@ Definition twin_key_moveToList_7_value : Prop :=
 Definition twin_key_moveToList_7_read : Prop :=
   key_held grace.shared_todo_twins.moveToList_7_read 7 "Task"%string "Read Active"%string (found "taskId"%string) "Task"%string "Move"%string 0.
 
-Definition twin_key_reassign_3_dropped : Prop :=
-  key_kept grace.shared_todo_twins.reassign_3_dropped 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) = "none"%string).
-
-Definition twin_key_reassign_3_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.reassign_3_ahead 3 "Task"%string "Read Active"%string.
-
-Definition twin_key_reassign_3_value : Prop :=
-  key_same grace.shared_todo_twins.reassign_3_value 3 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
-
-Definition twin_key_reassign_3_read : Prop :=
-  key_same grace.shared_todo_twins.reassign_3_read 3 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
-
-Definition twin_key_reassign_6_dropped : Prop :=
-  key_kept grace.shared_todo_twins.reassign_6_dropped 6 (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (6)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
-
-Definition twin_key_reassign_6_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.reassign_6_ahead 6 "Assignment"%string "Reassign For Task"%string.
-
-Definition twin_key_reassign_6_value : Prop :=
-  key_held grace.shared_todo_twins.reassign_6_value 6 "Task"%string "Read Active"%string (found "taskId"%string) "Assignment"%string "Reassign For Task"%string 0.
-
-Definition twin_key_reassign_6_read : Prop :=
-  key_held grace.shared_todo_twins.reassign_6_read 6 "Task"%string "Read Active"%string (found "taskId"%string) "Assignment"%string "Reassign For Task"%string 0.
-
 Definition twin_key_complete_2_dropped : Prop :=
   key_kept grace.shared_todo_twins.complete_2_dropped 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 

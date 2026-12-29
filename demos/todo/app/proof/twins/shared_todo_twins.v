@@ -89,62 +89,6 @@ Theorem twin_key_moveToList_7_read_false : ~ twin_key_moveToList_7_read.
 Proof. unfold twin_key_moveToList_7_read. refute_held true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "task id"]. Qed.
 Print Assumptions twin_key_moveToList_7_read_false.
 
-Goal twin_key_reassign_3_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_reassign_3_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_reassign_3_dropped_false : ~ twin_key_reassign_3_dropped.
-Proof. unfold twin_key_reassign_3_dropped. refute_kept false ["valid"; "x"; "permitted"; "none"]. Qed.
-Print Assumptions twin_key_reassign_3_dropped_false.
-
-Theorem twin_key_reassign_3_ahead_false : ~ twin_key_reassign_3_ahead.
-Proof. unfold twin_key_reassign_3_ahead. refute_precedes false ["valid"; "x"; "permitted"]. Qed.
-Print Assumptions twin_key_reassign_3_ahead_false.
-
-Goal twin_key_reassign_3_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_reassign_3_value_false : ~ twin_key_reassign_3_value.
-Proof. unfold twin_key_reassign_3_value. refute_same false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_reassign_3_value_false.
-
-Goal twin_key_reassign_3_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_reassign_3_read_false : ~ twin_key_reassign_3_read.
-Proof. unfold twin_key_reassign_3_read. refute_same false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_reassign_3_read_false.
-
-Goal twin_key_reassign_6_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_reassign_6_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_reassign_6_dropped_false : ~ twin_key_reassign_6_dropped.
-Proof. unfold twin_key_reassign_6_dropped. refute_kept false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
-Print Assumptions twin_key_reassign_6_dropped_false.
-
-Theorem twin_key_reassign_6_ahead_false : ~ twin_key_reassign_6_ahead.
-Proof. unfold twin_key_reassign_6_ahead. refute_precedes false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_reassign_6_ahead_false.
-
-Goal twin_key_reassign_6_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_reassign_6_value_false : ~ twin_key_reassign_6_value.
-Proof. unfold twin_key_reassign_6_value. refute_held false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "another value"; "permitted"]. Qed.
-Print Assumptions twin_key_reassign_6_value_false.
-
-Goal twin_key_reassign_6_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_reassign_6_read_false : ~ twin_key_reassign_6_read.
-Proof. unfold twin_key_reassign_6_read. refute_held false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"; "permitted"]. Qed.
-Print Assumptions twin_key_reassign_6_read_false.
-
 Goal twin_key_complete_2_dropped.
 Proof. Fail (solve [key_proof]). Abort.
 
