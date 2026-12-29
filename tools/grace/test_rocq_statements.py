@@ -583,6 +583,43 @@ def case_event_log() -> None:
           and ep2.laws_wanted[0]["law"].startswith("cap_whole"), (o6b.laws, ep2.laws_wanted))
 
 
+def case_clock() -> None:
+    # An invariant about two instants takes the contract's clock rule (unit `proof: an invariant about two instants takes the
+    # contract's clock rule, and four rules shown false are proved`): Task's Invariant 7.1, 7.2 and 7.3, where a call stamps the
+    # later instant beside an earlier one the read holds, take host_laws.clock_never_back as a named hypothesis, since Term now cites
+    # Execution Contract Logic confinement 24; State 14, a task carrying a completion instant stands in done, is a premise of
+    # [Edit]'s Invariant 7.3 alone, and printed as kept by each action that writes. The live page, the one the folder is printed from.
+    lpage = ROOT / "library" / "atoms" / "task.idd"
+    lp = RS.Printer(lpage, pretest(lpage), PRINTED)
+    kept, _ = RS.Invariants(lp).run(set())
+    by = {s.name: s for s in kept}
+    check("Task: Invariant 7.1 kept by [Edit], 7.2 and 7.3 kept by [Complete] take the clock's law, as a named hypothesis",
+          all(by[n].laws == ["clock_never_back"] and "host_laws.clock_never_back" in by[n].text
+              for n in ("invariant_7_1_kept_by_edit", "invariant_7_2_kept_by_complete", "invariant_7_3_kept_by_complete")),
+          {n: by[n].laws for n in by if by[n].laws})
+    check("Task: no other statement takes the clock's law, [Add] among them, which makes a new task",
+          sorted(n for n in by if by[n].laws) == ["invariant_7_1_kept_by_edit", "invariant_7_2_kept_by_complete",
+                                                  "invariant_7_3_kept_by_complete"], sorted(n for n in by if by[n].laws))
+    st14 = sorted(n for n, s in by.items() if "    state_14 rt reads ->" in s.text and not n.startswith("state_14_kept_by_"))
+    check("Task: State 14 stands in [Edit]'s statement of Invariant 7.3 and in no other invariant's, and each action that writes keeps it",
+          st14 == ["invariant_7_3_kept_by_edit"]
+          and sorted(n for n in by if n.startswith("state_14_kept_by_")) ==
+              sorted("state_14_kept_by_" + a for a in ("add", "edit", "complete", "reopen", "delete", "restore", "move",
+                                                       "delete_list_tasks")), st14)
+    check("Task: [Add], which makes a new task, takes neither the clock's law nor State 14 in its Invariant 7.3",
+          "clock_never_back" not in by["invariant_7_3_kept_by_add"].text
+          and "state_14 rt reads ->" not in by["invariant_7_3_kept_by_add"].text, by["invariant_7_3_kept_by_add"].text)
+    # a page whose Term now loses the citation: the statement goes without the law, and the law is named as wanted
+    lp2 = RS.Printer(lpage, pretest(lpage), PRINTED)
+    lp2.page_text = lp2.page_text.replace("Logic confinement 24", "Logic confinement 0")
+    kept2, _ = RS.Invariants(lp2).run(set())
+    by2 = {s.name: s for s in kept2}
+    check("Task: where Term now no longer cites the clock's rule, the statements go without the law and the law is named as wanted",
+          not any(s.laws for s in kept2) and "clock_never_back" not in by2["invariant_7_1_kept_by_edit"].text
+          and sorted(w["label"] for w in lp2.laws_wanted) == ["Invariant 7.1, [Edit]", "Invariant 7.2, [Complete]", "Invariant 7.3, [Complete]"]
+          and all(w["law"].startswith("Execution Contract Logic confinement 24") for w in lp2.laws_wanted), lp2.laws_wanted)
+
+
 def case_invariants() -> None:
     built, bans_built = SHARED["built"], SHARED["bans_built"]
     ep, eans = SHARED["ep"], SHARED["eans"]
@@ -1374,6 +1411,7 @@ CASES = [
     ("List", case_list),
     ("Event Log", case_event_log),
     ("The invariants", case_invariants),
+    ("The clock's law", case_clock),
     ("Ordering", case_ordering),
     ("Permissions", case_permissions),
     ("Session", case_session),
