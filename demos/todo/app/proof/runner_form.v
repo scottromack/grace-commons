@@ -15,7 +15,9 @@
      are the world's replies to those calls, in order (the place of a call is its entry's place);
    - over_is_over: once the action is over, `advance` moves no more;
    - refusal_ends: a refusal of a call nobody reads as an answer ends the action with that refusal, and nothing is asked after;
-   - owed_made: an action that answers has made every call its calls' answers owed;
+   - all_owed_once: what an action that answers put to the world is its steps' own calls in order, each with the calls its answer owes
+     right behind it, and theirs behind them, and nothing else: a call owed is made once, with the values of the answer that owes it,
+     and a call nothing owes is never made (section 4; follow_bites.v shows a second session for one sign-in refused);
    - key_bond_whole (Section Whole): in the database after the commit the parent stands, whatever others wrote in between and
      however often it tried again. It asks `bond_in_step` of the printed step, `check_means` of the parent's atom, the store's
      `honest` and `same_none`, and that no owed call is an own call. Trusted, not proved: check_means (the next trial), the store.
@@ -221,15 +223,62 @@ Proof.
   intros I. destruct (advance_cases st r) as [(e & O & E)|[(O & T & E)|(t & q & rest & O & T & E)]]; rewrite E; [exact I|apply idle_settle|].
   unfold adv_next. destruct r as [v|c]; [destruct ((match t with Tag_Check _ => true | _ => false end) && none v)|destruct (sees q)]; try apply idle_stop; apply idle_settle.
 Qed.
-Theorem owed_made rs a : st_over (runs rs) = Some (Ending_Answered a) -> forall q v x, In (Build_Said q (Reply_Ok v)) (st_said (runs rs)) -> sees q = false -> In x (owed q v) ->
-  exists r, In (Build_Said (owed_ask x) r) (st_said (runs rs)).
+(* 4. Every call a bond owes is made once, and no other (unit `proof: every call a bond owes is made once, and no other`; the
+   council's assets/design/bond-proof/follow.v, ported to the printed types). What an action that answers put to the world IS its
+   steps' own calls in order, each with the calls its answer owes right behind it, and theirs behind them, and nothing else: a
+   call owed is made once, for the answer that owes it and with that answer's values, and a call nothing owes is never made. It
+   covers a follow-up, an on end call and a referential integrity check alike, since the runner owes them the same way. A call
+   whose refusal is read as an answer (`sees`) owes nothing, whatever it answers: the printer refuses a call that has it and
+   owes a call. *)
+Definition owes (q : Call) (r : Reply) : list Call := match r with Reply_Ok v => if sees q then [] else map owed_ask (owed q v) | Reply_Refused _ => [] end.
+(* the calls in hand and the replies they got, each with what it owes made in full right behind it *)
+Inductive Made : list Call -> list Said -> Prop :=
+  | made_nothing : Made [] []
+  | made_one q r qs s : Made (owes q r ++ qs) s -> Made (q :: qs) (Build_Said q r :: s).
+Lemma made_app a : forall s b t, Made a s -> Made b t -> Made (a ++ b) (s ++ t).
 Proof.
-  intros O q v x Hs S Ho.
-  assert (P : Kept (runs rs) /\ Idle (runs rs)).
-  { unfold runs. assert (B : Kept start /\ Idle start).
-    { split; [intros q1 v1 x1 H1; unfold grace.shared_todo_runner.start in H1; rewrite said_load in H1; destruct H1|apply idle_load]. }
-    clear - B owed_not_own. revert B. generalize start. induction rs as [|r rs IH]; intros st [B1 B2]; [split; assumption|]. cbn. apply IH. split; [apply advance_kept, B1|apply advance_idle, B2]. }
-  destruct P as [K I]. destruct (K q v x Hs S Ho) as [L|[L|(c & L)]]; [exact L|rewrite (I a O) in L; destruct L|rewrite O in L; discriminate L].
+  intros s b t H. revert b t. induction H as [|q r qs s H IH]; intros b t K; [exact K|]. cbn. constructor. rewrite app_assoc. exact (IH _ _ K).
+Qed.
+(* what stands at any moment: whatever is still to do, once made, completes the steps' own calls so far *)
+Definition Full (st : St) : Prop := (exists c, st_over st = Some (Ending_Stopped c)) \/
+  forall s, Made (map owed_ask (st_todo st)) s -> Made (concat (st_asked st)) (st_said st ++ s).
+Lemma load_full d a s : Made (concat a) s -> Full (load d a s).
+Proof.
+  intros M. destruct (step d) as [qs|c|v] eqn:E; [rewrite (load_make _ _ _ _ E)|rewrite (load_refuse _ _ _ _ E)|rewrite (load_answer _ _ _ _ E)].
+  - right. cbn. intros t K. rewrite map_map in K. cbn in K. rewrite map_id in K. rewrite concat_app. cbn. rewrite app_nil_r. exact (made_app _ _ _ _ M K).
+  - left. exists c. reflexivity.
+  - right. cbn. intros t K. inversion K; subst. rewrite app_nil_r. exact M.
+Qed.
+Lemma settle_full st td o k s : (forall t, Made (map owed_ask td) t -> Made (concat (st_asked st)) (s ++ t)) -> Full (settle st td o k s).
+Proof.
+  intros H. destruct td as [|p td]; [rewrite settle_nil|rewrite settle_cons].
+  - apply load_full. specialize (H [] made_nothing). rewrite app_nil_r in H. exact H.
+  - right. exact H.
+Qed.
+Lemma advance_full st r : Full st -> Full (advance st r).
+Proof.
+  intros H. destruct (advance_cases st r) as [(e & O & E)|[(O & T & E)|(t & q & rest & O & T & E)]]; rewrite E.
+  - exact H.
+  - destruct H as [(c & X)|F]; [rewrite O in X; discriminate X|]. apply settle_full. rewrite T in F. exact F.
+  - destruct H as [(c & X)|F]; [rewrite O in X; discriminate X|]. rewrite T in F. cbn in F.
+    assert (G : forall td : list Owed, (forall u, Made (map owed_ask td) u -> Made (owes q r ++ map owed_ask rest) u) ->
+      forall u, Made (map owed_ask td) u -> Made (concat (st_asked st)) ((st_said st ++ [Build_Said q r]) ++ u)).
+    { intros td N u K. rewrite <- app_assoc. cbn. apply F. constructor. exact (N u K). }
+    unfold adv_next. destruct r as [v|c].
+    + destruct ((match t with Tag_Check _ => true | _ => false end) && none v); [left; eexists; rewrite stop_def; reflexivity|]. apply settle_full, G. intros u K. rewrite map_app in K.
+      unfold owes. destruct (sees q); exact K.
+    + destruct (sees q) eqn:S; [|left; eexists; rewrite stop_def; reflexivity]. apply settle_full, G. intros u K. exact K.
+Qed.
+Theorem all_owed_once rs a : st_over (runs rs) = Some (Ending_Answered a) -> Made (concat (st_asked (runs rs))) (st_said (runs rs)).
+Proof.
+  intros O. assert (F : Full (runs rs)).
+  { unfold runs. assert (B : Full start) by (unfold grace.shared_todo_runner.start; apply load_full; constructor). revert B. generalize start. clear O.
+    induction rs as [|r rs IH]; intros st B; [exact B|]. cbn. apply IH, advance_full, B. }
+  destruct F as [(c & X)|F]; [rewrite O in X; discriminate X|].
+  assert (I : st_todo (runs rs) = []).
+  { clear F. revert O. unfold runs. assert (B : Idle start) by (unfold grace.shared_todo_runner.start; apply idle_load).
+    revert B. generalize start. induction rs as [|r rs IH]; intros st B O; [exact (B _ O)|]. cbn in O. exact (IH _ (advance_idle st r B) O). }
+  specialize (F []). rewrite I, app_nil_r in F. apply F. constructor.
 Qed.
 End Runner.
 
@@ -355,9 +404,9 @@ Definition FollowUpKept (adv : Adv) : Prop := forall step owed none notKnown sho
   st_kept (adv step owed none notKnown shown st (Reply_Ok v)) = st_kept st ++ [v] /\ st_own (adv step owed none notKnown shown st (Reply_Ok v)) = st_own st.
 Definition EmptyGoesOn (adv : Adv) : Prop := forall step owed none notKnown shown st r, st_over st = None -> st_todo st = [] ->
   st_done (adv step owed none notKnown shown st r) = st_done st ++ [Build_Entry (st_own st) (st_kept st)].
-Definition OwedMade (adv : Adv) : Prop := forall step owed none notKnown shown rs a, st_over (fold_left (adv step owed none notKnown shown) rs (grace.shared_todo_runner.start step)) = Some (Ending_Answered a) ->
-  forall q v x, In (Build_Said q (Reply_Ok v)) (st_said (fold_left (adv step owed none notKnown shown) rs (grace.shared_todo_runner.start step))) -> call_answersRefusal q = false ->
-  In x (owed q v) -> exists r, In (Build_Said (owed_ask x) r) (st_said (fold_left (adv step owed none notKnown shown) rs (grace.shared_todo_runner.start step))).
+Definition AllOwedOnce (adv : Adv) : Prop := forall step owed none notKnown shown rs a,
+  st_over (fold_left (adv step owed none notKnown shown) rs (grace.shared_todo_runner.start step)) = Some (Ending_Answered a) ->
+  Made owed (concat (st_asked (fold_left (adv step owed none notKnown shown) rs (grace.shared_todo_runner.start step)))) (st_said (fold_left (adv step owed none notKnown shown) rs (grace.shared_todo_runner.start step))).
 
 Lemma refusal_ends_print : RefusalEnds grace.shared_todo_runner.advance.
 Proof. intros step owed none notKnown shown st t q rest c. exact (refusal_ends step owed none notKnown shown st t q rest c). Qed.
@@ -393,8 +442,8 @@ Proof.
   - rewrite E. rewrite settle_nil, done_load. reflexivity.
   - rewrite T in T0. discriminate T0.
 Qed.
-Lemma owed_made_print : OwedMade grace.shared_todo_runner.advance.
-Proof. intros step owed none notKnown shown rs a O q v x Hs S Ho. exact (owed_made step owed none notKnown shown rs a O q v x Hs S Ho). Qed.
+Lemma all_owed_once_print : AllOwedOnce grace.shared_todo_runner.advance.
+Proof. intros step owed none notKnown shown rs a O. exact (all_owed_once step owed none notKnown shown rs a O). Qed.
 
 Local Open Scope string_scope.
 (* the world the computed cases run in: one call, a step that makes it and answers, nothing owed *)
@@ -422,19 +471,18 @@ Module Twins.
     cbn in H. destruct H as [_ H]. discriminate H. Qed.
   Lemma empty_stuck_false : ~ EmptyGoesOn advance_empty_stuck.
   Proof. intros H. specialize (H step_one owes_none any_none "nk" shows (Build_St [] [[qA]] [] [] [] [] None) (Reply_Ok "v") eq_refl eq_refl). cbn in H. discriminate H. Qed.
-  Lemma follow_up_dropped_false : ~ OwedMade advance_follow_up_dropped.
+  Lemma follow_up_dropped_false : ~ AllOwedOnce advance_follow_up_dropped.
   Proof.
-    intros H.
-    destruct (H step_one owes_follow any_none "nk" shows [Reply_Ok "v"] "done" eq_refl qA "v" (Build_Owed (Tag_FollowUp tt) qF) (or_introl eq_refl) eq_refl (or_introl eq_refl)) as [r Hin].
-    cbn in Hin. destruct Hin as [Hin|[]]. injection Hin as Hq _. discriminate Hq.
+    intros H. specialize (H step_one owes_follow any_none "nk" shows [Reply_Ok "v"] "done" eq_refl). cbn in H.
+    inversion H as [|? ? ? ? H1]; subst. cbn in H1. inversion H1.
   Qed.
 End Twins.
 Print Assumptions Twins.goes_on_after_refusal_false.
 Print Assumptions Twins.refusal_wrong_code_false.
 Print Assumptions Twins.follow_up_dropped_false.
 Print Assumptions refusal_ends_print. Print Assumptions seen_read_print. Print Assumptions check_stops_print. Print Assumptions follow_up_kept_print.
-Print Assumptions empty_goes_on_print. Print Assumptions owed_made_print. Print Assumptions advance_inv. Print Assumptions over_is_over.
-Print Assumptions refusal_ends. Print Assumptions owed_made. Print Assumptions key_bond_whole.
+Print Assumptions empty_goes_on_print. Print Assumptions all_owed_once_print. Print Assumptions advance_inv. Print Assumptions over_is_over.
+Print Assumptions refusal_ends. Print Assumptions all_owed_once. Print Assumptions key_bond_whole.
 
 (* ------------------------------------------------------------------------------------------------------------------ *)
 (* `bond_in_step` of every action's step printed over entries (shared_todo_bond_statements.v, printed by lower_app.py --step-rocq,

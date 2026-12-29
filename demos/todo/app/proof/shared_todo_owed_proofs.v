@@ -1,0 +1,194 @@
+(* Generated from library/apps/shared-todo/index.md by tools/grace/lower_app.py --step-rocq; never edited. *)
+
+Require Import Stdlib.Strings.String Stdlib.Lists.List.
+Require Import grace.shared_todo_seam grace.shared_todo_runner grace.shared_todo_owed owed_form shared_todo_owed_statements.
+Import ListNotations. Open Scope string_scope.
+
+Theorem owed_invitationAccept_other_holds : owed_invitationAccept_other.
+Proof. unfold owed_invitationAccept_other. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_other_holds.
+
+Theorem owed_invitationAccept_accept_once_holds : owed_invitationAccept_accept_once.
+Proof. unfold owed_invitationAccept_accept_once. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_accept_once_holds.
+
+Theorem owed_invitationAccept_accept_order_holds : owed_invitationAccept_accept_order.
+Proof. unfold owed_invitationAccept_accept_order. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_accept_order_holds.
+
+Theorem owed_invitationAccept_accept_checks_holds : owed_invitationAccept_accept_checks.
+Proof. unfold owed_invitationAccept_accept_checks. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_accept_checks_holds.
+
+Theorem owed_invitationAccept_accept_takes_holds : owed_invitationAccept_accept_takes.
+Proof. unfold owed_invitationAccept_accept_takes. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_accept_takes_holds.
+
+Theorem owed_invitationAccept_accept_supplies_holds : owed_invitationAccept_accept_supplies.
+Proof. unfold owed_invitationAccept_accept_supplies. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_accept_supplies_holds.
+
+Theorem owed_invitationAccept_acceptAndSignUp_once_holds : owed_invitationAccept_acceptAndSignUp_once.
+Proof. unfold owed_invitationAccept_acceptAndSignUp_once. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_acceptAndSignUp_once_holds.
+
+Theorem owed_invitationAccept_acceptAndSignUp_order_holds : owed_invitationAccept_acceptAndSignUp_order.
+Proof. unfold owed_invitationAccept_acceptAndSignUp_order. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_acceptAndSignUp_order_holds.
+
+Theorem owed_invitationAccept_acceptAndSignUp_checks_holds : owed_invitationAccept_acceptAndSignUp_checks.
+Proof. unfold owed_invitationAccept_acceptAndSignUp_checks. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_acceptAndSignUp_checks_holds.
+
+Theorem owed_invitationAccept_acceptAndSignUp_takes_holds : owed_invitationAccept_acceptAndSignUp_takes.
+Proof. unfold owed_invitationAccept_acceptAndSignUp_takes. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_acceptAndSignUp_takes_holds.
+
+Theorem owed_invitationAccept_acceptAndSignUp_supplies_holds : owed_invitationAccept_acceptAndSignUp_supplies.
+Proof. unfold owed_invitationAccept_acceptAndSignUp_supplies. owed_proof. Qed.
+Print Assumptions owed_invitationAccept_acceptAndSignUp_supplies_holds.
+
+Theorem owed_credentialVerify_other_holds : owed_credentialVerify_other.
+Proof. unfold owed_credentialVerify_other. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_other_holds.
+
+Theorem owed_credentialVerify_signIn_once_holds : owed_credentialVerify_signIn_once.
+Proof. unfold owed_credentialVerify_signIn_once. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signIn_once_holds.
+
+Theorem owed_credentialVerify_signIn_order_holds : owed_credentialVerify_signIn_order.
+Proof. unfold owed_credentialVerify_signIn_order. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signIn_order_holds.
+
+Theorem owed_credentialVerify_signIn_checks_holds : owed_credentialVerify_signIn_checks.
+Proof. unfold owed_credentialVerify_signIn_checks. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signIn_checks_holds.
+
+Theorem owed_credentialVerify_signIn_takes_holds : owed_credentialVerify_signIn_takes.
+Proof. unfold owed_credentialVerify_signIn_takes. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signIn_takes_holds.
+
+Theorem owed_credentialVerify_signIn_supplies_holds : owed_credentialVerify_signIn_supplies.
+Proof. unfold owed_credentialVerify_signIn_supplies. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signIn_supplies_holds.
+
+Theorem owed_credentialVerify_signInWithAProvider_once_holds : owed_credentialVerify_signInWithAProvider_once.
+Proof. unfold owed_credentialVerify_signInWithAProvider_once. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signInWithAProvider_once_holds.
+
+Theorem owed_credentialVerify_signInWithAProvider_order_holds : owed_credentialVerify_signInWithAProvider_order.
+Proof. unfold owed_credentialVerify_signInWithAProvider_order. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signInWithAProvider_order_holds.
+
+Theorem owed_credentialVerify_signInWithAProvider_checks_holds : owed_credentialVerify_signInWithAProvider_checks.
+Proof. unfold owed_credentialVerify_signInWithAProvider_checks. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signInWithAProvider_checks_holds.
+
+Theorem owed_credentialVerify_signInWithAProvider_takes_holds : owed_credentialVerify_signInWithAProvider_takes.
+Proof. unfold owed_credentialVerify_signInWithAProvider_takes. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signInWithAProvider_takes_holds.
+
+Theorem owed_credentialVerify_signInWithAProvider_supplies_holds : owed_credentialVerify_signInWithAProvider_supplies.
+Proof. unfold owed_credentialVerify_signInWithAProvider_supplies. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_signInWithAProvider_supplies_holds.
+
+Theorem owed_credentialVerify_finishSignUp_once_holds : owed_credentialVerify_finishSignUp_once.
+Proof. unfold owed_credentialVerify_finishSignUp_once. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishSignUp_once_holds.
+
+Theorem owed_credentialVerify_finishSignUp_order_holds : owed_credentialVerify_finishSignUp_order.
+Proof. unfold owed_credentialVerify_finishSignUp_order. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishSignUp_order_holds.
+
+Theorem owed_credentialVerify_finishSignUp_checks_holds : owed_credentialVerify_finishSignUp_checks.
+Proof. unfold owed_credentialVerify_finishSignUp_checks. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishSignUp_checks_holds.
+
+Theorem owed_credentialVerify_finishSignUp_takes_holds : owed_credentialVerify_finishSignUp_takes.
+Proof. unfold owed_credentialVerify_finishSignUp_takes. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishSignUp_takes_holds.
+
+Theorem owed_credentialVerify_finishSignUp_supplies_holds : owed_credentialVerify_finishSignUp_supplies.
+Proof. unfold owed_credentialVerify_finishSignUp_supplies. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishSignUp_supplies_holds.
+
+Theorem owed_credentialVerify_acceptAndSignUp_once_holds : owed_credentialVerify_acceptAndSignUp_once.
+Proof. unfold owed_credentialVerify_acceptAndSignUp_once. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_acceptAndSignUp_once_holds.
+
+Theorem owed_credentialVerify_acceptAndSignUp_order_holds : owed_credentialVerify_acceptAndSignUp_order.
+Proof. unfold owed_credentialVerify_acceptAndSignUp_order. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_acceptAndSignUp_order_holds.
+
+Theorem owed_credentialVerify_acceptAndSignUp_checks_holds : owed_credentialVerify_acceptAndSignUp_checks.
+Proof. unfold owed_credentialVerify_acceptAndSignUp_checks. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_acceptAndSignUp_checks_holds.
+
+Theorem owed_credentialVerify_acceptAndSignUp_takes_holds : owed_credentialVerify_acceptAndSignUp_takes.
+Proof. unfold owed_credentialVerify_acceptAndSignUp_takes. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_acceptAndSignUp_takes_holds.
+
+Theorem owed_credentialVerify_acceptAndSignUp_supplies_holds : owed_credentialVerify_acceptAndSignUp_supplies.
+Proof. unfold owed_credentialVerify_acceptAndSignUp_supplies. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_acceptAndSignUp_supplies_holds.
+
+Theorem owed_credentialVerify_finishReset_once_holds : owed_credentialVerify_finishReset_once.
+Proof. unfold owed_credentialVerify_finishReset_once. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishReset_once_holds.
+
+Theorem owed_credentialVerify_finishReset_order_holds : owed_credentialVerify_finishReset_order.
+Proof. unfold owed_credentialVerify_finishReset_order. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishReset_order_holds.
+
+Theorem owed_credentialVerify_finishReset_checks_holds : owed_credentialVerify_finishReset_checks.
+Proof. unfold owed_credentialVerify_finishReset_checks. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishReset_checks_holds.
+
+Theorem owed_credentialVerify_finishReset_takes_holds : owed_credentialVerify_finishReset_takes.
+Proof. unfold owed_credentialVerify_finishReset_takes. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishReset_takes_holds.
+
+Theorem owed_credentialVerify_finishReset_supplies_holds : owed_credentialVerify_finishReset_supplies.
+Proof. unfold owed_credentialVerify_finishReset_supplies. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_finishReset_supplies_holds.
+
+Theorem owed_credentialVerify_changePassword_once_holds : owed_credentialVerify_changePassword_once.
+Proof. unfold owed_credentialVerify_changePassword_once. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_changePassword_once_holds.
+
+Theorem owed_credentialVerify_changePassword_order_holds : owed_credentialVerify_changePassword_order.
+Proof. unfold owed_credentialVerify_changePassword_order. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_changePassword_order_holds.
+
+Theorem owed_credentialVerify_changePassword_checks_holds : owed_credentialVerify_changePassword_checks.
+Proof. unfold owed_credentialVerify_changePassword_checks. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_changePassword_checks_holds.
+
+Theorem owed_credentialVerify_changePassword_takes_holds : owed_credentialVerify_changePassword_takes.
+Proof. unfold owed_credentialVerify_changePassword_takes. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_changePassword_takes_holds.
+
+Theorem owed_credentialVerify_changePassword_supplies_holds : owed_credentialVerify_changePassword_supplies.
+Proof. unfold owed_credentialVerify_changePassword_supplies. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_changePassword_supplies_holds.
+
+Theorem owed_credentialVerify_appPermission49_once_holds : owed_credentialVerify_appPermission49_once.
+Proof. unfold owed_credentialVerify_appPermission49_once. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_appPermission49_once_holds.
+
+Theorem owed_credentialVerify_appPermission49_order_holds : owed_credentialVerify_appPermission49_order.
+Proof. unfold owed_credentialVerify_appPermission49_order. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_appPermission49_order_holds.
+
+Theorem owed_credentialVerify_appPermission49_checks_holds : owed_credentialVerify_appPermission49_checks.
+Proof. unfold owed_credentialVerify_appPermission49_checks. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_appPermission49_checks_holds.
+
+Theorem owed_credentialVerify_appPermission49_takes_holds : owed_credentialVerify_appPermission49_takes.
+Proof. unfold owed_credentialVerify_appPermission49_takes. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_appPermission49_takes_holds.
+
+Theorem owed_credentialVerify_appPermission49_supplies_holds : owed_credentialVerify_appPermission49_supplies.
+Proof. unfold owed_credentialVerify_appPermission49_supplies. owed_proof. Qed.
+Print Assumptions owed_credentialVerify_appPermission49_supplies_holds.
+
