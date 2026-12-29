@@ -2531,11 +2531,12 @@ class Lowering:
             lab = e["label"]
             if verb == "stamp" and len(objs) == 3 and bound and objs[0]["shape"] == objs[1]["shape"] == "field" \
                     and (objs[0].get("detail") or {}).get("which") == "new" and (objs[0]["detail"]).get("role") \
-                    and (objs[1].get("detail") or {}).get("which") == "addressed" and not objs[1]["detail"].get("role") \
+                    and (objs[1].get("detail") or {}).get("which") == "addressed" \
+                    and objs[1]["detail"].get("role") in (None, "old") \
                     and (objs[2].get("detail") or {}).get("constant") in ("now", "injected now") \
                     and objs[0]["detail"]["field"] in self.lx.fields and objs[1]["detail"]["field"] in self.lx.fields:
-                # `stamp the new assignment's assignment instant and the transfer instant from the injected now`
-                # (Assignment Operation 62): the successor's field and the addressed record's, each from the call's
+                # `stamp the new assignment's assignment instant AND the old assignment's transfer instant from the
+                # injected now` (Assignment Operation 62): the successor's field and the addressed record's, each from the call's
                 # one reading of now
                 succ[objs[0]["detail"]["field"]] = (project(self.read_t, "now", V("reads")), lab)
                 fields[objs[1]["detail"]["field"]] = (project(self.read_t, "now", V("reads")), lab)

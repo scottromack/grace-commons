@@ -472,9 +472,10 @@ def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
         return {"which": "new", "role": r} if r == "new" else {"which": "addressed", "role": r}
     # `the new assignment` (Assignment Operation 60 to 62): in an action that answers `new <key>` and takes no key, the
     # record looked up by another field (Reassign For Task: `reassign_for_task(task_ref, new_assignee_ref)`), the new
-    # record is the one the action records all the same
-    if r == "new" and lx.key and acts and all(f"new {lx.key}" in a.answers and lx.key not in a.inputs for a in acts):
-        return {"which": "new", "role": r}
+    # record is the one the action records all the same, and the old the one looked up
+    if r in ("new", "old") and lx.key and acts \
+            and all(f"new {lx.key}" in a.answers and lx.key not in a.inputs for a in acts):
+        return {"which": "new", "role": r} if r == "new" else {"which": "addressed", "role": r}
     # (a field set's member is only its first word, `successor` of `successor credential id`: no state)
     if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record or f"{r} {lx.record}" in lx.terms \
             or not re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", "")):
@@ -1486,15 +1487,21 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         if "'s" in core and (rl := role_of(core[:core.index("'s")], lx, acts)) \
                 and (f := " ".join(core[core.index("'s") + 1:])) in lx.fields:
             return [Res("field", " ".join(p[0]), {"record": lx.record, "field": f, **rl}), resolve(p[1], lx, acts)]
-        # `stamp the new assignment's assignment instant and the transfer instant from the injected now` (Assignment
-        # Operation 62): the field of the record in the role, and a field named bare, the addressed record's, as a bare
-        # field is everywhere on the page (State 7: `[Reassign] MUST stamp transfer instant ...`)
-        if "'s" in core and "and" in core and core.index("and") > core.index("'s") \
+        # `stamp the new assignment's assignment instant AND the old assignment's transfer instant from the injected now`
+        # (Assignment Operation 62; an AND between two values is a comma in the tree): the field of the record in each of
+        # the two roles. A second field named bare is the addressed record's, as a bare field is everywhere on the page
+        # (State 7: `[Reassign] MUST stamp transfer instant ...`)
+        if "'s" in core and (k := next((n for n, w in enumerate(core) if w in ("and", ",") and n > core.index("'s")), None)) \
                 and (rl := role_of(core[:core.index("'s")], lx, acts)) and rl.get("which") == "new" \
-                and (f := " ".join(core[core.index("'s") + 1:core.index("and")])) in lx.fields \
-                and (g := " ".join(strip_det(core[core.index("and") + 1:])[0])) in lx.fields and g != f:
-            return [Res("field", " ".join(core[:core.index("and")]), {"record": lx.record, "field": f, **rl}),
-                    Res("field", g, {"record": lx.record, "field": g, "which": "addressed"}), resolve(p[1], lx, acts)]
+                and (f := " ".join(core[core.index("'s") + 1:k])) in lx.fields:
+            rest = strip_det(core[k + 1:])[0]
+            to = {"which": "addressed"}
+            if "'s" in rest:
+                to, rest = role_of(rest[:rest.index("'s")], lx, acts) or {}, rest[rest.index("'s") + 1:]
+            if to.get("which") == "addressed" and (g := " ".join(rest)) in lx.fields and g != f:
+                return [Res("field", " ".join(core[:k]), {"record": lx.record, "field": f, **rl}),
+                        Res("field", " ".join(core[k + 1:]), {"record": lx.record, "field": g, **to}),
+                        resolve(p[1], lx, acts)]
         # `stamp the transition's terminal stamp from the injected now` (Notification State 8): a Term of the page
         # naming fields (Term terminal stamp: `delivery instant | failure instant | lapse instant`), the one each action
         # of the subject stamps being the field whose entry says it is stamped at that action (`stamped at [Deliver]`)
