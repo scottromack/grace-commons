@@ -35,3 +35,10 @@ Definition empty_bytes_well_formed (byteLength : string -> Z) (isMalformedBytes 
 (* 4. A cap on bytes is a whole number no less than 0. The bound's Term: "a whole number no less than 0" (Event
    Log's Term payload cap). *)
 Definition cap_whole (cap : Z) : Prop := (0 <= cap)%Z.
+
+(* 5. The clock never goes back: a call's reading is no earlier than any instant the read holds that a call of the instance
+   stamped as its own reading. Execution Contract Logic confinement 24: "a reading taken after a call's database read is no
+   earlier than every instant the read holds that a call of the instance stamped as its own reading". Taken where the page's
+   Term now cites it, over the instants a rule of the page stamps from now, and over no instant a caller supplies. *)
+Definition clock_never_back (before : string -> string -> bool) (now : string) (stamped : string -> Prop) : Prop :=
+  forall i, stamped i -> before now i = false.
