@@ -737,6 +737,38 @@ Theorem twin_gate_readList_1_scope_e_false : ~ twin_gate_readList_1_scope_e.
 Proof. unfold twin_gate_readList_1_scope_e. refute_asks_e false ["valid"; "permitted"]. Qed.
 Print Assumptions twin_gate_readList_1_scope_e_false.
 
+Theorem twin_gate_readInvitations_1_unread_e_false : ~ twin_gate_readInvitations_1_unread_e.
+Proof. unfold twin_gate_readInvitations_1_unread_e. refute_ends_e false ["valid"; "permitted"]. Qed.
+Print Assumptions twin_gate_readInvitations_1_unread_e_false.
+
+Theorem twin_gate_readInvitations_1_dropped_e_false : ~ twin_gate_readInvitations_1_dropped_e.
+Proof. unfold twin_gate_readInvitations_1_dropped_e. refute_ends_e false ["valid"; "permitted"]. Qed.
+Print Assumptions twin_gate_readInvitations_1_dropped_e_false.
+
+Theorem twin_gate_readInvitations_1_ahead_e_false : ~ twin_gate_readInvitations_1_ahead_e.
+Proof. unfold twin_gate_readInvitations_1_ahead_e. refute_first_e false ["valid"]. Qed.
+Print Assumptions twin_gate_readInvitations_1_ahead_e_false.
+
+Theorem twin_gate_readInvitations_2_unread_e_false : ~ twin_gate_readInvitations_2_unread_e.
+Proof. unfold twin_gate_readInvitations_2_unread_e. refute_ends_e false ["valid"; "x"; "denied"]. Qed.
+Print Assumptions twin_gate_readInvitations_2_unread_e_false.
+
+Theorem twin_gate_readInvitations_2_dropped_e_false : ~ twin_gate_readInvitations_2_dropped_e.
+Proof. unfold twin_gate_readInvitations_2_dropped_e. refute_asks_e false ["valid"; "x"]. Qed.
+Print Assumptions twin_gate_readInvitations_2_dropped_e_false.
+
+Theorem twin_gate_readInvitations_2_ahead_e_false : ~ twin_gate_readInvitations_2_ahead_e.
+Proof. unfold twin_gate_readInvitations_2_ahead_e. refute_first_e false ["valid"; "x"]. Qed.
+Print Assumptions twin_gate_readInvitations_2_ahead_e_false.
+
+Theorem twin_gate_readInvitations_2_subject_e_false : ~ twin_gate_readInvitations_2_subject_e.
+Proof. unfold twin_gate_readInvitations_2_subject_e. refute_asks_e false ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions twin_gate_readInvitations_2_subject_e_false.
+
+Theorem twin_gate_readInvitations_2_scope_e_false : ~ twin_gate_readInvitations_2_scope_e.
+Proof. unfold twin_gate_readInvitations_2_scope_e. refute_asks_e false ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions twin_gate_readInvitations_2_scope_e_false.
+
 Theorem twin_gate_makeAgent_1_unread_e_false : ~ twin_gate_makeAgent_1_unread_e.
 Proof. unfold twin_gate_makeAgent_1_unread_e. refute_ends_e false ["valid"; "permitted"]. Qed.
 Print Assumptions twin_gate_makeAgent_1_unread_e_false.
