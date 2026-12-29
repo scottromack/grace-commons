@@ -4592,7 +4592,7 @@ class Printer:
                 if gap in idle:
                     # a statement about two calls, or that an invariant of the read is kept: it says nothing of the one
                     # outcome of one call, and the proof closes every branch without it
-                    body.append(f"(* [{name}] without {gap}: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of each write under a premise the method does not read). *)\n"
+                    body.append(f"(* [{name}] without {gap}: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, or of a record the action never writes). *)\n"
                                 f"Goal forall (f : {ftype}), " + "".join(f"{h} -> " for h in rest) +
                                 f"forall {binders}, {agree} (f {args}) ({fn} {args}).\n"
                                 f"Proof. intros f {' '.join(names)}" + (f"; hnf in {', '.join(names)}" if names else "") +
@@ -4687,7 +4687,6 @@ class Printer:
             ho = "".join(f" Ho{i}" for i in range(len(owed)))
             hyp = [f"{s.name} f" for s in ss]
             idle = {s.name for s in ss if "two calls on one read" in s.text or "_kept_by_" in s.name
-                    or "_read_8_fields_" in s.name     # a premise about each write the method does not read (a form it lacks)
                     or ("_unchanging_" in s.name and "record" not in kinds)}   # an action that writes no record leaves a field alone
             self.bites.append((act.name, ftype, hyp, f"{pre}agree {outcome} {writes}", binders, args, self.fnref(fn), idle))
             passes = f"passes_{snake}"

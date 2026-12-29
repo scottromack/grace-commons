@@ -49,11 +49,11 @@ Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_s
 Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7; hnf in H0, H1, H2, H3, H4, H5, H6, H7.
 Fail (one_outcome makeList; fail). Abort.
 
-(* [Make List] without identity_3: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of each write under a premise the method does not read). *)
+(* [Make List] without identity_3: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, or of a record the action never writes). *)
 Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.MakeListRejection) (grace.list_seam.MakeListOutcome)), execution_contract_input_3_make_list f -> operation_2_make_list f -> operation_3 f -> list_1 f -> execution_contract_input_4_make_list f -> execution_contract_read_8_make_list f -> operation_4 f -> invariant_1_1_kept_by_make_list f -> forall rt reads name author, agree grace.list_seam.makeListOutcome_answer grace.list_seam.makeListOutcome_writes (f rt reads name author) (makeList rt reads name author).
 Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7; hnf in H0, H1, H2, H3, H4, H5, H6, H7. one_outcome makeList. Unshelve. Qed.
 
-(* [Make List] without invariant_1_1_kept_by_make_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of each write under a premise the method does not read). *)
+(* [Make List] without invariant_1_1_kept_by_make_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, or of a record the action never writes). *)
 Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.MakeListRejection) (grace.list_seam.MakeListOutcome)), execution_contract_input_3_make_list f -> operation_2_make_list f -> operation_3 f -> list_1 f -> execution_contract_input_4_make_list f -> execution_contract_read_8_make_list f -> operation_4 f -> identity_3 f -> forall rt reads name author, agree grace.list_seam.makeListOutcome_answer grace.list_seam.makeListOutcome_writes (f rt reads name author) (makeList rt reads name author).
 Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7; hnf in H0, H1, H2, H3, H4, H5, H6, H7. one_outcome makeList. Unshelve. Qed.
 
@@ -92,9 +92,10 @@ Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_s
 Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10; hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10.
 Fail (one_outcome renameList; fail). Abort.
 
-(* [Rename List] without execution_contract_read_8_fields_rename_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of each write under a premise the method does not read). *)
+(* [Rename List] without execution_contract_read_8_fields_rename_list: a branch stays open. *)
 Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.RenameListRejection) (grace.list_seam.RenameListOutcome)), execution_contract_input_3_rename_list f -> operation_1_rename_list f -> operation_2_rename_list f -> operation_5 f -> list_4 f -> execution_contract_input_4_rename_list f -> execution_contract_read_8_rename_list f -> operation_6 f -> operation_7 f -> invariant_1_1_kept_by_rename_list f -> invariant_2_1_unchanging_rename_list f -> forall rt reads listId name, agree grace.list_seam.renameListOutcome_answer grace.list_seam.renameListOutcome_writes (f rt reads listId name) (renameList rt reads listId name).
-Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10; hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10. one_outcome renameList. Unshelve. Qed.
+Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10; hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10.
+Fail (one_outcome renameList; fail). Abort.
 
 (* [Rename List] without operation_6: a branch stays open. *)
 Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.RenameListRejection) (grace.list_seam.RenameListOutcome)), execution_contract_input_3_rename_list f -> operation_1_rename_list f -> operation_2_rename_list f -> operation_5 f -> list_4 f -> execution_contract_input_4_rename_list f -> execution_contract_read_8_rename_list f -> execution_contract_read_8_fields_rename_list f -> operation_7 f -> invariant_1_1_kept_by_rename_list f -> invariant_2_1_unchanging_rename_list f -> forall rt reads listId name, agree grace.list_seam.renameListOutcome_answer grace.list_seam.renameListOutcome_writes (f rt reads listId name) (renameList rt reads listId name).
@@ -106,7 +107,7 @@ Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_s
 Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10; hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10.
 Fail (one_outcome renameList; fail). Abort.
 
-(* [Rename List] without invariant_1_1_kept_by_rename_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of each write under a premise the method does not read). *)
+(* [Rename List] without invariant_1_1_kept_by_rename_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, or of a record the action never writes). *)
 Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.list_seam.RenameListRejection) (grace.list_seam.RenameListOutcome)), execution_contract_input_3_rename_list f -> operation_1_rename_list f -> operation_2_rename_list f -> operation_5 f -> list_4 f -> execution_contract_input_4_rename_list f -> execution_contract_read_8_rename_list f -> execution_contract_read_8_fields_rename_list f -> operation_6 f -> operation_7 f -> invariant_2_1_unchanging_rename_list f -> forall rt reads listId name, agree grace.list_seam.renameListOutcome_answer grace.list_seam.renameListOutcome_writes (f rt reads listId name) (renameList rt reads listId name).
 Proof. intros f H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10; hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10. one_outcome renameList. Unshelve. Qed.
 
@@ -145,11 +146,11 @@ Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_s
 Proof. intros f H0 H1 H2 H3 H4 H5 H6; hnf in H0, H1, H2, H3, H4, H5, H6.
 Fail (one_outcome deleteList; fail). Abort.
 
-(* [Delete List] without invariant_1_1_kept_by_delete_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of each write under a premise the method does not read). *)
+(* [Delete List] without invariant_1_1_kept_by_delete_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, or of a record the action never writes). *)
 Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , (sum) (grace.list_seam.DeleteListRejection) (grace.list_seam.DeleteListOutcome)), execution_contract_input_3_delete_list f -> operation_1_delete_list f -> list_6 f -> execution_contract_read_8_delete_list f -> operation_8 f -> operation_9 f -> invariant_2_1_unchanging_delete_list f -> forall rt reads listId, agree grace.list_seam.deleteListOutcome_answer grace.list_seam.deleteListOutcome_writes (f rt reads listId) (deleteList rt reads listId).
 Proof. intros f H0 H1 H2 H3 H4 H5 H6; hnf in H0, H1, H2, H3, H4, H5, H6. one_outcome deleteList. Unshelve. Qed.
 
-(* [Delete List] without invariant_2_1_unchanging_delete_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of each write under a premise the method does not read). *)
+(* [Delete List] without invariant_2_1_unchanging_delete_list: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, or of a record the action never writes). *)
 Goal forall (f : forall (_ : grace.list_seam.Runtime) , forall (_ : grace.list_seam.Read) , forall (_ : string) , (sum) (grace.list_seam.DeleteListRejection) (grace.list_seam.DeleteListOutcome)), execution_contract_input_3_delete_list f -> operation_1_delete_list f -> list_6 f -> execution_contract_read_8_delete_list f -> operation_8 f -> operation_9 f -> invariant_1_1_kept_by_delete_list f -> forall rt reads listId, agree grace.list_seam.deleteListOutcome_answer grace.list_seam.deleteListOutcome_writes (f rt reads listId) (deleteList rt reads listId).
 Proof. intros f H0 H1 H2 H3 H4 H5 H6; hnf in H0, H1, H2, H3, H4, H5, H6. one_outcome deleteList. Unshelve. Qed.
 
