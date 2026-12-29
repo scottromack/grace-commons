@@ -59,6 +59,15 @@ def print_both(entered: set, left_entries: dict):
 
 
 class GateEntriesTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # the printer's tests name `delete list` and `rename list` as demo steps: they stand apart from which actions of the
+        # app have moved (`build: the to-do actions with one call a step run on the runner`), so only accept's flat step is gone
+        self._flat_gone = lower_app.FLAT_GONE
+        lower_app.FLAT_GONE = frozenset({"accept"})
+
+    def tearDown(self) -> None:
+        lower_app.FLAT_GONE = self._flat_gone
+
     def test_entries_statements_read_the_entry_of_the_place(self) -> None:
         _, ent, out = print_both({"rename list", "delete list"}, {})
         s = out["entries"]
