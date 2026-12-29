@@ -33,3 +33,4 @@ invariant_5_1_kept_by_revoke
 invariant_11_1_kept_by_grant
 invariant_11_1_kept_by_revoke
 invariant_1_1_unchanging_revoke
+revoke_signature_1 # [Revoke] MUST answer ok, read from the action's signature (GRACE-lang Closed vocabulary 36): no theorem of its own; permissions_one_outcome.v proves it whole, as a conjunct of the passes of [Revoke]

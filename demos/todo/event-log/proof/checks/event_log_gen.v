@@ -6,18 +6,18 @@
    ids or two streams almost never the same, so a hypothesis like "a landed event of the supplied stream carries the
    event id the call carries" would almost never be met. The tests draw from Task's pool, with one more string, "~":
    empty and not (Term supplied stream: malformed where it is empty; Term data: empty or not), malformed and not (a
-   "#" stands for a value of another type, Execution Contract Input 3), lengths 0 to 2 against a payload cap of 0 to
-   3 (Term payload cap), and instants that order ("0" to "3"). "~" stands for data the call does not carry (Shared
+   "#" stands for a value of another type, Execution Contract Input 3), lengths 0 to 2 against a max payload size of 0 to
+   3 (Term max payload size), and instants that order ("0" to "3"). "~" stands for data the call does not carry (Shared
    vocabulary Term omitted): the printed call takes its data as a string, so omission is the host's to encode, and a
    lawful host encodes it as no empty sequence (host law 2).
 
    The runtime. Its pieces are functions, which derivation cannot draw. Event Log's runtime is ten: blank, malformed
-   and normalize (no Event Log function calls them), the payload cap, the query's malformed test and its match, the
+   and normalize (no Event Log function calls them), the max payload size, the query's malformed test and its match, the
    supplied stream's malformed test, data's omitted and malformed tests, and data's byte count. It is drawn as a
    derived record of a few choices and built the way a lawful host would be: a supplied stream is malformed where it
    is empty or holds a "#" (Term supplied stream); data is omitted where it is "~" and malformed where it holds a "#",
    and its byte count is its length, so laws 2 and 3 hold (an empty sequence is neither); the cap is a whole number
-   (law 4). The query lowers to no fields (seam: `Definition Query : Type := unit`): its ranges are the host's, so a
+   (law 4). The query lowers to no fields (seam: `Definition Query : Type := string`, whose value the code never reads): its ranges are the host's, so a
    query is drawn as the runtime's choice of whether it is malformed and of the sequence number range it matches
    (a lower end of 1 to 4, an upper end of that or more, or none: a range carrying no upper end holds everything
    from its lower end up, Term query). host_law_blank_not_malformed checks law 1 on every string the pool holds,
@@ -47,7 +47,7 @@ Definition qc_stream_malformed (s : string) : bool := String.eqb s "" || qc_malf
 Definition qc_omitted (s : string) : bool := String.eqb s "~".
 
 Record qc_runtime_spec := Qc_runtime_spec {
-  spec_payloadCap : nat ;        (* taken modulo 4 *)
+  spec_maxPayloadSize : nat ;        (* taken modulo 4 *)
   spec_queryMalformed : bool ;
   spec_queryLower : nat ;        (* the range's lower end, 1 + this modulo 4 *)
   spec_queryUpper : option nat   (* its upper end, the lower end + this modulo 4; none: no upper end *)
@@ -63,7 +63,7 @@ Definition qc_matches (s : qc_runtime_spec) (e : grace.event_log.Event) : bool :
                           | None => true end.
 
 Definition qc_runtime (s : qc_runtime_spec) : grace.event_log_seam.Runtime :=
-  grace.event_log_seam.Build_Runtime qc_blank qc_malformed qc_trim (Z.of_nat (Nat.modulo (spec_payloadCap s) 4))
+  grace.event_log_seam.Build_Runtime qc_blank qc_malformed qc_trim (Z.of_nat (Nat.modulo (spec_maxPayloadSize s) 4))
     (fun _ => spec_queryMalformed s) (fun _ e => qc_matches s e) qc_stream_malformed qc_omitted qc_malformed
     (fun d => Z.of_nat (String.length d)).
 

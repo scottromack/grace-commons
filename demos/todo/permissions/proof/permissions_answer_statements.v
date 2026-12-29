@@ -13,6 +13,7 @@ Section AnyBuild.
 Variable grant : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.permissions_seam.GrantRejection) (grace.permissions_seam.GrantOutcome).
 Variable permitted : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (unit) (grace.permissions_seam.PermittedOutcome).
 Variable readGrant : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , (sum) (unit) (grace.permissions_seam.ReadGrantOutcome).
+Variable revoke : forall (_ : grace.permissions_seam.Runtime) , forall (_ : grace.permissions_seam.Read) , forall (_ : string) , (sum) (grace.permissions_seam.RevokeRejection) (grace.permissions_seam.RevokeOutcome).
 
 (* Operation 3: [Grant] MUST answer grant id. *)
 Definition operation_3 : Prop :=
@@ -59,6 +60,24 @@ Definition operation_33 : Prop :=
       grant rt reads subjectRef actionScope = inr out /\
       (* Operation 33: the call answers that grant's grant id *)
       grace.permissions_seam.grantOutcome_answer out = grace.permissions.grant_grantId that.
+
+(* Revoke signature 1: [Revoke] MUST answer ok. *)
+Definition revoke_signature_1 : Prop :=
+  forall (rt : grace.permissions_seam.Runtime) (reads : grace.permissions_seam.Read) (grantId : string) (before after : list grace.permissions.Grant) (grant : grace.permissions.Grant),
+    (* an admitted call *)
+    (* the grant the call addresses: the first of the read's grants that carries the grant id the call carries *)
+    grace.permissions_seam.read_grants reads = before ++ grant :: after ->
+    Forall (fun r : grace.permissions.Grant => grace.permissions.grant_grantId r <> grantId) before ->
+    grace.permissions.grant_grantId grant = grantId ->
+    (* not String 8: the grant id is malformed OR the grant id EXCEEDS the string cap *)
+    grace.permissions_seam.runtime_isMalformed rt grantId = false ->
+    (Z.of_nat (String.length grantId) <= (grace.permissions_seam.runtime_stringCap rt))%Z ->
+    (* not Operation 10: the grant's status EQUALS revoked *)
+    grace.permissions.grant_status grant <> (grace.permissions.GrantState_Revoked tt) ->
+    exists out : grace.permissions_seam.RevokeOutcome,
+      revoke rt reads grantId = inr out /\
+      (* Revoke signature 1: the call answers ok *)
+      grace.permissions_seam.revokeOutcome_answer out = "ok"%string.
 
 (* Operation 17: [Permitted] MUST answer permitted ONLY IF an active grant matches the pair. *)
 Definition operation_17 : Prop :=

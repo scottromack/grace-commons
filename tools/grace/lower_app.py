@@ -3362,7 +3362,9 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         defs.append(LA.term_def(f"{svc}.{lower_camel_words(label)}OverEntries",
                                 [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")),
                                  ("entries", {"list": {"variable": f"{rnm}.Entry"}})], {"variable": f"{rnm}.Plan"}, body,
-                                f"{name}, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
+                                f"{name}: " + "; ".join(f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] in ("call", "followed") else "")
+                                                        + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)
+                                + ", asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
         entered.append(name)
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
                "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}
@@ -3705,7 +3707,7 @@ def _list(xs: list) -> str:
 # The actions whose flat step has left (unit `proof: the runner ends an action itself, and its proofs print for every action`,
 # step 6): the app drives them over the runner's entries, so the flat step and the flat statements of it (key, value, twin and
 # gate statements) are not printed; their bond statements, over the entries, are. Each action that moves to the runner joins it.
-FLAT_GONE = frozenset({"accept"})
+FLAT_GONE = frozenset({"accept", "who am I", "who I act for", "read my email", "sign out", "set user name", "set my place", "rename list", "make list", "add task", "edit task", "move task", "delete task", "restore task", "set due date", "clear due date", "set reaction", "replace reaction", "clear reaction", "clear any reaction", "take", "drop", "unassign", "reassign", "complete", "reopen task", "cancel invitation", "decline", "make agent", "add agent", "delete list", "sign in", "finish sign up"})
 
 
 def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], left: dict, printed: dict,

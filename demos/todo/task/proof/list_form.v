@@ -1,8 +1,11 @@
 (* A list answer, the method: two lists in one strict order that hold the same records are one list, and the list
    Hydra's two sorts of a read give is in the order Execution Contract Read 5 states. Nothing of one atom is named here.
    The first form is copied: stdpp's Sorted_unique, mathcomp's irr_sorted_eq, Isabelle's sorted_distinct_set_unique. The
-   second rests on what equality.v says of Hydra's order on strings (trusted, not proved). *)
+   second rests on what equality.v says of Hydra's order on strings (trusted, not proved). The sort by a whole number
+   (Event Log's [Read], by sequence number) is the third: rising, and strictly where no two entries share one, on what
+   equality.v says of Hydra's order on whole numbers (compare_z, trusted, not proved). *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.Sorting.Sorted Stdlib.Structures.OrderedTypeEx.
+Require Import Stdlib.ZArith.ZArith Stdlib.micromega.Lia.
 Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.ordering equality refusal_form.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -191,3 +194,24 @@ Ltac test_means := intros ?t; cbv beta; unfold hydra.core.lib.logic.and, hydra.c
 Ltac list_answer := match goal with
   | Ha : ?x = List.map _ ?l, Hs : StronglySorted _ ?l, Hm : forall t, In t ?l <-> _ |- ?x = _ =>
       eapply list_answer; [exact Ha | exact Hs | exact Hm | nodup_hyp | test_means] end.
+
+(* Hydra's sort by a whole number: rising, and strictly where no two share one. *)
+Section ByNumber.
+Context {A : Type} (key : A -> Z).
+Let lt_key (a b : A) := (key a < key b)%Z.
+Lemma insert_number (v : A) (m : list A) : StronglySorted lt_key m -> (forall h, In h m -> key v <> key h) ->
+  StronglySorted lt_key (insertBy (fun a b => hydra_compare (key a) (key b)) v m).
+Proof.
+  induction m as [|h m IH]; intros S D; cbn; [repeat constructor|]. inversion S as [|? ? Sm F]; subst.
+  rewrite compare_z. destruct (Z.compare_spec (key v) (key h)) as [E|L|G].
+  - exfalso. apply (D h); [now left|exact E].
+  - constructor; [exact S|]. constructor; [exact L|]. eapply Forall_impl; [|exact F]. unfold lt_key. intros a ?. lia.
+  - constructor; [apply IH; [exact Sm|intros; apply D; now right]|]. apply Forall_forall. intros x Ix. apply in_insertBy in Ix as [->|Ix]; [exact G|].
+    rewrite Forall_forall in F. exact (F x Ix).
+Qed.
+Lemma sorted_number (l : list A) : NoDup (List.map key l) -> StronglySorted lt_key (hydra.core.lib.lists.sortBy key l).
+Proof.
+  unfold hydra.core.lib.lists.sortBy. induction l as [|a l IH]; cbn; intros N; [constructor|]. inversion N as [|? ? Nin Nl]; subst.
+  apply insert_number; [exact (IH Nl)|]. intros h Ih E. apply Nin. rewrite E. apply in_map. apply in_sortByCmp in Ih. exact Ih.
+Qed.
+End ByNumber.

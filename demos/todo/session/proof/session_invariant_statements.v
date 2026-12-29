@@ -113,3 +113,14 @@ Definition invariant_7_3_kept_by_revoke_sessions_for_credential : Prop :=
     grace.session_service.revokeSessionsForCredential rt reads credentialId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_3 rt (after reads (grace.session_seam.revokeSessionsForCredentialOutcome_writes out)).
+
+(* Invariant 1.1, of [Revoke]: A recorded session's session token digest, principal reference, credential id, issued by reference, issuance instant and expiry instant MUST NOT change. *)
+Definition invariant_1_1_unchanging_revoke : Prop :=
+  forall (rt : grace.session_seam.Runtime) (reads : grace.session_seam.Read) (sessionTokenDigest : string) (revokedByRef : string) (reason : string) (before after : list grace.session.Session) (session : grace.session.Session) (out : grace.session_seam.RevokeOutcome),
+    (* the session the call addresses: the first of the read's sessions that carries the session token digest the call carries *)
+    grace.session_seam.read_sessions reads = before ++ session :: after ->
+    Forall (fun r : grace.session.Session => grace.session.session_sessionTokenDigest r <> sessionTokenDigest) before ->
+    grace.session.session_sessionTokenDigest session = sessionTokenDigest ->
+    grace.session_service.revoke rt reads sessionTokenDigest revokedByRef reason = inr out ->
+    (* every session the call writes carries the addressed one's value of each field *)
+    forall w : grace.session.Session, In (grace.session_seam.Write_Record w) (grace.session_seam.revokeOutcome_writes out) -> grace.session.session_sessionTokenDigest w = grace.session.session_sessionTokenDigest session /\ grace.session.session_principalRef w = grace.session.session_principalRef session /\ grace.session.session_credentialId w = grace.session.session_credentialId session /\ grace.session.session_issuedByRef w = grace.session.session_issuedByRef session /\ grace.session.session_issuedAt w = grace.session.session_issuedAt session /\ grace.session.session_expiresAt w = grace.session.session_expiresAt session.
