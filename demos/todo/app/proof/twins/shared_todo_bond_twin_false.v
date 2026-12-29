@@ -113,6 +113,46 @@ Theorem twin_bond_restoreTask_5_w1_ahead_false : ~ twin_bond_restoreTask_5_w1_ah
 Proof. unfold twin_bond_restoreTask_5_w1_ahead. refute_bond false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
 Print Assumptions twin_bond_restoreTask_5_w1_ahead_false.
 
+Theorem twin_bond_moveToList_4_w1_ahead_false : ~ twin_bond_moveToList_4_w1_ahead (G true).
+Proof. unfold twin_bond_moveToList_4_w1_ahead. refute_bond true ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions twin_bond_moveToList_4_w1_ahead_false.
+
+Theorem twin_bond_moveToList_7_w1_dropped_false : ~ twin_bond_moveToList_7_w1_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w1_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w1_dropped_false.
+
+Theorem twin_bond_moveToList_7_w1_ahead_false : ~ twin_bond_moveToList_7_w1_ahead (G true).
+Proof. unfold twin_bond_moveToList_7_w1_ahead. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w1_ahead_false.
+
+Theorem twin_bond_moveToList_7_w2_dropped_false : ~ twin_bond_moveToList_7_w2_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w2_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w2_dropped_false.
+
+Theorem twin_bond_moveToList_7_w3_dropped_false : ~ twin_bond_moveToList_7_w3_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w3_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w3_dropped_false.
+
+Theorem twin_bond_moveToList_7_w4_dropped_false : ~ twin_bond_moveToList_7_w4_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w4_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w4_dropped_false.
+
+Theorem twin_bond_moveToList_7_w5_dropped_false : ~ twin_bond_moveToList_7_w5_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w5_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"; "x"; "x"; "x"; "assignment"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w5_dropped_false.
+
+Theorem twin_bond_moveToList_7_w6_dropped_false : ~ twin_bond_moveToList_7_w6_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w6_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"; "x"; "x"; "x"; "assignment"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w6_dropped_false.
+
+Theorem twin_bond_moveToList_7_w7_dropped_false : ~ twin_bond_moveToList_7_w7_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w7_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"; "x"; "x"; "x"; "assignment"; "x"; "x"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w7_dropped_false.
+
+Theorem twin_bond_moveToList_7_w8_dropped_false : ~ twin_bond_moveToList_7_w8_dropped (G true).
+Proof. unfold twin_bond_moveToList_7_w8_dropped. refute_bond true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"; "x"; "x"; "x"; "assignment"; "x"; "x"; "x"; "x"; "x"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_moveToList_7_w8_dropped_false.
+
 Theorem twin_bond_setDueDate_3_w1_dropped_false : ~ twin_bond_setDueDate_3_w1_dropped (G false).
 Proof. unfold twin_bond_setDueDate_3_w1_dropped. refute_bond false ["valid"; "x"; "permitted"; "none"; "x"]. Qed.
 Print Assumptions twin_bond_setDueDate_3_w1_dropped_false.
@@ -369,6 +409,18 @@ Theorem twin_bond_accept_5_w1_ahead_false : ~ twin_bond_accept_5_w1_ahead (G fal
 Proof. unfold twin_bond_accept_5_w1_ahead. refute_bond false ["valid"; "x"; "x"; "x"]. Qed.
 Print Assumptions twin_bond_accept_5_w1_ahead_false.
 
+Theorem twin_bond_readList_2_w1_dropped_false : ~ twin_bond_readList_2_w1_dropped (G false).
+Proof. unfold twin_bond_readList_2_w1_dropped. refute_bond false ["valid"; "permitted"; "none"]. Qed.
+Print Assumptions twin_bond_readList_2_w1_dropped_false.
+
+Theorem twin_bond_readList_2_w1_ahead_false : ~ twin_bond_readList_2_w1_ahead (G false).
+Proof. unfold twin_bond_readList_2_w1_ahead. refute_bond false ["valid"; "permitted"]. Qed.
+Print Assumptions twin_bond_readList_2_w1_ahead_false.
+
+Theorem twin_bond_readList_2_w2_dropped_false : ~ twin_bond_readList_2_w2_dropped (G false).
+Proof. unfold twin_bond_readList_2_w2_dropped. refute_bond false ["valid"; "permitted"; "none"; "x"]. Qed.
+Print Assumptions twin_bond_readList_2_w2_dropped_false.
+
 Theorem twin_bond_addAgent_5_w1_dropped_false : ~ twin_bond_addAgent_5_w1_dropped (G false).
 Proof. unfold twin_bond_addAgent_5_w1_dropped. refute_bond false ["valid"; "x"; "permitted"; "permitted"; "x"; "none"; "x"; "x"]. Qed.
 Print Assumptions twin_bond_addAgent_5_w1_dropped_false.
@@ -376,4 +428,32 @@ Print Assumptions twin_bond_addAgent_5_w1_dropped_false.
 Theorem twin_bond_addAgent_5_w1_ahead_false : ~ twin_bond_addAgent_5_w1_ahead (G false).
 Proof. unfold twin_bond_addAgent_5_w1_ahead. refute_bond false ["valid"; "x"; "permitted"; "permitted"; "x"]. Qed.
 Print Assumptions twin_bond_addAgent_5_w1_ahead_false.
+
+Theorem twin_bond_removeAgent_4_w1_dropped_false : ~ twin_bond_removeAgent_4_w1_dropped (G false).
+Proof. unfold twin_bond_removeAgent_4_w1_dropped. refute_bond false ["valid"; "x"; "permitted"; "permitted"; "none"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_removeAgent_4_w1_dropped_false.
+
+Theorem twin_bond_removeAgent_4_w1_ahead_false : ~ twin_bond_removeAgent_4_w1_ahead (G false).
+Proof. unfold twin_bond_removeAgent_4_w1_ahead. refute_bond false ["valid"; "x"; "permitted"; "permitted"]. Qed.
+Print Assumptions twin_bond_removeAgent_4_w1_ahead_false.
+
+Theorem twin_bond_removeAgent_4_w2_dropped_false : ~ twin_bond_removeAgent_4_w2_dropped (G false).
+Proof. unfold twin_bond_removeAgent_4_w2_dropped. refute_bond false ["valid"; "x"; "permitted"; "permitted"; "none"; "x"; "x"; "x"; "x"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_removeAgent_4_w2_dropped_false.
+
+Theorem twin_bond_removeAgent_4_w3_dropped_false : ~ twin_bond_removeAgent_4_w3_dropped (G false).
+Proof. unfold twin_bond_removeAgent_4_w3_dropped. refute_bond false ["valid"; "x"; "permitted"; "permitted"; "none"; "x"; "x"; "x"; "x"; "x"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_removeAgent_4_w3_dropped_false.
+
+Theorem twin_bond_leaveList_4_w1_dropped_false : ~ twin_bond_leaveList_4_w1_dropped (G false).
+Proof. unfold twin_bond_leaveList_4_w1_dropped. refute_bond false ["valid"; "x"; "permitted"; "x"; "none"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_leaveList_4_w1_dropped_false.
+
+Theorem twin_bond_leaveList_4_w1_ahead_false : ~ twin_bond_leaveList_4_w1_ahead (G false).
+Proof. unfold twin_bond_leaveList_4_w1_ahead. refute_bond false ["valid"; "x"; "permitted"; "x"]. Qed.
+Print Assumptions twin_bond_leaveList_4_w1_ahead_false.
+
+Theorem twin_bond_leaveList_4_w2_dropped_false : ~ twin_bond_leaveList_4_w2_dropped (G false).
+Proof. unfold twin_bond_leaveList_4_w2_dropped. refute_bond false ["valid"; "x"; "permitted"; "x"; "none"; "x"; "x"; "x"; "x"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_leaveList_4_w2_dropped_false.
 

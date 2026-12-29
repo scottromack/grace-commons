@@ -86,7 +86,7 @@ Kind:       Field
 Field of:   Event
 Projection: recorded_at
 
-Term data: the opaque sequence of bytes, empty or not, a composing pattern supplies — [Data].
+Term data: the opaque sequence of bytes, empty or not, a composing pattern supplies, opaque as Execution Contract Logic confinement 26 reads a value declared opaque, so that data of white space alone carries bytes and is kept as any data is (Operation 1, Operation 6) and only a call that carries no data leaves it omitted (Operation 22), the answers this page states for a blank data in place of Execution Contract Input 8's — [Data].
 
 #### Data
 
@@ -98,7 +98,7 @@ Term event field: event id | stream | sequence number | recording instant | data
 
 Term landed: an event a successful [Append] wrote.
 
-Term log name: the name telling one log instance from another — a [Log Name].
+Term log name: the name telling one log instance from another, so that no two log instances a deployment runs carry the same one — a [Log Name].
 
 #### Log Name
 
@@ -121,7 +121,7 @@ Field of:   Event Log
 Projection: next_sequence_number
 
 ```
-State 1: The log MUST hold the events of EVERY stream in EXACTLY ONE total order, the stream's order.
+State 1: The log MUST hold the events of EVERY stream, those of one stream in EXACTLY ONE total order, the stream's order.
 State 2: EVERY event MUST carry event id, stream, sequence number, recording instant and data.
 State 3: The log MUST carry log name.
 State 4: The log MUST carry the next sequence number of EVERY stream a landed event carries.
@@ -167,15 +167,15 @@ An [Append] is not undone: Invariant 1.1 and Invariant 2.1 keep the event it wro
 
 | Call | Case | Answer | Effect on the log |
 |---|---|---|---|
-| [Append] | supplied stream well-formed, data within the cap, database accepts | [Appended], carrying the event id and the sequence number the event carries | one event lands carrying the supplied stream and that stream's next sequence number, which rises, and no other stream's does; no field of the landed event changes afterward (Operation 1, Operation 4, Operation 23, Operation 24, State 6, State 10, Invariant 2.1) |
+| [Append] | supplied stream well-formed, data within the max payload size, database accepts | [Appended], carrying the event id and the sequence number the event carries | one event lands carrying the supplied stream and that stream's next sequence number, which rises, and no other stream's does; no field of the landed event changes afterward (Operation 1, Operation 4, Operation 23, Operation 24, State 6, State 10, Invariant 2.1) |
 | [Append] | supplied stream malformed | [Invalid Stream] | none — the precondition failed before the write (Operation 25, Execution Contract Read 4) |
-| [Append] | data over the cap | [Invalid Payload] | none — the precondition failed before the write (Operation 5, Execution Contract Read 4) |
+| [Append] | data over the max payload size | [Invalid Payload] | none — the precondition failed before the write (Operation 5, Execution Contract Read 4) |
 | [Append] | data omitted, or not a sequence of bytes | [Invalid Payload] | none — the precondition failed before the write (Operation 22, Execution Contract Read 4) |
 | [Append] | database refuses the write | [Storage Failure] | nothing lands; the supplied stream's next sequence number is unchanged (Execution Contract Read 4, Execution Contract Database 1) |
 
 Each example names the stream the app supplies at the seam; the call itself carries only its data.
 
-- On the stream `ledger`, `append(65_537_bytes_of_data)` → rejected invalid-payload (payload exceeds the default 65,536-byte cap; configurable per instance).
+- On the stream `ledger`, `append(65_537_bytes_of_data)` → rejected invalid-payload (the data is over the default max payload size, 65,536 bytes; configurable per instance).
 - On the stream `ledger`, `append(42)`, or an append that carries no data → rejected invalid-payload (Operation 22): the call carries no sequence of bytes, and an empty sequence of bytes is the call that is accepted (Operation 6).
 - With no stream supplied, or an empty one, `append(the bytes encoding {type: "deposit", amount: 500})` → rejected invalid-stream (Operation 25); nothing lands.
 - On the stream `ledger`, `append(the bytes encoding {type: "deposit", amount: 500})` → accepted; answers `event_id e1` and `sequence_number 1`.
@@ -299,6 +299,7 @@ Projection: none
 - **Invariant 4 — Sequence-number monotonicity.**
   ```
   Invariant 4.1: A landed event MUST carry a sequence number above EVERY sequence number landed earlier in the event's stream.
+  Invariant 4.2: A landed event MUST carry a sequence number below the next sequence number of the event's stream.
   ```
 - **Invariant 5 — Read consistency.**
   ```
@@ -347,7 +348,7 @@ Capability requirement 5: The deployment MUST supply the log name of EVERY log i
 Capability requirement 6: The deployment MUST begin a fresh log instance at the first start for EVERY log instance a composing pattern owns PER Identity 10 and Execution Contract Logic confinement 17.
 ```
 
-Term max payload size: the per-instance bound on the number of bytes the composing pattern supplies as data, a whole number no less than 0; 65,536 bytes where a deployment declares none.
+Term max payload size: the per-instance bound on the number of bytes the composing pattern supplies as data, a whole number no less than 0, which a deployment declares only above 0 (Execution Contract Input 9); 65,536 bytes where a deployment declares none.
 
 ## Offers
 
@@ -374,7 +375,7 @@ Non-goal 7: The atom MUST NOT index data.
 Non-goal 8: A pattern needing look-up by payload field MUST compose a reverse-index pattern.
 Non-goal 9: The atom MUST NOT order events across log instances.
 Non-goal 10: A pattern needing an order across more than one host MUST compose a consensus pattern.
-Non-goal 11: The atom MUST NOT read data, beyond counting the bytes of data for the max payload size (Operation 5).
+Non-goal 11: The atom MUST NOT read data, beyond counting the bytes of data for the max payload size (Operation 5, Execution Contract Input 2).
 Non-goal 12: A pattern needing schema validation MUST compose a schema-evolution pattern.
 Non-goal 13: The atom MUST NOT collapse events into a snapshot.
 Non-goal 14: The atom MUST NOT push an event to a subscriber.
@@ -399,13 +400,13 @@ NOTE: composing patterns — an app names the atoms it composes; this pattern na
 
 ## Example
 
-A composing system wraps each Task action as an event whose data is the encoding of `{type: "add", id: "t1", description: "buy milk"}`, `{type: "complete", id: "t1"}`, `{type: "delete", id: "t1"}`. The log records them in order, in the stream the app supplies for the task history, and never alters them; where the app journals the tasks' assignments too, the one log keeps those in a second stream, numbered from one, so each history reads back alone; the user can later query the log to see what they did this week, restore deleted tasks (compose with Reverse Index + Restore), or reason about completion patterns, and the Task pattern itself is unchanged. A regulated system, a clinical record and a bank journal run the same two calls over other payloads. A compliance log appends the encoding of `{type: "patient_record_accessed", patient_id: "p123", actor: "dr_smith", reason: "treatment", at: "2026-05-07T14:32:11Z"}` and gets policy-bounded retention, integrity proof and verifiable attribution by composing this atom with [Retention Window](./retention-window.idd), [Tamper Evidence](./tamper-evidence.idd) and [Actor Identity](./actor-identity.idd). A clinical history appends each observation, prescription and lab result, the patient chart is a view over it, and a mistake is corrected by a later correction event, never by an edit. A bank journal appends each credit, debit and adjustment, derives balances by replaying it, and appends a refund event referencing the original charge instead of editing it. What differs is the payload schema, the query patterns, and the composing patterns that derive the views.
+A composing system wraps each Task action as an event whose data is the encoding of `{type: "add", id: "t1", description: "buy milk"}`, `{type: "complete", id: "t1"}`, `{type: "delete", id: "t1"}`. The log records them in order, in the stream the app supplies for the task history, and never alters them; where the app journals the tasks' assignments too, the one log keeps those in a second stream, numbered from one, so each history reads back alone; the user can later query the log to see what they did this week, restore deleted tasks (compose with Reverse Index and Restorable Delete), or reason about completion patterns, and the Task pattern itself is unchanged. A regulated system, a clinical record and a bank journal run the same two calls over other payloads. A compliance log appends the encoding of `{type: "patient_record_accessed", patient_id: "p123", actor: "dr_smith", reason: "treatment", at: "2026-05-07T14:32:11Z"}` and gets policy-bounded retention, integrity proof and verifiable attribution by composing this atom with [Retention Window](./retention-window.idd), [Tamper Evidence](./tamper-evidence.idd) and [Actor Identity](./actor-identity.idd). A clinical history appends each observation, prescription and lab result, the patient chart is a view over it, and a mistake is corrected by a later correction event, never by an edit. A bank journal appends each credit, debit and adjustment, derives balances by replaying it, and appends a refund event referencing the original charge instead of editing it. What differs is the payload schema, the query patterns, and the composing patterns that derive the views.
 
 ### Regulated adversarial scenarios
 
 Three scenarios the atom must survive in regulated contexts, each answered from one log instance and its read surface:
 
-- **Regulator audit.** A bank examiner asks *"show me every journal entry recorded in March, in the order it was recorded."* The auditor calls [Read] on the journal's [Stream] with a wall-time [Query] whose range starts at the first instant of March 1 and ends at the last instant of March 31 the deployment's clock can read, both ends inside it (Execution Contract Query 2). The log answers every landed [Event] of that stream the query matches and none of another stream (Invariant 5.1, Invariant 5.4), by [Sequence Number], rising (Invariant 5.2), the order in which a replay of the journal derives the balances the bank reported. The order is the sequence number's: a [Recording Instant] that falls between two events is a clock fault and not an order finding (Invariant 7.2, Check 5.2). What the log cannot answer from its own records is who wrote an entry and whether it is the entry first written; an examiner who needs those reads the composed Actor Identity and Tamper Evidence (External check 4, External check 5).
+- **Regulator audit.** A bank examiner asks *"show me every journal entry recorded in March, in the order it was recorded."* The auditor calls [Read] on the journal's [Stream] with a wall-time [Query] whose range starts at the first instant of March 1 and ends at the last instant of March 31 the deployment's clock can read, both ends inside it (Execution Contract Query 2). The log answers every landed [Event] of that stream the query matches and none of another stream (Invariant 5.1, Invariant 5.4), by [Sequence Number], rising (Invariant 5.2), the order in which a replay of the journal derives the balances the bank reported. The order is the sequence number's: a [Recording Instant] that falls below an earlier event's is a clock fault and not an order finding (Invariant 7.2, Check 5.2). What the log cannot answer from its own records is who wrote an entry and whether it is the entry first written; an examiner who needs those reads the composed Actor Identity and Tamper Evidence (External check 4, External check 5).
 - **Disputed transaction, or a data-subject request.** A customer says *"I never withdrew 100."* The investigator reads the journal's stream by sequence number range around the withdrawal: the event stands at its sequence number with the [Data] it landed with (Invariant 2.1), no event the log once held is gone from it (Invariant 1.1, 1.2), and a correction stands as a later event, a reversal referencing the charge, never as an edit (State 9). An append the database refused answered [Storage Failure] and never landed (Execution Contract Read 4, Operation 11), so a withdrawal the customer was told failed is in no read. A patient asking that her chart entries be erased is a different request: the atom erases nothing (Erasure 1) and is not read as meeting the obligation (Erasure 3); the deployment composes an erasure pattern (Erasure 2), and the log keeps the order it recorded.
 - **Breach or incident investigation.** After a database incident an investigator asks *"did the log lose or change anything?"* The investigator reads every committed version of the log instance against its reads now: an event with a committed version that a read whose query it matches no longer answers breaks Invariant 1.1 (Check 1.1); an event field that differs between two committed versions breaks Invariant 2.1 (Check 1.2); two events of one stream sharing a sequence number, or two events sharing an event id, break Invariant 3.1 or 6.1 (Check 2.1, Check 2.2). The atom detects no tampering of its own (Non-goal 3): an adversary who rewrites every committed version the host keeps leaves nothing this log can show, and the investigation that must survive one reads a composed Tamper Evidence (Non-goal 4, External check 4).
 
@@ -442,10 +443,11 @@ Check 1.2: An auditor MUST find EVERY event field of EVERY event unchanged acros
 Check 2.1: An auditor MUST find no two landed events of one stream sharing a sequence number (Invariant 3.1).
 Check 2.2: An auditor MUST find no two events sharing an event id (Invariant 6.1).
 Check 2.3: An auditor MUST find a landed event's sequence number above EVERY sequence number an earlier landed event of the event's stream carries (Invariant 4.1).
+Check 2.5: An auditor MUST find a landed event's sequence number below the next sequence number the log carries for the event's stream (Invariant 4.2).
 Check 3.1: An auditor MUST find a read answering the events by sequence number, rising (Invariant 5.2).
 Check 3.2: IF no event landing in the stream EXISTS between the two commits at which two reads of one stream and one query answer THEN an auditor MUST find the two reads, each as of the commit the read answers at, answering alike (Invariant 5.1, Invariant 5.2, Execution Contract Read 6, Execution Contract Generation acceptance 1).
-Check 3.3: An auditor MUST find a read answering an empty sequence for a well-formed query matching nothing (Operation 16).
-Check 3.4: An auditor MUST find a read answering invalid-query for a malformed query (Operation 15).
+Check 3.3: An auditor MUST find a read of a well-formed supplied stream answering an empty sequence for a well-formed query matching nothing (Operation 16).
+Check 3.4: An auditor MUST find a read of a well-formed supplied stream answering invalid-query for a malformed query (Operation 15, Execution Contract Refusal 1).
 Check 3.6: An auditor MUST find no read answering an event of a stream other than the supplied stream (Invariant 5.4).
 Check 3.7: An auditor MUST find [Read] answering invalid-stream for a malformed supplied stream (Operation 27).
 Check 3.8: An auditor MUST find [Read Event] answering the landed event of the supplied stream that carries the event id the call carries, none where no landed event of the supplied stream carries the event id the call carries, and no change to the log (Operation 28, Operation 29, Operation 30).
@@ -463,7 +465,7 @@ Term committed version: a record as it stood at the commit that wrote it.
 ```
 External check 4: An auditor needing the log confirmed free of tampering MUST compose Tamper Evidence (Non-goal 4).
 External check 5: An auditor needing an event's writer confirmed MUST compose Actor Identity (Non-goal 6).
-External check 6: An auditor needing the max payload size confirmed MUST read the cap the instance holds PER Execution Contract Input 2 (Operation 5, Capability requirement 4).
+External check 6: An auditor needing the max payload size confirmed MUST read the max payload size the instance holds PER Execution Contract Input 2 (Operation 5, Capability requirement 4).
 ```
 
 ### Vocabulary
@@ -514,7 +516,7 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 
 ## Status
 
-`done — 2026-12-10` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -522,9 +524,11 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-12-10
+status: doing
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and Composition note 4 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (event-log.tla + 3 twins, event-log.als + 11 twins) are left as they were
-last gate: 2026-12-10 — Final Critique 27, a delta round, frozen at 2f76b083 — foundational count 0, clean
+last gate: 2026-12-29 — Final Critique 28, a delta round, frozen at d89e7337 — foundational count 2, not clean
+foundational: 2026-12-29 — Final Critique 28 — Operation 22 answered invalid-payload where data is omitted, which Term omitted reads as blank and Term blank reads to include data of only white space, so one build refused white-space data and another, reading no content (Non-goal 11), landed it (Operation 22, Term omitted, Term data)
+foundational: 2026-12-29 — Final Critique 28 — Term max payload size admitted a whole number no less than 0 while Execution Contract Input 9 forbids a deployment to override a cap to zero, so one build started on a declared zero and another refused it (Term max payload size, Capability requirement 4)
 
 retired labels: 34
 open: none

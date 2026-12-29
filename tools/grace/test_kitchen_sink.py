@@ -282,5 +282,47 @@ class EvilTest(unittest.TestCase):
         self.assertEqual(evil.findings("a.idd:12: [X] y\nnoise\n"), {"a.idd: [X] y"})
 
 
+class JournalsTest(unittest.TestCase):
+    """lower_app.py --journals: the stream the page names for each journal need, never typed in the build."""
+    @classmethod
+    def setUpClass(cls):
+        cls.text = ks.SHARED_TODO.read_text(encoding="utf-8")
+
+    def stop(self, text: str) -> str:
+        import lower_app
+        with self.assertRaises(SystemExit) as e:
+            lower_app.journal_streams(text)
+        return str(e.exception)
+
+    def test_the_streams_are_the_pages_three_for_the_three_journal_needs(self):
+        import lower_app
+        self.assertEqual(lower_app.journal_streams(self.text),
+                         {"Task": "task events", "Assignment": "assignment events", "Invitation": "invitation events"})
+
+    def test_the_print_holds_them(self):
+        import lower_app
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "journals.ts"
+            self.assertEqual(lower_app.print_journals(ks.SHARED_TODO, out), 0)
+            src = out.read_text(encoding="utf-8")
+        for atom, name in (("Task", "task events"), ("Assignment", "assignment events"), ("Invitation", "invitation events")):
+            self.assertIn(f'"{atom}": "{name}"', src)
+
+    def test_a_stream_renamed_on_the_page_is_the_streams_name(self):
+        import lower_app
+        said = lower_app.journal_streams(self.text.replace("in the stream `task events`", "in the stream `the task log`", 1))
+        self.assertEqual(said["Task"], "the task log")
+
+    def test_a_stream_named_twice_stops(self):
+        self.assertIn("named twice", self.stop(self.text.replace("in the stream `assignment events`", "in the stream `task events`", 1)))
+
+    def test_a_page_with_no_event_log_stops(self):
+        self.assertTrue(self.stop(self.text.replace("- **[Event Log](", "- **[Event Logs](", 1)).startswith("stop: the page lists no Event Log"))
+
+    def test_a_page_naming_no_stream_stops(self):
+        self.assertEqual(self.stop(self.text.replace("'s in the stream `", "'s in the log `")),
+                         "stop: the page names no stream for any journal need")
+
+
 if __name__ == "__main__":
     unittest.main()

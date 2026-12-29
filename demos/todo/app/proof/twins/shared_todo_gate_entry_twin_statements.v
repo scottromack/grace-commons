@@ -173,6 +173,48 @@ Definition twin_gate_restoreTask_2_subject_e : Prop :=
 Definition twin_gate_restoreTask_2_scope_e : Prop :=
   gate_asks_e grace.shared_todo_twins.restoreTask_gate2_scope_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
 
+Definition twin_gate_moveToList_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.moveToList_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_moveToList_1_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.moveToList_gate1_dropped_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_moveToList_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.moveToList_gate1_ahead_entries 1.
+
+Definition twin_gate_moveToList_2_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.moveToList_gate2_unread_entries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_moveToList_2_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.moveToList_gate2_dropped_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_moveToList_2_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.moveToList_gate2_ahead_entries 2.
+
+Definition twin_gate_moveToList_2_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.moveToList_gate2_subject_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_moveToList_2_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.moveToList_gate2_scope_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_moveToList_3_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.moveToList_gate3_unread_entries 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (3)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_moveToList_3_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.moveToList_gate3_dropped_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_moveToList_3_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.moveToList_gate3_ahead_entries 3.
+
+Definition twin_gate_moveToList_3_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.moveToList_gate3_subject_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_moveToList_3_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.moveToList_gate3_scope_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_moveToList_3_twice_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.moveToList_gate3_twice_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "new list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
 Definition twin_gate_setDueDate_1_unread_e : Prop :=
   gate_ends_e grace.shared_todo_twins.setDueDate_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
 
@@ -455,6 +497,15 @@ Definition twin_gate_setMyPlace_1_dropped_e : Prop :=
 Definition twin_gate_setMyPlace_1_ahead_e : Prop :=
   gate_first_e grace.shared_todo_twins.setMyPlace_gate1_ahead_entries 1.
 
+Definition twin_gate_changePassword_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.changePassword_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_changePassword_1_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.changePassword_gate1_dropped_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_changePassword_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.changePassword_gate1_ahead_entries 1.
+
 Definition twin_gate_readMyEmail_1_unread_e : Prop :=
   gate_ends_e grace.shared_todo_twins.readMyEmail_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
 
@@ -488,6 +539,45 @@ Definition twin_gate_whoIActFor_1_subject_e : Prop :=
 Definition twin_gate_whoIActFor_1_scope_e : Prop :=
   gate_asks_e grace.shared_todo_twins.whoIActFor_gate1_scope_entries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [caller_of_e rt answers; grace.shared_todo_seam.runtime_text rt ":is-agent"%string]).
 
+Definition twin_gate_readList_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.readList_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_readList_1_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.readList_gate1_dropped_entries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
+
+Definition twin_gate_readList_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.readList_gate1_ahead_entries 1.
+
+Definition twin_gate_readList_1_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.readList_gate1_subject_entries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
+
+Definition twin_gate_readList_1_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.readList_gate1_scope_entries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
+
+Definition twin_gate_readInvitations_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.readInvitations_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_readInvitations_1_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.readInvitations_gate1_dropped_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_readInvitations_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.readInvitations_gate1_ahead_entries 1.
+
+Definition twin_gate_readInvitations_2_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.readInvitations_gate2_unread_entries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_readInvitations_2_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.readInvitations_gate2_dropped_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_readInvitations_2_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.readInvitations_gate2_ahead_entries 2.
+
+Definition twin_gate_readInvitations_2_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.readInvitations_gate2_subject_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_readInvitations_2_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.readInvitations_gate2_scope_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
 Definition twin_gate_makeAgent_1_unread_e : Prop :=
   gate_ends_e grace.shared_todo_twins.makeAgent_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
 
@@ -496,6 +586,30 @@ Definition twin_gate_makeAgent_1_dropped_e : Prop :=
 
 Definition twin_gate_makeAgent_1_ahead_e : Prop :=
   gate_first_e grace.shared_todo_twins.makeAgent_gate1_ahead_entries 1.
+
+Definition twin_gate_revokeAgentKey_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.revokeAgentKey_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_revokeAgentKey_1_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.revokeAgentKey_gate1_dropped_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_revokeAgentKey_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.revokeAgentKey_gate1_ahead_entries 1.
+
+Definition twin_gate_revokeAgentKey_2_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.revokeAgentKey_gate2_unread_entries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_revokeAgentKey_2_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.revokeAgentKey_gate2_dropped_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
+Definition twin_gate_revokeAgentKey_2_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.revokeAgentKey_gate2_ahead_entries 2.
+
+Definition twin_gate_revokeAgentKey_2_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.revokeAgentKey_gate2_subject_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
+Definition twin_gate_revokeAgentKey_2_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.revokeAgentKey_gate2_scope_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
 
 Definition twin_gate_addAgent_1_unread_e : Prop :=
   gate_ends_e grace.shared_todo_twins.addAgent_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
@@ -538,4 +652,76 @@ Definition twin_gate_addAgent_3_scope_e : Prop :=
 
 Definition twin_gate_addAgent_3_twice_e : Prop :=
   gate_asks_e grace.shared_todo_twins.addAgent_gate3_twice_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
+Definition twin_gate_removeAgent_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.removeAgent_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_removeAgent_1_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.removeAgent_gate1_dropped_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_removeAgent_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.removeAgent_gate1_ahead_entries 1.
+
+Definition twin_gate_removeAgent_2_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.removeAgent_gate2_unread_entries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_removeAgent_2_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.removeAgent_gate2_dropped_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_removeAgent_2_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.removeAgent_gate2_ahead_entries 2.
+
+Definition twin_gate_removeAgent_2_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.removeAgent_gate2_subject_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_removeAgent_2_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.removeAgent_gate2_scope_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+
+Definition twin_gate_removeAgent_3_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.removeAgent_gate3_unread_entries 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (3)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_removeAgent_3_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.removeAgent_gate3_dropped_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
+Definition twin_gate_removeAgent_3_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.removeAgent_gate3_ahead_entries 3.
+
+Definition twin_gate_removeAgent_3_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.removeAgent_gate3_subject_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
+Definition twin_gate_removeAgent_3_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.removeAgent_gate3_scope_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
+Definition twin_gate_removeAgent_3_twice_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.removeAgent_gate3_twice_entries 3 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "agent"%string input; grace.shared_todo_seam.runtime_text rt ":keeper"%string]).
+
+Definition twin_gate_leaveList_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.leaveList_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_leaveList_1_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.leaveList_gate1_dropped_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_leaveList_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.leaveList_gate1_ahead_entries 1.
+
+Definition twin_gate_leaveList_2_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.leaveList_gate2_unread_entries 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (2)%Z answers))))) <> "permitted"%string).
+
+Definition twin_gate_leaveList_2_dropped_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.leaveList_gate2_dropped_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
+
+Definition twin_gate_leaveList_2_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.leaveList_gate2_ahead_entries 2.
+
+Definition twin_gate_leaveList_2_subject_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.leaveList_gate2_subject_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
+
+Definition twin_gate_leaveList_2_scope_e : Prop :=
+  gate_asks_e grace.shared_todo_twins.leaveList_gate2_scope_entries 2 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
+
+Definition twin_gate_leaveList_5_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.leaveList_gate5_unread_entries 5 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (5)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_leaveList_5_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.leaveList_gate5_dropped_entries 5 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (5)%Z answers))))) = "permitted"%string).
 

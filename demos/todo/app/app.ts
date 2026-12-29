@@ -19,26 +19,17 @@ import { rt, stepRt } from "../runtime/runtime.js";
 import { tools as connectorTools } from "./gen/shared_todo_connector.js";
 import * as clients from "./clients.js";
 import { PICKS, SETTINGS } from "./gen/shared_todo_atoms.js";
+import { streams } from "./gen/shared_todo_journals.js";
 import { declarations, derive, drawLinkToken, injection, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
-const atom = (service: any, st: any, journal: string): Atom =>
-  ({ service, table: st.table, plans: st.plans, rt, journal, ...(st.tables ? { tables: st.tables } : {}) });
+const atom = (service: any, st: any): Atom =>
+  ({ service, table: st.table, plans: st.plans, rt, ...(st.tables ? { tables: st.tables } : {}) });
 /** A second instance of an atom (Shared Todo holds Ordering twice: Term task Ordering, Term list Ordering): the same
  *  generated code and plans, its records in tables of its own, named with the instance's prefix, so no write or read of
  *  one instance meets the other's records. */
 const instance = (a: Atom, prefix: string): Atom =>
-  ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` }, journal: `${prefix}_${a.journal}`,
+  ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` },
      ...(a.tables ? { tables: Object.fromEntries(Object.entries(a.tables).map(([k, t]) => [k, { ...t, name: `${prefix}_${t.name}` }])) } : {}) });
-/** The stand-in journals, one of each atom the app picks (runner.ts `Atom.journal`): no journal the page names, each
- *  table's name as the builds before kept it; they go once Event Log's offer is wired (join.md, lines 59 to 93). */
-const JOURNALS: Record<string, string> = {
-  List: "lists_journal", Permissions: "grants_journal", Task: "tasks_journal", "task Ordering": "entries_journal",
-  "list Ordering": "entries_journal", Session: "sessions_journal", Profile: "profiles_journal",
-  Credential: "credentials_journal", Notification: "notifications_journal", "Actor Identity": "actors_journal",
-  Assignment: "assignments_journal", Invitation: "invitations_journal", "Deletion Record": "deletion_records_journal",
-  "Due Date": "due_dates_journal", Reaction: "reactions_journal", "Calendar Time": "places_journal",
-  Capability: "capabilities_journal", Delegation: "delegations_journal",
-};
 /** task Ordering keeps the records the one Ordering of Todo's build kept (the table `entries`), so the lists and tasks
  *  written before this build read as they stood; list Ordering, new with the sharing build, keeps its own
  *  (`list_entries`). Since Ordering's sequence key (Final Critique 9) both keep a sequence in `sequence_key`, where the
@@ -71,15 +62,19 @@ const perValueOf = (atomName: string) => {
 const DECLARED_RT: Record<string, Record<string, unknown>> = { Reaction: { itemCap: declarations.reactionItemCap } };
 /** The atoms the app calls, by the name the page gives them: gen/shared_todo_atoms.ts's picks, each with its settings. */
 export const ATOMS: Record<string, Atom> = Object.fromEntries(PICKS.map((p) => {
-  const a = atom(p.service, p.store, JOURNALS[p.name]);
+  const a = atom(p.service, p.store);
   const placed = p.instanceWords && !KEEPS_TODOS_TABLES.has(p.name) ? instance(a, p.instanceWords) : a;
   const set = { ...settingsOf(p.atom), ...DECLARED_RT[p.name] };
   return [p.name, Object.keys(set).length ? { ...placed, rt: { ...rt, ...set } } : placed];
 }));
+/** An atom's journal need is served by Event Log, in the stream the page names for it (gen/shared_todo_journals.ts, printed
+ *  from the page; Bonds journal 8, Event Log Term supplied stream): runApp turns each append of the atom into a call of
+ *  Event Log's append there. */
+for (const [name, stream] of Object.entries(streams)) ATOMS[name] = { ...ATOMS[name], stream: { log: ATOMS["Event Log"], name: stream } };
 /** The app's one table (Execution Contract, App state, the one app table): the registered clients of the connector's
  *  sign-in and the client's agent of each person (App permission 97, App permission 101; ./clients.ts), run by the runner
- *  as an atom's table is, named `registered clients` in a call. No journal: its stand-in journal stays empty. */
-export const APP_TABLE: Atom = { service: clients, table: clients.table, plans: clients.plans, rt, journal: "registered_clients_journal" };
+ *  as an atom's table is, named `registered clients` in a call. */
+export const APP_TABLE: Atom = { service: clients, table: clients.table, plans: clients.plans, rt };
 /** Every table the app's atoms keep, and the app's one table, for a store to declare. */
 export const TABLES = [...Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]), APP_TABLE.table];
 
@@ -396,7 +391,7 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
  *  (gen/shared_todo_owed.ts, handed in as `owing`) and where a refusal ends the action: it answers stopped, and this
  *  returns that (runApp commits nothing). The `checked` memory of `runCall` is not kept. */
 async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
-  const injected = injection(draws), seen: any[] = [];
+  const injected = { ...injection(draws), now: NOW.get(call) }, seen: any[] = [];      // Term now too: read list's marks overdue and due today read it
   const entries = (d: unknown) => step(stepRt, input, session ?? undefined, injected, d);
   const owing = (q: any, v: unknown) => owed(OWING.get(call)!.action, q.atom, q.action, q.args, v).map((o) => ({
     tag: { tag: o.kind === "check" ? "check" : o.kind === "follow-up" ? "followUp" : "onEnd" },
@@ -404,6 +399,8 @@ async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: u
   const none = (v: any) => (Array.isArray(v) ? v.length === 0 : v?.tag === "none");
   let st: any = runner.start(entries);
   while (st.over.tag === "none") {
+    // a call made for each of nothing: the plan asks for no call, so there is none to make; the core goes on (runner_form.v's empty_goes_on)
+    if (st.todo.length === 0) { st = runner.advance(entries, owing, none, "notKnown", (c: string) => ({ refused: seen[Number(c)] }), st, { tag: "ok", value: null }); continue; }
     const q = st.todo[0].ask, k = `${q.atom} ${q.action}`;
     const seam = q.seam === undefined ? CALL_SEAM[k]?.(q.args) : { ...CALL_SEAM[k]?.(q.args), ...q.seam };
     const a = await callOf(call)(q.atom, q.action, q.args, { refusal: "answer", ...(seam ? { seam } : {}) });
@@ -712,12 +709,12 @@ function deploymentCall(call: AppCall): DeploymentCall {
  *  (gen/shared_todo_owed.ts), in one transaction. Answers the session's token digest, which the connector hands to no
  *  caller (App permission 51), or undefined where Verify fails (App permission 50). */
 export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined | { failure: string }> {
-  // the deployment action's printed step (gen/shared_todo_service.ts appPermission49), driven as an app action's is:
+  // the deployment action's printed step over the runner's entries (gen/shared_todo_service.ts appPermission49OverEntries), driven as an app action's is:
   // its Verify, the referential integrity checks and the Issue `owed` owes after it (Bonds Key 22, Follow-up 1)
   const action = "App permission 49 (a deployment action)";
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
     OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
-    return drive(call, steps.appPermission49, { "bearer key": bearer }, null, refuse);
+    return driveByRunner(call, steps.appPermission49OverEntries, { "bearer key": bearer }, null, refuse);
   }, []);
   return sessionOf(out);
 }

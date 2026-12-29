@@ -5272,6 +5272,32 @@ class Invariants:
         self.defs[name] = (lab, d)
         return name
 
+    def below_next(self, lab: str, text: str, f: str, g: str, by: str) -> str:
+        """`A landed <record> MUST carry a <field> below the next <field> of the <record>'s <group>` (Event Log Invariant
+        4.2): every record the read holds carries a number below the one the owner's row keeps for its group, or, where
+        the read holds no row for it, below the number the page begins the field at, as the lowering reads both (unit
+        `proof: a stream's next number stands above its events, and no printed statement is shown false`)."""
+        pr = self.pr
+        key = next((k for k in pr.rows if k[1] == g), None)
+        if not key or any(x not in pr.lx.fields for x in (f, g, by)):
+            raise Unstated(f"the {by} of a {g}, in no row the lowering prints")
+        r, t, noun, acc = pr.row({"owner": key[0], "per": g, "field": by})
+        m = re.search(rf"^([A-Z][\w ]*? \d+): .*?MUST begin the {re.escape(by)} of EVERY {re.escape(g)} at (\w+)\.$", pr.page_text, re.M)
+        if not (m and m.group(2) in NUMBERS):
+            raise Unstated(f"no rule begins the {by} of a {g} at a number the lowering reads")
+        name, nx = re.sub(r"\W+", "_", lab.lower()), lower_camel(by)
+        rows, of = f"{pr.pr.need(pr.seam + '.read_' + r['tag'] + 's')} {pr.read_var}", pr.fld(g, "t")
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall (t : {pr.rec_t}) ({nx} : {pr.pr.field_type[acc]}), In t ({pr.records()}) ->\n"
+             f"    (* the {by} of its {g}: the first row of the read's {r['tag']}s that carries it, or, where none does, {m.group(2)} ({m.group(1)}) *)\n"
+             f"    ((exists (row_before row_after : list {t}) (row : {t}), {rows} = row_before ++ row :: row_after /\\ "
+             f"Forall (fun r : {t} => {noun} r <> {of}) row_before /\\ {noun} row = {of} /\\ {nx} = {acc} row) \\/ "
+             f"(Forall (fun r : {t} => {noun} r <> {of}) ({rows}) /\\ {nx} = {NUMBERS[m.group(2)]}%Z)) ->\n"
+             f"    ({pr.fld(f, 't')} < {nx})%Z.\n")
+        self.defs[name] = (lab, d)
+        return name
+
     def carried_stands(self, lab: str, text: str, f: str, mem: str) -> str:
         """`A <record> carrying <field> MUST stand in <member>` (Notification Invariant 4.2, 4.4, 4.6): every record the
         read holds that carries the optional field stands in that member (unit `proof: generated checks for
@@ -5314,6 +5340,15 @@ class Invariants:
         self.defs[name] = self.defs.pop(name)   # printed after the rules it takes
         self.with_of[name] = withs
         return name
+
+    def next_of(self, text: str) -> tuple[str, str, str] | None:
+        """The number, the group and the group's next number, where the rule is `A landed <record> MUST carry a <number>
+        below the next <number> of the <record>'s <group>`, landed being the record a successful call wrote."""
+        lx = self.pr.lx
+        m = re.fullmatch(rf"An? (\w+) {re.escape(lx.record)} MUST carry an? ([\w ]+?) below the (next \2) of the {re.escape(lx.record)}'s ([\w ]+)\.", text)
+        if not m or not re.fullmatch(rf"an? {re.escape(lx.record)} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(m.group(1), "")):
+            return None
+        return m.group(2), m.group(4), m.group(3)
 
     def read(self, lab: str, text: str, owed_names: set[str]) -> str:
         """The invariant's Definition name, or Unstated with the reason its form gives."""
@@ -5418,10 +5453,18 @@ class Invariants:
             for q in m.group(1).split():
                 if not re.fullmatch(rf"an? {rec} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(q, "")):
                     raise Unstated(f"the qualifier {q!r}: no Term defines it as every {lx.record} a successful call wrote")
-            if (name := re.sub(r"\W+", "_", lab.lower())) in owed_names:
-                self.read_from_answers.add(name)   # a read's answer takes it as owed (Printer.read_statement)
-                return name
+            nm = re.sub(r"\W+", "_", lab.lower())
+            for r in re.finditer(r"^\s*(Invariant \d+\.\d+): (.+)$", pr.page_text, re.M):
+                if (c := self.next_of(r.group(2))) and c[1:] == (m.group(2), f"next {m.group(3)}"):
+                    # a call that lands a record under the group's next number keeps the numbers apart only where that
+                    # number stands above every one the read holds, which this rule of the page says of the read
+                    self.with_of[nm] = [self.below_next(r.group(1), r.group(2), *c)]
+            if nm in owed_names:
+                self.read_from_answers.add(nm)   # a read's answer takes it as owed (Printer.read_statement)
+                return nm
             return self.unique(lab, text, m.group(3), [m.group(2)])
+        if c := self.next_of(text):
+            return self.below_next(lab, text, *c)
         # added by `proof: generated checks for Notification`: what a record carrying an optional field stands in
         # (Invariant 4.2, 4.4, 4.6), and the one field of a value set of fields every record not in a state carries
         # (Invariant 3.1, Term terminal stamp: `delivery instant | failure instant | lapse instant`); and the instant
@@ -5707,7 +5750,7 @@ class Invariants:
 
 
 def pretest_of(page: Path) -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
 

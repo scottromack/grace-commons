@@ -31,6 +31,7 @@ Must:
   Hand the generated code an allocated id only where the atom's Read names one; an atom whose key is several fields, each an input, has none.
   Hand the generated code a fresh id of its own for each further field the atom's Read names as allocated (`allocatedMore`, Session's session id beside its key), read once per call as the key's is.
   In an app action, hand the generated code, in place of a fresh id, the value the host supplies at the seam for that one call under the name the atom's Read gives an allocated field (Invitation's token material and its digest, which the host draws at the seam: Shared Todo App permission 29, App permission 30).
+  In an app action, make each journal record an atom's call writes one call of Event Log's append, in the order the call's writes have them, by the same path as every atom call (its own read plan, the writes before it laid over what it read, its checks beside the others, its writes in the call's commit), handed the atom's stream at the seam and the record as JSON in UTF-8 as its data; where Event Log refuses an append, throw, and commit nothing of the action.
   Read 1: answer state-unavailable where a read fails, ahead of every refusal, and decide nothing.
   Read 3: write nothing for a call whose read failed.
   Read 4: never commit for a refusal; answer storage-failure where the commit fails, with none of the call's writes visible.

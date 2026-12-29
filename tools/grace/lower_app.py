@@ -4,10 +4,12 @@
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md demos/todo/app/gen/shared_todo_flow.ts [--built a,b,...]
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --owed demos/todo/app/gen/shared_todo_owed.ts
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --connector demos/todo/app/gen/shared_todo_connector.ts
+    python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --journals demos/todo/app/gen/shared_todo_journals.ts
 
 `--owed` prints the calls the bonds owe after a call instead (owed_calls below): the on end calls, the follow-up calls
 and the referential integrity checks of the keys a follow-up call takes, from the atoms' need and offer lines.
 `--connector` prints the connector's tools from the page's Connector table instead (connector_tools below).
+`--journals` prints the stream the page names for each journal need (journal_streams below): Event Log's streams.
 
 Reads what tools/grace/resolve.py hands the build for an app page (run_app: the Actions table's rows, each row's atom
 calls in the row's order; the gate rules; the checks; the answers) and prints one flow per action whose row calls only
@@ -2772,9 +2774,9 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
     and the settings table's rows, by atom and setting.
 
     - An atom is picked where one of the app's rows calls it, an owed call is made of it (the on end calls, the
-      follow-up calls and their checks) or a deployment action's rule calls it (kitchen_sink.deployment_actions); the
-      atoms the app lists and calls nowhere (Event Log, Dropped Connection, Registered Client: the journal, the render's
-      and the app's table) are not.
+      follow-up calls and their checks), a deployment action's rule calls it (kitchen_sink.deployment_actions) or it is
+      Event Log, where the page names a stream for a journal need (journal_streams); the atoms the app lists and calls
+      nowhere (Dropped Connection, Registered Client: the render's and the app's table) are not.
     - Its module: the atom's page link names its folder in the render (`../../atoms/ordering.idd`, `ordering`), the
       lowered build in its gen/ folder where the render has one, else the folder's own service and store.
     - An instance of an atom the app lists more than once (Bonds Term instance name) carries the words its name puts
@@ -2794,6 +2796,10 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
     called = {c.atom for a in lx.actions.values() for c in a.calls}
     for _, act in kitchen_sink.deployment_actions(page, lx):
         called |= {c.atom for c in act.calls}
+    # Event Log: the atom the app's journal needs are served by, called once an append of Task's, Assignment's or Invitation's
+    # reaches the commit (journal_streams names each need's stream)
+    if journal_streams(text):
+        called.add("Event Log")
     ends, follows, _ = owed_calls(page)
     for v in ends.values():
         called |= {c["atom"] for c in v["calls"]}
@@ -2917,6 +2923,10 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     rnm = f"grace.{slug}_runner"
 
     def ans(k):
+        if ent["on"] and isinstance(k, tuple) and k[0] == "each":   # a call made for each record: its answer is the list of the entry's own answers
+            entry = LA.prim("optionals.withDefault", LA.record(f"{rnm}.Entry", [("own", {"list": []}), ("kept", {"list": []})]),
+                            LA.prim("lists.at", LA.int_lit(k[1]), V("entries")))
+            return r("listOf", LA.project(f"{rnm}.Entry", "own", entry))
         if ent["on"] and isinstance(k, tuple):   # a follow-up's answer: the j-th of the `kept` answers of the entry of the call it follows
             entry = LA.prim("optionals.withDefault", LA.record(f"{rnm}.Entry", [("own", {"list": []}), ("kept", {"list": []})]),
                             LA.prim("lists.at", LA.int_lit(k[1]), V("entries")))
@@ -3241,7 +3251,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             if ent["on"]:    # over entries a follow-up's answer takes no place of its own: it is kept in the entry of the call it follows
                 if q is None:
                     return gen(moves, i + 1, k, skip)
-                j = sum(1 for v in env["places"].values() if isinstance(v, tuple) and v[1] == q)
+                j = sum(1 for v in env["places"].values() if isinstance(v, tuple) and v[0] == "kept" and v[1] == q)
                 return gen(moves, i + 1, k, dict(env, places={**env["places"], mv["place"]: ("kept", q, j)}))
             if q is None:
                 return gen(moves, i + 1, k, skip)
@@ -3253,12 +3263,12 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         # a call: made where its branch is taken (`where it answers <arm>,`), its answer the next of the answers
         if mv.get("when") and (mv["when"] in env.get("false", ()) or env["places"].get(mv["when"][0]) is None):
             return gen(moves, i + 1, k, env)      # a branch an earlier test found not taken, or on a call not made
-        made = dict(env, places={**env["places"], mv["place"]: k})
+        made = dict(env, places={**env["places"], mv["place"]: ("each", k) if ent["on"] and mv.get("each") else k})
         if mv["atom"] == "Session" and mv["action"] == "Validate" and mv["see"]:
             made["validate"] = mv["place"]
         if mv.get("each"):
-            if ent["on"]:
-                raise Unprinted("an action made for each record has no entry form yet")
+            if ent["on"] and not (cur["name"] in FLAT_GONE or cur["name"].split(" (")[0] in FLAT_GONE):
+                raise Unprinted("an action made for each record has its entry form only once it moves (FLAT_GONE)")
             e = mv["each"]
             overs = e["over"] if isinstance(e["over"], list) else [e["over"]]
             qs = [env["places"].get(o) for o in overs]
@@ -3282,10 +3292,15 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                     held)
             elif e.get("test"):
                 held = LA.prim("lists.filter", LA.lam("item", T("Value"), holds(e["test"], env)), held)
-            the_call = nxt("each", LA.record(f"{seam}.Each", [
-                ("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
-                ("args", LA.prim("lists.map", LA.lam("item", T("Value"), {"list": [expr(x, env) for x in mv["args"]]}),
-                                 held))]))
+            if ent["on"]:     # over the entries: the step asks for one call for each record, in one plan, and the entry keeps their answers in order
+                the_call = LA.inject(f"{rnm}.Plan", "make", LA.prim("lists.map", LA.lam("item", T("Value"), LA.record(f"{seam}.Call", [
+                    ("atom", lit(mv["atom"])), ("action", lit(mv["action"])), ("args", {"list": [expr(x, env) for x in mv["args"]]}),
+                    ("answersRefusal", {"literal": {"boolean": False}}), ("seam", r("nothing"))])), held))
+            else:
+                the_call = nxt("each", LA.record(f"{seam}.Each", [
+                    ("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
+                    ("args", LA.prim("lists.map", LA.lam("item", T("Value"), {"list": [expr(x, env) for x in mv["args"]]}),
+                                     held))]))
         else:
             the_call = nxt("call", LA.record(f"{seam}.Call", [("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
                                                                ("args", {"list": [expr(x, env) for x in mv["args"]]}),
@@ -3352,7 +3367,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             left[name] = str(e)
             continue
         params = [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")), ("answers", {"list": T("Value")})]
-        defs.append(LA.term_def(f"{svc}.{lower_camel_words(label)}", params, T("Next"), body,
+        if label not in FLAT_GONE:      # a deployment action whose entry form prints has no flat function (its label is in FLAT_GONE)
+          defs.append(LA.term_def(f"{svc}.{lower_camel_words(label)}", params, T("Next"), body,
                                 f"{name}, its input the {', '.join(ins)}: " + "; ".join(
                                     f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] in ("call", "followed") else "")
                                     + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)))
@@ -3386,6 +3402,9 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                                                         + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)
                                 + ", asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
         entered.append(name)
+    for n in printed:     # a step whose flat function has gone must have its form over the entries
+        if (n in FLAT_GONE or n.split(" (")[0] in FLAT_GONE) and n not in entered:
+            raise SystemExit(f"stop: {n}: its flat step is gone (FLAT_GONE) and it has no entry form: {left_entries.get(n, 'not printed')}")
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
                "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}
     twin_mod = None
@@ -3809,16 +3828,23 @@ def _bond_hint(a: dict, kind: str, wcall: tuple, callx: int, place: int, c: tupl
     if tm is None:
         return None
     am = _mode(moves[:callx])
+    # another call of the check's own atom and action before the write holds the statement (runner_form.v's bond_in_step names the check by
+    # atom and action, and by the key only where the value is an argument) wherever the world's one value, `x`, is the key of both
+    # (move to list reads the source list and then the destination): no entries in that world show the bug false, and it is shown not proved.
+    # Where the write is made ahead of the check, the calls before the check are the ones that count; where the refusal is dropped, the calls before the write.
+    def other_checks(upto: int) -> bool:
+        return any(m["kind"] == "call" and (m["atom"], m["action"]) == (moves[callx]["atom"], moves[callx]["action"])
+                   for x, m in enumerate(moves[:upto]) if x != callx)
     if kind == "dropped":
         wi = next((x for x in range(callx + 1, len(moves)) if moves[x]["kind"] == "call" and (moves[x]["atom"], moves[x]["action"]) == wcall), None)
-        if wi is None or wi <= i:
+        if wi is None or wi <= i or other_checks(wi):
             return None
         ans = _pass_answers(tm, wi - 1, am, True)       # the refusal at `i` has gone from the twin
         if len(ans) <= place:
             return None
         ans[place] = _absent_val(c)
         return am, ans
-    if kind == "ahead" and (tm[i - 1]["atom"], tm[i - 1]["action"]) == wcall:
+    if kind == "ahead" and (tm[i - 1]["atom"], tm[i - 1]["action"]) == wcall and not other_checks(callx):
         return am, _pass_answers(tm, i - 1, am, True)
     return None
 
@@ -3864,7 +3890,7 @@ def _list(xs: list) -> str:
 # The actions whose flat step has left (unit `proof: the runner ends an action itself, and its proofs print for every action`,
 # step 6): the app drives them over the runner's entries, so the flat step and the flat statements of it (key, value, twin and
 # gate statements) are not printed; their bond statements, over the entries, are. Each action that moves to the runner joins it.
-FLAT_GONE = frozenset({"accept", "who am I", "who I act for", "read my email", "sign out", "set user name", "set my place", "rename list", "make list", "add task", "edit task", "move task", "delete task", "restore task", "set due date", "clear due date", "set reaction", "replace reaction", "clear reaction", "clear any reaction", "take", "drop", "unassign", "reassign", "complete", "reopen task", "cancel invitation", "decline", "make agent", "add agent", "delete list", "sign in", "finish sign up"})
+FLAT_GONE = frozenset({"leave list", "read invitations", "read list", "move to list", "finish reset", "change password", "revoke agent key", "remove agent", "App permission 49", "accept", "who am I", "who I act for", "read my email", "sign out", "set user name", "set my place", "rename list", "make list", "add task", "edit task", "move task", "delete task", "restore task", "set due date", "clear due date", "set reaction", "replace reaction", "clear reaction", "clear any reaction", "take", "drop", "unassign", "reassign", "complete", "reopen task", "cancel invitation", "decline", "make agent", "add agent", "delete list", "sign in", "finish sign up"})
 
 
 def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], left: dict, printed: dict,
@@ -4538,7 +4564,45 @@ def print_connector(page: Path, out: Path) -> int:
     return 0
 
 
+def journal_streams(text: str) -> dict[str, str]:
+    """The streams the app supplies at the seam on every append of an atom's journal need (Bonds journal 8, Event Log
+    Term supplied stream): the paragraph under *What undoes a write* names each, `Task's in the stream `task events``,
+    one for each atom the page lists, with Event Log among its atoms. The name stays as the page has it: the host turns it
+    into the bytes of the string in the encoding Execution Contract Logic confinement 10 names (UTF-8)."""
+    atoms = set(re.findall(r"^- \*\*\[([^\]]+)\]\(", text, re.M))
+    if "Event Log" not in atoms:
+        raise SystemExit("stop: the page lists no Event Log among its Atoms, and its journals are Event Log's streams")
+    out: dict[str, str] = {}
+    for atom, stream in re.findall(r"(?:^|[ ,])([A-Z][A-Za-z ]*?)'s in the stream `([^`]+)`", text, re.M):
+        atom = atom.strip().split(": ")[-1]
+        if atom not in atoms:
+            raise SystemExit(f"stop: a journal stream of {atom!r}, an atom the page does not list")
+        if atom in out or stream in out.values():
+            raise SystemExit(f"stop: the stream {stream!r} or the atom {atom!r} is named twice")
+        out[atom] = stream
+    if not out:
+        raise SystemExit("stop: the page names no stream for any journal need")
+    return out
+
+
+def print_journals(page: Path, out: Path) -> int:
+    streams = journal_streams(page.read_text(encoding="utf-8"))
+    rel = str(page.relative_to(ROOT) if page.is_absolute() else page)
+    src = (f"// Generated from {rel} by tools/grace/lower_app.py --journals; never edited.\n"
+           "// The stream the app supplies at the seam on every append of an atom's journal need (Bonds journal 8, Event Log "
+           "Term supplied stream,\n// Operation 24), by the atom's name: the string, which the host sends as its bytes in "
+           "UTF-8 (Execution Contract Logic confinement 10).\n"
+           f"export const streams: Record<string, string> = {json.dumps(streams, indent=1)};\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(src, encoding="utf-8")
+    print(f"{out}: {len(streams)} streams")
+    for a, s in streams.items():
+        print(f"  {a}: {s}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--journals" in argv: return print_journals(Path(argv[1]), Path(argv[argv.index("--journals") + 1]))  # noqa: E701
     if "--connector" in argv: return print_connector(Path(argv[1]), Path(argv[argv.index("--connector") + 1]))  # noqa: E701
     if "--owed" in argv:
         return print_owed(Path(argv[1]), Path(argv[argv.index("--owed") + 1]))
