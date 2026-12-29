@@ -161,7 +161,7 @@ def proof_folder(root, slug, defs, proved):
 
 class ProofPage(unittest.TestCase):
     """Unit `site: the Proof page names its proved patterns from the count`: a pattern is named when it has a statement
-    and none is open; the counts are shape_measure's own."""
+    and none is open or shown false; the counts are shape_measure's own."""
 
     def test_a_folder_with_one_open_statement_is_not_named(self):
         with tempfile.TemporaryDirectory() as d:
@@ -170,6 +170,14 @@ class ProofPage(unittest.TestCase):
             got = proof_stats(d, {"list": {"title": "List"}, "task": {"title": "Task"}})
         self.assertEqual(got["named"], ["List"])
         self.assertEqual((got["generated"], got["proved"], got["false"], got["open"]), (5, 4, 0, 1))
+
+    def test_a_statement_shown_false_names_no_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            proof_folder(d, "list", ["a", "b"], ["a"])
+            f = pathlib.Path(d) / "demos" / "todo" / "list" / "proof" / "list_proofs.v"
+            f.write_text(f.read_text(encoding="utf-8") + "Theorem b_is_false : ~ b. Proof. intro H. exact (H I). Qed.\n", encoding="utf-8")
+            got = proof_stats(d, {"list": {"title": "List"}})
+        self.assertEqual((got["named"], got["false"], got["open"]), ([], 1, 0))
 
     def test_no_statement_names_no_one(self):
         with tempfile.TemporaryDirectory() as d:
