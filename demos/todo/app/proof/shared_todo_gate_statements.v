@@ -812,26 +812,6 @@ Definition gate_changePassword_1_made : Prop :=
 Definition gate_changePassword_1_goes : Prop :=
   goes_on grace.shared_todo_service.changePassword 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
 
-(* read my email: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
-Definition gate_readMyEmail_known : Prop :=
-  gate_ends grace.shared_todo_service.readMyEmail 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).
-
-(* read my email, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
-Definition gate_readMyEmail_1_ends : Prop :=
-  gate_ends grace.shared_todo_service.readMyEmail 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_readMyEmail_1_first : Prop :=
-  gate_first grace.shared_todo_service.readMyEmail 1.
-
-Definition gate_readMyEmail_1_denies : Prop :=
-  gate_denies grace.shared_todo_service.readMyEmail 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_readMyEmail_1_made : Prop :=
-  check_made grace.shared_todo_service.readMyEmail 1.
-
-Definition gate_readMyEmail_1_goes : Prop :=
-  goes_on grace.shared_todo_service.readMyEmail 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
 (* read list: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_readList_known : Prop :=
   gate_ends grace.shared_todo_service.readList 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).
