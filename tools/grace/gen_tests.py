@@ -3,6 +3,11 @@
 assets/design/lowering-task.md, *Tests, generated with no AI*).
 
     python3 tools/grace/gen_tests.py library/atoms/task.idd <out dir> [Action ...]
+    python3 tools/grace/gen_tests.py library/apps/shared-todo/index.md demos/todo/app/gen
+
+An app page (the second form) is tested by its tables of runs, one test for each row, through the app's `act`: what
+stands before, the call and who makes it, the answer, what stands after (gen_app below). Its names are plain words,
+given, when, then; so are those of the atoms in PLAIN (List's, so far).
 
 Named actions are tested alone, as lower_actions.py lowers those alone (an atom built over sittings).
 
