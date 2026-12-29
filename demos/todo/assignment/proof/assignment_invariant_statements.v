@@ -6,6 +6,7 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.assignment grace.assignment_seam grace.assignment_service.
 Require Import assignment_answer_statements.   (* the invariants the answers take as owed *)
+Require Import host_laws.
 Require hydra.core.lib.ordering.   (* Hydra's order, which the printed service does not load *)
 
 (* The read after a call's writes, as the store keeps them (demos/todo/store/store.sdd: a put stands the
@@ -144,6 +145,8 @@ Definition invariant_8_1_kept_by_recall : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (out : grace.assignment_seam.RecallOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     recall rt reads assignmentId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.recallOutcome_writes out)).
@@ -153,6 +156,8 @@ Definition invariant_8_1_kept_by_recall_for_task : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (out : grace.assignment_seam.RecallForTaskOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     recallForTask rt reads taskRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.recallForTaskOutcome_writes out)).
@@ -162,6 +167,8 @@ Definition invariant_8_1_kept_by_release : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.ReleaseOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     release rt reads taskRef assigneeRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.releaseOutcome_writes out)).
@@ -216,6 +223,8 @@ Definition invariant_8_2_kept_by_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignOutcome),
     (* the invariant holds of the read *)
     invariant_8_2 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     reassign rt reads assignmentId newAssigneeRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.assignment_seam.reassignOutcome_writes out)).

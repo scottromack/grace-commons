@@ -58,7 +58,6 @@ Definition passes_recall (f : forall (_ : grace.assignment_seam.Runtime) , foral
   operation_39 f /\
   invariant_1_1_kept_by_recall f /\
   invariant_6_1_kept_by_recall f /\
-  invariant_8_1_kept_by_recall f /\
   invariant_8_2_kept_by_recall f /\
   invariant_2_1_unchanging_recall f.
 
@@ -80,7 +79,6 @@ Definition passes_recall_for_task (f : forall (_ : grace.assignment_seam.Runtime
   operation_52 f /\
   invariant_1_1_kept_by_recall_for_task f /\
   invariant_6_1_kept_by_recall_for_task f /\
-  invariant_8_1_kept_by_recall_for_task f /\
   invariant_8_2_kept_by_recall_for_task f.
 
 (* [Recall For Task]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
@@ -99,7 +97,6 @@ Definition passes_release (f : forall (_ : grace.assignment_seam.Runtime) , fora
   operation_70 f /\
   invariant_1_1_kept_by_release f /\
   invariant_6_1_kept_by_release f /\
-  invariant_8_1_kept_by_release f /\
   invariant_8_2_kept_by_release f.
 
 (* [Release]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
@@ -129,7 +126,6 @@ Definition passes_reassign (f : forall (_ : grace.assignment_seam.Runtime) , for
   invariant_1_1_kept_by_reassign f /\
   invariant_6_1_kept_by_reassign f /\
   invariant_8_1_kept_by_reassign f /\
-  invariant_8_2_kept_by_reassign f /\
   invariant_2_1_unchanging_reassign f.
 
 (* [Reassign]: a build that passes answers as the printed one does, on every call. Stated, not proved: the

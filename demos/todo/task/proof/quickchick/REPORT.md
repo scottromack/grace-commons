@@ -97,10 +97,15 @@ order as strings):
   carries a completion instant "#", which does not precede it; [Edit] stamps the last edit instant "a ", and the
   completion instant "#" now precedes it.
 
-The first three are the page finding the proofs already reported: the call stamps the clock's reading, and no rule
-says the clock never goes back (Execution Contract Logic confinement 7; page finding 104). The fourth holds only on a
-read the actions never reach, a pending task carrying a completion instant, which Invariant 7.3 alone does not rule
-out. So these are findings against the page, already filed, and none against the build.
+The first three were the page finding the proofs reported when this was written: the call stamps the clock's reading,
+and no rule said the clock never goes back (page finding 104). Since 2026-12-29 something holds the clock: Execution
+Contract Logic confinement 24 says a reading taken after a call's database read is no earlier than an instant the read
+holds that a call stamped as its own reading, Term now cites it, and the statement printer states each of the three under
+it as the named hypothesis `host_laws.clock_never_back` (host_laws.v, law 5), so they are proved of the printed code
+(task_invariants.v). The fourth held only on a read the actions never reach, a pending task carrying a completion
+instant, which Invariant 7.3 alone does not rule out; State 14 rules it out, [Edit]'s statement takes it as holding of
+the read, and each of the eight actions that writes keeps it. What is said above is what the run found then: none of the
+four was against the build.
 
 ## 5. The twins: 25 of 29 matched
 

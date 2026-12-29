@@ -8,7 +8,7 @@ Require Import Stdlib.Bool.Bool.
 Require Import hydra.lib.base.
 Require Import hydra.core.lib.equality hydra.core.lib.lists hydra.core.lib.logic hydra.core.lib.optionals.
 Require Import hydra.core.lib.ordering hydra.core.lib.strings.
-Require Import refusal_form call_form.
+Require Import refusal_form call_form host_laws.
 
 (* A record of the read after writes none of which writes a record: one the read held. *)
 Lemma fold_keeps {T W} (put : list T -> W -> list T) (ws : list W) (rs : list T) :
@@ -99,6 +99,10 @@ Ltac kept_close :=
         | solve [exfalso; hydra_facts; congruence]
         | solve [exfalso; kept_none]
         | solve [match goal with H : forall t : _, _ |- _ => eapply H; eauto; congruence end]
+        (* the call's own reading against an instant the read holds: the clock never goes back (host_laws.v, 5) *)
+        | solve [match goal with H : host_laws.clock_never_back _ _ _ |- _ =>
+                   repeat match goal with E : Some _ = Some _ |- _ => injection E as <- end;
+                   refine (H _ _); eexists; split; [eassumption | first [reflexivity | eassumption | congruence]] end]
         | solve [kept_member]
         | solve [kept_split; kept_close] ].
 
