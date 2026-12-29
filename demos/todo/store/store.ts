@@ -46,7 +46,8 @@ export type Check =
 
 /** What a commit writes. `remove` takes a record out (a new version saying it is gone; earlier versions stay
  *  readable, Database 5); `erase` removes every version, and only an action a specification declares calls it
- *  (Database 4, Database 5). `append` is a journal record, which a stand-in table keeps until Event Log is wired. */
+ *  (Database 4, Database 5). `append` is a journal record a stand-in table keeps, for an atom's own generated tests run alone (`run`); an app
+ *  action's journal records are Event Log's own events (`runApp`). */
 export type Write =
   | { kind: "put"; table: Table; record: Rec }
   | { kind: "remove"; table: Table; key: string }

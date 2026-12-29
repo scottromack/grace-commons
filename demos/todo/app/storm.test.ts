@@ -267,10 +267,12 @@ export async function play(p: Play, make: () => Promise<Store>): Promise<Ran> {
 // ---- the judges
 
 /** Every record of every table at the latest commit, as text, with what a run draws at random (a session's digest, a uuid) taken out. */
+/** A record as text, an event's data (Event Log's bytes, the JSON of the record a journal need appended) as the text it spells, so what a run draws at random inside it (an invitation's token digest) is taken out as it is in any other field. */
+const asText = (r: unknown) => JSON.stringify(r, (k, v) => (k === "data" && Array.isArray(v) && v.every((b) => Number.isInteger(b) && b >= 0 && b < 256) ? new TextDecoder().decode(Uint8Array.from(v)) : v));
 async function records(s: Store, sessions: string[]): Promise<Map<string, string[]>> {
   const snap = await s.snapshot(), out = new Map<string, string[]>();
   const norm = (t: string) => { let x = t; sessions.forEach((d, k) => (x = x.split(d).join(`<session ${k}>`))); return x.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "<uuid>").replace(/[0-9a-f]{64}/g, "<digest>"); };
-  for (const t of TABLES as Table[]) out.set(t.name, (await s.readSet(snap, t, [])).map((f) => norm(JSON.stringify(f.record))).sort());
+  for (const t of TABLES as Table[]) out.set(t.name, (await s.readSet(snap, t, [])).map((f) => norm(asText(f.record))).sort());
   return out;
 }
 const same = (x: unknown, sx: string[], y: unknown, sy: string[]) => {
@@ -378,6 +380,8 @@ export async function shrink(p: Play, make: () => Promise<Store>, limit = 160): 
 // ---- the tests
 
 /** What the same call leaves when its first answer was lost (Error model 1), by action: across every seed run. */
+/** Event Log's tables: the events a repeat appends again are not another record of the call's (a journal's records, as the stand-in's were not). */
+const LOG = [ATOMS["Event Log"].table.name, ...Object.values(ATOMS["Event Log"].tables ?? {}).map((t) => t.name)];
 const repeats = new Map<string, { n: number; again: number; second: number; refused: Map<string, number> }>();
 function tallyRepeats(ran: Ran) {
   for (const again of ran.log.filter((e) => e.repeatOf !== undefined)) {
@@ -386,7 +390,7 @@ function tallyRepeats(ran: Ran) {
     const keys = (e: Entry) => new Set(e.writes.map((w: any) => `${w.table?.name ?? w.journal}:${w.key ?? (w.record ? keyOf(w.table, w.record) : w.id)}`));
     const was = keys(first); t.n++;
     if (again.outcome?.tag !== "right") t.refused.set(again.outcome?.value?.tag ?? again.outcome?.tag ?? "threw", (t.refused.get(again.outcome?.value?.tag ?? again.outcome?.tag ?? "threw") ?? 0) + 1);
-    else if ([...keys(again)].some((k) => !was.has(k) && !k.includes("journal"))) t.second++;   // the repeat wrote a record the first call's commit did not: a second one
+    else if ([...keys(again)].some((k) => !was.has(k) && !LOG.some((n) => k.startsWith(`${n}:`)))) t.second++;   // the repeat wrote a record the first call's commit did not: a second one
     else t.again++;
   }
 }
