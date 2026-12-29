@@ -1,0 +1,59 @@
+# The placing, once, of the lists no person's order holds (unit `build: the lists no person's order holds are placed once,
+# by a script tried on a filled store`; Shared Todo's Term caller's order of lists: "placed once, at the bottom of its
+# subject's order in the order of the list ids, ascending, when this order lands on a deployment"). AI-built and counted
+# in ../CORNERS.md.
+
+# How it runs on Fly (once, by the operator, not by any test or build; not before the unit's report is read):
+#  1. Nothing stops: the build now serving and main's build read list Ordering's `list_entries` as they stand, and an entry
+#     the script writes is one the app's own Place Item writes (the rehearsal's old build read the placed store with the
+#     same answers). A call that places a list between the script's read and its commit makes the commit a Conflict, and
+#     nothing is placed.
+#  2. Reach `grace-todo-xtdb` by `fly proxy`; set GRACE_STORE=xtdb and XTDB_HOST, XTDB_PORT to the proxy.
+#  3. Run `npx tsx app/place-lists.ts --dry-run --copy <file 1>`; read the report: persons, grants counted, lists already
+#     placed, and each list it would place (person, list, place). The copy file is written even on a dry run.
+#  4. Run `npx tsx app/place-lists.ts --copy <file 2>` (a new file: an existing one is refused). One commit, all or none; a
+#     Conflict means a call came between the read and the commit and nothing was placed: run it again.
+#  5. Run it a third time with `--dry-run`: it reports no list to place.
+#  6. To go back to the old build: deploy it. It reads the placed store with the same answers; the placed entries stay and read
+#     as ordinary entries. To take the placing out, the copy file's `placed` names each entry written;
+#     delete those rows and the store is as it was read.
+
+Spec: The lists no person's order holds, placed once (script)
+
+Purpose:
+  A list granted to a person before list Ordering kept each person's order has no entry in that person's sequence. Place each such list once, at the bottom of its subject's order, in the order of the list ids, by the write list Ordering's own Place Item makes, so every list a person holds stands in their order, after a copy is taken of what was read.
+
+Owns:
+  ./place-lists.ts
+  ./place-lists.test.ts
+
+Can modify:
+  ./place-lists.ts
+  ./place-lists.test.ts
+
+References:
+  ../../../library/atoms/ordering.idd
+  ../../../library/apps/shared-todo/index.md
+  ../../../library/execution-contract.md
+  ../store/store.sdd
+  ./app.sdd
+  ./migrate-ordering.sdd
+
+Must:
+  Read the grants, the lists and list Ordering's entries at one snapshot (Execution Contract Database 2), and write the copy (every entry read, with its key and version, and every entry about to be placed) to a file that does not exist yet before any write to the store.
+  Refuse to write the store with no copy file named; with --dry-run, read, copy where a file is named, report, and write nothing to the store.
+  Count a person's list when the person holds an active grant on the scope `member` of a list that stands; an ended grant and a list that is deleted are not counted.
+  Place each counted list the person's sequence does not hold at the bottom, the lists of one person in list id order, each by list Ordering's Place Item of the person as the sequence key and the list id as the item, called as the app calls it and reading the placements made before it, so the place is the one the action gives.
+  Write every entry in one commit, all or none (Execution Contract Database 1), checked against the grants, lists and entries as read (Database 2), so a write that comes between the read and the commit answers Conflict and nothing is placed.
+  Read back after the commit: every placed entry under its person at its place.
+  Write nothing on a second run: every list already placed.
+  Run against no live store from a test: the tests use the store GRACE_STORE names (memory by default) and a fixture of lists granted and not placed.
+
+Depends on:
+  ../store/store.ts
+  ../store/runner.ts
+  ./app.ts
+
+Exposes:
+  placeLists(store, atoms, { copy, dryRun, write, beforeCommit, clock }): the placing, answering the grants counted, the persons, the lists already placed, each entry placed (person, list, place) and the commit's position
+  the command line: `npx tsx app/place-lists.ts --copy <file> [--dry-run]`, on the store GRACE_STORE names, as migrate-ordering.ts opens it

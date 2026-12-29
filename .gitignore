@@ -19,7 +19,7 @@ build-tlc/
 build/
 
 # Demos — committed source, but exclude build artifacts and runtime data.
-demos/*/node_modules/
+demos/*/node_modules
 demos/*/.deno/
 demos/*/data/
 demos/*/public/styles.css
