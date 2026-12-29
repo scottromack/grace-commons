@@ -80,7 +80,7 @@ PRINTED = PROOF / "printed"
 
 
 def pretest(page: Path = PAGE) -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
 
@@ -296,7 +296,7 @@ def case_task() -> None:
 def case_list() -> None:
     # List, the second atom: every refusal of an action ruled out, the seam's invalid-request included
     lpage, lproof = ROOT / "library" / "atoms" / "list.idd", ROOT / "demos" / "todo" / "list" / "proof"
-    lpre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage)],
+    lpre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage), "--no-locks"],
                                      capture_output=True, text=True, check=True).stdout)
     lp = RS.Printer(lpage, lpre, lproof / "printed")
     lst, lun = lp.run()
@@ -653,6 +653,27 @@ def case_invariants() -> None:
     check("Event Log: an invariant of two records in an order is unstated and says so; Append's put reads the row of the stream",
           "order of two records" in ewhy.get("Invariant 3.2", "") and "put_eventLogStreams" in einv.module(ekept),
           (sorted(s.name for s in ekept), ewhy))
+    # a number below its group's next number (unit `proof: a stream's next number stands above its events, and no printed
+    # statement is shown false`): Invariant 4.2, and Invariant 3.1 under it
+    e31, e42 = (next((s for s in ekept if s.label == f"Invariant {n}"), None) for n in ("3.1", "4.2"))
+    check("Event Log: Invariant 4.2 is stated of the stream's own row, or of the number the page begins it at where the read holds "
+          "none, [Append] keeps it, and Invariant 3.1 by [Append] takes it as holding of the read",
+          e42 and e31 and "    invariant_4_2 rt reads ->\n    grace.event_log_service.append" in e31.text
+          and "nextSequenceNumber = 1%Z" in einv.defs["invariant_4_2"][1]
+          and "row_before ++ row :: row_after" in einv.defs["invariant_4_2"][1], (e31 and e31.text, e42 and e42.text))
+
+    def without(rule: str) -> tuple[list, dict]:
+        p3 = RS.Printer(ep.page, pretest(ep.page), ROOT / "demos" / "todo" / "event-log" / "proof" / "printed")
+        p3.page_text = re.sub(rf"(?m)^\s*{re.escape(rule)}: .+\n", "", p3.page_text)
+        k3, u3 = RS.Invariants(p3).run({n for s in eans for n in s.owed})
+        return k3, {u["label"]: u["why"] for u in u3}
+    k42, _ = without("Invariant 4.2")
+    b31 = next(s for s in k42 if s.label == "Invariant 3.1")
+    check("Event Log: a page that does not say Invariant 4.2 prints Invariant 3.1 by [Append] with no such premise, which is false",
+          "invariant_4_2" not in b31.text and not [s for s in k42 if s.label == "Invariant 4.2"], b31.text)
+    k5, w5 = without("State 5")
+    check("Event Log: where no rule begins the number, Invariant 4.2 is unstated and says so",
+          not [s for s in k5 if s.label == "Invariant 4.2"] and "begins the next sequence number" in w5.get("Invariant 4.2", ""), w5)
 
 
 def case_ordering() -> None:

@@ -149,7 +149,7 @@ def main(argv: list[str]) -> int:
     page, built, render = Path(argv[1]), Path(argv[2]), Path(argv[3])
     lx = R.build_lexicon(page)
     atom = page.stem
-    pt = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    pt = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                                    capture_output=True, text=True, check=True).stdout)
     kinds = {r["label"]: r["kind"] for r in R.run(page, pt)}
     # the pin: the commit the page stands at, so the spec names what the code was built from

@@ -1,0 +1,77 @@
+atom	rules	print back	said or listed	silent	closed words
+actor-identity	115	0	9	0	18
+approval-step	135	0			19
+assignment	109	0	16	0	17
+calendar-time	71	0			4
+capability	209	0			20
+capacity-constraint-enforcement	174	0			29
+cart	79	0			12
+category	85	2			10
+comment	71	1			10
+communication	90	0			9
+compensating-workflow	91	0			11
+condition-register	109	0			13
+consent	146	1			24
+contact-layer	276	25			28
+credential	227	0	36	0	58
+delegation	105	0			14
+deletion-record	93	2	10	0	13
+dropped-connection	34	6			18
+due-date	37	0	0	0	1
+duplicate-prevention	40	0			15
+durable-intent	319	39			42
+erasable-content	45	0			7
+escalation	89	21			35
+event-log	96	0	0	0	27
+event-type	59	1			6
+favorite	59	0	0	0	8
+gift-card	75	4			18
+idempotency-result-memo	51	1			7
+invitation	171	0	13	0	27
+lease	149	2			34
+legal-hold	126	0			24
+list	40	0	0	0	5
+medication-order	200	0			29
+message-delivery	75	1			10
+moderation	71	0			11
+money	82	1			11
+notification	138	0	4	0	28
+notification-preference	184	1			32
+observation	137	1			14
+open-time	48	0			11
+ordering	40	0	1	0	6
+owed-record	91	0			15
+parent-link	37	0			6
+party-identity	146	2			27
+permissions	117	3	10	0	31
+post	66	0			7
+product-catalog	78	0			7
+profile	60	3	1	0	14
+provenance	167	0			17
+provisional-commitment	146	0			23
+punch-card	71	2			18
+quorum	63	0			4
+rate-limit	34	0			7
+reaction	73	0			8
+recurrence	72	0			5
+registered-client	46	2			3
+restorable-delete	55	0			10
+retention-window	148	1			24
+role	66	1			9
+sealer	78	2			21
+selective-disclosure	97	1			14
+session	182	0	27	0	31
+shipping-option	67	0			8
+sign-in-attempts	46	0			4
+signing-key-ring	51	0			0
+state-machine	144	2			15
+subscription	87	2			21
+subset-proof	48	1			13
+sweep	142	17			25
+tag	50	0			7
+tamper-evidence	106	0			15
+task	174	2	7	0	27
+task-relation	41	0			4
+tenure	88	1			13
+waitlist	106	0			14
+total	7593	151	134	0	1202
