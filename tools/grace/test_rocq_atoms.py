@@ -86,11 +86,14 @@ class Lowered(unittest.TestCase):
     a page stops lowering is a red`): two page changes each stopped a printed function of an atom the to-do app uses, and
     no test said so. The app is built from its pins, so nothing a person uses was wrong; the next build of either atom
     would have come out without the function. For each atom with a proof folder's printed modules, every function its printed
-    service module defines is one lower_actions.py lowers from the live page. No Hydra and no Rocq: the lowering alone."""
+    service module defines is one lower_actions.py lowers from the live page, and every action of the live page lowers: the
+    folder alone cannot say what it never held (Assignment's [Reassign For Task], which a review round's cure of Operation
+    62 stopped at f1db54fc). No Hydra and no Rocq: the lowering alone."""
 
     @staticmethod
     def lost(printed: Path) -> str:
-        """What of the atom's printed service module the live page no longer lowers, with the tool's own stop, or ''."""
+        """What of the atom's printed service module, or of the live page's actions, the live page does not lower, with the
+        tool's own stop, or ''."""
         atom = printed.parent.parent.name
         mod = atom.replace("-", "_")
         page, svc = HERE.parents[1] / "library" / "atoms" / f"{atom}.idd", printed / "grace" / f"{mod}_service.v"
@@ -103,12 +106,12 @@ class Lowered(unittest.TestCase):
             out = Path(td) / "grace" / f"{mod}_service.json"
             got = {d["term"]["name"].rsplit(".", 1)[1] for d in json.loads(out.read_text(encoding="utf-8"))["definitions"]} \
                 if out.is_file() else set()
-        if not had - got:
+        if not had - got and low["lowered"] == "yes":
             return ""
-        return f"{atom}: the printed {', '.join(sorted(had - got))} no longer lowers: " + (
+        return f"{atom}: {'the printed ' + ', '.join(sorted(had - got)) + ' no longer lowers' if had - got else 'an action does not lower'}: " + (
             "; ".join(f"stopped {s['action']} at {s['label']}: {s['why']}" for s in low["stops"]) or low["lowered"])
 
-    def test_every_printed_function_is_lowered_from_the_live_page(self):
+    def test_every_printed_function_and_every_action_is_lowered_from_the_live_page(self):
         folders = sorted((HERE.parents[1] / "demos" / "todo").glob("*/proof/printed"))
         with ThreadPoolExecutor(max_workers=4) as pool:
             red = [r for r in pool.map(self.lost, folders) if r]
