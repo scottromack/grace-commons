@@ -520,6 +520,7 @@ Ltac bond_proof p :=
   cbv beta zeta iota in H;
   repeat (match type of H with context [if ?b then _ else _] => key_split b end; cbn [andb orb negb] in H; try discriminate H);
   try (injection H as <-; destruct Hq as [<-|[]]; cbn in Hqa, Hqb; first [discriminate Hqa | discriminate Hqb]);
+  try (injection H as <-; unfold hydra.core.lib.lists.map in Hq; apply in_map_iff in Hq; destruct Hq as [? [<- _]]; cbn in Hqa, Hqb; first [discriminate Hqa | discriminate Hqb]);
   (injection H as <-; destruct Hq as [<-|[]]; cbn in Hqk; injection Hqk as <-;
     let L := fresh "L" in
     assert (L : (Z.of_nat p < hydra.core.lib.lists.length d)%Z) by (hydra_facts; lia);
