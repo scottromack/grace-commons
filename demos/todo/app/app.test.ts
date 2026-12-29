@@ -44,15 +44,6 @@ test("make list, then read my lists answers it with its name and author, a new l
   assert.ok(mine.every((l: any) => l.author === "ana"));
 });
 
-test("add task places each new task at the bottom; read list answers them in order with places", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const t1 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  const t2 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
-  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
-  assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t1, 1], [t2, 2]]);
-});
-
 test("read list keeps each task's number in the whole sequence: a removed task between two others leaves its number out of the places, and the others are not renumbered (the read list row)", async () => {
   const s = await store(); const a = await signIn(s, "ana");
   const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
@@ -139,8 +130,7 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   const done = tasksOf(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === t);
   assert.equal(done.state.tag, "done");
   assert.deepEqual([done.completedBy.value, done.completedByShownName], ["ana", "Ana"]);
-  // a second check-off inside the week: Task refuses it for complete; move answers not-known (App check 5)
-  assert.equal(refused(await act(s, deps(), "complete", a, { "list id": l, "task id": t })), "notPending");
+  // a second check-off inside the week is a run of complete (shared_todo.test.ts); move answers not-known (App check 5)
   assert.equal(refused(await act(s, deps(), "move task", a, { "list id": l, "task id": t, place: 2 })), "notKnown");
   // reopen task unchecks it
   ok(await act(s, deps(), "reopen task", a, { "list id": l, "task id": t }));
@@ -157,19 +147,18 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   assert.ok(tasksOf(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
   clock += 1000;
   assert.ok(!tasksOf(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
-  assert.equal(refused(await act(s, deps(), "complete", a2, { "list id": l, "task id": t })), "notKnown");
   assert.equal(refused(await act(s, deps(), "move task", a2, { "list id": l, "task id": t, place: 1 })), "notKnown");
   // and reopen task answers not-known past its week (Jobs 3's check)
   assert.equal(refused(await act(s, deps(), "reopen task", a2, { "list id": l, "task id": t })), "notKnown");
 });
 
-test("Job 4, keep it the author's list: a non-author's rename, delete list, add, edit, reorder or delete is refused", async () => {
+test("Job 4, keep it the author's list: a non-author's rename, delete list, edit, reorder or delete is refused", async () => {
   const s = await store(); const a = await signIn(s, "ana"); const b = await signIn(s, "bo");
   const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
   const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
   const tries: [string, Record<string, unknown>][] = [
     ["rename list", { "list id": l, name: "mine" }], ["delete list", { "list id": l }],
-    ["add task", { "list id": l, description: "x" }], ["edit task", { "list id": l, "task id": t, "new description": "x" }],
+    ["edit task", { "list id": l, "task id": t, "new description": "x" }],
     ["move task", { "list id": l, "task id": t, place: 1 }], ["delete task", { "list id": l, "task id": t }],
   ];
   for (const [action, input] of tries) assert.equal(refused(await act(s, deps(), action, b, input)), "denied", action);
@@ -207,22 +196,18 @@ test("Job 5, the open count: read my lists answers each list with its pending ta
   assert.equal(again.find((x: any) => x.listId === l).pendingTaskCount, 3);
 });
 
-test("a task carries a note: add task gives it, edit task replaces it, a blank new note leaves none (Task Operation 77, 80)", async () => {
+// what add task does with a note is the generated tests' (shared_todo.test.ts, from the runs of add task on the app's page)
+test("edit task replaces a task's note, and a blank new note leaves none (Task Operation 80)", async () => {
   const s = await store(); const a = await signIn(s, "ana");
   const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
   const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk", note: "  the oat kind " }));
-  const plain = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
   const note = async (id: string) =>
     tasksOf(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === id).note;
-  assert.deepEqual(await note(t), { tag: "given", value: "the oat kind" });
-  assert.deepEqual(await note(plain), { tag: "none" });
   // the same words, a new note: the note alone changes
   ok(await act(s, deps(), "edit task", a, { "list id": l, "task id": t, "new description": "milk", "new note": "two litres" }));
   assert.deepEqual(await note(t), { tag: "given", value: "two litres" });
   ok(await act(s, deps(), "edit task", a, { "list id": l, "task id": t, "new description": "milk", "new note": "  " }));
   assert.deepEqual(await note(t), { tag: "none" });
-  const long = "x".repeat(4097);
-  assert.equal(refused(await act(s, deps(), "add task", a, { "list id": l, description: "jam", note: long })), "invalidNote");
 });
 
 test("make list grants the author both scopes, as two calls (its row); read list carries no shown name for a pending task", async () => {
@@ -613,13 +598,12 @@ test("Job 7: the author cancels a pending invitation; no one reads it after, and
   assert.equal(refused(await act(s, deps(), "cancel invitation", A.session, { "list id": l, "invitation id": accepted.invitationId })), "alreadyResolved");
 });
 
-test("Job 3, the first check-off wins and its completer shows; the second is refused", async () => {
+test("Job 3, the first check-off's completer shows to everyone on the list", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
   const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
   const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
   ok(await act(s, deps(), "accept", B.session, { "invitation token": (await invite(s, A.session, l, "bea@example.com")).mail.token }));
   ok(await act(s, deps(), "complete", B.session, { "list id": l, "task id": t }));
-  assert.equal(refused(await act(s, deps(), "complete", A.session, { "list id": l, "task id": t })), "notPending");
   for (const who of [A.session, B.session]) {
     const row = tasksOf(await act(s, deps(), "read list", who, { "list id": l }))[0];
     assert.deepEqual([row.state.tag, row.completedBy.value, row.completedByShownName], ["done", B.actor, "Bea"]);
@@ -1187,15 +1171,6 @@ test("AI members (App check 74, 75; App permission 41, 42, 49, 50): an author ma
 // answers not-known and commits nothing (Bonds Key 22, Key 24; the Actions section: the list id of a list touch by List's
 // Read List). List's Delete List leaves the author's grant, so the gate passes and the list id's own check answers.
 const everything = async (s: Store) => { const snap = await s.snapshot(); return Promise.all(TABLES.map((t) => s.readSet(snap, t, []))); };
-test("add task on a deleted list answers not-known and writes nothing (Bonds Key 22, Key 24)", async () => {
-  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
-  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
-  ok(await act(s, deps(), "delete list", A.session, { "list id": l }));
-  const before = await everything(s);
-  assert.equal(refused(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" })), "notKnown");
-  assert.deepEqual(await everything(s), before);
-});
-
 test("add agent on a deleted list answers not-known and writes nothing (Bonds Key 22, Key 24)", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
   const agent = ok(await act(s, deps(), "make agent", A.session, { "user name": "Claude" }));

@@ -41,12 +41,16 @@ def list_checks() -> list[str]:
     """List's forms: six checks, each one a form Task's page does not use."""
     src, stops = GT.gen(LIST, pretest(LIST))
     fails = []
-    n = src.count("\ntest(\"Operation ")
-    c, k = src.count("\ntest(\"case row "), src.count("\ntest(\"Check ")
+    # List's tests are named in plain words (unit `tests: two of the to-do app's actions, given, when and then from its page`):
+    # a guard's test carries its rule's label in a comment, a Check's test says what an auditor finds
+    k = src.count('then an auditor finds')
+    n = len(re.findall(r"\n  // Operation \d+, (?:fires|does not fire)", src))
+    c = src.count('\ntest("given ') - n - k - src.count("\n  // Execution Contract Input 3, ")
     if stops or (n, c, k) != (15, 12, 6):
         fails.append(f"List: stops {stops}, {n} guard, {c} case-row, {k} property tests, not 15, 12, 6")
     for want, why in (
-            ('"Operation 2 fires (2 of 2): [Make List] answers invalidName"', "an OR guard's second firing world"),
+            ('"given the name exceeds the string cap, when Make List is called, then it answers invalid-name"',
+             "an OR guard's second firing world"),
             (f'makeList(rt, inj, "{"x" * 1024}", "a author")', "an OR guard's boundary, both disjuncts false"),
             ('assert.equal(r.value.answer, "ok");', "[Ok], an answer member that is no refusal"),
             ('assert.deepEqual(r.value.answer, { tag: "found", value: { name: me.name, author: me.author } });',
@@ -55,14 +59,55 @@ def list_checks() -> list[str]:
             ("readList(rt, inj, (7 as any))", "a list id that is no string"),
             ("h.creates", "Check 1.2, the key minted twice"),
             ('allocatedListId: "l4", lists: [', "the read named from the record"),
-            ('"Execution Contract Input 3 fires (3 of 3): [Rename List] answers invalidRequest"',
+            ('"given the list id exceeds the string cap, when Rename List is called, then it answers invalid-request"',
              "the seam's guard (Input 1 to 3): a malformed list id, a malformed name, a list id over the cap")):
         if want not in src:
             fails.append(f"List: missing {why}: {want}")
-    if src.count('\ntest("Execution Contract Input 3 ') != 10:
+    if src.count("\n  // Execution Contract Input 3, ") != 10:
         fails.append("List: the seam's guard has not 10 tests (Make 2+1, Rename 3+1, Delete 2+1)")
     if any(g.get("seam") for a in G.group(PAGE, pretest()).values() for g in a["guard"]):
         fails.append("Task took a seam guard, though no refuses line of it names invalid-request")
+    return fails
+
+
+def app_tests() -> list[str]:
+    """The to-do app's tests, one for each row of the tables of runs under its Example section (unit `tests: two of the
+    to-do app's actions, given, when and then from its page`): each row a test named in plain words, a row in a form the
+    generator does not read stopping it at that row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "apps" / "shared-todo" / "index.md"
+    src, stops = GT.gen_app(page)
+    if stops or src.count("\ntest(") != 19:
+        fails.append(f"the app: stops {stops}, {src.count(chr(10) + 'test(')} tests, not 19 (11 runs of add task, 8 of complete)")
+    for want, why in (
+            ('then it answers the new task\'s id and home reads 1 milk"', "add task's first run"),
+            ('when no one calls complete on home with milk, then it answers invalid and nothing changes', "a call with no session"),
+            ('await w.holds("home", ["milk", "eggs"]);', "what stands before, each task by its words"),
+            ('assert.equal(w.refused(out), "notPending");', "an answer that is a refusal, in the page's own tag"),
+            ('assert.deepEqual(await w.everything(), before);', "`unchanged`, the whole store as it was"),
+            ('"x".repeat(1025)', "a description one over the cap, the cap read from Task's page")):
+        if want not in src:
+            fails.append(f"the app: missing {why}: {want}")
+    for t in re.findall(r'^test\((".*?"), async', src, re.M):
+        if not t.startswith('"given ') or re.search(r"(?:Operation|Check|Key|App) \d|case row|\bfires\b", t):
+            fails.append(f"the app: a name that is no given, when, then, or carries a label: {t[:80]}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| ana has the list home | ana: add task(home, \" \") |", "| ana has the list home; home hums a tune | ana: add task(home, \" \") |", "a fact in no form"),
+                ("| ana has the list home | no session: add task(home, \"milk\") | invalid |", "| ana has the list home | ana: add task(home, \"milk\") | a fine thing |", "an answer in no form"),
+                ("| ana: complete(home, milk) | ok | home reads: 1 milk (done by ana), 2 eggs |", "| ana: complete(home, milk) | ok | home shows: 1 milk |", "an After in no form"),
+                ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not")):
+            p = Path(d) / "shared-todo" / "index.md"
+            p.parent.mkdir(exist_ok=True)
+            if old not in text:
+                fails.append(f"the app: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            _, st = GT.gen_app(p)
+            if not st:
+                fails.append(f"the app: {why} did not stop the generation")
     return fails
 
 
@@ -248,12 +293,13 @@ def main() -> int:
     except GT.Stop:
         pass
     fails += list_checks()
+    fails += app_tests()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {28 - min(28, len(fails))} of 28")
+    print(f"test_gen_tests: {29 - min(29, len(fails))} of 29")
     return 1 if fails else 0
 
 
