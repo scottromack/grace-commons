@@ -1397,7 +1397,7 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
                 continue
             i = sum(x.startswith("CHECKS.push") for x in tests)   # the Check's index in CHECKS, comments aside
             tests.append(f"CHECKS.push((h) => {pred});\n"
-                         f"test({json.dumps(label + ' holds over ' + str(SEEDS) + ' seeded sequences of ' + str(STEPS) + ' calls')}, async () => {{\n"
+                         f"test({json.dumps((f'given {STEPS} calls at a time in {SEEDS} seeded sequences, then an auditor finds ' + re.sub(r'(?<![A-Za-z])[A-Z]{2,}(?![A-Za-z])', lambda m: m[0].lower(), re.sub(r'^An auditor MUST find,? ', '', re.sub(r'\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; |, )?)+\)\.?$', '', body)).rstrip('.'))) if GT.PLAIN_ON else label + ' holds over ' + str(SEEDS) + ' seeded sequences of ' + str(STEPS) + ' calls')}, async () => {{\n"
                          f"  // {label}: {body}\n"
                          f"  assert.equal(await property({i}), null);\n}});\n")
         except Stop as e:

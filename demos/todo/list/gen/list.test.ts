@@ -1,8 +1,9 @@
 // Note: this is an automatically generated file. Do not edit.
 // Generated from library/atoms/list.idd by tools/grace/gen_tests.py: two tests for each guard,
-// one where it fires and one where it does not, each named by the rule it tests, then one test for
-// each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
-// for each Check over seeded call sequences (tools/grace/gen_checks.py).
+// one where it fires and one where it does not, then one test for each world of each case-table row
+// (tools/grace/gen_cases.py), then a property test for each Check over seeded call sequences
+// (tools/grace/gen_checks.py). Each is named in plain words, given, when, then; the rule it tests is
+// the comment under its name.
 // no test of its own, line 77: a writing action, an input is no string, or the list id is over the string cap answers [Invalid Request]; its clauses are the guards' (Execution Contract Input 3, Execution Contract Input 2)
 // no test of its own, line 78: a writing action, the list id is blank, or the name or the author is blank or over the string cap answers [Invalid Id] for a blank list id, [Invalid Name] for a name blank or over the string cap, [Invalid Author] for an author blank or over the string cap; with two at once, the last row of this table decides; its clauses are the guards' (Operation 1, Operation 2, Operation 3)
 // not the service's: line 79: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
@@ -16,7 +17,8 @@ import { rt } from "./list-test-runtime.js";
 const outcome = (r: any) => r.tag === "left" ? `left:${r.value.tag}` : "right";
 const changed = (a: any, b: any) => Object.keys(a).filter((f) => JSON.stringify(a[f]) !== JSON.stringify(b[f])).sort();
 
-test("Execution Contract Input 3 fires (1 of 2): [Make List] answers invalidRequest", async () => {
+test("given the name is malformed, when Make List is called, then it answers invalid-request", async () => {
+  // Execution Contract Input 3, fires (1 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -24,7 +26,8 @@ test("Execution Contract Input 3 fires (1 of 2): [Make List] answers invalidRequ
   assert.equal(outcome(await makeList(rt, inj, "x\udc00", "a author")), "left:invalidRequest");
 });
 
-test("Execution Contract Input 3 fires (2 of 2): [Make List] answers invalidRequest", async () => {
+test("given the author is malformed, when Make List is called, then it answers invalid-request", async () => {
+  // Execution Contract Input 3, fires (2 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -32,7 +35,8 @@ test("Execution Contract Input 3 fires (2 of 2): [Make List] answers invalidRequ
   assert.equal(outcome(await makeList(rt, inj, "a name", "x\udc00")), "left:invalidRequest");
 });
 
-test("Execution Contract Input 3 does not fire: [Make List] answers right", async () => {
+test("given the name is not malformed and the author is not malformed, when Make List is called, then it does not answer invalid-request", async () => {
+  // Execution Contract Input 3, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -40,7 +44,8 @@ test("Execution Contract Input 3 does not fire: [Make List] answers right", asyn
   assert.equal(outcome(await makeList(rt, inj, "a name", "a author")), "right");
 });
 
-test("Operation 2 fires (1 of 2): [Make List] answers invalidName", async () => {
+test("given the name equals blank, when Make List is called, then it answers invalid-name", async () => {
+  // Operation 2, fires (1 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -48,7 +53,8 @@ test("Operation 2 fires (1 of 2): [Make List] answers invalidName", async () => 
   assert.equal(outcome(await makeList(rt, inj, "  ", "a author")), "left:invalidName");
 });
 
-test("Operation 2 fires (2 of 2): [Make List] answers invalidName", async () => {
+test("given the name exceeds the string cap, when Make List is called, then it answers invalid-name", async () => {
+  // Operation 2, fires (2 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -56,7 +62,8 @@ test("Operation 2 fires (2 of 2): [Make List] answers invalidName", async () => 
   assert.equal(outcome(await makeList(rt, inj, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "a author")), "left:invalidName");
 });
 
-test("Operation 2 does not fire: [Make List] answers right", async () => {
+test("given the name does not equal blank and the name does not exceed the string cap, when Make List is called, then it does not answer invalid-name", async () => {
+  // Operation 2, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -64,7 +71,8 @@ test("Operation 2 does not fire: [Make List] answers right", async () => {
   assert.equal(outcome(await makeList(rt, inj, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "a author")), "right");
 });
 
-test("Operation 3 fires (1 of 2): [Make List] answers invalidAuthor", async () => {
+test("given the author equals blank, when Make List is called, then it answers invalid-author", async () => {
+  // Operation 3, fires (1 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -72,7 +80,8 @@ test("Operation 3 fires (1 of 2): [Make List] answers invalidAuthor", async () =
   assert.equal(outcome(await makeList(rt, inj, "a name", "  ")), "left:invalidAuthor");
 });
 
-test("Operation 3 fires (2 of 2): [Make List] answers invalidAuthor", async () => {
+test("given the author exceeds the string cap, when Make List is called, then it answers invalid-author", async () => {
+  // Operation 3, fires (2 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -80,7 +89,8 @@ test("Operation 3 fires (2 of 2): [Make List] answers invalidAuthor", async () =
   assert.equal(outcome(await makeList(rt, inj, "a name", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")), "left:invalidAuthor");
 });
 
-test("Operation 3 does not fire: [Make List] answers right", async () => {
+test("given the author does not equal blank and the author does not exceed the string cap, when Make List is called, then it does not answer invalid-author", async () => {
+  // Operation 3, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -88,7 +98,8 @@ test("Operation 3 does not fire: [Make List] answers right", async () => {
   assert.equal(outcome(await makeList(rt, inj, "a name", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")), "right");
 });
 
-test("Execution Contract Input 3 fires (1 of 3): [Rename List] answers invalidRequest", async () => {
+test("given the list id is malformed, when Rename List is called, then it answers invalid-request", async () => {
+  // Execution Contract Input 3, fires (1 of 3)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -96,7 +107,8 @@ test("Execution Contract Input 3 fires (1 of 3): [Rename List] answers invalidRe
   assert.equal(outcome(await renameList(rt, inj, "x\udc00", "a name")), "left:invalidRequest");
 });
 
-test("Execution Contract Input 3 fires (2 of 3): [Rename List] answers invalidRequest", async () => {
+test("given the name is malformed, when Rename List is called, then it answers invalid-request", async () => {
+  // Execution Contract Input 3, fires (2 of 3)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -104,7 +116,8 @@ test("Execution Contract Input 3 fires (2 of 3): [Rename List] answers invalidRe
   assert.equal(outcome(await renameList(rt, inj, "l1", "x\udc00")), "left:invalidRequest");
 });
 
-test("Execution Contract Input 3 fires (3 of 3): [Rename List] answers invalidRequest", async () => {
+test("given the list id exceeds the string cap, when Rename List is called, then it answers invalid-request", async () => {
+  // Execution Contract Input 3, fires (3 of 3)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -112,7 +125,8 @@ test("Execution Contract Input 3 fires (3 of 3): [Rename List] answers invalidRe
   assert.equal(outcome(await renameList(rt, inj, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "a name")), "left:invalidRequest");
 });
 
-test("Execution Contract Input 3 does not fire: [Rename List] answers unknownList", async () => {
+test("given the list id is not malformed and the name is not malformed and the list id does not exceed the string cap, when Rename List is called, then it does not answer invalid-request but unknown-list", async () => {
+  // Execution Contract Input 3, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -120,7 +134,8 @@ test("Execution Contract Input 3 does not fire: [Rename List] answers unknownLis
   assert.equal(outcome(await renameList(rt, inj, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "a name")), "left:unknownList");
 });
 
-test("Operation 1 fires: [Rename List] answers invalidId", async () => {
+test("given the list id equals blank, when Rename List is called, then it answers invalid-id", async () => {
+  // Operation 1, fires
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -128,7 +143,8 @@ test("Operation 1 fires: [Rename List] answers invalidId", async () => {
   assert.equal(outcome(await renameList(rt, inj, "  ", "a name")), "left:invalidId");
 });
 
-test("Operation 1 does not fire: [Rename List] answers right", async () => {
+test("given the list id does not equal blank, when Rename List is called, then it does not answer invalid-id", async () => {
+  // Operation 1, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -136,7 +152,8 @@ test("Operation 1 does not fire: [Rename List] answers right", async () => {
   assert.equal(outcome(await renameList(rt, inj, "l1", "a name")), "right");
 });
 
-test("Operation 2 fires (1 of 2): [Rename List] answers invalidName", async () => {
+test("given the name equals blank, when Rename List is called, then it answers invalid-name", async () => {
+  // Operation 2, fires (1 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -144,7 +161,8 @@ test("Operation 2 fires (1 of 2): [Rename List] answers invalidName", async () =
   assert.equal(outcome(await renameList(rt, inj, "l1", "  ")), "left:invalidName");
 });
 
-test("Operation 2 fires (2 of 2): [Rename List] answers invalidName", async () => {
+test("given the name exceeds the string cap, when Rename List is called, then it answers invalid-name", async () => {
+  // Operation 2, fires (2 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -152,7 +170,8 @@ test("Operation 2 fires (2 of 2): [Rename List] answers invalidName", async () =
   assert.equal(outcome(await renameList(rt, inj, "l1", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")), "left:invalidName");
 });
 
-test("Operation 2 does not fire: [Rename List] answers right", async () => {
+test("given the name does not equal blank and the name does not exceed the string cap, when Rename List is called, then it does not answer invalid-name", async () => {
+  // Operation 2, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -160,7 +179,8 @@ test("Operation 2 does not fire: [Rename List] answers right", async () => {
   assert.equal(outcome(await renameList(rt, inj, "l1", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")), "right");
 });
 
-test("Operation 5 fires: [Rename List] answers unknownList", async () => {
+test("given no list exists for the list id, when Rename List is called, then it answers unknown-list", async () => {
+  // Operation 5, fires
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -168,7 +188,8 @@ test("Operation 5 fires: [Rename List] answers unknownList", async () => {
   assert.equal(outcome(await renameList(rt, inj, "l9", "a name")), "left:unknownList");
 });
 
-test("Operation 5 does not fire: [Rename List] answers right", async () => {
+test("given a list exists for the list id, when Rename List is called, then it does not answer unknown-list", async () => {
+  // Operation 5, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -176,7 +197,8 @@ test("Operation 5 does not fire: [Rename List] answers right", async () => {
   assert.equal(outcome(await renameList(rt, inj, "l1", "a name")), "right");
 });
 
-test("Execution Contract Input 3 fires (1 of 2): [Delete List] answers invalidRequest", async () => {
+test("given the list id is malformed, when Delete List is called, then it answers invalid-request", async () => {
+  // Execution Contract Input 3, fires (1 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -184,7 +206,8 @@ test("Execution Contract Input 3 fires (1 of 2): [Delete List] answers invalidRe
   assert.equal(outcome(await deleteList(rt, inj, "x\udc00")), "left:invalidRequest");
 });
 
-test("Execution Contract Input 3 fires (2 of 2): [Delete List] answers invalidRequest", async () => {
+test("given the list id exceeds the string cap, when Delete List is called, then it answers invalid-request", async () => {
+  // Execution Contract Input 3, fires (2 of 2)
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -192,7 +215,8 @@ test("Execution Contract Input 3 fires (2 of 2): [Delete List] answers invalidRe
   assert.equal(outcome(await deleteList(rt, inj, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")), "left:invalidRequest");
 });
 
-test("Execution Contract Input 3 does not fire: [Delete List] answers right", async () => {
+test("given the list id is not malformed and the list id does not exceed the string cap, when Delete List is called, then it does not answer invalid-request", async () => {
+  // Execution Contract Input 3, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -200,7 +224,8 @@ test("Execution Contract Input 3 does not fire: [Delete List] answers right", as
   assert.equal(outcome(await deleteList(rt, inj, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")), "right");
 });
 
-test("Operation 1 fires: [Delete List] answers invalidId", async () => {
+test("given the list id equals blank, when Delete List is called, then it answers invalid-id", async () => {
+  // Operation 1, fires
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -208,7 +233,8 @@ test("Operation 1 fires: [Delete List] answers invalidId", async () => {
   assert.equal(outcome(await deleteList(rt, inj, "  ")), "left:invalidId");
 });
 
-test("Operation 1 does not fire: [Delete List] answers right", async () => {
+test("given the list id does not equal blank, when Delete List is called, then it does not answer invalid-id", async () => {
+  // Operation 1, does not fire
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -216,7 +242,7 @@ test("Operation 1 does not fire: [Delete List] answers right", async () => {
   assert.equal(outcome(await deleteList(rt, inj, "l1")), "right");
 });
 
-test("case row 134: [Make List] a name and an author answers the new list id", async () => {
+test("given a name and an author, when Make List is called, then it answers the new list id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -237,7 +263,7 @@ test("case row 134: [Make List] a name and an author answers the new list id", a
   assert.equal(recs[0].author, "a author");
 });
 
-test("case row 156: [Rename List] the call is admitted, the list exists and the name differs answers [Ok]", async () => {
+test("given the call is admitted, the list exists and the name differs, when Rename List is called, then it answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -257,7 +283,7 @@ test("case row 156: [Rename List] the call is admitted, the list exists and the 
   assert.deepEqual(recs.find((x: any) => x.listId === "l1").author, me.author);
 });
 
-test("case row 157: [Rename List] the call is admitted, the list exists and the name is its own answers [Ok]", async () => {
+test("given the call is admitted, the list exists and the name is its own, when Rename List is called, then it answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -275,7 +301,7 @@ test("case row 157: [Rename List] the call is admitted, the list exists and the 
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 158: [Rename List] the call is admitted and no list exists for the list id answers [Unknown List]", async () => {
+test("given the call is admitted and no list exists for the list id, when Rename List is called, then it answers unknown-list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -286,7 +312,7 @@ test("case row 158: [Rename List] the call is admitted and no list exists for th
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 191: [Delete List] the list exists answers [Ok]", async () => {
+test("given the list exists, when Delete List is called, then it answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -303,7 +329,7 @@ test("case row 191: [Delete List] the list exists answers [Ok]", async () => {
   assert.deepEqual(outs, ["l1"]);
 });
 
-test("case row 192: [Delete List] the call is admitted and no list carries the list id answers [Ok]", async () => {
+test("given the call is admitted and no list carries the list id, when Delete List is called, then it answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -321,7 +347,7 @@ test("case row 192: [Delete List] the call is admitted and no list carries the l
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 215: [Read List] the list exists answers [Found], its name and author", async () => {
+test("given the list exists, when Read List is called, then it answers found, its name and author", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -338,7 +364,7 @@ test("case row 215: [Read List] the list exists answers [Found], its name and au
   assert.deepEqual(ws, []);
 });
 
-test("case row 216.1: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("given no list exists for the list id, a blank, over-cap or non-string one included, or the list was deleted (that is, a list id no list carries), when Read List is called, then it answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -355,7 +381,7 @@ test("case row 216.1: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 216.2: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("given no list exists for the list id, a blank, over-cap or non-string one included, or the list was deleted with a blank list id, when Read List is called, then it answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -372,7 +398,7 @@ test("case row 216.2: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 216.3: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("given no list exists for the list id, a blank, over-cap or non-string one included, or the list was deleted with an over-cap list id, when Read List is called, then it answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -389,7 +415,7 @@ test("case row 216.3: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 216.4: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("given no list exists for the list id, a blank, over-cap or non-string one included, or the list was deleted with a non-string list id, when Read List is called, then it answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -406,7 +432,7 @@ test("case row 216.4: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 216.5: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("given no list exists for the list id, a blank, over-cap or non-string one included, or the list was deleted (that is, the list was deleted), when Read List is called, then it answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -495,37 +521,37 @@ const property = async (i: number) => {
 };
 
 CHECKS.push((h) => firstBad(h.records(), (t) => !(present(t.listId) && present(t.name) && present(t.author))));
-test("Check 1.1 holds over 200 seeded sequences of 40 calls", async () => {
+test("given 40 calls at a time in 200 seeded sequences, then an auditor finds every list carrying list id, name and author", async () => {
   // Check 1.1: An auditor MUST find EVERY list carrying list id, name AND author (State 1).
   assert.equal(await property(0), null);
 });
 
 CHECKS.push((h) => firstBad([...h.creates.entries()], ([, n]) => n > 1));
-test("Check 1.2 holds over 200 seeded sequences of 40 calls", async () => {
+test("given 40 calls at a time in 200 seeded sequences, then an auditor finds no two list records sharing a list id across the committed versions", async () => {
   // Check 1.2: An auditor MUST find no two list records sharing a list id across the committed versions (Identity 4, Invariant 1.1, Invariant 1.2).
   assert.equal(await property(1), null);
 });
 
 CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v.author))).size > 1));
-test("Check 1.3 holds over 200 seeded sequences of 40 calls", async () => {
+test("given 40 calls at a time in 200 seeded sequences, then an auditor finds every list's author the same in every version of the list", async () => {
   // Check 1.3: An auditor MUST find every list's author the same in every version of the list (Invariant 2.1).
   assert.equal(await property(2), null);
 });
 
 CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => vs.some((v, i) => i > 0 && JSON.stringify(vs[i - 1].name) !== JSON.stringify(v.name) && ["listId", "author"].some((f) => JSON.stringify(vs[i - 1][f]) !== JSON.stringify(v[f])))));
-test("Check 1.4 holds over 200 seeded sequences of 40 calls", async () => {
+test("given 40 calls at a time in 200 seeded sequences, then an auditor finds across two successive versions of a list whose names differ, the list id and the author unchanged", async () => {
   // Check 1.4: An auditor MUST find, across two successive versions of a list whose names differ, the list id and the author unchanged (Invariant 2.1, List 5).
   assert.equal(await property(3), null);
 });
 
 CHECKS.push((h) => firstBad(h.records(), (t) => h.deleted.has(t.listId)));
-test("Check 1.5 holds over 200 seeded sequences of 40 calls", async () => {
+test("given 40 calls at a time in 200 seeded sequences, then an auditor finds no list record in a version that follows a version that deleted the list", async () => {
   // Check 1.5: An auditor MUST find no list record in a version that follows a version that deleted the list (List 6).
   assert.equal(await property(4), null);
 });
 
 CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => vs.some((v, i) => i > 0 && JSON.stringify(vs[i - 1].name) === JSON.stringify(v.name))));
-test("Check 1.6 holds over 200 seeded sequences of 40 calls", async () => {
+test("given 40 calls at a time in 200 seeded sequences, then an auditor finds no two successive versions of a list that carry one name, neither of which deleted the list", async () => {
   // Check 1.6: An auditor MUST find no two successive versions of a list that carry one name, neither of which deleted the list (Operation 7).
   assert.equal(await property(5), null);
 });
