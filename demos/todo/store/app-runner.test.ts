@@ -14,19 +14,23 @@ import * as taskService from "../task/gen/task_service.js";
 import * as taskStore from "../task/gen/task_store.js";
 import * as ordService from "../ordering/gen/ordering_service.js";
 import * as ordStore from "../ordering/gen/ordering_store.js";
+import * as logService from "../event-log/gen/event_log_service.js";
+import * as logStore from "../event-log/gen/event_log_store.js";
 
 after(end);
-const atom = (service: any, st: any, journal: string): Atom =>
-  ({ service, table: st.table, plans: st.plans, rt, journal, ...(st.tables ? { tables: st.tables } : {}) });
-const List = atom(listService, listStore, "lists_journal");
-const Permissions = atom(permService, permStore, "grants_journal");
-const Task = atom(taskService, taskStore, "tasks_journal");
-const Ordering = atom(ordService, ordStore, "entries_journal");
+const atom = (service: any, st: any, stream?: { log: Atom; name: string }): Atom =>
+  ({ service, table: st.table, plans: st.plans, rt, ...(stream ? { stream } : {}), ...(st.tables ? { tables: st.tables } : {}) });
+const EventLog = atom(logService, logStore);
+const List = atom(listService, listStore);
+const Permissions = atom(permService, permStore);
+// Task's journal need is Event Log's stream `task events` (Shared Todo; the test keeps no second way to write a journal)
+const Task = atom(taskService, taskStore, { log: EventLog, name: "task events" });
+const Ordering = atom(ordService, ordStore);
 let ids = 0;
 const deps = (more: Partial<Deps> = {}): Deps => ({ clock: () => "2026-11-30T12:00:00Z", id: () => `id${++ids}`, ...more });
 const store = async (): Promise<Store> => {
   const s = fresh();
-  for (const a of [List, Permissions, Task, Ordering])
+  for (const a of [List, Permissions, Task, Ordering, EventLog])
     for (const t of [a.table, ...Object.values(a.tables ?? {})]) await s.declare(t);
   return s;
 };

@@ -4,10 +4,12 @@
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md demos/todo/app/gen/shared_todo_flow.ts [--built a,b,...]
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --owed demos/todo/app/gen/shared_todo_owed.ts
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --connector demos/todo/app/gen/shared_todo_connector.ts
+    python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --journals demos/todo/app/gen/shared_todo_journals.ts
 
 `--owed` prints the calls the bonds owe after a call instead (owed_calls below): the on end calls, the follow-up calls
 and the referential integrity checks of the keys a follow-up call takes, from the atoms' need and offer lines.
 `--connector` prints the connector's tools from the page's Connector table instead (connector_tools below).
+`--journals` prints the stream the page names for each journal need (journal_streams below): Event Log's streams.
 
 Reads what tools/grace/resolve.py hands the build for an app page (run_app: the Actions table's rows, each row's atom
 calls in the row's order; the gate rules; the checks; the answers) and prints one flow per action whose row calls only
@@ -2772,9 +2774,9 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
     and the settings table's rows, by atom and setting.
 
     - An atom is picked where one of the app's rows calls it, an owed call is made of it (the on end calls, the
-      follow-up calls and their checks) or a deployment action's rule calls it (kitchen_sink.deployment_actions); the
-      atoms the app lists and calls nowhere (Event Log, Dropped Connection, Registered Client: the journal, the render's
-      and the app's table) are not.
+      follow-up calls and their checks), a deployment action's rule calls it (kitchen_sink.deployment_actions) or it is
+      Event Log, where the page names a stream for a journal need (journal_streams); the atoms the app lists and calls
+      nowhere (Dropped Connection, Registered Client: the render's and the app's table) are not.
     - Its module: the atom's page link names its folder in the render (`../../atoms/ordering.idd`, `ordering`), the
       lowered build in its gen/ folder where the render has one, else the folder's own service and store.
     - An instance of an atom the app lists more than once (Bonds Term instance name) carries the words its name puts
@@ -2794,6 +2796,10 @@ def print_picks(page: Path, sl: dict, out: Path, slug: str) -> str:
     called = {c.atom for a in lx.actions.values() for c in a.calls}
     for _, act in kitchen_sink.deployment_actions(page, lx):
         called |= {c.atom for c in act.calls}
+    # Event Log: the atom the app's journal needs are served by, called once an append of Task's, Assignment's or Invitation's
+    # reaches the commit (journal_streams names each need's stream)
+    if journal_streams(text):
+        called.add("Event Log")
     ends, follows, _ = owed_calls(page)
     for v in ends.values():
         called |= {c["atom"] for c in v["calls"]}
@@ -4558,7 +4564,45 @@ def print_connector(page: Path, out: Path) -> int:
     return 0
 
 
+def journal_streams(text: str) -> dict[str, str]:
+    """The streams the app supplies at the seam on every append of an atom's journal need (Bonds journal 8, Event Log
+    Term supplied stream): the paragraph under *What undoes a write* names each, `Task's in the stream `task events``,
+    one for each atom the page lists, with Event Log among its atoms. The name stays as the page has it: the host turns it
+    into the bytes of the string in the encoding Execution Contract Logic confinement 10 names (UTF-8)."""
+    atoms = set(re.findall(r"^- \*\*\[([^\]]+)\]\(", text, re.M))
+    if "Event Log" not in atoms:
+        raise SystemExit("stop: the page lists no Event Log among its Atoms, and its journals are Event Log's streams")
+    out: dict[str, str] = {}
+    for atom, stream in re.findall(r"(?:^|[ ,])([A-Z][A-Za-z ]*?)'s in the stream `([^`]+)`", text, re.M):
+        atom = atom.strip().split(": ")[-1]
+        if atom not in atoms:
+            raise SystemExit(f"stop: a journal stream of {atom!r}, an atom the page does not list")
+        if atom in out or stream in out.values():
+            raise SystemExit(f"stop: the stream {stream!r} or the atom {atom!r} is named twice")
+        out[atom] = stream
+    if not out:
+        raise SystemExit("stop: the page names no stream for any journal need")
+    return out
+
+
+def print_journals(page: Path, out: Path) -> int:
+    streams = journal_streams(page.read_text(encoding="utf-8"))
+    rel = str(page.relative_to(ROOT) if page.is_absolute() else page)
+    src = (f"// Generated from {rel} by tools/grace/lower_app.py --journals; never edited.\n"
+           "// The stream the app supplies at the seam on every append of an atom's journal need (Bonds journal 8, Event Log "
+           "Term supplied stream,\n// Operation 24), by the atom's name: the string, which the host sends as its bytes in "
+           "UTF-8 (Execution Contract Logic confinement 10).\n"
+           f"export const streams: Record<string, string> = {json.dumps(streams, indent=1)};\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(src, encoding="utf-8")
+    print(f"{out}: {len(streams)} streams")
+    for a, s in streams.items():
+        print(f"  {a}: {s}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--journals" in argv: return print_journals(Path(argv[1]), Path(argv[argv.index("--journals") + 1]))  # noqa: E701
     if "--connector" in argv: return print_connector(Path(argv[1]), Path(argv[argv.index("--connector") + 1]))  # noqa: E701
     if "--owed" in argv:
         return print_owed(Path(argv[1]), Path(argv[argv.index("--owed") + 1]))

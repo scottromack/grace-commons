@@ -18,6 +18,8 @@ import * as session_service from "../../session/gen/session_service.js";
 import * as session_store from "../../session/gen/session_store.js";
 import * as credential_service from "../../credential/gen/credential_service.js";
 import * as credential_store from "../../credential/gen/credential_store.js";
+import * as event_log_service from "../../event-log/gen/event_log_service.js";
+import * as event_log_store from "../../event-log/gen/event_log_store.js";
 import * as profile_service from "../../profile/gen/profile_service.js";
 import * as profile_store from "../../profile/gen/profile_store.js";
 import * as notification_service from "../../notification/gen/notification_service.js";
@@ -46,6 +48,7 @@ export const PICKS = [
   { name: "Actor Identity", atom: "Actor Identity", service: actor_identity_service, store: actor_identity_store, instanceWords: "" },
   { name: "Session", atom: "Session", service: session_service, store: session_store, instanceWords: "" },
   { name: "Credential", atom: "Credential", service: credential_service, store: credential_store, instanceWords: "" },
+  { name: "Event Log", atom: "Event Log", service: event_log_service, store: event_log_store, instanceWords: "" },
   { name: "Profile", atom: "Profile", service: profile_service, store: profile_store, instanceWords: "" },
   { name: "Notification", atom: "Notification", service: notification_service, store: notification_store, instanceWords: "" },
   { name: "Due Date", atom: "Due Date", service: due_date_service, store: due_date_store, instanceWords: "" },

@@ -19,26 +19,17 @@ import { rt, stepRt } from "../runtime/runtime.js";
 import { tools as connectorTools } from "./gen/shared_todo_connector.js";
 import * as clients from "./clients.js";
 import { PICKS, SETTINGS } from "./gen/shared_todo_atoms.js";
+import { streams } from "./gen/shared_todo_journals.js";
 import { declarations, derive, drawLinkToken, injection, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
-const atom = (service: any, st: any, journal: string): Atom =>
-  ({ service, table: st.table, plans: st.plans, rt, journal, ...(st.tables ? { tables: st.tables } : {}) });
+const atom = (service: any, st: any): Atom =>
+  ({ service, table: st.table, plans: st.plans, rt, ...(st.tables ? { tables: st.tables } : {}) });
 /** A second instance of an atom (Shared Todo holds Ordering twice: Term task Ordering, Term list Ordering): the same
  *  generated code and plans, its records in tables of its own, named with the instance's prefix, so no write or read of
  *  one instance meets the other's records. */
 const instance = (a: Atom, prefix: string): Atom =>
-  ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` }, journal: `${prefix}_${a.journal}`,
+  ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` },
      ...(a.tables ? { tables: Object.fromEntries(Object.entries(a.tables).map(([k, t]) => [k, { ...t, name: `${prefix}_${t.name}` }])) } : {}) });
-/** The stand-in journals, one of each atom the app picks (runner.ts `Atom.journal`): no journal the page names, each
- *  table's name as the builds before kept it; they go once Event Log's offer is wired (join.md, lines 59 to 93). */
-const JOURNALS: Record<string, string> = {
-  List: "lists_journal", Permissions: "grants_journal", Task: "tasks_journal", "task Ordering": "entries_journal",
-  "list Ordering": "entries_journal", Session: "sessions_journal", Profile: "profiles_journal",
-  Credential: "credentials_journal", Notification: "notifications_journal", "Actor Identity": "actors_journal",
-  Assignment: "assignments_journal", Invitation: "invitations_journal", "Deletion Record": "deletion_records_journal",
-  "Due Date": "due_dates_journal", Reaction: "reactions_journal", "Calendar Time": "places_journal",
-  Capability: "capabilities_journal", Delegation: "delegations_journal",
-};
 /** task Ordering keeps the records the one Ordering of Todo's build kept (the table `entries`), so the lists and tasks
  *  written before this build read as they stood; list Ordering, new with the sharing build, keeps its own
  *  (`list_entries`). Since Ordering's sequence key (Final Critique 9) both keep a sequence in `sequence_key`, where the
@@ -71,15 +62,19 @@ const perValueOf = (atomName: string) => {
 const DECLARED_RT: Record<string, Record<string, unknown>> = { Reaction: { itemCap: declarations.reactionItemCap } };
 /** The atoms the app calls, by the name the page gives them: gen/shared_todo_atoms.ts's picks, each with its settings. */
 export const ATOMS: Record<string, Atom> = Object.fromEntries(PICKS.map((p) => {
-  const a = atom(p.service, p.store, JOURNALS[p.name]);
+  const a = atom(p.service, p.store);
   const placed = p.instanceWords && !KEEPS_TODOS_TABLES.has(p.name) ? instance(a, p.instanceWords) : a;
   const set = { ...settingsOf(p.atom), ...DECLARED_RT[p.name] };
   return [p.name, Object.keys(set).length ? { ...placed, rt: { ...rt, ...set } } : placed];
 }));
+/** An atom's journal need is served by Event Log, in the stream the page names for it (gen/shared_todo_journals.ts, printed
+ *  from the page; Bonds journal 8, Event Log Term supplied stream): runApp turns each append of the atom into a call of
+ *  Event Log's append there. */
+for (const [name, stream] of Object.entries(streams)) ATOMS[name] = { ...ATOMS[name], stream: { log: ATOMS["Event Log"], name: stream } };
 /** The app's one table (Execution Contract, App state, the one app table): the registered clients of the connector's
  *  sign-in and the client's agent of each person (App permission 97, App permission 101; ./clients.ts), run by the runner
- *  as an atom's table is, named `registered clients` in a call. No journal: its stand-in journal stays empty. */
-export const APP_TABLE: Atom = { service: clients, table: clients.table, plans: clients.plans, rt, journal: "registered_clients_journal" };
+ *  as an atom's table is, named `registered clients` in a call. */
+export const APP_TABLE: Atom = { service: clients, table: clients.table, plans: clients.plans, rt };
 /** Every table the app's atoms keep, and the app's one table, for a store to declare. */
 export const TABLES = [...Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]), APP_TABLE.table];
 
