@@ -14,16 +14,7 @@ audience: common
 
 ## What it is
 
-Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats. When something happens (an item is removed, a request is processed), the system records the thing's identity — a value that names it, such as the item's text or the request's key; before accepting a new one, it checks whether that identity was recorded within a set time window. If it was, the check reports "seen" and the system can decide what to do — reject the repeat, ignore it, or return the earlier result. Once the window has passed, the same identity is fresh again. The pattern itself stays out of that decision and out of how identities are compared — those belong to the system using it — which is why the same mechanism works for a to-do list (a one-day window blocks accidental re-adds), a payment system (a few-minute window stops a retried charge from billing twice), a comment box (a one-minute window stops double-click double-posts), and a signup form. One firm guarantee: recording the same identity again does not push the window forward, so a flurry of repeats cannot extend the block indefinitely — the clock starts at the sighting that opened the window and runs out at a fixed time.
-
-*Also known as: temporal idempotency (a repeat inside a stretch of time has no further effect), recency guard, cooldown window.*
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Every system that accepts input from a person or another system meets the same class of problem: the double-submit, the rapid re-add, the replayed message, the retried charge, the double-posted comment, the redundant sign-up. The shape is constant: an identity, a wall-time window, and a decision about what a repeat means. The atom leaves that decision, and the comparison of identities, to the containing pattern, because one mechanic serves every one of those problems only if it chooses for none of them. The same literature names it three times — *idempotency window* in distributed systems, *cooldown* in user experience, *replay protection* in security — and the concept underneath is one concept.
-
-</details>
+Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats. A double click that would post twice, a retried charge, a replayed message and an item added again soon after it was removed are each a repeat. The system records an identity for each thing, a value that names it, asks later whether that identity was recorded within a time window it chose, and decides for itself what to do with a repeat. Also known as a cooldown window, a recency guard or temporal idempotency.
 
 ## What it keeps
 
@@ -33,15 +24,12 @@ Term identity: the opaque value a containing pattern asks the atom to remember a
 
 #### Identity
 
-What counts as "the same thing seen again." How two identities are judged equal is the containing pattern's matching rule, which it applies before the value reaches this atom.
-
 Kind: Type
 
 ```
 Identity 1: The atom MUST identify a guarded entry by the identity.
 Identity 2: The atom MUST treat an identity as opaque.
 Identity 3: The atom MUST NOT interpret an identity.
-Deleted: Identity 4. Execution Contract Input 5 owns it.
 Identity 5: The containing pattern MUST supply the identity to [Record] and [Check] already reduced to the value the matching rule compares by.
 ```
 
@@ -53,16 +41,12 @@ Term recorded set: every identity a [Record] has placed under guard, each held w
 
 #### Recorded Set
 
-An [Identity] enters on [Record] and stays: once its [Window] has elapsed [Check] answers [Not Seen] for it, but no action of the atom removes its entry. An internal mechanism, not a user-facing surface.
-
 Kind:       Type
 Projection: recorded
 
 Term recording instant: the instant an identity was placed under guard, stamped from the injected now — a [Recording Instant].
 
 #### Recording Instant
-
-Stamped from the injected [Now] on the [Record] that opens the guard, and a [Record] on an already-guarded [Identity] leaves it unchanged (single-recording). It is the only datum the [Recorded Set] carries per entry beyond the [Identity] itself.
 
 Kind:       Field
 Field of:   Recorded Set
@@ -71,8 +55,6 @@ Projection: recorded_at
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
 
 #### Now
-
-Supplied to the pure transition by the host at the I/O seam, never read inside the transition and never supplied by the business caller. [Check] compares it against the [Window] to decide [Seen] versus [Not Seen].
 
 Kind:         Parameter
 Parameter of: Record and Check
@@ -86,17 +68,11 @@ Term business caller: the party whose action the call carries, as Execution Cont
 
 #### Window
 
-The bounded interval of time during which a recently-recorded [Identity] is still guarded. It opens when a [Record] places the [Identity] under guard and closes after a [Window Duration] the containing pattern sets; once it has elapsed, the same [Identity] is fresh again. (The interval is the concept; the duration value that sizes it is a separate [Window Duration] supplied per containing pattern.)
-
 Kind: Type
 
 Term window duration: the length a containing pattern chooses for a guard, which EXCEEDS zero — a [Window Duration]; the value the elapsed term is measured against. The [Window] the length sizes is the interval, and carries no separate name in a rule.
 
-NOTE: watch the degenerate bound (Term window duration).
-
 #### Window Duration
-
-One for each instance of the atom (24 hours for a to-do list, minutes for a payment); it sizes the [Window] but is not itself part of the concept's state.
 
 Kind:         Parameter
 Parameter of: Record and Check
@@ -122,8 +98,6 @@ Operation 11: The containing pattern MUST supply EXACTLY ONE window duration per
 
 ### Record
 
-The behavior a containing pattern invokes when it has just observed an [Identity] (for example, after removing an item) so that future repeats can be recognized. It places the [Identity] under guard, opening a [Window]. It never refuses an [Identity] for being under guard — recording one that is already under guard does not push its [Window] forward — and it answers [Storage Failure] when the database refuses its write.
-
 Kind: Operation
 
 ```
@@ -136,7 +110,6 @@ record(identity)
 Operation 1: A landed record MUST place an identity that is not under guard under guard.
 Operation 3: A landed record MUST answer ok.
 Operation 4: [Record] MUST NOT refuse an identity under guard.
-Deleted: Operation 14. Execution Contract Read 4 owns it.
 ```
 
 Term landed record: a [Record] call the action admits (Execution Contract Read 4).
@@ -145,28 +118,20 @@ Term opening record: the landed record that placed an identity under guard, whos
 
 Term guard miss: the case where a [Record] whose write the database refused leaves an identity not under guard (Record failure 2).
 
-The case space, and the rule that owns each case:
-
 | Call | Identity under guard? | Answer | Effect on the recorded set |
 |---|---|---|---|
-| [Record] | no | ok | enters under guard, recording instant from the injected now (Operation 1, Clock semantics 1) |
+| [Record] | no | ok | enters under guard, recording instant from the injected [Now] (Operation 1, Clock semantics 1) |
 | [Record] | yes | ok | unchanged — the original recording instant stands (Invariant 2.1, Invariant 2.2) |
 | [Record] | either, and the database refuses the write | [Storage Failure] | unchanged — for an identity that was not under guard, the guard is missed; for one under guard, the guard stands (Record failure 2, Execution Contract Read 4, Execution Contract Database 3) |
 
 #### Storage Failure
-
-The refusal [Record] returns when the database refuses its write after the read answers — the Execution Contract's Step 3 failure. Nothing is written, so an [Identity] that was not under guard stays so and the guard is missed; what that means for an act already taken is the containing pattern's decision.
 
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
-A comment system calls [Record] with a comment's text, and the database refuses the write: [Record] answers [Storage Failure], nothing is written, and the text, which was not under guard, stays unguarded, so a second post a moment later checks [Not Seen] and goes through (Execution Contract Read 4, Record failure 2). Had the text been under guard already, the refused write would have left its guard standing.
-
 ### Check
-
-The behavior a containing pattern invokes before accepting a new [Identity], to ask whether that [Identity] is currently under guard. It only reads — it changes nothing — and reports its answer as [Seen] or [Not Seen]. What to do with an answer is the containing pattern's decision (Non-goal 1), a state-unavailable one included: proceeding as [Not Seen] is fail-open, as [Seen] fail-closed.
 
 Kind: Operation
 
@@ -181,16 +146,13 @@ Operation 6: [Check] MUST answer seen for an identity under guard.
 Operation 7: [Check] MUST answer not-seen for an identity that is not under guard.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Identity under guard? | Answer | Effect on the recorded set |
 |---|---|---|---|
 | [Check] | yes | [Seen] | none — the call reads (Operation 6, Invariant 3.1) |
 | [Check] | no | [Not Seen] | none — the call reads (Operation 7, Invariant 3.1) |
+| [Check] | either, and the database cannot be read | state-unavailable | none — the call reads; proceeding as [Not Seen] (fail-open) or as [Seen] (fail-closed) is the containing pattern's (Execution Contract Read 1, Non-goal 1) |
 
 #### Seen
-
-The answer [Check] gives when the [Identity] is currently under guard — recorded, and still within its [Window]. It signals "this was observed recently"; the containing pattern decides whether that means reject, de-duplicate, or return an earlier result.
 
 Kind:       Member
 Member of:  the Check outcome
@@ -199,14 +161,10 @@ Projection: seen
 
 #### Not Seen
 
-The answer [Check] gives when the [Identity] is not currently under guard — either never recorded, or its [Window] has elapsed. It signals "this is fresh"; the containing pattern is clear to proceed.
-
 Kind:       Member
 Member of:  the Check outcome
 Role:       Outcome
 Projection: not-seen
-
-A payment processor calls [Check] while the database cannot be read: [Check] answers state-unavailable (Execution Contract Read 1), and proceeding as on [Not Seen] (fail-open) or as on [Seen] (fail-closed) is the processor's own decision (Non-goal 1).
 
 ## What is and what should never be (Invariants)
 
@@ -229,6 +187,10 @@ Record failure 2: The atom MUST treat a failed write as a guard miss for an iden
 Record failure 3: The atom MUST NOT treat a failed write as a breach of an invariant.
 ```
 
+### What undoes a write
+
+A [Record] is not undone: no action of the atom takes an entry out of the recorded set, and its guard ends when the window duration has elapsed (Operation 7, Non-goal 14; Execution Contract Database 4, Undo 4).
+
 ## While something is so
 
 ### Clock semantics
@@ -237,19 +199,9 @@ Record failure 3: The atom MUST NOT treat a failed write as a breach of an invar
 Clock semantics 1: The atom MUST anchor a guard to the injected now of the opening record.
 ```
 
-### Lazy expiry
-
-<details markdown="block">
-<summary>WHY</summary>
-
-The atom claims behaviour and not storage: Operation 7 answers not-seen for an identity that is not under guard, and the identity's entry stays in the recorded set, since no action of the atom removes one and the database removes nothing on its own (Execution Contract Database 4).
-
-</details>
-
 ## Optional
 
 ```
-Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 4, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 ```
 
@@ -269,43 +221,35 @@ Non-goal 13: A pattern needing a guard whose order never repeats or goes backwar
 Non-goal 14: A pattern needing the entry of an identity whose guard has elapsed erased MUST compose a retention pattern.
 ```
 
-NOTE: the owners — the containing pattern (Non-goal 1, External check 3; Non-goal 8, Identity 5); the deployment, for each instance's own guard in the database it supplies (Non-goal 4, Non-goal 5, Non-goal 12); a Coordination pattern *(forthcoming)*, for one guard across every instance (Non-goal 4, Non-goal 5); [Event Log](./event-log.idd) (Non-goal 7); Sliding Window *(forthcoming)* (Non-goal 9); [Calendar Time](./calendar-time.idd) (Non-goal 10, Non-goal 11); a Logical Clock pattern *(forthcoming)* (Non-goal 13); [Retention Window](./retention-window.idd) (Non-goal 14).
-
-Where the pattern breaks down: when *recent* is measured by something other than wall-time elapsed. Number of intervening events, calendar-day boundaries and business-day boundaries each take a separate concept.
-
-### Composition notes
-
-What a containing pattern owes is stated where the atom's operations are — the window duration (Operation 11) and the response to an answer (Non-goal 1) — and is not restated here.
-
-The comment and payment examples check and record in separate steps. A containing pattern that checks, acts and records in one action has Execution Contract Database 1 and Database 2 serialize it: two such actions on one identity run one after the other, and the later reads what the earlier committed. Where the check and the record are separate actions, two first sightings at once can both answer not-seen and both act; which of the two a containing pattern builds is its own (Non-goal 1).
+NOTE: the owners — a Coordination pattern *(forthcoming)*, for one guard across every instance (Non-goal 4, Non-goal 5); [Event Log](./event-log.idd) (Non-goal 7); Sliding Window *(forthcoming)* (Non-goal 9); [Calendar Time](./calendar-time.idd) (Non-goal 10, Non-goal 11); a Logical Clock pattern *(forthcoming)* (Non-goal 13); [Retention Window](./retention-window.idd) (Non-goal 14).
 
 ## Example
 
-In Task, with a 24-hour window, a user deletes *"buy milk."* Task calls [Record] with `"buy milk"`. Two hours later, the user attempts to add *"buy milk"* again. Task calls [Check] with `"buy milk"`, receives [Seen], rejects the add as `duplicate-recent`. Twenty-five hours after the original delete, the user tries again. Task calls [Check] with `"buy milk"`, receives [Not Seen], accepts the add.
-
-(`duplicate-recent` is shown verbatim by design: it is the **composing pattern's** pinned rejection string — neither this atom's nor Task's, since neither raises it; it exists only where the two are wired together, and its wire form is frozen because callers switch on the exact string. It is not this atom's Term; Task's term entry [Duplicate Recent](./task.idd#duplicate-recent) names it. Per [`annotation.md`](https://github.com/scottromack/grace-commons/blob/main/working-ideas/annotation.md), a pinned wire literal shown to display its exact form stays backticked — "literal" is a pinned projection, not a kind.)
-
-The same two calls serve the others. A comment box records the normalized comment text once the first post completes, so the second click is [Seen] and rejected (60-second window). A payment processor checks the idempotency key, charges and caches the response, then records the key, so a retry two minutes later is [Seen] and answered from the cache (5-minute window); a newsletter form absorbs a second submission of the same address as already subscribed (1-hour window). Where the system checks and records in separate steps, two requests at once can both receive [Not Seen] (see the Composition notes). What differs across all four is the [Window Duration], the identity-matching rule, and the containing pattern's response on [Seen].
+| Run, window duration 24 hours | Answer | The recorded set after |
+|---|---|---|
+| `check("buy milk")` at 0 h | not-seen | empty |
+| `record("buy milk")` at 0 h | ok | buy milk, 0 h |
+| `check("buy milk")` at 2 h | seen | buy milk, 0 h |
+| `record("buy milk")` at 2 h | ok | buy milk, 0 h |
+| `check("buy milk")` at 23 h | seen | buy milk, 0 h |
+| `check("buy milk")` at 24 h | not-seen | buy milk, 0 h |
+| `record("buy milk")` at 25 h | ok | buy milk, 25 h |
+| `check("buy milk")` at 26 h | seen | buy milk, 25 h |
+| `record("comment")` at 26 h, the database refuses the write | storage-failure | buy milk, 25 h |
+| `check("comment")` at 26 h | not-seen | buy milk, 25 h |
+| `check("pay-7")` at 27 h, caller A | not-seen | buy milk, 25 h |
+| `check("pay-7")` at 27 h, caller B, before A records | not-seen | buy milk, 25 h |
+| `record("pay-7")` at 27 h, caller A | ok | buy milk, 25 h; pay-7, 27 h |
+| `record("pay-7")` at 27 h, caller B | ok | buy milk, 25 h; pay-7, 27 h |
+| `check("pay-8")` at 27 h, the database cannot be read | state-unavailable | buy milk, 25 h; pay-7, 27 h |
 
 ## Source
 
-Duplicate Prevention is a primitive integrity concept. It has no direct anchor in ISO (International Organization for Standardization) or IEEE (Institute of Electrical and Electronics Engineers) standards, or in regulation, in this generic form, though specific instantiations have widely-used standards behind them:
-
-- **HTTP (HyperText Transfer Protocol — the request/response protocol of the web) idempotency keys** (Internet Engineering Task Force (the body that develops internet standards) draft and de-facto convention for safe retry of state-changing requests).
-- **Stripe / payment-processor idempotency** (industry-standard pattern for at-most-once charge semantics within a window).
-- **Message-queue exactly-once-within-window semantics** (Kafka, Amazon Simple Queue Service, Google Cloud Pub/Sub deduplication).
-
-It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the conception of a freestanding concept with state, actions, and operational principles, designed for composition rather than absorption.
-- **Distributed-systems idempotency literature** — the underlying mechanic appears as "idempotency window" or "exactly-once-within-window semantics" in message-queue and payment-processor designs.
-- **Linear temporal logic** (a formal notation for reasoning about sequences of states over time) — a guard's expiry expressed as a temporal property.
+- Daniel Jackson, *The Essence of Software*
 
 ## Proof
 
 ### Generation acceptance
-
-An implementation is acceptable when the checks below are provable to an external auditor given the recorded set and the atom's own query surface. The atom is not regulated and carries no adversarial scenarios; what it carries is a guard other patterns rest correctness on, and this section is where that guard becomes testable rather than asserted.
 
 #### Conformance checks
 
@@ -316,8 +260,6 @@ Check 3.2: An auditor MUST find a check answering seen for an identity under gua
 Check 3.3: An auditor MUST find a check answering not-seen for an identity that is not under guard (Operation 7).
 ```
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -327,8 +269,6 @@ External check 3: An auditor needing a guard miss confirmed MUST read the contai
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the transition; a containing pattern (also: the containing pattern, a pattern); a business caller; the deployment (also: a deployment); the database; an identity; a guarded entry; an entry; a check; an auditor.
 
@@ -417,6 +357,9 @@ Deleted: Lazy expiry 2. Execution Contract Database 4 owns it.
 Deleted: Lazy expiry 3. Operation 7 owns it.
 Deleted: Record failure 1. Execution Contract Read 4 owns it.
 Deleted: Record failure 4. Execution Contract Database 3 owns it.
+Deleted: Identity 4. Execution Contract Input 5 owns it.
+Deleted: Operation 14. Execution Contract Read 4 owns it.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 ```
 
 </details>
