@@ -754,6 +754,26 @@ Definition gate_setMyPlace_1_made_e : Prop :=
 Definition gate_setMyPlace_1_goes_e : Prop :=
   goes_on_e grace.shared_todo_service.setMyPlaceOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
 
+(* change password: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
+Definition gate_changePassword_known_e : Prop :=
+  gate_ends_e grace.shared_todo_service.changePasswordOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
+
+(* change password, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
+Definition gate_changePassword_1_ends_e : Prop :=
+  gate_ends_e grace.shared_todo_service.changePasswordOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition gate_changePassword_1_first_e : Prop :=
+  gate_first_e grace.shared_todo_service.changePasswordOverEntries 1.
+
+Definition gate_changePassword_1_denies_e : Prop :=
+  gate_denies_e grace.shared_todo_service.changePasswordOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition gate_changePassword_1_made_e : Prop :=
+  check_made_e grace.shared_todo_service.changePasswordOverEntries 1.
+
+Definition gate_changePassword_1_goes_e : Prop :=
+  goes_on_e grace.shared_todo_service.changePasswordOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
 (* read my email: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_readMyEmail_known_e : Prop :=
   gate_ends_e grace.shared_todo_service.readMyEmailOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
@@ -1047,8 +1067,7 @@ Definition gate_leaveList_5_goes_e : Prop :=
 (* flat only: move to list, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: move to list, permission check at place 2: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: move to list, permission check at place 3: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* flat only: change password, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read list, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read invitations, permission check at place 1: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
 (* flat only: read invitations, permission check at place 2: stated over the flat step alone; its step has no entry form: an action made for each record has its entry form only once it moves (FLAT_GONE) *)
-(* count: 59 checks in 37 steps = 52 over entries + 7 over the flat step alone + 0 named. *)
+(* count: 59 checks in 37 steps = 53 over entries + 6 over the flat step alone + 0 named. *)

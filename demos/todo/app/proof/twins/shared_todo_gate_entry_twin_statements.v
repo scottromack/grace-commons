@@ -455,6 +455,15 @@ Definition twin_gate_setMyPlace_1_dropped_e : Prop :=
 Definition twin_gate_setMyPlace_1_ahead_e : Prop :=
   gate_first_e grace.shared_todo_twins.setMyPlace_gate1_ahead_entries 1.
 
+Definition twin_gate_changePassword_1_unread_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.changePassword_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_changePassword_1_dropped_e : Prop :=
+  gate_ends_e grace.shared_todo_twins.changePassword_gate1_dropped_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
+
+Definition twin_gate_changePassword_1_ahead_e : Prop :=
+  gate_first_e grace.shared_todo_twins.changePassword_gate1_ahead_entries 1.
+
 Definition twin_gate_readMyEmail_1_unread_e : Prop :=
   gate_ends_e grace.shared_todo_twins.readMyEmail_gate1_unread_entries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) = "permitted"%string).
 

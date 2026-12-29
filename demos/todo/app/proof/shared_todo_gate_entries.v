@@ -921,6 +921,30 @@ Theorem gate_setMyPlace_1_goes_e_holds : gate_setMyPlace_1_goes_e.
 Proof. unfold gate_setMyPlace_1_goes_e. go_on_e false ["valid"; "x"]. Qed.
 Print Assumptions gate_setMyPlace_1_goes_e_holds.
 
+Theorem gate_changePassword_known_e_holds : gate_changePassword_known_e.
+Proof. unfold gate_changePassword_known_e. ends_proof_e. Qed.
+Print Assumptions gate_changePassword_known_e_holds.
+
+Theorem gate_changePassword_1_ends_e_holds : gate_changePassword_1_ends_e.
+Proof. unfold gate_changePassword_1_ends_e. ends_proof_e. Qed.
+Print Assumptions gate_changePassword_1_ends_e_holds.
+
+Theorem gate_changePassword_1_first_e_holds : gate_changePassword_1_first_e.
+Proof. unfold gate_changePassword_1_first_e. first_proof_e. Qed.
+Print Assumptions gate_changePassword_1_first_e_holds.
+
+Theorem gate_changePassword_1_denies_e_holds : gate_changePassword_1_denies_e.
+Proof. unfold gate_changePassword_1_denies_e. denies_proof_e. Qed.
+Print Assumptions gate_changePassword_1_denies_e_holds.
+
+Theorem gate_changePassword_1_made_e_holds : gate_changePassword_1_made_e.
+Proof. unfold gate_changePassword_1_made_e. made_check_e false ["valid"]. Qed.
+Print Assumptions gate_changePassword_1_made_e_holds.
+
+Theorem gate_changePassword_1_goes_e_holds : gate_changePassword_1_goes_e.
+Proof. unfold gate_changePassword_1_goes_e. go_on_e false ["valid"; "x"]. Qed.
+Print Assumptions gate_changePassword_1_goes_e_holds.
+
 Theorem gate_readMyEmail_known_e_holds : gate_readMyEmail_known_e.
 Proof. unfold gate_readMyEmail_known_e. ends_proof_e. Qed.
 Print Assumptions gate_readMyEmail_known_e_holds.
