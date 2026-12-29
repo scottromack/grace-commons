@@ -40,30 +40,6 @@ Definition twin_key_moveToList_7_value : Prop :=
 Definition twin_key_moveToList_7_read : Prop :=
   key_held grace.shared_todo_twins.moveToList_7_read 7 "Task"%string "Read Active"%string (found "taskId"%string) "Task"%string "Move"%string 0.
 
-Definition twin_key_reopenTask_2_dropped : Prop :=
-  key_kept grace.shared_todo_twins.reopenTask_2_dropped 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
-
-Definition twin_key_reopenTask_2_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.reopenTask_2_ahead 2 "Task"%string "Read"%string.
-
-Definition twin_key_reopenTask_2_value : Prop :=
-  key_same grace.shared_todo_twins.reopenTask_2_value 2 "List"%string "Read List"%string 0 "Task"%string "Read"%string 0.
-
-Definition twin_key_reopenTask_2_read : Prop :=
-  key_same grace.shared_todo_twins.reopenTask_2_read 2 "List"%string "Read List"%string 0 "Task"%string "Read"%string 0.
-
-Definition twin_key_reopenTask_4_dropped : Prop :=
-  key_kept grace.shared_todo_twins.reopenTask_4_dropped 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
-
-Definition twin_key_reopenTask_4_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.reopenTask_4_ahead 4 "Task"%string "Reopen"%string.
-
-Definition twin_key_reopenTask_4_value : Prop :=
-  key_held grace.shared_todo_twins.reopenTask_4_value 4 "Task"%string "Read"%string (found "taskId"%string) "Task"%string "Reopen"%string 0.
-
-Definition twin_key_reopenTask_4_read : Prop :=
-  key_held grace.shared_todo_twins.reopenTask_4_read 4 "Task"%string "Read"%string (found "taskId"%string) "Task"%string "Reopen"%string 0.
-
 Definition twin_key_readList_2_dropped : Prop :=
   key_kept grace.shared_todo_twins.readList_2_dropped 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 

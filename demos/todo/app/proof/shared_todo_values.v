@@ -97,38 +97,6 @@ Theorem absent_key_moveToList_7_holds : absent_key_moveToList_7.
 Proof. unfold absent_key_moveToList_7. say_absent true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
 Print Assumptions absent_key_moveToList_7_holds.
 
-Theorem value_key_reopenTask_2_w1_holds : value_key_reopenTask_2_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_reopenTask_2_w1_holds.
-
-Theorem reach_reopenTask_Task_Read_holds : reach_reopenTask_Task_Read.
-Proof. unfold reach_reopenTask_Task_Read. reach false ["valid"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions reach_reopenTask_Task_Read_holds.
-
-Theorem value_key_reopenTask_2_w2_holds : value_key_reopenTask_2_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_reopenTask_2_w2_holds.
-
-Theorem reach_reopenTask_list_Ordering_Place_Item_holds : reach_reopenTask_list_Ordering_Place_Item.
-Proof. unfold reach_reopenTask_list_Ordering_Place_Item. reach false ["valid"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_reopenTask_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_reopenTask_2_holds : absent_key_reopenTask_2.
-Proof. unfold absent_key_reopenTask_2. say_absent false ["valid"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_reopenTask_2_holds.
-
-Theorem value_key_reopenTask_4_w1_holds : value_key_reopenTask_4_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_reopenTask_4_w1_holds.
-
-Theorem reach_reopenTask_Task_Reopen_holds : reach_reopenTask_Task_Reopen.
-Proof. unfold reach_reopenTask_Task_Reopen. reach false ["valid"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_reopenTask_Task_Reopen_holds.
-
-Theorem absent_key_reopenTask_4_holds : absent_key_reopenTask_4.
-Proof. unfold absent_key_reopenTask_4. say_absent false ["valid"; "permitted"; "x"; "x"; "absent"]. Qed.
-Print Assumptions absent_key_reopenTask_4_holds.
-
 Theorem value_key_readList_2_w1_holds : value_key_readList_2_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_readList_2_w1_holds.
