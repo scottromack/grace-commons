@@ -5,62 +5,6 @@ Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.co
 Require Import grace.shared_todo_seam grace.shared_todo_twins key_form key_witness shared_todo_twin_statements.
 Import ListNotations. Open Scope string_scope.
 
-Goal twin_key_restoreTask_4_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_restoreTask_4_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_restoreTask_4_dropped_false : ~ twin_key_restoreTask_4_dropped.
-Proof. unfold twin_key_restoreTask_4_dropped. refute_kept false ["valid"; "x"; "permitted"; "x"; "none"]. Qed.
-Print Assumptions twin_key_restoreTask_4_dropped_false.
-
-Theorem twin_key_restoreTask_4_ahead_false : ~ twin_key_restoreTask_4_ahead.
-Proof. unfold twin_key_restoreTask_4_ahead. refute_precedes false ["valid"; "x"; "permitted"; "x"]. Qed.
-Print Assumptions twin_key_restoreTask_4_ahead_false.
-
-Goal twin_key_restoreTask_4_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_restoreTask_4_value_false : ~ twin_key_restoreTask_4_value.
-Proof. unfold twin_key_restoreTask_4_value. refute_same false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_restoreTask_4_value_false.
-
-Goal twin_key_restoreTask_4_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_restoreTask_4_read_false : ~ twin_key_restoreTask_4_read.
-Proof. unfold twin_key_restoreTask_4_read. refute_same false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_restoreTask_4_read_false.
-
-Goal twin_key_restoreTask_5_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_restoreTask_5_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_restoreTask_5_dropped_false : ~ twin_key_restoreTask_5_dropped.
-Proof. unfold twin_key_restoreTask_5_dropped. refute_kept false ["valid"; "x"; "permitted"; "x"; "x"; "other"]. Qed.
-Print Assumptions twin_key_restoreTask_5_dropped_false.
-
-Theorem twin_key_restoreTask_5_ahead_false : ~ twin_key_restoreTask_5_ahead.
-Proof. unfold twin_key_restoreTask_5_ahead. refute_precedes false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions twin_key_restoreTask_5_ahead_false.
-
-Goal twin_key_restoreTask_5_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_restoreTask_5_value_false : ~ twin_key_restoreTask_5_value.
-Proof. unfold twin_key_restoreTask_5_value. refute_held false ["valid"; "x"; "permitted"; "x"; "x"; "another value"; "x"]. Qed.
-Print Assumptions twin_key_restoreTask_5_value_false.
-
-Goal twin_key_restoreTask_5_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_restoreTask_5_read_false : ~ twin_key_restoreTask_5_read.
-Proof. unfold twin_key_restoreTask_5_read. refute_held false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_restoreTask_5_read_false.
-
 Goal twin_key_moveToList_4_dropped.
 Proof. Fail (solve [key_proof]). Abort.
 

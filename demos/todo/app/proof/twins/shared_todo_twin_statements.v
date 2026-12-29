@@ -4,30 +4,6 @@ Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.
 Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.core.lib.optionals.
 Require Import grace.shared_todo_seam grace.shared_todo_twins key_form.
 
-Definition twin_key_restoreTask_4_dropped : Prop :=
-  key_kept grace.shared_todo_twins.restoreTask_4_dropped 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
-
-Definition twin_key_restoreTask_4_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.restoreTask_4_ahead 4 "list Ordering"%string "Place Item"%string.
-
-Definition twin_key_restoreTask_4_value : Prop :=
-  key_same grace.shared_todo_twins.restoreTask_4_value 4 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
-
-Definition twin_key_restoreTask_4_read : Prop :=
-  key_same grace.shared_todo_twins.restoreTask_4_read 4 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
-
-Definition twin_key_restoreTask_5_dropped : Prop :=
-  key_kept grace.shared_todo_twins.restoreTask_5_dropped 5 (fun rt input session injected answers => hydra.core.lib.logic.not (grace.shared_todo_seam.runtime_same rt (grace.shared_todo_seam.runtime_field rt "listId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (5)%Z answers))) (grace.shared_todo_seam.runtime_field rt "list id"%string input)) = true).
-
-Definition twin_key_restoreTask_5_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.restoreTask_5_ahead 5 "list Ordering"%string "Place Item"%string.
-
-Definition twin_key_restoreTask_5_value : Prop :=
-  key_held grace.shared_todo_twins.restoreTask_5_value 5 "Task"%string "Read Task"%string (field_is "listId"%string) "list Ordering"%string "Place Item"%string 1.
-
-Definition twin_key_restoreTask_5_read : Prop :=
-  key_held grace.shared_todo_twins.restoreTask_5_read 5 "Task"%string "Read Task"%string (field_is "listId"%string) "list Ordering"%string "Place Item"%string 1.
-
 Definition twin_key_moveToList_4_dropped : Prop :=
   key_kept grace.shared_todo_twins.moveToList_4_dropped 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
 
