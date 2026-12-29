@@ -104,40 +104,6 @@ Definition absent_key_moveToList_7 : Prop :=
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (7)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
 
 (* Key check 4, call 1: List's Read List is asked about the very value Task's Read Active takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_unassign_2_w1 : Prop :=
-  key_same grace.shared_todo_service.unassign 2 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
-
-(* unassign makes Task's Read Active on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_unassign_Task_Read_Active : Prop :=
-  reached grace.shared_todo_service.unassign "Task"%string "Read Active"%string.
-
-(* Key check 4, call 2: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_unassign_2_w2 : Prop :=
-  key_same grace.shared_todo_service.unassign 2 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
-
-(* unassign makes list Ordering's Place Item on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_unassign_list_Ordering_Place_Item : Prop :=
-  reached grace.shared_todo_service.unassign "list Ordering"%string "Place Item"%string.
-
-(* unassign's check (List's Read List) can say the parent is absent: the promise is not true of a check that never does. *)
-Definition absent_key_unassign_2 : Prop :=
-  says_absent grace.shared_todo_service.unassign 2 "List"%string "Read List"%string
-    (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
-
-(* Key check 5, call 1: Task's Read Active is asked about the very value Assignment's Recall For Task takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_unassign_4_w1 : Prop :=
-  key_held grace.shared_todo_service.unassign 4 "Task"%string "Read Active"%string (found "taskId"%string) "Assignment"%string "Recall For Task"%string 0.
-
-(* unassign makes Assignment's Recall For Task on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_unassign_Assignment_Recall_For_Task : Prop :=
-  reached grace.shared_todo_service.unassign "Assignment"%string "Recall For Task"%string.
-
-(* unassign's check (Task's Read Active) can say the parent is absent: the promise is not true of a check that never does. *)
-Definition absent_key_unassign_4 : Prop :=
-  says_absent grace.shared_todo_service.unassign 4 "Task"%string "Read Active"%string
-    (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
-
-(* Key check 6, call 1: List's Read List is asked about the very value Task's Read Active takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_reassign_3_w1 : Prop :=
   key_same grace.shared_todo_service.reassign 3 "List"%string "Read List"%string 0 "Task"%string "Read Active"%string 0.
 
@@ -145,7 +111,7 @@ Definition value_key_reassign_3_w1 : Prop :=
 Definition reach_reassign_Task_Read_Active : Prop :=
   reached grace.shared_todo_service.reassign "Task"%string "Read Active"%string.
 
-(* Key check 6, call 2: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 4, call 2: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_reassign_3_w2 : Prop :=
   key_same grace.shared_todo_service.reassign 3 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
 
@@ -158,7 +124,7 @@ Definition absent_key_reassign_3 : Prop :=
   says_absent grace.shared_todo_service.reassign 3 "List"%string "Read List"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) = "none"%string).
 
-(* Key check 7, call 1: Task's Read Active is asked about the very value Assignment's Reassign For Task takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 5, call 1: Task's Read Active is asked about the very value Assignment's Reassign For Task takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_reassign_6_w1 : Prop :=
   key_held grace.shared_todo_service.reassign 6 "Task"%string "Read Active"%string (found "taskId"%string) "Assignment"%string "Reassign For Task"%string 0.
 
@@ -171,7 +137,7 @@ Definition absent_key_reassign_6 : Prop :=
   says_absent grace.shared_todo_service.reassign 6 "Task"%string "Read Active"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (6)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
 
-(* Key check 8, call 1: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 6, call 1: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_complete_2_w1 : Prop :=
   key_same grace.shared_todo_service.complete 2 "List"%string "Read List"%string 0 "Task"%string "Read"%string 0.
 
@@ -179,7 +145,7 @@ Definition value_key_complete_2_w1 : Prop :=
 Definition reach_complete_Task_Read : Prop :=
   reached grace.shared_todo_service.complete "Task"%string "Read"%string.
 
-(* Key check 8, call 2: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 6, call 2: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_complete_2_w2 : Prop :=
   key_same grace.shared_todo_service.complete 2 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
 
@@ -192,7 +158,7 @@ Definition absent_key_complete_2 : Prop :=
   says_absent grace.shared_todo_service.complete 2 "List"%string "Read List"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 
-(* Key check 9, call 1: Task's Read is asked about the very value Task's Complete takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 7, call 1: Task's Read is asked about the very value Task's Complete takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_complete_4_w1 : Prop :=
   key_held grace.shared_todo_service.complete 4 "Task"%string "Read"%string (found "taskId"%string) "Task"%string "Complete"%string 0.
 
@@ -205,7 +171,7 @@ Definition absent_key_complete_4 : Prop :=
   says_absent grace.shared_todo_service.complete 4 "Task"%string "Read"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
 
-(* Key check 10, call 1: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 8, call 1: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_reopenTask_2_w1 : Prop :=
   key_same grace.shared_todo_service.reopenTask 2 "List"%string "Read List"%string 0 "Task"%string "Read"%string 0.
 
@@ -213,7 +179,7 @@ Definition value_key_reopenTask_2_w1 : Prop :=
 Definition reach_reopenTask_Task_Read : Prop :=
   reached grace.shared_todo_service.reopenTask "Task"%string "Read"%string.
 
-(* Key check 10, call 2: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 8, call 2: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_reopenTask_2_w2 : Prop :=
   key_same grace.shared_todo_service.reopenTask 2 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
 
@@ -226,7 +192,7 @@ Definition absent_key_reopenTask_2 : Prop :=
   says_absent grace.shared_todo_service.reopenTask 2 "List"%string "Read List"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 
-(* Key check 11, call 1: Task's Read is asked about the very value Task's Reopen takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 9, call 1: Task's Read is asked about the very value Task's Reopen takes (the answer holds it, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_reopenTask_4_w1 : Prop :=
   key_held grace.shared_todo_service.reopenTask 4 "Task"%string "Read"%string (found "taskId"%string) "Task"%string "Reopen"%string 0.
 
@@ -239,7 +205,7 @@ Definition absent_key_reopenTask_4 : Prop :=
   says_absent grace.shared_todo_service.reopenTask 4 "Task"%string "Read"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) (grace.shared_todo_seam.runtime_field rt "task id"%string input)) = true).
 
-(* Key check 12, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 10, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_readList_2_w1 : Prop :=
   key_same grace.shared_todo_service.readList 2 "List"%string "Read List"%string 0 "task Ordering"%string "Read Order"%string 0.
 
@@ -247,7 +213,7 @@ Definition value_key_readList_2_w1 : Prop :=
 Definition reach_readList_task_Ordering_Read_Order : Prop :=
   reached grace.shared_todo_service.readList "task Ordering"%string "Read Order"%string.
 
-(* Key check 12, call 2: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 10, call 2: List's Read List is asked about the very value Task's Read takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_readList_2_w2 : Prop :=
   key_same grace.shared_todo_service.readList 2 "List"%string "Read List"%string 0 "Task"%string "Read"%string 0.
 
@@ -260,7 +226,7 @@ Definition absent_key_readList_2 : Prop :=
   says_absent grace.shared_todo_service.readList 2 "List"%string "Read List"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) = "none"%string).
 
-(* Key check 13, call 1: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 11, call 1: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_addAgent_5_w1 : Prop :=
   key_same grace.shared_todo_service.addAgent 5 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
 
@@ -273,7 +239,7 @@ Definition absent_key_addAgent_5 : Prop :=
   says_absent grace.shared_todo_service.addAgent 5 "List"%string "Read List"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (5)%Z answers)) = "none"%string).
 
-(* Key check 14, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 12, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_removeAgent_4_w1 : Prop :=
   key_same grace.shared_todo_service.removeAgent 4 "List"%string "Read List"%string 0 "task Ordering"%string "Read Order"%string 0.
 
@@ -281,7 +247,7 @@ Definition value_key_removeAgent_4_w1 : Prop :=
 Definition reach_removeAgent_task_Ordering_Read_Order : Prop :=
   reached grace.shared_todo_service.removeAgent "task Ordering"%string "Read Order"%string.
 
-(* Key check 14, call 2: List's Read List is asked about the very value list Ordering's Remove Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 12, call 2: List's Read List is asked about the very value list Ordering's Remove Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_removeAgent_4_w2 : Prop :=
   key_same grace.shared_todo_service.removeAgent 4 "List"%string "Read List"%string 0 "list Ordering"%string "Remove Item"%string 1.
 
@@ -289,7 +255,7 @@ Definition value_key_removeAgent_4_w2 : Prop :=
 Definition reach_removeAgent_list_Ordering_Remove_Item : Prop :=
   reached grace.shared_todo_service.removeAgent "list Ordering"%string "Remove Item"%string.
 
-(* Key check 14, call 3: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 12, call 3: List's Read List is asked about the very value list Ordering's Place Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_removeAgent_4_w3 : Prop :=
   key_same grace.shared_todo_service.removeAgent 4 "List"%string "Read List"%string 0 "list Ordering"%string "Place Item"%string 1.
 
@@ -302,7 +268,7 @@ Definition absent_key_removeAgent_4 : Prop :=
   says_absent grace.shared_todo_service.removeAgent 4 "List"%string "Read List"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
 
-(* Key check 15, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 13, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_leaveList_4_w1 : Prop :=
   key_same grace.shared_todo_service.leaveList 4 "List"%string "Read List"%string 0 "task Ordering"%string "Read Order"%string 0.
 
@@ -310,7 +276,7 @@ Definition value_key_leaveList_4_w1 : Prop :=
 Definition reach_leaveList_task_Ordering_Read_Order : Prop :=
   reached grace.shared_todo_service.leaveList "task Ordering"%string "Read Order"%string.
 
-(* Key check 15, call 2: List's Read List is asked about the very value list Ordering's Remove Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
+(* Key check 13, call 2: List's Read List is asked about the very value list Ordering's Remove Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
 Definition value_key_leaveList_4_w2 : Prop :=
   key_same grace.shared_todo_service.leaveList 4 "List"%string "Read List"%string 0 "list Ordering"%string "Remove Item"%string 1.
 
