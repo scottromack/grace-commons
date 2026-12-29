@@ -290,7 +290,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock lock key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
 
-**[Tag](./atoms/tag.idd)** (565 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
+**[Tag](./atoms/tag.idd)** (487 lines). Tag lets a business keep a flat list of named tags (clay, cover-crops, beginners) and put several on one item, so the item is found through any of them.
 
 - Mints tag id. Needs key item. Offers key tag id.
 
