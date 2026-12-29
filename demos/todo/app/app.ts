@@ -712,12 +712,12 @@ function deploymentCall(call: AppCall): DeploymentCall {
  *  (gen/shared_todo_owed.ts), in one transaction. Answers the session's token digest, which the connector hands to no
  *  caller (App permission 51), or undefined where Verify fails (App permission 50). */
 export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined | { failure: string }> {
-  // the deployment action's printed step (gen/shared_todo_service.ts appPermission49), driven as an app action's is:
+  // the deployment action's printed step over the runner's entries (gen/shared_todo_service.ts appPermission49OverEntries), driven as an app action's is:
   // its Verify, the referential integrity checks and the Issue `owed` owes after it (Bonds Key 22, Follow-up 1)
   const action = "App permission 49 (a deployment action)";
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
     OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
-    return drive(call, steps.appPermission49, { "bearer key": bearer }, null, refuse);
+    return driveByRunner(call, steps.appPermission49OverEntries, { "bearer key": bearer }, null, refuse);
   }, []);
   return sessionOf(out);
 }

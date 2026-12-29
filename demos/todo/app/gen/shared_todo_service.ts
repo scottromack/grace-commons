@@ -842,39 +842,6 @@ export function addTaskOverEntries (
 }
 
 /**
- * App permission 49 (a deployment action), its input the bearer key: call Credential's Verify (App permission 49); refuse (App permission 54); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (App permission 49)
- */
-export function appPermission49 (
-  rt: $type_shared_todo_seam.Runtime,
-  input: $type_shared_todo_seam.Value,
-  session: $type_shared_todo_seam.Value,
-  injected: $type_shared_todo_seam.Value,
-  answers: ReadonlyArray<$type_shared_todo_seam.Value>) : any {
-  return $mod_core_lib_logic.ifElse (
-    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
-    () => $mod_core_lib_logic.ifElse (
-      $mod_core_lib_equality.equal (
-        rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))),
-        "failedVerification"),
-      () => ({
-        tag : "refuseCarrying",
-        value : {
-          code : "failedVerification",
-          carries : rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))}} as any),
-      () => ({
-        tag : "answer",
-        value : $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers))} as any)),
-    () => ({
-      tag : "call",
-      value : {
-        atom : "Credential",
-        action : "Verify",
-        args : [rt.beforeLast (".", rt.field ("bearer key", input)), rt.text ("agent key"), rt.afterLast (".", rt.field ("bearer key", input))],
-        answersRefusal : false,
-        seam : rt.nothing}} as any));
-}
-
-/**
  * App permission 49 (a deployment action): call Credential's Verify (App permission 49); refuse (App permission 54); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (App permission 49), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function appPermission49OverEntries (
