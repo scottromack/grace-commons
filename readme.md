@@ -30,7 +30,7 @@ Anything that holds neither (a grouping, a registry, etc.) gets no name a spec c
 
 ## The map of Grace's parts
 
-Three parts: atoms, apps and ground rules. All is atoms unless it is an app (Scott, 2026-12-22). A part marked *(planned)* does not exist yet.
+Three parts: atoms, apps and ground rules. All is atoms unless it is an app (2026-12-22). A part marked *(planned)* does not exist yet.
 
 ```
 Grace
