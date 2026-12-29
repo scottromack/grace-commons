@@ -142,7 +142,7 @@ resolve 28: A candidate list exceeding intent candidates cap MUST land `invalid-
 resolve 29: An `invalid-request(step-1)`, `invalid-request(step-2)` or `invalid-request(step-3)` from the closing write MUST land `recording-failure(resolution)`.
 resolve 40: [Resolve] MUST surface a hard alert for an `invalid-request(step-1)`, `invalid-request(step-2)` or `invalid-request(step-3)` from the closing write.
 resolve 30: A disposition outside the three forms resolve 1 names MUST land `invalid-request(malformed)` with no acquire and nothing appended.
-resolve 31: A disposition whose outcome action reference IS NOT IN the outcome refs the bindings table gives the kind MUST land `invalid-request(malformed)` with no acquire and nothing appended.
+resolve 31: A disposition whose outcome action reference IS NOT IN the kind's enumerated outcome refs MUST land `invalid-request(malformed)` with no acquire and nothing appended.
 resolve 33: IF kind IS NOT IN the bindings table THEN [Resolve] MUST land `invalid-request(malformed)` with no acquire and nothing appended.
 resolve 33a: IF act key EQUALS blank OR invocation id EQUALS blank OR intent event id EQUALS blank THEN [Resolve] MUST land `invalid-request(malformed)` with no acquire and nothing appended.
 resolve 33b: [Resolve] MUST NOT answer already-accounted or not-known for a call that resolve 4a, resolve 30, resolve 31, resolve 33 or resolve 33a lands as `invalid-request(malformed)`.
