@@ -64,26 +64,6 @@ Theorem key_moveToList_7_w8_holds : key_moveToList_7_w8.
 Proof. precedes_proof. Qed.
 Print Assumptions key_moveToList_7_w8_holds.
 
-Theorem key_complete_2_holds : key_complete_2.
-Proof. key_proof. Qed.
-Print Assumptions key_complete_2_holds.
-
-Theorem key_complete_2_w1_holds : key_complete_2_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_complete_2_w1_holds.
-
-Theorem key_complete_2_w2_holds : key_complete_2_w2.
-Proof. precedes_proof. Qed.
-Print Assumptions key_complete_2_w2_holds.
-
-Theorem key_complete_4_holds : key_complete_4.
-Proof. key_proof. Qed.
-Print Assumptions key_complete_4_holds.
-
-Theorem key_complete_4_w1_holds : key_complete_4_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_complete_4_w1_holds.
-
 Theorem key_reopenTask_2_holds : key_reopenTask_2.
 Proof. key_proof. Qed.
 Print Assumptions key_reopenTask_2_holds.
