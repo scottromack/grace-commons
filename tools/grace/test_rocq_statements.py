@@ -457,7 +457,7 @@ def main() -> int:
           "statements the one outcome of one call has no use for",
           bites.count("[Rename List] without") == 12 and bites.count("a branch stays open") >= 25
           and "[Rename List] without invariant_1_1_kept_by_rename_list: idle" in bites
-          and "[Rename List] without execution_contract_read_8_fields_rename_list: a branch stays open" in bites
+          and "[Rename List] without execution_contract_read_8_fields_rename_list: idle" in bites
           and "[Delete List] without invariant_2_1_unchanging_delete_list: idle" in bites
           and "[Rename List] without list_4: a branch stays open" in bites, bites.count("without"))
     check("List: the proof folder's one-outcome file and the file that shows the method bites print again",

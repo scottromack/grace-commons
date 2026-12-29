@@ -4592,7 +4592,7 @@ class Printer:
                 if gap in idle:
                     # a statement about two calls, or that an invariant of the read is kept: it says nothing of the one
                     # outcome of one call, and the proof closes every branch without it
-                    body.append(f"(* [{name}] without {gap}: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, or of a record the action never writes). *)\n"
+                    body.append(f"(* [{name}] without {gap}: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, or of a field another statement keeps). *)\n"
                                 f"Goal forall (f : {ftype}), " + "".join(f"{h} -> " for h in rest) +
                                 f"forall {binders}, {agree} (f {args}) ({fn} {args}).\n"
                                 f"Proof. intros f {' '.join(names)}" + (f"; hnf in {', '.join(names)}" if names else "") +
@@ -4688,6 +4688,11 @@ class Printer:
             hyp = [f"{s.name} f" for s in ss]
             idle = {s.name for s in ss if "two calls on one read" in s.text or "_kept_by_" in s.name
                     or ("_unchanging_" in s.name and "record" not in kinds)}   # an action that writes no record leaves a field alone
+            # the fields half of Read 8 says of each field no rule names what an unchanging rule says of its one (List's
+            # author, Invariant 2.1): where every field it keeps is kept by an unchanging statement of the action, it is idle
+            held = lambda t: set(re.findall(r"(grace\.[\w.]+) w = ", t.split("->")[-1]))
+            unch = set().union(*[held(u.text) for u in ss if "_unchanging_" in u.name and "record" in kinds])
+            idle |= {f.name for f in ss if "_read_8_fields_" in f.name and held(f.text) and held(f.text) <= unch}
             self.bites.append((act.name, ftype, hyp, f"{pre}agree {outcome} {writes}", binders, args, self.fnref(fn), idle))
             passes = f"passes_{snake}"
             body.append(f"(* What it is for a build to pass [{act.name}]: every statement the page makes about it alone. *)\n"
