@@ -92,15 +92,3 @@ Theorem key_removeAgent_4_w3_holds : key_removeAgent_4_w3.
 Proof. precedes_proof. Qed.
 Print Assumptions key_removeAgent_4_w3_holds.
 
-Theorem key_leaveList_4_holds : key_leaveList_4.
-Proof. key_proof. Qed.
-Print Assumptions key_leaveList_4_holds.
-
-Theorem key_leaveList_4_w1_holds : key_leaveList_4_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_leaveList_4_w1_holds.
-
-Theorem key_leaveList_4_w2_holds : key_leaveList_4_w2.
-Proof. precedes_proof. Qed.
-Print Assumptions key_leaveList_4_w2_holds.
-

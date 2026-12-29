@@ -2917,6 +2917,10 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     rnm = f"grace.{slug}_runner"
 
     def ans(k):
+        if ent["on"] and isinstance(k, tuple) and k[0] == "each":   # a call made for each record: its answer is the list of the entry's own answers
+            entry = LA.prim("optionals.withDefault", LA.record(f"{rnm}.Entry", [("own", {"list": []}), ("kept", {"list": []})]),
+                            LA.prim("lists.at", LA.int_lit(k[1]), V("entries")))
+            return r("listOf", LA.project(f"{rnm}.Entry", "own", entry))
         if ent["on"] and isinstance(k, tuple):   # a follow-up's answer: the j-th of the `kept` answers of the entry of the call it follows
             entry = LA.prim("optionals.withDefault", LA.record(f"{rnm}.Entry", [("own", {"list": []}), ("kept", {"list": []})]),
                             LA.prim("lists.at", LA.int_lit(k[1]), V("entries")))
@@ -3241,7 +3245,7 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             if ent["on"]:    # over entries a follow-up's answer takes no place of its own: it is kept in the entry of the call it follows
                 if q is None:
                     return gen(moves, i + 1, k, skip)
-                j = sum(1 for v in env["places"].values() if isinstance(v, tuple) and v[1] == q)
+                j = sum(1 for v in env["places"].values() if isinstance(v, tuple) and v[0] == "kept" and v[1] == q)
                 return gen(moves, i + 1, k, dict(env, places={**env["places"], mv["place"]: ("kept", q, j)}))
             if q is None:
                 return gen(moves, i + 1, k, skip)
@@ -3253,12 +3257,12 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         # a call: made where its branch is taken (`where it answers <arm>,`), its answer the next of the answers
         if mv.get("when") and (mv["when"] in env.get("false", ()) or env["places"].get(mv["when"][0]) is None):
             return gen(moves, i + 1, k, env)      # a branch an earlier test found not taken, or on a call not made
-        made = dict(env, places={**env["places"], mv["place"]: k})
+        made = dict(env, places={**env["places"], mv["place"]: ("each", k) if ent["on"] and mv.get("each") else k})
         if mv["atom"] == "Session" and mv["action"] == "Validate" and mv["see"]:
             made["validate"] = mv["place"]
         if mv.get("each"):
-            if ent["on"]:
-                raise Unprinted("an action made for each record has no entry form yet")
+            if ent["on"] and not (cur["name"] in FLAT_GONE or cur["name"].split(" (")[0] in FLAT_GONE):
+                raise Unprinted("an action made for each record has its entry form only once it moves (FLAT_GONE)")
             e = mv["each"]
             overs = e["over"] if isinstance(e["over"], list) else [e["over"]]
             qs = [env["places"].get(o) for o in overs]
@@ -3282,10 +3286,15 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                     held)
             elif e.get("test"):
                 held = LA.prim("lists.filter", LA.lam("item", T("Value"), holds(e["test"], env)), held)
-            the_call = nxt("each", LA.record(f"{seam}.Each", [
-                ("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
-                ("args", LA.prim("lists.map", LA.lam("item", T("Value"), {"list": [expr(x, env) for x in mv["args"]]}),
-                                 held))]))
+            if ent["on"]:     # over the entries: the step asks for one call for each record, in one plan, and the entry keeps their answers in order
+                the_call = LA.inject(f"{rnm}.Plan", "make", LA.prim("lists.map", LA.lam("item", T("Value"), LA.record(f"{seam}.Call", [
+                    ("atom", lit(mv["atom"])), ("action", lit(mv["action"])), ("args", {"list": [expr(x, env) for x in mv["args"]]}),
+                    ("answersRefusal", {"literal": {"boolean": False}}), ("seam", r("nothing"))])), held))
+            else:
+                the_call = nxt("each", LA.record(f"{seam}.Each", [
+                    ("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
+                    ("args", LA.prim("lists.map", LA.lam("item", T("Value"), {"list": [expr(x, env) for x in mv["args"]]}),
+                                     held))]))
         else:
             the_call = nxt("call", LA.record(f"{seam}.Call", [("atom", lit(mv["atom"])), ("action", lit(mv["action"])),
                                                                ("args", {"list": [expr(x, env) for x in mv["args"]]}),
@@ -3868,7 +3877,7 @@ def _list(xs: list) -> str:
 # The actions whose flat step has left (unit `proof: the runner ends an action itself, and its proofs print for every action`,
 # step 6): the app drives them over the runner's entries, so the flat step and the flat statements of it (key, value, twin and
 # gate statements) are not printed; their bond statements, over the entries, are. Each action that moves to the runner joins it.
-FLAT_GONE = frozenset({"App permission 49", "accept", "who am I", "who I act for", "read my email", "sign out", "set user name", "set my place", "rename list", "make list", "add task", "edit task", "move task", "delete task", "restore task", "set due date", "clear due date", "set reaction", "replace reaction", "clear reaction", "clear any reaction", "take", "drop", "unassign", "reassign", "complete", "reopen task", "cancel invitation", "decline", "make agent", "add agent", "delete list", "sign in", "finish sign up"})
+FLAT_GONE = frozenset({"leave list", "App permission 49", "accept", "who am I", "who I act for", "read my email", "sign out", "set user name", "set my place", "rename list", "make list", "add task", "edit task", "move task", "delete task", "restore task", "set due date", "clear due date", "set reaction", "replace reaction", "clear reaction", "clear any reaction", "take", "drop", "unassign", "reassign", "complete", "reopen task", "cancel invitation", "decline", "make agent", "add agent", "delete list", "sign in", "finish sign up"})
 
 
 def print_key_statements(page: Path, slug: str, svc: str, keyapps: list[dict], left: dict, printed: dict,

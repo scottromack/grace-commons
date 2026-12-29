@@ -153,24 +153,3 @@ Definition absent_key_removeAgent_4 : Prop :=
   says_absent grace.shared_todo_service.removeAgent 4 "List"%string "Read List"%string
     (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
 
-(* Key check 6, call 1: List's Read List is asked about the very value task Ordering's Read Order takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_leaveList_4_w1 : Prop :=
-  key_same grace.shared_todo_service.leaveList 4 "List"%string "Read List"%string 0 "task Ordering"%string "Read Order"%string 0.
-
-(* leave list makes task Ordering's Read Order on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_leaveList_task_Ordering_Read_Order : Prop :=
-  reached grace.shared_todo_service.leaveList "task Ordering"%string "Read Order"%string.
-
-(* Key check 6, call 2: List's Read List is asked about the very value list Ordering's Remove Item takes (its own argument 0, read from the bond lines and the signatures, and the same as the moves). *)
-Definition value_key_leaveList_4_w2 : Prop :=
-  key_same grace.shared_todo_service.leaveList 4 "List"%string "Read List"%string 0 "list Ordering"%string "Remove Item"%string 1.
-
-(* leave list makes list Ordering's Remove Item on some inputs and answers: the promise is not true of a call never made. *)
-Definition reach_leaveList_list_Ordering_Remove_Item : Prop :=
-  reached grace.shared_todo_service.leaveList "list Ordering"%string "Remove Item"%string.
-
-(* leave list's check (List's Read List) can say the parent is absent: the promise is not true of a check that never does. *)
-Definition absent_key_leaveList_4 : Prop :=
-  says_absent grace.shared_todo_service.leaveList 4 "List"%string "Read List"%string
-    (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
-

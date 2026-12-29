@@ -404,6 +404,8 @@ async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: u
   const none = (v: any) => (Array.isArray(v) ? v.length === 0 : v?.tag === "none");
   let st: any = runner.start(entries);
   while (st.over.tag === "none") {
+    // a call made for each of nothing: the plan asks for no call, so there is none to make; the core goes on (runner_form.v's empty_goes_on)
+    if (st.todo.length === 0) { st = runner.advance(entries, owing, none, "notKnown", (c: string) => ({ refused: seen[Number(c)] }), st, { tag: "ok", value: null }); continue; }
     const q = st.todo[0].ask, k = `${q.atom} ${q.action}`;
     const seam = q.seam === undefined ? CALL_SEAM[k]?.(q.args) : { ...CALL_SEAM[k]?.(q.args), ...q.seam };
     const a = await callOf(call)(q.atom, q.action, q.args, { refusal: "answer", ...(seam ? { seam } : {}) });

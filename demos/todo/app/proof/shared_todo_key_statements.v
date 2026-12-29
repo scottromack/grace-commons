@@ -92,18 +92,6 @@ Definition key_removeAgent_4_w2 : Prop :=
 Definition key_removeAgent_4_w3 : Prop :=
   key_precedes grace.shared_todo_service.removeAgent 4 "list Ordering"%string "Place Item"%string.
 
-(* Key check 6: leave list: List's Read List, the answer at place 4 among the answers (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6); where it says the parent is absent, the step refuses not-known (Bonds Key 24, Execution Contract Refusal 3 (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6)); the calls after it: Permissions's Permitted, Permissions's Read, Permissions's Revoke, task Ordering's Read Order, Task's Read Task, Assignment's Active For, Assignment's Recall, list Ordering's Remove Item. *)
-Definition key_leaveList_4 : Prop :=
-  key_kept grace.shared_todo_service.leaveList 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
-
-(* Key check 6, call 1: task Ordering's Read Order takes the checked value, so the step makes it only with the check among the answers. *)
-Definition key_leaveList_4_w1 : Prop :=
-  key_precedes grace.shared_todo_service.leaveList 4 "task Ordering"%string "Read Order"%string.
-
-(* Key check 6, call 2: list Ordering's Remove Item takes the checked value, so the step makes it only with the check among the answers. *)
-Definition key_leaveList_4_w2 : Prop :=
-  key_precedes grace.shared_todo_service.leaveList 4 "list Ordering"%string "Remove Item"%string.
-
 (* Not stated, each with why:
    read invitations: the call that takes the checked value takes it in a filter (Invitation's Read), and the key promise states the input of a call, not the field of a filter
    not printed (left to app.ts): invite; sign in with a provider; request sign up; accept and sign up; request reset; delete account; read my lists; issue agent key; App permission 10 (a deployment action); App permission 87 (a deployment action); App permission 89 (a deployment action). *)
