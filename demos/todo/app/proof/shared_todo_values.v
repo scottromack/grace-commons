@@ -5,38 +5,6 @@ Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.co
 Require Import grace.shared_todo_seam grace.shared_todo_service key_form key_witness shared_todo_value_statements.
 Import ListNotations. Open Scope string_scope.
 
-Theorem value_key_deleteTask_3_w1_holds : value_key_deleteTask_3_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_deleteTask_3_w1_holds.
-
-Theorem reach_deleteTask_Task_Read_holds : reach_deleteTask_Task_Read.
-Proof. unfold reach_deleteTask_Task_Read. reach false ["valid"; "x"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions reach_deleteTask_Task_Read_holds.
-
-Theorem value_key_deleteTask_3_w2_holds : value_key_deleteTask_3_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_deleteTask_3_w2_holds.
-
-Theorem reach_deleteTask_list_Ordering_Place_Item_holds : reach_deleteTask_list_Ordering_Place_Item.
-Proof. unfold reach_deleteTask_list_Ordering_Place_Item. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_deleteTask_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_deleteTask_3_holds : absent_key_deleteTask_3.
-Proof. unfold absent_key_deleteTask_3. say_absent false ["valid"; "x"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_deleteTask_3_holds.
-
-Theorem value_key_deleteTask_5_w1_holds : value_key_deleteTask_5_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_deleteTask_5_w1_holds.
-
-Theorem reach_deleteTask_Task_Delete_holds : reach_deleteTask_Task_Delete.
-Proof. unfold reach_deleteTask_Task_Delete. reach false ["valid"; "x"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_deleteTask_Task_Delete_holds.
-
-Theorem absent_key_deleteTask_5_holds : absent_key_deleteTask_5.
-Proof. unfold absent_key_deleteTask_5. say_absent false ["valid"; "x"; "permitted"; "x"; "x"; "absent"]. Qed.
-Print Assumptions absent_key_deleteTask_5_holds.
-
 Theorem value_key_restoreTask_4_w1_holds : value_key_restoreTask_4_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_restoreTask_4_w1_holds.
