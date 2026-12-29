@@ -95,7 +95,9 @@ Inductive told {P Q : Prop} (h : P) (j : Q) : Prop := told_once.
 Ltac each_write := repeat match goal with J : In _ ?l, H : forall v, In (@?g v) ?l -> _ |- _ =>
     lazymatch goal with _ : told H J |- _ => fail | _ => idtac end;
     let K := fresh "K" in pose proof (H _ J) as K; pose proof (told_once H J) end;
-  repeat match goal with M : told _ _ |- _ => clear M end; open_all.
+  repeat match goal with M : told _ _ |- _ => clear M end;
+  (* the fields statement's one premise more, that the record written has the key of the record addressed *)
+  repeat match goal with K : ?x = ?y -> _ |- _ => let p := fresh in assert (p : x = y) by congruence; specialize (K p); clear p end; open_all.
 Ltac same_record := first [ solve [congruence]
   | match goal with |- ?c ?x = ?c ?y => apply (f_equal c) end;
     match goal with |- ?r = _ => is_var r; destruct r | |- _ = ?r => is_var r; destruct r end; cbn in *; subst; congruence ].

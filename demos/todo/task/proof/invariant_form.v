@@ -149,3 +149,20 @@ Ltac unchanging_form :=
   (* each branch that answers: a write of a record is the one the call builds from the addressed record *)
   match goal with Hin : In _ _ |- _ => cbn in Hin;
     repeat (destruct Hin as [Hin|Hin]; [first [discriminate Hin | (injection Hin as <-; cbn; reflexivity)] |]); try contradiction end.
+
+(* Execution Contract Read 8, the fields (unit `proof: no printed statement is false of the printed code, and four open
+   actions close`): where a record the call writes carries the key of the record it addresses, each field no rule of the
+   action names has the addressed record's value. The unchanging form's proof, over each field at once. *)
+Ltac fields_form :=
+  hnf; intros;
+  match goal with
+  | L : _ = List.app ?b (List.cons ?x ?a), F : Forall _ ?b, K : _ = _, H : ?call = inr _ |- _ =>
+      let h := head_of call in unfold h in H; cbv beta in H; rewrite L in H;
+      rewrite (find_first _ _ _ _ _ F K) in H;
+      unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or,
+             hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.strings.length,
+             hydra.core.lib.equality.equal in H;
+      kept_branch H
+  end;
+  match goal with Hin : In _ _ |- _ => cbn in Hin;
+    repeat (destruct Hin as [Hin|Hin]; [first [discriminate Hin | (injection Hin as <-; cbn; repeat split; reflexivity)] |]); try contradiction end.
