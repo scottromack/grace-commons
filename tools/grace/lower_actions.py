@@ -5468,6 +5468,27 @@ class Lowering:
             return None
         return out
 
+    def matching_conj(self, act: R.Action) -> list[dict] | None:
+        """The conditions of `Term matching <record>` where the page's listing takes no page (Deletion Record's since
+        c456cbed: `a deletion record of the destroyed pattern whose destruction instant falls in the window`, `Term
+        window: the half-open span from window start to window end, window start included and window end excluded`): the
+        record carries the call's value, and its instant stands in the half-open window; or None."""
+        rec = re.escape(self.lx.record)
+        m = re.match(rf"an? {rec} of the ([a-z ]+?) whose ([a-z ]+?) falls in the window(?:\.|$)",
+                     self.lx.terms.get(f"matching {self.lx.record}", ""))
+        w = re.match(r"the half-open span from ([a-z ]+?) to ([a-z ]+?), \1 included and \2 excluded\b",
+                     self.lx.terms.get("window", ""))
+        if not (m and w):
+            return None
+        by, when, start, end = m.group(1), m.group(2), w.group(1), w.group(2)
+        if not (by in self.lx.fields and when in self.lx.fields and all(i in act.inputs for i in (by, start, end))):
+            return None
+        key = lambda x: app(project(self.rt_t, "instantKey", V("rt")), x)  # noqa: E731
+        fld = lambda f: project(self.rec_t, lower_camel(self.lx.fields[f]), V("t"))  # noqa: E731
+        return [prim("equality.equal", fld(by), V(lower_camel(by))),
+                prim("logic.not", prim("ordering.lt", key(fld(when)), key(V(lower_camel(start))))),
+                prim("ordering.lt", key(fld(when)), key(V(lower_camel(end))))]
+
     def blank_structured(self, inp: str) -> bool:
         """A structured input a paged listing reads after (Deletion Record's continuation key, `optional` on [List
         Destroyed]'s signature): its blank test is the runtime's, of the seam's type, not the string one (unit `proof:
@@ -5475,6 +5496,7 @@ class Lowering:
         return inp in self.structured and any((ls := self.listing_of(a)) and ls["after"] == inp
                                               for a in self.lx.actions.values())
 
+    # Kept, with listing_of, blank_structured and the runtime's listingKeyAfter, though no page pages since c456cbed: the app's Deletion Record is built from 6644b23c, a page with pages; they leave with the build that moves that pin.
     def lower_listing(self, name: str, ls: dict) -> tuple[list[dict], list[str], list[dict]]:
         """A paged listing (Deletion Record's List Destroyed, Operation 15, 16, 21, 24): after the guards, the
         records carrying the call's value whose instant falls in the half-open window and whose listing key comes after
@@ -5604,7 +5626,8 @@ class Lowering:
         if tie and (not page_order or tie[0] != page_order[0][-1]):
             raise NoForm(tie[1], "a tie by commit on a field the query does not order by")
         labels: list[str] = []
-        env: dict = {"lets": {}, "elem": "t"}
+        env: dict = {"lets": {}, "inputs": act.inputs, "elem": "t"}
+        matching = self.matching_conj(act)
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
         rej_t = f"{self.seam}.{camel(act.name)}Rejection"
         # guards, in refuses-line order, by the generic chain: a query refuses before it reads
@@ -5619,6 +5642,9 @@ class Lowering:
                 members.append(m)
             steps.append(("if", self.cond(r["cond"], gd["label"], env), m, gd["label"], gd["order"]))
             labels.append(f"{gd['label']} (guard, {m})")
+        # within one refusal the order is not observable: a guard comparing instants goes after those that refuse a
+        # blank or malformed one, so no instant is read from a value a guard refuses (as a paged listing's stand)
+        steps.sort(key=lambda st: (st[4], '"instantKey"' in json.dumps(st[1])))
         lets: list[tuple[str, dict]] = []
         # binds: `IF the call omits the optional X THEN [A] MUST take the X as the Y`
         for b in g["bind"]:
@@ -5743,6 +5769,20 @@ class Lowering:
                 for x in conj[1:]:
                     c = prim("logic.and", c, x)
                 empty_if.append((lab, c))
+                continue
+            od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+            if not r.get("cond") and matching and eff["modal"] == "Must" \
+                    and otext == f"EVERY matching {self.lx.record}" and od.get("term") == f"matching {self.lx.record}":
+                # `[List Destroyed] MUST answer EVERY matching deletion record` (Deletion Record Operation 15), the action
+                # answering `the matching deletion records`: each record Term matching deletion record names, whole
+                admit.append((lab, matching))
+                covered |= set(self.lx.fields) - set(self.lx.field_of)
+                labels.append(f"{lab} (answer: each record whole)")
+                continue
+            if not r.get("cond") and matching and eff["modal"] == "MustNot" and od.get("not") == f"matching {self.lx.record}":
+                # `... MUST NOT answer a deletion record that is not a matching deletion record` (Operation 24): checked
+                # below, by form, as a frame outside a set is
+                outside.append((lab, f"Term matching {self.lx.record}", matching))
                 continue
             conj = self.query_conj(r.get("cond"), lab, env)
             obj = objs[0] if objs else {}
