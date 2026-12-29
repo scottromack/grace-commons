@@ -73,7 +73,7 @@ State 16: EVERY capability MUST carry a capability id.
 State 17: The atom MUST NOT store the capability token.
 ```
 
-Term revocation field: revocation instant | revoked by reference | revocation reason — what [Revoke] writes and nothing else does.
+Term revocation field: revocation instant | revoked by reference | revocation reason — what [Revoke] and [Revoke Capabilities For Scope] write and nothing else does.
 
 Term status: allocated | redeemed | revoked — redeemable, exhausted, or cancelled. expired is not a value of it.
 
@@ -170,7 +170,7 @@ Projection: redeemed_at
 
 #### Revocation Instant
 
-The wall-time the capability was revoked, stamped from the injected [Now] on [Revoke]. Present only in [Revoked]; null otherwise; immutable once set.
+The wall-time the capability was revoked, stamped from the injected [Now] on [Revoke] or [Revoke Capabilities For Scope]. Present only in [Revoked]; null otherwise; immutable once set.
 
 Kind:       Field
 Field of:   Capability
@@ -178,7 +178,7 @@ Projection: revoked_at
 
 #### Revoked By Reference
 
-The opaque reference to the actor or mechanism that performed the revocation. Required at [Revoke]; null until revocation; immutable once set.
+The opaque reference to the actor or mechanism that performed the revocation. Required at [Revoke] and [Revoke Capabilities For Scope]; null until revocation; immutable once set.
 
 Kind:       Field
 Field of:   Capability
@@ -186,7 +186,7 @@ Projection: revoked_by_ref
 
 #### Revocation Reason
 
-The caller-supplied reason recorded for the revocation (from the [Reason] parameter). Required at [Revoke]; null until revocation; immutable once set.
+The caller-supplied reason recorded for the revocation (from the [Reason] parameter). Required at [Revoke] and [Revoke Capabilities For Scope]; null until revocation; immutable once set.
 
 Kind:       Field
 Field of:   Capability
@@ -282,9 +282,9 @@ Term expiry deadline: `(allocated_at + lifespan)` — what [Allocate] stores as 
 
 Term lapsed: the capability's status EQUALS allocated, the capability carries an expiry instant and now DOES NOT PRECEDE that expiry instant — the condition the guards derive and never stamp; a capability carrying no expiry instant never lapses (Invariant 10.1).
 
-Term revocable: the capability's status EQUALS allocated and the capability is not lapsed — what [Revoke] requires.
+Term revocable: the capability's status EQUALS allocated and the capability is not lapsed — what [Revoke] requires, and what [Revoke Capabilities For Scope] ends.
 
-Term reason: the [Revoke] input the capability keeps as revocation reason — a [Reason].
+Term reason: the [Revoke] or [Revoke Capabilities For Scope] input the capability keeps as revocation reason — a [Reason].
 
 Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming capability id, capability token (matched by its token digest), allocator reference, any combination of them OR no field; a capability matches a filter when it carries EVERY value the filter names (String 1) and the filter names no field other than capability id, capability token and allocator reference and one value for each field it names, so a filter naming no field matches EVERY capability; consumed per call, never stored.
 
@@ -307,7 +307,7 @@ Projection: not-known
 
 #### Invalid Request
 
-The refusal [Allocate] or [Revoke] returns when an argument is malformed — on [Allocate], a blank or over-long [Allocator Reference] or [Scope], a [Max Redemptions] that is not a whole number above zero, or a [Lifespan] other than no expiry that is no whole number of seconds or is zero or negative; on [Revoke], a blank or over-long [Revoked By Reference] or [Reason] on a revocable capability. A guard rejection before any database write; no record is created or changed.
+The refusal [Allocate], [Revoke] or [Revoke Capabilities For Scope] returns when an argument is malformed — on [Allocate], a blank or over-long [Allocator Reference] or [Scope], a [Max Redemptions] that is not a whole number above zero, or a [Lifespan] other than no expiry that is no whole number of seconds or is zero or negative; on [Revoke], a blank or over-long [Revoked By Reference] or [Reason] on a revocable capability; on [Revoke Capabilities For Scope], a blank or over-long input. A guard rejection before any database write; no record is created or changed.
 
 Kind:       Member
 Member of:  the action rejection
@@ -316,7 +316,7 @@ Projection: invalid-request
 
 #### Storage Failure
 
-The refusal [Allocate], [Redeem] or [Revoke] returns when the database write fails after the preconditions pass; a refused [Redeem] write lowers nothing. A write reusing a capability token digest any retained capability carries is also rejected here (Invariant 12).
+The refusal [Allocate], [Redeem], [Revoke] or [Revoke Capabilities For Scope] returns when the database write fails after the preconditions pass; a refused [Redeem] write lowers nothing. A write reusing a capability token digest any retained capability carries is also rejected here (Invariant 12).
 
 Kind:       Member
 Member of:  the action rejection
@@ -368,7 +368,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Allocate] | allocator reference and scope present, count and duration positive or defaulted, or the duration no expiry, database accepts | the new capability token and capability id | one record lands in [Allocated], the counter set to [Max Redemptions], carrying the expiry deadline as its expiry instant or, for no expiry, none (Operation 1, Operation 15, Operation 17, Operation 81) |
 | [Allocate] | a blank or over-long allocator reference or scope, a count that is not a whole number above zero, or a duration other than no expiry that is no window length or is not positive | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 13, String 7, Operation 70) |
-| [Allocate], [Redeem], [Revoke] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| [Allocate], [Redeem], [Revoke], [Revoke Capabilities For Scope] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
 `allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 0, lifespan: 3600)` → invalid-request. A capability redeemable zero times authorizes nothing (Operation 9).
 
@@ -471,10 +471,10 @@ The case space, and the rule that owns each case:
 
 #### Reason
 
-The caller-supplied reason string [Revoke] consumes, written into [Revocation Reason]. Required (not blank); not stored under this name.
+The caller-supplied reason string [Revoke] and [Revoke Capabilities For Scope] consume, written into [Revocation Reason]. Required (not blank); not stored under this name.
 
 Kind:         Parameter
-Parameter of: Revoke
+Parameter of: Revoke and Revoke Capabilities For Scope
 Projection:   reason
 
 #### Already Terminal
@@ -485,6 +485,43 @@ Kind:       Member
 Member of:  the Revoke rejection
 Role:       Outcome
 Projection: already-terminal
+
+### Revoke Capabilities For Scope
+
+#### Revoke Capabilities For Scope
+
+The behavior invoked to cancel at once every live capability one allocator reference holds for one scope, with attribution, by a caller that keeps no [Capability Token]: a new password-reset link ends the one mailed before it. It compares the [Allocator Reference] and the [Scope] byte for byte and reads neither (Execution Contract Logic confinement 26). A capability whose window has lapsed is left as it is.
+
+Kind: Operation
+
+```
+revoke_capabilities_for_scope(allocator_ref, scope, revoked_by_ref, reason)
+  answers ok
+  refuses invalid-request | storage-failure
+```
+
+```
+Operation 82: [Revoke Capabilities For Scope] MUST stand in revoked EVERY revocable capability that carries the allocator reference AND the scope.
+Operation 83: IF a revocable capability carries the allocator reference AND the scope THEN [Revoke Capabilities For Scope] MUST stamp revocation instant from the injected now on EVERY capability the call stands in revoked.
+Operation 84: [Revoke Capabilities For Scope] MUST record revoked by reference on EVERY capability the call stands in revoked.
+Operation 85: [Revoke Capabilities For Scope] MUST record the reason as the revocation reason on EVERY capability the call stands in revoked.
+Operation 86: [Revoke Capabilities For Scope] MUST NOT write a capability other than one Operation 82 stands in revoked.
+Operation 87: [Revoke Capabilities For Scope] MUST NOT lower remaining redemptions.
+Operation 88: [Revoke Capabilities For Scope] MUST answer ok.
+Operation 89: IF no revocable capability carries the allocator reference AND the scope THEN [Revoke Capabilities For Scope] MUST NOT write.
+Operation 90: IF allocator reference EQUALS blank OR scope EQUALS blank OR revoked by reference EQUALS blank OR reason EQUALS blank THEN [Revoke Capabilities For Scope] MUST answer invalid-request.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the database |
+|---|---|---|---|
+| [Revoke Capabilities For Scope] | a revocable capability carries the allocator reference and the scope, attribution present, the database accepts the write | ok | each such capability moves [Allocated] → [Revoked], three fields stamped, its counter untouched; every other capability is left as it is (Operation 82 through 88) |
+| [Revoke Capabilities For Scope] | no revocable capability carries both: none was allocated, or each is redeemed, revoked or lapsed | ok | none, no write (Operation 88, Operation 89) |
+| [Revoke Capabilities For Scope] | a blank or over-long input | [Invalid Request] | none (Operation 90, String 11) |
+| [Revoke Capabilities For Scope] | a revocable capability carries both, the database refuses the write | [Storage Failure] | none, each such capability stays [Allocated] (Execution Contract Read 4, Execution Contract Database 1) |
+
+`revoke_capabilities_for_scope(allocator_ref: recovery_svc_r01, scope: "reset-password::acct_a9931", revoked_by_ref: recovery_svc_r01, reason: "replaced")` → ok, before a second reset link is allocated for the account. A click on the first link then answers `invalid(revoked)` (Operation 25), and a link the service allocated for another account is untouched (Operation 86).
 
 ### Read
 
@@ -607,7 +644,7 @@ Invariants 1 and 3 together give the *authorization envelope* property — a cap
 
 Two properties are entailed rather than stated, and the formal model ([`capability.als`](./models/capability.als), this spec's sibling) confirms both. A remaining redemptions of zero is reachable only through the exhausting move, which stands the capability in [Redeemed] — [Revoke] does not lower the counter and a lapse never writes — so a zero counter outside [Redeemed] is unreachable (Operation 71, Operation 32, Operation 46, Expiry 3). And a [Revoked] capability always carries a counter above zero, because [Revoke] requires a revocable capability and preserves the counter, and the stored terminals are absorbing (Invariant 7.1, Invariant 7.2, Operation 46).
 
-An [Allocate] is undone by a [Revoke] while the capability is revocable, which stands it in revoked for good. A [Redeem] is not undone by this atom: the counter never rises (Invariant 2.1) and a redeemed capability stays redeemed (Invariant 7.1). A [Revoke] is not undone either: a revoked capability stays revoked (Invariant 7.2), and the allocator allocates a fresh capability (Execution Contract Undo 4).
+An [Allocate] is undone by a [Revoke] or a [Revoke Capabilities For Scope] while the capability is revocable, which stands it in revoked for good. A [Redeem] is not undone by this atom: the counter never rises (Invariant 2.1) and a redeemed capability stays redeemed (Invariant 7.1). A [Revoke] and a [Revoke Capabilities For Scope] are not undone either: a revoked capability stays revoked (Invariant 7.2), and the allocator allocates a fresh capability (Execution Contract Undo 4).
 
 ---
 
@@ -631,6 +668,7 @@ String 6: The deployment MAY declare a maximum length per string input PER Execu
 String 7: IF a string input EXCEEDS the maximum length THEN [Allocate] MUST answer invalid-request.
 String 9: IF the capability is revocable AND revoked by reference EXCEEDS the maximum length THEN [Revoke] MUST answer invalid-request.
 String 10: IF the capability is revocable AND reason EXCEEDS the maximum length THEN [Revoke] MUST answer invalid-request.
+String 11: IF a string input EXCEEDS the maximum length THEN [Revoke Capabilities For Scope] MUST answer invalid-request.
 ```
 
 Term maximum length: the bound on a string input's length in Unicode code points, counted PER Execution Contract Input 2; 1,024 code points where a deployment declares none; [Redeem]'s and [Revoke]'s one string input naming a capability is the capability token, so an over-cap token names no capability and answers not-known (Operation 75, Operation 76), and a [Read] filter value over the cap names no capability (Operation 68).
@@ -657,14 +695,14 @@ Term token entropy: 128 bits of cryptographically secure random material — the
 The current clock reading every action consumes — the pipeline's `clock_t`, injected at the input and output seam, never read inside a transition and never a signature parameter. It stamps the immutable write timestamps ([Allocation Instant], [Redemption Instant], [Revocation Instant]) and drives the pure expiry derivation in guards and [Read] (no write).
 
 Kind:         Parameter
-Parameter of: Allocate, Redeem, Revoke and Read
+Parameter of: Allocate, Redeem, Revoke, Revoke Capabilities For Scope and Read
 Projection:   now
 
 Term seam: the atom's I/O boundary per Execution Contract Logic confinement 14; the host injects the clock reading, the token material and the token digests here.
 
 Term transition: the atom's evaluation of one call against the capability records, per Execution Contract Logic confinement 14.
 
-Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Redeem], [Revoke] and [Read] (Expiry 6, Invariant 13.4) compare a call's reading only with an expiry instant an earlier [Allocate] call stamped from the deployment's one clock, whose agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Redeem], [Revoke], [Revoke Capabilities For Scope] and [Read] (Expiry 6, Invariant 13.4) compare a call's reading only with an expiry instant an earlier [Allocate] call stamped from the deployment's one clock, whose agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term business caller: the business caller per Execution Contract Logic confinement 14.
 
@@ -766,6 +804,7 @@ The window closes with two redemptions unspent. **Nothing is called and nothing 
 - **Mark Miller and the object-capability literature** — the formal theoretical grounding for bearer-key authorization. The principle *"an unforgeable reference to an object carries the authority to use that object"* is the foundation. Miller's work on capability-based security, including the E language and the Waterken server, establishes the invariants this atom formalizes.
 - **Levy, H.M. (1984), *Capability-Based Computer Systems*** — the canonical reference for capability-based security systems. Levy establishes the three properties of capabilities: unforgeability, transferability, and access control by possession. The atom satisfies unforgeability (the capability token — cryptographically random, opaque, system-generated) and access-control-by-possession (the bearer semantics of redeem); transferability and attenuation are deliberately outside the atom's surface — the atom neither prohibits, tracks, nor models token sharing or scope-narrowing delegation (see Non-goal 9 and Non-goal 10), so its claim on the object-capability literature is the bearer/unforgeability subset, not full conformance.
 - **Birgisson, A., Politz, J.G., Erlingsson, Ú., Taly, A., Vrable, M., Lentczner, M. (2014), *Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud*** — Macaroons are a constrained Capability variant: a capability token that can be attenuated (scope narrowed) by adding caveats before being passed to a third party. The atom models the base Capability concept without macaroon-style attenuation; composing patterns that need contextual caveats may build on this atom.
+- **Auth0, *Change Users' Passwords*; Liferay, *Deadline in case of multiple password reset URLs*; Laravel, `DatabaseTokenRepository`** — a new password-reset link ends the one before it for the same person. Keycloak leaves the earlier one live. These are [Revoke Capabilities For Scope], which a composing pattern calls before [Allocate] where one live link is wanted.
 - **RFC (Request for Comments — the Internet's numbered standards series) 6749 section 1.4 (OAuth 2.0 — Access Tokens)** — OAuth 2.0 (the open authorization framework, version 2.0) access tokens are a widely deployed capability-adjacent pattern: a bearer token scoped to specific resources, with limited lifetime, that grants access without per-request identity verification. Cited with explicit caveats: OAuth 2.0 conflates bearer-token authorization with identity-bound flows (the authorization server authenticates the client; the token is identity-linked in practice even if the resource server checks only the token). This atom defines the pure object-capability surface — the token IS the authorization, with no identity linkage — which is a stricter and simpler model than OAuth 2.0 in full. Composing patterns that implement OAuth 2.0-compatible flows will compose this atom with identity-aware patterns.
 - **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 32 (Security of Processing)** — capability tokens are an access-control mechanism for regulated data disclosures. The allocator reference and scope fields, immutably recorded and provable from the capability records, contribute toward the "appropriate technical measures" requirement by demonstrating that disclosures were authorized.
 - **HIPAA (Health Insurance Portability and Accountability Act) section 164.514(d) (Minimum Necessary Standard)** — the HIPAA requirement that disclosures be limited to the minimum necessary information. A capability's scope is the mechanism for encoding the minimum necessary field set; the app that composes this atom is where the minimum-necessary constraint is enforced against the disclosure.
@@ -798,7 +837,7 @@ Check 4.2: An auditor MUST find no stamp of a lapse beside expiry instant (Invar
 Check 4.3: An auditor MUST reproduce the effective status from the stored status and the expiry instant against the read-time clock (Invariant 13.4).
 Check 4.4: An auditor MUST find no capability carrying no expiry instant read with an effective status of expired (Invariant 10.1).
 Check 5.1: An auditor MUST find no terminal field written by a lapse (Invariant 13.3, Invariant 6.3, Invariant 6.4).
-Check 5.2: An auditor MUST find EVERY revoked capability's remaining redemptions above zero (Operation 46, Operation 31, Operation 32, Invariant 7.2).
+Check 5.2: An auditor MUST find EVERY revoked capability's remaining redemptions above zero (Operation 46, Operation 87, Operation 31, Operation 32, Invariant 7.2).
 Check 5.3: IF the capability carries an expiry instant THEN an auditor MUST find no redemption instant that DOES NOT PRECEDE the expiry instant the capability carries (Invariant 7.3).
 Check 5.4: IF the capability carries an expiry instant THEN an auditor MUST find no revocation instant that DOES NOT PRECEDE the expiry instant the capability carries (Invariant 7.3).
 Check 6.1: An auditor MUST find a revocation instant, a revoked by reference and a revocation reason on EVERY revoked capability (Invariant 9.1, Invariant 9.2, Invariant 9.3).
@@ -849,6 +888,7 @@ Term cited: malformed: Shared vocabulary.
 [Allocate]: #allocate
 [Redeem]: #redeem
 [Revoke]: #revoke
+[Revoke Capabilities For Scope]: #revoke-capabilities-for-scope
 [Read]: #read
 [Capability Id]: #capability-id
 [Capability Token]: #capability-token
