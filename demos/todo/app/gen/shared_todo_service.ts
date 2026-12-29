@@ -14,7 +14,7 @@ import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optional
 import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.js";
 
 /**
- * accept, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * accept: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 10); call Actor Identity's Read Actor (Invitation's key need of actor id that pairs inviters and accepters, Bonds Key 22); call Invitation's Accept (the accept row); followed Permissions's Grant (Permissions' follow-up need of Grant, Bonds Follow-up 1); call List's Read List (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); refuse (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); call list Ordering's Place Item (the accept row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function acceptOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -250,7 +250,7 @@ export function acceptOverEntries (
 }
 
 /**
- * add agent, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * add agent: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call List's Read List (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); refuse (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Permissions's Grant (the add agent row); call list Ordering's Place Item (the add agent row, Bond instance 7); call list Ordering's Place Item (the add agent row, Bond instance 7); answer (the add agent row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function addAgentOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -548,7 +548,7 @@ export function addAgentOverEntries (
 }
 
 /**
- * add task, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * add task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Add (the add task row); call Task's Read Task (task Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 5); call task Ordering's Place Item (the add task row, Bond instance 6); call list Ordering's Place Item (the add task row, Bond instance 7); answer (the add task row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function addTaskOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -875,7 +875,7 @@ export function appPermission49 (
 }
 
 /**
- * App permission 49 (a deployment action), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * App permission 49 (a deployment action): call Credential's Verify (App permission 49); refuse (App permission 54); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (App permission 49), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function appPermission49OverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -934,7 +934,7 @@ export function appPermission49OverEntries (
 }
 
 /**
- * cancel invitation, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * cancel invitation: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Invitation's Read (the cancel invitation row); refuse (Bonds Key 33, Key 34); call Invitation's Revoke (the cancel invitation row); answer (the cancel invitation row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function cancelInvitationOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -1324,7 +1324,7 @@ export function changePassword (
 }
 
 /**
- * clear any reaction, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * clear any reaction: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read (the clear any reaction row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Reaction's Clear (the clear any reaction row, Bond instance 10); call list Ordering's Place Item (the clear any reaction row, Bond instance 7); answer (the clear any reaction row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function clearAnyReactionOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -1545,7 +1545,7 @@ export function clearAnyReactionOverEntries (
 }
 
 /**
- * clear due date, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * clear due date: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the clear due date row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Due Date's Clear (the clear due date row, Bond instance 9); call list Ordering's Place Item (the clear due date row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function clearDueDateOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -1822,7 +1822,7 @@ export function clearDueDateOverEntries (
 }
 
 /**
- * clear reaction, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * clear reaction: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read (the clear reaction row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Reaction's Look Up (the clear reaction row, Bond instance 10); call Reaction's Withdraw (the clear reaction row, Bond instance 10); call list Ordering's Place Item (the clear reaction row, Bond instance 7); answer (the clear reaction row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function clearReactionOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -2120,7 +2120,7 @@ export function clearReactionOverEntries (
 }
 
 /**
- * complete, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * complete: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (Task's key need of actor id that pairs completers, Bonds Key 22); call Task's Read (the complete row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Complete (the complete row); call list Ordering's Place Item (the complete row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function completeOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -2359,7 +2359,7 @@ export function completeOverEntries (
 }
 
 /**
- * decline, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * decline: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 9); call Invitation's Decline (the decline row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function declineOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -2493,7 +2493,7 @@ export function declineOverEntries (
 }
 
 /**
- * delete list, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * delete list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call List's Delete List (the delete list row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function deleteListOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -2665,7 +2665,7 @@ export function deleteListOverEntries (
 }
 
 /**
- * delete task, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * delete task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read (the delete task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Delete (the delete task row); call list Ordering's Place Item (the delete task row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function deleteTaskOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -2942,7 +2942,7 @@ export function deleteTaskOverEntries (
 }
 
 /**
- * drop, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * drop: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (Assignment's key need of actor id that pairs assignees, Bonds Key 22); call Task's Read Active (the drop row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Assignment's Release (the drop row, Bond instance 11); call list Ordering's Place Item (the drop row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function dropOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -3181,7 +3181,7 @@ export function dropOverEntries (
 }
 
 /**
- * edit task, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * edit task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read (the edit task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Edit (the edit task row); call list Ordering's Place Item (the edit task row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function editTaskOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -3743,7 +3743,7 @@ export function finishReset (
 }
 
 /**
- * finish sign up, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * finish sign up: refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); refuse (App answer 22); call Actor Identity's Read Actor (Credential's key need of actor id that pairs credentials, Bonds Key 22); call Credential's Verify (the finish sign up row); refuse (App answer 7); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); call Credential's Revoke (the finish sign up row); call Profile's Create (the finish sign up row); call Credential's Register (the finish sign up row); call Credential's Verify (the finish sign up row); refuse (App answer 7); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (the finish sign up row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function finishSignUpOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -4209,7 +4209,7 @@ export function leaveList (
 }
 
 /**
- * make agent, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * make agent: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 10); refuse (App answer 30); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Actor Identity's Mint Actor Id (the make agent row); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Create (the make agent row); call Permissions's Grant (the make agent row); call Permissions's Grant (the make agent row); answer (the make agent row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function makeAgentOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -4469,7 +4469,7 @@ export function makeAgentOverEntries (
 }
 
 /**
- * make list, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * make list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); refuse (App answer 10); call Actor Identity's Read Actor (List's key need of actor id that pairs lists, Bonds Key 22); call List's Make List (the make list row); call Permissions's Permitted (the make list row); call Permissions's Read (the make list row); call Permissions's Grant (the make list row); call Permissions's Grant (the make list row); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Permissions's Grant (the make list row, App check 74); call Permissions's Grant (the make list row, App check 74); call List's Read List (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); refuse (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); call list Ordering's Place Item (the make list row); call list Ordering's Place Item (the make list row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function makeListOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -5304,7 +5304,7 @@ export function makeListOverEntries (
 }
 
 /**
- * move task, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * move task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the move task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call task Ordering's Move Item (the move task row, Bond instance 5, Bond instance 6); call list Ordering's Place Item (the move task row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function moveTaskOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -7672,7 +7672,7 @@ export function readList (
 }
 
 /**
- * read my email, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * read my email: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Read Profile (the read my email row); answer if (the read my email row); answer (the read my email row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function readMyEmailOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -7845,7 +7845,7 @@ export function readMyEmailOverEntries (
 }
 
 /**
- * reassign, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * reassign: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the reassign row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Permissions's Permitted (the reassign row); refuse (App check 22); call Assignment's Reassign For Task (the reassign row, Bond instance 11); call list Ordering's Place Item (the reassign row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function reassignOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -8501,7 +8501,7 @@ export function removeAgent (
 }
 
 /**
- * rename list, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * rename list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call List's Read List (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); refuse (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); call List's Rename List (the rename list row); call list Ordering's Place Item (the rename list row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function renameListOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -8749,7 +8749,7 @@ export function renameListOverEntries (
 }
 
 /**
- * reopen task, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * reopen task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read (the reopen task row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Task's Reopen (the reopen task row); call list Ordering's Place Item (the reopen task row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function reopenTaskOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -8978,7 +8978,7 @@ export function reopenTaskOverEntries (
 }
 
 /**
- * replace reaction, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * replace reaction: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read (the replace reaction row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Reaction's Clear (the replace reaction row, Bond instance 10); call Reaction's React (the replace reaction row, Bond instance 10); call list Ordering's Place Item (the replace reaction row, Bond instance 7); answer (the replace reaction row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function replaceReactionOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -9235,7 +9235,7 @@ export function replaceReactionOverEntries (
 }
 
 /**
- * restore task, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * restore task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call List's Read List (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); refuse (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); call Task's Read Task (Bonds Key 33, Key 22); refuse (Bonds Key 33, Key 34); call Task's Restore (the restore task row); call list Ordering's Place Item (the restore task row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function restoreTaskOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -9616,7 +9616,7 @@ export function revokeAgentKey (
 }
 
 /**
- * set due date, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * set due date: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the set due date row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Due Date's Set (the set due date row, Bond instance 9); call list Ordering's Place Item (the set due date row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function setDueDateOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -9901,7 +9901,7 @@ export function setDueDateOverEntries (
 }
 
 /**
- * set my place, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * set my place: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 9); refuse (App answer 9); call Calendar Time's Change (the set my place row); refuse (the set my place row, Execution Contract Partial failure 1); call Calendar Time's Open (the set my place row); answer (the set my place row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function setMyPlaceOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -10132,7 +10132,7 @@ export function setMyPlaceOverEntries (
 }
 
 /**
- * set reaction, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * set reaction: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 9); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read (the set reaction row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Reaction's React (the set reaction row, Bond instance 10); call list Ordering's Place Item (the set reaction row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function setReactionOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -10379,7 +10379,7 @@ export function setReactionOverEntries (
 }
 
 /**
- * set user name, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * set user name: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 10); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Set User Name (the set user name row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function setUserNameOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -10543,7 +10543,7 @@ export function setUserNameOverEntries (
 }
 
 /**
- * sign in, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * sign in: refuse (App answer 10); refuse (App answer 10); call Profile's Find By Email (the sign in row); refuse (App answer 2); call Actor Identity's Read Actor (Credential's key need of actor id that pairs credentials, Bonds Key 22); call Credential's Verify (the sign in row); refuse (App answer 2); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function signInOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -10669,7 +10669,7 @@ export function signInOverEntries (
 }
 
 /**
- * sign out, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * sign out: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Session's Revoke (the sign out row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function signOutOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -10805,7 +10805,7 @@ export function signOutOverEntries (
 }
 
 /**
- * take, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * take: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (Assignment's key need of actor id that pairs assignees, Bonds Key 22); call Task's Read Active (the take row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Assignment's Assign (the take row, Bond instance 11); call list Ordering's Place Item (the take row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function takeOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -11044,7 +11044,7 @@ export function takeOverEntries (
 }
 
 /**
- * unassign, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * unassign: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the unassign row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Assignment's Recall For Task (the unassign row, Bond instance 11); call list Ordering's Place Item (the unassign row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function unassignOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -11273,7 +11273,7 @@ export function unassignOverEntries (
 }
 
 /**
- * who am I, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * who am I: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Read Profile (the who am I row); answer if (the who am I row, Term shown name); answer (the who am I row, Term shown name), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function whoAmIOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -11468,7 +11468,7 @@ export function whoAmIOverEntries (
 }
 
 /**
- * who I act for, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * who I act for: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); call Permissions's Read (the who I act for row); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Read Profile (the who I act for row); answer if (the who I act for row, Term shown name); answer (the who I act for row, Term shown name), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function whoIActForOverEntries (
   rt: $type_shared_todo_seam.Runtime,

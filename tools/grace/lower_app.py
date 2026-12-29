@@ -3362,7 +3362,9 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         defs.append(LA.term_def(f"{svc}.{lower_camel_words(label)}OverEntries",
                                 [("rt", T("Runtime")), ("input", T("Value")), ("session", T("Value")), ("injected", T("Value")),
                                  ("entries", {"list": {"variable": f"{rnm}.Entry"}})], {"variable": f"{rnm}.Plan"}, body,
-                                f"{name}, asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
+                                f"{name}: " + "; ".join(f"{m['kind']}" + (f" {m['atom']}'s {m['action']}" if m["kind"] in ("call", "followed") else "")
+                                                        + (f" ({m['rule']})" if m.get("rule") else "") for m in moves)
+                                + ", asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows"))
         entered.append(name)
     svc_mod = {"name": svc, "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by tools/grace/lower_app.py --step", "comments": [], "seeAlso": [], "provisions": []},
                "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}
