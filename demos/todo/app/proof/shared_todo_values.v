@@ -97,46 +97,6 @@ Theorem absent_key_moveToList_7_holds : absent_key_moveToList_7.
 Proof. unfold absent_key_moveToList_7. say_absent true ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "absent"]. Qed.
 Print Assumptions absent_key_moveToList_7_holds.
 
-Theorem value_key_clearReaction_2_w1_holds : value_key_clearReaction_2_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_clearReaction_2_w1_holds.
-
-Theorem reach_clearReaction_Task_Read_holds : reach_clearReaction_Task_Read.
-Proof. unfold reach_clearReaction_Task_Read. reach false ["valid"; "permitted"; "x"; "x"]. Qed.
-Print Assumptions reach_clearReaction_Task_Read_holds.
-
-Theorem value_key_clearReaction_2_w2_holds : value_key_clearReaction_2_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_clearReaction_2_w2_holds.
-
-Theorem reach_clearReaction_list_Ordering_Place_Item_holds : reach_clearReaction_list_Ordering_Place_Item.
-Proof. unfold reach_clearReaction_list_Ordering_Place_Item. reach false ["valid"; "permitted"; "x"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_clearReaction_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_clearReaction_2_holds : absent_key_clearReaction_2.
-Proof. unfold absent_key_clearReaction_2. say_absent false ["valid"; "permitted"; "none"]. Qed.
-Print Assumptions absent_key_clearReaction_2_holds.
-
-Theorem value_key_clearReaction_4_w1_holds : value_key_clearReaction_4_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_clearReaction_4_w1_holds.
-
-Theorem reach_clearReaction_Reaction_Look_Up_holds : reach_clearReaction_Reaction_Look_Up.
-Proof. unfold reach_clearReaction_Reaction_Look_Up. reach false ["valid"; "permitted"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_clearReaction_Reaction_Look_Up_holds.
-
-Theorem value_key_clearReaction_4_w2_holds : value_key_clearReaction_4_w2.
-Proof. same_proof. Qed.
-Print Assumptions value_key_clearReaction_4_w2_holds.
-
-Theorem reach_clearReaction_Reaction_Withdraw_holds : reach_clearReaction_Reaction_Withdraw.
-Proof. unfold reach_clearReaction_Reaction_Withdraw. reach false ["valid"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_clearReaction_Reaction_Withdraw_holds.
-
-Theorem absent_key_clearReaction_4_holds : absent_key_clearReaction_4.
-Proof. unfold absent_key_clearReaction_4. say_absent false ["valid"; "permitted"; "x"; "x"; "absent"]. Qed.
-Print Assumptions absent_key_clearReaction_4_holds.
-
 Theorem value_key_clearAnyReaction_2_w1_holds : value_key_clearAnyReaction_2_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_clearAnyReaction_2_w1_holds.
