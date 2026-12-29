@@ -3,6 +3,11 @@
 assets/design/lowering-task.md, *Tests, generated with no AI*).
 
     python3 tools/grace/gen_tests.py library/atoms/task.idd <out dir> [Action ...]
+    python3 tools/grace/gen_tests.py library/apps/shared-todo/index.md demos/todo/app/gen
+
+An app page (the second form) is tested by its tables of runs, one test for each row, through the app's `act`: what
+stands before, the call and who makes it, the answer, what stands after (gen_app below). Its names are plain words,
+given, when, then; so are those of the atoms in PLAIN (List's, so far).
 
 Named actions are tested alone, as lower_actions.py lowers those alone (an atom built over sittings).
 
@@ -1531,6 +1536,8 @@ def expand_inputs(r: dict, ints: set = frozenset()) -> dict:
 
 
 def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str, list[str]]:
+    global PLAIN_ON
+    PLAIN_ON = page.stem in PLAIN
     lx = R.build_lexicon(page)
     if names:
         lx.actions = {n: a for n, a in lx.actions.items() if n in names}
@@ -1620,7 +1627,8 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                         raise Stop("the guard still holds with its last condition made false")
                     args = ", ".join(ts_value(w.inputs[i]) for i in act.inputs)
                     tasks = ",\n      ".join(w.ts_record(t) for t in w.tasks)
-                    title = json.dumps("%s %s: [%s] answers %s" % (g["label"], how, name, exp.replace("left:", "")))
+                    title = json.dumps(plain_title(name, ds, how, exp, act.refuses[g["order"]]) if PLAIN_ON else
+                                       "%s %s: [%s] answers %s" % (g["label"], how, name, exp.replace("left:", "")))
                     carried = ""
                     ref = act.refuses[g["order"]]
                     if "(" in ref and exp == f"left:{want}" and w.addressed() is not None \
@@ -1630,6 +1638,7 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                         carried = f'  assert.deepEqual(r.value.value, {{ tag: {json.dumps(w.addressed()[w.state])} }});\n'
                     tests.append(
                         f'test({title}, async () => {{\n'
+                        + (f'  // {g["label"]}, {how}\n' if PLAIN_ON else "") +
                         f'  const inj = {w.ts_inj(tasks)};\n'
                         + (f'  const r: any = await {fn}(rt, inj, {args});\n'
                            f'  assert.equal(outcome(r), {json.dumps(exp)});\n{carried}' if carried else
@@ -1639,6 +1648,7 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                 stops.append(f"{g['label']} ([{name}]): {e}")
     runtime: list[str] = []
     import gen_cases as GC  # its HELPERS head every test file
+    GC.GT.PLAIN_ON = PLAIN_ON   # run as a script this file is `__main__`, and gen_cases imports it again under its own name
     ctests, cstops, runtime, cused = GC.gen_cases(page, lx, text, res, grp)
     tests += ctests
     stops += cstops
@@ -1649,11 +1659,18 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
         tests.append(ksrc)
         stops += kstops
     used |= {fn_name(a.sig) for a in lx.actions.values()}
-    head = (f'// Note: this is an automatically generated file. Do not edit.\n'
+    top = ((f'// Note: this is an automatically generated file. Do not edit.\n'
             f'// Generated from library/atoms/{page.name} by tools/grace/gen_tests.py: two tests for each guard,\n'
             f'// one where it fires and one where it does not, each named by the rule it tests, then one test for\n'
             f'// each world of each case-table row (tools/grace/gen_cases.py), named by the row\'s line, then a property test\n'
-            f'// for each Check over seeded call sequences (tools/grace/gen_checks.py).\n'
+            f'// for each Check over seeded call sequences (tools/grace/gen_checks.py).\n') if not PLAIN_ON else (
+            f'// Note: this is an automatically generated file. Do not edit.\n'
+            f'// Generated from library/atoms/{page.name} by tools/grace/gen_tests.py: two tests for each guard,\n'
+            f'// one where it fires and one where it does not, then one test for each world of each case-table row\n'
+            f'// (tools/grace/gen_cases.py), then a property test for each Check over seeded call sequences\n'
+            f'// (tools/grace/gen_checks.py). Each is named in plain words, given, when, then; the rule it tests is\n'
+            f'// the comment under its name.\n'))
+    head = (top
             + "".join(f"{x}\n" if x.startswith("// ") else f"// not the service's: {x}\n" for x in runtime) +
             f'import {{ test }} from "node:test";\n'
             f'import assert from "node:assert/strict";\n'
@@ -1662,6 +1679,341 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
             f'const outcome = (r: any) => r.tag === "left" ? `left:${{r.value.tag}}` : "right";\n'
             + GC.HELPERS + (GC.RUN_HELPERS if World(lx, text, next(iter(lx.actions.values()))).run else "") + "\n")
     return head + "\n".join(tests), stops
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# An app page's tests (unit `tests: two of the to-do app's actions, given, when and then from its page`): one test for
+# each row of a table of runs under the Example section, `The runs of <action>, ...`, through the app's `act` against
+# the store GRACE_STORE names. A row is: what stands before (facts, `; ` between), the call and who makes it, the
+# answer, what stands after (what the author reads from read list, or `unchanged`). A word of a row in no form read
+# here stops the generation at the row and names it; nothing is guessed.
+
+APP_HEAD = '''// Note: this is an automatically generated file. Do not edit.
+// Generated from library/apps/{app}/index.md by tools/grace/gen_tests.py: one test for each row of the tables of runs
+// under its Example section, named in plain words, given what stands before, when the call is made, then its answer
+// and what stands after. The rules a row rests on are in the comment under its name.
+import {{ after, test }} from "node:test";
+import assert from "node:assert/strict";
+import {{ act, TABLES }} from "../app.js";
+import {{ type Deps }} from "../../store/runner.js";
+import {{ type Store }} from "../../store/store.js";
+import {{ end, fresh }} from "../../store/fixtures.js";
+
+after(end);
+const DAY = 86_400_000;
+type Read = {{ place: number; words: string; note: string | null; doneBy: string | null }};
+
+/** The store a run starts from, made by the app's own actions: a person signs up from the mailed link, makes a list, adds
+ *  tasks, invites another and is accepted. Each person, list and task is named by its words. */
+class Stand {{
+  s!: Store;
+  clock = Date.parse("2026-11-30T12:00:00Z");
+  n = 0;
+  people = new Map<string, {{ email: string; password: string; actor: string }}>();
+  lists = new Map<string, {{ id: string; author: string }}>();
+  tasks = new Map<string, {{ list: string; id: string }}>();
+  deps = (): Deps => ({{ clock: () => new Date(this.clock).toISOString(), id: () => `id${{++this.n}}` }});
+  static async make(): Promise<Stand> {{
+    const w = new Stand(); w.s = fresh();
+    for (const t of TABLES) await w.s.declare(t);
+    return w;
+  }}
+  ok(o: any): any {{ assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; }}
+  refused(o: any): string {{ assert.equal(o.tag, "left", JSON.stringify(o)); return o.value.tag; }}
+  async person(name: string): Promise<void> {{
+    if (this.people.has(name)) return;
+    const email = `${{name}}@example.org`, password = `${{name}} pass phrase long`;
+    const sent: any[] = [];
+    this.ok(await act(this.s, this.deps(), "request sign up", null, {{ email }}, (m) => sent.push(m)));
+    const link = sent.pop();
+    this.ok(await act(this.s, this.deps(), "finish sign up", null,
+      {{ "actor id": link.actorId, "link token": link.token, email, password, "user name": name }}));
+    this.people.set(name, {{ email, password, actor: link.actorId }});
+  }}
+  /** a session of the person, signed in as of now (a session of an hour ago may have ended) */
+  async session(name: string): Promise<string> {{
+    const p = this.people.get(name)!;
+    return this.ok(await act(this.s, this.deps(), "sign in", null, {{ email: p.email, password: p.password }})).value.sessionTokenDigest;
+  }}
+  async has(name: string, list: string): Promise<void> {{
+    await this.person(name);
+    this.lists.set(list, {{ id: this.ok(await act(this.s, this.deps(), "make list", await this.session(name), {{ name: list }})), author: name }});
+  }}
+  async holds(list: string, words: string[]): Promise<void> {{
+    for (const w of words) {{
+      const id = this.ok(await act(this.s, this.deps(), "add task", await this.session(this.lists.get(list)!.author),
+        {{ "list id": this.lists.get(list)!.id, description: w }}));
+      this.tasks.set(w, {{ list, id }});
+    }}
+  }}
+  async joins(name: string, list: string): Promise<void> {{
+    await this.person(name);
+    const sent: any[] = [];
+    this.ok(await act(this.s, this.deps(), "invite", await this.session(this.lists.get(list)!.author),
+      {{ "list id": this.lists.get(list)!.id, email: this.people.get(name)!.email }}, (m) => sent.push(m)));
+    this.ok(await act(this.s, this.deps(), "accept", await this.session(name), {{ "invitation token": sent.pop().token }}));
+  }}
+  async done(words: string, by?: string): Promise<void> {{
+    const t = this.tasks.get(words)!;
+    this.ok(await act(this.s, this.deps(), "complete", await this.session(by ?? this.lists.get(t.list)!.author),
+      {{ "list id": this.lists.get(t.list)!.id, "task id": t.id }}));
+  }}
+  async removes(list: string): Promise<void> {{
+    const l = this.lists.get(list)!;
+    this.ok(await act(this.s, this.deps(), "delete list", await this.session(l.author), {{ "list id": l.id }}));
+  }}
+  /** the week a done task stays on the list, and a second */
+  passes(): void {{ this.clock += 7 * DAY + 1000; }}
+  list(name: string): string {{ return this.lists.get(name)!.id; }}
+  task(words: string): string {{ return this.tasks.get(words)!.id; }}
+  async everything(): Promise<unknown> {{
+    const snap = await this.s.snapshot(); return Promise.all(TABLES.map((t) => this.s.readSet(snap, t, [])));
+  }}
+  /** what the author reads from read list: each task with its place, its words, its note and who checked it off */
+  async reads(list: string): Promise<Read[]> {{
+    const l = this.lists.get(list)!;
+    const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }}));
+    const who = (actor: string) => [...this.people].find(([, p]) => p.actor === actor)![0];
+    return out.tasks.map((t: any) => ({{ place: t.place, words: t.description, note: t.note.tag === "given" ? t.note.value : null,
+      doneBy: t.state.tag === "done" ? who(t.completedBy.value) : null }}));
+  }}
+}}
+'''
+
+
+def split_top(s: str) -> list[str]:
+    """`home, "milk, eggs", x` split at the commas outside a quoted string."""
+    out, cur, q = [], "", False
+    for ch in s:
+        if ch == '"':
+            q = not q
+        if ch == "," and not q:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur.strip())
+    return out
+
+
+def app_runs(text: str) -> list[tuple[str, list[list[str]]]]:
+    """Each `The runs of <action>, ...` paragraph of the Example section with the table of runs after it: the action and
+    its rows (Before, Run, Answer, After)."""
+    m = re.search(r"^## Example\n((?:(?!^## ).*\n)*)", text, re.M)
+    out, action, rows = [], None, []
+    for line in (m.group(1) if m else "").splitlines():
+        h = re.match(r"The runs of ([a-z][a-z ]*?)[,.]", line)
+        if h:
+            if action:
+                out.append((action, rows))
+            action, rows = h.group(1), []
+        elif action and line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 4 and cells[0] != "Before" and not set(cells[0]) <= set("-: "):
+                rows.append(cells)
+    if action:
+        out.append((action, rows))
+    return out
+
+
+def js(s: str) -> str:
+    return json.dumps(s, ensure_ascii=False)
+
+
+def run_words(s: str) -> str:
+    return s.replace('"', "")
+
+
+def gen_app(page: Path) -> tuple[str, list[str]]:
+    text = page.read_text(encoding="utf-8")
+    rows = R.app_rows(text)
+    inputs = {a: [p["name"] for p in (R.row_inputs(i) or [])] for a, _, i in rows}
+    calls = {a: c for a, c, _ in rows}
+    caps = page_caps(R.build_lexicon(ROOT / "library" / "atoms" / "task.idd"))
+    tests, stops = [], []
+    for action, table in app_runs(text):
+        if action not in inputs:
+            stops.append(f"the runs of {action}: no such action in the Actions table")
+            continue
+        for before, run, answer, after in table:
+            try:
+                tests.append(app_test(action, before, run, answer, after, inputs[action], calls[action], caps, text))
+            except Stop as e:
+                stops.append(f"the runs of {action}, `{run}`: {e}")
+    head = APP_HEAD.format(app=page.parent.name)
+    return head + "\n" + "\n\n".join(tests) + "\n", stops
+
+
+def app_labels(action: str, tag: str | None, calls: str) -> str:
+    """The rules a row rests on: for a refusal the atom's own rules that answer it (`[Add] MUST answer invalid-note`) or,
+    where the app says it, the app's; for a success, what the action's row cites."""
+    cites = sorted({c.strip() for g in re.findall(r"\(([^()]*)\)", calls) for c in re.split(r"[;,]", g)
+                    if re.match(r"(?:[A-Z]\w+ )+\d+$", c.strip())})
+    return ", ".join(cites)
+
+
+def app_test(action: str, before: str, run: str, answer: str, after: str, names: list[str], calls: str,
+             caps: dict[str, int], text: str) -> str:
+    body = ["  const w = await Stand.make();"]
+    given: list[str] = []
+    people: set[str] = set()
+    for fact in [f.strip() for f in before.split(";")]:
+        given.append(fact)
+        if m := re.fullmatch(r"(\w+) has the list (\w+)", fact):
+            body.append(f"  await w.has({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) holds (.+)", fact):
+            body.append(f"  await w.holds({js(m[1])}, {js([x.strip() for x in m[2].split(',')])});")
+        elif m := re.fullmatch(r"(\w+) is on (\w+)", fact):
+            body.append(f"  await w.joins({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) is signed in", fact):
+            body.append(f"  await w.person({js(m[1])});")
+        elif m := re.fullmatch(r"(\w+) is done(?: by (\w+))?", fact):
+            body.append(f"  await w.done({js(m[1])}{', ' + js(m[2]) if m[2] else ''});")
+        elif m := re.fullmatch(r"(\w+) is deleted", fact):
+            body.append(f"  await w.removes({js(m[1])});")
+        elif fact == "a week and a second pass":
+            body.append("  w.passes();")
+        else:
+            raise Stop(f"a fact of Before in no form: `{fact}`")
+    m = re.fullmatch(r"(no session|\w+): ([a-z ]+)\((.*)\)", run)
+    if not m or m[2].strip() != action:
+        raise Stop("a Run in no form (`<who>: <action>(<inputs>)`)")
+    who, args = m[1], split_top(m[3])
+    if len(args) > len(names):
+        raise Stop("more inputs than the action's row names")
+    ins, said = [], []
+    for name, a in zip(names, args):
+        if name == "list id":
+            ins.append(f'"list id": w.list({js(a)})')
+            said.append(f"on {a}")
+        elif name == "task id":
+            if a == "a task no one added":
+                ins.append('"task id": "no such task"')
+            else:
+                ins.append(f'"task id": w.task({js(a)})')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif re.fullmatch(r"a (description|note) one over the cap", a):
+            kind = re.match(r"a (\w+)", a)[1]
+            ins.append(f'{"description" if kind == "description" else "note"}: "x".repeat({caps[kind + "Cap"] + 1})')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif re.fullmatch(r'"[^"]*"', a):
+            ins.append(f'{js(name) if " " in name else name}: {js(json.loads(a))}')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        else:
+            raise Stop(f"an input of the call in no form: `{a}`")
+    if who != "no session" and who not in {mm[1] for f in given if (mm := re.match(r"(\w+) (?:has|is on|is signed in)", f))}:
+        raise Stop(f"{who} stands nowhere in Before")
+    sess = "null" if who == "no session" else "await w.session(" + js(who) + ")"
+    body.append(f"  const session = {sess};")
+    body.append("  const before = await w.everything();")
+    body.append(f"  const out = await act(w.s, w.deps(), {js(action)}, session, {{ {', '.join(ins)} }});")
+    # the answer
+    ans = answer.strip()
+    if ans == "the new task's id":
+        body.append("  const id = w.ok(out);")
+        body.append("  assert.equal(typeof id, \"string\");")
+        words = re.search(r'\(\w+, "([^"]*)"', run)[1].strip()
+        body.append(f"  assert.ok(![...w.tasks.values()].some((t) => t.id === id));")
+        body.append(f"  w.tasks.set({js(words)}, {{ list: {js(args[0])}, id }});")
+    elif m2 := re.fullmatch(r"the id of (.+)", ans):
+        body.append(f"  assert.equal(w.ok(out), w.task({js(m2[1])}));")
+    elif ans == "ok":
+        body.append("  w.ok(out);")
+    elif re.fullmatch(r"[a-z]+(?:-[a-z]+)*", ans):
+        body.append(f"  assert.equal(w.refused(out), {js(T.lower_camel(ans))});")
+    else:
+        raise Stop(f"an Answer in no form: `{ans}`")
+    # what stands after
+    if after.strip() == "unchanged":
+        body.append("  assert.deepEqual(await w.everything(), before);")
+    elif m3 := re.fullmatch(r"(\w+) reads: (.+)", after.strip()):
+        reads = []
+        for item in split_top(m3[2]):
+            mi = re.fullmatch(r"(\d+) (.+?)(?: \((note: .+|done by \w+)\))?", item)
+            if not mi:
+                raise Stop(f"a task of After in no form: `{item}`")
+            note = mi[3][6:] if mi[3] and mi[3].startswith("note: ") else None
+            done = mi[3][8:] if mi[3] and mi[3].startswith("done by ") else None
+            reads.append(f"{{ place: {mi[1]}, words: {js(mi[2])}, note: {js(note) if note else 'null'}, doneBy: {js(done) if done else 'null'} }}")
+        body.append(f"  assert.deepEqual(await w.reads({js(m3[1])}), [{', '.join(reads)}]);")
+    else:
+        raise Stop(f"an After in no form: `{after}`")
+    plain = [re.sub(r"(\w+) holds (.+)", lambda x: f"{x[1]} holds " + re.sub(r", (?=[^,]*$)", " and ", x[2]).replace(",", ",")
+                    if "," in x[2] else x[0], f) for f in given]
+    plain = ["a week and a second have passed" if f == "a week and a second pass" else f for f in plain]
+    gv = plain[0] if len(plain) == 1 else ", ".join(plain[:-1]) + " and " + plain[-1]
+    then = "nothing changes" if after.strip() == "unchanged" else after.strip().replace(" reads: ", " reads ")
+    name = (f"given {gv}, when {who if who != 'no session' else 'no one'} calls {action} {' '.join(said)}, "
+            f"then it answers {ans} and {then}")
+    cite = app_labels(action, None, calls)
+    return f"test({js(name)}, async () => {{\n  // rules: {cite}\n" + "\n".join(body) + "\n});"
+
+
+# The atoms whose tests are named in plain words, given, when, then, with no label and no number in a name (unit `tests: two
+# of the to-do app's actions, given, when and then from its page`, step 5): `given the name equals blank, when Make List is
+# called, then it answers invalid-name`. Every other atom's names are still `Operation 2 fires (1 of 2): [Make List] answers
+# invalidName`, until its own unit changes them; the label stays in a comment of each test.
+PLAIN = {"list"}
+PLAIN_ON = False
+
+
+def kebab(s: str) -> str:
+    """`invalidName` -> `invalid-name`, `[Unknown List]` -> `unknown-list`."""
+    s = re.sub(r"\[([A-Za-z ]+)\]", lambda m: m[1].lower().replace(" ", "-"), s)
+    return re.sub(r"(?<=[a-z])([A-Z])", lambda m: "-" + m[1].lower(), s)
+
+
+def atom_words(a: dict, neg: bool = False) -> str:
+    """One atom of a guard's condition in the words of the page, or its opposite."""
+    if "cmp" in a:
+        verb = re.sub(r"(?<=[a-z])([A-Z])", lambda m: " " + m[1].lower(), a["cmp"]).lower()
+        if neg:
+            verb = verb.removeprefix("does not ") if verb.startswith("does not ") else "does not " + verb.removesuffix("s")
+        return f"{a['left']['text']} {verb} {a['right']['text']}"
+    if "pred" in a:
+        t = a["pred"]["text"]
+        if not neg:
+            return t
+        return t.replace(" is ", " is not ", 1) if " is " in t else f"it is not so that {t}"
+    if "exists" in a:
+        who, of = a["exists"][0]["text"], a["exists"][1]["text"]
+        if who.startswith("no "):
+            return f"{who[3:] if neg else who} exists for {of}" if not neg else f"a {who[3:]} exists for {of}"
+        return f"no {who.removeprefix('a ').removeprefix('the ')} exists for {of}" if neg else f"{who} exists for {of}"
+    raise Stop(f"a condition in no plain form ({form(a)})")
+
+
+def plain_inputs(act, w) -> str:
+    """What is odd about a call's inputs, in words: `with a blank list id` (a case row of several ways to be so is named by
+    the way each test takes)."""
+    out = []
+    for i in act.inputs:
+        v = w.inputs.get(i)
+        if not isinstance(v, str):
+            if v is not None:
+                out.append(f"a non-string {i}")
+        elif v.strip() == "":
+            out.append(f"a blank {i}")
+        elif "\udc00" in v:
+            out.append(f"a malformed {i}")
+        elif len(v) > 64:
+            out.append(f"an over-cap {i}")
+    return (" with " + " and ".join(out)) if out else ""
+
+
+def plain_title(name: str, ds: list, how: str, exp: str, ref: str) -> str:
+    want = ref.split("(")[0].strip()
+    if how.startswith("fires"):
+        m = re.fullmatch(r"fires(?: \((\d+) of \d+\))?(?: \((.*)\))?", how)
+        conj = ds[int(m[1]) - 1] if m[1] else ds[0]
+        given = " and ".join(atom_words(a) for a in conj) + (f", {m[2]}" if m[2] else "")
+        then = f"it answers {kebab(exp[5:])}"
+    else:
+        parts = [atom_words(a) for a in ds[0][:-1]] + [atom_words(ds[0][-1], True)] if len(ds) == 1 \
+            else [atom_words(c[-1], True) for c in ds]
+        given = " and ".join(parts)
+        then = f"it does not answer {want}" + (f" but {kebab(exp[5:])}" if exp.startswith("left:") else "")
+    return f"given {given}, when {name} is called, then {then}"
 
 
 def page_caps(lx: R.Lexicon) -> dict[str, int]:
@@ -1677,6 +2029,19 @@ def page_caps(lx: R.Lexicon) -> dict[str, int]:
 
 def main(argv: list[str]) -> int:
     page, out, names = Path(argv[1]), Path(argv[2]), argv[3:]
+    if R.is_app_page(page.read_text(encoding="utf-8")):
+        # an app page: its tests are its tables of runs, and the file beside gen/ that runs them
+        src, stops = gen_app(page)
+        out.mkdir(parents=True, exist_ok=True)
+        stem = page.parent.name.replace("-", "_")
+        (out / f"{stem}.test.ts").write_text(src, encoding="utf-8")
+        (out.parent / f"{stem}.test.ts").write_text(
+            "// A file the build writes beside the generated module; never edited. It runs the generated tests.\n"
+            f'import "./gen/{stem}.test.js";\n', encoding="utf-8")
+        print(f"{out / (stem + '.test.ts')}: {src.count(chr(10) + 'test(')} tests")
+        for s in stops:
+            print(f"stop: {s}")
+        return 1 if stops else 0
     p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        check=True, capture_output=True, text=True)
     src, stops = gen(page, json.loads(p.stdout), names)

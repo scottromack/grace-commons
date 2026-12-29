@@ -25,6 +25,13 @@ Definition put_eventLogStreams (rs : list (grace.event_log.EventLogStream)) (w :
 Definition after (r : grace.event_log_seam.Read) (ws : list grace.event_log_seam.Write) : grace.event_log_seam.Read :=
   grace.event_log_seam.Build_Read (grace.event_log_seam.read_now r) (grace.event_log_seam.read_allocatedEventId r) (List.fold_left put_events ws (grace.event_log_seam.read_events r)) (grace.event_log_seam.read_suppliedStream r) (List.fold_left put_eventLogStreams ws (grace.event_log_seam.read_eventLogStreams r)).
 
+(* Invariant 4.2: A landed event MUST carry a sequence number below the next sequence number of the event's stream. *)
+Definition invariant_4_2 (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
+  forall (t : grace.event_log.Event) (nextSequenceNumber : Z), In t (grace.event_log_seam.read_events reads) ->
+    (* the next sequence number of its stream: the first row of the read's eventLogStreams that carries it, or, where none does, one (State 5) *)
+    ((exists (row_before row_after : list grace.event_log.EventLogStream) (row : grace.event_log.EventLogStream), grace.event_log_seam.read_eventLogStreams reads = row_before ++ row :: row_after /\ Forall (fun r : grace.event_log.EventLogStream => grace.event_log.eventLogStream_stream r <> grace.event_log.event_stream t) row_before /\ grace.event_log.eventLogStream_stream row = grace.event_log.event_stream t /\ nextSequenceNumber = grace.event_log.eventLogStream_nextSequenceNumber row) \/ (Forall (fun r : grace.event_log.EventLogStream => grace.event_log.eventLogStream_stream r <> grace.event_log.event_stream t) (grace.event_log_seam.read_eventLogStreams reads) /\ nextSequenceNumber = 1%Z)) ->
+    (grace.event_log.event_sequenceNumber t < nextSequenceNumber)%Z.
+
 (* Invariant 6.1: Two events one event log carries MUST NOT share an event id. *)
 Definition invariant_6_1 (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
   forall a b : grace.event_log.Event, In a (grace.event_log_seam.read_events reads) -> In b (grace.event_log_seam.read_events reads) -> grace.event_log.event_eventId a = grace.event_log.event_eventId b -> a = b.
@@ -43,9 +50,20 @@ Definition invariant_3_1_kept_by_append : Prop :=
   forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string) (out : grace.event_log_seam.AppendOutcome),
     (* the invariant holds of the read *)
     invariant_3_1 rt reads ->
+    (* Invariant 4.2 holds of the read too *)
+    invariant_4_2 rt reads ->
     grace.event_log_service.append rt reads data = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.event_log_seam.appendOutcome_writes out)).
+
+(* Invariant 4.2, kept by [Append]: A landed event MUST carry a sequence number below the next sequence number of the event's stream. *)
+Definition invariant_4_2_kept_by_append : Prop :=
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string) (out : grace.event_log_seam.AppendOutcome),
+    (* the invariant holds of the read *)
+    invariant_4_2 rt reads ->
+    grace.event_log_service.append rt reads data = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_4_2 rt (after reads (grace.event_log_seam.appendOutcome_writes out)).
 
 (* Invariant 6.1, kept by [Append]: Two events one event log carries MUST NOT share an event id. *)
 Definition invariant_6_1_kept_by_append : Prop :=

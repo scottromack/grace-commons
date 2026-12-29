@@ -274,7 +274,7 @@ def trees(page: Path, cache: Path) -> dict[str, str]:
         # grammar.py joins its argument onto its root, so the page goes relative to that root (resolved: /var is
         # /private/var on the Mac)
         rel = str(page.resolve().relative_to(root.resolve()))
-        done = subprocess.run([sys.executable, str(root / "tools" / "grammar" / "grammar.py"), "pretest", rel],
+        done = subprocess.run([sys.executable, str(root / "tools" / "grammar" / "grammar.py"), "pretest", rel, "--no-locks"],
                               capture_output=True, text=True, cwd=root)
         f.write_text(done.stdout, encoding="utf-8")
     try:

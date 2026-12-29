@@ -125,6 +125,10 @@ HOST_LAWS = {
                                          "malformed, cited by the page: a value of a type other than the declared one"},
     # Term <bound>: "a whole number no less than 0"
     "cap_whole": {"cites": "Term <bound>: a whole number no less than 0"},
+    # Execution Contract Logic confinement 24: "a reading taken after a call's database read is no earlier than every
+    # instant the read holds that a call of the instance stamped as its own reading"
+    "clock_never_back": {"cites": "Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier "
+                                  "than an instant the read holds that a call stamped as its own reading"},
 }
 
 
@@ -233,6 +237,7 @@ class Statement:
 class Printer:
     def __init__(self, page: Path, pretest: dict, printed: Path):
         self.read_var = READS  # set from each printed function (function())
+        self.lookup: tuple[str, list[tuple[str, str]]] | None = None    # set with it, for a call that carries no key
         self.page = page
         self.lx = R.build_lexicon(page)
         self.atom = page.stem.replace("-", "_")
@@ -1760,6 +1765,13 @@ class Printer:
         return (k == self.key and bool(self.seam_key) and self.seam_key_of in env["params"]) or self.kp(k) in env["params"]
 
     def bind(self) -> list[tuple[str, str]]:
+        if self.lookup:
+            words, by = self.lookup
+            return [(f"the {self.lx.record} the call addresses: {words}",
+                     f"{self.records()} = before ++ {self.addressed} :: after"),
+                    ("", f"Forall (fun r : {self.rec_t} => ~ ("
+                         + " /\\ ".join(f"{self.fld(f, 'r')} = {v}" for f, v in by) + ")) before")] + \
+                [("", f"{self.fld(f, self.addressed)} = {v}") for f, v in by]
         return [(f"the {self.lx.record} the call addresses: the first of the read's {self.lx.records} that carries "
                  f"the {self.key} the call carries", f"{self.records()} = before ++ {self.addressed} :: after"),
                 ("", f"Forall (fun r : {self.rec_t} => {self.key_ne('r')}) before")] + \
@@ -2368,6 +2380,12 @@ class Printer:
             return None
         d0 = (objs[0].get("detail") or {}) if objs else {}
         w, rec = "w", self.write_ctor("record")
+        if verb == "stamp" and len(objs) == 3 and [(o.get("detail") or {}).get("role") for o in objs[:2]] == ["new", "old"]:
+            # `stamp the new assignment's assignment instant AND the old assignment's transfer instant from the injected
+            # now` (Operation 62): the two stamps, each of its record
+            new, old = (self.handoff_effect(act, verb, [o, objs[2]], env, ws, own) for o in objs[:2])
+            own.pop(0)      # the host's hypothesis, once
+            return new[0] + old[0], f"{new[1]}, and {old[1]}"
         if verb in ("stamp", "set", "give") and len(objs) == 2 and objs[0]["shape"] == "field" \
                 and d0.get("field") in self.lx.fields and (d0.get("role") in ("old", "new")
                                                            or not d0.get("role") and d0.get("which") == "addressed"):
@@ -2456,7 +2474,7 @@ class Printer:
                 bound = True
                 hyps.append((f"not {g.label}: {self.cond_text(g)}", self.clause(rest, env)[1]))
                 continue
-            if self.absence(g.cond, env):
+            if self.absence(g.cond, env) or self.lookup_guard(g.cond, env):
                 hyps += self.bind()
                 bound = True
                 continue
@@ -2551,7 +2569,24 @@ class Printer:
         want = ["rt", self.read_var] + [lower_camel(i) for i in act.inputs]
         if names != want:
             raise Unstated(f"the printed {fn} takes ({', '.join(names)}), where the signature gives ({', '.join(want)})")
+        self.lookup = self.looked_up(act, {"params": set(names), "types": dict(params)})
         return fn, params
+
+    def lookup_guard(self, c: dict, env: dict) -> bool:
+        """`no <member> <record> EXISTS for the <input>` where the call carries no key: the lookup that finds the record
+        the call addresses (Assignment Operation 57, of [Reassign For Task], which takes a task reference)."""
+        se = self.state_exists(c) if self.lx.keys and not any(self.has_kp(k, env) for k in self.lx.keys) else None
+        return bool(se and se[0])
+
+    def looked_up(self, act: R.Action, env: dict) -> tuple[str, list[tuple[str, str]]] | None:
+        """What the record such a call addresses is found by: the words, and each field with the value it stands at."""
+        for g in self.rules:
+            if g.action.name == act.name and self.lookup_guard(g.cond, env):
+                _, st, f, inp = self.state_exists(g.cond)
+                return (f"the first {st} {self.lx.record} of the read's {self.lx.records} that carries the {f} the call "
+                        f"carries ({g.label})",
+                        [(self.lx.state, f"({self.member({'member': st, 'of': self.lx.state})})"), (f, self.value(inp, env))])
+        return None
 
     # ---- the effect form ------------------------------------------------------------------------------
     @staticmethod
@@ -2636,7 +2671,7 @@ class Printer:
                 bound = True
                 hyps.append((f"not {g.label}: {self.cond_text(g)}", self.clause(rest, env)[1]))
                 continue
-            if self.absence(g.cond, env):
+            if self.absence(g.cond, env) or self.lookup_guard(g.cond, env):
                 hyps += self.bind()
                 bound = True
                 continue
@@ -2761,12 +2796,15 @@ class Printer:
             ea = self.pr.need(f"{self.seam}.event_action")
             er_ = self.pr.need(f"{self.seam}.event_{self.addressed}")
             old = (objs[1].get("detail") or {}).get("role") == "old"
-            if old and not self.has_kp(self.key, env):
+            if old and not self.has_kp(self.key, env) and not self.lookup:
                 raise Unstated(f"the old {self.lx.record} is the one the call addresses, and the printed function takes no {self.key}")
             # `the old assignment` (Assignment Operation 73): the record the call addresses, by its key; the new one the
             # call writes beside it is not the one the record carries (unit `proof: a take out names the record it takes,
             # and Due Date closes whole`)
-            keyed = f" /\\ {self.fld(self.key, f'({er_} e)')} = {self.kp(self.key)}" if old else ""
+            # a call that carries no key (Operation 73 of [Reassign For Task]) addresses the record its guard looks up, bound
+            # above: the record the event carries has that one's key
+            held = self.kp(self.key) if self.has_kp(self.key, env) else self.fld(self.key, self.addressed)
+            keyed = f" /\\ {self.fld(self.key, f'({er_} e)')} = {held}" if old else ""
             concl = [f"(forall e : {ev}, In ({app_} e) ({ws}) -> {ea} e = \"{act.name}\"%string /\\ "
                      f"In ({rec} ({er_} e)) ({ws}){keyed})"]
             what = (f"every record the call appends carries the action's name and {'an' if self.lx.record[:1] in 'aeiou' else 'a'} "
@@ -4591,7 +4629,7 @@ class Printer:
         if "record" not in self.write_kinds(act):
             return None
         fn, params = self.function(act)
-        if len(self.lx.keys) != 1 or self.kp(self.key) not in [n for n, _ in params]:
+        if len(self.lx.keys) != 1 or self.kp(self.key) not in [n for n, _ in params] and not self.lookup:
             return None
         named = self.named_fields(act)
         keep = [f for f in self.lx.fields if f not in named and f != self.key]
@@ -4608,7 +4646,10 @@ class Printer:
                  f"addresses keeps that record's value of each field no rule of the action names ({', '.join(sorted(named)) or 'none'} named). *)",
                  f"Definition {name} : Prop :=",
                  f"  forall {binders} (before after : list {self.rec_t}) ({a} : {self.rec_t}) (out : {out_t}),"]
-        lines += [f"    {h} ->" if not why else f"    (* {why} *)\n    {h} ->" for why, h in self.bind()]
+        # a call that also makes a new record: the key the host supplies for it is none the read holds (Assignment Capability
+        # requirement 5), or the new record could stand under the addressed one's key and keep none of its values
+        hyps = self.bind() + ([self.fresh_hyp()] if self.handoff_action(act) else [])
+        lines += [f"    {h} ->" if not why else f"    (* {why} *)\n    {h} ->" for why, h in hyps]
         lines += [f"    {self.fnref(fn)} {call} = inr out ->",
                   f"    forall w : {self.rec_t}, In ({rec} w) ({ws} out) -> {self.fld(self.key, 'w')} = {self.fld(self.key, a)} ->",
                   "      " + " /\\ ".join(f"{self.fld(f, 'w')} = {self.fld(f, a)}" for f in keep) + "."]
@@ -4871,7 +4912,8 @@ class Printer:
         mod = self.atom.replace("-", "_")
         self.bites = []
         opened = opened or {}
-        every = [s for _, ss in groups for s in ss]
+        # an invariant kept under what the host owes says nothing that tells two builds apart: it is no hypothesis here
+        every = [s for g, ss in groups for s in ss if not (g == "invariant" and s.laws)]
         for s in every:
             if s.laws:
                 raise Unstated(f"{s.label} takes what the host owes: no build is asked for it")
@@ -5086,6 +5128,8 @@ class Invariants:
         self.fresh_names: set[str] = set()            # an invariant a record written under a reused key would break
         self.chain_of: dict[str, list[str]] = {}       # an invariant of those, and the one its field naming a record is
         self.with_of: dict[str, list[str]] = {}        # an invariant kept only where others hold of the read too
+        self.instants_of: dict[str, list[str]] = {}    # an invariant that orders two instants of one record: the two
+        self.stands_with: dict[str, tuple[str, str, str]] = {}    # and the page's rule of what a record carrying the later stands in
 
     # ---- the store's writes --------------------------------------------------------------------------
     def store_text(self) -> str:
@@ -5265,6 +5309,32 @@ class Invariants:
         self.defs[name] = (lab, d)
         return name
 
+    def below_next(self, lab: str, text: str, f: str, g: str, by: str) -> str:
+        """`A landed <record> MUST carry a <field> below the next <field> of the <record>'s <group>` (Event Log Invariant
+        4.2): every record the read holds carries a number below the one the owner's row keeps for its group, or, where
+        the read holds no row for it, below the number the page begins the field at, as the lowering reads both (unit
+        `proof: a stream's next number stands above its events, and no printed statement is shown false`)."""
+        pr = self.pr
+        key = next((k for k in pr.rows if k[1] == g), None)
+        if not key or any(x not in pr.lx.fields for x in (f, g, by)):
+            raise Unstated(f"the {by} of a {g}, in no row the lowering prints")
+        r, t, noun, acc = pr.row({"owner": key[0], "per": g, "field": by})
+        m = re.search(rf"^([A-Z][\w ]*? \d+): .*?MUST begin the {re.escape(by)} of EVERY {re.escape(g)} at (\w+)\.$", pr.page_text, re.M)
+        if not (m and m.group(2) in NUMBERS):
+            raise Unstated(f"no rule begins the {by} of a {g} at a number the lowering reads")
+        name, nx = re.sub(r"\W+", "_", lab.lower()), lower_camel(by)
+        rows, of = f"{pr.pr.need(pr.seam + '.read_' + r['tag'] + 's')} {pr.read_var}", pr.fld(g, "t")
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall (t : {pr.rec_t}) ({nx} : {pr.pr.field_type[acc]}), In t ({pr.records()}) ->\n"
+             f"    (* the {by} of its {g}: the first row of the read's {r['tag']}s that carries it, or, where none does, {m.group(2)} ({m.group(1)}) *)\n"
+             f"    ((exists (row_before row_after : list {t}) (row : {t}), {rows} = row_before ++ row :: row_after /\\ "
+             f"Forall (fun r : {t} => {noun} r <> {of}) row_before /\\ {noun} row = {of} /\\ {nx} = {acc} row) \\/ "
+             f"(Forall (fun r : {t} => {noun} r <> {of}) ({rows}) /\\ {nx} = {NUMBERS[m.group(2)]}%Z)) ->\n"
+             f"    ({pr.fld(f, 't')} < {nx})%Z.\n")
+        self.defs[name] = (lab, d)
+        return name
+
     def carried_stands(self, lab: str, text: str, f: str, mem: str) -> str:
         """`A <record> carrying <field> MUST stand in <member>` (Notification Invariant 4.2, 4.4, 4.6): every record the
         read holds that carries the optional field stands in that member (unit `proof: generated checks for
@@ -5307,6 +5377,15 @@ class Invariants:
         self.defs[name] = self.defs.pop(name)   # printed after the rules it takes
         self.with_of[name] = withs
         return name
+
+    def next_of(self, text: str) -> tuple[str, str, str] | None:
+        """The number, the group and the group's next number, where the rule is `A landed <record> MUST carry a <number>
+        below the next <number> of the <record>'s <group>`, landed being the record a successful call wrote."""
+        lx = self.pr.lx
+        m = re.fullmatch(rf"An? (\w+) {re.escape(lx.record)} MUST carry an? ([\w ]+?) below the (next \2) of the {re.escape(lx.record)}'s ([\w ]+)\.", text)
+        if not m or not re.fullmatch(rf"an? {re.escape(lx.record)} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(m.group(1), "")):
+            return None
+        return m.group(2), m.group(4), m.group(3)
 
     def read(self, lab: str, text: str, owed_names: set[str]) -> str:
         """The invariant's Definition name, or Unstated with the reason its form gives."""
@@ -5411,10 +5490,18 @@ class Invariants:
             for q in m.group(1).split():
                 if not re.fullmatch(rf"an? {rec} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(q, "")):
                     raise Unstated(f"the qualifier {q!r}: no Term defines it as every {lx.record} a successful call wrote")
-            if (name := re.sub(r"\W+", "_", lab.lower())) in owed_names:
-                self.read_from_answers.add(name)   # a read's answer takes it as owed (Printer.read_statement)
-                return name
+            nm = re.sub(r"\W+", "_", lab.lower())
+            for r in re.finditer(r"^\s*(Invariant \d+\.\d+): (.+)$", pr.page_text, re.M):
+                if (c := self.next_of(r.group(2))) and c[1:] == (m.group(2), f"next {m.group(3)}"):
+                    # a call that lands a record under the group's next number keeps the numbers apart only where that
+                    # number stands above every one the read holds, which this rule of the page says of the read
+                    self.with_of[nm] = [self.below_next(r.group(1), r.group(2), *c)]
+            if nm in owed_names:
+                self.read_from_answers.add(nm)   # a read's answer takes it as owed (Printer.read_statement)
+                return nm
             return self.unique(lab, text, m.group(3), [m.group(2)])
+        if c := self.next_of(text):
+            return self.below_next(lab, text, *c)
         # added by `proof: generated checks for Notification`: what a record carrying an optional field stands in
         # (Invariant 4.2, 4.4, 4.6), and the one field of a value set of fields every record not in a state carries
         # (Invariant 3.1, Term terminal stamp: `delivery instant | failure instant | lapse instant`); and the instant
@@ -5432,7 +5519,16 @@ class Invariants:
                 if not cm:
                     raise Unstated(f"a condition {c!r} the instant form does not read")
                 conds.append(cm.group(1))
-            return self.instants(lab, text, conds, m.group(2), m.group(3))
+            name = self.instants(lab, text, conds, m.group(2), m.group(3))
+            self.instants_of[name] = [m.group(2), m.group(3)]
+            for r in re.finditer(r"^\s*((?:Invariant|State) \d+(?:\.\d+)?): (.+)$", pr.page_text, re.M):
+                c = re.fullmatch(rf"An? {rec} carrying ([\w ]+?) MUST stand in (\w+)\.", r.group(2))
+                if c and c.group(1) == m.group(2) and pr.optional(c.group(1)) and lx.members.get(c.group(2)) == lx.state:
+                    # `A task carrying completion instant MUST stand in done` (Task State 14): a call that stamps the
+                    # earlier of the two instants on a record in another member finds the later one blank there
+                    self.stands_with[name] = (r.group(1), r.group(2), self.carried_stands(*r.groups(), *c.groups()))
+                    self.defs[name] = self.defs.pop(name)   # printed after the rule it takes
+            return name
         if lx.key_term and text == f"Two {lx.records} MUST NOT share a {lx.key_term}." \
                 and len(lx.keys) > 1:
             # `Two favorites MUST NOT share a pair` (Favorite Invariant 1.1; Term pair names the key's two fields): no two
@@ -5481,6 +5577,48 @@ class Invariants:
     def writers(self) -> list[R.Action]:
         return [a for a in self.pr.lx.actions.values() if "storage-failure" in a.refuses]
 
+    def stamped(self, act: R.Action | None = None) -> set[str]:
+        """The fields a rule stamps from the call's own reading (`stamp | record now as`): of the page, or of the action on a
+        record it does not make (a field in the role `new` is the new record's)."""
+        out = set()
+        for e in self.pr.effects:
+            if act is not None and act.name not in [a.name for a in e["acts"]]:
+                continue
+            ds = [x.get("detail") or {} for x in e["shapes"]]
+            if any(d.get("constant") in ("now", "injected now") for d in ds):
+                # a Term over several fields (Notification's `terminal stamp`) stands for the field its `per action` row
+                # gives the action, or any of them where no action is named (unit `atom: Notification cites the
+                # contract's clock rule, and its folder is printed again`)
+                def named(d):
+                    pa = d.get("per action") or {}
+                    if not pa or d.get("field") in self.pr.lx.fields:
+                        return [d.get("field"), d.get("as")]
+                    return [pa.get(act.name)] if act is not None else list(pa.values())
+                out |= {f for d in ds for f in named(d)
+                        if f in self.pr.lx.fields and not (act is not None and d.get("role") == "new")}
+        return out
+
+    def clock_law(self, name: str, act: R.Action, lab: str = "") -> list[tuple[str, str]]:
+        """What the host owes where the call stamps the later of the two instants an invariant orders: its reading is no
+        earlier than the other, which an earlier call stamped (Execution Contract Logic confinement 24), taken where the
+        page's Term now cites the rule. An instant no call stamps from its own reading (a caller's) is not reached by it."""
+        pr, fs = self.pr, self.instants_of.get(name, [])
+        now_t = re.search(r"^Term now: .*$", pr.page_text, re.M)
+        if not fs or fs[0] not in self.stamped(act) or fs[1] not in self.stamped():
+            return []
+        if not (now_t and "Logic confinement 24" in now_t.group(0)):
+            # the page's Term now does not cite the rule: the statement goes without the law, and the law is named as wanted
+            # (as a bound's law is, Event Log's Operation 6), so the invariant stands stated and not proved
+            pr.laws_wanted.append({"label": f"{lab}, [{act.name}]" if lab else name, "law": HOST_LAWS["clock_never_back"]["cites"]})
+            return []
+        f = fs[1]
+        key = pr.rt("instantKey")
+        lt = f"(fun a b : string => hydra.core.lib.ordering.lt ({key} rt a) ({key} rt b))"
+        now = f"({pr.pr.need(f'{pr.seam}.read_now')} {pr.read_var})"
+        return [(HOST_LAWS["clock_never_back"]["cites"],
+                 f"host_laws.clock_never_back {lt} {now} (fun i : string => exists t : {pr.rec_t}, In t ({pr.records()}) /\\ "
+                 f"{pr.fld(f, 't')} = {'Some i' if pr.optional(f) else 'i'})")]
+
     def kept(self, lab: str, text: str, name: str, act: R.Action) -> Statement:
         pr = self.pr
         fn, params = pr.function(act)
@@ -5507,6 +5645,13 @@ class Invariants:
                     # the invariant that every such field names a held record (Invariant 7.1): else a key the host
                     # allocates may be one a field already names, and the record put under it would carry another pair
                     fresh += f"    (* {olab} holds of the read too *)\n    {other} rt {pr.read_var} ->\n"
+        clock = self.clock_law(name, act, lab)
+        for why, h in clock:
+            fresh += f"    (* the host owes it: {why} *)\n    {h} ->\n"
+        if name in self.stands_with and self.instants_of[name][1] in self.stamped(act) \
+                and self.instants_of[name][0] not in self.stamped(act) and pr.lx.key in act.inputs:   # a record it addresses
+            olab, _, other = self.stands_with[name]
+            fresh += f"    (* {olab} holds of the read too *)\n    {other} rt {pr.read_var} ->\n"
         for other in self.with_of.get(name, ()):
             # the page's other invariants the call keeps it under (Notification Invariant 3.1 under 4.2, 4.4, 4.6)
             fresh += f"    (* {self.defs[other][0]} holds of the read too *)\n    {other} rt {pr.read_var} ->\n"
@@ -5518,7 +5663,7 @@ class Invariants:
                f"    {pr.fnref(fn)} {args} = inr out ->\n"
                f"    (* it holds of the read after the call's writes *)\n"
                f"    {name} rt (after {pr.read_var} ({ws} out)).")
-        return Statement(lab, sname, txt, act.name, "")
+        return Statement(lab, sname, txt, act.name, "", laws=["clock_never_back"] if clock else [])
 
     def unchanging_fields(self, text: str) -> list[str] | None:
         """`A <record>'s <field> MUST NOT change[ between two versions of the <record>].` (List's Invariant 2.1; a list of
@@ -5613,6 +5758,14 @@ class Invariants:
                     out.append(self.kept(lab, text, name, a))
                 except Unstated as e:
                     unstated.append({"label": f"{lab}, [{a.name}]", "why": e.why})
+        # a rule of the state an invariant takes as holding of the read: every action keeps it, or the premise is owed
+        done = {s.label for s in out}
+        for lab, text, name in sorted({v for k, v in self.stands_with.items() if any(f"{v[2]} rt " in s.text for s in out)}):
+            for a in self.writers() if lab not in done else []:
+                try:
+                    out.append(self.kept(lab, text, name, a))
+                except Unstated as e:
+                    unstated.append({"label": f"{lab}, [{a.name}]", "why": e.why})
         return out, unstated
 
     def module(self, stmts: list[Statement]) -> str:
@@ -5628,6 +5781,8 @@ class Invariants:
                 f"Require Import {pr.ns} {pr.seam} {pr.svc}."]
         if self.read_from_answers:
             head.append(f"Require Import {pr.atom}_answer_statements.   (* the invariants the answers take as owed *)")
+        if any(s.laws for s in stmts):
+            head.append("Require Import host_laws.")      # what the host owes, each law with its rule (host_laws.v)
         head += pr.ordering_require([d for n, (_, d) in self.defs.items() if any(f" {n} rt " in s.text for s in stmts)]
                                     + [s.text for s in stmts])
         head += ["", self.store_text()]
@@ -5640,7 +5795,7 @@ class Invariants:
 
 
 def pretest_of(page: Path) -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
 

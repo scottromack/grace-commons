@@ -80,7 +80,7 @@ PRINTED = PROOF / "printed"
 
 
 def pretest(page: Path = PAGE) -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
 
@@ -296,7 +296,7 @@ def case_task() -> None:
 def case_list() -> None:
     # List, the second atom: every refusal of an action ruled out, the seam's invalid-request included
     lpage, lproof = ROOT / "library" / "atoms" / "list.idd", ROOT / "demos" / "todo" / "list" / "proof"
-    lpre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage)],
+    lpre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage), "--no-locks"],
                                      capture_output=True, text=True, check=True).stdout)
     lp = RS.Printer(lpage, lpre, lproof / "printed")
     lst, lun = lp.run()
@@ -310,19 +310,24 @@ def case_list() -> None:
     npr, apr = printer_of("notification"), printer_of("assignment")
     nact = {a.name: a for a in npr.lx.actions.values()}
     aact = {a.name: a for a in apr.lx.actions.values()}
+    # [Reassign For Task]'s Operation 62 names two stamps, each of its record (unit `tooling: [Reassign For Task] lowers again with its
+    # statements, and every action of a page with a proof folder lowers`): it stopped the printer before, "no field of the record"
     try:
-        apr.named_fields(aact["Reassign For Task"])
+        rft = apr.named_fields(aact["Reassign For Task"])
         stops = ""
     except RS.Unstated as e:
-        stops = str(e)
+        rft, stops = set(), str(e)
     check("Notification: [Deliver], [Fail] and [Expire] name the stamp each writes, so no fields statement says it is kept",
           {"delivery instant", "failure instant", "lapse instant"} == {f for n in ("Deliver", "Fail", "Expire")
                                                                         for f in npr.named_fields(nact[n]) if f.endswith("instant")}
           and all("terminal stamp" not in npr.named_fields(nact[n]) for n in ("Deliver", "Fail", "Expire")),
           [sorted(npr.named_fields(nact[n])) for n in ("Deliver", "Fail", "Expire")])
-    check("Assignment: [Recall] keeps its task reference (Operation 12 mentions it and sets none); a rule naming no field stops the printer",
-          "task reference" not in apr.named_fields(aact["Recall"]) and "Operation 62" in stops and "no field" in stops,
-          (sorted(apr.named_fields(aact["Recall"])), stops))
+    check("Assignment: [Recall] keeps its task reference (Operation 12 mentions it and sets none)",
+          "task reference" not in apr.named_fields(aact["Recall"]),
+          sorted(apr.named_fields(aact["Recall"])))
+    check("Assignment: [Reassign For Task]'s Operation 62 names the old assignment's transfer instant (and the status Operation 59 names), "
+          "and the printer no longer stops at it",
+          not stops and rft == {"status", "transfer instant"}, (sorted(rft), stops))
     check("a value set the rules compare gets one trusted statement of what equal means and the instance it gives: Notification's",
           any("Axiom equal_notification_state : forall a b : grace.notification.NotificationState" in l
               for l in npr.value_set_equalities())
@@ -583,6 +588,43 @@ def case_event_log() -> None:
           and ep2.laws_wanted[0]["law"].startswith("cap_whole"), (o6b.laws, ep2.laws_wanted))
 
 
+def case_clock() -> None:
+    # An invariant about two instants takes the contract's clock rule (unit `proof: an invariant about two instants takes the
+    # contract's clock rule, and four rules shown false are proved`): Task's Invariant 7.1, 7.2 and 7.3, where a call stamps the
+    # later instant beside an earlier one the read holds, take host_laws.clock_never_back as a named hypothesis, since Term now cites
+    # Execution Contract Logic confinement 24; State 14, a task carrying a completion instant stands in done, is a premise of
+    # [Edit]'s Invariant 7.3 alone, and printed as kept by each action that writes. The live page, the one the folder is printed from.
+    lpage = ROOT / "library" / "atoms" / "task.idd"
+    lp = RS.Printer(lpage, pretest(lpage), PRINTED)
+    kept, _ = RS.Invariants(lp).run(set())
+    by = {s.name: s for s in kept}
+    check("Task: Invariant 7.1 kept by [Edit], 7.2 and 7.3 kept by [Complete] take the clock's law, as a named hypothesis",
+          all(by[n].laws == ["clock_never_back"] and "host_laws.clock_never_back" in by[n].text
+              for n in ("invariant_7_1_kept_by_edit", "invariant_7_2_kept_by_complete", "invariant_7_3_kept_by_complete")),
+          {n: by[n].laws for n in by if by[n].laws})
+    check("Task: no other statement takes the clock's law, [Add] among them, which makes a new task",
+          sorted(n for n in by if by[n].laws) == ["invariant_7_1_kept_by_edit", "invariant_7_2_kept_by_complete",
+                                                  "invariant_7_3_kept_by_complete"], sorted(n for n in by if by[n].laws))
+    st14 = sorted(n for n, s in by.items() if "    state_14 rt reads ->" in s.text and not n.startswith("state_14_kept_by_"))
+    check("Task: State 14 stands in [Edit]'s statement of Invariant 7.3 and in no other invariant's, and each action that writes keeps it",
+          st14 == ["invariant_7_3_kept_by_edit"]
+          and sorted(n for n in by if n.startswith("state_14_kept_by_")) ==
+              sorted("state_14_kept_by_" + a for a in ("add", "edit", "complete", "reopen", "delete", "restore", "move",
+                                                       "delete_list_tasks")), st14)
+    check("Task: [Add], which makes a new task, takes neither the clock's law nor State 14 in its Invariant 7.3",
+          "clock_never_back" not in by["invariant_7_3_kept_by_add"].text
+          and "state_14 rt reads ->" not in by["invariant_7_3_kept_by_add"].text, by["invariant_7_3_kept_by_add"].text)
+    # a page whose Term now loses the citation: the statement goes without the law, and the law is named as wanted
+    lp2 = RS.Printer(lpage, pretest(lpage), PRINTED)
+    lp2.page_text = lp2.page_text.replace("Logic confinement 24", "Logic confinement 0")
+    kept2, _ = RS.Invariants(lp2).run(set())
+    by2 = {s.name: s for s in kept2}
+    check("Task: where Term now no longer cites the clock's rule, the statements go without the law and the law is named as wanted",
+          not any(s.laws for s in kept2) and "clock_never_back" not in by2["invariant_7_1_kept_by_edit"].text
+          and sorted(w["label"] for w in lp2.laws_wanted) == ["Invariant 7.1, [Edit]", "Invariant 7.2, [Complete]", "Invariant 7.3, [Complete]"]
+          and all(w["law"].startswith("Execution Contract Logic confinement 24") for w in lp2.laws_wanted), lp2.laws_wanted)
+
+
 def case_invariants() -> None:
     built, bans_built = SHARED["built"], SHARED["bans_built"]
     ep, eans = SHARED["ep"], SHARED["eans"]
@@ -616,6 +658,27 @@ def case_invariants() -> None:
     check("Event Log: an invariant of two records in an order is unstated and says so; Append's put reads the row of the stream",
           "order of two records" in ewhy.get("Invariant 3.2", "") and "put_eventLogStreams" in einv.module(ekept),
           (sorted(s.name for s in ekept), ewhy))
+    # a number below its group's next number (unit `proof: a stream's next number stands above its events, and no printed
+    # statement is shown false`): Invariant 4.2, and Invariant 3.1 under it
+    e31, e42 = (next((s for s in ekept if s.label == f"Invariant {n}"), None) for n in ("3.1", "4.2"))
+    check("Event Log: Invariant 4.2 is stated of the stream's own row, or of the number the page begins it at where the read holds "
+          "none, [Append] keeps it, and Invariant 3.1 by [Append] takes it as holding of the read",
+          e42 and e31 and "    invariant_4_2 rt reads ->\n    grace.event_log_service.append" in e31.text
+          and "nextSequenceNumber = 1%Z" in einv.defs["invariant_4_2"][1]
+          and "row_before ++ row :: row_after" in einv.defs["invariant_4_2"][1], (e31 and e31.text, e42 and e42.text))
+
+    def without(rule: str) -> tuple[list, dict]:
+        p3 = RS.Printer(ep.page, pretest(ep.page), ROOT / "demos" / "todo" / "event-log" / "proof" / "printed")
+        p3.page_text = re.sub(rf"(?m)^\s*{re.escape(rule)}: .+\n", "", p3.page_text)
+        k3, u3 = RS.Invariants(p3).run({n for s in eans for n in s.owed})
+        return k3, {u["label"]: u["why"] for u in u3}
+    k42, _ = without("Invariant 4.2")
+    b31 = next(s for s in k42 if s.label == "Invariant 3.1")
+    check("Event Log: a page that does not say Invariant 4.2 prints Invariant 3.1 by [Append] with no such premise, which is false",
+          "invariant_4_2" not in b31.text and not [s for s in k42 if s.label == "Invariant 4.2"], b31.text)
+    k5, w5 = without("State 5")
+    check("Event Log: where no rule begins the number, Invariant 4.2 is unstated and says so",
+          not [s for s in k5 if s.label == "Invariant 4.2"] and "begins the next sequence number" in w5.get("Invariant 4.2", ""), w5)
 
 
 def case_ordering() -> None:
@@ -1374,6 +1437,7 @@ CASES = [
     ("List", case_list),
     ("Event Log", case_event_log),
     ("The invariants", case_invariants),
+    ("The clock's law", case_clock),
     ("Ordering", case_ordering),
     ("Permissions", case_permissions),
     ("Session", case_session),

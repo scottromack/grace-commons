@@ -64,14 +64,13 @@ Definition passes_deliver (f : forall (_ : grace.notification_seam.Runtime) , fo
   invariant_4_4_kept_by_deliver f /\
   invariant_4_6_kept_by_deliver f /\
   invariant_6_1_kept_by_deliver f /\
-  invariant_8_1_kept_by_deliver f /\
   invariant_8_2_kept_by_deliver f /\
   invariant_8_3_kept_by_deliver f.
 
 (* [Deliver]: a build that passes answers as the printed one does, on every call. *)
 Theorem deliver_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.DeliverRejection) (grace.notification_seam.DeliverOutcome)) : passes_deliver f ->
   forall rt reads notificationId, agree grace.notification_seam.deliverOutcome_answer grace.notification_seam.deliverOutcome_writes (f rt reads notificationId) (deliver rt reads notificationId).
-Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12 & H13 & H14 & H15 & H16 & H17 & H18). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17, H18. one_outcome deliver. Unshelve. Qed.
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12 & H13 & H14 & H15 & H16 & H17). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17. one_outcome deliver. Unshelve. Qed.
 Print Assumptions deliver_one_outcome.
 
 (* [Deliver]: two builds that pass give one outcome. *)
@@ -98,13 +97,12 @@ Definition passes_fail (f : forall (_ : grace.notification_seam.Runtime) , foral
   invariant_4_6_kept_by_fail f /\
   invariant_6_1_kept_by_fail f /\
   invariant_8_1_kept_by_fail f /\
-  invariant_8_2_kept_by_fail f /\
   invariant_8_3_kept_by_fail f.
 
 (* [Fail]: a build that passes answers as the printed one does, on every call. *)
 Theorem fail_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.FailRejection) (grace.notification_seam.FailOutcome)) : passes_fail f ->
   forall rt reads notificationId, agree grace.notification_seam.failOutcome_answer grace.notification_seam.failOutcome_writes (f rt reads notificationId) (fail rt reads notificationId).
-Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12 & H13 & H14 & H15 & H16 & H17 & H18). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17, H18. one_outcome fail. Unshelve. Qed.
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12 & H13 & H14 & H15 & H16 & H17). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17. one_outcome fail. Unshelve. Qed.
 Print Assumptions fail_one_outcome.
 
 (* [Fail]: two builds that pass give one outcome. *)
@@ -131,13 +129,12 @@ Definition passes_expire (f : forall (_ : grace.notification_seam.Runtime) , for
   invariant_4_6_kept_by_expire f /\
   invariant_6_1_kept_by_expire f /\
   invariant_8_1_kept_by_expire f /\
-  invariant_8_2_kept_by_expire f /\
-  invariant_8_3_kept_by_expire f.
+  invariant_8_2_kept_by_expire f.
 
 (* [Expire]: a build that passes answers as the printed one does, on every call. *)
 Theorem expire_one_outcome (f : forall (_ : grace.notification_seam.Runtime) , forall (_ : grace.notification_seam.Read) , forall (_ : string) , (sum) (grace.notification_seam.ExpireRejection) (grace.notification_seam.ExpireOutcome)) : passes_expire f ->
   forall rt reads notificationId, agree grace.notification_seam.expireOutcome_answer grace.notification_seam.expireOutcome_writes (f rt reads notificationId) (expire rt reads notificationId).
-Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12 & H13 & H14 & H15 & H16 & H17 & H18). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17, H18. one_outcome expire. Unshelve. Qed.
+Proof. intros (H0 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12 & H13 & H14 & H15 & H16 & H17). hnf in H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17. one_outcome expire. Unshelve. Qed.
 Print Assumptions expire_one_outcome.
 
 (* [Expire]: two builds that pass give one outcome. *)

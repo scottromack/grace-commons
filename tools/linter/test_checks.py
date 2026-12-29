@@ -736,7 +736,8 @@ def check_pattern_not_page_synthetic(problems: list[str]) -> int:
 # ── Y-no-person, pinned synthetically ────────────────────────────────────── #
 # A public page names no person of the council, quotes none, gives no clock time of a ruling and no path of the council's
 # repository (unit `pages: no name and no quote of a person on a public page`); a source's author, a time zone named
-# US/Central and the maintainer as a role stay silent.
+# US/Central and the maintainer as a role stay silent. The root's pages, essays/, working-ideas/ and log/ are read too, with
+# four named exceptions (unit `lane: RELEASES.md's introduction ...`).
 def check_no_person_synthetic(problems: list[str]) -> int:
     import tempfile
 
@@ -744,7 +745,7 @@ def check_no_person_synthetic(problems: list[str]) -> int:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             path = root / name
-            path.parent.mkdir(parents=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
             return len(check_no_person(root))
 
@@ -757,7 +758,16 @@ def check_no_person_synthetic(problems: list[str]) -> int:
         ("a design path", "See assets/design/shape/marks.md.\n", "how/a.md", 1),
         ("a source's author, a role and a zone", "Daniel Jackson's concept; the maintainer decided; the link US/Central.\n",
          "library/atoms/a.idd", 0),
-        ("a page outside library and how", "Scott said yes.\n", "essays/a.md", 0),
+        ("a page outside the pages it reads", "Scott said yes.\n", "demos/a.md", 0),
+        ("a name in an essay", "Scott said yes.\n", "essays/a.md", 1),
+        ("a name in a working idea", "Asked of Scott.\n", "working-ideas/a.md", 1),
+        ("a clock time in the log", "Ruled at 9:06 PM Central.\n", "log/a.md", 1),
+        ("a council path in a root page", "See rounds/escalations.md.\n", "RELEASES.md", 1),
+        ("a name in a root page", "All is atoms (Scott, 2026-12-22).\n", "readme.md", 1),
+        ("the named exception: AGENTS.md", "Tooling rules (Scott, 2026-12-21, 9:06 AM Central), for every tool.\n", "AGENTS.md", 0),
+        ("the named exception: the published interview", "**Scott:** Yep.\n", "essays/interview.md", 0),
+        ("the named exception: a byline line of the usage log", "*Maintained by Scott Romack (Mus.llc).\n", "log/ai-usage-log.md", 0),
+        ("the usage log's other lines are read", "Scott decides.\n", "log/ai-usage-log.md", 1),
     ]
     for label, text, name, want in cases:
         got = run(text, name)

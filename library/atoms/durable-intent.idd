@@ -21,7 +21,7 @@ Durable Intent is the account a regulated action leaves of something it cannot t
 
 An irreversible act and its account are two writes no transaction spans, because the library's rule since 2026-08-27 is that an atomic set may not contain a write the host cannot take back; the order intent, act, outcome therefore leaves two reachable partials, an intent no act followed and the act committed with its record owed. This atom owns the two writes, the rule that one invocation has one standing closing (*Which closing stands*) and the position every code carries; the clean-up of the partial and a person's part belong to the atoms that follow this atom's records by key, each keeping its own rules for what it does with them.
 
-The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1, and this pattern's own invocation completion bound 1 and 2), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (10 × 1) = 23 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
+The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1, and this pattern's own invocation completion bound 2), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (10 × 1) = 23 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
 
 </details>
 
@@ -36,7 +36,7 @@ Term constituent code: constituent_code — the refusal code a constituent retur
 ### Derived indexes
 
 - **open invocations**
-  Term open invocations: map from `(kind, act_key)` to the set of intent records (intent event id, invocation id, the payload, and, once the next re-read has supplied them, the sequence number and recording instant: open step 5.1) of every invocation of the act that has opened and not yet closed, refused, been abandoned or been escalated. Derived index. Past the horizon it holds no intent (open invocations 7), and no reader needs one there: every read drops an intent whose retention end has passed (sequence high water 5).
+  Term open invocations: map from `(kind, act_key)` to the set of intent records (intent event id, invocation id, the payload, and, once the next re-read has supplied them, the sequence number and recording instant: open step 5.1) of every invocation of the act that has opened and not yet closed, refused, been abandoned or been escalated. Derived index.
 
   ```
   open invocations 1: IF service identity DOES NOT EQUAL none THEN two open intents MUST NOT share one `(kind, act key)`.
@@ -45,10 +45,9 @@ Term constituent code: constituent_code — the refusal code a constituent retur
   open invocations 4: [Open] MUST populate open invocations.
   open invocations 5: [Close], [Refuse], [Resolve] and the sweep MUST clear an intent from open invocations ONLY AFTER a closing record naming the intent's invocation id has landed.
   open invocations 6: [Open]'s pre-check, [Close]'s pre-check and the sweep MUST read open invocations.
-  open invocations 7: open invocations MUST NOT hold an intent past the horizon.
   ```
 - **act closings**
-  Term act closings: map from `(kind, act_key)` to the closing records of every invocation of the key, whoever wrote them. *Derived index*, same rebuild. It holds a closing until the closing's own retention end (sequence high water 5), which may fall after its intent's horizon, and [Open] step 3.9a reads it there; it holds no closing whose payload the substrate destroyed, the rebuild keying each closing on the kind and the act key its payload carries (Primitive policy 2, Primitive policy 11), and no reader needs a destroyed one: [Resolve] answers a purged intent invalid-request(purged), [Read Invocation] answers an act key with no readable intent not-known (read invocation 12), and the commit refuses a non-repeatable act's second attempt wherever the adopter's database holds the act.
+  Term act closings: map from `(kind, act_key)` to the closing records of every invocation of the key, whoever wrote them. *Derived index*, same rebuild. The rebuild keys each closing on the kind and the act key its payload carries (Primitive policy 2, Primitive policy 11).
 
   ```
   act closings 1: [Close], [Refuse], [Resolve] and the sweep MUST populate act closings.
@@ -71,7 +70,7 @@ Term constituent code: constituent_code — the refusal code a constituent retur
 
   Term retention end: `((recorded_at + retention_period) - clock_allowance)` — the end of a record's retention, less the allowance for the two clocks, so that a read of open invocations or of act closings drops the record no later than the substrate's clock passes the end of the record's retention.
 
-  Term horizon: the retention end (Term retention end) of the intent under reading — a read holds nothing of the intent past it, and a check reads nothing of the intent past it.
+  Term horizon: the retention end (Term retention end) of the intent under reading — a read holds nothing of the intent past it.
 
   Term check horizon: `((recorded_at + retention_period) - (2 * clock_allowance))` — the retention end of the earlier intent (Term retention end), less the allowance once more, so that a reading on the substrate's stamps inside it finds the intent held by every read whichever clock runs ahead (Check 2.3).
 
@@ -577,7 +576,7 @@ Primitive policy 31: IF position EQUALS outcome THEN invalid-credential MUST lan
 Primitive policy 32: The composition MUST treat an attested append whose reply is lost as unknown at every position.
 Primitive policy 32a: The composition MUST treat `recording-failure(step-3)` as a lost reply.
 Primitive policy 33: The composition MUST NOT retry a lost-reply write blind.
-Primitive policy 34: The composition MUST NOT read back a lost-reply write BEFORE journal write bound has elapsed since the issue, the elapse read on the host's clock through a remaining the writer queries after the issue, as the fall of that remaining below the remaining the writer queried before the write, never on a clock the caller reads (open step 4.1, close step 3.11, refuse step 3.14).
+Primitive policy 34: The composition MUST NOT read back a lost-reply write BEFORE read-back wait has elapsed since the remaining the writer queried for the write, the elapse read on the host's clock as the fall of a remaining the writer queries later below the remaining the writer queried for the write, never on a clock the caller reads (open step 4.1, close step 3.11, refuse step 3.14).
 Primitive policy 35: The composition MUST read back by invocation id through the filtered range read over the delta range as sequence high water stood at the issue of the write read back.
 Primitive policy 36: WHEN the read-back finds the record:
     Primitive policy 36a: The composition MUST adopt the record.
@@ -592,13 +591,13 @@ Primitive policy 43: The action MUST NOT retry after `invalid-request(step-3)` o
 Primitive policy 44: The composition MUST treat `recording-failure(step-4)` as `recording-failure(step-2)` at every position.
 Primitive policy 45: The composition MUST treat an attested append that answers state-unavailable as `recording-failure(step-2)` at every position (Execution Contract Read 1).
 Primitive policy 46: The vocabulary of a kind MUST declare `<kind>.intended`, EXACTLY the outcome refs `<kind>.<outcome>` the bindings table gives the kind, and `<kind>.refused`.
-Primitive policy 46a: The vocabulary of a kind MUST NOT declare an outcome ref among `<kind>.intended`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned` and `<kind>.escalated`.
 Primitive policy 47: The composition MUST derive `<kind>.recovery_intended`, `<kind>.abandoned` and `<kind>.escalated` from the vocabulary.
 Primitive policy 48: The rebuild MUST classify a record as an outcome by membership in the outcome refs the bindings table gives the kind.
 Primitive policy 49: The adopter MUST NOT declare a kind whose action references fall in the reserved namespace.
 NOTE: watch the constituent's failed read (Primitive policy 45, act section 20).
 ```
-Term lost reply: an attested append that answers recording-failure(step-3) (Primitive policy 32a), or whose reply has not arrived when journal write bound has elapsed since the write's issue, the elapse read as Primitive policy 34 reads it; the bound commit's reply is lost as yield 7 says.
+Term read-back wait: `(journal_write_bound + pause_bound)` — journal write bound from the issue, which follows the ask within pause bound (pause bound 2); the wait has elapsed when the fall of a remaining the writer queries later, below the remaining it queried for the write, reaches the wait, and a remaining that falls less has not elapsed it; it counts from the remaining the writer queried for the write, the one reading every writer holds (open step 4.1, close step 3.11, refuse step 3.14).
+Term lost reply: an attested append that answers recording-failure(step-3) (Primitive policy 32a), or whose reply has not arrived when the read-back wait has elapsed since the remaining the writer queried for the write, read as Primitive policy 34 reads it; the bound commit's reply is lost as yield 7 says.
 
 ## Optional
 
@@ -709,10 +708,9 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
   Term intent candidates cap: the most database candidates an `<kind>.escalated` record names, each under reference length cap. Sizes the escalation (Invariant 6). *Default:* 16.
 
 - **invocation completion bound**
-  Term invocation completion bound: the longest a conforming invocation of the kind takes from [Open]'s critical section acquire to [Close]'s last write, including the constituent round-trip, and sized by the deployment to hold [Open]'s read bound, [Open]'s intent write with the wait and read-back of Primitive policy 34, the commit floor, [Close]'s step-1 query (pause bound), [Close]'s read of the latest checkpoint (pause bound), [Close]'s step-2 re-read (read bound) and [Close]'s write floor; a bound below them fails every [Close] and leaves the act to the sweep (held above lease spend by invocation completion bound 1 and invocation completion bound 2). The lease length of the critical section. Read against the seam clock [Open] was injected with. *Default:* 60 seconds where a deployment declares none.
+  Term invocation completion bound: the longest a conforming invocation of the kind takes from [Open]'s critical section acquire to [Close]'s last write, including the constituent round-trip, and sized by the deployment to hold [Open]'s read bound, [Open]'s intent write with the wait and read-back of Primitive policy 34, the commit floor, [Close]'s step-1 query (pause bound), [Close]'s read of the latest checkpoint (pause bound), [Close]'s step-2 re-read (read bound) and [Close]'s write floor; a bound below them fails every [Close] and leaves the act to the sweep (held above lease spend by invocation completion bound 2). The lease length of the critical section. Read against the seam clock [Open] was injected with. *Default:* 60 seconds where a deployment declares none.
 
   ```
-  invocation completion bound 1: The deployment MAY declare the invocation completion bound ONLY IF the invocation completion bound EXCEEDS lease spend.
   invocation completion bound 2: IF the invocation completion bound, on the settings the start reads, DOES NOT EXCEED lease spend THEN the instance MUST NOT start (Execution Contract Logic confinement 17).
   ```
   Term lease spend: `((((2 * read_bound) + (2 * journal_write_bound)) + commit_round_trip) + (10 * pause_bound))` — what one invocation puts under its lease, for every kind the bindings table serves, on the path with no retry and no lost reply: the acquire, the reading and the intent write's issue, the reading and the commit's issue, the hand to the adopter's call, the first query of [Close] or [Refuse], its read of the latest checkpoint, its reading and closing write's issue, the release, and Lease Sizing 4's two.
@@ -920,7 +918,7 @@ Term bounds: invocation completion bound, commit round trip, journal write bound
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) credential check, examine edge, settle bound, retention end, horizon, in-flight, aged, partition, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, `position's existing arm`, lock key, lock holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, lease spend, instance finding, kind, act key, invocation id, now, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
+Term terms: (named expressions, each declared where it is used) credential check, examine edge, settle bound, retention end, horizon, in-flight, aged, partition, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, read-back wait, `position's existing arm`, lock key, lock holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, lease spend, instance finding, kind, act key, invocation id, now, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
 
 [Open]: #open
 [Close]: #close
@@ -955,7 +953,7 @@ last gate: 2026-12-27 — Final Critique 36, a delta round, frozen at 997d14a0 �
 foundational: 2026-12-27 — Final Critique 36 — Check 2.3 judged a reading inside the horizon by the earlier intent's retention end, which a read on a clock ahead by the allowance reaches an allowance sooner, so a conforming [Open] could open a second intent while a check on the substrate's stamps still found the first inside its horizon (Check 2.3, Term horizon, check horizon)
 foundational: 2026-12-27 — Final Critique 36 — Primitive policy 46 had the vocabulary declare the enumerated outcome refs while Term bindings table gave the kind's outcome refs, so two lists held one purpose and a build could classify or write an outcome ref the other list lacked (Primitive policy 46 and 48)
 foundational: 2026-12-27 — Final Critique 36 — Term act closings said no reader needs a closing past its intent's horizon while sequence high water 5 holds a closing until its own, later, retention end and open step 3.9a reads it there, so one build opened a second invocation of a non-repeatable act that another answered act-landed (Term act closings, sequence high water 5, open step 3.9a)
-retired labels: 4
+retired labels: 7
 open: none
 ```
 
@@ -964,6 +962,9 @@ Deleted: Invariant 8.1. Action wiring 7 owns it: the codes an adopter's action e
 Deleted: Invariant 8.2. Action wiring 8 owns it: the adopter's signature is the adopter's (GRACE-lang Standard label 15 and 16).
 Deleted: Invariant 8.3. Action wiring 9 owns it: a caller's retry is the caller's, beside the table of what the caller does with each code (GRACE-lang Standard label 15 and 16).
 Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller's, beside the table of what the caller does with each code (GRACE-lang Standard label 15 and 16).
+Deleted: open invocations 7. sequence high water 5 owns it: every read of open invocations drops a record whose retention end precedes now, an intent among them.
+Deleted: Primitive policy 46a. bindings table 1 and Primitive policy 46 own it: no kind's outcome refs name the five, and a kind's vocabulary declares exactly the table's outcome refs.
+Deleted: invocation completion bound 1. invocation completion bound 2 owns it: the instance does not start on a bound that does not exceed lease spend, a declared bound among them.
 ```
 
 </details>

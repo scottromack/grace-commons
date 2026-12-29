@@ -6,6 +6,7 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.assignment grace.assignment_seam grace.assignment_service.
 Require Import assignment_answer_statements.   (* the invariants the answers take as owed *)
+Require Import host_laws.
 Require hydra.core.lib.ordering.   (* Hydra's order, which the printed service does not load *)
 
 (* The read after a call's writes, as the store keeps them (demos/todo/store/store.sdd: a put stands the
@@ -36,6 +37,7 @@ Definition invariant_8_2 (rt : grace.assignment_seam.Runtime) (reads : grace.ass
 Section AnyBuild.
 Variable assign : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.AssignRejection) (grace.assignment_seam.AssignOutcome).
 Variable reassign : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignRejection) (grace.assignment_seam.ReassignOutcome).
+Variable reassignForTask : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignForTaskRejection) (grace.assignment_seam.ReassignForTaskOutcome).
 Variable recall : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (grace.assignment_seam.RecallRejection) (grace.assignment_seam.RecallOutcome).
 Variable recallForTask : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.RecallForTaskOutcome).
 Variable release : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReleaseRejection) (grace.assignment_seam.ReleaseOutcome).
@@ -85,6 +87,15 @@ Definition invariant_1_1_kept_by_reassign : Prop :=
     (* it holds of the read after the call's writes *)
     invariant_1_1 rt (after reads (grace.assignment_seam.reassignOutcome_writes out)).
 
+(* Invariant 1.1, kept by [Reassign For Task]: Two active assignments MUST NOT share a task reference. *)
+Definition invariant_1_1_kept_by_reassign_for_task : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignForTaskOutcome),
+    (* the invariant holds of the read *)
+    invariant_1_1 rt reads ->
+    reassignForTask rt reads taskRef newAssigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_1_1 rt (after reads (grace.assignment_seam.reassignForTaskOutcome_writes out)).
+
 (* Invariant 6.1, kept by [Assign]: Two assignments MUST NOT share an assignment id. *)
 Definition invariant_6_1_kept_by_assign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.AssignOutcome),
@@ -130,6 +141,15 @@ Definition invariant_6_1_kept_by_reassign : Prop :=
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.assignment_seam.reassignOutcome_writes out)).
 
+(* Invariant 6.1, kept by [Reassign For Task]: Two assignments MUST NOT share an assignment id. *)
+Definition invariant_6_1_kept_by_reassign_for_task : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignForTaskOutcome),
+    (* the invariant holds of the read *)
+    invariant_6_1 rt reads ->
+    reassignForTask rt reads taskRef newAssigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_6_1 rt (after reads (grace.assignment_seam.reassignForTaskOutcome_writes out)).
+
 (* Invariant 8.1, kept by [Assign]: IF recall instant DOES NOT EQUAL blank THEN recall instant MUST NOT PRECEDE assignment instant. *)
 Definition invariant_8_1_kept_by_assign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.AssignOutcome),
@@ -144,6 +164,8 @@ Definition invariant_8_1_kept_by_recall : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (out : grace.assignment_seam.RecallOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     recall rt reads assignmentId = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.recallOutcome_writes out)).
@@ -153,6 +175,8 @@ Definition invariant_8_1_kept_by_recall_for_task : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (out : grace.assignment_seam.RecallForTaskOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     recallForTask rt reads taskRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.recallForTaskOutcome_writes out)).
@@ -162,6 +186,8 @@ Definition invariant_8_1_kept_by_release : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string) (out : grace.assignment_seam.ReleaseOutcome),
     (* the invariant holds of the read *)
     invariant_8_1 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     release rt reads taskRef assigneeRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.releaseOutcome_writes out)).
@@ -174,6 +200,15 @@ Definition invariant_8_1_kept_by_reassign : Prop :=
     reassign rt reads assignmentId newAssigneeRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_1 rt (after reads (grace.assignment_seam.reassignOutcome_writes out)).
+
+(* Invariant 8.1, kept by [Reassign For Task]: IF recall instant DOES NOT EQUAL blank THEN recall instant MUST NOT PRECEDE assignment instant. *)
+Definition invariant_8_1_kept_by_reassign_for_task : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignForTaskOutcome),
+    (* the invariant holds of the read *)
+    invariant_8_1 rt reads ->
+    reassignForTask rt reads taskRef newAssigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_8_1 rt (after reads (grace.assignment_seam.reassignForTaskOutcome_writes out)).
 
 (* Invariant 8.2, kept by [Assign]: IF transfer instant DOES NOT EQUAL blank THEN transfer instant MUST NOT PRECEDE assignment instant. *)
 Definition invariant_8_2_kept_by_assign : Prop :=
@@ -216,9 +251,22 @@ Definition invariant_8_2_kept_by_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignOutcome),
     (* the invariant holds of the read *)
     invariant_8_2 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
     reassign rt reads assignmentId newAssigneeRef = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_2 rt (after reads (grace.assignment_seam.reassignOutcome_writes out)).
+
+(* Invariant 8.2, kept by [Reassign For Task]: IF transfer instant DOES NOT EQUAL blank THEN transfer instant MUST NOT PRECEDE assignment instant. *)
+Definition invariant_8_2_kept_by_reassign_for_task : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (newAssigneeRef : string) (out : grace.assignment_seam.ReassignForTaskOutcome),
+    (* the invariant holds of the read *)
+    invariant_8_2 rt reads ->
+    (* the host owes it: Execution Contract Logic confinement 24, cited by Term now: the call's reading is no earlier than an instant the read holds that a call stamped as its own reading *)
+    host_laws.clock_never_back (fun a b : string => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt a) (grace.assignment_seam.runtime_instantKey rt b)) (grace.assignment_seam.read_now reads) (fun i : string => exists t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_assignedAt t = i) ->
+    reassignForTask rt reads taskRef newAssigneeRef = inr out ->
+    (* it holds of the read after the call's writes *)
+    invariant_8_2 rt (after reads (grace.assignment_seam.reassignForTaskOutcome_writes out)).
 
 (* Invariant 2.1, of [Recall]: A recorded assignment's assignment id, task reference, assignee reference and assignment instant MUST NOT change. *)
 Definition invariant_2_1_unchanging_recall : Prop :=

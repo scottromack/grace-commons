@@ -181,9 +181,12 @@ echo "rocq-check: $((SECONDS - START)) s"
 # The record the next unit reads (unit `tooling: the proof check runs on every core, and once a unit`, step 4): this run's last lines, and
 # the hash of the tree they were run on, demos/ and tools/grace as git holds them, but for tools/grace/fixtures (the kitchen sink's, which every round's
 # commit changes and no step of this check reads). A unit whose base has the same hash and asks for the
-# same atoms takes this as its *before* and runs nothing (assets/side.md). A tree with an uncommitted change in either leaves the record as it was.
+# same atoms takes this as its *before* and runs nothing (assets/side.md). A tree with an uncommitted change in either leaves the record as it was,
+# and so does a tree that is no git work tree of its own (an export made with `git archive`, a copy): git has no hash for it, the status of
+# it is empty, and the record it would write holds the hash of nothing and a blank commit; the check there ends 0 on its own answer.
 LAST=${GRACE_LAST_CHECK:-$HOME/Develop/grace-council/rounds/side/last-rocq-check.txt}
-if [ -d "$(dirname "$LAST")" ] && [ -z "$(git -C "$ROOT" status --porcelain -- demos tools/grace)" ]; then
+top=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || true)
+if [ -n "$top" ] && [ "$(cd "$top" && pwd -P)" = "$(cd "$ROOT" && pwd -P)" ] && [ -d "$(dirname "$LAST")" ] && [ -z "$(git -C "$ROOT" status --porcelain -- demos tools/grace)" ]; then
   { echo "tree: $(git -C "$ROOT" ls-tree -r HEAD -- demos tools/grace | grep -vF "$(printf '\ttools/grace/fixtures/')" | git hash-object --stdin)"
     echo "commit: $(git -C "$ROOT" rev-parse --short HEAD) atoms: $ATOMS"
     [ -z "${RUNNER:-}" ] || echo "$RUNNER"; echo "$ACCEPTS"; echo "rocq-check: $((SECONDS - START)) s"; } > "$LAST.$$" && mv "$LAST.$$" "$LAST"

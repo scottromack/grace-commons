@@ -14,8 +14,7 @@ module that brings it is live (_data/front.yml's modules, _config.yml's front_li
 `proof: Shared Todo's stories proven end to end` has proven it (_data/front.yml's proven); the counts and their dates are
 _data/stats.json's (tools/taxonomy/generate_graph.py).
 
-The numbers say only what was counted (the decisions of 2026-12-09, applied in unit
-`site: the front's preview takes Scott's notes`): the first line is the patterns' own models'
+The numbers say only what was counted (the decisions of 2026-12-09): the first line is the patterns' own models'
 states (`states_models_millions`), the twins' line carries their own count (`twins`), and the date is the span of the
 counted ledger lines (`states_counted_from` to `states_counted`). The cost block and the ladder's Measurement door are
 left off until a ledger is measured: evidence/measurement.md's last row is 2026-06-04.
@@ -85,7 +84,7 @@ left off until a ledger is measured: evidence/measurement.md's last row is 2026-
     {%- assign named = proof.named %}
     {%- capture names %}{% for n in named %}{% if forloop.first %}{% elsif forloop.last %} and {% else %}, {% endif %}{{ n }}{% endfor %}{% endcapture %}
     <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">{% if named.size == 0 %}No pattern carries a finished Rocq proof yet.{% else %}{{ named.size }} pattern{% if named.size != 1 %}s{% endif %} carried finished Rocq proofs on {{ proof.read }}: <strong class="text-neutral-950">{{ names }}</strong>.{% endif %} Each proof is about the generated code and sits beside it. The other to-do patterns have their statements generated and their proofs still to come.</p>
-    <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">Of the {{ proof.generated }} statements generated for the to-do patterns on {{ proof.read }}, {{ proof.proved }} are proved, {{ proof.false }} are shown false and {{ proof.open }} are still open.</p>
+    <p class="mt-4 max-w-3xl leading-relaxed text-neutral-800">Of the {{ proof.generated }} statements generated for the to-do patterns on {{ proof.read }}, {{ proof.proved }} are proved, {{ proof.false }} {% if proof.false == 1 %}is{% else %}are{% endif %} shown false and {{ proof.open }} are still open.</p>
   </section>
 
   <details class="raised rounded-2xl p-6 md:p-10 [&_summary]:cursor-pointer">

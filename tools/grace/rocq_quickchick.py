@@ -184,7 +184,7 @@ def parse(s: str) -> P:
         ends = [i for i, d, t in scan(s) if t == "end" and d == 0]
         if ends and ends[-1] == len(s) - 3:
             return parse_match(s)
-    for op, kind in (("->", "imp"), ("\\/", "or"), ("/\\", "and")):
+    for op, kind in (("->", "imp"), ("<->", "iff"), ("\\/", "or"), ("/\\", "and")):
         sp = top_split(s, op)
         if sp:
             return P(kind, [parse(sp[0]), parse(sp[1])])
@@ -241,6 +241,14 @@ def range_of(names: list[str], facts: list[P], bound: set[str]) -> Range | None:
     def ok(e: str, own: list[str]) -> bool:
         return not any(mentions(e, n) for n in own) and all(not mentions(e, n) or n in bound for n in names)
     for f in facts:
+        if f.kind == "or":
+            # `(exists row..., L = before ++ row :: after /\ ... /\ x = e) \/ (... /\ x = 1)` (Event Log's Invariant 4.2): x takes
+            # the values each disjunct gives it, whichever holds; the test checks the disjunction itself again
+            for x in names:
+                e = or_values(x, f, bound | set(names) - {x})
+                if e and ok(e, [x]):
+                    return Range([x], e)
+            continue
         if f.kind != "leaf":
             continue
         t = f.text
@@ -272,6 +280,58 @@ def range_of(names: list[str], facts: list[P], bound: set[str]) -> Range | None:
                     x, ctor = m.group(2), m.group(1)
                     return Range([x], f"(List.flat_map (fun y_ => match y_ with {ctor} {x} => cons {x} nil | _ => nil end) {lst})")
     return None
+
+
+def equation_value(x: str, facts: list[P], known: set[str]) -> str | None:
+    """`x = e` among the facts, e mentioning only names in known (and not x): e."""
+    for f in facts:
+        if f.kind != "leaf":
+            continue
+        sp = top_split(f.text, "=")
+        if not sp:
+            continue
+        lhs, rhs = strip_parens(sp[0]), strip_parens(sp[1])
+        for a, b in ((lhs, rhs), (rhs, lhs)):
+            if a == x and not mentions(b, x) and all(w in known or not mentions(b, w) for w in set(WORD.findall(b))
+                                                   if re.fullmatch(r"[a-z_][A-Za-z0-9_']*", w) and w not in KNOWN_WORDS):
+                return b
+    return None
+
+
+KNOWN_WORDS = {"fun", "let", "match", "with", "end", "if", "then", "else", "in", "some", "none"}
+
+
+def or_values(x: str, f: P, known: set[str]) -> str | None:
+    """The values x takes under a disjunction: for each disjunct, the one its fact `x = e` gives (over the splits of a list its
+    `exists` binds), joined; None where a disjunct pins x by none."""
+    out = []
+    for d in flatten(f, "or"):
+        if d.kind == "exists":
+            facts = flatten(d.parts[0], "and")
+            names = [n for n, _ in d.binders]
+            ranges, left, got = [], list(names), set(known)
+            while left:
+                r = range_of(left, facts, got)
+                if not r:
+                    return None
+                ranges.append(r); got |= set(r.names); left = [n for n in left if n not in r.names]
+            e = equation_value(x, facts, got)
+            if e is None:
+                return None
+            expr = f"(cons ({e}) nil)"
+            for r in reversed(ranges):
+                if r.split:
+                    b, t, a = r.names
+                    expr = f"(List.flat_map (fun p_ => let '({b}, {t}, {a}) := p_ in {expr}) {r.expr})"
+                else:
+                    expr = f"(List.flat_map (fun {r.names[0]} => {expr}) {r.expr})"
+            out.append(expr)
+        else:
+            e = equation_value(x, flatten(d, "and"), known)
+            if e is None:
+                return None
+            out.append(f"(cons ({e}) nil)")
+    return "(" + " ++ ".join(out) + ")" if out else None
 
 
 # ----- propositions as booleans --------------------------------------------------------------------------------
@@ -317,6 +377,21 @@ def leaf_b(t: str, ctx: Ctx) -> str:
         a = args_of(t[3:])
         if len(a) == 2:
             return f"(qc_mem ({a[0]}) {a[1]})"
+    if t.startswith("NoDup "):
+        # no two entries of the list are equal (Execution Contract Database 8: a read lists each event once)
+        a = args_of(t[6:])
+        if len(a) != 1:
+            raise Unstated(f"a NoDup of more than a list: {t[:80]}")
+        return f"(qc_nodup {a[0]})"
+    m = re.match(r"(?:Stdlib\.Sorting\.Sorted\.)?StronglySorted ", t)
+    if m:
+        # every entry stands in the relation to every one after it (Invariant 5.2: the answer's sequence numbers rise)
+        a = args_of(t[m.end():])
+        rel = re.fullmatch(r"fun (\w+) (\w+) : ([^=]+?) => (.*)", strip_parens(a[0])) if len(a) == 2 else None
+        if not rel:
+            raise Unstated(f"a StronglySorted not of the form StronglySorted (fun a b : T => P) l: {t[:100]}")
+        return (f"(qc_strongly_sorted (fun {rel.group(1)} {rel.group(2)} : {rel.group(3).strip()} => "
+                f"{to_b(parse(rel.group(4)), ctx)}) {a[1]})")
     sp = top_split(t, "<>")
     if sp:
         return f"(negb (qc_eqb ({sp[0]}) ({sp[1]})))"
@@ -337,6 +412,8 @@ def quant_b(p: P, ctx: Ctx, every: bool) -> str:
     names = [n for n, _ in p.binders]
     types = dict(p.binders)
     body = p.parts[0]
+    if every and body.kind == "iff" and len(names) == 1:
+        return iff_b(p, names[0], types, ctx)
     facts = chain(body)[0] if every else flatten(body, "and")
     if not every and len(facts) == 1 and facts[0].kind == "and":
         facts = flatten(facts[0], "and")
@@ -361,6 +438,26 @@ def quant_b(p: P, ctx: Ctx, every: bool) -> str:
     return out
 
 
+def iff_b(p: P, x: str, types: dict, ctx: Ctx) -> str:
+    """`forall x : T, <side> <-> <side>` where each side holds `In x <list>` as one of its conjuncts: x outside both lists makes
+    both sides false, so x ranges over the two lists (the same tested again on every member)."""
+    body = p.parts[0]
+    lists = []
+    for side in body.parts:
+        got = None
+        for c in flatten(side, "and"):
+            if c.kind == "leaf" and c.text.startswith("In "):
+                a = args_of(c.text[3:])
+                if len(a) == 2 and strip_parens(a[0]) == x and not mentions(a[1], x):
+                    got = a[1]
+                    break
+        if got is None:
+            raise Unstated(f"no range for {x} in forall: a side of the iff holds no `In {x} <list>`")
+        lists.append(got)
+    ann = f"{x} : {types[x]}" if types[x] else x
+    return f"(List.forallb (fun {ann} => {to_b(body, ctx)}) ({lists[0]} ++ {lists[1]}))"
+
+
 def to_b(p: P, ctx: Ctx) -> str:
     if p.kind == "imp":
         return f"(implb {to_b(p.parts[0], ctx)} {to_b(p.parts[1], ctx)})"
@@ -370,6 +467,8 @@ def to_b(p: P, ctx: Ctx) -> str:
         return f"(orb {to_b(p.parts[0], ctx)} {to_b(p.parts[1], ctx)})"
     if p.kind == "not":
         return f"(negb {to_b(p.parts[0], ctx)})"
+    if p.kind == "iff":
+        return f"(Bool.eqb {to_b(p.parts[0], ctx)} {to_b(p.parts[1], ctx)})"
     if p.kind == "forall":
         return quant_b(p, ctx, True)
     if p.kind == "exists":
@@ -502,10 +601,15 @@ def build(atom: str, proof: Path, printed: Path):
     preds: dict[str, tuple[str, str, str]] = {}
     for form in FORMS:
         path = proof / f"{mod}_{form}.v"
+        # a statement over any build of an action (`Section AnyBuild. Variable read : ...`) is tested of the printed function
+        # of that name: the Variable becomes grace.<atom>_service.<name>, so no name of the section is left free
+        section_vars = re.findall(r"^Variable (\w+) :", path.read_text(), re.M)
         for name, params, body, rule in read_module(path):
             if params:
                 preds[name] = (params, body, f"{mod}_{form}")
             else:
+                for v in section_vars:
+                    body = re.sub(r"(?<![A-Za-z0-9_.'])" + re.escape(v) + r"(?![A-Za-z0-9_'])", f"grace.{mod}_service.{v}", body)
                 statements.append(Statement(name, f"{mod}_{form}", rule, body))
     ctx = Ctx(set(preds))
     pred_defs = []
@@ -648,6 +752,10 @@ def module_text(atom: str, statements: list[Statement], pred_defs: list[str], de
         "",
     ] + ([] if fun_recs else ["Definition qc_eqb {A} `{Dec_Eq A} (x y : A) : bool := (x = y)?."]) + [
         "Definition qc_mem {A} `{Dec_Eq A} (x : A) (l : list A) : bool := List.existsb (qc_eqb x) l.",
+        "Fixpoint qc_nodup {A} `{Dec_Eq A} (l : list A) : bool :=",
+        "  match l with [] => true | x :: r => andb (negb (qc_mem x r)) (qc_nodup r) end.",
+        "Fixpoint qc_strongly_sorted {A} (r : A -> A -> bool) (l : list A) : bool :=",
+        "  match l with [] => true | x :: t => andb (List.forallb (r x) t) (qc_strongly_sorted r t) end.",
         "Fixpoint qc_splits {A} (l : list A) : list (list A * A * list A) :=",
         "  match l with",
         "  | [] => []",

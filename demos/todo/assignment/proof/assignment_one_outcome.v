@@ -58,7 +58,6 @@ Definition passes_recall (f : forall (_ : grace.assignment_seam.Runtime) , foral
   operation_39 f /\
   invariant_1_1_kept_by_recall f /\
   invariant_6_1_kept_by_recall f /\
-  invariant_8_1_kept_by_recall f /\
   invariant_8_2_kept_by_recall f /\
   invariant_2_1_unchanging_recall f.
 
@@ -80,7 +79,6 @@ Definition passes_recall_for_task (f : forall (_ : grace.assignment_seam.Runtime
   operation_52 f /\
   invariant_1_1_kept_by_recall_for_task f /\
   invariant_6_1_kept_by_recall_for_task f /\
-  invariant_8_1_kept_by_recall_for_task f /\
   invariant_8_2_kept_by_recall_for_task f.
 
 (* [Recall For Task]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
@@ -99,7 +97,6 @@ Definition passes_release (f : forall (_ : grace.assignment_seam.Runtime) , fora
   operation_70 f /\
   invariant_1_1_kept_by_release f /\
   invariant_6_1_kept_by_release f /\
-  invariant_8_1_kept_by_release f /\
   invariant_8_2_kept_by_release f.
 
 (* [Release]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
@@ -129,7 +126,6 @@ Definition passes_reassign (f : forall (_ : grace.assignment_seam.Runtime) , for
   invariant_1_1_kept_by_reassign f /\
   invariant_6_1_kept_by_reassign f /\
   invariant_8_1_kept_by_reassign f /\
-  invariant_8_2_kept_by_reassign f /\
   invariant_2_1_unchanging_reassign f.
 
 (* [Reassign]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
@@ -140,6 +136,36 @@ Definition passes_reassign (f : forall (_ : grace.assignment_seam.Runtime) , for
    *)
 Definition reassign_one_outcome (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignRejection) (grace.assignment_seam.ReassignOutcome)) : Prop := passes_reassign f ->
   forall rt reads assignmentId newAssigneeRef, agree grace.assignment_seam.reassignOutcome_answer grace.assignment_seam.reassignOutcome_writes (f rt reads assignmentId newAssigneeRef) (reassign rt reads assignmentId newAssigneeRef).
+
+(* What it is for a build to pass [Reassign For Task]: every statement the page makes about it alone. *)
+Definition passes_reassign_for_task (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignForTaskRejection) (grace.assignment_seam.ReassignForTaskOutcome)) : Prop :=
+  operation_57 f /\
+  operation_58 f /\
+  operation_40_reassign_for_task f /\
+  operation_73_reassign_for_task f /\
+  operation_59 f /\
+  operation_60 f /\
+  operation_61 f /\
+  operation_62 f /\
+  execution_contract_read_8_reassign_for_task f /\
+  execution_contract_read_8_fields_reassign_for_task f /\
+  invariant_1_1_kept_by_reassign_for_task f /\
+  invariant_6_1_kept_by_reassign_for_task f /\
+  invariant_8_1_kept_by_reassign_for_task f.
+
+(* [Reassign For Task]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
+   proof leaves 8 branches open (tools/grace/outcome_try.py, assignment_one_outcome_open.txt):
+   - (inl (ReassignForTaskRejection_InvalidRequest tt
+   - (inl (ReassignForTaskRejection_NotKnown tt
+   - (inl (ReassignForTaskRejection_InvalidRequest tt
+   - (inl (ReassignForTaskRejection_NotKnown tt
+   - (inl (ReassignForTaskRejection_InvalidRequest tt
+   - (inl (ReassignForTaskRejection_NotKnown tt
+   - (inr {| reassignForTaskOutcome_answer := assignment_assignmentId {| assignment_taskRef := taskRef; assignment_assigneeRef := newAssigneeRef; assignment_assignedAt := read_now reads; assignment_recalledAt := None; assignment_transferredAt := None; assignment_status := AssignmentState_Active tt; assignment_assignmentId := read_allocatedAssignmentId reads |}; reassignForTaskOutcome_writes := lists.cons_ (Write_Record {| assignment_taskRef := assignment_taskRef a; assignment_assigneeRef := assignment_assigneeRef a; assignment_assignedAt := assignment_assignedAt a; assignment_recalledAt := assignme
+   - (inl (ReassignForTaskRejection_NotKnown tt
+   *)
+Definition reassign_for_task_one_outcome (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReassignForTaskRejection) (grace.assignment_seam.ReassignForTaskOutcome)) : Prop := passes_reassign_for_task f ->
+  forall rt reads taskRef newAssigneeRef, agree grace.assignment_seam.reassignForTaskOutcome_answer grace.assignment_seam.reassignForTaskOutcome_writes (f rt reads taskRef newAssigneeRef) (reassignForTask rt reads taskRef newAssigneeRef).
 
 (* What it is for a build to pass [Active For]: every statement the page makes about it alone. *)
 Definition passes_active_for (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.ActiveForOutcome)) : Prop :=

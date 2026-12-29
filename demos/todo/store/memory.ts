@@ -110,7 +110,7 @@ export class MemoryStore implements Store {
     return Array.from({ length: this.image.position }, (_, i) => i + 1);
   }
 
-  /** The journal records a stand-in journal keeps (Event Log's offer, until it is wired). */
+  /** The journal records a stand-in journal keeps, for an atom's own generated tests run alone (`run`). */
   journal(name: string): Rec[] {
     return [...(this.image.journals.get(name)?.values() ?? [])];
   }

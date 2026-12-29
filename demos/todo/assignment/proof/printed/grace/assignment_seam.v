@@ -53,6 +53,15 @@ readAssignmentOutcome_answer : grace.assignment_seam.ReadAssignmentAnswer ;
 readAssignmentOutcome_writes : (list) (grace.assignment_seam.Write) ;
 }.
 
+Record ReassignForTaskOutcome : Type := Build_ReassignForTaskOutcome {
+reassignForTaskOutcome_answer : string ;
+reassignForTaskOutcome_writes : (list) (grace.assignment_seam.Write) ;
+}.
+
+Inductive ReassignForTaskRejection : Type :=
+| ReassignForTaskRejection_NotKnown : forall (_ : unit) , ReassignForTaskRejection
+| ReassignForTaskRejection_InvalidRequest : forall (_ : unit) , ReassignForTaskRejection.
+
 Record ReassignOutcome : Type := Build_ReassignOutcome {
 reassignOutcome_answer : string ;
 reassignOutcome_writes : (list) (grace.assignment_seam.Write) ;

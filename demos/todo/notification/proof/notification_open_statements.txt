@@ -38,45 +38,18 @@ string_9
 operation_22
 operation_20
 operation_23
-identity_5_kept_by_create
-identity_5_kept_by_deliver
-identity_5_kept_by_fail
-identity_5_kept_by_expire
 invariant_1_1_unchanging_deliver
 invariant_1_1_unchanging_fail
 invariant_1_1_unchanging_expire
-invariant_3_1_kept_by_create
 invariant_3_1_kept_by_deliver
 invariant_3_1_kept_by_fail
 invariant_3_1_kept_by_expire
-invariant_4_2_kept_by_create
-invariant_4_2_kept_by_deliver
 invariant_4_2_kept_by_fail
 invariant_4_2_kept_by_expire
-invariant_4_4_kept_by_create
 invariant_4_4_kept_by_deliver
-invariant_4_4_kept_by_fail
 invariant_4_4_kept_by_expire
-invariant_4_6_kept_by_create
 invariant_4_6_kept_by_deliver
 invariant_4_6_kept_by_fail
-invariant_4_6_kept_by_expire
-invariant_6_1_kept_by_create
-invariant_6_1_kept_by_deliver
-invariant_6_1_kept_by_fail
-invariant_6_1_kept_by_expire
-invariant_8_1_kept_by_create
-invariant_8_1_kept_by_deliver
-invariant_8_1_kept_by_fail
-invariant_8_1_kept_by_expire
-invariant_8_2_kept_by_create
-invariant_8_2_kept_by_deliver
-invariant_8_2_kept_by_fail
-invariant_8_2_kept_by_expire
-invariant_8_3_kept_by_create
-invariant_8_3_kept_by_deliver
-invariant_8_3_kept_by_fail
-invariant_8_3_kept_by_expire
 deliver_signature_1 # [Deliver] MUST answer ok, read from the action's signature (GRACE-lang Closed vocabulary 36): no theorem of its own; notification_one_outcome.v proves it whole, as a conjunct of the passes of [Deliver]
 fail_signature_1 # [Fail] MUST answer ok, read from the action's signature (GRACE-lang Closed vocabulary 36): no theorem of its own; notification_one_outcome.v proves it whole, as a conjunct of the passes of [Fail]
 expire_signature_1 # [Expire] MUST answer ok, read from the action's signature (GRACE-lang Closed vocabulary 36): no theorem of its own; notification_one_outcome.v proves it whole, as a conjunct of the passes of [Expire]

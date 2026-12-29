@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down. Every post has one author for good, and every earlier wording stays readable, because the database keeps each version of the record: a post's revisions are its history, not a second list. Readers see the published posts, oldest published first, and a writer sees their own posts, drafts included. Who may read, write, change or publish a post, where a post is filed, the comments and reactions on it, removing it, and drawing the markdown on a page each belong to another pattern, which is why one post serves a forum, a blog and a news page alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-A forum, a blog and a newsroom all start from the same thing: someone writes something, gets it right, then lets others read it. This atom is that and nothing more. Three decisions carry the weight. A post is a draft or published, and the two moves between them are separate requests, each answered ok again when its work is already done. Changing a post replaces its title and body and leaves the earlier wording in the database's history, so an edit never loses what was said and no revision list is kept by hand. And the author is set once and never changes, so the record always says whose words these are. The body is markdown, kept exactly as written; how it is drawn is the page's. Who may read, write or publish, where a post is filed, and how a post is removed are other patterns' questions, and declining them is what lets one post serve every place people publish. Taken in from the Massachusetts Institute of Technology's sync-engine Posting concept (Daniel Jackson's group), which keeps an unchanging message; a forum's posts are drafted and corrected, so this one is changeable with its history kept.
-
-</details>
+Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down. A post has one author for good, and every earlier wording stays readable, because the database keeps each version of the record. Readers see the published posts, oldest published first, and a writer sees their own posts, drafts included. Who may read, write, change or publish, where a post is filed, the comments and reactions on it, removing it and drawing the markdown belong to other patterns, so one post serves a forum, a blog and a news page alike.
 
 ## What it keeps
 
@@ -30,8 +23,6 @@ A forum, a blog and a newsroom all start from the same thing: someone writes som
 Term post: one titled piece of writing by one author, a draft or published — a [Post].
 
 #### Post
-
-One titled piece of writing by one author: recorded by [Write], changed by [Edit], moved between [Draft] and [Published] by [Publish] and [Unpublish]; never removed by the atom.
 
 Kind: Type
 
@@ -42,8 +33,6 @@ Identity 1: The atom MUST identify a post by the post's post id.
 Term post id: the string the atom assigns a post when the post is written — a [Post Id].
 
 #### Post Id
-
-The string the atom assigns a post when the post is written, carried by no other post; never changed.
 
 Kind:       Field
 Field of:   Post
@@ -57,22 +46,13 @@ Term author reference: the string naming the person who wrote a post, in the dep
 
 #### Author Reference
 
-Names the person who wrote the post, in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint; set once, never changed.
-
 Kind:       Field
 Field of:   Post
 Projection: author_reference
 
-```
-Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
-```
-
 Term title: the post's heading as the author wrote it — a [Title].
 
 #### Title
-
-The post's heading as the author wrote it; replaced by [Edit].
 
 Kind:       Field
 Field of:   Post
@@ -82,8 +62,6 @@ Term body: the post's text in markdown, kept exactly as written — a [Body].
 
 #### Body
 
-The post's text in markdown, kept exactly as written; replaced by [Edit]. How it is drawn is the page's.
-
 Kind:       Field
 Field of:   Post
 Projection: body
@@ -91,8 +69,6 @@ Projection: body
 Term written instant: the instant of the [Write] call that recorded the post — the [Written Instant]; set once, never changed.
 
 #### Written Instant
-
-The instant of the [Write] call that recorded the post, stamped from the injected now; never changed.
 
 Kind:       Field
 Field of:   Post
@@ -102,8 +78,6 @@ Term published instant: the instant of the latest [Publish] call that stood the 
 
 #### Published Instant
 
-The instant of the latest [Publish] that stood the post in published, stamped from the injected now; blank where no [Publish] has. [Edit] and [Unpublish] leave it as it was (Operation 29, Operation 30).
-
 Kind:       Field
 Field of:   Post
 Projection: published_instant
@@ -111,8 +85,6 @@ Projection: published_instant
 Term status: where a post stands, draft or published — the [Status].
 
 #### Status
-
-Where a post stands: [Draft] or [Published].
 
 Kind:       Field
 Field of:   Post
@@ -122,8 +94,6 @@ Term draft: the status of a post [List Published] does not show — [Draft].
 
 #### Draft
 
-The status of a post [List Published] does not show; [List By Author] shows it in the author's own list, and [Look Up] answers it to any call.
-
 Kind:       Member
 Member of:  the status
 Projection: draft
@@ -131,8 +101,6 @@ Projection: draft
 Term published: the status of a post readers see — [Published].
 
 #### Published
-
-The status of a post readers see in [List Published].
 
 Kind:       Member
 Member of:  the status
@@ -159,12 +127,9 @@ Term reading action: [Look Up] | [List Published] | [List By Author] — the act
 Operation 2: IF the title EQUALS blank OR the title EXCEEDS the string cap THEN a text action MUST answer invalid-title.
 Operation 3: IF the body EQUALS blank OR the body EXCEEDS the body cap THEN a text action MUST answer invalid-body.
 Operation 4: IF the post id is malformed OR no post carries the post id THEN a post action MUST answer unknown-post (Execution Contract Input 3).
-Deleted: Operation 23. Execution Contract Primitive 1 owns it.
 Operation 25: IF the title is malformed THEN a text action MUST answer invalid-title (Execution Contract Input 1).
 Operation 26: IF the body is malformed THEN a text action MUST answer invalid-body (Execution Contract Input 1).
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
@@ -177,16 +142,12 @@ The case space, and the rule that owns each case:
 
 #### Invalid Title
 
-The refusal of a blank [Title], one over the string cap, or one that is not a string, on [Write] or [Edit] (Operation 2, Operation 25).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-title
 
 #### Invalid Body
-
-The refusal of a blank [Body], one over the body cap, or one that is not a string, on [Write] or [Edit] (Operation 3, Operation 26).
 
 Kind:       Member
 Member of:  the action rejection
@@ -195,8 +156,6 @@ Projection: invalid-body
 
 #### Unknown Post
 
-The refusal of a [Post Id] that is not a string or that no post carries, on [Edit], [Publish] or [Unpublish] (Operation 4).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -204,16 +163,12 @@ Projection: unknown-post
 
 #### Storage Failure
 
-The refusal a writing call answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Write
-
-Records a new [Post] in [Draft] for an author, with a [Title] and a [Body], stamping its [Written Instant]. Answers the post's [Post Id].
 
 Kind: Operation
 
@@ -232,8 +187,6 @@ Operation 8: [Write] MUST answer the post id.
 Operation 24: IF the author reference is malformed THEN [Write] MUST answer invalid-author-reference (Execution Contract Input 1).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
 | [Write] | author reference, title and body valid, database accepts | the post id | one post lands, a draft, its written instant now (Operation 5 through 8) |
@@ -241,21 +194,12 @@ The case space, and the rule that owns each case:
 
 #### Invalid Author Reference
 
-The refusal of a blank [Author Reference], one over the string cap, or one that is not a string, on [Write] (Operation 1, Operation 24).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-author-reference
 
-- `write("", "Hello", "Hi")` — rejected as [Invalid Author Reference]: the reference is blank.
-- `write("ana", "", "Hi")` — rejected as [Invalid Title]: the title is blank.
-- `write("ana", "Hello", "   ")` — rejected as [Invalid Body]: the body is blank.
-- `write("", "", "")` — rejected as [Invalid Author Reference]: three refusals apply, and the one listed first on [Write]'s refuses line answers (Execution Contract Refusal 1).
-
 ### Edit
-
-Replaces a post's title and body; the earlier wording stays in the post's history. The status and the [Published Instant] are left as they are. Answers ok.
 
 Kind: Operation
 
@@ -272,17 +216,11 @@ Operation 11: [Edit] MUST answer ok.
 Operation 29: [Edit] MUST NOT change the post's published instant.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
 | [Edit] | the post exists, title and body valid | ok | title and body replaced; the status, post id, author reference, written instant and published instant stand; the earlier wording stays in the post's history (Operation 9, Operation 10, Operation 29, Invariant 1.1 through 1.3) |
 
-- `edit("p-999", "Hello", "Hi")` — rejected as [Unknown Post]: no post carries the post id.
-
 ### Publish
-
-Stands a [Draft] post in [Published] and stamps its [Published Instant]. A post already published is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -299,16 +237,12 @@ Operation 14: IF the post's status EQUALS published THEN [Publish] MUST NOT writ
 Operation 15: [Publish] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
 | [Publish] | the post stands draft | ok | the post stands published, its published instant now (Operation 12, Operation 13) |
 | [Publish] | the post stands published | ok | none, no write (Operation 14) |
 
 ### Unpublish
-
-Stands a [Published] post back in [Draft], leaving its [Published Instant] as it was. A draft is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -325,16 +259,12 @@ Operation 18: [Unpublish] MUST answer ok.
 Operation 30: [Unpublish] MUST NOT change the post's published instant.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
 | [Unpublish] | the post stands published | ok | the post stands draft, its published instant as it was (Operation 16, Operation 30) |
 | [Unpublish] | the post stands draft | ok | none, no write (Operation 17) |
 
 ### Look Up
-
-Answers the post a [Post Id] names, with a blank [Published Instant] where no [Publish] call has stood it in published, and changes nothing; an empty list where no post carries it.
 
 Kind: Operation
 
@@ -350,18 +280,12 @@ Operation 28: IF the post id is malformed THEN [Look Up] MUST answer an empty li
 Operation 31: [Look Up] MUST answer a blank published instant for a post no [Publish] call has stood in published.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
 | [Look Up] | the post exists | the post, its published instant blank where no [Publish] call has stood it in published | none (Operation 19, Execution Contract Primitive 1, Operation 31) |
 | [Look Up] | no post carries the post id, or the post id is not a string | an empty list | none (Operation 20, Operation 28) |
 
-- `look_up("p-999")` — answers an empty list: no post carries the post id (Operation 20).
-
 ### List Published
-
-Answers every published post, oldest published first, and changes nothing.
 
 Kind: Operation
 
@@ -374,15 +298,11 @@ list_published()
 Operation 21: [List Published] MUST answer EVERY published post, in published instant order, earliest first, then in code point order of post id (Execution Contract Logic confinement 10).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
 | [List Published] | any | every published post, oldest published first | none (Operation 21, Execution Contract Primitive 1) |
 
 ### List By Author
-
-Answers every post one [Author Reference] wrote, drafts included, oldest written first, and changes nothing.
 
 Kind: Operation
 
@@ -395,8 +315,6 @@ list_by_author(author_reference)
 Operation 22: [List By Author] MUST answer EVERY post carrying the author reference, in written instant order, earliest first, then in code point order of post id (Execution Contract Logic confinement 10).
 Operation 27: IF the author reference is malformed OR the author reference EQUALS blank OR the author reference EXCEEDS the string cap THEN [List By Author] MUST answer an empty list (Execution Contract Query 5).
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the posts |
 |---|---|---|---|
@@ -419,17 +337,9 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-Two [Edit] calls on one post are serialized (Execution Contract Database 2): the later replaces what the earlier wrote, and both wordings stay in the post's history. A [Publish] and an [Unpublish] on one post are serialized the same way, and the post stands as the later left it.
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Publish] or [Unpublish] where the first landed writes nothing and answers ok, unless a call of the other kind came between; a repeated [Edit] writes its text again, which changes nothing only where no other [Edit] came between the two. A repeated [Write] records a second post, so a caller whose [Write] answer was lost asks [List By Author] and then [Look Up] on each post carrying the title, before writing again.
-
 ### What undoes a write
 
-[Unpublish] undoes [Publish] and [Publish] undoes [Unpublish]; an [Edit] is undone by an [Edit] carrying the earlier wording, which the author keeps or an auditor reads from the post's history (Execution Contract Database 5). A [Write] is undone by removing the post from view, which [Restorable Delete](./restorable-delete.idd) owns (Execution Contract Undo 4).
+[Unpublish] undoes [Publish] and [Publish] undoes [Unpublish], an [Edit] is undone by an [Edit] carrying the earlier wording, which the post's history holds (Execution Contract Database 5), and a [Write] is undone by removing the post from view, which [Restorable Delete](./restorable-delete.idd) owns (Execution Contract Undo 4).
 
 ## Optional
 
@@ -438,7 +348,6 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the body cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
 Capability requirement 6: The deployment MUST supply EVERY post id PER Execution Contract Logic confinement 16.
 ```
 
@@ -452,7 +361,6 @@ Term seam: the atom's input and output boundary as the section titled Logic Conf
 
 ```
 Non-goal 1: The atom MUST NOT tell who may write a post.
-Deleted: Non-goal 2. Bonds permission 7 owns it.
 Non-goal 3: The atom MUST NOT file a post.
 Non-goal 4: The atom MUST NOT hold a comment.
 Non-goal 5: The atom MUST NOT hold a reaction.
@@ -467,41 +375,59 @@ Non-goal 13: The atom MUST NOT offer a moderator's hiding of a post.
 Non-goal 14: A deployment needing a moderator to hide a post MUST compose Moderation.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 11, 12); [Category](./category.idd) (Non-goal 3); [Comment](./comment.idd) (Non-goal 4); [Reaction](./reaction.idd) (Non-goal 5); [Restorable Delete](./restorable-delete.idd) (Non-goal 6); Post Address *(forthcoming)* (Non-goal 8); the composing pattern that shows the post, which draws the markdown as it likes (Non-goal 9); Search *(forthcoming)* (Non-goal 10); [Moderation](./moderation.idd) (Non-goal 13, Non-goal 14); a moderator's hiding is Moderation's act and not [Unpublish], whose caller the composing pattern that knows the caller admits (Non-goal 2, Non-goal 11).
-
-Where the atom breaks down: an answer in a person's own words to someone else's post, which is a [comment](./comment.idd); a message to one person, which is a communication.
+NOTE: the owners — [Session](./session.idd) and [Permissions](./permissions.idd) (Non-goal 1, 11, 12); [Category](./category.idd) (Non-goal 3); [Comment](./comment.idd) (Non-goal 4); [Reaction](./reaction.idd) (Non-goal 5); [Restorable Delete](./restorable-delete.idd) (Non-goal 6); Post Address *(forthcoming)* (Non-goal 8); Search *(forthcoming)* (Non-goal 10); [Moderation](./moderation.idd) (Non-goal 13, Non-goal 14).
 
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the author reference of the caller the composing pattern authenticated.
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Forum.
-
 ## Example
 
-The same pattern in two domains; each action's rejection paths stand in its branch.
-
-### Forum
-
-A member, `ana`, starts a topic: `write("ana", "Best cover crop for clay?", "We have heavy clay...")` answers `p-7`, a draft. She fixes a typo with `edit("p-7", "Best cover crop for clay?", "We have heavy clay soil...")`, then `publish("p-7")` answers ok, and `list_published()` now answers `p-7` with her name and the instant she published. A reader who opens the post later sees the corrected wording; an auditor reading the post's history sees both.
-
-### Blog
-
-A writer keeps three drafts going. `list_by_author("sam")` answers all three with status draft; readers' `list_published()` answers none of them. The writer publishes one, then spots an error and unpublishes it; the post stands draft again, out of readers' list, and publishing it again puts it back with a new published instant. A second publish request on the same post, sent by a double click, answers ok and changes nothing.
+| Run, in this order (the injected now before it) | Answer | The posts after |
+|---|---|---|
+| 09:00 `write("ana", "Clay cover crops", "Heavy clay here.")` | p-7 | p-7 (ana, draft, written 09:00) |
+| 09:05 `write("ana", "Mulch", "Straw works.")` | p-8 | p-7, p-8 (ana, draft) |
+| `write("", "Hello", "Hi")` | invalid-author-reference | as before |
+| `write("ana", "", "Hi")` | invalid-title | as before |
+| `write("ana", "Hello", "   ")` | invalid-body | as before |
+| `write("", "", "")` | invalid-author-reference (three refusals apply; the one listed first on [Write]'s refuses line answers) | as before |
+| `write("ana", "Hello", "Hi")`, the database refuses the write | storage-failure | as before |
+| `list_published()` | an empty list: no post is published | as before |
+| `look_up("p-7")` | p-7 (ana, "Clay cover crops", "Heavy clay here.", draft, published instant blank): a draft is answered to any call | as before |
+| `list_by_author("ana")` | p-7, p-8, both draft, oldest written first | as before |
+| 09:10 `edit("p-7", "Clay cover crops", "Heavy clay soil here.")` | ok | p-7 (draft, the new body, written 09:00); the first body stays in its history |
+| `edit("p-999", "", "")` | unknown-post (two refusals apply; the one listed first answers) | as before |
+| `edit("p-7", "", "Hi")` | invalid-title | as before |
+| 10:00 `publish("p-7")` | ok | p-7 (published, published instant 10:00) |
+| 10:05 `publish("p-7")` again | ok | as before, no write: the published instant stays 10:00 |
+| `list_published()` | p-7 (ana, "Clay cover crops", 10:00) | as before |
+| 10:10 `edit("p-7", "Clay cover crops", "Heavy clay soil, and wet.")` | ok | p-7 (published, the newest body, published instant 10:00) |
+| 11:00 `publish("p-8")` | ok | p-7 (published 10:00), p-8 (published 11:00) |
+| `list_published()` | p-7 (10:00), p-8 (11:00), oldest published first | as before |
+| 12:00 `unpublish("p-7")` | ok | p-7 (draft, published instant still 10:00), p-8 (published 11:00) |
+| `look_up("p-7")` | p-7 (ana, "Clay cover crops", the newest body, draft, published instant 10:00) | as before |
+| `list_published()` | p-8 (11:00) | as before |
+| 12:05 `unpublish("p-7")` again | ok | as before, no write |
+| 13:00 `publish("p-7")` | ok | p-7 (published, published instant 13:00), p-8 (published 11:00) |
+| `list_published()` | p-8 (11:00), p-7 (13:00): p-7 moved after p-8 | as before |
+| `publish("p-999")` | unknown-post | as before |
+| `unpublish("p-999")` | unknown-post | as before |
+| `look_up("p-999")` | an empty list | as before |
+| `look_up(7)`, the post id not a string | an empty list | as before |
+| 13:30 `write("ana", "Mulch", "Straw works.")` again | p-9 | p-7, p-8 (published), p-9 (draft, written 13:30); a second post, since no rule makes it a repeat |
+| `list_by_author("ana")` | p-7, p-8, p-9, oldest written first, drafts included | as before |
+| `list_by_author("")` | an empty list | as before |
+| `list_by_author("bo")`, no post by bo | an empty list | as before |
+| `list_published()`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-Post is a primitive with no regulatory anchor. It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design.
-- **The Massachusetts Institute of Technology's sync-engine, Posting concept** (github.com/mit-sdg/sync-engine) — the taken-in source: an authored message listed in time order. This atom differs by letting a post be changed and unpublished, with the database's history keeping every wording.
+- Daniel Jackson, *The Essence of Software*
+- The Massachusetts Institute of Technology's sync-engine, Posting concept (github.com/mit-sdg/sync-engine)
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the posts the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -517,11 +443,7 @@ Check 3.1: An auditor MUST find no two posts sharing a post id (Invariant 2.1).
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests.
-
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a post; a text action; a post action; a reading action; an auditor.
 
@@ -585,6 +507,15 @@ retired labels: 6
 open: none
 ```
 
+```
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Operation 23. Execution Contract Primitive 1 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Non-goal 2. Bonds permission 7 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
+```
+
 </details>
 
 <details markdown="block">
@@ -592,7 +523,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — Taken in from MIT's Posting concept, drafted through the Grace connector mirroring Reaction.** *Chose:* a changeable post, draft or published, its revisions read from the database's history. *Over:* MIT's unchanging message, and a revision list kept by hand. *Because:* a forum post is drafted and corrected, and Execution Contract Database 5 already keeps every version. A post's web address is left to Post Address *(forthcoming)*, so the atom stays as simple as possible without losing fidelity.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/post.idd`.
 
 </details>
 

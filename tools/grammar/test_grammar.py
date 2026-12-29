@@ -12,6 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import grammar  # noqa: E402
+import locks  # noqa: E402
 import printer  # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -337,6 +338,59 @@ class Printer(unittest.TestCase):
     @unittest.skipUnless(gf_found(), "gf not found")
     def test_list_prints_as_it_is_written(self):
         self.assertEqual(printer.table(ROOT / "library" / "atoms" / "list.idd", ROOT), [])
+
+
+class Locks(unittest.TestCase):
+    """tools/grammar/locks.py: the three locks counted, and no page's count may rise (unit `tooling: the grammar's three locks are
+    counted, and no page's count may rise`)."""
+
+    BASE = {"print back": 3, "said or listed": 5, "silent": 0, "closed words": 2}
+
+    def test_a_count_that_rose_is_named(self):
+        self.assertEqual(locks.rose({"print back": 4, "said or listed": 5, "silent": 0, "closed words": 2}, self.BASE), ["print back"])
+        self.assertEqual(locks.rose({"print back": 3, "said or listed": 6, "silent": 1, "closed words": 3}, self.BASE),
+                         ["said or listed", "silent", "closed words"])
+
+    def test_a_count_that_held_or_fell_is_no_rise(self):
+        self.assertEqual(locks.rose({"print back": 3, "said or listed": 5, "silent": 0, "closed words": 2}, self.BASE), [])
+        self.assertEqual(locks.rose({"print back": 0, "said or listed": 0, "silent": 0, "closed words": 0}, self.BASE), [])
+
+    def test_a_new_page_and_a_page_with_no_proof_folder_have_nothing_to_rise_from(self):
+        self.assertEqual(locks.rose({"print back": 9, "said or listed": 9, "silent": 9, "closed words": 9}, None), [])
+        self.assertEqual(locks.rose({"print back": 3, "said or listed": None, "silent": None, "closed words": 2},
+                                    {**self.BASE, "said or listed": None, "silent": None}), [])
+
+    def test_the_closed_words_are_those_only_the_dictionary_supplied(self):
+        toks = {"Operation 1": ["the", "list", "committed", "back"], "Check 2": ["committed", "real"]}
+        lex = {"the": "function words", "list": "page", "committed": "DictEng", "back": "DictEng", "real": "shared-vocabulary.md"}
+        self.assertEqual(locks.closed_words(toks, lex), {"back": ["Operation 1"], "committed": ["Operation 1", "Check 2"]})
+
+    def test_the_baseline_reads_a_line_a_page_and_leaves_the_total_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "tools" / "grammar").mkdir(parents=True)
+            (root / "tools" / "grammar" / "locks.tsv").write_text(
+                "atom\trules\tprint back\tsaid or listed\tsilent\tclosed words\nlist\t40\t0\t0\t0\t5\nmoney\t30\t2\t\t\t4\ntotal\t70\t2\t0\t0\t9\n",
+                encoding="utf-8")
+            base = locks.baseline(root)
+            self.assertEqual(sorted(base), ["list", "money"])
+            self.assertEqual(base["money"], {"rules": 30, "print back": 2, "said or listed": None, "silent": None, "closed words": 4})
+            self.assertEqual(locks.totals(root)["print back"], 2)
+            self.assertEqual(locks.totals(root)["atoms with a proof folder"], 1)
+
+    @unittest.skipUnless(gf_found(), "gf not found")
+    def test_the_pretest_prints_the_counts_beside_main_and_fails_where_one_rose(self):
+        page = ROOT / "library" / "atoms" / "list.idd"
+        rep = grammar.pretest(page, ROOT)
+        self.assertEqual(set(RISING := ("print back", "said or listed", "silent", "closed words")) - set(rep["locks"]), set())
+        self.assertEqual(rep["locks"]["rose"], [])
+        # the baseline a page's count has risen above: the same page against a file that says it had one fewer closed word
+        with tempfile.TemporaryDirectory() as d:
+            fake = Path(d) / "tools" / "grammar"
+            fake.mkdir(parents=True)
+            (fake / "locks.tsv").write_text("atom\trules\tprint back\tsaid or listed\tsilent\tclosed words\nlist\t40\t0\t0\t0\t%d\n"
+                                            % (rep["locks"]["closed words"] - 1), encoding="utf-8")
+            self.assertEqual(locks.rose(rep["locks"], locks.baseline(Path(d))["list"]), ["closed words"])
 
 
 if __name__ == "__main__":

@@ -2,9 +2,13 @@
 """The grammar tree: every labelled rule of a page parsed to one GF tree (the council's
 assets/design/grammar-tree.md, the pretest).
 
-    python3 tools/grammar/grammar.py pretest library/atoms/money.idd [--keep <dir>]   # the report, JSON
+    python3 tools/grammar/grammar.py pretest library/atoms/money.idd [--keep <dir>] [--no-locks]   # the report, JSON
     python3 tools/grammar/grammar.py tree library/atoms/money.idd "Operation 8"        # one rule's trees
     python3 tools/grammar/grammar.py corpus <dir>                                      # every atom, a report each
+
+The report's `locks` are the page's three counts (print back, said or listed, closed words: tools/grammar/locks.py) beside
+the counts on main (tools/grammar/locks.tsv); the page fails where one rose. `--no-locks` leaves them out, for a caller that
+reads only the trees.
 
 GRACE-lang.md stays the spec; the grammar is checked against it. GraceCore.gf holds the rule shape
 (section 3) and the closed vocabulary (sections 10 and 11), its constructors named for their role.
@@ -634,12 +638,12 @@ def swaps(toks: list[str], lex: dict[str, str]) -> list[tuple[str, list[str]]]:
     return out
 
 
-def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
+def pretest(page: Path, root: Path = ROOT, keep: Path | None = None, locks: bool = True) -> dict:
     """The page's report. Its build is written to `keep`, which stays; without `keep` it goes to a
     temporary folder, removed when the call returns, refused or not (the report's build is then null)."""
     if keep is None:
         with tempfile.TemporaryDirectory(prefix="grammar-") as d:
-            rep = pretest(page, root, Path(d))
+            rep = pretest(page, root, Path(d), locks)
         rep["build"] = None
         return rep
     t0 = time.monotonic()
@@ -708,7 +712,7 @@ def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
     supplied = {s: sum(1 for w in used if lex[w] == s) for s in SOURCES}
     good = sum(1 for r in rows if r["verdict"] == "one tree")
     ones = [r for r in rows if r["verdict"] == "one tree"]
-    return {
+    rep = {
         "page": str(page.relative_to(root)), "rules": len(rows), "one tree": good,
         "share": round(good / len(rows), 4) if rows else 0.0, "bar": 0.9,
         "passed": bool(rows) and good / len(rows) >= 0.9,
@@ -728,6 +732,13 @@ def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
         "uses": {c: [r["label"] for r in ones if c in r["uses"]] for c in ("CPred", "SCmp", "OOr")},
         "seconds": round(time.monotonic() - t0, 1), "rows": rows, "build": str(out),
     }
+    if locks:
+        # the three locks beside the page's counts on main (unit `tooling: the grammar's three locks are counted, and no page's count
+        # may rise`): print back, said or listed, closed words; the page fails where one rose
+        import locks as L
+        rep["locks"] = L.measure(page, root, rep, rules, toks, lex, one, eng)
+        rep["passed"] = rep["passed"] and not rep["locks"]["rose"]
+    return rep
 
 
 def atoms(root: Path = ROOT) -> list[Path]:
@@ -759,7 +770,8 @@ def main(argv: list[str]) -> int:
         print(json.dumps(corpus(Path(argv[2])), indent=1))
         return 0
     if len(argv) >= 3 and argv[1] == "pretest":
-        rep = pretest(ROOT / argv[2], ROOT, Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None)
+        rep = pretest(ROOT / argv[2], ROOT, Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None,
+                      "--no-locks" not in argv)
         print(json.dumps(rep, indent=1, ensure_ascii=False))
         return 0 if rep["passed"] else 1
     if len(argv) >= 4 and argv[1] == "tree":

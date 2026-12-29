@@ -56,6 +56,10 @@ that stay and why) is in tools/grace/shape-measure.txt, a judgment a reader made
    two tests (assets/the-rewrite.md, section 1), which shape_check.py prints: a bound that admits `unbounded` or
    another value meaning none or never, and a rule conditioned on the setting's value (`IF the holding rule EQUALS
    one-per-item THEN ...`; a bound on a set's members, `a member of the reaction set`, is no condition on its value).
+9. The grammar's three locks (unit `tooling: the grammar's three locks are counted, and no page's count may rise`), the totals
+   tools/grammar/locks.tsv holds over the atoms: rules whose printed sentence is not the written one; the code-bearing rules
+   of a page with a printed proof folder that the statement printer leaves out, and those it leaves out with no reason; the
+   words the English dictionary supplied. grammar.py's pretest fails a page whose count rose against the file. Target: none rises.
 """
 from __future__ import annotations
 
@@ -696,6 +700,15 @@ def app_settings(root: Path) -> dict:
 
 # --- the print -------------------------------------------------------------------------------------------------------
 
+def grammar_locks(root: Path) -> dict:
+    """The grammar's three locks, the totals over the atoms that tools/grammar/locks.tsv holds (unit `tooling: the grammar's three
+    locks are counted, and no page's count may rise`): print back, said or listed, closed words. The file is printed by
+    `python3 tools/grammar/locks.py write`, and grammar.py's pretest fails a page whose count rose against it."""
+    sys.path.insert(0, str(root / "tools" / "grammar"))
+    import locks
+    return locks.totals(root)
+
+
 def measure(root: Path = ROOT, data_path: Path = DATA) -> dict:
     data = read_data(data_path)
     atoms = twenty(root)
@@ -704,7 +717,7 @@ def measure(root: Path = ROOT, data_path: Path = DATA) -> dict:
     return {"atoms": atoms, "rules": app_rules(root, data), "statements": st, "twins": twins(root, atoms, data),
             "bonds": {"kinds": kinds, "proofs": bond_proofs(root, kinds)}, "time": over_time(root, atoms, st),
             "pages": pages_read(root, atoms), "join": join_lines(root, data), "settings": settings(root, atoms),
-            "app_settings": app_settings(root)}
+            "app_settings": app_settings(root), "locks": grammar_locks(root)}
 
 
 def render(m: dict) -> list[str]:
@@ -810,6 +823,13 @@ def render(m: dict) -> list[str]:
             out.append(f"   not read: {f['row']}: {f['why']}")
     else:
         out.append("   The app's settings table: none found by its three columns (Atom, Setting, Value)")
+    k = m.get("locks") or {}
+    if k.get("atoms"):
+        out += ["", f"9. The grammar's three locks, over {k['atoms']} atoms ({k['rules']} rules; tools/grammar/locks.tsv). Target: none rises "
+                    f"(the pretest fails a page whose count rose). Print back: {k['print back']} rules whose printed sentence is not the "
+                    f"written one. Said or listed: {k['said or listed']} code-bearing rules the statement printer leaves out, over "
+                    f"{k['atoms with a proof folder']} atoms with a proof folder, {k['silent']} with no reason given. Closed words: "
+                    f"{k['closed words']} words the English dictionary supplied, counted a page at a time."]
     return out
 
 
