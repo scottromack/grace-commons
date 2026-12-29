@@ -254,7 +254,7 @@ Term capability token: the opaque value naming one capability — a [Capability 
 
 Term token material: the random value the deployment draws from a cryptographically secure random source (Execution Contract Standard 2) and supplies at the seam for one [Allocate] call; the atom answers that value, unchanged, as the capability token; a value whose digest another retained capability carries is refused by the database's write (Invariant 12.2), so [Allocate] answers storage-failure and writes none (Identity 6, Identity 17, Execution Contract Read 4).
 
-Term token digest: the digest of a capability token, computed at the seam (Execution Contract Logic confinement 8); the record carries it in place of the token and every rule that keys, compares or refuses by the capability token reads it, so no stored field and no answer of a read is the live bearer credential (Execution Contract Logic confinement 21).
+Term token digest: the digest of a capability token, computed at the seam (Execution Contract Logic confinement 8); the record carries it in place of the token and every rule that keys or compares by the capability token reads it, so no stored field and no answer of a read is the live bearer credential (Execution Contract Logic confinement 21).
 
 ## What people do
 
@@ -278,7 +278,7 @@ Term window length: a whole number of seconds, carried as a number and never as 
 
 Term whole count: a whole number of one or more, with no fractional part — what a supplied max redemptions must be.
 
-Term expiry deadline: `(allocated_at + lifespan)` — what [Allocate] stores as expiry instant, computed once at allocation, from the supplied lifespan or, where the call supplied none, the default capability lifespan (Operation 10); a call carrying no expiry has none (Operation 81).
+Term expiry deadline: the allocation instant plus the lifespan — what [Allocate] stores as expiry instant, computed once at allocation, the lifespan being the supplied lifespan or, where the call supplied none, the default capability lifespan (Operation 10); a call carrying no expiry has none (Operation 81).
 
 Term lapsed: the capability's status EQUALS allocated, the capability carries an expiry instant and now DOES NOT PRECEDE that expiry instant — the condition the guards derive and never stamp; a capability carrying no expiry instant never lapses (Invariant 10.1).
 
@@ -307,7 +307,7 @@ Projection: not-known
 
 #### Invalid Request
 
-The refusal [Allocate], [Revoke] or [Revoke Capabilities For Scope] returns when an argument is malformed — on [Allocate], a blank or over-long [Allocator Reference] or [Scope], a [Max Redemptions] that is not a whole number above zero, or a [Lifespan] other than no expiry that is no whole number of seconds or is zero or negative; on [Revoke], a blank or over-long [Revoked By Reference] or [Reason] on a revocable capability; on [Revoke Capabilities For Scope], a blank or over-long input. A guard rejection before any database write; no record is created or changed.
+The refusal [Allocate], [Revoke] or [Revoke Capabilities For Scope] returns when an argument is malformed — on [Allocate], a blank or over-long [Allocator Reference] or [Scope], a [Max Redemptions] that is not a whole number above zero, or a [Lifespan] other than no expiry that is no whole number of seconds, is zero or negative or is over the cap on the window length; on [Revoke], a blank or over-long [Revoked By Reference] or [Reason] on a revocable capability; on [Revoke Capabilities For Scope], a blank or over-long input. A guard rejection before any database write; no record is created or changed.
 
 Kind:       Member
 Member of:  the action rejection
@@ -367,7 +367,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Allocate] | allocator reference and scope present, count and duration positive or defaulted, or the duration no expiry, database accepts | the new capability token and capability id | one record lands in [Allocated], the counter set to [Max Redemptions], carrying the expiry deadline as its expiry instant or, for no expiry, none (Operation 1, Operation 15, Operation 17, Operation 81) |
+| [Allocate] | allocator reference and scope present and within their caps, count and duration positive or defaulted and within the cap on the window length, or the duration no expiry, database accepts | the new capability token and capability id | one record lands in [Allocated], the counter set to [Max Redemptions], carrying the expiry deadline as its expiry instant or, for no expiry, none (Operation 1, Operation 15, Operation 17, Operation 81) |
 | [Allocate] | a blank or over-long allocator reference or scope, a count that is not a whole number above zero, or a duration other than no expiry that is no window length, is not positive or is over the cap on the window length | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 13, Operation 91, String 7, Operation 70) |
 | [Allocate], [Redeem], [Revoke], [Revoke Capabilities For Scope] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
@@ -465,7 +465,7 @@ The case space, and the rule that owns each case:
 | [Revoke] | token names a revocable capability, attribution present | revoked | [Allocated] → [Revoked], three fields stamped, counter untouched; the capability's other recorded fields stand (Operation 41 through 44, Operation 46, Invariant 1.1, Invariant 8.1) |
 | [Revoke] | token digest names nothing, or the token is malformed or over the cap | [Not Known] | none (Operation 35, Operation 76) |
 | [Revoke] | stored status is [Redeemed] or [Revoked] | [Already Terminal] | none (Operation 36, Operation 37) |
-| [Revoke] | stored [Allocated] at or past its deadline | [Already Terminal] | none — derived, nothing written (Operation 38) |
+| [Revoke] | stored [Allocated] at or past its expiry instant | [Already Terminal] | none — derived, nothing written (Operation 38) |
 | [Revoke] | revocable, blank or over-long attribution | [Invalid Request] | none (Operation 39, Operation 40, String 9, String 10) |
 
 `revoke(cap_tok_7f3a, revoked_by_ref: admin_a01, reason: "incident")` against the exhausted reset token → already-terminal (Operation 36). The same call against a capability whose window has merely closed answers the same way, by derivation, writing nothing (Operation 38) — the one place this atom and a session atom part company on identical mechanics, since a session atom's revoke accepts a lapsed session and records its revocation.
@@ -678,21 +678,21 @@ Term maximum length: the bound on a string input's length in Unicode code points
 
 ```
 Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
-Capability requirement 5: The deployment MUST supply the capability records PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Query 1 through 5, Execution Contract Refusal 1 and Execution Contract Input 1.
+Capability requirement 5: The deployment MUST supply the capability records PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Query 1 through 5, Execution Contract Refusal 1 and Execution Contract Input 1.
 Capability requirement 6: The deployment MAY configure a default capability lifespan ONLY IF the default capability lifespan is a window length AND the default capability lifespan EXCEEDS the zero duration AND the default capability lifespan DOES NOT EXCEED the cap on the window length.
 Capability requirement 8: The token entropy MUST NOT EXCEED the token material, the token material counted in the random bits drawn and not in the length of the encoding.
 Deleted: Capability requirement 9. Execution Contract Conformance 9 owns it.
 Capability requirement 10: The deployment MUST supply at the seam, for each [Allocate] call, a capability id no capability has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 11: The deployment MUST supply the token digests at the seam (Execution Contract Logic confinement 8).
-Capability requirement 12: The deployment MUST supply a capability id and token material that are not blank and whose length, counted in Unicode code points as supplied, DOES NOT EXCEED the maximum length of the [Read] filter value that names the capability id or the token material (Execution Contract Input 2).
+Capability requirement 12: The deployment MUST supply a capability id and token material that are not blank.
 Capability requirement 13: The deployment MUST NOT hold a maximum length, declared or by default, on the capability token of [Redeem], of [Revoke] or of a [Read] filter below the length, counted in Unicode code points as supplied, of the token material the deployment supplied for any retained capability (Execution Contract Input 2).
 Capability requirement 14: The deployment MUST supply the token digest PER Execution Contract Logic confinement 21.
 Capability requirement 15: The deployment MUST NOT hold a maximum length, declared or by default, on the allocator reference or the scope of [Revoke Capabilities For Scope], or on the allocator reference of a [Read] filter, below the maximum length the deployment holds on the same string input of [Allocate] (Execution Contract Input 2).
 Capability requirement 16: The deployment MAY declare a cap on the window length PER Execution Contract Input 2.
-Capability requirement 17: The deployment MAY declare a cap on the window length ONLY IF the cap EXCEEDS the zero duration.
+Deleted: Capability requirement 17. Execution Contract Input 9 owns it.
 ```
 
-Term token entropy: 128 bits of cryptographically secure random material — the floor a capability token is drawn from, sufficient for negligible collision probability and for unguessability.
+Term token entropy: 128 bits of cryptographically secure random material (Execution Contract Standard 2) — the floor a capability token is drawn from, sufficient for negligible collision probability and for unguessability.
 
 #### Now
 
@@ -712,13 +712,13 @@ Term business caller: the business caller per Execution Contract Logic confineme
 
 Term lifespan: the validity duration an [Allocate] call asks for, a window length, or no expiry — a [Lifespan]; consumed to compute the expiry deadline, never stored under this name.
 
-Term no expiry: the value an [Allocate] call carries as its lifespan to ask that the capability carry no expiry instant, whatever the default capability lifespan; the call carries it as the string `no-expiry`, the one value of the lifespan input that is no window length and is not malformed (Execution Contract Input 3), so the capability ends only by its last redemption, a [Revoke] or a [Revoke Capabilities For Scope] (Operation 81, Invariant 10.1).
+Term no expiry: the value an [Allocate] call carries as its lifespan to ask that the capability carry no expiry instant, whatever the default capability lifespan; the call carries it as the string `no-expiry`, the one value of the lifespan input, blank apart, that is no window length and is not malformed (Execution Contract Input 1), so the capability ends only by its last redemption, a [Revoke] or a [Revoke Capabilities For Scope] (Operation 81, Invariant 10.1).
 
 Term supplied lifespan: a lifespan an [Allocate] call carries that DOES NOT EQUAL blank AND DOES NOT EQUAL no expiry.
 
-Term default capability lifespan: the validity duration [Allocate] applies where the call supplies no lifespan, a window length, which the deployment may configure in its place (Capability requirement 6); an instance whose default capability lifespan is no window length, does not exceed the zero duration or exceeds the cap on the window length does not start (Operation 11, Operation 80); no expiry is no window length, so the default is never no expiry, and a call asks for no expiry by carrying it (Operation 81). *Default:* 24 hours: a capability is a bearer grant, so a day bounds a leaked token's use and still covers a working day's share.
+Term default capability lifespan: the validity duration [Allocate] applies where the call supplies no lifespan, a window length, which the deployment may configure in its place (Capability requirement 6); an instance whose default capability lifespan is no window length, does not exceed the zero duration or exceeds the cap on the window length does not start (Operation 11, Operation 80); no expiry is no window length, so the default is never no expiry, and a call asks for no expiry by carrying it (Operation 81). *Default:* 24 hours: a capability is a bearer grant, so a day bounds a leaked token's use and still covers a working day's share, except for a call that carries no expiry, which caller may do being the composing pattern's (Composition note 3, Non-goal 1).
 
-Term cap on the window length: the longest window length a supplied lifespan or the default capability lifespan may carry, a whole number of seconds exceeding the zero duration (Capability requirement 16, Capability requirement 17, Operation 91); 31,536,000 seconds (365 days) where a deployment declares none.
+Term cap on the window length: the longest window length a supplied lifespan or the default capability lifespan may carry, a whole number of seconds exceeding the zero duration (Capability requirement 16, Execution Contract Input 9, Operation 91); 31,536,000 seconds (365 days) where a deployment declares none.
 
 Term zero duration: a duration of no length — the floor a supplied lifespan and the default capability lifespan must each exceed, which refuses zero and every negative value.
 
@@ -831,7 +831,7 @@ This atom's acceptance is provable: an external auditor clears it from the capab
 #### Conformance checks
 
 ```
-Check 1.1: An auditor MUST find EVERY capability's capability id, allocator reference, scope, max redemptions and allocation instant present (Invariant 5.1, State 2).
+Check 1.1: An auditor MUST find EVERY capability's capability id, capability token digest, allocator reference, scope, max redemptions, remaining redemptions, allocation instant and status present (Invariant 5.1, State 2).
 Check 1.2: An auditor MUST find one value of each of capability token digest, allocator reference, scope, max redemptions and allocation instant, and of expiry instant or none, per capability the database retains, across the capability's whole life while retained (Invariant 1.1, Invariant 8.1, Invariant 12.4; Execution Contract Generation acceptance 1).
 Check 2.1: An auditor MUST find no capability's remaining redemptions below zero (Invariant 2.5).
 Check 2.2: An auditor MUST find EVERY capability's remaining redemptions no higher than the max redemptions (Invariant 2.3).
@@ -858,11 +858,12 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 #### External checks
 
 ```
-External check 1: An auditor needing a [Redeem] answering a redemption failure shown MUST read that call from the composing audit pattern, where the deployment composes one (Operation 23 through 26).
+External check 1: An auditor needing a [Redeem] answering a redemption failure shown MUST read that call from the composing audit pattern, where the deployment composes one, and otherwise from the calls the deployment's seam received (Operation 23 through 26, Operation 75).
 External check 2: An auditor needing a redemption's attribution MUST read the attribution from the composing pattern's records (Invariant 3.4, Non-goal 6).
 External check 4: An auditor needing the length, counted in Unicode code points as supplied, of the token material the deployment supplied for a retained capability MUST read the length from the calls the deployment's seam received (Capability requirement 13).
 External check 5: An auditor needing whether a capability's expiry instant is absent exactly where the [Allocate] call carried no expiry MUST read that call from the calls the deployment's seam received (Operation 81, Invariant 10.2).
 External check 6: An auditor needing the maximum length the instance holds on the allocator reference and the scope of [Allocate], of [Revoke Capabilities For Scope] and of a [Read] filter MUST read the length from the instance (Capability requirement 15, Execution Contract Input 2).
+External check 7: An auditor needing whether a [Redeem] that lowered remaining redemptions of a capability carrying an expiry instant was admitted while now PRECEDES the expiry instant MUST read that call and the call's clock reading from the calls the deployment's seam received (Invariant 7.3, Operation 26).
 ```
 
 ### Vocabulary
@@ -926,7 +927,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-29` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -934,13 +935,11 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-29
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and 9, Identity 9 and 15, and Operation 50 deleted, each owned by the line its tombstone names, and then Composition note 6 deleted, owned by Execution Contract Composition 1), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (capability.als + 12 twins, capability.tla + 12 twins) are left as they were
-last gate: 2026-12-29 — Final Critique 27, a delta round, frozen at 980dbe33 — foundational count 2, not clean
-foundational: 2026-12-29 — Final Critique 27 — a deployment may hold a lower maximum length on the allocator reference or the scope of [Revoke Capabilities For Scope], or on a [Read] filter's allocator reference, than on the same input of [Allocate], so a capability allocated under the higher cap is admitted and then answers invalid-request to the call that names it, and one build ends a reset link and another leaves it live (Capability requirement 15, String 6, String 11, Operation 68, Operation 82)
-foundational: 2026-12-29 — Final Critique 27 — a supplied lifespan had no upper bound, so a lifespan whose expiry deadline a store cannot hold was stored by one build and answered storage-failure by another (Operation 12, Operation 91, Capability requirement 16, Term cap on the window length)
+last gate: 2026-12-29 — Final Critique 28, a delta round, frozen at 73d64d74 — foundational count 0, clean
 
-retired labels: 75
+retired labels: 76
 open: none
 ```
 
