@@ -5750,7 +5750,7 @@ class Invariants:
 
 
 def pretest_of(page: Path) -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
 

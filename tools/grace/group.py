@@ -204,7 +204,7 @@ def group_app(page: Path, pretest: dict) -> dict:
 
 def main(argv: list[str]) -> int:
     page = Path(argv[1])
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                        capture_output=True, text=True, check=True)
     if R.is_app_page(page.read_text(encoding="utf-8")):
         g = group_app(page, json.loads(p.stdout))

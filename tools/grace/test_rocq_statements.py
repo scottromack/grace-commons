@@ -80,7 +80,7 @@ PRINTED = PROOF / "printed"
 
 
 def pretest(page: Path = PAGE) -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page), "--no-locks"],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
 
@@ -296,7 +296,7 @@ def case_task() -> None:
 def case_list() -> None:
     # List, the second atom: every refusal of an action ruled out, the seam's invalid-request included
     lpage, lproof = ROOT / "library" / "atoms" / "list.idd", ROOT / "demos" / "todo" / "list" / "proof"
-    lpre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage)],
+    lpre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage), "--no-locks"],
                                      capture_output=True, text=True, check=True).stdout)
     lp = RS.Printer(lpage, lpre, lproof / "printed")
     lst, lun = lp.run()
