@@ -25,10 +25,6 @@ Definition put_eventLogStreams (rs : list (grace.event_log.EventLogStream)) (w :
 Definition after (r : grace.event_log_seam.Read) (ws : list grace.event_log_seam.Write) : grace.event_log_seam.Read :=
   grace.event_log_seam.Build_Read (grace.event_log_seam.read_now r) (grace.event_log_seam.read_allocatedEventId r) (List.fold_left put_events ws (grace.event_log_seam.read_events r)) (grace.event_log_seam.read_suppliedStream r) (List.fold_left put_eventLogStreams ws (grace.event_log_seam.read_eventLogStreams r)).
 
-(* Invariant 3.1: Two distinct landed events of one stream MUST NOT share a sequence number. *)
-Definition invariant_3_1 (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
-  forall a b : grace.event_log.Event, In a (grace.event_log_seam.read_events reads) -> In b (grace.event_log_seam.read_events reads) -> grace.event_log.event_stream a = grace.event_log.event_stream b -> grace.event_log.event_sequenceNumber a = grace.event_log.event_sequenceNumber b -> a = b.
-
 (* Invariant 6.1: Two events one event log carries MUST NOT share an event id. *)
 Definition invariant_6_1 (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
   forall a b : grace.event_log.Event, In a (grace.event_log_seam.read_events reads) -> In b (grace.event_log_seam.read_events reads) -> grace.event_log.event_eventId a = grace.event_log.event_eventId b -> a = b.

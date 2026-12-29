@@ -530,6 +530,44 @@ def case_event_log() -> None:
           and o6.laws == ["cap_whole", "empty_bytes_not_omitted", "empty_bytes_well_formed"]
           and "(* the host owes it: Term max payload size: a whole number no less than 0 *)" in o6.text
           and not ep.laws_wanted, o6.text)
+    # what a read answers (unit `proof: Event Log's [Read] says which events it answers, and in what order`): the three
+    # rules about a read's answer, read from their trees, are one statement of the read it reaches, over any build of
+    # [Read]'s type in a Section of its own, taking the store's and Invariant 3.1 as owed
+    rl = pick(eans, "Invariant 5.1, 5.2 and 5.4")
+    rmod = ep.module(eans, RS.ANSWER)
+    check("Event Log: Invariant 5.1, 5.2 and 5.4 are one statement of [Read]: the answer rises strictly by sequence number, "
+          "and an event is in it exactly where the read holds it, carries the supplied stream and the query matches it",
+          rl.any_fn == "read" and rl.owed == ["event_ids_listed_once", "invariant_3_1"]
+          and "\n      read rt reads query = inr out /\\" in rl.text
+          and "Stdlib.Sorting.Sorted.StronglySorted (fun a b : grace.event_log.Event => "
+              "(grace.event_log.event_sequenceNumber a < grace.event_log.event_sequenceNumber b)%Z) "
+              "(grace.event_log_seam.readOutcome_answer out)" in rl.text
+          and "<-> In e (grace.event_log_seam.read_events reads) /\\ grace.event_log.event_stream e = "
+              "(grace.event_log_seam.read_suppliedStream reads) /\\ grace.event_log_seam.runtime_queryMatches rt query e = true"
+              in rl.text
+          and "(* not Operation 27: the supplied stream is malformed *)" in rl.text
+          and "(* not Operation 15: the query is malformed *)" in rl.text, rl.text)
+    check("Event Log: that statement stands in a Section of its own, a Variable of [Read]'s printed type, after the others, "
+          "and Invariant 3.1 is defined once, with the answers' owed hypotheses",
+          "Section AnyBuild.\nVariable read : forall (_ : grace.event_log_seam.Runtime) ," in rmod
+          and rmod.index("Definition operation_29") < rmod.index("Section AnyBuild.") < rmod.index("Definition invariant_5_1_5_2_and_5_4")
+          and rmod.count("Definition invariant_3_1 ") == 1 and rmod.count("End AnyBuild.") == 1
+          and rmod.index("Definition event_ids_listed_once") < rmod.index("Definition invariant_3_1 ") < rmod.index("Definition operation_4 "),
+          rmod[:900])
+    einv = RS.Invariants(ep)
+    ekept, ekept_un = einv.run({n for s in eans for n in s.owed})
+    check("Event Log: the invariant form leaves those three rules to the answers, and reads Invariant 3.1 from their module",
+          "invariant_3_1" in einv.read_from_answers and "Definition invariant_3_1 " not in einv.module(ekept)
+          and not [u for u in ekept_un if u["label"] in ("Invariant 5.1", "Invariant 5.2", "Invariant 5.4")], ekept_un)
+    # a page that lacks one of the three says so, and states none of them
+    ep3 = RS.Printer(epage, epre, eproof / "printed")
+    ep3.pretest_rows["Invariant 5.4"] = {**ep3.pretest_rows["Invariant 5.4"],
+                                         "tree": ep3.pretest_rows["Invariant 5.4"]["tree"].replace("w_other", "w_some")}
+    t3, u3 = ep3.read_rules()
+    check("Event Log: where a rule about a read's answer is in a form the printer does not read, none of the three is stated, "
+          "and each is named with its reason",
+          not t3 and sorted(u["label"] for u in u3) == ["Invariant 5.1", "Invariant 5.2", "Invariant 5.4"]
+          and all(u["why"].startswith("a rule about what a read answers") or u["why"].startswith("a read's answer is stated") for u in u3), u3)
     ep2 = RS.Printer(epage, epre, eproof / "printed")
     ep2.lx.terms["max payload size"] = ep2.lx.terms["max payload size"].replace("no less than 0", "")
     n2, _ = ep2.run_form(ep2.nots, ep2.frame_statement)
@@ -1262,6 +1300,33 @@ def case_folders() -> None:
             check(f"{name}: the five statement modules, printed again from the live page, are the proof folder's", same, why)
 
 
+def case_named() -> None:
+    # Every pattern whose proof the public Proof page names as finished (`proof.named` in _data/stats.json): the printer
+    # leaves no rule about what an action answers without a statement (unit `proof: Event Log's [Read] says which events
+    # it answers, and in what order`). "Every `proven` names what proved it": a rule of that kind the printer gives no
+    # statement is a gap the finished proof does not close, and `stated as the read's own rules` hid it. A reason a rule is
+    # unstated for is one of its own (a history, a definition, a transition); a rule about what an action answers is stated.
+    named = json.loads((ROOT / "_data" / "stats.json").read_text(encoding="utf-8"))["proof"]["named"]
+    check("the patterns whose proof the Proof page names are among the proof folders", bool(named) and all(
+          (ROOT / "demos" / "todo" / n.lower().replace(" ", "-") / "proof").is_dir() for n in named), named)
+    for name in named:
+        slug = name.lower().replace(" ", "-")
+        page, proof = ROOT / "library" / "atoms" / f"{slug}.idd", ROOT / "demos" / "todo" / slug / "proof"
+        p = RS.Printer(page, pretest(page), proof / "printed")
+        st, un = p.run()
+        eff, eff_un = p.run_effects()
+        ans, ans_un = p.run_form(p.answers, p.answer_statement)
+        nots, nots_un = p.run_form(p.nots, p.frame_statement)
+        inv = RS.Invariants(p)
+        _, kept_un = inv.run({n for s in ans for n in s.owed})
+        bare = []
+        for u in un + eff_un + ans_un + nots_un + kept_un:
+            m = re.search(rf"^\s*{re.escape(u['label'].split(',')[0])}: (.+)$", p.page_text, re.M)
+            if m and re.search(r"\bMUST (NOT )?answer\b", m.group(1)):
+                bare.append((u["label"], m.group(1)[:80], u["why"][:100]))
+        check(f"{name}: no rule about what an action answers is left without a statement", not bare, bare)
+
+
 CASES = [
     ("Task", case_task),
     ("List", case_list),
@@ -1279,6 +1344,7 @@ CASES = [
     ("Due Date", case_due_date),
     ("Deletion Record", case_deletion_record),
     ("The proof folders", case_folders),
+    ("The finished proofs", case_named),
 ]
 
 
