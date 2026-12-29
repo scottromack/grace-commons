@@ -74,6 +74,7 @@ def stated_labels(js: dict) -> set[str]:
     for k in ("stated", "effects", "answers", "frames"):
         for s in js.get(k, []):
             have.add(re.sub(r"\s*\[[^\]]*\]\s*$", "", s))
+    have.update(js.get("also", []))   # a rule another statement says with its own (Assignment Operation 28a, with 28)
     return have
 
 

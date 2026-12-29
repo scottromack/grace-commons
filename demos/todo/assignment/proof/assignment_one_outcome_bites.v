@@ -14,6 +14,21 @@ Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.
 #[local] Instance gt_means_z : Gt_means.
 Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. destruct (Z.compare a b); reflexivity. Qed.
 
+(* [History For] without operation_27: a branch stays open. *)
+Goal forall (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.HistoryForOutcome)), operation_28 f -> operation_30 f -> forall rt reads taskRef, assignment_ids_listed_once rt reads -> assignments_read_by_commit rt reads -> agree grace.assignment_seam.historyForOutcome_answer grace.assignment_seam.historyForOutcome_writes (f rt reads taskRef) (historyFor rt reads taskRef).
+Proof. intros f H0 H1; hnf in H0, H1.
+Fail (one_outcome historyFor; fail). Abort.
+
+(* [History For] without operation_28: a branch stays open. *)
+Goal forall (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.HistoryForOutcome)), operation_27 f -> operation_30 f -> forall rt reads taskRef, assignment_ids_listed_once rt reads -> assignments_read_by_commit rt reads -> agree grace.assignment_seam.historyForOutcome_answer grace.assignment_seam.historyForOutcome_writes (f rt reads taskRef) (historyFor rt reads taskRef).
+Proof. intros f H0 H1; hnf in H0, H1.
+Fail (one_outcome historyFor; fail). Abort.
+
+(* [History For] without operation_30: a branch stays open. *)
+Goal forall (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.HistoryForOutcome)), operation_27 f -> operation_28 f -> forall rt reads taskRef, assignment_ids_listed_once rt reads -> assignments_read_by_commit rt reads -> agree grace.assignment_seam.historyForOutcome_answer grace.assignment_seam.historyForOutcome_writes (f rt reads taskRef) (historyFor rt reads taskRef).
+Proof. intros f H0 H1; hnf in H0, H1.
+Fail (one_outcome historyFor; fail). Abort.
+
 (* [Read Assignment] without operation_54: a branch stays open. *)
 Goal forall (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.ReadAssignmentOutcome)), operation_55 f -> operation_56 f -> forall rt reads assignmentId, agree grace.assignment_seam.readAssignmentOutcome_answer grace.assignment_seam.readAssignmentOutcome_writes (f rt reads assignmentId) (readAssignment rt reads assignmentId).
 Proof. intros f H0 H1; hnf in H0, H1.

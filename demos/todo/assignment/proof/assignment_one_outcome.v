@@ -187,12 +187,16 @@ Definition passes_history_for (f : forall (_ : grace.assignment_seam.Runtime) , 
   operation_28 f /\
   operation_30 f.
 
-(* [History For]: a build that passes answers as the printed one does, on every call. Stated, not proved: the
-   proof leaves 1 branch open (tools/grace/outcome_try.py, assignment_one_outcome_open.txt):
-   - (inr {| historyForOutcome_answer := lists.sortBy (fun o : Assignment => runtime_instantKey rt (assignment_assignedAt o)) (lists.filter (fun t : Assignment => hydra_eq (assignment_taskRef t) taskRef) (read_assignments reads)); historyForOutcome_writes := [] |}
-   *)
-Definition history_for_one_outcome (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.HistoryForOutcome)) : Prop := passes_history_for f ->
-  forall rt reads taskRef, agree grace.assignment_seam.historyForOutcome_answer grace.assignment_seam.historyForOutcome_writes (f rt reads taskRef) (historyFor rt reads taskRef).
+(* [History For]: a build that passes answers as the printed one does, on every call. *)
+Theorem history_for_one_outcome (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.HistoryForOutcome)) : passes_history_for f ->
+  forall rt reads taskRef, assignment_ids_listed_once rt reads -> assignments_read_by_commit rt reads -> agree grace.assignment_seam.historyForOutcome_answer grace.assignment_seam.historyForOutcome_writes (f rt reads taskRef) (historyFor rt reads taskRef).
+Proof. intros (H0 & H1 & H2). hnf in H0, H1, H2. one_outcome historyFor. Unshelve. Qed.
+Print Assumptions history_for_one_outcome.
+
+(* [History For]: two builds that pass give one outcome. *)
+Theorem history_for_two_builds (f g : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.HistoryForOutcome)) : passes_history_for f -> passes_history_for g ->
+  forall rt reads taskRef, assignment_ids_listed_once rt reads -> assignments_read_by_commit rt reads -> agree grace.assignment_seam.historyForOutcome_answer grace.assignment_seam.historyForOutcome_writes (f rt reads taskRef) (g rt reads taskRef).
+Proof. intros Pf Pg rt reads taskRef Ho0 Ho1. exact (agree_trans _ _ _ _ _ (history_for_one_outcome f Pf rt reads taskRef Ho0 Ho1) (history_for_one_outcome g Pg rt reads taskRef Ho0 Ho1)). Qed.
 
 (* What it is for a build to pass [Read Assignment]: every statement the page makes about it alone. *)
 Definition passes_read_assignment (f : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.ReadAssignmentOutcome)) : Prop :=

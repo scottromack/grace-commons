@@ -292,6 +292,8 @@ class Printer:
         self.nots: list[dict] = []         # every rule of the frame form, in page order
         self.others: list[dict] = []       # every other code-bearing rule, with its form
         self.guard_conds: dict[str, list[dict]] = {}   # every page guard's condition, by action (group.py's seam)
+        self.also: list[str] = []                        # rules another statement says with its own (Assignment 28a with 28)
+        self.ties: list[dict] = []                       # rules that break the tie of another rule's order (Assignment 28a)
         self.owed_defs: dict[str, tuple[str, str]] = {}  # a hypothesis owed by the atom's invariants: its rule, its Definition
         self.laws_wanted: list[dict] = []                 # a host law a statement wanted whose rule the page does not carry
         self.chosen_rules: list[tuple[str, list]] = []    # a rule naming the record a check runs against (Credential's)
@@ -329,6 +331,11 @@ class Printer:
                      **({"only if": r["only if"]} if r.get("only if") else {})})
             else:
                 self.others.append({"label": lab, "form": form})
+                # `[A] MUST order two <records> sharing an <instant> by <commit>, earliest first` (Assignment Operation
+                # 28a): the tie of an order another rule gives, said with it (unit `proof: two more list answers say their
+                # order, Permissions' [Read] and Assignment's [History For]`)
+                if any(x["shape"] == "order" and "tie of" in (x.get("detail") or {}) for x in r["shapes"]):
+                    self.ties.append({"label": lab, "text": rule_text.get(lab, ""), "acts": acts, "shapes": r["shapes"]})
             if form == "[Action] MUST carry <effect>" and acts:
                 carries.append({"label": lab, "text": rule_text.get(lab, ""), "acts": acts, "shapes": r["shapes"],
                                 "cond": r.get("cond"), "line": lines.get(lab, 0)})
@@ -1198,6 +1205,27 @@ class Printer:
         d = (f"(* {lab}: {rec} Owed by the atom's invariants: a later form proves that every action keeps it. *)\n"
              f"Definition {name} (rt : {rt_t}) ({self.read_var} : {read_t}) : Prop :=\n"
              f"  forall {a_} {b_} : {self.rec_t}, " + " -> ".join(parts) + f" -> {a_} = {b_}.\n")
+        self.owed_defs[name] = (lab, d)
+        return name
+
+    def owed_read_by_commit(self, tie: dict) -> str:
+        """What a place in a read is, where a rule orders two records sharing an instant by their recording commit (Assignment
+        Operation 28a, Term recording commit): the store answers a set read by the commit that first wrote each record
+        (Execution Contract Read 5's test), so the place in the read is the place in the commits' one order. The records
+        carry no commit, so the premise says nothing over them: it is named, and owed, so that the statement of the order
+        says what its place stands for (unit `proof: two more list answers say their order, Permissions' [Read] and
+        Assignment's [History For]`)."""
+        name = f"{self.lx.records.replace(' ', '_')}_read_by_commit"
+        if name in self.owed_defs:
+            return name
+        commit = next(x["detail"]["by commit"] for x in tie["shapes"] if (x.get("detail") or {}).get("by commit"))
+        lab = (f"Execution Contract Read 5: a read lists each {self.lx.record} in the order of its {commit}, the commit that "
+               f"first wrote it")
+        read_t = self.pr.need(f"{self.seam}.Read")
+        rt_t = self.pr.need(f"{self.seam}.Runtime")
+        d = (f"(* {lab}. Owed by the store; the {self.lx.records} carry no {commit}, so it is a premise by name and says nothing\n"
+             f"   over them: it is what a place in the read stands for. *)\n"
+             f"Definition {name} (rt : {rt_t}) ({self.read_var} : {read_t}) : Prop := True.\n")
         self.owed_defs[name] = (lab, d)
         return name
 
@@ -3120,7 +3148,7 @@ class Printer:
         # a hypothesis owed by the atom's invariants (Assignment Operation 12 under Invariant 1.1: unit `proof:
         # generated checks for Assignment`), first, as emit takes it
         owed = env.get("owed", [])
-        hyps = [(f"owed by {'the store' if n.endswith('_listed_once') else 'the atom' + chr(39) + 's invariants'}: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}") for n in owed] + hyps
+        hyps = [(f"owed by {'the store' if n.endswith(('_listed_once', '_read_by_commit')) else 'the atom' + chr(39) + 's invariants'}: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}") for n in owed] + hyps
         seen, hs = set(), []
         for why, h in hyps + own + [(w_, h_) for _, _, w_, h_ in rows]:
             if h in seen:
@@ -3183,7 +3211,7 @@ class Printer:
              shape: str, head: str = "an admitted call", env: dict | None = None) -> Statement:
         env = env or {}
         owed = env.get("owed", [])
-        hyps = self.law_hyps(env) + [(f"owed by {'the store' if n.endswith('_listed_once') else 'the atom' + chr(39) + 's invariants'}: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}")
+        hyps = self.law_hyps(env) + [(f"owed by {'the store' if n.endswith(('_listed_once', '_read_by_commit')) else 'the atom' + chr(39) + 's invariants'}: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}")
                                      for n in owed] + list(hyps)
         self.laws_wanted += [{"label": er["label"], "law": w} for w in env.get("wanted", [])]
         seen, hs = set(), []
@@ -3865,9 +3893,28 @@ class Printer:
             # Assignment`)
             key = self.rt("instantKey")
             ia_, ib_ = f"({key} rt ({self.fld(od['by'][0], 'a')}))", f"({key} rt ({self.fld(od['by'][0], 'b')}))"
-            concl = [f"(forall (before rest : list {self.rec_t}) (a : {self.rec_t}), {ans} = before ++ a :: rest -> "
-                     f"forall b : {self.rec_t}, In b rest -> hydra.core.lib.ordering.lt {ib_} {ia_} = false)"]
-            what = f"no {self.lx.record} answered comes before one with an earlier {od['by'][0]}"
+            tie = next((t for t in self.ties if act.name in [a.name for a in t["acts"]] and any(
+                (x.get("detail") or {}).get("tie of") == od["by"][0] and (x.get("detail") or {}).get("by commit")
+                for x in t["shapes"])), None)
+            if tie:
+                # Operation 28 and 28a as the one order: an earlier instant, or the same instant and an earlier place in the
+                # read, which the store keeps the order of the recording commits (Execution Contract Read 5's test; Term
+                # recording commit). The answer is the records the call's filter keeps, in the read's own order where the
+                # instants are one, so the order is strict where the read lists each record once (unit `proof: two more list
+                # answers say their order, Permissions' [Read] and Assignment's [History For]`)
+                env.setdefault("owed", []).extend([self.owed_ids_once(), self.owed_read_by_commit(tie)])
+                lt = "hydra.core.lib.ordering.lt"
+                concl = [f"Stdlib.Sorting.Sorted.StronglySorted (fun a b : {self.rec_t} => {lt} {ia_} {ib_} = true \\/ "
+                         f"({lt} {ib_} {ia_} = false /\\ exists p m q : list {self.rec_t}, {self.records()} = p ++ a :: m ++ b :: q)) {ans}"]
+                what = (f"the {self.lx.records} answered are strictly in order: one with an earlier {od['by'][0]}, or with the "
+                        f"same and an earlier place in the read ({tie['label']}: the place is the {tie['shapes'][-1]['detail']['by commit']}'s)")
+                self.others = [o for o in self.others if o["label"] != tie["label"]]
+                self.also.append(tie["label"])
+                er = {**er, "text": f"{er['text']} {tie['label']}: {tie['text']}"}
+            else:
+                concl = [f"(forall (before rest : list {self.rec_t}) (a : {self.rec_t}), {ans} = before ++ a :: rest -> "
+                         f"forall b : {self.rec_t}, In b rest -> hydra.core.lib.ordering.lt {ib_} {ia_} = false)"]
+                what = f"no {self.lx.record} answered comes before one with an earlier {od['by'][0]}"
         else:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
         return self.emit(er, act, fn, params, False, list(hyps) + own, concl, what, "admitted", env=env)
@@ -5831,7 +5878,7 @@ def main(argv: list[str]) -> int:
                           "effects": [s.label for s in eff], "effects_unstated": eff_un,
                           "answers": [s.label for s in ans], "answers_unstated": ans_un,
                           "frames": [s.label for s in nots], "frames_unstated": nots_un,
-                          "others": pr.others,
+                          "others": pr.others, "also": pr.also,
                           "laws": {s.label: s.laws for s in stmts + eff + ans + nots if s.laws},
                           "owed": {s.label: [pr.owed_defs[n][0] for n in s.owed] for s in stmts + eff + ans + nots if s.owed},
                           "laws_wanted": pr.laws_wanted,

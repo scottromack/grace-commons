@@ -174,6 +174,90 @@ Proof.
 Qed.
 End ByKeyThenId.
 
+(* The same sorts, where the tie is broken by any strict order the list already stands in (ByKeyThenId's is the ids' order):
+   the last sort by a key leaves two records of one key as they stood, and what stood is strict. Hydra's one sort by a
+   key, of a list already strictly in R, is strictly in "earlier key, or one key and R". *)
+Section ByKeyThen.
+Context {A : Type} (key : A -> string) (R : A -> A -> Prop).
+Local Abbreviation lt := hydra.core.lib.ordering.lt.
+Hypothesis R_irrefl : forall a, ~ R a a.
+Hypothesis R_trans : forall a b c, R a b -> R b c -> R a c.
+Definition before_then (a b : A) : Prop := lt (key a) (key b) = true \/ (lt (key b) (key a) = false /\ R a b).
+Lemma before_then_irrefl a : ~ before_then a a.
+Proof. unfold before_then. rewrite lt_irrefl. intros [H|[_ H]]; [discriminate|exact (R_irrefl _ H)]. Qed.
+Lemma before_then_trans a b c : before_then a b -> before_then b c -> before_then a c.
+Proof.
+  unfold before_then. intros [H|[H1 H2]] [G|[G1 G2]].
+  - left. exact (lt_trans _ _ _ H G).
+  - left. exact (lt_le_trans _ _ _ H G1).
+  - left. exact (le_lt_trans _ _ _ H1 G).
+  - right. split; [exact (le_trans _ _ _ H1 G1)|exact (R_trans _ _ _ H2 G2)].
+Qed.
+Lemma insert_before_then (v : A) (m : list A) : StronglySorted before_then m -> (forall h, In h m -> R v h) ->
+  StronglySorted before_then (hydra.core.lib.lists.insertBy (fun a b => hydra_compare (key a) (key b)) v m).
+Proof.
+  induction m as [|h t IH]; intros S D; cbn; [constructor; [constructor|constructor]|].
+  apply StronglySorted_inv in S as [St Fh]. rewrite compare_string.
+  destruct (String.compare (key v) (key h)) eqn:E.
+  - assert (B : before_then v h).
+    { right. apply String.compare_eq_iff in E. rewrite E. split; [apply lt_irrefl|exact (D h (or_introl eq_refl))]. }
+    constructor; [constructor; [exact St|exact Fh]|]. constructor; [exact B|].
+    eapply Forall_impl; [|exact Fh]. intros y Hy. exact (before_then_trans _ _ _ B Hy).
+  - assert (B : before_then v h).
+    { left. unfold hydra.core.lib.ordering.lt. rewrite compare_string, E. reflexivity. }
+    constructor; [constructor; [exact St|exact Fh]|]. constructor; [exact B|].
+    eapply Forall_impl; [|exact Fh]. intros y Hy. exact (before_then_trans _ _ _ B Hy).
+  - constructor.
+    + apply IH; [exact St|]. intros y Hy. apply D. right. exact Hy.
+    + apply Forall_forall. intros y Hy. apply in_insertBy in Hy as [->|Hy].
+      * left. unfold hydra.core.lib.ordering.lt. rewrite compare_string, String.compare_antisym, E. reflexivity.
+      * rewrite Forall_forall in Fh. exact (Fh _ Hy).
+Qed.
+Lemma sorted_before_then (l : list A) : StronglySorted R l -> StronglySorted before_then (hydra.core.lib.lists.sortBy key l).
+Proof.
+  induction l as [|v t IH]; intros S; [constructor|]. apply StronglySorted_inv in S as [St Fv].
+  unfold hydra.core.lib.lists.sortBy in *. cbn. apply insert_before_then; [apply IH; exact St|].
+  intros h Hh. apply in_sortByCmp in Hh. rewrite Forall_forall in Fv. exact (Fv _ Hh).
+Qed.
+End ByKeyThen.
+
+(* The place of a record in a list that lists each once: a is before b where the list is some p ++ a :: m ++ b :: q. *)
+Section Place.
+Context {A : Type} (r : list A).
+Definition earlier_in (a b : A) : Prop := exists p m q, r = p ++ a :: m ++ b :: q.
+Hypothesis one_each : NoDup r.
+Lemma earlier_irrefl a : ~ earlier_in a a.
+Proof.
+  intros (p & m & q & E). rewrite E in one_each. apply NoDup_remove_2 in one_each. apply one_each.
+  apply in_or_app. right. apply in_or_app. right. left. reflexivity.
+Qed.
+(* where a stands once, what stands before and after it is one: two splits of the list at a are one split. *)
+Lemma split_once (p1 p2 q1 q2 : list A) (a : A) : NoDup (p1 ++ a :: q1) -> p1 ++ a :: q1 = p2 ++ a :: q2 -> p1 = p2 /\ q1 = q2.
+Proof.
+  revert p2. induction p1 as [|x p1 IH]; intros [|y p2] N E; cbn in E.
+  - injection E as <-. split; reflexivity.
+  - injection E as H1 H2. subst. exfalso. inversion N as [|? ? Nin _]; subst. apply Nin. apply in_or_app. right. left. reflexivity.
+  - injection E as H1 H2. subst. exfalso. inversion N as [|? ? Nin _]; subst. apply Nin. apply in_or_app. right. left. reflexivity.
+  - injection E as <- E. inversion N as [|? ? Nin Nl]; subst. destruct (IH p2 Nl E) as [-> ->]. split; reflexivity.
+Qed.
+Lemma earlier_trans a b c : earlier_in a b -> earlier_in b c -> earlier_in a c.
+Proof.
+  intros (p1 & m1 & q1 & E1) (p2 & m2 & q2 & E2).
+  assert (E1' : r = (p1 ++ a :: m1) ++ b :: q1) by (rewrite E1, <- app_assoc; reflexivity).
+  assert (N : NoDup ((p1 ++ a :: m1) ++ b :: q1)) by (rewrite <- E1'; exact one_each).
+  assert (E3 : (p1 ++ a :: m1) ++ b :: q1 = p2 ++ b :: m2 ++ c :: q2) by (rewrite <- E1'; exact E2).
+  destruct (split_once _ _ _ _ b N E3) as [Hp Hq].
+  exists p1, (m1 ++ b :: m2), q2. rewrite E1, Hq. rewrite <- app_assoc. reflexivity.
+Qed.
+End Place.
+Lemma filter_earlier {A} (p : A -> bool) (l : list A) : forall pre : list A, StronglySorted (earlier_in (pre ++ l)) (List.filter p l).
+Proof.
+  induction l as [|x l IH]; intros pre; cbn; [constructor|].
+  assert (IH' := IH (pre ++ [x])). rewrite <- app_assoc in IH'. cbn in IH'.
+  destruct (p x); [|exact IH']. constructor; [exact IH'|]. apply Forall_forall. intros y Hy.
+  apply filter_In in Hy as [Hy _]. apply in_split in Hy as (m & q & ->). exists pre, m, q. reflexivity.
+Qed.
+
 (* One answer: a build's list of ids, of a list of the records in the order, holding the records a condition names, and the
    printed answer, the ids of the same records sorted by id and then by key, are one list. *)
 Lemma list_answer {A} (key id : A -> string) (p : A -> bool) (r l : list A) (cond : A -> Prop) (ans : list string) :
@@ -187,13 +271,39 @@ Proof.
   intros a. rewrite Hm, Hm'. unfold hydra.core.lib.lists.filter. rewrite filter_In, Hp. reflexivity.
 Qed.
 
+(* Whole records, in the order of one key and then their place in the read: Hydra's one sort by the key, of the records the
+   test keeps (in the read's order), is strictly in that order, and holds the records the test keeps. *)
+Theorem sort_by_key_place {A} (key : A -> string) (p : A -> bool) (r : list A) : NoDup r ->
+  StronglySorted (before_then key (earlier_in r)) (hydra.core.lib.lists.sortBy key (hydra.core.lib.lists.filter p r))
+  /\ forall x, In x (hydra.core.lib.lists.sortBy key (hydra.core.lib.lists.filter p r)) <-> In x r /\ p x = true.
+Proof.
+  intros N. split.
+  - apply sorted_before_then; [exact (earlier_trans r N)|].
+    pose proof (filter_earlier p r []) as F. cbn in F. exact F.
+  - intros x. rewrite in_sortBy. unfold hydra.core.lib.lists.filter. rewrite filter_In. tauto.
+Qed.
+(* One answer of whole records: a build's list, in that order, holding the records a condition names (said as the page does,
+   both ways), and the printed answer, the records the test keeps sorted by the key, are one list. *)
+Lemma list_answer_place {A} (key : A -> string) (p : A -> bool) (r ans : list A) (cond : A -> Prop) :
+  StronglySorted (before_then key (earlier_in r)) ans -> (forall t, In t r -> cond t -> In t ans) -> (forall t, In t ans -> In t r /\ cond t) ->
+  NoDup r -> (forall t, p t = true <-> cond t) ->
+  ans = hydra.core.lib.lists.sortBy key (hydra.core.lib.lists.filter p r).
+Proof.
+  intros Hs Ha Hb N Hp.
+  destruct (sort_by_key_place key p r N) as [Hs' Hm'].
+  apply (one_list (before_then key (earlier_in r)) (before_then_irrefl key _ (earlier_irrefl r N)) (before_then_trans key _ (earlier_trans r N))); [exact Hs|exact Hs'|].
+  intros a. rewrite Hm', Hp. split; intros I; [exact (Hb a I)|]. destruct I as [I C]. exact (Ha a I C).
+Qed.
+
 (* What the read lists once, as the hypothesis of the call says it; and the filter's test, as the statement says it. *)
 Ltac nodup_hyp := match goal with H : ?T |- _ => let T' := eval hnf in T in match T' with NoDup _ => exact H end end.
 Ltac test_means := intros ?t; cbv beta; unfold hydra.core.lib.logic.and, hydra.core.lib.equality.equal; rewrite ?Bool.andb_true_iff;
   repeat match goal with |- context [@hydra_eq ?A ?a ?b = true] => rewrite (equal_means a b) end; tauto.
 Ltac list_answer := match goal with
   | Ha : ?x = List.map _ ?l, Hs : StronglySorted _ ?l, Hm : forall t, In t ?l <-> _ |- ?x = _ =>
-      eapply list_answer; [exact Ha | exact Hs | exact Hm | nodup_hyp | test_means] end.
+      eapply list_answer; [exact Ha | exact Hs | exact Hm | nodup_hyp | test_means]
+  | Hs : StronglySorted _ ?x, Ha : forall t, In t ?r -> _ -> In t ?x, Hb : forall t, In t ?x -> In t ?r /\ _ |- ?x = _ =>
+      eapply list_answer_place; [exact Hs | exact Ha | exact Hb | eapply NoDup_map_inv; nodup_hyp | test_means] end.
 
 (* Hydra's sort by a whole number: rising, and strictly where no two share one. *)
 Section ByNumber.

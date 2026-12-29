@@ -42,8 +42,6 @@ operation_39
 operation_51
 operation_25
 operation_26
-operation_27
-operation_28
 operation_54
 operation_55
 operation_52

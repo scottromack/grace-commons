@@ -24,5 +24,3 @@ Reassign For Task
 Active For
   (inr {| activeForOutcome_answer := ActiveForAnswer_Assignment a; activeForOutcome_writes := [] |}
   (inr {| activeForOutcome_answer := ActiveForAnswer_None tt; activeForOutcome_writes := [] |}
-History For
-  (inr {| historyForOutcome_answer := lists.sortBy (fun o : Assignment => runtime_instantKey rt (assignment_assignedAt o)) (lists.filter (fun t : Assignment => hydra_eq (assignment_taskRef t) taskRef) (read_assignments reads)); historyForOutcome_writes := [] |}

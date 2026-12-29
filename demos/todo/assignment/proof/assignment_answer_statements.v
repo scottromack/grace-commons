@@ -5,10 +5,19 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.assignment grace.assignment_seam grace.assignment_service.
 Require hydra.core.lib.ordering.   (* Hydra's order, which the printed service does not load *)
+Require Import Stdlib.Sorting.Sorted.   (* a list in one strict order *)
 
 (* Invariant 1.1: Two active assignments MUST NOT share a task reference. Owed by the atom's invariants: a later form proves that every action keeps it. *)
 Definition invariant_1_1 (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) : Prop :=
   forall a b : grace.assignment.Assignment, In a (grace.assignment_seam.read_assignments reads) -> In b (grace.assignment_seam.read_assignments reads) -> grace.assignment.assignment_status a = (grace.assignment.AssignmentState_Active tt) -> grace.assignment.assignment_status b = (grace.assignment.AssignmentState_Active tt) -> grace.assignment.assignment_taskRef a = grace.assignment.assignment_taskRef b -> a = b.
+
+(* Execution Contract Database 8: a read lists each assignment once, no two entries of it carry one assignment id. Owed by the store: a write keeps it, which no statement of this folder says. *)
+Definition assignment_ids_listed_once (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) : Prop :=
+  NoDup (List.map (fun o : grace.assignment.Assignment => grace.assignment.assignment_assignmentId o) (grace.assignment_seam.read_assignments reads)).
+
+(* Execution Contract Read 5: a read lists each assignment in the order of its recording commit, the commit that first wrote it. Owed by the store; the assignments carry no recording commit, so it is a premise by name and says nothing
+   over them: it is what a place in the read stands for. *)
+Definition assignments_read_by_commit (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) : Prop := True.
 
 Section AnyBuild.
 Variable activeFor : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.ActiveForOutcome).
@@ -79,14 +88,18 @@ Definition operation_27 : Prop :=
       (forall t : grace.assignment.Assignment, In t (grace.assignment_seam.read_assignments reads) -> grace.assignment.assignment_taskRef t = taskRef -> In t (grace.assignment_seam.historyForOutcome_answer out)) /\
       (forall t : grace.assignment.Assignment, In t (grace.assignment_seam.historyForOutcome_answer out) -> In t (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef t = taskRef).
 
-(* Operation 28: [History For] MUST order the answer by assignment instant, earliest first. *)
+(* Operation 28: [History For] MUST order the answer by assignment instant, earliest first. Operation 28a: [History For] MUST order two assignments sharing an assignment instant by recording commit, earliest first. *)
 Definition operation_28 : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string),
     (* an admitted call *)
+    (* owed by the store: Execution Contract Database 8: a read lists each assignment once, no two entries of it carry one assignment id *)
+    assignment_ids_listed_once rt reads ->
+    (* owed by the store: Execution Contract Read 5: a read lists each assignment in the order of its recording commit, the commit that first wrote it *)
+    assignments_read_by_commit rt reads ->
     exists out : grace.assignment_seam.HistoryForOutcome,
       historyFor rt reads taskRef = inr out /\
-      (* Operation 28: no assignment answered comes before one with an earlier assignment instant *)
-      (forall (before rest : list grace.assignment.Assignment) (a : grace.assignment.Assignment), (grace.assignment_seam.historyForOutcome_answer out) = before ++ a :: rest -> forall b : grace.assignment.Assignment, In b rest -> hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt b)) (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt a)) = false).
+      (* Operation 28: the assignments answered are strictly in order: one with an earlier assignment instant, or with the same and an earlier place in the read (Operation 28a: the place is the recording commit's) *)
+      Stdlib.Sorting.Sorted.StronglySorted (fun a b : grace.assignment.Assignment => hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt a)) (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt b)) = true \/ (hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt b)) (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt a)) = false /\ exists p m q : list grace.assignment.Assignment, grace.assignment_seam.read_assignments reads = p ++ a :: m ++ b :: q)) (grace.assignment_seam.historyForOutcome_answer out).
 
 (* Operation 54: IF an assignment carries the assignment id THEN [Read Assignment] MUST answer the assignment. *)
 Definition operation_54 : Prop :=
