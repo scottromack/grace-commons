@@ -299,6 +299,7 @@ Projection: none
 - **Invariant 4 — Sequence-number monotonicity.**
   ```
   Invariant 4.1: A landed event MUST carry a sequence number above EVERY sequence number landed earlier in the event's stream.
+  Invariant 4.2: A landed event MUST carry a sequence number below the next sequence number of the event's stream.
   ```
 - **Invariant 5 — Read consistency.**
   ```
