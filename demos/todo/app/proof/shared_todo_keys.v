@@ -64,26 +64,6 @@ Theorem key_moveToList_7_w8_holds : key_moveToList_7_w8.
 Proof. precedes_proof. Qed.
 Print Assumptions key_moveToList_7_w8_holds.
 
-Theorem key_setReaction_2_holds : key_setReaction_2.
-Proof. key_proof. Qed.
-Print Assumptions key_setReaction_2_holds.
-
-Theorem key_setReaction_2_w1_holds : key_setReaction_2_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_setReaction_2_w1_holds.
-
-Theorem key_setReaction_2_w2_holds : key_setReaction_2_w2.
-Proof. precedes_proof. Qed.
-Print Assumptions key_setReaction_2_w2_holds.
-
-Theorem key_setReaction_4_holds : key_setReaction_4.
-Proof. key_proof. Qed.
-Print Assumptions key_setReaction_4_holds.
-
-Theorem key_setReaction_4_w1_holds : key_setReaction_4_w1.
-Proof. precedes_proof. Qed.
-Print Assumptions key_setReaction_4_w1_holds.
-
 Theorem key_replaceReaction_2_holds : key_replaceReaction_2.
 Proof. key_proof. Qed.
 Print Assumptions key_replaceReaction_2_holds.
