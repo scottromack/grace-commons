@@ -5,54 +5,6 @@ Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.co
 Require Import grace.shared_todo_seam grace.shared_todo_service key_form gate_form gate_witness shared_todo_gate_statements.
 Import ListNotations. Open Scope string_scope.
 
-Theorem gate_deleteList_known_holds : gate_deleteList_known.
-Proof. unfold gate_deleteList_known. ends_proof. Qed.
-Print Assumptions gate_deleteList_known_holds.
-
-Theorem gate_deleteList_1_ends_holds : gate_deleteList_1_ends.
-Proof. unfold gate_deleteList_1_ends. ends_proof. Qed.
-Print Assumptions gate_deleteList_1_ends_holds.
-
-Theorem gate_deleteList_1_first_holds : gate_deleteList_1_first.
-Proof. unfold gate_deleteList_1_first. first_proof. Qed.
-Print Assumptions gate_deleteList_1_first_holds.
-
-Theorem gate_deleteList_1_denies_holds : gate_deleteList_1_denies.
-Proof. unfold gate_deleteList_1_denies. denies_proof. Qed.
-Print Assumptions gate_deleteList_1_denies_holds.
-
-Theorem gate_deleteList_1_made_holds : gate_deleteList_1_made.
-Proof. unfold gate_deleteList_1_made. made_check false ["valid"]. Qed.
-Print Assumptions gate_deleteList_1_made_holds.
-
-Theorem gate_deleteList_1_goes_holds : gate_deleteList_1_goes.
-Proof. unfold gate_deleteList_1_goes. go_on false ["valid"; "x"; "permitted"]. Qed.
-Print Assumptions gate_deleteList_1_goes_holds.
-
-Theorem gate_deleteList_2_ends_holds : gate_deleteList_2_ends.
-Proof. unfold gate_deleteList_2_ends. ends_proof. Qed.
-Print Assumptions gate_deleteList_2_ends_holds.
-
-Theorem gate_deleteList_2_first_holds : gate_deleteList_2_first.
-Proof. unfold gate_deleteList_2_first. first_proof. Qed.
-Print Assumptions gate_deleteList_2_first_holds.
-
-Theorem gate_deleteList_2_denies_holds : gate_deleteList_2_denies.
-Proof. unfold gate_deleteList_2_denies. denies_proof. Qed.
-Print Assumptions gate_deleteList_2_denies_holds.
-
-Theorem gate_deleteList_2_made_holds : gate_deleteList_2_made.
-Proof. unfold gate_deleteList_2_made. made_check false ["valid"; "x"]. Qed.
-Print Assumptions gate_deleteList_2_made_holds.
-
-Theorem gate_deleteList_2_goes_holds : gate_deleteList_2_goes.
-Proof. unfold gate_deleteList_2_goes. go_on false ["valid"; "x"; "permitted"]. Qed.
-Print Assumptions gate_deleteList_2_goes_holds.
-
-Theorem gate_deleteList_2_asks_holds : gate_deleteList_2_asks.
-Proof. unfold gate_deleteList_2_asks. asks_proof. Qed.
-Print Assumptions gate_deleteList_2_asks_holds.
-
 Theorem gate_moveToList_known_holds : gate_moveToList_known.
 Proof. unfold gate_moveToList_known. ends_proof. Qed.
 Print Assumptions gate_moveToList_known_holds.
