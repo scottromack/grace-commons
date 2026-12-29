@@ -117,34 +117,6 @@ Theorem twin_key_readList_2_read_false : ~ twin_key_readList_2_read.
 Proof. unfold twin_key_readList_2_read. refute_same false ["valid"; "permitted"; "x"]. Qed.
 Print Assumptions twin_key_readList_2_read_false.
 
-Goal twin_key_addAgent_5_dropped.
-Proof. Fail (solve [key_proof]). Abort.
-
-Goal twin_key_addAgent_5_ahead.
-Proof. Fail (solve [precedes_proof]). Abort.
-
-Theorem twin_key_addAgent_5_dropped_false : ~ twin_key_addAgent_5_dropped.
-Proof. unfold twin_key_addAgent_5_dropped. refute_kept false ["valid"; "x"; "permitted"; "permitted"; "x"; "none"]. Qed.
-Print Assumptions twin_key_addAgent_5_dropped_false.
-
-Theorem twin_key_addAgent_5_ahead_false : ~ twin_key_addAgent_5_ahead.
-Proof. unfold twin_key_addAgent_5_ahead. refute_precedes false ["valid"; "x"; "permitted"; "permitted"; "x"]. Qed.
-Print Assumptions twin_key_addAgent_5_ahead_false.
-
-Goal twin_key_addAgent_5_value.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_addAgent_5_value_false : ~ twin_key_addAgent_5_value.
-Proof. unfold twin_key_addAgent_5_value. refute_same false ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_addAgent_5_value_false.
-
-Goal twin_key_addAgent_5_read.
-Proof. Fail (solve [same_proof]). Abort.
-
-Theorem twin_key_addAgent_5_read_false : ~ twin_key_addAgent_5_read.
-Proof. unfold twin_key_addAgent_5_read. refute_same false ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions twin_key_addAgent_5_read_false.
-
 Goal twin_key_removeAgent_4_dropped.
 Proof. Fail (solve [key_proof]). Abort.
 

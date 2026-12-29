@@ -117,18 +117,6 @@ Theorem absent_key_readList_2_holds : absent_key_readList_2.
 Proof. unfold absent_key_readList_2. say_absent false ["valid"; "permitted"; "none"]. Qed.
 Print Assumptions absent_key_readList_2_holds.
 
-Theorem value_key_addAgent_5_w1_holds : value_key_addAgent_5_w1.
-Proof. same_proof. Qed.
-Print Assumptions value_key_addAgent_5_w1_holds.
-
-Theorem reach_addAgent_list_Ordering_Place_Item_holds : reach_addAgent_list_Ordering_Place_Item.
-Proof. unfold reach_addAgent_list_Ordering_Place_Item. reach false ["valid"; "x"; "permitted"; "permitted"; "x"; "x"; "x"; "x"]. Qed.
-Print Assumptions reach_addAgent_list_Ordering_Place_Item_holds.
-
-Theorem absent_key_addAgent_5_holds : absent_key_addAgent_5.
-Proof. unfold absent_key_addAgent_5. say_absent false ["valid"; "x"; "permitted"; "permitted"; "x"; "none"]. Qed.
-Print Assumptions absent_key_addAgent_5_holds.
-
 Theorem value_key_removeAgent_4_w1_holds : value_key_removeAgent_4_w1.
 Proof. same_proof. Qed.
 Print Assumptions value_key_removeAgent_4_w1_holds.
