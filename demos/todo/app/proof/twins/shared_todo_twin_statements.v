@@ -4,18 +4,6 @@ Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.
 Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.core.lib.optionals.
 Require Import grace.shared_todo_seam grace.shared_todo_twins key_form.
 
-Definition twin_key_renameList_4_dropped : Prop :=
-  key_kept grace.shared_todo_twins.renameList_4_dropped 4 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (4)%Z answers)) = "none"%string).
-
-Definition twin_key_renameList_4_ahead : Prop :=
-  key_precedes grace.shared_todo_twins.renameList_4_ahead 4 "List"%string "Rename List"%string.
-
-Definition twin_key_renameList_4_value : Prop :=
-  key_same grace.shared_todo_twins.renameList_4_value 4 "List"%string "Read List"%string 0 "List"%string "Rename List"%string 0.
-
-Definition twin_key_renameList_4_read : Prop :=
-  key_same grace.shared_todo_twins.renameList_4_read 4 "List"%string "Read List"%string 0 "List"%string "Rename List"%string 0.
-
 Definition twin_key_addTask_3_dropped : Prop :=
   key_kept grace.shared_todo_twins.addTask_3_dropped 3 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (3)%Z answers)) = "none"%string).
 
