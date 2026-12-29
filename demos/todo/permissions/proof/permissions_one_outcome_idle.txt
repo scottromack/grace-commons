@@ -1,0 +1,5 @@
+# The statements an action's one outcome stands without, kept by hand: tools/grace/rocq_statements.py (--idle) prints each as a Goal that Rocq proves without it (<atom>_one_outcome_bites.v). One line: <Action> <statement> # <reason>.
+Revoke execution_contract_input_4_revoke # the answer read from the action's signature (GRACE-lang Closed vocabulary 36) and the statements that name the write say the whole outcome; the bites file proves the outcome without it
+Revoke identity_8 # the answer read from the action's signature (GRACE-lang Closed vocabulary 36) and the statements that name the write say the whole outcome; the bites file proves the outcome without it
+Revoke invariant_1_1_unchanging_revoke # the answer read from the action's signature (GRACE-lang Closed vocabulary 36) and the statements that name the write say the whole outcome; the bites file proves the outcome without it
+Revoke invariant_4_2_unchanging_revoke # the answer read from the action's signature (GRACE-lang Closed vocabulary 36) and the statements that name the write say the whole outcome; the bites file proves the outcome without it

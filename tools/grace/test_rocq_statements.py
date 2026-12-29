@@ -225,17 +225,27 @@ def main() -> int:
           "Write_Append" in s53.text and "Write_TakeOut" in s53.text and "grace.task_seam.event_task e" in s53.text,
           s53.text)
 
-    # the answer form: all eleven, Read's six among them (a list of tasks, read as membership); Operation 4 under the
-    # hypothesis Invariant 6.1 owes, where it stopped on two readings; Read Active's three stop, its function not
-    # printed (proof/pin.txt)
+    # the answer form: all sixteen, Read's six among them (a list of tasks, read as membership), and the five the parser
+    # reads from the signature (GRACE-lang Closed vocabulary 36: Complete, Reopen, Delete, Restore and Move answer ok);
+    # Operation 4 under the hypothesis Invariant 6.1 owes, where it stopped on two readings; Read Active's three stop, its
+    # function not printed (proof/pin.txt)
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
     ab = {s.label: s for s in ans}
     no_read_active = "the printed modules define no grace.task_service.readActive"
-    check("the answer form states all eleven, Read Active's three stopped as unprinted",
+    check("the answer form states all sixteen, Read Active's three stopped as unprinted",
           sorted(ab) == sorted(["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59", "Operation 4",
-                                "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"])
+                                "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49",
+                                "Complete signature 1", "Reopen signature 1", "Delete signature 1", "Restore signature 1",
+                                "Move signature 1"])
           and ans_un == [{"label": n, "why": no_read_active} for n in ("Operation 93", "Operation 95", "Operation 97")],
           (sorted(ab), ans_un))
+    with tempfile.TemporaryDirectory() as td:
+        idle_f = Path(td) / "x_one_outcome_idle.txt"
+        idle_f.write_text("# header\n\nRevoke identity_8 # said again by the writes\nPending For operation_19\n", encoding="utf-8")
+        idle = pr.idle_named(str(idle_f))
+    check("a folder's idle list is `<Action> <statement> # <reason>`: comments and blanks skipped, the action's words kept, the reason optional",
+          idle == {("Revoke", "identity_8"): "said again by the writes", ("Pending For", "operation_19"): ""}
+          and pr.idle_named(None) == {}, idle)
     a4 = ab["Operation 4"]
     check("Operation 4: any task the condition finds, under Invariant 6.1, named and owed by the atom's invariants",
           a4.owed == ["invariant_6_1"] and "invariant_6_1 rt reads ->" in a4.text and "(that : grace.task.Task)" in a4.text

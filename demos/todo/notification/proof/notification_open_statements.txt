@@ -77,3 +77,6 @@ invariant_8_3_kept_by_create
 invariant_8_3_kept_by_deliver
 invariant_8_3_kept_by_fail
 invariant_8_3_kept_by_expire
+deliver_signature_1 # [Deliver] MUST answer ok, read from the action's signature (GRACE-lang Closed vocabulary 36): no theorem of its own; notification_one_outcome.v proves it whole, as a conjunct of the passes of [Deliver]
+fail_signature_1 # [Fail] MUST answer ok, read from the action's signature (GRACE-lang Closed vocabulary 36): no theorem of its own; notification_one_outcome.v proves it whole, as a conjunct of the passes of [Fail]
+expire_signature_1 # [Expire] MUST answer ok, read from the action's signature (GRACE-lang Closed vocabulary 36): no theorem of its own; notification_one_outcome.v proves it whole, as a conjunct of the passes of [Expire]

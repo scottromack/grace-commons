@@ -4626,10 +4626,14 @@ class Printer:
                 rest = hyp[:k] + hyp[k + 1:]
                 names = [f"H{i}" for i in range(len(rest))]
                 gap = hyp[k].rsplit(" f", 1)[0]
-                if gap in idle:
+                named = getattr(self, "idle_list", {}).get((name, gap))
+                if gap in idle or named is not None:
                     # a statement about two calls, or that an invariant of the read is kept: it says nothing of the one
                     # outcome of one call, and the proof closes every branch without it
-                    body.append(f"(* [{name}] without {gap}: idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, of a field another statement keeps, or of an answer the ordered list says again). *)\n"
+                    why = ("idle, the folder's idle list names it" + (f" ({named})" if named else "") + ": the proof closes every branch without it"
+                           if named is not None and gap not in idle else
+                           "idle, the one outcome of one call needs none of it (it is of two calls, of the read kept, of a record the action never writes, of a field another statement keeps, or of an answer the ordered list says again)")
+                    body.append(f"(* [{name}] without {gap}: {why}. *)\n"
                                 f"Goal forall (f : {ftype}), " + "".join(f"{h} -> " for h in rest) +
                                 f"forall {binders}, {agree} (f {args}) ({fn} {args}).\n"
                                 f"Proof. intros f {' '.join(names)}" + (f"; hnf in {', '.join(names)}" if names else "") +
@@ -4679,6 +4683,22 @@ class Printer:
             else:
                 cur = line.strip()
                 out[cur] = []
+        return out
+
+    def idle_named(self, path: str | None) -> dict[tuple[str, str], str]:
+        """The statements the folder's `<atom>_one_outcome_idle.txt` names idle for an action's one outcome, with their reasons:
+        a line `<Action> <statement> # <reason>`. The bites file proves each such action's one outcome without it, so a statement
+        named here that is not idle is a Goal Rocq refuses (unit `tooling: an action's one answer is read from its signature`: the
+        answer an action's signature gives fixes what the other statements of a write said, and some of them stand idle)."""
+        out: dict[tuple[str, str], str] = {}
+        if not path or not Path(path).exists():
+            return out
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            body, _, why = line.partition("#")
+            if not body.strip():
+                continue
+            act, _, stmt = body.strip().rpartition(" ")
+            out[(act.strip(), stmt.strip())] = why.strip()
         return out
 
     def one_outcome_module(self, groups: list[tuple[str, list[Statement]]], opened: dict[str, list[str]] | None = None) -> str:
@@ -5479,6 +5499,7 @@ def main(argv: list[str]) -> int:
         (d / f"{pr.atom}_invariant_statements.v").write_text(inv.module(kept), encoding="utf-8")
         if "--one-outcome" in argv:
             opened = pr.open_actions(argv[argv.index("--open") + 1] if "--open" in argv else None)
+            pr.idle_list = pr.idle_named(argv[argv.index("--idle") + 1] if "--idle" in argv else None)
             (d / f"{pr.atom}_one_outcome.v").write_text(
                 pr.one_outcome_module([("refusal", stmts), ("effect", eff), ("answer", ans), ("frame", nots), ("invariant", kept)],
                                       opened),

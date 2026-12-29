@@ -133,6 +133,8 @@ for atom in $ATOMS; do
   OUTCOME=""; ONE=""; [ ! -f "$PROOF/${mod}_one_outcome.v" ] || { OUTCOME="${mod}_one_outcome ${mod}_one_outcome_bites"; ONE=--one-outcome; [ ! -f "$PROOF/${mod}_value_sets.v" ] || OUTCOME="$OUTCOME ${mod}_value_sets"; }
   # the actions whose one outcome the proof leaves open are stated, not proved (tools/grace/outcome_try.py lists them)
   [ ! -f "$PROOF/${mod}_one_outcome_open.txt" ] || ONE="$ONE --open $PROOF/${mod}_one_outcome_open.txt"
+  # the statements an action's one outcome stands without, kept by hand with their reasons: the bites file proves each
+  [ ! -f "$PROOF/${mod}_one_outcome_idle.txt" ] || ONE="$ONE --idle $PROOF/${mod}_one_outcome_idle.txt"
   (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" $ONE >/dev/null)
   for f in "${mod}_statements" "${mod}_effect_statements" "${mod}_answer_statements" "${mod}_frame_statements" \
            "${mod}_invariant_statements" $OUTCOME; do
