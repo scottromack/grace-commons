@@ -15,8 +15,8 @@ Definition operation_4 : Prop :=
     (* an admitted call *)
     (* not Operation 25: the supplied stream is malformed *)
     grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = false ->
-    (* not Operation 5: data EXCEEDS the payload cap *)
-    (grace.event_log_seam.runtime_byteLength rt data <= (grace.event_log_seam.runtime_payloadCap rt))%Z ->
+    (* not Operation 5: data EXCEEDS the max payload size *)
+    (grace.event_log_seam.runtime_byteLength rt data <= (grace.event_log_seam.runtime_maxPayloadSize rt))%Z ->
     (* not Operation 22: data is omitted OR data is malformed *)
     grace.event_log_seam.runtime_isOmittedBytes rt data = false ->
     grace.event_log_seam.runtime_isMalformedBytes rt data = false ->
@@ -32,8 +32,8 @@ Definition operation_23 : Prop :=
     (* an admitted call *)
     (* not Operation 25: the supplied stream is malformed *)
     grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = false ->
-    (* not Operation 5: data EXCEEDS the payload cap *)
-    (grace.event_log_seam.runtime_byteLength rt data <= (grace.event_log_seam.runtime_payloadCap rt))%Z ->
+    (* not Operation 5: data EXCEEDS the max payload size *)
+    (grace.event_log_seam.runtime_byteLength rt data <= (grace.event_log_seam.runtime_maxPayloadSize rt))%Z ->
     (* not Operation 22: data is omitted OR data is malformed *)
     grace.event_log_seam.runtime_isOmittedBytes rt data = false ->
     grace.event_log_seam.runtime_isMalformedBytes rt data = false ->

@@ -536,7 +536,7 @@ def main() -> int:
           "grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = true"
           in o25.hyps, o25.hyps)
     check("a bound on bytes counts them by the runtime's byte count, never as Rocq counts a string",
-          "(grace.event_log_seam.runtime_byteLength rt data > (grace.event_log_seam.runtime_payloadCap rt))%Z" in o5.hyps
+          "(grace.event_log_seam.runtime_byteLength rt data > (grace.event_log_seam.runtime_maxPayloadSize rt))%Z" in o5.hyps
           and "String.length" not in o5.text, o5.hyps)
     s6 = next(s for s in eeff if s.label == "State 6")
     check("a row kept per stream: the first the read holds, or none and the number the page begins it at (State 5)",
@@ -555,10 +555,10 @@ def main() -> int:
     check("MUST NOT answer a refusal ranges over every call's refusals, under the three laws the host owes",
           "| inl r => " in o6.text and "r <> (grace.event_log_seam.AppendRejection_InvalidPayload tt)" in o6.text
           and o6.laws == ["cap_whole", "empty_bytes_not_omitted", "empty_bytes_well_formed"]
-          and "(* the host owes it: Term payload cap: a whole number no less than 0 *)" in o6.text
+          and "(* the host owes it: Term max payload size: a whole number no less than 0 *)" in o6.text
           and not ep.laws_wanted, o6.text)
     ep2 = RS.Printer(epage, epre, eproof / "printed")
-    ep2.lx.terms["payload cap"] = ep2.lx.terms["payload cap"].replace("no less than 0", "")
+    ep2.lx.terms["max payload size"] = ep2.lx.terms["max payload size"].replace("no less than 0", "")
     n2, _ = ep2.run_form(ep2.nots, ep2.frame_statement)
     o6b = next(s for s in n2 if s.label == "Operation 6")
     check("a law whose rule the page does not carry is not assumed: the statement goes without it, the law reported",
