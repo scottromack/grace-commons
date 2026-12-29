@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-List holds a name, an author and an id for each list an app makes.
+List holds a name, an author and an id for each list an app makes, such as a shopping list or a reading list: make a list, rename it, delete it, read it. It holds neither the items of a list nor who may see it or change it.
 
 ## What it keeps
 
@@ -277,6 +277,8 @@ Non-goal 5: The atom MUST NOT keep a list's order.
 Non-goal 6: The atom MUST NOT take a deleted list back.
 Composition note 1: A composing pattern MUST decide who may make a list, who may rename a list AND who may delete a list, since [Make List], [Rename List] and [Delete List] check no caller (Non-goal 1).
 ```
+
+NOTE: the owners — [Permissions](./permissions.idd) (Non-goal 1); [Actor Identity](./actor-identity.idd), through the need for an actor id (Non-goal 3); [Ordering](./ordering.idd) (Non-goal 5).
 
 ## Example
 
