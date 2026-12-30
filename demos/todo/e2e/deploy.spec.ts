@@ -4,7 +4,7 @@
 // filled by the last build deployed, as old-account.spec.ts fills it. The script runs in a scratch repository (a clone of a bare
 // origin that holds this copy of demos/todo, on main as pushed), with a HOME of its own, so the copies it makes stay in scratch.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect, password } from "./test";
@@ -102,6 +102,16 @@ test("a full disk, a dirty tree and a word that is not the name each stop before
   expect(full.status).not.toBe(0);
   expect(full.err).toMatch(/95% used.*Nothing was stopped/);
   expect(calls().some((c) => c.startsWith("machine stop") || c.startsWith("machine update") || c.startsWith("deploy"))).toBe(false);
+  // no packages installed: stops in step 1, before fly is asked anything, and says so (the probe of step 2 would say the database took no write)
+  reset();
+  const modules = join(s.app, "node_modules"), held = join(s.app, "node_modules.held");
+  renameSync(modules, held);
+  try {
+    const bare = deploy();
+    expect(bare.status).not.toBe(0);
+    expect(bare.err).toMatch(/the app's packages are not installed here: npm ci, in demos\/todo\. Nothing was changed\./);
+    expect(calls()).toEqual([]);
+  } finally { renameSync(held, modules); }
   // a dirty tree: stops before fly is asked anything
   reset();
   writeFileSync(join(s.app, "dirty.txt"), "x");

@@ -82,6 +82,7 @@ old_fails_says="The credentials are carried, and a person cannot sign in on the 
 
 # 1 ------------------------------------------------------------------------------------------------------------------------
 step 1 "the tree is clean and is main as pushed, and fly knows who is signed in"
+[ -x node_modules/.bin/tsx ] || die "the app's packages are not installed here: npm ci, in demos/todo. Nothing was changed."
 [ -z "$(git status --porcelain)" ] || die "the tree is not clean (git status). Nothing was changed."
 git fetch -q origin main || die "git could not read origin's main. Nothing was changed."
 [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || die "this is not the branch main. Nothing was changed."

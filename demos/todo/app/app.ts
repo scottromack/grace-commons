@@ -172,7 +172,11 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "issue agent key": (c) => { c.token = drawLinkToken(); },
   // App answer 26: password-too-short ahead of every call the row names
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
-  "sign in with a provider": (c, refuse) => { if (!PROVIDERS.includes(String(c.input["provider"]))) refuse("invalidRequest"); },
+  // App answer 31: an email at the agent domain (Term agent domain) answers invalid-email, ahead of every call the row names
+  "sign in with a provider": (c, refuse) => {
+    if (!PROVIDERS.includes(String(c.input["provider"]))) refuse("invalidRequest");
+    if (stepRt.domainOf(normal(c.input["email"])) === "agent.invalid") refuse("invalidEmail");
+  },
 };
 /** App answer 7, 11 and 20 after a Verify: the failure unchanged, nothing committed. (Credential's Read of the credential
  *  id a verified Verify answers is the Issue's referential integrity check, owed: Bonds Key 22, Key 24.) */

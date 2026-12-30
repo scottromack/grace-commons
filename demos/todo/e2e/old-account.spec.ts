@@ -30,7 +30,7 @@ test("an account an earlier build wrote signs in on today's build and shows its 
     }
   } finally { await old.stop(); }
   // today's build turns the store away, and says the command
-  await expect(startApp({ standIn: "./e2e/stand-in.ts", name: "today-before-migration", port: nextPort() })).rejects.toThrow(/app\/migrate-credentials\.ts --copy/);
+  await expect(startApp({ standIn: "./e2e/stand-in.ts", name: "today-before-migration", port: nextPort() })).rejects.toThrow(/bash deploy\.sh staging[\s\S]*app\/migrate-credentials\.ts --copy/);
   execFileSync("npx", ["tsx", "app/migrate-credentials.ts", "--copy", join(tmpdir(), `old-account-${process.pid}-${Date.now()}.json`)],
     { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb" }, stdio: "pipe" });
   const today = await startApp({ standIn: "./e2e/stand-in.ts", name: "today-after-old", port: nextPort() });
