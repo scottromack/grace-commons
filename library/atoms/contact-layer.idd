@@ -635,7 +635,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 |---|---|---|---|
 | `invalid` | every action called with a session whose Validate answers invalid (App answer 1), and a read the render calls after the session ended (Page map 24, Page map 12) | You are signed out. | Sign in again. |
 | `failed-verification` | sign in (App answer 2), sign in with a provider (App answer 11) | That sign in did not match. | Check what you typed and try again. |
-| `failed-verification` | finish sign up, accept and sign up, finish reset (App answer 7) | That link has been used, has run out, or was replaced by a newer one. | Ask for a new link. |
+| `invalid` | finish sign up, finish reset (App answer 7) | That link has been used, has run out, or was replaced by a newer one. | Ask for a new link. |
 | `failed-verification` | change password | That is not your current password. | Check what you typed and try again. |
 | `email-taken` | finish sign up, accept and sign up | That email already has an account. | Sign in, or reset your password. |
 | `profile-exists` | finish sign up, accept and sign up | That link was already used. | Sign in. |

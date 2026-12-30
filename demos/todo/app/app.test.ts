@@ -185,15 +185,10 @@ test("Job 6, sign up, sign in and reset: a new person signs up from the mailed l
   // the link is used: a second finish answers failed-verification and makes no second profile (App answer 7, 20)
   const again: any = await act(s, deps(), "finish sign up", null,
     { "actor id": link.actorId, "link token": link.token, email: "cy@example.com", password: "another pass phrase", "user name": "" });
-  assert.deepEqual([again.tag, again.value.tag], ["left", "failedVerification"]);
+  assert.deepEqual([again.tag, again.value.tag, again.value.value?.tag], ["left", "invalid", "exhausted"]);
   const signedIn = ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "first pass phrase" }));
   // a session issued on the sign-up link's credential, in the test's own setup, still active: the reset must reach it
   // too (Term ending a person's sessions; Credential's Rotate ends no credential id and no session)
-  const linkCred = ((await runApp(s, deps(), async (call) =>
-    call(ATOMS.Credential, "read", [{ principalRef: link.actorId, credentialType: "sign-up link" }]), [])) as any).value.answer[0];
-  const onLink: any = await runApp(s, deps(), async (call) =>
-    call(ATOMS.Session, "issue", [link.actorId, linkCred.credentialId, "shared todo", null]), []);
-  ok(await act(s, deps(), "read my lists", onLink.value.answer.value.sessionTokenDigest, {}));
   // reset: a mailed reset link, then the new password; the old sessions end with the old password (App answer 4)
   ok(await act(s, deps(), "request reset", null, { email: "CY@example.com" }, (m) => sent.push(m)));
   const reset = sent.pop();
@@ -204,9 +199,8 @@ test("Job 6, sign up, sign in and reset: a new person signs up from the mailed l
   // a reset ends every session of the person, the one sign up answered and those issued from a link included (Jobs
   // 6's check; Term ending a person's sessions)
   assert.equal(refused(await act(s, deps(), "read my lists", signedUp.value.sessionTokenDigest, {})), "invalid");
-  assert.equal(refused(await act(s, deps(), "read my lists", onLink.value.answer.value.sessionTokenDigest, {})), "invalid");
   const mine = await sessionsOf();
-  assert.equal(mine.length, 6, "sign up's two (the link's, the password's), the two sign ins, the setup's on the link, the reset link's");
+  assert.equal(mine.length, 3, "sign up's one and the two sign ins: a link opens no session");
   assert.deepEqual(mine.filter((x: any) => x.effectiveStatus !== "revoked").map((x: any) => x.sessionId), []);
   // the new password carries no expiry instant either (Operation 86 on the Rotate); the old one is rotated
   assert.deepEqual((await passwords()).map((c: any) => [c.status.tag ?? c.status, c.expiresAt]).sort(),
@@ -225,7 +219,7 @@ test("request reset: an email with no account answers the same ok and commits no
   const first = sent[0];
   const stale: any = await act(s, deps(), "finish reset", null,
     { "actor id": actor, "link token": first.token, email: "ana@example.com", "new password": "a new pass phrase" });
-  assert.equal(stale.value.tag, "failedVerification");                    // replaced (App answer 7)
+  assert.deepEqual([stale.value.tag, stale.value.value?.tag], ["invalid", "revoked"]);   // replaced (App answer 7)
 });
 
 // The unit `app: the you menu shows your email, and a password is at least 15 characters` (Scott, 2026-12-04 3:27 PM
@@ -266,7 +260,7 @@ test("Job 6: a password under 15 code points is refused password-too-short where
   ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "fifteen chars!!" }));
   // a used or wrong link with a short password answers password-too-short, decided on the inputs before the Verify
   assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "short" })), "passwordTooShort");
-  assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "fifteen chars!!" })), "failedVerification");
+  assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "fifteen chars!!" })), "invalid");
 });
 
 test("a password's verifier is salted scrypt, a link's SHA-256 (App permission 14; app.sdd)", async () => {
@@ -322,7 +316,7 @@ test("Job 7, share a list: A invites B by email; B accepts and signs up from the
   // the link is one-use: a second accept and sign up on it answers failed-verification and writes nothing (App answer 7)
   assert.equal(refused(await act(s, deps(), "accept and sign up", null,
     { "actor id": mail.actorId, "invitation token": mail.token, email: "bea@example.com", password: "Bea pass phrase long" })),
-    "failedVerification");
+    "alreadyResolved");
   // B is a member, not the author: an author's action is refused (App permission 1, Job 4)
   assert.equal(refused(await act(s, deps(), "rename list", B, { "list id": l, name: "Mine" })), "denied");
   assert.equal(refused(await act(s, deps(), "invite", B, { "list id": l, email: "cy@example.com" })), "denied");
@@ -408,7 +402,8 @@ test("Job 7: the author cancels a pending invitation; no one reads it after, and
   const other = ok(await act(s, deps(), "make list", A.session, { name: "Other" }));
   const toD = await invite(s, A.session, l, "dee@example.com");
   const toB = await invite(s, A.session, l, "bea@example.com");
-  const [inv] = ok(await act(s, deps(), "read invitations", A.session, { "list id": l }));
+  // the invitation to dee, by its email: the read lists them by id as text, so the order follows the id counter, not the invites
+  const inv = ok(await act(s, deps(), "read invitations", A.session, { "list id": l })).find((x: any) => x.invitedEmail === "dee@example.com");
   // a non-author's cancel is the gate's (App permission 1); the invitation id under another list is not-known (App check 65)
   ok(await act(s, deps(), "accept", B.session, { "invitation token": toB.mail.token }));
   assert.equal(refused(await act(s, deps(), "cancel invitation", B.session, { "list id": l, "invitation id": inv.invitationId })), "denied");
@@ -529,8 +524,8 @@ test("the deployment's declarations hold every rule that bounds them, and a decl
   const { deploymentFails } = await import("./host.js");
   const { rt } = await import("../runtime/runtime.js");
   assert.deepEqual(deploymentFails(rt), []);
-  assert.deepEqual(deploymentFails({ ...rt, lengthBound: 12, maximumLength: 9 }),
-                   ["App permission 7", "App permission 11", "App permission 19", "App permission 20", "App permission 21"]);
+  assert.deepEqual(deploymentFails({ ...rt, lengthBound: 8, maximumLength: 9 }),
+                   ["App permission 7", "App permission 11", "App permission 19", "App permission 20", "App permission 21", "Capability requirement 12"]);
 });
 
 // The social sign-in and account module: sign in with a provider, set user name, change password (App answer 3, 11, 15,
@@ -952,4 +947,37 @@ test("the follow-ups hold on the store: front equals back (Bonds Follow-up 1, 2)
     assert.ok(fronts > 0, "the tests made no A row");
     assert.deepEqual(missing, [], `A rows with no B: ${JSON.stringify(missing)}`);
   });
+});
+
+const capsOf = async (s: Store) => ((await runApp(s, deps(), async (call) => call(ATOMS.Capability, "read", [{}]), [])) as any).value.answer as any[];
+test("a link works once, for its own email and its own action, and a refused try gives its use back (App answer 7, 20, 36, 37)", async () => {
+  const s = await store(); const sent: any[] = [];
+  ok(await act(s, deps(), "request sign up", null, { email: "cy@example.com" }, (m) => sent.push(m)));
+  const up = sent.pop(), pw = "Cy pass phrase long";
+  const why = (o: any) => [o.tag, o.value.tag, o.value.value?.tag];
+  assert.deepEqual(why(await act(s, deps(), "finish sign up", null, { "link token": up.token, email: "eve@example.com", password: pw })), ["left", "invalid", "notKnown"]);
+  assert.deepEqual(why(await act(s, deps(), "finish reset", null, { "link token": up.token, email: "cy@example.com", "new password": pw })), ["left", "invalid", "notKnown"]);
+  assert.deepEqual((await capsOf(s)).map((c) => [c.scope, c.effectiveStatus, c.remainingRedemptions]), [["sign-up link", "allocated", 1]]);
+  ok(await act(s, deps(), "finish sign up", null, { "link token": up.token, email: "cy@example.com", password: pw }));
+  ok(await act(s, deps(), "request reset", null, { email: "cy@example.com" }, (m) => sent.push(m)));
+  const re = sent.pop();
+  assert.deepEqual(why(await act(s, deps(), "finish sign up", null, { "link token": re.token, email: "cy@example.com", password: pw })), ["left", "invalid", "notKnown"]);
+  assert.ok(!JSON.stringify(await capsOf(s)).includes("example.com"));       // no email in Capability's records
+  clock += 3600 * 1000;                                                      // Term reset link life
+  assert.deepEqual(why(await act(s, deps(), "finish reset", null, { "link token": re.token, email: "cy@example.com", "new password": pw })), ["left", "invalid", "expired"]);
+});
+test("a reset link ends with the account it was mailed for", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const sent: any[] = [];
+  ok(await act(s, deps(), "request reset", null, { email: "ann@example.com" }, (m) => sent.push(m)));
+  ok(await act(s, deps(), "delete account", A.session, {}));
+  const o: any = await act(s, deps(), "finish reset", null, { "link token": sent[0].token, email: "ann@example.com", "new password": "a new pass phrase" });
+  assert.deepEqual([o.value.tag, o.value.value?.tag], ["invalid", "revoked"]);
+});
+test("an invitation's link on an email that holds an account by then is refused and stays open", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const { mail } = await invite(s, A.session, l, "bea@example.com"); const B = await signUp(s, "bea@example.com", "Bea");
+  assert.equal(refused(await act(s, deps(), "accept and sign up", null, { "invitation token": mail.token, password: "Bea pass phrase long" })), "emailTaken");
+  ok(await act(s, deps(), "accept", B.session, { "invitation token": mail.token }));
+  assert.equal(refused(await act(s, deps(), "accept and sign up", null, { "invitation token": "no-such-token-at-all-xx", password: "Bea pass phrase long" })), "notKnown");
 });

@@ -12,8 +12,9 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 export const derive = (material: string): string => createHash("sha256").update(material, "utf8").digest("hex");
 
 /** Credential's Register of a link at the seam: the derivation function answers derived, with its verifier. The
- *  derivation registry (App permission 14): `password` by derivePassword and checkPassword, and `sign-up link`,
- *  `list invitation` and `reset link` by derive and its comparison. */
+ *  derivation registry (App permission 14): `password` by derivePassword and checkPassword, and `agent key` and a
+ *  provider's credential by derive and its comparison. The emailed links are not credentials: Capability's digest of the
+ *  link material is `derive` too (CALL_SEAM in app.ts). */
 export const registerSeam = (material: string) => ({ derivationFunction: { tag: "derived" }, derivedVerifier: derive(material) });
 
 /** Credential's Verify of a link at the seam: the check function of the presented material, run for the verifier
@@ -62,7 +63,7 @@ export const verifyPasswordSeam = (presented: string) => ({
  *  (App permission 13, App permission 23); an invitation's token material is drawn the same way (App permission 29,
  *  App permission 30), and so is every token material the host supplies for Capability's Allocate, a code's and an
  *  access token's (App permission 82; Term code, Term access token), and a token's link material, 22 code points, a line feed and an email of Profile's email cap,
- *  meets no material bound, since the runtime declares none (App permission 16, App permission 31). */
+ *  stay within Capability's maximum length (Capability requirement 12, checked by `deploymentFails`). */
 export const drawLinkToken = (): string => randomBytes(16).toString("base64url");
 
 /** What the host draws at the seam for one attempt of an action, by each draw's own name (gen/shared_todo_draws.ts: the
@@ -80,18 +81,19 @@ export const injection = (draws: readonly string[]): Record<string, string> => {
 export const linkMaterial = (token: string, normalizedEmail: string): string => `${token}\n${normalizedEmail}`;
 
 /** What the action hands the mail transport at the seam, once the action commits (App answer 19): the link and the
- *  normalized email it is for, never the caller (App answer 6). */
+ *  normalized email it is for, never the caller (App answer 6); the person the notification was made for rides along, and
+ *  neither the address of the link nor the mail's text carries it. */
 export type Mail = { kind: "sign-up link" | "reset link" | "list invitation"; email: string; actorId: string; token: string;
                      /** of a list invitation: the invitee was minted by the invite, so the link opens accept and sign up */
                      minted?: boolean };
 
-/** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 17, 19, 20, 21, 22,
- *  24, 25, 27, 28, 31, 36, 40, 56, 57, 63, 65, 93, 107; Term code life), each held against the runtime's declared bounds; the
+/** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 19, 20, 21,
+ *  24, 25, 27, 28, 36, 40, 56, 57, 63, 65, 93, 107; Term code life), each held against the runtime's declared bounds; the
  *  settings table's values (the link lives, the reaction set and person cap, the scope set, the fail-versus-expire policy)
  *  are the printed SETTINGS (gen/shared_todo_atoms.ts), App permission 18, 55, 58, 59 and 92 deleted for them, and no
  *  place of the app's own stands (App permission 61 and 62 deleted): the host checks them at start
- *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no link material, no
- *  password and no provider's id for a person exceeds one (App permission 17, 27, 31, 64). Form that replaces it: a deployment declaration read and checked
+ *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no password and no
+ *  provider's id for a person exceeds one (App permission 27, 64). Form that replaces it: a deployment declaration read and checked
  *  against the rules that bound it. */
 export const declarations = {
   /** App permission 25, App permission 24: the canonical form of a reference is the identity, so it leaves every scope
@@ -133,9 +135,8 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 5", typeof rt.stringCap === "number"],   // a constant of the runtime module: nothing changes it
     ["App permission 11", len("shared todo") <= rt.maximumLength],
     ["App permission 19", len("signed out") <= rt.maximumLength],
-    ["App permission 20", len("list invitation") <= rt.lengthBound],
+    ["App permission 20", len("agent key") <= rt.lengthBound],           // Credential's length bound holds the credential type `agent key`
     ["App permission 21", len("account deleted") <= rt.lengthBound],
-    ["App permission 22", len("shared todo") <= rt.lengthBound],
     ["App permission 36", len("profile") <= rt.patternNameCap],
     ["App permission 24", declarations.canonical("a1:member") === "a1:member"],
     ["App permission 25", declarations.canonical("a1:author") === "a1:author"],
@@ -144,6 +145,9 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 107", declarations.reactionItemCap === 1],
     ["App permission 63", len("invitation cancelled") <= rt.stringCap],     // cancel invitation's reason
     ["App permission 65", 22 <= rt.stringCap],                             // an invitation's token material, 22 code points
+    // Capability requirement 12: the token material the deployment holds, a link's among it (the 22-character token, a line
+    // feed, and a normalized email of Profile's email cap: 23 code points and the email), within Capability's maximum length
+    ["Capability requirement 12", 23 + rt.emailCap <= rt.maximumLength],
     // App permission 93: Capability's maximum length is the runtime's string cap (capability.service.ts), so a code
     // challenge of 43 characters, counted in code points (Execution Contract Input 2), fits
     ["App permission 93", declarations.codeChallengeLength <= rt.stringCap],

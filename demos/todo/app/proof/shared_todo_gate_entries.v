@@ -825,6 +825,54 @@ Theorem gate_reopenTask_1_asks_e_holds : gate_reopenTask_1_asks_e.
 Proof. unfold gate_reopenTask_1_asks_e. asks_proof_e. Qed.
 Print Assumptions gate_reopenTask_1_asks_e_holds.
 
+Theorem gate_invite_known_e_holds : gate_invite_known_e.
+Proof. unfold gate_invite_known_e. ends_proof_e. Qed.
+Print Assumptions gate_invite_known_e_holds.
+
+Theorem gate_invite_1_ends_e_holds : gate_invite_1_ends_e.
+Proof. unfold gate_invite_1_ends_e. ends_proof_e. Qed.
+Print Assumptions gate_invite_1_ends_e_holds.
+
+Theorem gate_invite_1_first_e_holds : gate_invite_1_first_e.
+Proof. unfold gate_invite_1_first_e. first_proof_e. Qed.
+Print Assumptions gate_invite_1_first_e_holds.
+
+Theorem gate_invite_1_denies_e_holds : gate_invite_1_denies_e.
+Proof. unfold gate_invite_1_denies_e. denies_proof_e. Qed.
+Print Assumptions gate_invite_1_denies_e_holds.
+
+Theorem gate_invite_1_made_e_holds : gate_invite_1_made_e.
+Proof. unfold gate_invite_1_made_e. made_check_e false ["valid"]. Qed.
+Print Assumptions gate_invite_1_made_e_holds.
+
+Theorem gate_invite_1_goes_e_holds : gate_invite_1_goes_e.
+Proof. unfold gate_invite_1_goes_e. go_on_e true ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions gate_invite_1_goes_e_holds.
+
+Theorem gate_invite_2_ends_e_holds : gate_invite_2_ends_e.
+Proof. unfold gate_invite_2_ends_e. ends_proof_e. Qed.
+Print Assumptions gate_invite_2_ends_e_holds.
+
+Theorem gate_invite_2_first_e_holds : gate_invite_2_first_e.
+Proof. unfold gate_invite_2_first_e. first_proof_e. Qed.
+Print Assumptions gate_invite_2_first_e_holds.
+
+Theorem gate_invite_2_denies_e_holds : gate_invite_2_denies_e.
+Proof. unfold gate_invite_2_denies_e. denies_proof_e. Qed.
+Print Assumptions gate_invite_2_denies_e_holds.
+
+Theorem gate_invite_2_made_e_holds : gate_invite_2_made_e.
+Proof. unfold gate_invite_2_made_e. made_check_e false ["valid"; "x"]. Qed.
+Print Assumptions gate_invite_2_made_e_holds.
+
+Theorem gate_invite_2_goes_e_holds : gate_invite_2_goes_e.
+Proof. unfold gate_invite_2_goes_e. go_on_e true ["valid"; "x"; "permitted"]. Qed.
+Print Assumptions gate_invite_2_goes_e_holds.
+
+Theorem gate_invite_2_asks_e_holds : gate_invite_2_asks_e.
+Proof. unfold gate_invite_2_asks_e. asks_proof_e. Qed.
+Print Assumptions gate_invite_2_asks_e_holds.
+
 Theorem gate_cancelInvitation_known_e_holds : gate_cancelInvitation_known_e.
 Proof. unfold gate_cancelInvitation_known_e. ends_proof_e. Qed.
 Print Assumptions gate_cancelInvitation_known_e_holds.
