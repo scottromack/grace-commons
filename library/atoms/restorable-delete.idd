@@ -373,6 +373,7 @@ Composition note 3: A composing pattern MUST hide from readers EVERY item the at
 | `delete("p-9")`, day 40 | ok | p-9: deleted, deleted instant day 40, restore deadline day 47: one new window on |
 | `look_up("p-3")`, day 40 | standings(deleted, day 30) | as before, no write: an item already deleted keeps its deadline |
 | `list_expired()`, day 46 | items (p-3, day 30), (p-7, day 35): p-9, deleted six days ago, is not in it | as before, no write |
+| `restore("p-9")`, day 46, the database refuses the write | storage-failure | as before |
 | `restore("p-9")`, day 46 | ok | p-9: present |
 | `delete("")` | invalid-item-reference: the reference is blank | as before |
 | `delete(`a reference of 1,025 code points`)` | invalid-item-reference: over the string cap, 1,024 code points where the deployment declares none | as before |
@@ -380,7 +381,6 @@ Composition note 3: A composing pattern MUST hide from readers EVERY item the at
 | `purge("")` | invalid-item-reference | as before |
 | `look_up("")` | standings(present, blank) | as before, no write |
 | `delete("p-10")`, the database refuses the write | storage-failure | as before |
-| `restore("p-3")`, the database refuses the write | storage-failure | as before |
 | `purge("p-3")`, the database refuses the write | storage-failure | as before |
 | `look_up("p-3")`, the database cannot be read | state-unavailable | as before |
 | the deployment declares a restore window of 0 days | the instance does not start | unchanged |
