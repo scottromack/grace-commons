@@ -51,6 +51,8 @@ Must:
   # Scott, 2026-10-20; Unikraft after 1.0 (2026-11-23); 2026-12-04 8:40 PM and 2026-12-05 12:24 PM Central ("hosting is fly"); assets/design/stack.md.
   A build goes to staging first and is checked live by its links there before `grace-todo` takes it: `grace-todo-staging`, the same image on Bun with its own origin, and `grace-todo-staging-xtdb`, XTDB on a volume of its own, reached only on Fly's private network by Flycast at `grace-todo-staging-xtdb.flycast`, both stopping when idle and starting on a request.
   # Scott, 2026-12-08 3:09 PM Central ("So far these have been the only real bugs we have had, integration bugs. I say yes"); unit `build: sharing reaches staging`.
+  The used space of each XTDB volume is read once a day, and a volume 70% full is told before it is full; XTDB 2.2.1's own log, which no setting trims, adds about 25 MB a day with no call made.
+  # Planning, 2026-12-30, from the live volume's 1 GB filling in three weeks; unit `build: what fills the to-do app's database is measured, and a full disk is said before it is full`.
   Keep every secret out of the files: `SMTP_PASS` is a Fly secret.
   # UX.
   The user interface is built on shadcn/ui and its documented theme setup (ThemeProvider, defaultTheme system); dark mode follows the system preference.
