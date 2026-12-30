@@ -354,7 +354,7 @@ def main() -> int:
     check("an action that writes answers its first writing call's answer, the rules' exceptions out",
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
           and "add task" in a3["but"] and "request sign up" in a3["but"]
-          and "sign in" in a3["actions"], a3)
+          and "sign in" in a3["but"] and "sign in" not in a3["actions"], a3)    # sign in's row names its answer (Session's Issue)
     # a confirm of one record's field (App check 17) and carry a count (App check 19) went with the plain Todo's page
     # (a7d4b40e): Shared Todo holds neither form (report.md)
     check("delete list answers its first writing call's answer, List's Delete List",
