@@ -210,7 +210,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints chain id. Needs key actor id. Offers key chain id.
 
-**[Provisional Commitment](./atoms/provisional-commitment.idd)** (870 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
+**[Provisional Commitment](./atoms/provisional-commitment.idd)** (806 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
 
 - Mints commitment id. Needs key actor id; journal commitment events. Offers key commitment id.
 
@@ -306,11 +306,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints task id. Needs key list id; key actor id; journal task events. Offers key task id.
 
-**[Tenure](./atoms/tenure.idd)** (778 lines). Tenure records who holds which role in what, and since when: a person, a role such as buyer, billing contact or account manager, the thing the role is held in — a customer, a deal, a club — a start date, and an end date once the tenure ends.
+**[Tenure](./atoms/tenure.idd)** (699 lines). Tenure records who holds which role in what, and since when: a person, a role such as buyer, billing contact or account manager, the thing the role is held in — a customer, a deal, a club — a start date, and an end date once the tenure ends.
 
 - Mints tenure id. Offers key tenure id.
 
-**[Waitlist](./atoms/waitlist.idd)** (784 lines). Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns.
+**[Waitlist](./atoms/waitlist.idd)** (704 lines). Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns.
 
 - Mints spot id, waitlist id. Offers key waitlist id; key spot id.
 

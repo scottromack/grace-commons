@@ -1808,15 +1808,12 @@ TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/atoms/observation.idd",
     "library/atoms/party-identity.idd",
     "library/atoms/provenance.idd",
-    "library/atoms/provisional-commitment.idd",
     "library/atoms/recurrence.idd",
     "library/atoms/retention-window.idd",
     "library/atoms/selective-disclosure.idd",
     "library/atoms/state-machine.idd",
     "library/atoms/sweep.idd",
     "library/atoms/tamper-evidence.idd",
-    "library/atoms/tenure.idd",
-    "library/atoms/waitlist.idd",
 })
 
 _TERM_ENTRY_FIELD = re.compile(r"^(Kind|Field of|Parameter of|Member of|Projection|Role|Wire):[ \t]")
