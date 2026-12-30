@@ -680,7 +680,7 @@ Composition note 8: A composing pattern MUST NOT record a redeemer's identity on
 
 ## Example
 
-A run is one call on the capabilities of Before (`none` where there are none), each written as its name in the first table below, then `with` and the fields that differ, joined by `, `. `now` is the clock reading of the call, `2026-12-16T12:00:00Z`; an instant is `now`, `now + <n> seconds` or `now - <n> seconds`; a field that carries nothing is `none`; an input the call leaves out is `omitted`. The host supplies, for an Allocate, the token material, its digest and the capability id, written `the new capability token`, `the digest of the new capability token` and `the new capability id`, and for any other call the digest of the token the call carries, written `the digest of <the token>`.
+A run is one call on the capabilities of Before (`none` where there are none), each written as its name in the first table below, then `with` and the fields that differ, joined by `, `. Now is the clock reading of the call, `2026-12-16T12:00:00Z`; an instant is now, `now + <n> seconds` or `now - <n> seconds`; a field that carries nothing is `none`; an input the call leaves out is `omitted`. The host supplies, for an Allocate, the token material, its digest and the capability id, written `the new capability token`, `the digest of the new capability token` and `the new capability id`, and for any other call the digest of the token the call carries, written `the digest of <the token>`.
 
 The capabilities the runs name, each field by its words:
 
