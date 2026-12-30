@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { act, ATOMS, AGENTS_ACTIONS, TABLES, deploymentAction, openAgentSession } from "./app.js";
 import { runApp, type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
-import { end, fresh, kind } from "../store/fixtures.js";
+import { end, kind, shared } from "../store/fixtures.js";
 import { rt } from "../runtime/runtime.js";
 
 after(end);
@@ -16,9 +16,33 @@ let ids = 0;
 let clock = Date.parse("2026-11-30T12:00:00Z");
 const deps = (): Deps => ({ clock: () => new Date(clock).toISOString(), id: () => `id${++ids}` });
 // the deployment opens the app place before the app's first action (App permission 38, 39)
-// every store the tests make, kept for the follow-ups' check at the end of the file
-const made: (Store & { prefix?: string })[] = [];
-const store = async (): Promise<Store> => { const s = fresh(); made.push(s); for (const t of TABLES) await s.declare(t); return s; };
+// One set of tables for the file, declared once and emptied by each test (unit `tests: the hand tests of the to-do app on XTDB share
+// the one set of tables too`). The follow-ups' check reads what a test left before the next test's store erases it: `sweep` runs each
+// follow-up's front and back queries over the store the last test used and keeps what they answer, and the check at the end of
+// the file reads what the sweeps kept, from every test before it, as it read every store those tests made.
+type World = Store & { prefix?: string; sql?: any };
+let last: World | undefined, madeCount = 0;
+let pairs: { bond: string; lacks?: string; front: string; back: string }[] | undefined;
+const swept = new Map<string, { fronts: number; missing: unknown[] }>();
+const sweep = async () => {
+  const s = last; last = undefined;
+  if (kind !== "xtdb") return;
+  if (!pairs) {
+    const root = new URL("../../../", import.meta.url).pathname;
+    pairs = JSON.parse(execFileSync("python3", [`${root}tools/grace/cql_colimit.py`, `${root}library/apps/shared-todo/index.md`, "--sql"], { encoding: "utf8" }));
+  }
+  if (!s) return;
+  for (const p of pairs!) {
+    if (p.lacks) continue;
+    const rows = async (q: string) => (await s.sql.unsafe(q.replaceAll("{prefix}", s.prefix))).map((r: any) => JSON.stringify({ ...r }));
+    const front = await rows(p.front), back = new Set(await rows(p.back));
+    const got = swept.get(p.bond) ?? { fronts: 0, missing: [] };
+    got.fronts += front.length;
+    got.missing.push(...front.filter((r: string) => !back.has(r)).map((r: string) => ({ store: `${s.prefix} (the store of test ${madeCount})`, ...JSON.parse(r) })));
+    swept.set(p.bond, got);
+  }
+};
+const store = async (): Promise<Store> => { await sweep(); const s = await shared(TABLES); last = s; madeCount++; return s; };
 /** A session for a person, from Session's Issue as the sign-in row's follow-up gives it (its credential opaque). */
 const signIn = async (s: Store, who: string): Promise<string> => {
   // the caller's actor first, Actor Identity's Mint Actor Id with the id `who`: the page checks it by Read Actor (Bonds Key 22)
@@ -830,19 +854,11 @@ test("an agent key's revoke ends its delegations (Bonds Key 3; Delegation Operat
 // run on every store the tests above made. Front: every A row; back: every A row with a B row of the same values, no
 // earlier in the one commit order. Equal, the rule holds; unequal, the A rows with no B are named.
 test("the follow-ups hold on the store: front equals back (Bonds Follow-up 1, 2)", { skip: kind !== "xtdb" && "the queries run on XTDB" }, async (t) => {
-  const root = new URL("../../../", import.meta.url).pathname;
-  const pairs = JSON.parse(execFileSync("python3", [`${root}tools/grace/cql_colimit.py`, `${root}library/apps/shared-todo/index.md`, "--sql"], { encoding: "utf8" }));
-  for (const p of pairs) await t.test(p.bond, { todo: p.lacks }, async (t) => {
+  await sweep();
+  for (const p of pairs!) await t.test(p.bond, { todo: p.lacks }, async (t) => {
     if (p.lacks) return;
-    const missing: unknown[] = [];
-    let fronts = 0;
-    for (const s of made as any[]) {
-      const rows = async (q: string) => (await s.sql.unsafe(q.replaceAll("{prefix}", s.prefix))).map((r: any) => JSON.stringify({ ...r }));
-      const front = await rows(p.front), back = new Set(await rows(p.back));
-      fronts += front.length;
-      missing.push(...front.filter((r: string) => !back.has(r)).map((r: string) => ({ store: s.prefix, ...JSON.parse(r) })));
-    }
-    t.diagnostic(`${fronts} A rows on ${made.length} stores`);
+    const { fronts, missing } = swept.get(p.bond) ?? { fronts: 0, missing: [] };
+    t.diagnostic(`${fronts} A rows over ${madeCount} tests' stores`);
     assert.ok(fronts > 0, "the tests made no A row");
     assert.deepEqual(missing, [], `A rows with no B: ${JSON.stringify(missing)}`);
   });

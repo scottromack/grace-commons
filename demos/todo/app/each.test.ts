@@ -8,13 +8,14 @@ import assert from "node:assert/strict";
 import { act, ATOMS, TABLES } from "./app.js";
 import { runApp, type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
-import { end, fresh } from "../store/fixtures.js";
+import { end, shared } from "../store/fixtures.js";
 
 after(end);
 let ids = 0;
 const clock = Date.parse("2026-11-30T12:00:00Z");
 const deps = (): Deps => ({ clock: () => new Date(clock).toISOString(), id: () => `each${++ids}` });
-const store = async (): Promise<Store> => { const s = fresh(); for (const t of TABLES) await s.declare(t); return s; };
+// one set of tables for the file, declared once and emptied by each test (unit `tests: the hand tests of the to-do app on XTDB share the one set of tables too`)
+const store = async (): Promise<Store> => shared(TABLES);
 const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
 const refused = (o: any) => { assert.equal(o.tag, "left", JSON.stringify(o)); return o.value.tag; };
 const signUp = async (s: Store, email: string, name: string): Promise<{ session: string; actor: string }> => {
