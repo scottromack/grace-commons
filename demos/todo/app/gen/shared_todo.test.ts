@@ -25,6 +25,7 @@ class Stand {
   lists = new Map<string, { id: string; author: string }>();
   tasks = new Map<string, { list: string; id: string }>();
   invs = new Map<string, { token: string; id: string }>();
+  mails: any[] = [];
   deps = (): Deps => ({ clock: () => new Date(this.clock).toISOString(), id: () => `id${++this.n}` });
   static async make(): Promise<Stand> {
     const w = new Stand(); w.s = fresh();
@@ -88,10 +89,15 @@ class Stand {
   /** the author invites the person, whose email is `<name>@example.org`: the link the mail carries and the invitation's id are kept */
   async invites(name: string, list: string): Promise<void> {
     await this.person(name);
-    const l = this.lists.get(list)!, sent: any[] = [], author = await this.session(l.author), email = this.people.get(name)!.email;
-    this.ok(await act(this.s, this.deps(), "invite", author, { "list id": l.id, email }, (m) => sent.push(m)));
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
+    this.ok(await act(this.s, this.deps(), "invite", author, { "list id": l.id, email }, (m) => this.mails.push(m)));
+    await this.keeps(name, list);
+  }
+  /** the link the mail of an invitation just made carries, and the invitation's id: kept for the person, as `invites` keeps them */
+  async keeps(name: string, list: string): Promise<void> {
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
     const pending = this.ok(await act(this.s, this.deps(), "read invitations", author, { "list id": l.id }));
-    this.invs.set(`${name}|${list}`, { token: sent.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" });
+    this.invs.set(`${name}|${list}`, { token: this.mails.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" });
     this.clock += 1000;   // a second between two invitations: read invitations answers them in the order they were made
   }
   inv(name: string, list: string): { token: string; id: string } { return this.invs.get(`${name}|${list}`)!; }
@@ -167,6 +173,8 @@ class Stand {
   shapeLists(out: any): string[] {
     return out.map((l: any) => {
       assert.equal(l.authorShownName, this.who(l.author));
+      const known = this.lists.get(l.name);   // a list read by a name the stand knows is the list made under it (a renamed one is read by its new name)
+      if (known) assert.equal(l.listId, known.id);
       return `${l.name} (by ${this.who(l.author)}, ${l.pendingTaskCount} pending)`;
     });
   }
@@ -3933,4 +3941,66 @@ test("given ana has the list home and home holds milk, when ana calls clear any 
   const out = await act(w.s, w.deps(), "clear any reaction", session, { "list id": w.list("home"), "task id": "no such task" });
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, home holds milk and bo is signed in, when ana: invite(home, \"bo@example.org\") answers ok, then bo: accept(bo's link to home) answers accepted, then bo: read my lists() answers the lists: home (by ana, 1 pending), then bo: read list(home) answers the tasks: 1 milk, then bo: take(home, milk) answers the assignment's id, then bo: complete(home, milk) answers ok, then bo: rename list(home, \"mine\") answers denied (the story of Job 7, Share a list)", async () => {
+  // Job 7's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.person("bo");
+  { // row 1: ana: invite(home, "bo@example.org")
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "bo@example.org" }, (m) => w.mails.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.keeps("bo", "home");
+  assert.deepEqual(await w.invitationsOf("ana", "home"), ["bo@example.org"]);
+  }
+  { // row 2: bo: accept(bo's link to home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const answer = w.ok(out);
+  assert.equal(answer?.tag ?? answer, "accepted");
+  assert.deepEqual(await w.invitationsOf("ana", "home"), []);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
+  }
+  { // row 3: bo: read my lists()
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 1 pending)"]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: bo: take(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  assert.equal(typeof w.ok(out), "string");
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
+  }
+  { // row 6: bo: complete(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: "bo", due: null, mark: null, reaction: null }]);
+  }
+  { // row 7: bo: rename list(home, "mine")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "mine" });
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
 });

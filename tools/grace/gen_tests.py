@@ -1715,6 +1715,7 @@ class Stand {{
   lists = new Map<string, {{ id: string; author: string }}>();
   tasks = new Map<string, {{ list: string; id: string }}>();
   invs = new Map<string, {{ token: string; id: string }}>();
+  mails: any[] = [];
   deps = (): Deps => ({{ clock: () => new Date(this.clock).toISOString(), id: () => `id${{++this.n}}` }});
   static async make(): Promise<Stand> {{
     const w = new Stand(); w.s = fresh();
@@ -1778,10 +1779,15 @@ class Stand {{
   /** the author invites the person, whose email is `<name>@example.org`: the link the mail carries and the invitation's id are kept */
   async invites(name: string, list: string): Promise<void> {{
     await this.person(name);
-    const l = this.lists.get(list)!, sent: any[] = [], author = await this.session(l.author), email = this.people.get(name)!.email;
-    this.ok(await act(this.s, this.deps(), "invite", author, {{ "list id": l.id, email }}, (m) => sent.push(m)));
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
+    this.ok(await act(this.s, this.deps(), "invite", author, {{ "list id": l.id, email }}, (m) => this.mails.push(m)));
+    await this.keeps(name, list);
+  }}
+  /** the link the mail of an invitation just made carries, and the invitation's id: kept for the person, as `invites` keeps them */
+  async keeps(name: string, list: string): Promise<void> {{
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
     const pending = this.ok(await act(this.s, this.deps(), "read invitations", author, {{ "list id": l.id }}));
-    this.invs.set(`${{name}}|${{list}}`, {{ token: sent.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" }});
+    this.invs.set(`${{name}}|${{list}}`, {{ token: this.mails.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" }});
     this.clock += 1000;   // a second between two invitations: read invitations answers them in the order they were made
   }}
   inv(name: string, list: string): {{ token: string; id: string }} {{ return this.invs.get(`${{name}}|${{list}}`)!; }}
@@ -1857,6 +1863,8 @@ class Stand {{
   shapeLists(out: any): string[] {{
     return out.map((l: any) => {{
       assert.equal(l.authorShownName, this.who(l.author));
+      const known = this.lists.get(l.name);   // a list read by a name the stand knows is the list made under it (a renamed one is read by its new name)
+      if (known) assert.equal(l.listId, known.id);
       return `${{l.name}} (by ${{this.who(l.author)}}, ${{l.pendingTaskCount}} pending)`;
     }});
   }}
@@ -1926,7 +1934,10 @@ def runs_of(text: str) -> list[tuple[str, str, list[list[str]]]]:
     out, action, lead, rows = [], None, "", []
     for line in (m.group(1) if m else "").splitlines():
         h = re.match(r"The runs of ([a-z][a-z ]*?)[,.]", line)
-        if h:
+        if line.startswith("#") and action:      # a heading ends the table of runs above it (a job's story, below, has its own)
+            out.append((action, lead, rows))
+            action, lead, rows = None, "", []
+        elif h:
             if action:
                 out.append((action, lead, rows))
             action, lead, rows = h.group(1), line.strip(), []
@@ -1942,6 +1953,30 @@ def runs_of(text: str) -> list[tuple[str, str, list[list[str]]]]:
 def app_runs(text: str) -> list[tuple[str, list[list[str]]]]:
     """An app's tables of runs: the action and its rows (Before, Run, Answer, After)."""
     return [(action, rows) for action, _, rows in runs_of(text)]
+
+
+def stories_of(text: str) -> list[tuple[int, str, list[list[str]]]]:
+    """Each job's story of an app's Example: under a `### Job <n>, <title>` heading, a paragraph beginning `The story of Job <n>,`
+    and one table of four columns (Before, Run, Answer, After): the job, its title and its rows. Before stands in the first row
+    alone; every row after it leaves Before empty, since what stands before it is what the row above left (unit `tests: one
+    job of the to-do app told as a story on its page, and its test printed from it`)."""
+    m = re.search(r"^## Example\n((?:(?!^## ).*\n)*)", text, re.M)
+    out, job, title, rows, told = [], None, "", [], False
+    for line in (m.group(1) if m else "").splitlines():
+        h = re.match(r"### Job (\d+), (.+?)\s*$", line)
+        if line.startswith("#"):
+            if job is not None:
+                out.append((job, title, rows))
+            job, title, rows, told = (int(h[1]), h[2], [], False) if h else (None, "", [], False)
+        elif job is not None and re.match(rf"The story of Job {job},", line):
+            told = True
+        elif job is not None and told and line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 4 and cells[1] != "Run" and not set(cells[1]) <= set("-: "):
+                rows.append(cells)
+    if job is not None:
+        out.append((job, title, rows))
+    return out
 
 
 def js(s: str) -> str:
@@ -1969,8 +2004,38 @@ def gen_app(page: Path) -> tuple[str, list[str]]:
                 tests.append(app_test(action, before, run, answer, after, inputs[action], calls[action], caps, text))
             except Stop as e:
                 stops.append(f"the runs of {action}, `{run}`: {e}")
+    for job, title, table in stories_of(text):
+        try:
+            tests.append(story_test(job, title, table, inputs, caps))
+        except Stop as e:
+            stops.append(f"the story of Job {job}: {e}")
     head = APP_HEAD.format(app=page.parent.name)
     return head + "\n" + "\n\n".join(tests) + "\n", stops
+
+
+def story_test(job: int, title: str, table: list[list[str]], inputs: dict[str, list[str]], caps: dict[str, int]) -> str:
+    """One test for a job's story: its rows one after another on one store, the first row's Before made first, each row's call
+    made by its person, its answer and what stands after read as a row of the actions' runs reads them (`app_step`); the
+    store each row's `unchanged` is held to is the store the call found."""
+    if not table or not table[0][0]:
+        raise Stop("the first row's Before is empty")
+    body = ["  const w = await Stand.make();"]
+    facts, given = app_before(table[0][0])
+    body += facts
+    said = []
+    for n, (before, run, answer, after) in enumerate(table, 1):
+        if n > 1 and before:
+            raise Stop(f"row {n} has a Before: only the first row's stands, the rest leave it empty")
+        m = re.fullmatch(r"(?:no session|\w+): ([a-z ]+)\(.*\)", run)
+        if not m or m[1].strip() not in inputs:
+            raise Stop(f"row {n}: a Run of an action the Actions table does not name (`{run}`)")
+        step, _, _, ans = app_step(m[1].strip(), given, run, answer, after, inputs[m[1].strip()], caps, story=True)
+        body += [f"  {{ // row {n}: {run}"] + step + ["  }"]
+        said.append(f"{run} answers {ans}")
+    plain = ["a week and a second have passed" if f == "a week and a second pass" else f for f in given]
+    gv = plain[0] if len(plain) == 1 else ", ".join(plain[:-1]) + " and " + plain[-1]
+    name = f"given {gv}, when {said[0]}, " + ", ".join(f"then {x}" for x in said[1:]) + f" (the story of Job {job}, {title})"
+    return f"test({js(name)}, async () => {{\n  // Job {job}'s story, the page's own table, one run after another on one store\n" + "\n".join(body) + "\n});"
 
 
 def app_labels(action: str, tag: str | None, calls: str) -> str:
@@ -1997,11 +2062,10 @@ def read_item(item: str) -> str:
     return f"{{ place: {mi[1]}, words: {js(mi[2])}, " + ", ".join(f"{k}: {js(v) if v else 'null'}" for k, v in f.items()) + " }"
 
 
-def app_test(action: str, before: str, run: str, answer: str, after: str, names: list[str], calls: str,
-             caps: dict[str, int], text: str) -> str:
-    body = ["  const w = await Stand.make();"]
+def app_before(before: str) -> tuple[list[str], list[str]]:
+    """What stands before a run, from its Before cell: the lines of the test that make it, and the facts in the page's words."""
+    body: list[str] = []
     given: list[str] = []
-    people: set[str] = set()
     for fact in [f.strip() for f in before.split(";")]:
         given.append(fact)
         if m := re.fullmatch(r"(\w+) has the list (\w+)", fact):
@@ -2040,6 +2104,15 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append("  w.passes();")
         else:
             raise Stop(f"a fact of Before in no form: `{fact}`")
+    return body, given
+
+
+def app_step(action: str, given: list[str], run: str, answer: str, after: str, names: list[str],
+             caps: dict[str, int], story: bool = False) -> tuple[list[str], str, list[str], str]:
+    """One call of a run, from its Run, Answer and After cells: the lines of the test that make it and check its answer and what
+    stands after, who makes it, what it says of its inputs and the answer. In a job's story (`story`) the call of invite hands
+    its mail to the stand, and a successful one keeps the link for the person it names."""
+    body: list[str] = []
     m = re.fullmatch(r"(no session|\w+): ([a-z ]+)\((.*)\)", run)
     if not m or m[2].strip() != action:
         raise Stop("a Run in no form (`<who>: <action>(<inputs>)`)")
@@ -2091,7 +2164,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
     sess = "null" if who == "no session" else "await w.session(" + js(who) + ")"
     body.append(f"  const session = {sess};")
     body.append("  const before = await w.everything();")
-    body.append(f"  const out = await act(w.s, w.deps(), {js(action)}, session, {{ {', '.join(ins)} }});")
+    mail = ", (m) => w.mails.push(m)" if story and action == "invite" else ""
+    body.append(f"  const out = await act(w.s, w.deps(), {js(action)}, session, {{ {', '.join(ins)} }}{mail});")
     # the answer
     ans = answer.strip()
     if ans == "the new task's id":
@@ -2123,6 +2197,11 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
     elif ans == "ok":
         body.append("  const answer = w.ok(out);")
         body.append('  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));')
+        if story and action == "invite":      # the link the mail carried, for the person the email is of
+            mi = re.fullmatch(r'"(\w+)@example\.org"', args[1]) if len(args) > 1 else None
+            if not mi:
+                raise Stop(f"an invite of a story to an email no person's (`<person>@example.org`): `{run}`")
+            body.append(f"  await w.keeps({js(mi[1])}, {js(args[0])});")
     elif ans in ("accepted", "declined"):
         body.append("  const answer = w.ok(out);")
         body.append(f'  assert.equal(answer?.tag ?? answer, {js(ans)});')
@@ -2161,6 +2240,16 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.authors({js(m3[1])}, {js(m3[2])});")
         else:
             raise Stop(f"an After in no form: `{after}`")
+    return body, who, said, ans
+
+
+def app_test(action: str, before: str, run: str, answer: str, after: str, names: list[str], calls: str,
+             caps: dict[str, int], text: str) -> str:
+    body = ["  const w = await Stand.make();"]
+    facts, given = app_before(before)
+    body += facts
+    step, who, said, ans = app_step(action, given, run, answer, after, names, caps)
+    body += step
     plain = [re.sub(r"(\w+) holds (.+)", lambda x: f"{x[1]} holds " + re.sub(r", (?=[^,]*$)", " and ", x[2]).replace(",", ",")
                     if "," in x[2] else x[0], f) for f in given]
     plain = ["a week and a second have passed" if f == "a week and a second pass" else f for f in plain]

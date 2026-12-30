@@ -107,7 +107,11 @@ def app_tests() -> list[str]:
             ('await w.invitationsOf("ana", "home")', "the invitations a person then reads"),
             ('await w.claimsOf("home", "milk")', "the claims a task then has"),
             ('w.inv("bo", "home").token', "an invitation's link, as the mail carried it"),
-            ('due: "2026-12-12", mark: null', "a task with a due day, its mark read")):
+            ('due: "2026-12-12", mark: null', "a task with a due day, its mark read"),
+            ('{ // row 2: bo: accept(bo\'s link to home)', "a job's story: one block for each row, one store"),
+            ('(m) => w.mails.push(m));', "a story's call of invite handing its mail to the stand"),
+            ('await w.keeps("bo", "home");', "the link an invite of a story leaves for a later row"),
+            (' (the story of Job 7, Share a list)", async', "a story's test, named given, when and then, and the job")):
         if want not in src:
             fails.append(f"the app: missing {why}: {want}")
     for t in re.findall(r'^test\((".*?"), async', src, re.M):
@@ -127,7 +131,12 @@ def app_tests() -> list[str]:
                 ("milk is due 2026-12-01;", "milk is due soon;", "a due day in no form"),
                 ("home's milk claims read: ana active", "home's milk claims: ana active", "a claims fact in no form"),
                 ("(held by ana), 2 eggs; home's milk", "(held ana), 2 eggs; home's milk", "a mark of a task in no form"),
-                ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not")):
+                ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not"),
+                ("| | bo: read my lists() |", "| ana has the list work | bo: read my lists() |", "a story row after the first with a Before of its own"),
+                ("| | bo: take(home, milk) |", "| | bo: snatch(home, milk) |", "a story row of an action the Actions table has not"),
+                ("| ana has the list home; home holds milk; bo is signed in | ana: invite(home, \"bo@example.org\") |",
+                 "| ana has the list home; home holds milk; bo is signed in | ana: invite(home, \"bo@elsewhere.net\") |", "an invite of a story to an email no person's"),
+                ("The story of Job 7,", "The tale of Job 7,", "a story with no lead-in of its own")):
             p = Path(d) / "shared-todo" / "index.md"
             p.parent.mkdir(exist_ok=True)
             if old not in text:
