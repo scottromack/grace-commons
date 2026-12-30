@@ -107,7 +107,34 @@ def app_tests() -> list[str]:
             ('await w.invitationsOf("ana", "home")', "the invitations a person then reads"),
             ('await w.claimsOf("home", "milk")', "the claims a task then has"),
             ('w.inv("bo", "home").token', "an invitation's link, as the mail carried it"),
-            ('due: "2026-12-12", mark: null', "a task with a due day, its mark read")):
+            ('due: "2026-12-12", mark: null', "a task with a due day, its mark read"),
+            ('await w.asks("dee", "sign-up link");', "a person who asked to sign up"),
+            ('await w.invites("dee", "home", false);', "a person invited by email who holds no account"),
+            ('await w.resetsTo("ana", "a new pass phrase long");', "a password reset by the mailed link"),
+            ('await w.deletes("ana");', "an account deleted before the call"),
+            ('await w.providerPerson("dee", "google", "g-1");', "a person a provider signed up"),
+            ('await w.makesAgent("ana", "bot");', "an agent made before the call"),
+            ('await w.keys("bot");', "an agent that holds a key"),
+            ('w.link("dee", "sign-up link").token', "a link token, as the mail carried it"),
+            ('"\\u{1F600}".repeat(14)', "a password of emoji, counted in code points"),
+            ('"a".repeat(254) + "@example.org"', "an email one over the cap, the cap read from Profile's page"),
+            ('"x".repeat(65)', "a user name one over the cap, the cap read from Profile's page"),
+            ('await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), input.password, issued);', "a session an answer carries, kept for the person"),
+            ('assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["sign-up link", "dee@example.org"]]);', "the one mail a call handed the transport"),
+            ('assert.equal(sent.length, 0);', "no mail"),
+            ('await w.canSignIn("dee", "dee pass phrase long");', "a person who can sign in"),
+            ('await w.cannotSignIn("ana", "ana pass phrase long");', "a person who cannot sign in"),
+            ('await w.ended("ana");', "the sessions a call ended"),
+            ('await w.stands("bo");', "the sessions a call left standing"),
+            ('await w.holdsSession("dee");', "the session an answer carries"),
+            ('await w.emailReads("dee", "dee@example.org");', "the email a person then reads"),
+            ('await w.accountGone("ana");', "an account that is gone"),
+            ('assert.equal(await w.credentials("dee", "google"), 1);', "the credentials of a provider a person holds"),
+            ('assert.deepEqual(await w.agentsOf("ana"), ["bot (no key, no lists)"]);', "the agents a person reads, each by its name, key and lists"),
+            ('assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), true);', "a key that opens a session"),
+            ('const opened = await openAgentSession(w.s, w.deps(), w.agents.get("bot")!.keys.at(-1)!);', "the connector's sign in by a key"),
+            ('assert.equal(out.value.value?.tag, "exhausted");', "a refusal that carries its failure"),
+            ('w.deleted.add("ana");', "a person who has left")):
         if want not in src:
             fails.append(f"the app: missing {why}: {want}")
     for t in re.findall(r'^test\((".*?"), async', src, re.M):
@@ -127,6 +154,15 @@ def app_tests() -> list[str]:
                 ("milk is due 2026-12-01;", "milk is due soon;", "a due day in no form"),
                 ("home's milk claims read: ana active", "home's milk claims: ana active", "a claims fact in no form"),
                 ("(held by ana), 2 eggs; home's milk", "(held ana), 2 eggs; home's milk", "a mark of a task in no form"),
+                ("| dee asked to sign up | no session: finish sign up(dee's sign-up link,", "| dee begged to sign up | no session: finish sign up(dee's sign-up link,", "a person's ask in no form"),
+                ("dee's password, \"Dee\") | a session |", "dee's password, \"Dee\") | a cookie |", "a session answer in no form"),
+                ("dee can sign in with dee's password; dee's email reads", "dee can sign in with her password; dee's email reads", "a password in no form"),
+                ("finish sign up(dee's sign-up link, \"eve@example.org\"", "finish sign up(dee's welcome link, \"eve@example.org\"", "a link token in no form"),
+                ("| ana: delete account() | ok | ana's account is gone; home is gone |", "| ana: delete account() | ok | ana's account is over; home is gone |", "an account fact in no form"),
+                ("| ana made the agent bot | ana: issue agent key(bot) | the bearer key | bot's key opens a session;", "| ana made bot an agent | ana: issue agent key(bot) | the bearer key | bot's key opens a session;", "an agent's making in no form"),
+                ("bot's key opens a session; ana's agents read: bot (key, no lists)", "bot's key works; ana's agents read: bot (key, no lists)", "an agent's key fact in no form"),
+                ("a sign-up link was mailed to dee@example.org |", "a sign-up link was sent to dee@example.org |", "a mail in no form"),
+                ("| the connector: agent sign in(bot's key) |", "| the connector: agent sign in(bot's lock) |", "a key in no form"),
                 ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not")):
             p = Path(d) / "shared-todo" / "index.md"
             p.parent.mkdir(exist_ok=True)
