@@ -1694,7 +1694,7 @@ APP_HEAD = '''// Note: this is an automatically generated file. Do not edit.
 // and what stands after. The rules a row rests on are in the comment under its name.
 import {{ after, test }} from "node:test";
 import assert from "node:assert/strict";
-import {{ act, TABLES }} from "../app.js";
+import {{ act, ATOMS, TABLES }} from "../app.js";
 import {{ type Deps }} from "../../store/runner.js";
 import {{ type Store }} from "../../store/store.js";
 import {{ end, fresh }} from "../../store/fixtures.js";
@@ -1740,11 +1740,25 @@ class Stand {{
     this.lists.set(list, {{ id: this.ok(await act(this.s, this.deps(), "make list", await this.session(name), {{ name: list }})), author: name }});
   }}
   async holds(list: string, words: string[]): Promise<void> {{
-    for (const w of words) {{
+    for (const item of words) {{
+      const [, w, note] = /^(.+?)(?: \\(note: (.+)\\))?$/.exec(item)!;
       const id = this.ok(await act(this.s, this.deps(), "add task", await this.session(this.lists.get(list)!.author),
-        {{ "list id": this.lists.get(list)!.id, description: w }}));
+        {{ "list id": this.lists.get(list)!.id, description: w, ...(note ? {{ note }} : {{}}) }}));
       this.tasks.set(w, {{ list, id }});
     }}
+  }}
+  /** a second task of the same words, added while the first (done) stands: the first is then `the first <words>` */
+  async again(words: string): Promise<void> {{
+    const first = this.tasks.get(words)!;
+    this.tasks.set(`the first ${{words}}`, first);
+    const id = this.ok(await act(this.s, this.deps(), "add task", await this.session(this.lists.get(first.list)!.author),
+      {{ "list id": this.lists.get(first.list)!.id, description: words }}));
+    this.tasks.set(words, {{ list: first.list, id }});
+  }}
+  async takesOut(words: string): Promise<void> {{
+    const t = this.tasks.get(words)!;
+    this.ok(await act(this.s, this.deps(), "delete task", await this.session(this.lists.get(t.list)!.author),
+      {{ "list id": this.lists.get(t.list)!.id, "task id": t.id }}));
   }}
   async joins(name: string, list: string): Promise<void> {{
     await this.person(name);
@@ -1769,13 +1783,48 @@ class Stand {{
   async everything(): Promise<unknown> {{
     const snap = await this.s.snapshot(); return Promise.all(TABLES.map((t) => this.s.readSet(snap, t, [])));
   }}
-  /** what the author reads from read list: each task with its place, its words, its note and who checked it off */
+  who(actor: string): string {{ return [...this.people].find(([, p]) => p.actor === actor)![0]; }}
+  /** the tasks of a read list's answer: each with its place, its words, its note and who checked it off, whose shown name
+   *  is the person's own, and a pending task carries none */
+  shape(out: any): Read[] {{
+    return out.tasks.map((t: any) => {{
+      const done = t.state.tag === "done";
+      assert.equal("completedByShownName" in t, done);
+      if (done) assert.equal(t.completedByShownName, this.who(t.completedBy.value));
+      return {{ place: t.place, words: t.description, note: t.note.tag === "given" ? t.note.value : null,
+        doneBy: done ? this.who(t.completedBy.value) : null }};
+    }});
+  }}
+  /** what the author reads from read list */
   async reads(list: string): Promise<Read[]> {{
     const l = this.lists.get(list)!;
-    const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }}));
-    const who = (actor: string) => [...this.people].find(([, p]) => p.actor === actor)![0];
-    return out.tasks.map((t: any) => ({{ place: t.place, words: t.description, note: t.note.tag === "given" ? t.note.value : null,
-      doneBy: t.state.tag === "done" ? who(t.completedBy.value) : null }}));
+    return this.shape(this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }})));
+  }}
+  /** the lists a person reads from read my lists, in the person's order: each with its name, its author, whose shown name is
+   *  the author's own, and the count of its pending tasks */
+  shapeLists(out: any): string[] {{
+    return out.map((l: any) => {{
+      assert.equal(l.authorShownName, this.who(l.author));
+      return `${{l.name}} (by ${{this.who(l.author)}}, ${{l.pendingTaskCount}} pending)`;
+    }});
+  }}
+  async listsOf(person: string): Promise<string[]> {{
+    return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}})));
+  }}
+  /** nothing of the list stands: read list does not know it, and no record of the tasks, their order or the list names it */
+  async gone(list: string): Promise<void> {{
+    const l = this.lists.get(list)!;
+    assert.equal(this.refused(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }})), "notKnown");
+    const ids = [l.id, ...[...this.tasks.values()].filter((t) => t.list === list).map((t) => t.id)];
+    const text = JSON.stringify(await this.everything());
+    for (const id of ids) assert.ok(!text.includes(`"${{id}}"`), `${{id}} still stands`);
+  }}
+  /** the person holds the list's two scopes, author and member, from two grants */
+  async authors(person: string, list: string): Promise<void> {{
+    const rows = (await this.s.readSet(await this.s.snapshot(), ATOMS.Permissions.table, [])).map((g: any) => g.record);
+    const mine = rows.filter((g: any) => g.subjectRef === this.people.get(person)!.actor && g.actionScope.startsWith(`${{this.list(list)}}:`))
+      .map((g: any) => g.actionScope).sort();
+    assert.deepEqual(mine, [`${{this.list(list)}}:author`, `${{this.list(list)}}:member`]);
   }}
 }}
 '''
@@ -1783,11 +1832,13 @@ class Stand {{
 
 def split_top(s: str) -> list[str]:
     """`home, "milk, eggs", x` split at the commas outside a quoted string."""
-    out, cur, q = [], "", False
+    out, cur, q, depth = [], "", False, 0
     for ch in s:
         if ch == '"':
             q = not q
-        if ch == "," and not q:
+        if not q:
+            depth += (ch == "(") - (ch == ")")
+        if ch == "," and not q and depth == 0:
             out.append(cur.strip())
             cur = ""
         else:
@@ -1835,6 +1886,7 @@ def gen_app(page: Path) -> tuple[str, list[str]]:
     inputs = {a: [p["name"] for p in (R.row_inputs(i) or [])] for a, _, i in rows}
     calls = {a: c for a, c, _ in rows}
     caps = page_caps(R.build_lexicon(ROOT / "library" / "atoms" / "task.idd"))
+    caps["nameCap"] = page_caps(R.build_lexicon(ROOT / "library" / "atoms" / "list.idd"))["stringCap"]
     tests, stops = [], []
     for action, table in app_runs(text):
         if action not in inputs:
@@ -1857,6 +1909,16 @@ def app_labels(action: str, tag: str | None, calls: str) -> str:
     return ", ".join(cites)
 
 
+def read_item(item: str) -> str:
+    """`1 milk (note: the oat kind) (done by bo)` as the test's own record of a task."""
+    mi = re.fullmatch(r"(\d+) (.+?)(?: \((note: .+|done by \w+)\))?", item.strip())
+    if not mi:
+        raise Stop(f"a task of After in no form: `{item}`")
+    note = mi[3][6:] if mi[3] and mi[3].startswith("note: ") else None
+    done = mi[3][8:] if mi[3] and mi[3].startswith("done by ") else None
+    return f"{{ place: {mi[1]}, words: {js(mi[2])}, note: {js(note) if note else 'null'}, doneBy: {js(done) if done else 'null'} }}"
+
+
 def app_test(action: str, before: str, run: str, answer: str, after: str, names: list[str], calls: str,
              caps: dict[str, int], text: str) -> str:
     body = ["  const w = await Stand.make();"]
@@ -1876,6 +1938,10 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.done({js(m[1])}{', ' + js(m[2]) if m[2] else ''});")
         elif m := re.fullmatch(r"(\w+) is deleted", fact):
             body.append(f"  await w.removes({js(m[1])});")
+        elif m := re.fullmatch(r"(\w+) is removed", fact):
+            body.append(f"  await w.takesOut({js(m[1])});")
+        elif m := re.fullmatch(r"another (\w+) is added", fact):
+            body.append(f"  await w.again({js(m[1])});")
         elif fact == "a week and a second pass":
             body.append("  w.passes();")
         else:
@@ -1883,7 +1949,7 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
     m = re.fullmatch(r"(no session|\w+): ([a-z ]+)\((.*)\)", run)
     if not m or m[2].strip() != action:
         raise Stop("a Run in no form (`<who>: <action>(<inputs>)`)")
-    who, args = m[1], split_top(m[3])
+    who, args = m[1], (split_top(m[3]) if m[3].strip() else [])
     if len(args) > len(names):
         raise Stop("more inputs than the action's row names")
     ins, said = [], []
@@ -1897,9 +1963,12 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             else:
                 ins.append(f'"task id": w.task({js(a)})')
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
-        elif re.fullmatch(r"a (description|note) one over the cap", a):
+        elif re.fullmatch(r"a (description|note|name) one over the cap", a):
             kind = re.match(r"a (\w+)", a)[1]
-            ins.append(f'{"description" if kind == "description" else "note"}: "x".repeat({caps[kind + "Cap"] + 1})')
+            ins.append(f'{js(name) if " " in name else name}: "x".repeat({caps[kind + "Cap"] + 1})')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif re.fullmatch(r"-?\d+", a):
+            ins.append(f'{js(name) if " " in name else name}: {a}')
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
         elif re.fullmatch(r'"[^"]*"', a):
             ins.append(f'{js(name) if " " in name else name}: {js(json.loads(a))}')
@@ -1920,6 +1989,24 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
         words = re.search(r'\(\w+, "([^"]*)"', run)[1].strip()
         body.append(f"  assert.ok(![...w.tasks.values()].some((t) => t.id === id));")
         body.append(f"  w.tasks.set({js(words)}, {{ list: {js(args[0])}, id }});")
+    elif ans == "the new list's id":
+        body.append("  const id = w.ok(out);")
+        body.append("  assert.equal(typeof id, \"string\");")
+        body.append("  assert.ok(![...w.lists.values()].some((l) => l.id === id));")
+        body.append(f"  w.lists.set({js(json.loads(args[0]))}, {{ id, author: {js(who)} }});")
+    elif m2 := re.fullmatch(r"the place (\d+)", ans):
+        body.append(f"  assert.equal(w.ok(out), {m2[1]});")
+    elif ans == "no lists":
+        body.append("  assert.deepEqual(w.shapeLists(w.ok(out)), []);")
+    elif m2 := re.fullmatch(r"the lists: (.+)", ans):
+        for item in split_top(m2[1]):
+            if not re.fullmatch(r".+ \(by \w+, \d+ pending\)", item):
+                raise Stop(f"a list of an Answer in no form (`<name> (by <person>, <n> pending)`): `{item}`")
+        body.append(f"  assert.deepEqual(w.shapeLists(w.ok(out)), {js(split_top(m2[1]))});")
+    elif m2 := re.fullmatch(r"the tasks: (.+)", ans):
+        body.append(f"  assert.deepEqual(w.shape(w.ok(out)), [{', '.join(read_item(i) for i in split_top(m2[1]))}]);")
+    elif ans == "no tasks":
+        body.append("  assert.deepEqual(w.shape(w.ok(out)), []);")
     elif m2 := re.fullmatch(r"the id of (.+)", ans):
         body.append(f"  assert.equal(w.ok(out), w.task({js(m2[1])}));")
     elif ans == "ok":
@@ -1928,27 +2015,30 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
         body.append(f"  assert.equal(w.refused(out), {js(T.lower_camel(ans))});")
     else:
         raise Stop(f"an Answer in no form: `{ans}`")
-    # what stands after
-    if after.strip() == "unchanged":
-        body.append("  assert.deepEqual(await w.everything(), before);")
-    elif m3 := re.fullmatch(r"(\w+) reads: (.+)", after.strip()):
-        reads = []
-        for item in split_top(m3[2]):
-            mi = re.fullmatch(r"(\d+) (.+?)(?: \((note: .+|done by \w+)\))?", item)
-            if not mi:
-                raise Stop(f"a task of After in no form: `{item}`")
-            note = mi[3][6:] if mi[3] and mi[3].startswith("note: ") else None
-            done = mi[3][8:] if mi[3] and mi[3].startswith("done by ") else None
-            reads.append(f"{{ place: {mi[1]}, words: {js(mi[2])}, note: {js(note) if note else 'null'}, doneBy: {js(done) if done else 'null'} }}")
-        body.append(f"  assert.deepEqual(await w.reads({js(m3[1])}), [{', '.join(reads)}]);")
-    else:
-        raise Stop(f"an After in no form: `{after}`")
+    # what stands after: `unchanged`, or facts joined by `; `
+    for fact in [f.strip() for f in after.split(";")]:
+        if fact == "unchanged":
+            body.append("  assert.deepEqual(await w.everything(), before);")
+        elif m3 := re.fullmatch(r"(\w+) reads: (.+)", fact):
+            body.append(f"  assert.deepEqual(await w.reads({js(m3[1])}), [{', '.join(read_item(i) for i in split_top(m3[2]))}]);")
+        elif m3 := re.fullmatch(r"(\w+)'s lists read: (.+)", fact):
+            lists = [] if m3[2] == "none" else split_top(m3[2])
+            for item in lists:
+                if not re.fullmatch(r".+ \(by \w+, \d+ pending\)", item):
+                    raise Stop(f"a list of an After in no form (`<name> (by <person>, <n> pending)`): `{item}`")
+            body.append(f"  assert.deepEqual(await w.listsOf({js(m3[1])}), {js(lists)});")
+        elif m3 := re.fullmatch(r"(\w+) is gone", fact):
+            body.append(f"  await w.gone({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+) is author and member of (\w+)", fact):
+            body.append(f"  await w.authors({js(m3[1])}, {js(m3[2])});")
+        else:
+            raise Stop(f"an After in no form: `{after}`")
     plain = [re.sub(r"(\w+) holds (.+)", lambda x: f"{x[1]} holds " + re.sub(r", (?=[^,]*$)", " and ", x[2]).replace(",", ",")
                     if "," in x[2] else x[0], f) for f in given]
     plain = ["a week and a second have passed" if f == "a week and a second pass" else f for f in plain]
     gv = plain[0] if len(plain) == 1 else ", ".join(plain[:-1]) + " and " + plain[-1]
     then = "nothing changes" if after.strip() == "unchanged" else after.strip().replace(" reads: ", " reads ")
-    name = (f"given {gv}, when {who if who != 'no session' else 'no one'} calls {action} {' '.join(said)}, "
+    name = (f"given {gv}, when {who if who != 'no session' else 'no one'} calls {action}{' ' + ' '.join(said) if said else ''}, "
             f"then it answers {ans} and {then}")
     cite = app_labels(action, None, calls)
     return f"test({js(name)}, async () => {{\n  // rules: {cite}\n" + "\n".join(body) + "\n});"
