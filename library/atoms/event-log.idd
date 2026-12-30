@@ -176,7 +176,7 @@ An [Append] is not undone: Invariant 1.1 and Invariant 2.1 keep the event it wro
 Each example names the stream the app supplies at the seam; the call itself carries only its data.
 
 - On the stream `ledger`, `append(65_537_bytes_of_data)` → rejected invalid-payload (the data is over the default max payload size, 65,536 bytes; configurable per instance).
-- On the stream `ledger`, `append(the bytes of three spaces)` → accepted; answers an event id and a sequence number: white space alone is data, and no byte it holds makes it omitted (Operation 1, Non-goal 18).
+- On the stream `ledger`, `append(the bytes of three spaces)` → accepted; answers an event id and a sequence number: white space alone is data, since a sequence of bytes EQUALS blank only where it is absent (Operation 1, GRACE-lang Term blank).
 - On the stream `ledger`, `append(42)`, or an append that carries no data → rejected invalid-payload (Operation 22): the call carries no sequence of bytes, and an empty sequence of bytes is the call that is accepted (Operation 6).
 - With no stream supplied, or an empty one, `append(the bytes encoding {type: "deposit", amount: 500})` → rejected invalid-stream (Operation 25); nothing lands.
 - On the stream `ledger`, `append(the bytes encoding {type: "deposit", amount: 500})` → accepted; answers `event_id e1` and `sequence_number 1`.
@@ -383,7 +383,7 @@ Non-goal 13: The atom MUST NOT collapse events into a snapshot.
 Non-goal 14: The atom MUST NOT push an event to a subscriber.
 Non-goal 15: The atom MUST NOT append two events in one call to [Append].
 Non-goal 17: The atom MUST NOT order events across streams.
-Non-goal 18: The atom MUST NOT read data as omitted from the bytes data holds.
+Deleted: Non-goal 18. GRACE-lang Term blank owns it.
 ```
 
 NOTE: the owners — [Retention Window](./retention-window.idd) (Non-goal 1, Non-goal 2) and a Storage Tier *(forthcoming)* for cold events; [Tamper Evidence](./tamper-evidence.idd) (Non-goal 3, Non-goal 4); [Actor Identity](./actor-identity.idd) (Non-goal 5, Non-goal 6); a Reverse Index *(forthcoming)* (Non-goal 7, Non-goal 8); a Consensus pattern *(forthcoming)* (Non-goal 10); a Schema Evolution pattern *(forthcoming)* (Non-goal 12); a Snapshot pattern *(forthcoming)* (Non-goal 13); a Change Feed pattern *(forthcoming)* (Non-goal 14); [Erasable Content](./erasable-content.idd) (Erasure 2, Erasure 3).
@@ -534,7 +534,7 @@ formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capab
 last gate: 2026-12-29 — Final Critique 29, a delta round, frozen at 623cb375 — foundational count 1, not clean
 foundational: 2026-12-29 — Final Critique 29 — data of white space alone was read as omitted data by Operation 22 through Term omitted and Term blank, and the only sentence that said otherwise stood in a Term, which carries no force, so one build refused the call and another landed it (Operation 22, Term omitted, Term data, Non-goal 11)
 
-retired labels: 34
+retired labels: 35
 open: none
 ```
 
