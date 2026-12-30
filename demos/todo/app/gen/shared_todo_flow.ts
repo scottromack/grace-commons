@@ -38,11 +38,19 @@ export const flows = {
    },
    {
     "atom": "Permissions",
-    "action": "Grant"
+    "action": "Grant",
+    "when": {
+     "call": 2,
+     "answers": "holds a list of one or more grants"
+    }
    },
    {
     "atom": "Permissions",
-    "action": "Grant"
+    "action": "Grant",
+    "when": {
+     "call": 2,
+     "answers": "holds a list of one or more grants"
+    }
    },
    {
     "atom": "list Ordering",
@@ -52,6 +60,10 @@ export const flows = {
    {
     "atom": "list Ordering",
     "action": "Place Item",
+    "when": {
+     "call": 2,
+     "answers": "holds a list of one or more grants"
+    },
     "of": "Ordering"
    }
   ],
@@ -642,27 +654,55 @@ export const flows = {
    },
    {
     "atom": "Permissions",
-    "action": "Permitted"
+    "action": "Permitted",
+    "when": {
+     "call": 4,
+     "answers": "assignment"
+    }
    },
    {
     "atom": "Assignment",
-    "action": "Recall For Task"
-   },
-   {
-    "atom": "Permissions",
-    "action": "Read"
-   },
-   {
-    "atom": "Reaction",
-    "action": "Look Up"
-   },
-   {
-    "atom": "Permissions",
-    "action": "Permitted"
+    "action": "Recall For Task",
+    "when": {
+     "call": 5,
+     "answers": "not permitted"
+    }
    },
    {
     "atom": "Reaction",
-    "action": "Clear"
+    "action": "Count"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read",
+    "when": {
+     "call": 7,
+     "answers": "holds a tally of one or more reaction names"
+    }
+   },
+   {
+    "atom": "Reaction",
+    "action": "Look Up",
+    "when": {
+     "call": 7,
+     "answers": "holds a tally of one or more reaction names"
+    }
+   },
+   {
+    "atom": "Permissions",
+    "action": "Permitted",
+    "when": {
+     "call": 7,
+     "answers": "holds a tally of one or more reaction names"
+    }
+   },
+   {
+    "atom": "Reaction",
+    "action": "Clear",
+    "when": {
+     "call": 10,
+     "answers": "not permitted"
+    }
    },
    {
     "atom": "list Ordering",
@@ -1991,14 +2031,6 @@ export const flows = {
     "action": "Initiate"
    },
    {
-    "atom": "Credential",
-    "action": "Register",
-    "when": {
-     "call": 0,
-     "answers": "none"
-    }
-   },
-   {
     "atom": "Notification",
     "action": "Create"
    },
@@ -2243,8 +2275,8 @@ export const flows = {
     }
    },
    {
-    "atom": "Credential",
-    "action": "Register",
+    "atom": "Capability",
+    "action": "Allocate",
     "when": {
      "call": 0,
      "answers": "none"
@@ -2267,10 +2299,6 @@ export const flows = {
   "session": false,
   "inputs": [
    {
-    "name": "actor id",
-    "optional": false
-   },
-   {
     "name": "link token",
     "optional": false
    },
@@ -2291,16 +2319,8 @@ export const flows = {
   "checks": [],
   "calls": [
    {
-    "atom": "Credential",
-    "action": "Verify"
-   },
-   {
-    "atom": "Session",
-    "action": "Issue"
-   },
-   {
-    "atom": "Credential",
-    "action": "Revoke"
+    "atom": "Capability",
+    "action": "Redeem"
    },
    {
     "atom": "Profile",
@@ -2319,22 +2339,14 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 6,
+  "answer": 4,
   "answer rule": "the finish sign up row"
  },
  "accept and sign up": {
   "session": false,
   "inputs": [
    {
-    "name": "actor id",
-    "optional": false
-   },
-   {
     "name": "invitation token",
-    "optional": false
-   },
-   {
-    "name": "email",
     "optional": false
    },
    {
@@ -2350,24 +2362,12 @@ export const flows = {
   "checks": [],
   "calls": [
    {
-    "atom": "Credential",
-    "action": "Verify"
+    "atom": "Invitation",
+    "action": "Read"
    },
    {
-    "atom": "Session",
-    "action": "Issue"
-   },
-   {
-    "atom": "Credential",
-    "action": "Revoke"
-   },
-   {
-    "atom": "Profile",
-    "action": "Create"
-   },
-   {
-    "atom": "Credential",
-    "action": "Register"
+    "atom": "Actor Identity",
+    "action": "Mint Actor Id"
    },
    {
     "atom": "Invitation",
@@ -2376,6 +2376,14 @@ export const flows = {
    {
     "atom": "Permissions",
     "action": "Grant"
+   },
+   {
+    "atom": "Profile",
+    "action": "Create"
+   },
+   {
+    "atom": "Credential",
+    "action": "Register"
    },
    {
     "atom": "list Ordering",
@@ -2391,7 +2399,7 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 9,
+  "answer": 8,
   "answer rule": "the accept and sign up row"
  },
  "request reset": {
@@ -2410,24 +2418,16 @@ export const flows = {
     "action": "Find By Email"
    },
    {
-    "atom": "Credential",
-    "action": "Read",
+    "atom": "Capability",
+    "action": "Revoke Capabilities For Scope",
     "when": {
      "call": 0,
      "answers": "found"
     }
    },
    {
-    "atom": "Credential",
-    "action": "Revoke",
-    "when": {
-     "call": 0,
-     "answers": "found"
-    }
-   },
-   {
-    "atom": "Credential",
-    "action": "Register",
+    "atom": "Capability",
+    "action": "Allocate",
     "when": {
      "call": 0,
      "answers": "found"
@@ -2450,10 +2450,6 @@ export const flows = {
   "session": false,
   "inputs": [
    {
-    "name": "actor id",
-    "optional": false
-   },
-   {
     "name": "link token",
     "optional": false
    },
@@ -2470,16 +2466,8 @@ export const flows = {
   "checks": [],
   "calls": [
    {
-    "atom": "Credential",
-    "action": "Verify"
-   },
-   {
-    "atom": "Session",
-    "action": "Issue"
-   },
-   {
-    "atom": "Credential",
-    "action": "Revoke"
+    "atom": "Capability",
+    "action": "Redeem"
    },
    {
     "atom": "Credential",
@@ -2644,6 +2632,10 @@ export const flows = {
     "action": "Revoke Sessions For Credential"
    },
    {
+    "atom": "Capability",
+    "action": "Revoke Capabilities For Scope"
+   },
+   {
     "atom": "list Ordering",
     "action": "Remove List Sequence",
     "of": "Ordering"
@@ -2654,7 +2646,11 @@ export const flows = {
    },
    {
     "atom": "Deletion Record",
-    "action": "Record Destruction"
+    "action": "Record Destruction",
+    "when": {
+     "call": 14,
+     "answers": "destroyed"
+    }
    }
   ],
   "answer": null,
@@ -2940,6 +2936,10 @@ export const flows = {
     "action": "Read Profile"
    },
    {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
     "atom": "Profile",
     "action": "Read Profile"
    },
@@ -2950,6 +2950,10 @@ export const flows = {
    {
     "atom": "Profile",
     "action": "Read Profile"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read"
    },
    {
     "atom": "Profile",

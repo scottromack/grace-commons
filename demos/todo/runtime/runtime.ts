@@ -168,11 +168,13 @@ export const rt = {
     const a = rt.instantKey(instant), b = rt.instantKey(k.destructionInstant);
     return a > b || (a === b && id > k.destroyedId);
   },
-  invitationFilterMatches: (f: any, i: any) => {
+  // (the token digest is the one the runtime its caller holds supplies, `this.tokenDigest`: the stand-in above for an atom's
+  // own tests, the host's derivation for the app, whose declared runtime of Invitation carries it)
+  invitationFilterMatches(this: any, f: any, i: any) {
     if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
     for (const [k, v] of Object.entries(f)) {
       if (typeof v !== "string" || blank(v)) return false;
-      if (k === "invitationToken") { if (i.tokenDigest !== rt.tokenDigest(v)) return false; }
+      if (k === "invitationToken") { if (i.tokenDigest !== (this?.tokenDigest ?? rt.tokenDigest)(v)) return false; }
       else if (k === "invitationId") { if (i.invitationId !== v) return false; }
       else if (k === "context") { if (i.context !== v) return false; }
       else if (k === "status") { if (i.status?.tag !== v) return false; }
@@ -287,6 +289,8 @@ export const stepRt = {
     const d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600), m = (n % 3600) / 60;
     return `P${d ? `${d}D` : ""}${h || m ? `T${h ? `${h}H` : ""}${m ? `${m}M` : ""}` : ""}` || "PT0M";
   },
+  // a length of time as its whole number of seconds, the form Capability's lifespan takes (Term lifespan, Term window length)
+  wholeSeconds: (n: number) => n,
   // the value's text before, or after, its last such character, blank where it holds none (Term bearer key)
   beforeLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(0, i); },
   afterLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(i + ch.length); },

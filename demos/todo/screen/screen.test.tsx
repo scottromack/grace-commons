@@ -133,7 +133,7 @@ test("Job 6: sign up by an email and the link mailed to it; the same words wheth
   const html = await text(req(a, "/signup", { body: { email: "cy@example.com" } }));
   assert.equal(said(html, "signup-said"), "Check your email for a link.");
   assert.equal(a.sent.length, 1);
-  assert.match(a.sent[0].link, /^http:\/\/localhost\/signup\/finish\?a=[^&]+&t=[A-Za-z0-9_-]{22}&e=cy%40example.com$/);
+  assert.match(a.sent[0].link, /^http:\/\/localhost\/signup\/finish\?t=[A-Za-z0-9_-]{22}&e=cy%40example.com$/);
   assert.ok(!html.includes(a.sent[0].mail.token));
   const page = await text(req(a, a.sent[0].link.replace("http://localhost", "")));
   assert.match(page, />Set your password</);

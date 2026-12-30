@@ -52,7 +52,8 @@ for (const story of file.stories) {
         const out = ok(await act(s, deps(), "accept and sign up", null,
           { "actor id": mail.actorId, "invitation token": mail.token, ...input(step.in) }));
         assert.equal(out.tag, step.answers.tag, at);
-        people.set(step.who, { session: out.value.sessionTokenDigest, actor: mail.actorId, name: step.in["user name"] });
+        const who: any = ok(await act(s, deps(), "who am I", out.value.sessionTokenDigest, {}));
+        people.set(step.who, { session: out.value.sessionTokenDigest, actor: who.actorId, name: step.in["user name"] });
         continue;
       }
       if (step.do === "sign in with the key") {          // the connector's session for the bearer key (App permission 49, 50)

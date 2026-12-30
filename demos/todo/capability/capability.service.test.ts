@@ -3,7 +3,7 @@
 // the service on a read the plans never hand it, or sets two spellings side by side that a table cannot tell apart.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allocate, read, redeem } from "./capability.service.js";
+import { allocate, read, redeem, revokeCapabilitiesForScope } from "./capability.service.js";
 import { rt } from "../runtime/runtime.js";
 
 const T0 = "2026-09-01T09:00:00Z";
@@ -38,4 +38,14 @@ test("Strings are compared as given: two spellings of one letter stay two (Strin
   const r = (filter: unknown) => (read(rt, reads(T0, cap({ capabilityId: "Cap_\u00e9" })), filter) as any).value.answer.length;
   assert.equal(r({ capabilityId: "Cap_\u00e9" }), 1);
   assert.equal(r({ capabilityId: "Cap_e\u0301" }), 0);
+});
+
+test("Revoke Capabilities For Scope writes only the capabilities of the allocator reference and the scope still allocated, among every one it was handed (Operation 82, Operation 86)", () => {
+  const mine = cap({ tokenDigest: "dg_1", capabilityId: "cap_01" });
+  const other = [cap({ tokenDigest: "dg_2", capabilityId: "cap_02", scope: "reset-password::acct_a9932" }),
+                 cap({ tokenDigest: "dg_3", capabilityId: "cap_03", allocatorRef: "recovery_svc_r02" }),
+                 cap({ tokenDigest: "dg_4", capabilityId: "cap_04", status: { tag: "redeemed" }, remainingRedemptions: 0 })];
+  const x: any = revokeCapabilitiesForScope(rt, reads(T0, mine, ...other), "recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced");
+  assert.deepEqual(x.value.answer, "ok");
+  assert.deepEqual(x.value.writes.map((w: any) => w.value.capabilityId), ["cap_01"]);
 });

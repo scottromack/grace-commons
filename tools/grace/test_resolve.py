@@ -324,7 +324,7 @@ def main() -> int:
     check("a branch on a call's answer: `where it answers none,` puts the calls after it under the last call's answer, "
           "and `no further call` admits none",
           [c.when for c in rs] == [None, (0, "none"), (0, "none"), (0, "none")]
-          and [c.when for c in rr] == [None] + [(0, "found")] * 4
+          and [c.when for c in rr] == [None] + [(0, "found")] * 3
           and all(c.when is None for n, a in alx.actions.items()
                   if n not in ("request sign up", "request reset", "make list", "invite", "sign in with a provider",
                                "set my place", "move to list", "delete account")
@@ -847,13 +847,14 @@ def main() -> int:
     check("a branch ends at its clause's `;`; `or, where it answers ...,` opens none; `where the <x> was minted,` takes "
           "Mint Actor Id's branch",
           [(c.action, c.when) for c in iv] == [("Find By Email", None), ("Mint Actor Id", (0, "none")), ("Initiate", None),
-                                                ("Register", (0, "none")), ("Create", None), ("Place Item", None)],
+                                                ("Create", None), ("Place Item", None)],
           [(c.action, c.when) for c in iv])
     asu = [(c.atom, c.action) for c in slx.actions["accept and sign up"].calls]
     fsu = [(c.atom, c.action) for c in slx.actions["finish sign up"].calls]
     check("`<action>'s calls but its last <call> and the <call> following it` stands that row's calls in place",
-          asu[:5] == fsu[:5] and asu[5:] == [("Invitation", "Accept"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
-                                            ("Credential", "Verify"), ("Session", "Issue")], asu)
+          asu == [("Invitation", "Read"), ("Actor Identity", "Mint Actor Id"), ("Invitation", "Accept"), ("Permissions", "Grant"),
+                  ("Profile", "Create"), ("Credential", "Register"), ("list Ordering", "Place Item"), ("Credential", "Verify"),
+                  ("Session", "Issue")], asu)
     fr = [(c.atom, c.action) for c in slx.actions["finish reset"].calls]
     check("`<Atom>'s <Action> answering ...` names a call's answer, and no call",
           fr.count(("Credential", "Read")) == 1, fr)
@@ -971,7 +972,7 @@ def main() -> int:
           and (fv["atom"], fv["action"]) == ("Session", "Issue")
           and [(k["atom"], k["action"], k["place"], k.get("filter")) for k in fv["checks"]]
           == [("Actor Identity", "Read Actor", 0, None), ("Credential", "Read", 1, "credentialId")]
-          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 7
+          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 6
           # App permission 49's rule stands for a row (unit `build: the join is printed in join.md's order`, step 3)
           and fv["supplied"]["App permission 49 (a deployment action)"] == ["shared todo", None]
           and follows["Invitation Accept"][0]["supplied"] == {"accept": [], "accept and sign up": []} and left == [],

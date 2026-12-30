@@ -18,9 +18,9 @@ Definition W (names : bool) : Runtime := {|
   runtime_filter := fun _ _ => "x"; runtime_items := fun v => [v]; runtime_dropSuffix := fun _ v => v;
   runtime_isAbsent := fun v => String.eqb v "absent"; runtime_isBlank := fun _ => false; runtime_join := fun _ => "x";
   runtime_find := fun _ a key => if String.eqb a key then a else "absent";
-  runtime_seconds := fun _ => "secs"; runtime_beforeLast := fun _ v => v; runtime_afterLast := fun _ v => v;
+  runtime_seconds := fun _ => "secs"; runtime_wholeSeconds := fun _ => "secs"; runtime_beforeLast := fun _ v => v; runtime_afterLast := fun _ v => v;
   runtime_record := fun _ _ => "x"; runtime_listOf := fun _ => "x"; runtime_once := fun vs => vs; runtime_ordered := fun vs => vs; runtime_precedes := fun _ _ => true; runtime_number := fun _ => "x"; runtime_truth := fun _ => "x"; runtime_blank := "none"; runtime_nothing := "absent"; runtime_noExpiry := "never"; runtime_normalizedEmail := fun v => v;
-  runtime_trimmed := fun v => v; runtime_domainOf := fun v => v; runtime_inValidEmails := fun _ => false;
+  runtime_trimmed := fun v => v; runtime_domainOf := fun v => v; runtime_inValidEmails := fun _ => true;
   runtime_longerThan := fun _ _ => false; runtime_shorterThan := fun _ _ => false |}.
 
 (* Run a step function on a world and its inputs. *)

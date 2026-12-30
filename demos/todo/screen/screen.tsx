@@ -330,15 +330,14 @@ function RequestLink({ kind, email = "", message, sent }: { kind: "signup" | "re
   );
 }
 
-/** The page an emailed link opens: it stands alone, no menu (design.md). The link's actor id, token and email ride in
- *  the form as the link gave them. */
+/** The page an emailed link opens: it stands alone, no menu (design.md). The link's token and email ride in the form as
+ *  the link gave them; an address that still carries the actor id of an earlier build opens as well, the field read by no one. */
 function SetPassword({ kind, link, message, expired, short }: { kind: "signup" | "reset"; link: Link; message?: string; expired?: boolean; short?: boolean }) {
   const id = `${kind}-finish`;
   return (
     <AuthCard id={id} title={kind === "signup" ? "Set your password" : "Choose a new password"}
               line={kind === "signup" ? `For ${link.email}.` : `For ${link.email}. Every other session of yours ends.`}>
       <form {...authForm(`/${kind}/finish`, id)}>
-        <input type="hidden" name="a" value={link.actorId} />
         <input type="hidden" name="t" value={link.token} />
         <input type="hidden" name="e" value={link.email} />
         <PasswordField id="password" name="password" autocomplete="new-password" autofocus label={kind === "signup" ? "Password" : "New password"}
@@ -351,7 +350,7 @@ function SetPassword({ kind, link, message, expired, short }: { kind: "signup" |
     </AuthCard>
   );
 }
-type Link = { actorId: string; token: string; email: string };
+type Link = { token: string; email: string };
 
 /** The page the link of an invitation to an email no person holds opens (the invite minted its invitee): it stands
  *  alone, as the sign-up link's page does; one password field and Join, which is accept and sign up. */
@@ -359,7 +358,6 @@ function Join({ link, message, expired, short }: { link: Link; message?: string;
   return (
     <AuthCard id="join" title="Join a shared list" line={`Set a password to join, for ${link.email}.`}>
       <form {...authForm("/join", "join")}>
-        <input type="hidden" name="a" value={link.actorId} />
         <input type="hidden" name="t" value={link.token} />
         <input type="hidden" name="e" value={link.email} />
         <PasswordField id="password" name="password" autocomplete="new-password" autofocus message={short ? SAID.passwordTooShort : undefined} />
@@ -1276,17 +1274,17 @@ export function screen(s: Screen) {
     });
     const finishTitle = kind === "signup" ? "Set your password · Todo" : "Choose a new password · Todo";
     app.get(`/${kind}/finish`, (c) => {
-      const link = { actorId: c.req.query("a") ?? "", token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
+      const link = { token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
       return html(c, <AuthPage title={finishTitle}><SetPassword kind={kind} link={link} /></AuthPage>);
     });
     app.post(`/${kind}/finish`, async (c) => {
       const f = await formOf(c);
-      const link = { actorId: str(f, "a"), token: str(f, "t"), email: str(f, "e") };
+      const link = { token: str(f, "t"), email: str(f, "e") };
       const password = str(f, "password");
       let card;
       if (!password) card = <SetPassword kind={kind} link={link} message="Enter a password." />;
       else {
-        const base = { "actor id": link.actorId, "link token": link.token, email: link.email };
+        const base = { "link token": link.token, email: link.email };
         const out = kind === "signup"
           ? await act(s.store, s.deps(), "finish sign up", null, { ...base, password })
           : await act(s.store, s.deps(), "finish reset", null, { ...base, "new password": password });
@@ -1300,7 +1298,7 @@ export function screen(s: Screen) {
         }
         // a password under the minimum is said beside its field (App answer 22, 23), ahead of the link's own answer
         card = refusalOf(out) === "passwordTooShort" ? <SetPassword kind={kind} link={link} short />
-          : refusalOf(out) === "failedVerification" || refusalOf(out) === "notKnown"
+          : refusalOf(out) === "invalid" || refusalOf(out) === "notKnown"
           ? <SetPassword kind={kind} link={link} expired /> : <SetPassword kind={kind} link={link} message={said(refusalOf(out))} />;
       }
       return piece(c, card);
@@ -1630,20 +1628,20 @@ export function screen(s: Screen) {
   // ---- the links of an invitation (Shared Todo's invite row): to an email no person holds, accept and sign up; to a
   // person who holds an account, accept or decline, signed in
   app.get("/join", (c) => {
-    const link = { actorId: c.req.query("a") ?? "", token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
+    const link = { token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
     return html(c, <AuthPage title="Join a shared list · Todo"><Join link={link} /></AuthPage>);
   });
   app.post("/join", async (c) => {
     const f = await formOf(c);
-    const link = { actorId: str(f, "a"), token: str(f, "t"), email: str(f, "e") };
+    const link = { token: str(f, "t"), email: str(f, "e") };
     const password = str(f, "password");
     if (!password) return piece(c, <Join link={link} message="Enter a password." />);
     const out = await act(s.store, s.deps(), "accept and sign up", null,
-      { "actor id": link.actorId, "invitation token": link.token, email: link.email, password });
+      { "invitation token": link.token, password });
     if (out.tag === "right") { signIn(c, answerOf(out)); return go(c, "/lists"); }
     const tag = refusalOf(out);
     return piece(c, tag === "passwordTooShort" ? <Join link={link} short />
-      : tag === "failedVerification" || tag === "notKnown" || tag === "expired" || tag === "alreadyResolved"
+      : tag === "invalid" || tag === "failedVerification" || tag === "notKnown" || tag === "expired" || tag === "alreadyResolved"
       ? <Join link={link} expired /> : <Join link={link} message={said(tag)} />);
   });
   app.get("/invite", (c) => {
@@ -1688,14 +1686,13 @@ export function screen(s: Screen) {
   return app;
 }
 
-/** The address an emailed link opens: the link's actor id, token and email (Term link material), on the page's own
- *  origin. */
+/** The address an emailed link opens: the link's token and email (Term link material), on the page's own origin. */
 export const linkOf = (c: Context, m: Mail) => {
   const origin = new URL(c.req.url).origin;
   // an invitation's link: accept and sign up where the invite minted the invitee, accept or decline where not
   if (m.kind === "list invitation")
-    return m.minted ? `${origin}/join?${new URLSearchParams({ a: m.actorId, t: m.token, e: m.email })}`
+    return m.minted ? `${origin}/join?${new URLSearchParams({ t: m.token, e: m.email })}`
       : `${origin}/invite?${new URLSearchParams({ t: m.token })}`;
   const kind = m.kind === "sign-up link" ? "signup" : "reset";
-  return `${origin}/${kind}/finish?${new URLSearchParams({ a: m.actorId, t: m.token, e: m.email })}`;
+  return `${origin}/${kind}/finish?${new URLSearchParams({ t: m.token, e: m.email })}`;
 };
