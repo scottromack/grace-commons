@@ -354,7 +354,7 @@ def main() -> int:
     check("an action that writes answers its first writing call's answer, the rules' exceptions out",
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
           and "add task" in a3["but"] and "request sign up" in a3["but"]
-          and "sign in" in a3["actions"], a3)
+          and "sign in" in a3["but"] and "sign in" not in a3["actions"], a3)    # sign in's row names its answer (Session's Issue)
     # a confirm of one record's field (App check 17) and carry a count (App check 19) went with the plain Todo's page
     # (a7d4b40e): Shared Todo holds neither form (report.md)
     check("delete list answers its first writing call's answer, List's Delete List",
@@ -581,7 +581,7 @@ def main() -> int:
     check("a state is no role", R.role_of("the revoked credential".split(), clx, crot) is None,
           R.role_of("the revoked credential".split(), clx, crot))
     p35 = R.resolve("the prior credential 's pair".split(), clx, crot)
-    check("a role's Term of two fields together", p35.detail.get("fields") == ["principal reference", "credential type"]
+    check("a role's Term of two fields together", p35.detail.get("fields") == ["credential type", "presented id"]
           and p35.detail.get("role") == "prior", p35)
     o39 = R.resolve("the successor 's credential id as the prior credential 's successor credential id".split(), clx, crot)
     check("a role's field as another role's field", o39.detail.get("role") == "successor"
@@ -639,6 +639,43 @@ def main() -> int:
     p88 = next(x for x in cres["Operation 88"]["shapes"] if x["shape"] == "predicate")["detail"]
     check("<record>'s <field> names no <setting per value>: the addressed record's field", p88.get("setting")
           == "default validity" and p88["for"]["detail"].get("which") == "addressed", p88)
+    # Credential, found by the id it presents (unit `atom: Credential, found by the id it presents`): a connected account
+    # carries no verifier; the seam's third function, the renewal test; and the one write of Verify
+    p2 = R.resolve_pred("the credential type names a derivation function".split(), clx, creg)
+    check("<input> names a <seam function>", p2.detail.get("predicate") == "declares" and not p2.detail["negated"], p2)
+    p4c = R.resolve_pred("the credential type names no check function".split(), clx, creg)
+    check("<input> names no <check function>", p4c.detail.get("predicate") == "declares" and p4c.detail["negated"]
+          and p4c.detail["function"] == "check function", p4c)
+    check("check <input> PER the <seam function>, with no record to check against (Operation 95)",
+          cres["Operation 95"]["shapes"][1]["detail"].get("seam") and cres["Operation 95"]["shapes"][-1]["detail"]
+          .get("function") == "check function" and cres["Operation 95"]["shapes"][0]["detail"]["negated"], cres["Operation 95"])
+    p89 = [x["detail"] for x in cres["Operation 89"]["shapes"] if x["shape"] == "predicate"]
+    check("the <seam function> answers <word>, a function of the recorded field alone (Operation 89)",
+          p89[1] == {"predicate": "answers", "function": "renewal test", "answer": "outdated", "negated": False}, p89)
+    check("the <seam function> takes <input> (Operation 89)", p89[2].get("predicate") == "takes"
+          and p89[2]["function"] == "derivation function" and p89[2]["of"]["detail"]["input"] == "presented material", p89)
+    d89 = next(x["detail"] for x in cres["Operation 89"]["shapes"] if x["shape"] == "derived")
+    check("record the <field> derived from the <input> as the <record>'s <field>", d89 == {
+        "by": "derive", "field": "verifier", "function": "derivation function", "from": "presented material"}, d89)
+    check("MUST NOT record a field beside the <field>", after(cres["Operation 26"], "record").get("beside") == "verifier",
+          cres["Operation 26"])
+    check("record the prior <record>'s <field> and <field> on the successor", [
+        x["detail"].get("role") or x["detail"].get("on", {}).get("role") for x in cres["Operation 93"]["shapes"][1:]]
+          == ["prior", "successor"], cres["Operation 93"])
+    # ... and each of the five actions lowers, Verify's one write holding the chosen record with the verifier changed,
+    # the derivation asked for inside the renewal test's arm (a match on its answer, never an `and` or a binding ahead)
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        done = subprocess.run([sys.executable, str(ROOT / "tools/grace/lower_actions.py"), str(ROOT / "library/atoms/credential.idd"),
+                               td], capture_output=True, text=True)
+        lowered = [x.split()[1].rstrip(":") for x in done.stdout.splitlines() if x.startswith("lowered ")]
+        check("Credential's five actions lower whole", lowered == ["Register", "Verify", "Rotate", "Revoke", "Read"]
+              and "stopped" not in done.stdout, done.stdout[-400:] + done.stderr[-400:])
+        svc = json.loads((Path(td) / "grace" / "credential_service.json").read_text(encoding="utf-8"))
+        vj = json.dumps([d for d in svc["definitions"] if d["term"]["name"] == "grace.credential_service.verify"])
+        rn, dv = vj.find("renewalTest"), vj.find("derivedVerifierFromPresentedMaterial")
+        check("Verify asks the renewal test, then derives, only where it holds", 0 < rn < dv
+              and vj.count("derivedVerifierFromPresentedMaterial") == 1 and vj.count("derivationFunction") == 0, (rn, dv))
     # Notification (build: Notification lowers by form)
     nlx = R.build_lexicon(ROOT / "library" / "atoms" / "notification.idd")
     nres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "notification.idd", json.loads(subprocess.run(

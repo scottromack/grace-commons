@@ -185,6 +185,10 @@ class Plans:
         # the deployment's functions the host runs at the seam (Credential): the derived value, and the check function
         names |= {LT.lower_camel(f"derived {f}") if k == "derive" else LT.lower_camel(t)
                   for t, (k, f) in getattr(lw, "seam_fns", {}).items()}
+        # whether a check function is declared for the call's credential type, and a derivation of an input the call
+        # asks for only where a renewal test says so (Credential Operation 4, 95, 89)
+        names |= {LT.lower_camel(f"{t} named") for t, (k, f) in getattr(lw, "seam_fns", {}).items() if k == "check"}
+        names |= {LT.lower_camel(f"derived {f} from {inp}") for _, f, inp in lw.derives_from()}
         found: set[str] = set()
 
         def scan(x):

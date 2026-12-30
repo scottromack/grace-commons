@@ -84,7 +84,7 @@ export function acceptAndSignUp (
                                 value : {
                                   atom : "Credential",
                                   action : "Verify",
-                                  args : [$mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers)), rt.text ("password"), rt.field ("password", input)],
+                                  args : [rt.text ("password"), $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers)), rt.field ("password", input)],
                                   answersRefusal : false,
                                   seam : rt.nothing}} as any)),
                             () => ({
@@ -116,7 +116,7 @@ export function acceptAndSignUp (
                         value : {
                           atom : "Credential",
                           action : "Register",
-                          args : [$mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers)), rt.field ("password", input), rt.text ("password"), rt.noExpiry],
+                          args : [$mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers)), rt.text ("password"), $mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (1, answers)), rt.field ("password", input), rt.text (""), rt.noExpiry],
                           answersRefusal : false,
                           seam : rt.nothing}} as any)),
                     () => ({
@@ -287,7 +287,7 @@ export function acceptAndSignUpOverEntries (
                                 value : [{
                                   atom : "Credential",
                                   action : "Verify",
-                                  args : [$mod_core_lib_optionals.withDefault (
+                                  args : [rt.text ("password"), $mod_core_lib_optionals.withDefault (
                                     () => rt.nothing,
                                     $mod_core_lib_lists.at (
                                       0,
@@ -295,7 +295,7 @@ export function acceptAndSignUpOverEntries (
                                         () => ({
                                           own : ([] as any),
                                           kept : ([] as any)}),
-                                        $mod_core_lib_lists.at (1, entries)).own)), rt.text ("password"), rt.field ("password", input)],
+                                        $mod_core_lib_lists.at (1, entries)).own)), rt.field ("password", input)],
                                   answersRefusal : false,
                                   seam : rt.nothing}]} as any)),
                             () => ({
@@ -359,7 +359,15 @@ export function acceptAndSignUpOverEntries (
                                 () => ({
                                   own : ([] as any),
                                   kept : ([] as any)}),
-                                $mod_core_lib_lists.at (1, entries)).own)), rt.field ("password", input), rt.text ("password"), rt.noExpiry],
+                                $mod_core_lib_lists.at (1, entries)).own)), rt.text ("password"), $mod_core_lib_optionals.withDefault (
+                            () => rt.nothing,
+                            $mod_core_lib_lists.at (
+                              0,
+                              $mod_core_lib_optionals.withDefault (
+                                () => ({
+                                  own : ([] as any),
+                                  kept : ([] as any)}),
+                                $mod_core_lib_lists.at (1, entries)).own)), rt.field ("password", input), rt.text (""), rt.noExpiry],
                           answersRefusal : false,
                           seam : rt.nothing}]} as any)),
                     () => ({
@@ -1324,7 +1332,7 @@ export function appPermission49OverEntries (
       value : [{
         atom : "Credential",
         action : "Verify",
-        args : [rt.beforeLast (".", rt.field ("bearer key", input)), rt.text ("agent key"), rt.afterLast (".", rt.field ("bearer key", input))],
+        args : [rt.text ("agent key"), rt.beforeLast (".", rt.field ("bearer key", input)), rt.afterLast (".", rt.field ("bearer key", input))],
         answersRefusal : false,
         seam : rt.nothing}]} as any));
 }
@@ -1558,7 +1566,7 @@ export function cancelInvitationOverEntries (
 }
 
 /**
- * change password: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 10); refuse (App answer 10); refuse (App answer 22); call Actor Identity's Read Actor (Credential's key need of actor id that pairs credentials, Bonds Key 22); call Credential's Verify (the change password row); refuse (App answer 11); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); call Credential's Rotate (the change password row); call Credential's Read (the change password row, Term ending a person's sessions); call Session's Revoke Sessions For Credential (the change password row, Term ending a person's sessions); call Credential's Verify (the change password row); refuse (App answer 11); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (the change password row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * change password: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); refuse (App answer 10); refuse (App answer 10); refuse (App answer 22); call Credential's Verify (the change password row); refuse (App answer 11); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); call Credential's Rotate (the change password row); call Credential's Read (the change password row, Term ending a person's sessions); call Session's Revoke Sessions For Credential (the change password row, Term ending a person's sessions); call Credential's Verify (the change password row); refuse (App answer 11); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (the change password row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function changePasswordOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -1651,34 +1659,34 @@ export function changePasswordOverEntries (
                   () => $mod_core_lib_logic.ifElse (
                     $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                      $mod_core_lib_equality.equal (
+                        rt.tagOf ($mod_core_lib_optionals.withDefault (
+                          () => rt.nothing,
+                          $mod_core_lib_lists.at (
+                            0,
+                            $mod_core_lib_optionals.withDefault (
+                              () => ({
+                                own : ([] as any),
+                                kept : ([] as any)}),
+                              $mod_core_lib_lists.at (2, entries)).own))),
+                        "failedVerification"),
+                      () => ({
+                        tag : "refuse",
+                        value : {
+                          code : "failedVerification",
+                          carries : ({
+                            tag : "given",
+                            value : rt.valueOf ($mod_core_lib_optionals.withDefault (
+                              () => rt.nothing,
+                              $mod_core_lib_lists.at (
+                                0,
+                                $mod_core_lib_optionals.withDefault (
+                                  () => ({
+                                    own : ([] as any),
+                                    kept : ([] as any)}),
+                                  $mod_core_lib_lists.at (2, entries)).own)))} as any)}} as any),
                       () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_equality.equal (
-                          rt.tagOf ($mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (3, entries)).own))),
-                          "failedVerification"),
-                        () => ({
-                          tag : "refuse",
-                          value : {
-                            code : "failedVerification",
-                            carries : ({
-                              tag : "given",
-                              value : rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                () => rt.nothing,
-                                $mod_core_lib_lists.at (
-                                  0,
-                                  $mod_core_lib_optionals.withDefault (
-                                    () => ({
-                                      own : ([] as any),
-                                      kept : ([] as any)}),
-                                    $mod_core_lib_lists.at (3, entries)).own)))} as any)}} as any),
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
                         () => $mod_core_lib_logic.ifElse (
                           $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
                           () => $mod_core_lib_logic.ifElse (
@@ -1686,73 +1694,8 @@ export function changePasswordOverEntries (
                             () => $mod_core_lib_logic.ifElse (
                               $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
                               () => $mod_core_lib_logic.ifElse (
-                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
-                                () => $mod_core_lib_logic.ifElse (
-                                  $mod_core_lib_equality.equal (
-                                    rt.tagOf ($mod_core_lib_optionals.withDefault (
-                                      () => rt.nothing,
-                                      $mod_core_lib_lists.at (
-                                        0,
-                                        $mod_core_lib_optionals.withDefault (
-                                          () => ({
-                                            own : ([] as any),
-                                            kept : ([] as any)}),
-                                          $mod_core_lib_lists.at (7, entries)).own))),
-                                    "failedVerification"),
-                                  () => ({
-                                    tag : "refuse",
-                                    value : {
-                                      code : "failedVerification",
-                                      carries : ({
-                                        tag : "given",
-                                        value : rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                          () => rt.nothing,
-                                          $mod_core_lib_lists.at (
-                                            0,
-                                            $mod_core_lib_optionals.withDefault (
-                                              () => ({
-                                                own : ([] as any),
-                                                kept : ([] as any)}),
-                                              $mod_core_lib_lists.at (7, entries)).own)))} as any)}} as any),
-                                  () => ({
-                                    tag : "answer",
-                                    value : $mod_core_lib_optionals.withDefault (
-                                      () => rt.nothing,
-                                      $mod_core_lib_lists.at (
-                                        0,
-                                        $mod_core_lib_optionals.withDefault (
-                                          () => ({
-                                            own : ([] as any),
-                                            kept : ([] as any)}),
-                                          $mod_core_lib_lists.at (7, entries)).kept))} as any)),
-                                () => ({
-                                  tag : "make",
-                                  value : [{
-                                    atom : "Credential",
-                                    action : "Verify",
-                                    args : [rt.field (
-                                      "principalRef",
-                                      rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                        () => rt.nothing,
-                                        $mod_core_lib_lists.at (
-                                          0,
-                                          $mod_core_lib_optionals.withDefault (
-                                            () => ({
-                                              own : ([] as any),
-                                              kept : ([] as any)}),
-                                            $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("password"), rt.field ("new password", input)],
-                                    answersRefusal : false,
-                                    seam : rt.nothing}]} as any)),
-                              () => ({
-                                tag : "make",
-                                value : $mod_core_lib_lists.map (
-                                  (item: any) => ({
-                                    atom : "Session",
-                                    action : "Revoke Sessions For Credential",
-                                    args : [rt.field ("credentialId", item)],
-                                    answersRefusal : false,
-                                    seam : rt.nothing}),
-                                  rt.items ($mod_core_lib_optionals.withDefault (
+                                $mod_core_lib_equality.equal (
+                                  rt.tagOf ($mod_core_lib_optionals.withDefault (
                                     () => rt.nothing,
                                     $mod_core_lib_lists.at (
                                       0,
@@ -1760,15 +1703,40 @@ export function changePasswordOverEntries (
                                         () => ({
                                           own : ([] as any),
                                           kept : ([] as any)}),
-                                        $mod_core_lib_lists.at (5, entries)).own))))} as any)),
-                            () => ({
-                              tag : "make",
-                              value : [{
-                                atom : "Credential",
-                                action : "Read",
-                                args : [rt.filter (
-                                  ["principalRef"],
-                                  [rt.field (
+                                        $mod_core_lib_lists.at (6, entries)).own))),
+                                  "failedVerification"),
+                                () => ({
+                                  tag : "refuse",
+                                  value : {
+                                    code : "failedVerification",
+                                    carries : ({
+                                      tag : "given",
+                                      value : rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                        () => rt.nothing,
+                                        $mod_core_lib_lists.at (
+                                          0,
+                                          $mod_core_lib_optionals.withDefault (
+                                            () => ({
+                                              own : ([] as any),
+                                              kept : ([] as any)}),
+                                            $mod_core_lib_lists.at (6, entries)).own)))} as any)}} as any),
+                                () => ({
+                                  tag : "answer",
+                                  value : $mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (6, entries)).kept))} as any)),
+                              () => ({
+                                tag : "make",
+                                value : [{
+                                  atom : "Credential",
+                                  action : "Verify",
+                                  args : [rt.text ("password"), rt.field (
                                     "principalRef",
                                     rt.valueOf ($mod_core_lib_optionals.withDefault (
                                       () => rt.nothing,
@@ -1778,17 +1746,19 @@ export function changePasswordOverEntries (
                                           () => ({
                                             own : ([] as any),
                                             kept : ([] as any)}),
-                                          $mod_core_lib_lists.at (0, entries)).own))))])],
-                                answersRefusal : false,
-                                seam : rt.nothing}]} as any)),
-                          () => ({
-                            tag : "make",
-                            value : [{
-                              atom : "Credential",
-                              action : "Rotate",
-                              args : [rt.field (
-                                "credentialId",
-                                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("new password", input)],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}]} as any)),
+                            () => ({
+                              tag : "make",
+                              value : $mod_core_lib_lists.map (
+                                (item: any) => ({
+                                  atom : "Session",
+                                  action : "Revoke Sessions For Credential",
+                                  args : [rt.field ("credentialId", item)],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}),
+                                rt.items ($mod_core_lib_optionals.withDefault (
                                   () => rt.nothing,
                                   $mod_core_lib_lists.at (
                                     0,
@@ -1796,33 +1766,51 @@ export function changePasswordOverEntries (
                                       () => ({
                                         own : ([] as any),
                                         kept : ([] as any)}),
-                                      $mod_core_lib_lists.at (3, entries)).own)))), rt.field ("new password", input), rt.noExpiry],
+                                      $mod_core_lib_lists.at (4, entries)).own))))} as any)),
+                          () => ({
+                            tag : "make",
+                            value : [{
+                              atom : "Credential",
+                              action : "Read",
+                              args : [rt.filter (
+                                ["principalRef"],
+                                [rt.field (
+                                  "principalRef",
+                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (0, entries)).own))))])],
                               answersRefusal : false,
-                              seam : rt.nothing}]} as any))),
-                      () => ({
-                        tag : "make",
-                        value : [{
-                          atom : "Credential",
-                          action : "Verify",
-                          args : [rt.field (
-                            "principalRef",
-                            rt.valueOf ($mod_core_lib_optionals.withDefault (
-                              () => rt.nothing,
-                              $mod_core_lib_lists.at (
-                                0,
-                                $mod_core_lib_optionals.withDefault (
-                                  () => ({
-                                    own : ([] as any),
-                                    kept : ([] as any)}),
-                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("password"), rt.field ("current password", input)],
-                          answersRefusal : false,
-                          seam : rt.nothing}]} as any)),
+                              seam : rt.nothing}]} as any)),
+                        () => ({
+                          tag : "make",
+                          value : [{
+                            atom : "Credential",
+                            action : "Rotate",
+                            args : [rt.field (
+                              "credentialId",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (2, entries)).own)))), rt.field ("new password", input), rt.noExpiry],
+                            answersRefusal : false,
+                            seam : rt.nothing}]} as any))),
                     () => ({
                       tag : "make",
                       value : [{
-                        atom : "Actor Identity",
-                        action : "Read Actor",
-                        args : [rt.field (
+                        atom : "Credential",
+                        action : "Verify",
+                        args : [rt.text ("password"), rt.field (
                           "principalRef",
                           rt.valueOf ($mod_core_lib_optionals.withDefault (
                             () => rt.nothing,
@@ -1832,7 +1820,7 @@ export function changePasswordOverEntries (
                                 () => ({
                                   own : ([] as any),
                                   kept : ([] as any)}),
-                                $mod_core_lib_lists.at (0, entries)).own))))],
+                                $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("current password", input)],
                         answersRefusal : false,
                         seam : rt.nothing}]} as any)))))),
           () => ({
@@ -4216,7 +4204,17 @@ export function finishResetOverEntries (
                                         () => ({
                                           own : ([] as any),
                                           kept : ([] as any)}),
-                                        $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("new password", input), rt.text ("password"), rt.noExpiry],
+                                        $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("password"), rt.field (
+                                  "allocatorRef",
+                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("new password", input), rt.text (""), rt.noExpiry],
                                 answersRefusal : false,
                                 seam : rt.nothing}]} as any)),
                           () => $mod_core_lib_logic.ifElse (
@@ -4386,7 +4384,17 @@ export function finishResetOverEntries (
                                       () => ({
                                         own : ([] as any),
                                         kept : ([] as any)}),
-                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("new password", input), rt.text ("password"), rt.noExpiry],
+                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("password"), rt.field (
+                                "allocatorRef",
+                                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                  () => rt.nothing,
+                                  $mod_core_lib_lists.at (
+                                    0,
+                                    $mod_core_lib_optionals.withDefault (
+                                      () => ({
+                                        own : ([] as any),
+                                        kept : ([] as any)}),
+                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("new password", input), rt.text (""), rt.noExpiry],
                               answersRefusal : false,
                               seam : rt.nothing}]} as any)),
                         () => $mod_core_lib_logic.ifElse (
@@ -4634,7 +4642,7 @@ export function finishSignUpOverEntries (
                             value : [{
                               atom : "Credential",
                               action : "Verify",
-                              args : [rt.field (
+                              args : [rt.text ("password"), rt.field (
                                 "allocatorRef",
                                 rt.valueOf ($mod_core_lib_optionals.withDefault (
                                   () => rt.nothing,
@@ -4644,7 +4652,7 @@ export function finishSignUpOverEntries (
                                       () => ({
                                         own : ([] as any),
                                         kept : ([] as any)}),
-                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("password"), rt.field ("password", input)],
+                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("password", input)],
                               answersRefusal : false,
                               seam : rt.nothing}]} as any)),
                         () => ({
@@ -4662,7 +4670,17 @@ export function finishSignUpOverEntries (
                                     () => ({
                                       own : ([] as any),
                                       kept : ([] as any)}),
-                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("password", input), rt.text ("password"), rt.noExpiry],
+                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("password"), rt.field (
+                              "allocatorRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("password", input), rt.text (""), rt.noExpiry],
                             answersRefusal : false,
                             seam : rt.nothing}]} as any)),
                       () => ({
@@ -14219,7 +14237,7 @@ export function setUserNameOverEntries (
 }
 
 /**
- * sign in: refuse (App answer 10); refuse (App answer 10); call Profile's Find By Email (the sign in row); refuse (App answer 2); call Actor Identity's Read Actor (Credential's key need of actor id that pairs credentials, Bonds Key 22); call Credential's Verify (the sign in row); refuse (App answer 2); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * sign in: refuse (App answer 10); refuse (App answer 10); call Profile's Find By Email (the sign in row); refuse (App answer 2); call Credential's Verify (the sign in row); refuse (App answer 2); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (the sign in row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function signInOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -14267,61 +14285,41 @@ export function signInOverEntries (
           () => $mod_core_lib_logic.ifElse (
             $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
-              () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_equality.equal (
-                  rt.tagOf ($mod_core_lib_optionals.withDefault (
-                    () => rt.nothing,
-                    $mod_core_lib_lists.at (
-                      0,
-                      $mod_core_lib_optionals.withDefault (
-                        () => ({
-                          own : ([] as any),
-                          kept : ([] as any)}),
-                        $mod_core_lib_lists.at (2, entries)).own))),
-                  "failedVerification"),
-                () => ({
-                  tag : "refuse",
-                  value : {
-                    code : "failedVerification",
-                    carries : ({
-                      tag : "given",
-                      value : rt.arm ("materialMismatch")} as any)}} as any),
-                () => ({
-                  tag : "answer",
-                  value : $mod_core_lib_optionals.withDefault (
-                    () => rt.nothing,
-                    $mod_core_lib_lists.at (
-                      0,
-                      $mod_core_lib_optionals.withDefault (
-                        () => ({
-                          own : ([] as any),
-                          kept : ([] as any)}),
-                        $mod_core_lib_lists.at (2, entries)).kept))} as any)),
+              $mod_core_lib_equality.equal (
+                rt.tagOf ($mod_core_lib_optionals.withDefault (
+                  () => rt.nothing,
+                  $mod_core_lib_lists.at (
+                    0,
+                    $mod_core_lib_optionals.withDefault (
+                      () => ({
+                        own : ([] as any),
+                        kept : ([] as any)}),
+                      $mod_core_lib_lists.at (1, entries)).own))),
+                "failedVerification"),
               () => ({
-                tag : "make",
-                value : [{
-                  atom : "Credential",
-                  action : "Verify",
-                  args : [rt.field (
-                    "actorId",
-                    rt.valueOf ($mod_core_lib_optionals.withDefault (
-                      () => rt.nothing,
-                      $mod_core_lib_lists.at (
-                        0,
-                        $mod_core_lib_optionals.withDefault (
-                          () => ({
-                            own : ([] as any),
-                            kept : ([] as any)}),
-                          $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("password"), rt.field ("password", input)],
-                  answersRefusal : false,
-                  seam : rt.nothing}]} as any)),
+                tag : "refuse",
+                value : {
+                  code : "failedVerification",
+                  carries : ({
+                    tag : "given",
+                    value : rt.arm ("materialMismatch")} as any)}} as any),
+              () => ({
+                tag : "answer",
+                value : $mod_core_lib_optionals.withDefault (
+                  () => rt.nothing,
+                  $mod_core_lib_lists.at (
+                    0,
+                    $mod_core_lib_optionals.withDefault (
+                      () => ({
+                        own : ([] as any),
+                        kept : ([] as any)}),
+                      $mod_core_lib_lists.at (1, entries)).kept))} as any)),
             () => ({
               tag : "make",
               value : [{
-                atom : "Actor Identity",
-                action : "Read Actor",
-                args : [rt.field (
+                atom : "Credential",
+                action : "Verify",
+                args : [rt.text ("password"), rt.field (
                   "actorId",
                   rt.valueOf ($mod_core_lib_optionals.withDefault (
                     () => rt.nothing,
@@ -14331,7 +14329,7 @@ export function signInOverEntries (
                         () => ({
                           own : ([] as any),
                           kept : ([] as any)}),
-                        $mod_core_lib_lists.at (0, entries)).own))))],
+                        $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("password", input)],
                 answersRefusal : false,
                 seam : rt.nothing}]} as any))),
         () => ({

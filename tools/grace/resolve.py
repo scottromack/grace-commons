@@ -1427,9 +1427,10 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                                          "for": resolve(ws[:ws.index("names")], lx, acts).__dict__})
     # the seam's functions (Credential Operation 4, 22, 23, 66, 67, 68): whether the deployment declares one for the
     # value the call carries, what it answers, and its refusal
-    if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] == ["no"] \
+    if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] in (["no"], ["a"], ["an"]) \
             and (fn := seam_fn(ws[ws.index("names") + 2:], lx)):
-        return Res("predicate", phrase, {"predicate": "declares", "negated": True, "function": fn,
+        # `names no check function` (Credential Operation 4) and `names a derivation function` (Operation 2, 11, State 17)
+        return Res("predicate", phrase, {"predicate": "declares", "negated": ws[ws.index("names") + 1] == "no", "function": fn,
                                          "for": resolve(ws[:ws.index("names")], lx, acts).__dict__})
     if "refuses" in ws and (fn := seam_fn(ws[:ws.index("refuses")], lx)):
         return Res("predicate", phrase, {"predicate": "refuses", "function": fn,
@@ -1438,6 +1439,15 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             and ws[-2] in ("a", "an", "no") and re.search(rf"\b{re.escape(ws[-1])}e?s\b", lx.terms[fn]):
         return Res("predicate", phrase, {"predicate": "answers", "function": fn, "answer": ws[-1],
                                          "negated": ws[-2] == "no"})
+    # `the renewal test answers outdated` (Credential Operation 89, 92): a seam function whose Term says what it answers as
+    # the state it asks after (`whether the verifier is outdated`), the answer one word, no article
+    if "answers" in ws and (fn := seam_fn(ws[:ws.index("answers")], lx)) and len(ws) == ws.index("answers") + 2 \
+            and re.search(rf"\bwhether [a-z ]+ is {re.escape(ws[-1])}\b", lx.terms[fn]):
+        return Res("predicate", phrase, {"predicate": "answers", "function": fn, "answer": ws[-1], "negated": False})
+    # `the derivation function takes the presented material` (Credential Operation 89): the function does not refuse it
+    if "takes" in ws and (fn := seam_fn(ws[:ws.index("takes")], lx)) and re.search(r"\bfrom [a-z ]+ to an? ", lx.terms[fn]):
+        return Res("predicate", phrase, {"predicate": "takes", "function": fn,
+                                         "of": resolve(ws[ws.index("takes") + 1:], lx, acts).__dict__})
     # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65): another
     # record than the one the key addresses, holding a Term of the page for the pair
     if (m := re.fullmatch(rf"an? {re.escape(lx.record)} beside the {re.escape(lx.key)} is ([a-z-]+) for the ([a-z ]+)",
@@ -1672,6 +1682,24 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                 else:
                     raise Stop(extra, "record: no reading of this clause")
             return out
+    if v == "record" and o[:3] in (["a", "field", "beside"], ["any", "field", "beside"]) and len(o) > 3 \
+            and " ".join(strip_det(o[3:])[0]) in lx.fields:
+        # `[Verify] MUST NOT record a field beside the verifier` (Credential Operation 26): a frame over every field of
+        # every record but the one named: the action writes that field alone, and nothing else
+        return [Res("fields", phrase, {"record": lx.record, "every": True, "any": True,
+                                       "beside": " ".join(strip_det(o[3:])[0])})]
+    if v == "record" and "derived" in o and "as" in o and (m := re.fullmatch(
+            rf"the ([a-z ]+?) derived from the ([a-z ]+?) as the {re.escape(lx.record)} 's \1", " ".join(o))) \
+            and m.group(1) in lx.fields and "derive" in lx.record_verbs:
+        # `[Verify] MUST record the verifier derived from the presented material as the credential's verifier`
+        # (Credential Operation 89): the function's derivation of the call's input, into the addressed record's field
+        f, inp = m.group(1), m.group(2)
+        fn = next((x for x in sorted(lx.terms) if x.startswith("derivation ") and re.search(
+            rf"\bto an? {re.escape(f)}\b", lx.terms[x])), None)
+        if fn is None or not any(inp in a.inputs for a in acts):
+            raise Stop(phrase, f"record: no derivation function to {f!r}, or {inp!r} is no input of the action")
+        return [Res("derived", phrase, {"by": "derive", "field": f, "function": fn, "from": inp}),
+                Res("field", f, {"record": lx.record, "field": f, "which": "addressed"})]
     if v == "record" and o in (["a", "field"], ["any", "field"]):
         # `[Verify] MUST NOT record a field` (Credential Operation 26, 54): a frame over every field of every record, so
         # the action writes nothing
@@ -2228,6 +2256,14 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             if per:
                 shapes.append(resolve(per[0], lx, acts))
             return
+        if own and v == "check" and modal == "Must" and "against" not in o and per and o:
+            # `IF the credential carries no verifier THEN a proceeding verify MUST check the presented material PER the
+            # credential type's check function` (Credential Operation 95): the same call to the seam's function with
+            # nothing recorded to check against, the function's own answer for a type that records no verifier
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "seam": True}))
+            shapes.append(resolve(o, lx, acts))
+            shapes.append(resolve(per[0], lx, acts))
+            return
         if own and v == "distinguish" and modal == "MustNot" and o[:4] == ["the", "reasons", "for", "which"]:
             # `[Verify] MUST NOT distinguish the reasons for which the pair has no effective-active credential`
             # (Credential Operation 19): the page's own verb, a frame: one answer, whatever makes the clause hold
@@ -2641,7 +2677,8 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     # step checks against the call's own answers. A clause ahead of `or none` or `one at most` is no branch of this form.
     arm_w = r"(?:an? |the )?([a-z][a-z-]*)"
     list_w = r"(an? [a-z]+ of one or more [a-z]+(?: [a-z]+)?)"
-    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere it answers {arm_w},", row)
+    # (`where that answers found,`, Shared Todo's sign in with a provider: `that` is the call the words before it name last)
+    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere (?:it|that) answers {arm_w},", row)
                if not row[:m.start()].rstrip().endswith("or,")]
     names = sorted({c.action for c in calls}, key=len, reverse=True)
     if names:

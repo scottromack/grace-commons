@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 import { MemoryStore } from "../store/memory.js";
 import { XtdbStore } from "../store/xtdb.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES } from "../app/app.js";
+import { act, ATOMS, TABLES } from "../app/app.js";
+import { lackingPresentedId } from "../app/migrate-credentials.js";
 import { deploymentFails, type Mail } from "../app/host.js";
 import { rt } from "../runtime/runtime.js";
 import { mailer } from "../app/mail.js";
@@ -31,6 +32,14 @@ const deps = (): Deps => ({ clock: () => new Date().toISOString(), id: () => ran
 // no Register or Revoke is made outside one (App permission 6, App permission 8, App permission 10, App permission 12,
 // App permission 32, App permission 33).
 for (const t of TABLES) await store.declare(t);
+// Credential finds a credential by the id it presents: a store that holds one from the build before, with no presented id,
+// is carried first (app/migrate-credentials.ts), so no person is turned away by a credential that nothing finds
+const lacking = await lackingPresentedId(store, ATOMS.Credential.table);
+if (lacking.length) {
+  console.error(`${lacking.length} credential(s) in this store hold no presented id (written by the build before); carry them first, copy first:\n`
+    + "  GRACE_STORE=xtdb npx tsx app/migrate-credentials.ts --copy <file> [--dry-run]");
+  process.exit(1);
+}
 const port = Number(process.env.PORT ?? 3000);
 
 if (process.env.GRACE_DEMO) {

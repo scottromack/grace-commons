@@ -1150,6 +1150,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
 
     # what the host supplies at the seam is seam_of's (`the host supplying the link material as the token material at the seam`)
     words = re.sub(r",? and the host supplying .+? at the seam\b|,? the host supplying .+? at the seam\b", "", words)
+    as_hit: list[str] = []      # the `<value> as <input>` clauses read above, which the positional values below leave out
     for m in re.finditer(r"(the caller|the call's session|the scope `[a-z-]+` of the [a-z ]+?(?= (?:\(|as )|,|$)|`[^`]*`|[A-Z][A-Za-z]*'s no expiry|the [a-z' -]+?(?: [A-Z][A-Za-z ]*? answers)?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
                          words):
         inp = input_named(m.group(2))
@@ -1158,13 +1159,16 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             raise Unprinted(f"the {name} row: `{m.group(0)}`: no input of {R.possessive(call.atom)} {call.action} "
                             f"({', '.join(ins)}) or no value it names")
         got[inp] = v
+        as_hit.append(m.group(0))
     for m in re.finditer(r"\bthe ([a-z ]+?) `([^`]*)`", words):
         if (inp := input_named(m.group(1))) and inp not in got:
             got[inp] = ("text", m.group(2))
     for m in re.finditer(r"(?:^|, | and )no ([a-z ]+?)(?=,| and |;|$| \()", words):
         # `no max redemptions` (request sign up): an input of the call the row says it passes none of, left blank
         if (inp := input_named(m.group(1))) and inp not in got and inp not in app_inputs:
-            got[inp] = ("nothing",)
+            # an input the atom's Term string input names is text: the call that leaves one out carries the empty text, the
+            # atom's own bound on a string input holding of it (Credential's credential name, String 7)
+            got[inp] = ("text", "") if re.search(rf"Term string input:[^\n]*\b{re.escape(inp)}\b", alx.text or "") else ("nothing",)
     for m in re.finditer(r"\bwith the ([a-z ]+?) the call carries\b", words):
         if (inp := input_named(m.group(1))) and m.group(1) in app_inputs:
             got[inp] = ("input", m.group(1))
@@ -1243,31 +1247,58 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
                             "the row does not make where it answers that")
         either[em.group(0)] = ("when made", ("answer", second[1]), second, first)
         words = words.replace(em.group(0), f"the either {len(either)}")
-    if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its (?=(?:(?!\band\b)[a-z ])+? the [a-z ]+? the call "
-                      r"(?:names|carries)\b)|at |so )|, the [a-z ]+? `|$)",
-                      words)):
-        # an item that is an `as` clause (`of the caller as the place id`) is read above
-        items = [x for x in re.split(r", and |, | and | with (?=the )", m.group(1)) if x and " as " not in x]
-        for j, it in enumerate(items):
-            v = value_of(it, name, app_inputs, prior, R, lx)
-            if v is None and (em := re.fullmatch(r"the either (\d+)", it.strip())):
-                v = list(either.values())[int(em.group(1)) - 1]
-            if v is None and (tail := next((re.search(r" of an? [a-z ]+$", x) for x in items[j + 1:j + 2]), None)):
-                # `the actor id and the key token of a bearer key`: the `of` of the next item said of both
-                v = value_of(it + tail.group(0), name, app_inputs, prior, R, lx)
-            if v is None:
-                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{it.strip()}`: no value "
-                                "the row's words name")
-            if v in got.values():       # a value a bond line or an `as` already gives its input: said again
-                continue
-            free = [i for i in ins if i not in got]
-            if not free:     # `task Ordering's Place Item of the new list id and the task id`: the value the row names, not the key
-                free = [i for i in ins if i in defaulted]
-            if not free:
-                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{m.group(1).strip()}`: "
-                                f"more values than its inputs ({', '.join(ins)})")
-            got[inp := termed_input(it, free, alx, lx) or free[0]] = v
-            defaulted.discard(inp)
+    def positional(src: str, dedupe: bool = True) -> None:
+        if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its (?=(?:(?!\band\b)[a-z ])+? the [a-z ]+? the call "
+                          r"(?:names|carries)\b)|at |so )|, the [a-z ]+? `|$)",
+                          src)):
+            # an item that is an `as` clause (`of the caller as the place id`) is read above
+            items = [x for x in re.split(r", and |, | and | with (?=the )", m.group(1)) if x and " as " not in x]
+            for j, it in enumerate(items):
+                if (nm := re.fullmatch(r"no ([a-z ]+)", it.strip())) and (ni := input_named(nm.group(1))) in got \
+                        and got[ni] in (("nothing",), ("text", "")):
+                    continue     # `no credential name`, read above: the input the call passes none of
+                v = value_of(it, name, app_inputs, prior, R, lx)
+                if v is None and (em := re.fullmatch(r"the either (\d+)", it.strip())):
+                    v = list(either.values())[int(em.group(1)) - 1]
+                if v is None and (tail := next((re.search(r" of an? [a-z ]+$", x) for x in items[j + 1:j + 2]), None)):
+                    # `the actor id and the key token of a bearer key`: the `of` of the next item said of both
+                    v = value_of(it + tail.group(0), name, app_inputs, prior, R, lx)
+                if v is None:
+                    raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{it.strip()}`: no value "
+                                    "the row's words name")
+                if dedupe and v in got.values():       # a value a bond line or an `as` already gives its input: said again
+                    continue
+                free = [i for i in ins if i not in got]
+                if not free:     # `task Ordering's Place Item of the new list id and the task id`: the value the row names, not the key
+                    free = [i for i in ins if i in defaulted]
+                if not free:
+                    raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{m.group(1).strip()}`: "
+                                    f"more values than its inputs ({', '.join(ins)})")
+                got[inp := termed_input(it, free, alx, lx) or free[0]] = v
+                defaulted.discard(inp)
+    snap = (dict(got), set(defaulted))
+    plain = words
+    if as_hit:
+        # the values the `as` clauses give leave the list of the values that follow in order (`of `password`, the actor id
+        # it answers as the presented id and the password`, Credential's Verify: the type, then the material)
+        for h in as_hit:
+            plain = plain.replace(h, "", 1)
+        plain = re.sub(r",(?:\s*,)+", ", ", plain)
+        plain = re.sub(r",\s+and\b", " and", plain)
+        plain = re.sub(r"\s+and\s*$", "", plain)
+    try:
+        positional(words)
+        again = bool(as_hit) and bool([i for i in ins if i not in got and i not in app_inputs])
+    except Unprinted:
+        if not as_hit:
+            raise
+        again = True
+    if again:      # the words with the `as` clauses taken out, where the words as they stand leave an input unfilled
+        got.clear()
+        got.update(snap[0])
+        defaulted.clear()
+        defaulted.update(snap[1])
+        positional(plain, dedupe=False)   # the `as` clauses are out of the text: one value may fill two inputs (a password's person is its presented id)
     for i in ins:
         if i not in got and i in app_inputs:
             got[i] = ("input", i)

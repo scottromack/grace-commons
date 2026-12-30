@@ -353,6 +353,27 @@ def atom_one_table_runs_tests() -> list[str]:
     return fails
 
 
+def credential_seam_functions() -> list[str]:
+    """Credential's three functions at the seam (unit `atom: Credential, found by the id it presents`): the check function
+    taking the record's verifier given or absent, whether the deployment names one for the type, the renewal test (a
+    function of the recorded verifier, answering current unless a rule makes it outdated) and the derivation of the
+    presented material the Read carries for Verify (given, or none where the function takes none)."""
+    page = built_page.page("credential")
+    src, stops = GT.gen(page, pretest(page))
+    out = []
+    for want in ("checkFunctionNamed: true", "renewalTest: (_v: unknown) => false",
+                 "derivedVerifierFromPresentedMaterial: (_m: unknown) => ({ tag: \"given\", value: \"a derived verifier\" })",
+                 'test("Operation 4 fires: [Register] answers invalidRequest"', 'test("Operation 94 fires: [Rotate] answers invalidRequest"'):
+        if want not in src:
+            out.append(f"credential: missing {want!r}")
+    if "checkFunctionNamed: false" not in src:
+        out.append("credential: no test sets the check function undeclared (Operation 4)")
+    if any("renewal" in s or "check function" in s and "no form" in s and "Operation" in s for s in stops
+           if not s.startswith("case row")):
+        out.append(f"credential: a rule on a seam function stops: {[s for s in stops if not s.startswith('case row')][:3]}")
+    return out
+
+
 def event_log_append() -> list[str]:
     """Event Log's Append (build: Event Log): the supplied stream's malformed guard, a bound counted in bytes, and
     `omitted` and malformed bytes, each fired and held; the world carries the stream and the rows; and the property
@@ -540,6 +561,7 @@ def main() -> int:
     fails += atom_hosted_runs_tests()
     fails += atom_kinded_runs_tests()
     fails += atom_one_table_runs_tests()
+    fails += credential_seam_functions()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()
