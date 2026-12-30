@@ -3,8 +3,8 @@
 // the token (State 17; Execution Contract Logic confinement 21); the host supplies the digest, the token material and
 // the capability id at the seam for an Allocate (Identity 4, 14; Capability requirement 10, 11), and the digest of the
 // token a Redeem or a Read's filter carries (Term token digest). The expiry instant is optional: a capability allocated
-// with no expiry carries none, its column empty (Operation 81). The revocation fields keep their columns, empty on every
-// capability this piece writes (State 7), since Revoke is not held.
+// with no expiry carries none, its column empty (Operation 81). The revocation fields keep their columns, empty until a
+// Revoke Capabilities For Scope stamps them (State 7); Revoke is not held.
 import type { Table, Plan } from "../store/store.js";
 
 export const table: Table & { read: { now: string; allocated: string; allocatedMore: string[]; records: string } } = {
@@ -38,4 +38,8 @@ export const plans: Record<string, Plan> = {
   // Redeem reads the capability its token's digest names, the digest the host supplied at the seam
   redeem: { inputs: ["capabilityToken"], reads: [{ name: "r1", kind: "key", where: [{ field: "tokenDigest", from: { seam: "tokenDigest" } }] }] },
   read: { inputs: ["filter"], reads: everyStatus, seam: ["tokenDigest"] },
+  // Revoke Capabilities For Scope reads the capabilities of the allocator reference and the scope still allocated
+  revokeCapabilitiesForScope: { inputs: ["allocatorRef", "scope", "revokedByRef", "reason"],
+    reads: [{ name: "r1", kind: "set", where: [{ field: "allocatorRef", from: { input: "allocatorRef" } }, { field: "scope", from: { input: "scope" } },
+                                               { field: "status", from: { member: "allocated" } }] }] },
 };

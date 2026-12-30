@@ -111,6 +111,10 @@ export interface Runtime {
    */
   readonly seconds: ((...args: any[]) => any);
   /**
+   * a length of time as its whole number of seconds, as Capability's lifespan takes one (Term lifespan)
+   */
+  readonly wholeSeconds: ((...args: any[]) => any);
+  /**
    * the value's text before its last such character, blank where it holds none (Term bearer key)
    */
   readonly beforeLast: ((...args: any[]) => any);

@@ -38,7 +38,7 @@ if (process.env.GRACE_DEMO) {
   let link: Mail | undefined;
   await act(store, deps(), "request sign up", null, { email }, (m) => { link = m; });
   const made: any = link && await act(store, deps(), "finish sign up", null,
-    { "actor id": link.actorId, "link token": link.token, email, password, "user name": "Demo" });
+    { "link token": link.token, email, password, "user name": "Demo" });
   if (made?.tag === "right") {
     const session = made.value.answer.value.sessionTokenDigest;
     for (const [name, tasks] of [["Groceries", [["Milk", ""], ["Eggs", "the brown ones"], ["Coffee", ""], ["Bread", ""]]],
@@ -63,7 +63,7 @@ if (process.env.GRACE_DEMO) {
     await act(store, deps(), "invite", session, { "list id": groceries.listId, email: "pat@example.com" }, (m) => { toPat = m; });
     void toPat;
     const sam: any = toSam && await act(store, deps(), "accept and sign up", null,
-      { "actor id": toSam.actorId, "invitation token": toSam.token, email: "sam@example.com", password, "user name": "Sam" });
+      { "invitation token": toSam.token, password, "user name": "Sam" });
     if (sam?.tag === "right") {
       const samSession = sam.value.answer.value.sessionTokenDigest;
       await act(store, deps(), "take", session, { "list id": groceries.listId, "task id": task("Milk") });

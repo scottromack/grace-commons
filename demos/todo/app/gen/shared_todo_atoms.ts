@@ -63,16 +63,10 @@ export const SETTINGS: Record<string, Record<string, unknown>> = {
  "Credential": {
   "derivation registry": [
    "password",
-   "sign-up link",
-   "list invitation",
-   "reset link",
    "agent key",
    "google",
    "github"
-  ],
-  "default validity of `sign-up link`": 604800,
-  "default validity of `list invitation`": 604800,
-  "default validity of `reset link`": 3600
+  ]
  },
  "Notification": {
   "fail-versus-expire policy": "every delivery outcome other than confirmed receipt, none included: neither"

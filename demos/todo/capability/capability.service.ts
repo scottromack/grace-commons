@@ -1,8 +1,8 @@
-// ai-built (capability.sdd): Capability's Allocate, Redeem and Read, from library/atoms/capability.idd,
+// ai-built (capability.sdd): Capability's Allocate, Redeem, Revoke Capabilities For Scope and Read, from library/atoms/capability.idd,
 // where the lowering stops on every action of the page. Each function takes what a lowered one takes (the runtime,
 // the read the runner hands it, the call's inputs in the page's signature order) and answers as one does: right with
-// its answer and writes, or left with the refusal. Revoke is left on purpose (Shared Todo calls Allocate, Redeem and
-// Read alone; the app page's Atoms section).
+// its answer and writes, or left with the refusal. Revoke is left on purpose (Shared Todo calls Allocate, Redeem,
+// Revoke Capabilities For Scope and Read; the app page's Atoms section).
 
 type Status = { tag: "allocated" } | { tag: "redeemed" } | { tag: "revoked" };
 type Opt<T> = { tag: "given"; value: T } | { tag: "none" };
@@ -151,6 +151,19 @@ export function redeem(rt: any, reads: any, capabilityToken: string): any {
     : { ...c, remainingRedemptions: remaining };
   return right({ tag: "redeemed", value: { scope: c.scope, allocatorRef: c.allocatorRef } },   // Operation 29
                [{ tag: "record", value: after }]);
+}
+
+/** [Revoke Capabilities For Scope] (Operation 82 to 90, String 11): every revocable capability that carries the
+ *  allocator reference and the scope stands revoked, with who, when and why; its counter untouched (Operation 87); no
+ *  other capability is written (Operation 86), a lapsed one among them; ok whether or not one was live (Operation 88, 89). */
+export function revokeCapabilitiesForScope(rt: any, reads: any, allocatorRef: string, scope: string, revokedByRef: string,
+                                           reason: string): any {
+  defaultLifespanOf(rt);   // Operation 11, Operation 80: no call of an instance that does not start
+  for (const s of [allocatorRef, scope, revokedByRef, reason]) if (malformed(rt, s) || blank(rt, s) || over(rt, s)) return left("invalidRequest");
+  return right({ tag: "ok" }, recs(reads)
+    .filter((c) => c.allocatorRef === allocatorRef && c.scope === scope && c.status.tag === "allocated" && !lapsed(c, reads.now))
+    .map((c) => ({ tag: "record", value: { ...c, status: { tag: "revoked" }, revokedAt: given(reads.now),
+                                           revokedByRef: given(revokedByRef), revocationReason: given(reason) } })));
 }
 
 /** Term filter: capability id, capability token (matched by its token digest, the one the host supplied at the seam

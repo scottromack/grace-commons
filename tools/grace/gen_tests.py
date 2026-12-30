@@ -2610,6 +2610,10 @@ def atom_hosted_test(action: str, lead: str, before: str, run_: str, answer: str
                 value = "{ " + ", ".join(f"{snake_camel(f)}: {js(v)}" for f, v in zip(fields, vals)) + " }"
             body.append('  assert.equal(out.tag, "right");')
             body.append(f"  assert.deepEqual(out.value.answer, {{ tag: {js(am[1])}, value: {value} }});")
+        elif re.fullmatch(r"\w+", ans) and alts.get(ans) == []:
+            # `ok`: an alternative of the answers line that carries nothing, answered as its bare tag
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.deepEqual(out.value.answer, {{ tag: {js(ans)} }});")
         elif re.fullmatch(r"\w+ reads \w+(?:; \w+ reads \w+)*", ans):
             items = []
             for el in ans.split("; "):

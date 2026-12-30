@@ -210,3 +210,22 @@ test("a second sign-in from the same client and person (App permission 98, 99, 1
   assert.equal(await readList(a, t3.access_token, groceries), true);
   assert.equal(await readList(a, t1.access_token, groceries), 401);
 });
+
+test("a reset link's material presented at the token address as a code gets no access token and keeps its one use (App permission 89; App answer 36)", async () => {
+  const s = await store();
+  await signUp(s, "ann@example.com", "Ann");
+  const sent: any[] = [];
+  ok(await act(s, deps(), "request reset", null, { email: "ann@example.com" }, (m) => sent.push(m)));
+  const link = sent.pop();
+  const a = screen({ store: s, deps });
+  const clientId = await register(a);
+  // the code of the link's material, as a client presents it (the link token, a line feed, the normalized email)
+  for (const material of [`${link.token}\nann@example.com`, link.token]) {
+    const out = await exchange(a, clientId, material);
+    assert.equal(out.status, 400);
+    assert.equal(((await out.json()) as any).error, "invalid_grant");
+  }
+  // the link keeps its use: it still sets the password, once
+  assert.deepEqual(ok(await act(s, deps(), "finish reset", null, { "link token": link.token, email: "ann@example.com", "new password": "a new pass phrase" })), { tag: "ok" });
+
+});

@@ -147,10 +147,6 @@ export const follows = {
      "shared todo",
      null
     ],
-    "finish reset": [
-     "shared todo",
-     null
-    ],
     "change password": [
      "shared todo",
      null
