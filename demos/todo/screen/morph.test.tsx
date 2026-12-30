@@ -643,7 +643,7 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
     answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, () => {}));
     await b.go(`${srv.url}/lists`); await placed();
     assert.equal(await b.eval(`document.querySelector('#sharing-${L} .avatar').textContent`), "B");
-    assert.equal(await b.eval(`document.querySelector('#sharing-${L} li .truncate').textContent`), "bo@example.com");
+    assert.equal(await b.eval(`document.querySelector('#sharing-${L} li .wrap-anywhere').textContent`), "bo@example.com");
     assert.equal(await b.eval(`getComputedStyle(document.querySelector('#sharing-${L} .avatar')).borderTopStyle`), "dashed");
     // (e) ☺ hidden until its row's hover or focus where the device hovers (rule 18)
     await b.hover(true);
@@ -1031,4 +1031,74 @@ test("(ac) Add AI asks first (the Sharing bullet; Execution Contract Undo 3): an
     await b.until(`document.getElementById('confirm-ai-${W}') === null && document.getElementById('ai-key-${W}') !== null`);
     await b.until(`document.getElementById('sharing-${W}').matches(':popover-open')`);
   } finally { await srv.close(); }
+});
+
+// ---- Sharing fits its width (unit `app: the Sharing panel fits its width, so Copy and Add are always seen`).
+test("(ad) Sharing fits its width: long names wrap, the panel is as wide as what it holds up to 24rem and never wider than the window less 1rem; Copy and each Add are within it, at 390 and 1280 px, as author and as member", { skip }, async () => {
+  const { L, srv, session, store } = await page();
+  try {
+  const signUp = async (email: string, name: string) => {
+    let link: Mail | undefined;
+    answer(await act(store, deps(), "request sign up", null, { email }, (m) => { link = m; }));
+    const issued = answer(await act(store, deps(), "finish sign up", null,
+      { "actor id": link!.actorId, "link token": link!.token, email, password: "correct horse staple", "user name": name }));
+    return issued.value.sessionTokenDigest as string;
+  };
+  const bo = await signUp("bo@example.com", "Bo, whose shown name is long and has to wrap in the panel");
+  // four long-named lists the author's AIs are on; one AI kept on all four and not on Groceries, one AI on Groceries
+  const longs: string[] = [];
+  for (const n of ["The whole street party at the village hall on Saturday", "Everything for the allotment shed before the frost",
+    "Presents for the cousins, the aunts and the neighbours", "Spring cleaning of the loft, the garage and the cellar"])
+    longs.push(answer(await act(store, deps(), "make list", session, { name: n })) as string);
+  const keep = async (name: string, lists: string[]) => {
+    const agent = answer(await act(store, deps(), "make agent", session, { "user name": name })) as string;
+    answer(await act(store, deps(), "issue agent key", session, { agent }));
+    for (const l of lists) answer(await act(store, deps(), "add agent", session, { "list id": l, agent }));
+    return agent;
+  };
+  await keep("Claude, the household assistant for the shopping and more", longs);
+  await keep("A second assistant, its name long enough to need two lines", [L]);
+  await keep("Third", longs.slice(0, 1));
+  let mail: Mail | undefined;
+  answer(await act(store, deps(), "invite", session, { "list id": L, email: "a.very.long.invited.address.with.no.place.to.break@example-organisation.example.com" }, () => {}));
+  answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, (m) => { mail = m; }));
+  answer(await act(store, deps(), "accept", bo, { "invitation token": mail!.token }));
+  const dir = process.env.SCREEN_SHOTS;
+  const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+  const rect = (id: string) => b.eval<number[]>(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); })()`);
+    for (const [who, cookie] of [["author", session], ["member", bo]] as const) {
+      await b.send("Network.setCookie", { name: COOKIE, value: cookie, url: srv.url, httpOnly: true, sameSite: "Lax" });
+      for (const [w, h] of [[390, 844], [1280, 800]]) {
+        await b.size(w, h);
+        await b.go(`${srv.url}/lists`); await placed();
+        await b.eval(`document.getElementById('menu-button-${L}').click()`);
+        await b.until(open(`menu-${L}`)); await b.eval(`document.getElementById('sharing-${L}-go').click()`);
+        await b.until(open(`sharing-${L}`)); await settled();
+        if (dir) writeFileSync(join(dir, `ad-sharing-${who}-${w}-dark.png`), await b.shot());
+        const [pl, pt, pr, pb] = await rect(`sharing-${L}`);
+        assert.ok(pl >= 0 && pr <= w, `${who} at ${w}: the panel is within the window (${[pl, pr]})`);
+        assert.ok(pr - pl <= 384 && pr - pl <= w - 16, `${who} at ${w}: the panel is at most 24rem and the window less 1rem (${pr - pl})`);
+        assert.ok(await b.eval(`document.getElementById('sharing-${L}').scrollWidth <= document.getElementById('sharing-${L}').clientWidth`), `${who} at ${w}: nothing runs past the panel's edge`);
+        // every row, badge and button of the panel lies within it
+        const out = await b.eval<string[]>(`(() => { const p = document.getElementById('sharing-${L}').getBoundingClientRect();
+          return [...document.querySelectorAll('#sharing-${L} li, #sharing-${L} li *, #sharing-${L} button, #sharing-${L} input')].filter((e) => !e.closest('.tip')).filter((e) => { const r = e.getBoundingClientRect();
+            return r.width && (r.left < p.left - 0.5 || r.right > p.right + 0.5); }).map((e) => e.id || e.className || e.localName); })()`);
+        assert.deepEqual(out, [], `${who} at ${w}: nothing of the panel past its edge`);
+        // no row's text is cut: nothing is truncated or set to ellipsis
+        assert.equal(await b.eval(`[...document.querySelectorAll('#sharing-${L} *')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').length`), 0);
+        if (who === "author") {
+          for (const id of [`ai-address-copy-${L}`, ...(await b.eval<string[]>(`[...document.querySelectorAll('#sharing-${L} [id^=add-kept-ai-]')].map((e) => e.id)`))]) {
+            // reached by the panel's own scroll, as a tall panel is (the popover's max height), then within it on both axes
+            await b.eval(`document.getElementById('${id}').scrollIntoView({ block: 'nearest' })`);
+            const [bl, bt, br, bb] = await rect(id), [ql, qt, qr, qb] = await rect(`sharing-${L}`);
+            assert.ok(bl >= ql && br <= qr && bt >= qt && bb <= qb, `${who} at ${w}: ${id} is seen in the panel (${[bl, bt, br, bb]} in ${[ql, qt, qr, qb]})`);
+          }
+          assert.equal(await b.eval(`document.querySelectorAll('#sharing-${L} [id^=add-kept-ai-]').length`), 2);
+          if (dir) writeFileSync(join(dir, `ad-sharing-author-${w}-scrolled-dark.png`), await b.shot());
+        }
+        await b.key("Escape");
+        await b.until(`!(${open(`sharing-${L}`)})`);
+      }
+    }
+  } finally { await b.size(); await srv.close(); }
 });
