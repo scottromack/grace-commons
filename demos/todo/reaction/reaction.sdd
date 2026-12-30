@@ -1,4 +1,4 @@
-# The Reaction atom (library/atoms/reaction.idd at 8f19a676), AI-built where its form has no lowering yet:
+# The Reaction atom (library/atoms/reaction.idd at bfd400bf), AI-built where its form has no lowering yet:
 # tools/grace/lower_build.py stops on every action of the page (React at Operation 5, `the triple of the call`;
 # Withdraw at Operation 14, the addressed record's status; Clear, a change over a set with guards; Look Up and Count at
 # an admitted answer of a list, `reaction_names`, `tallies`), and tools/grace/resolve.py on twelve rules (Operation 5,
@@ -10,7 +10,7 @@
 Spec: Reaction (module)
 
 Purpose:
-  One person's answer to one item in one reaction name (library/atoms/reaction.idd): React records the reaction for the triple, held, or stands a withdrawn one held again, and stands the person's surplus rivals on the item withdrawn, those the person cap leaves no room for; React refuses already-reacted where the item holds the item cap of held reactions and none of them is the call's triple; Withdraw stands a held reaction withdrawn; Clear stands every held reaction on an item withdrawn, whoever holds it; Look Up answers the names a person holds on an item; Count answers each name held on an item with its tally (the sections titled Every action, React, Withdraw, Clear, Look Up and Count).
+  One person's answer to one item in one reaction name (library/atoms/reaction.idd): React records the reaction for the triple, held, or stands a withdrawn one held again, and stands the person's surplus rivals on the item withdrawn, those the person cap leaves no room for; React refuses already-reacted where the item holds the item cap of held reactions, none of them is the call's triple and the call has no surplus rival (Operation 36); Withdraw stands a held reaction withdrawn; Clear stands every held reaction on an item withdrawn, whoever holds it; Look Up answers the names a person holds on an item; Count answers each name held on an item with its tally (the sections titled Every action, React, Withdraw, Clear, Look Up and Count).
 
 Owns:
   ./reaction.service.ts
@@ -34,7 +34,7 @@ Depends on:
   ../store/
 
 Exposes:
-  react(rt, reads, person reference, item reference, reaction name): ok (Operation 5 to 12); invalid-person-reference, invalid-item-reference, already-reacted, invalid-reaction-name (Operation 1 to 4, 23 to 25, 36), in the refuses line's order (Execution Contract Refusal 1)
+  react(rt, reads, person reference, item reference, reaction name): ok (Operation 5 to 12); invalid-person-reference, invalid-item-reference, invalid-reaction-name, already-reacted (Operation 1 to 4, 23 to 25, 36), in the refuses line's order (Execution Contract Refusal 1)
   withdraw(rt, reads, person reference, item reference, reaction name): ok, writing only where the reaction stands held (Operation 13 to 16); invalid-person-reference, invalid-item-reference, invalid-reaction-name (Operation 1 to 3, 23 to 25), in that order
   clear(rt, reads, item reference): ok, every held reaction carrying the item reference withdrawn, no write where none is held (Operation 31, 32, 35); invalid-item-reference (Operation 33, 34)
   lookUp(rt, reads, person reference, item reference): the reaction name of every held reaction carrying the pair, in code point order; an empty list for a pair none carries and for a blank, over-cap or malformed reference (Operation 17 to 19, 26, 27, 29)
