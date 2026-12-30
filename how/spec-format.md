@@ -249,6 +249,19 @@ An atom's `## Example` holds the same, for each action that has runs, under the 
 | Answer | `ok`, a refusal's tag, `an empty list`, or the elements of a list answer: an element of one field a word, the elements joined by `, `; an element of more than one field written as a record is, its values between brackets, the elements joined by `; ` | `already-reacted`, `angry, love`, `(angry, 1); (like, 2)` |
 | After | `unchanged` (the records as they were, and no commit made by the call) or the records the store holds then, as in Before | `(ana, post-41, like, now, held)` |
 
+A page whose records have more fields than a row can carry (about seven) names them once, in a table of its `## Example` headed `Name` and then each field by its words (the words of its entry, or of the Term it is carried in place of, such as `token digest`), above the tables of runs. A row of Before and After then says a record by its name, `cap_01`, or by its name and the fields that differ, `cap_01 with status redeemed, remaining redemptions 0`, the records joined by `; `. The forms that page adds, each said once:
+
+| Part | Form | Example |
+|---|---|---|
+| Instant | `now`, or `now + <n> seconds`, or `now - <n> seconds` | `now + 3600 seconds` |
+| Field | `none` where it carries nothing; a string as it is written, a space inside it kept; `a string one over the cap`, `a string at the cap` | `expiry instant none` |
+| Seam | an id or a token the host supplies for an action that allocates is `the new <its words>`, its digest `the digest of the new <its words>`, and the digest of any other token `the digest of <the token>`, or of an input that is no string: `the digest of not a string` | `the digest of cap_tok_7f3a` |
+| Setting | as above, a number that may be negative or have a fraction, or a quoted string | `default capability lifespan "no-expiry"` |
+| Run | as above, with `omitted` for an input the call leaves out, a bare number, `an ill-formed string`, and for a filter `a filter naming no field` or `a filter naming <field> <value>[, <field> <value>]`, a value two quoted strings joined by ` and ` for two values of one field | `read(a filter naming capability id "cap_01")` |
+| Answer | the signature's answer written as it stands: `allocated(the new capability token, the new capability id)`, `invalid(exhausted)`; for a list answer, each element `<id> reads <effective status>`, the elements joined by `; `; `the instance does not start` where a setting no instance can start with makes the call throw | `cap_03 reads allocated; cap_01 reads expired` |
+
+An action the service does not hold has its runs on the page all the same, read off the rules: the printed file names its tables at its head as not built, so that no gap is silent.
+
 ### Rule families
 
 A rule's label names its family, which is the heading's own words where they agree and the family's where they differ: the family of *Identity model* is `Identity`, so its rules are `Identity 1` and on. A family the table lists names a rule wherever the rule stands in the tree order (the section titled *The parser reads by form*); the column *Heading it labels* keeps the heading each family takes its name from.

@@ -1,5 +1,4 @@
-// ai-built (capability.sdd): Capability's table and the read plan of each action it holds (library/atoms/capability.idd
-// at 4fd622c1), in the shape tools/grace/lower_store.py writes for a lowered atom, so store/runner.ts runs it as it
+// ai-built (capability.sdd): Capability's table and the read plan of each action it holds (library/atoms/capability.idd), in the shape tools/grace/lower_store.py writes for a lowered atom, so store/runner.ts runs it as it
 // runs one. A capability is identified by its token digest (Identity 1), the record carrying the digest in place of
 // the token (State 17; Execution Contract Logic confinement 21); the host supplies the digest, the token material and
 // the capability id at the seam for an Allocate (Identity 4, 14; Capability requirement 10, 11), and the digest of the
