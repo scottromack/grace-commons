@@ -220,6 +220,10 @@ class Lowering:
                 elif (mm := re.search(r"answering whether [a-z ]+ matches an? (?:recorded )?([a-z ]+?)(?:\.|,|;|$)", d)) \
                         and mm.group(1) in self.lx.fields:
                     self.seam_fns[t] = ("check", mm.group(1))
+                elif (mm := re.search(r"answering from an? recorded ([a-z ]+?) alone whether [a-z ]+ is ([a-z]+)", d)) \
+                        and mm.group(1) in self.lx.fields:
+                    # `the renewal test` (Credential Term renewal test): a function of the recorded field alone
+                    self.seam_fns[t] = ("renew", mm.group(1))
         # a field the host allocates beside the key (Session's `Operation 62: [Issue] MUST give the session the session
         # id the host allocated for the call`): the Read carries it as it carries the key
         self.allocated_more = sorted({(x.get("detail") or {}).get("field") for r in self.resolved.values()
@@ -420,8 +424,20 @@ class Lowering:
                  for t in sorted(self.seam_sets)]
         read += [(lower_camel(f"derived {f}"), LT.field_type(self.lx, f), f"Term {t}: the {f} it derived, where it "
                   "answers derived") for t, (k, f) in sorted(self.seam_fns.items()) if k == "derive"]
-        read += [(lower_camel(t), fn(LT.field_type(self.lx, f), V(self.seam_set_t(t))), f"Term {t}: the call's credential "
-                  f"type's function on the call's input, which the host runs at the seam for the {f} the action names")
+        read += [(lower_camel(t), fn(self.carried_type(f), V(self.seam_set_t(t))), f"Term {t}: the call's credential "
+                  f"type's function on the call's input, which the host runs at the seam for the {f} the action names, "
+                  f"given or absent, in one application (Credential Operation 21 where the record carries it, 95 where it does not)")
+                 for t, (k, f) in sorted(self.seam_fns.items()) if k == "check"]
+        read += [(lower_camel(t), fn(self.carried_type(f), B), f"Term {t}: the call's credential "
+                  f"type's test of the {f} the record carries, answering true where it is outdated; an absent {f} is never "
+                  "outdated (Credential Operation 89, 92)")
+                 for t, (k, f) in sorted(self.seam_fns.items()) if k == "renew"]
+        read += [(lower_camel(f"derived {f} from {inp}"), fn(S, {"optional": LT.field_type(self.lx, f)}),
+                  f"Term {t}: the {f} the call's credential type's derivation function derives from the {inp}, the host "
+                  f"running it only where asked, or none where it refuses it or names none (Credential Operation 89)")
+                 for t, f, inp in self.derives_from()]
+        read += [(lower_camel(f"{t} named"), B, f"Term {t}: whether the deployment declares one for "
+                  "the call's credential type, which the host reads at the seam (Credential Operation 4)")
                  for t, (k, f) in sorted(self.seam_fns.items()) if k == "check"]
         read += [(f, {"optional": S}, f"Term {t}: the instant from which it names the thing {w} (the effective instant "
                   "the mechanism supplies), none where it names nothing so or supplies no such instant")
@@ -1156,9 +1172,19 @@ class Lowering:
             kind, f = self.seam_fns[t]
             mem = "no function" if d["predicate"] == "declares" and d.get("negated") else "refused" \
                 if d["predicate"] == "refuses" else ("no " + d["answer"] if d.get("negated") else d.get("answer", ""))
+            if kind == "derive" and d["predicate"] == "declares" and not d.get("negated"):
+                # `the credential type names a derivation function` (Credential Operation 2, 11, State 17): the host's
+                # answer is any but no function, so the refused one names a function too
+                return prim("logic.not", prim("equality.equal", project(self.read_t, lower_camel(t), V("reads")),
+                                              inject(self.seam_set_t(t), lower_camel("no function"))))
             if kind == "derive" and mem in self.seam_sets[t]:
                 return prim("equality.equal", project(self.read_t, lower_camel(t), V("reads")),
                             inject(self.seam_set_t(t), lower_camel(mem)))
+            if kind == "check" and d["predicate"] == "declares":
+                # `the credential type names no check function` (Credential Operation 4): whether the host's declaration
+                # for the call's credential type holds one
+                named = project(self.read_t, lower_camel(f"{t} named"), V("reads"))
+                return named if not d.get("negated") else prim("logic.not", named)
             if kind == "check" and mem in ("match", "no match", "refused") and env.get("checked"):
                 ans = V(env["check answer"]) if env.get("check answer") else \
                     app(project(self.read_t, lower_camel(t), V("reads")),
@@ -1477,14 +1503,20 @@ class Lowering:
                 return None
             for e in g["effect"]:
                 esh = (self.resolved.get(e["label"]) or {}).get("shapes", [])
-                if esh and (esh[0].get("detail") or {}).get("seam"):
-                    continue  # a call at the seam (Verify's check, Operation 21) uses the input and writes nothing
+                if any(x["shape"] == "effect" and (x.get("detail") or {}).get("seam") for x in esh):
+                    continue  # a call at the seam (Verify's check, Operation 21, 95) uses the input and writes nothing
+                # a function of the seam applied to the input (Verify's `the derivation function takes the presented
+                # material`, `the verifier derived from the presented material`, Operation 89) keeps the function's
+                # answer, the verifier, and not the input
+                esh = [x for x in esh if not (x["shape"] == "derived" or (x["shape"] == "predicate" and (
+                    x.get("detail") or {}).get("function")))]
                 if f'"input": "{inp}"' in json.dumps(esh):
                     return None
             kept = ((fobjs[0]["detail"].get("beyond") or {}).get("detail") or {}).get("field")
             return f"no field of the {self.lx.record} carries the {inp} and no effect of {act.name} writes it" + (
                 f"; the {kept} is what is kept" if kept else "")
-        if verb == "record" and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("any") and not g["effect"]:
+        if verb == "record" and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("any") and not g["effect"] \
+                and not (fobjs[0].get("detail") or {}).get("beside"):
             return f"{act.name} has no effect, so it writes nothing"
         od = (fobjs[0].get("detail") or {}) if len(fobjs) == 1 else {}
         if verb == "read" and len(fobjs) == 1 and fobjs[0]["shape"] == "foreign":
@@ -2488,6 +2520,7 @@ class Lowering:
         opt_ready: set[str] = set()  # fields whose value is already optional-typed
         defaulted: dict[tuple, dict] = {}  # (target, optional field) given as supplied, else a default, else none
         succ: dict[str, tuple] = {}  # the fields of a record the action records in a role (Credential's successor)
+        succ_opt: set[str] = set()  # the successor's fields whose value is already optional (copied from the prior record)
         for e in g["effect"]:
             r = self.resolved[e["label"]]
             sh = r["shapes"]
@@ -2599,6 +2632,20 @@ class Lowering:
                     for o in objs:
                         od = o.get("detail") or {}
                         f = R.held_field(R.Res(o["shape"], o.get("text", ""), od), self.lx)
+                        if o["shape"] == "field" and (od.get("role") == "prior" or (
+                                (objs[0].get("detail") or {}).get("role") == "prior" and od.get("on") and not od.get("role"))) \
+                                and od.get("field") in self.lx.fields and bound:
+                            # `record the prior credential's principal reference and credential name on the successor`
+                            # (Credential Operation 93): the addressed record's own value, copied into the new record
+                            f = od["field"]
+                            succ[f] = (project(self.rec_t, lower_camel(self.lx.fields[f]), V(addressed)), lab)
+                            if not self.is_required(f):
+                                succ_opt.add(f)
+                            got.append(f)
+                            continue
+                        if o["shape"] == "field" and od.get("which") == "new" and od.get("field") in self.lx.fields \
+                                and not od.get("role"):
+                            raise NoForm(lab, f"the successor's {od['field']} from the new record itself")
                         if o["shape"] == "input" and od.get("supplied") and od.get("optional") and not self.is_required(f):
                             defaulted.setdefault(("succ", f), {})["supplied"] = (od["input"], lab)
                             continue
@@ -2931,7 +2978,7 @@ class Lowering:
                 if phrase in fields:
                     t = fields[phrase][0]
                     rec_fields.append((lower_camel(proj), t if self.is_required(phrase) or phrase in opt_ready
-                                       else {"optional": t}))
+                                       else self.given_of(act, t)))
                 elif phrase in self.lx.field_of:
                     continue  # a field of another owner's row (lower_types.per_rows), no field of the record
                 elif phrase in act.inputs or (creates and (ip := next((i for i in act.inputs if i not in self.lx.fields
@@ -2976,7 +3023,7 @@ class Lowering:
             for phrase, proj in self.lx.fields.items():
                 if phrase in succ:
                     t = succ[phrase][0]
-                    is_opt = any(k == ("succ", phrase) for k in defaulted)
+                    is_opt = any(k == ("succ", phrase) for k in defaulted) or phrase in succ_opt
                     sfields.append((lower_camel(proj), t if self.is_required(phrase) or is_opt else {"optional": t}))
                 elif phrase in self.lx.field_of:
                     continue
@@ -4302,7 +4349,7 @@ class Lowering:
         """`answers <arm>(<fields>) | <inv>(<Term>)`, no refuses line and no key input, where an effect of the action
         checks against a record chosen among several (Credential Operation 70): the arm, its fields by projection, the
         other arm, its Term and the Term's members."""
-        if len(act.answers) != 2 or act.refuses or (self.key and self.key in act.inputs):
+        if len(act.answers) != 2 or act.refuses not in ([], ["storage-failure"]) or (self.key and self.key in act.inputs):
             return None
         m1 = re.match(r"^([a-z][a-z-]*)\(([a-z_ ,]+)\)$", act.answers[0])
         m2 = re.match(r"^([a-z][a-z-]*)\(([a-z ]+)\)$", act.answers[1])
@@ -4333,22 +4380,36 @@ class Lowering:
         labels: list[str] = []
         c = "c"
         env: dict = {"lets": {}, "inputs": act.inputs, "checked": c, "check answer": "checkAnswer"}
-        choice, check, carry = None, None, None
+        choice, check, carry = None, [], None
+        renew, rederive = None, None
         for e in g["effect"]:
             sh = self.resolved[e["label"]]["shapes"]
-            objs = sh[1:]
+            i = [x["shape"] for x in sh].index("effect")
+            verb, objs = sh[i]["detail"].get("verb"), sh[i + 1:]
             ch = next((x for x in objs if x["shape"] == "lookup" and (x.get("detail") or {}).get("latest")), None)
             if ch:
                 choice = (ch["detail"], e["label"])
-            elif sh[0]["detail"].get("verb") == "check" and any((x.get("detail") or {}).get("function") for x in objs):
-                check = e["label"]
-            elif sh[0]["detail"].get("verb") == "carry" and objs and objs[0]["shape"] == "member" \
-                    and objs[0]["detail"]["member"] == arm:
+            elif verb == "check" and any((x.get("detail") or {}).get("function") for x in objs):
+                check.append(e["label"])
+            elif verb == "carry" and objs and objs[0]["shape"] == "member" and objs[0]["detail"]["member"] == arm:
                 carry = (objs[0]["detail"]["carries"], e["label"])
+            elif verb == "record" and len(objs) == 2 and objs[0]["shape"] == "derived" and (objs[0]["detail"] or {}).get("from") \
+                    and objs[1]["shape"] == "field" and objs[1]["detail"]["field"] == objs[0]["detail"]["field"]:
+                # `IF the check function answers a match AND the renewal test answers outdated AND the derivation function
+                # takes the presented material THEN [Verify] MUST record the verifier derived from the presented material
+                # as the credential's verifier` (Credential Operation 89)
+                rederive = (objs[0]["detail"], e["label"])
+            elif verb == "record" and len(objs) == 1 and objs[0]["shape"] == "field" and objs[0]["detail"].get("which") == "addressed" \
+                    and [(x.get("detail") or {}).get("function") for x in sh[:i]] == ["check function", "renewal test"]:
+                # `[Verify] MUST record a verifier ONLY IF the check function answers a match AND the renewal test answers
+                # outdated` (Credential Operation 92): what the one write is bounded by
+                renew = (objs[0]["detail"]["field"], e["label"])
             else:
                 raise NoForm(e["label"], "an effect of a chosen union in no form the lowering builds")
         if not (choice and check and carry):
             raise NoForm(name, "a chosen union with no choice, no check or no carrying rule")
+        if bool(renew) != bool(rederive) or (rederive and rederive[0]["field"] != renew[0]):
+            raise NoForm(name, "the write of a chosen union is bounded by one rule and made by another, of one field")
         cd, clab = choice
         fn_t = next(t for t, (k, _) in self.seam_fns.items() if k == "check")
         if not (self.class_term(cd["among"]) and cd["latest"] in self.lx.fields and cd["tie"] in self.lx.fields):
@@ -4378,8 +4439,14 @@ class Lowering:
             fsh = r["shapes"][0]
             fobjs = r["shapes"][1:]
             v = fsh["detail"].get("verb")
-            if v == "record" and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("any") and not r.get("cond"):
+            if v == "record" and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("any") and not r.get("cond") \
+                    and not (fobjs[0].get("detail") or {}).get("beside"):
                 labels.append(f"{f['label']} (frame: every answer's writes list is empty)")
+            elif v == "record" and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("beside") and not r.get("cond"):
+                # `[Verify] MUST NOT record a field beside the verifier` (Operation 26): the writes below change the one
+                # field and copy every other (the lowering's labels name it where the write is built)
+                if not rederive or rederive[0]["field"] != fobjs[0]["detail"]["beside"]:
+                    raise NoForm(f["label"], "a frame beside a field no effect of the action writes")
             elif (why := self.frame_by_type(fsh, fobjs, r, act, g)):
                 labels.append(f"{f['label']} (frame: {why})")
             elif v == "check" and fobjs and (fobjs[0].get("detail") or {}).get("before"):
@@ -4395,8 +4462,8 @@ class Lowering:
         inv_t = f"{self.seam}.{camel(term)}"
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
 
-        def out(v: dict) -> dict:
-            return right(record(out_t, [("answer", v), ("writes", {"list": []})]))
+        def out(v: dict, writes: dict | None = None) -> dict:
+            return right(record(out_t, [("answer", v), ("writes", writes or {"list": []})]))
 
         def fail(mem: str) -> dict:
             return out(inject(ans_t, lower_camel(inv), inject(inv_t, lower_camel(mem))))
@@ -4407,13 +4474,40 @@ class Lowering:
             xd = x.get("detail") or {}
             if x["shape"] == "input" and xd["input"] in act.inputs:
                 vals.append(V(lower_camel(xd["input"])))
-            elif x["shape"] == "field" and xd.get("which") == "checked":
+            elif x["shape"] == "field" and xd.get("which") in ("checked", "addressed"):
+                # the record Operation 70 chooses is the one the call checks against (Operation 84: `the principal
+                # reference AND the credential id of the credential Operation 70 checks against`)
                 vals.append(project(self.rec_t, lower_camel(self.lx.fields[xd["field"]]), V(c)))
             else:
                 raise NoForm(carry[1], f"a carried value in no form: {x.get('text')!r}")
         if len(vals) != len(flds):
             raise NoForm(carry[1], f"{len(vals)} carried values against the signature's {len(flds)}")
-        verified = out(inject(ans_t, lower_camel(arm), record(arm_t, list(zip([lower_camel(f) for f in flds], vals)))))
+        verified_ans = inject(ans_t, lower_camel(arm), record(arm_t, list(zip([lower_camel(f) for f in flds], vals))))
+        verified = out(verified_ans)
+        if rederive:
+            # Operation 89, 92, 26: inside the arm where the check function answers a match, the renewal test of the
+            # chosen record's verifier answering outdated, and the derivation function taking the presented material:
+            # the writes hold the chosen record with that one field changed; elsewhere the list is empty. The renewal
+            # test comes first and the derivation is asked for only once it holds, and a match on its answer second
+            # (no `and` joins them, nothing is derived ahead): the Read carries each as a function the host runs where
+            # the term applies it (Capability requirement 26)
+            dd, dlab = rederive
+            f, inp = dd["field"], dd["from"]
+            rn_t = next(t for t, (k, ff) in self.seam_fns.items() if k == "renew" and ff == f)
+            fld = lower_camel(self.lx.fields[f])
+            changed = record(self.rec_t, [
+                (lower_camel(pj), {"optional": V("d")} if ph_ == f else project(self.rec_t, lower_camel(pj), V(c)))
+                for ph_, pj in self.lx.fields.items() if ph_ not in self.unstored])
+            derived = app(project(self.read_t, lower_camel(f"derived {f} from {inp}"), V("reads")), V(lower_camel(inp)))
+            renewed = prim("optionals.match", derived, verified,
+                           lam("d", LT.field_type(self.lx, f), out(verified_ans, {"list": [inject(self.write_t, "record", changed)]})))
+            verified = if_else(app(project(self.read_t, lower_camel(rn_t), V("reads")), project(self.rec_t, fld, V(c))),
+                               renewed, verified)
+            labels += [f"{renew[1]} (writes: only the {f}, only where the check function answers a match and the "
+                       f"{rn_t} answers outdated)", f"{dlab} (writes: the {f} the {dd['function']} derives from the {inp}, "
+                       f"asked for only where the {rn_t} answers outdated, where it takes the {inp}; the chosen "
+                       f"{self.lx.record} with that one field changed)",
+                       f"Operation 26 (frame: no write changes a field beside the {f}: the changed record copies every other field)"]
         body = verified
         for ans in ("refused", "no match"):
             m, lab = by_ans[ans]
@@ -6403,6 +6497,30 @@ class Lowering:
                                  lam(lower_camel(self.lx.record), V(self.rec_t), build(i + 1))))
         return build(0)
 
+    def carried_type(self, f: str) -> dict:
+        """The type of a field a record carries: given or absent where the field is optional (`State 17, 18`)."""
+        ty = LT.field_type(self.lx, f)
+        return ty if self.is_required(f) else {"optional": ty}
+
+    def derives_from(self) -> list[tuple[str, str, str]]:
+        """(Term, field, input) of each derivation a rule asks of an input beside the call's own register
+        (`the verifier derived from the presented material`, Credential Operation 89)."""
+        out = set()
+        for r in self.resolved.values():
+            for x in r.get("shapes", []):
+                d = x.get("detail") or {}
+                if x["shape"] == "derived" and d.get("from"):
+                    out.add((d["function"], d["field"], d["from"]))
+        return sorted(out)
+
+    def given_of(self, act: R.Action, value: dict) -> dict:
+        """An optional field's value from the call: given, or none where the value is an optional input the call omits
+        (an input left blank, Execution Contract Input 8): `record a credential name the call carries` (Credential
+        Operation 91) for the signature's `optional credential_name`."""
+        if isinstance(value, dict) and set(value) == {"variable"} and value["variable"] in {lower_camel(i) for i in act.optional}:
+            return if_else(app(project(self.rt_t, "isBlank", V("rt")), value), {"optional": None}, {"optional": value})
+        return {"optional": value}
+
     def is_required(self, phrase: str) -> bool:
         return phrase in self.required() or self.lx.fields[phrase] == "state"
 
@@ -6475,6 +6593,12 @@ class Lowering:
         if verb == "clear" and len(objs) == 1 and objs[0]["shape"] == "field" \
                 and not self.is_required(objs[0]["detail"]["field"]):
             return [(objs[0]["detail"]["field"], BLANK)]
+        if verb == "record" and len(objs) == 1 and objs[0]["shape"] == "derived" and (objs[0].get("detail") or {}).get("by") == "derive" \
+                and not self.is_required(objs[0]["detail"]["field"]):
+            # `IF the credential type names a derivation function THEN an admitted register MUST record the derived
+            # verifier` (Credential Operation 11, State 17, 18): a field given where the type names the function, and
+            # none where it names none
+            return [(objs[0]["detail"]["field"], self.value(objs[0], label, env))]
         if verb == "record" and len(objs) == 1 and objs[0]["shape"] in ("field", "input") and not env.get("addressed") \
                 and objs[0]["detail"].get("field") in self.lx.fields and not self.is_required(objs[0]["detail"]["field"]):
             # `IF invitee reference DOES NOT EQUAL blank THEN an admitted initiate MUST record invitee reference`
