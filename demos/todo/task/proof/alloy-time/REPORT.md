@@ -1,6 +1,6 @@
 # Generated Alloy 6 time models: Task's three missed twins
 
-Unit `proof: generated Alloy 6 time models catch Task's three missed twins` (Scott, 2026-12-06 11:55 to 11:56 PM Central: "yes", to a trial of generated Alloy 6 time models). QuickChick on Task (28b82d3f) caught 25 of 29 planted faults; three it missed (task-buggy-add-reuses-deleted-id, task-buggy-add-takes-caller-id, task-buggy-add-reuses-freed-id) break the Identity rules that compare states across time, which a one-state statement cannot say. This trial prints an Alloy 6 model of Task from the page, states those rules over time, and plants each fault.
+Unit `proof: generated Alloy 6 time models catch Task's three missed twins` (ruled 2026-12-06, a trial of generated Alloy 6 time models). QuickChick on Task (28b82d3f) caught 25 of 29 planted faults; three it missed (task-buggy-add-reuses-deleted-id, task-buggy-add-takes-caller-id, task-buggy-add-reuses-freed-id) break the Identity rules that compare states across time, which a one-state statement cannot say. This trial prints an Alloy 6 model of Task from the page, states those rules over time, and plants each fault.
 
 ## What is generated
 
@@ -52,4 +52,4 @@ The bound is the price: 4 records and 8 steps is a small world, and a proof of a
 
 No page changes; no round is owed. The generated models are not committed: `run.sh` prints them into a temporary folder each run, since the harness's audit walks the repository for .als files and a planted fault is no model of the page.
 
-New modelling is paused (budget.toml `formal_new_models = false`, Scott 2026-11-23: "pause throwaway formals"); that pause is on models drawn by hand, and this unit, ruled by Scott at 11:55 PM on 2026-12-06, generates the model from the page and draws none.
+New modelling is paused (budget.toml `formal_new_models = false`, 2026-11-23); that pause is on models drawn by hand, and this unit, ruled on 2026-12-06, generates the model from the page and draws none.

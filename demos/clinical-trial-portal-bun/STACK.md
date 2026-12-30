@@ -1,6 +1,6 @@
 # The stack Beacon is rendered on
 
-Read 2026-11-16 (part 2 of `demo: Beacon's permissions are built from what is written, not patched`). The default render stack of the corpus (Execution Contract, *Database*; Scott 2026-10-12 "XTDB is the default render"; 2026-11-16 "Bun rocks"), pinned:
+Read 2026-11-16 (part 2 of `demo: Beacon's permissions are built from what is written, not patched`). The default render stack of the corpus (Execution Contract, *Database*; ruled 2026-10-12 for XTDB as the default render, and 2026-11-16 for Bun), pinned:
 
 | Piece | Version | Why this way |
 |---|---|---|
