@@ -34,57 +34,6 @@ const refused = (o: any) => { assert.equal(o.tag, "left", JSON.stringify(o)); re
  *  pending invitations (App check 13, 55 to 63). */
 const tasksOf = (o: any) => ok(o).tasks;
 
-test("make list, then read my lists answers it with its name and author, a new list at the bottom (App check 6, 11, 52)", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l2 = ok(await act(s, deps(), "make list", a, { name: "work" }));
-  const l1 = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const mine = ok(await act(s, deps(), "read my lists", a, {}));
-  // the caller's order of lists: make list places each new list at the bottom (Term list touch)
-  assert.deepEqual(mine.map((l: any) => l.listId), [l2, l1]);
-  assert.ok(mine.every((l: any) => l.author === "ana"));
-});
-
-test("read list keeps each task's number in the whole sequence: a removed task between two others leaves its number out of the places, and the others are not renumbered (the read list row)", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const t1 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  const t2 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
-  const t3 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "tea" }));
-  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
-  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
-  assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t1, 1], [t3, 3]]);
-});
-
-test("complete, then move task of a done task answers not-known (App check 5); reopen task undoes complete", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t }));
-  assert.equal(refused(await act(s, deps(), "move task", a, { "list id": l, "task id": t, place: 1 })), "notKnown");
-  ok(await act(s, deps(), "reopen task", a, { "list id": l, "task id": t }));
-  ok(await act(s, deps(), "move task", a, { "list id": l, "task id": t, place: 1 }));
-});
-
-test("the refusal order: invalid, then denied, then the malformed input's, then not-known", async () => {
-  const s = await store(); const a = await signIn(s, "ana"); const b = await signIn(s, "bo");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  assert.equal(refused(await act(s, deps(), "rename list", "no such session", { "list id": l, name: "x" })), "invalid");
-  assert.equal(refused(await act(s, deps(), "rename list", b, { "list id": l, name: "x" })), "denied");
-  assert.equal(refused(await act(s, deps(), "rename list", a, { "list id": l, name: 7 })), "invalidRequest");
-  assert.equal(refused(await act(s, deps(), "edit task", a, { "list id": l, "task id": "no such task", "new description": "x" })),
-               "notKnown");
-});
-
-test("delete list ends its tasks and its sequence in one transaction; read my lists no longer answers it", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  ok(await act(s, deps(), "delete list", a, { "list id": l }));
-  assert.deepEqual(ok(await act(s, deps(), "read my lists", a, {})), []);
-  const snap = await s.snapshot();
-  assert.deepEqual((await s.readSet(snap, ATOMS["task Ordering"].table, [])).length, 0);
-});
-
 test("sign out: the session's next action answers invalid (App answer 1)", async () => {
   const s = await store(); const a = await signIn(s, "ana");
   ok(await act(s, deps(), "sign out", a, {}));
@@ -94,31 +43,6 @@ test("sign out: the session's next action answers invalid (App answer 1)", async
 // The Jobs' checks (library/apps/shared-todo/index.md, ## Jobs), one acceptance test each. Job 2 is cut for 1.1; Job 6 (sign
 // up, sign in, reset) waits for Credential and Notification, which are not built.
 const DAY = 86_400_000;
-
-test("Job 1, keep work in priority order: the author reads the list in the author's order", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const t1 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  const t2 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
-  const t3 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "bread" }));
-  ok(await act(s, deps(), "move task", a, { "list id": l, "task id": t3, place: 1 }));
-  ok(await act(s, deps(), "move task", a, { "list id": l, "task id": t1, place: 3 }));
-  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
-  assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t3, 1], [t2, 2], [t1, 3]]);
-  // a task the author removes and restores comes back in its place (Jobs 1's check)
-  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
-  assert.ok(!tasksOf(await act(s, deps(), "read list", a, { "list id": l })).some((t: any) => t.taskId === t2));
-  ok(await act(s, deps(), "restore task", a, { "list id": l, "task id": t2 }));
-  assert.deepEqual(tasksOf(await act(s, deps(), "read list", a, { "list id": l })).map((t: any) => [t.taskId, t.place]),
-                   [[t3, 1], [t2, 2], [t1, 3]]);
-  // unless it is a done task past its week (App check 13): restored, and not shown
-  ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t2 }));
-  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
-  clock += 7 * DAY + 1000;
-  const a2 = await signIn(s, "ana");
-  ok(await act(s, deps(), "restore task", a2, { "list id": l, "task id": t2 }));
-  assert.ok(!tasksOf(await act(s, deps(), "read list", a2, { "list id": l })).some((t: any) => t.taskId === t2));
-});
 
 test("Job 3, know what is done and by whom: completer shown, crossed out a week, reopen, a second check-off refused", async () => {
   const s = await store(); const a = await signIn(s, "ana");
@@ -152,20 +76,6 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   assert.equal(refused(await act(s, deps(), "reopen task", a2, { "list id": l, "task id": t })), "notKnown");
 });
 
-test("Job 4, keep it the author's list: a non-author's rename, delete list, edit, reorder or delete is refused", async () => {
-  const s = await store(); const a = await signIn(s, "ana"); const b = await signIn(s, "bo");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  const tries: [string, Record<string, unknown>][] = [
-    ["rename list", { "list id": l, name: "mine" }], ["delete list", { "list id": l }],
-    ["edit task", { "list id": l, "task id": t, "new description": "x" }],
-    ["move task", { "list id": l, "task id": t, place: 1 }], ["delete task", { "list id": l, "task id": t }],
-  ];
-  for (const [action, input] of tries) assert.equal(refused(await act(s, deps(), action, b, input)), "denied", action);
-  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
-  assert.deepEqual(read.map((x: any) => [x.taskId, x.description]), [[t, "milk"]]);
-});
-
 test("Job 5, see my lists: a person sees every list they may read, by its name and its author, and no other list", async () => {
   const s = await store(); const a = await signIn(s, "ana"); const b = await signIn(s, "bo");
   ok(await runApp(s, deps(), async (call) => call(ATOMS.Profile, "create", ["ana", "ana@example.org", "Ana"]), []));
@@ -178,59 +88,10 @@ test("Job 5, see my lists: a person sees every list they may read, by its name a
   assert.deepEqual(theirs.map((x: any) => [x.listId, x.name, x.author, x.authorShownName]), [[lb, "work", "bo", "a former member"]]);
 });
 
-test("Job 5, the open count: read my lists answers each list with its pending tasks counted, a done or a removed one not (App check 19)", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const empty = ok(await act(s, deps(), "make list", a, { name: "work" }));
-  ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
-  const done = ok(await act(s, deps(), "add task", a, { "list id": l, description: "bread" }));
-  const gone = ok(await act(s, deps(), "add task", a, { "list id": l, description: "jam" }));
-  ok(await act(s, deps(), "complete", a, { "list id": l, "task id": done }));
-  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": gone }));
-  const mine = ok(await act(s, deps(), "read my lists", a, {}));
-  const count = Object.fromEntries(mine.map((x: any) => [x.listId, x.pendingTaskCount]));
-  assert.deepEqual(count, { [l]: 2, [empty]: 0 });
-  ok(await act(s, deps(), "reopen task", a, { "list id": l, "task id": done }));
-  const again = ok(await act(s, deps(), "read my lists", a, {}));
-  assert.equal(again.find((x: any) => x.listId === l).pendingTaskCount, 3);
-});
-
-// what add task does with a note is the generated tests' (shared_todo.test.ts, from the runs of add task on the app's page)
-test("edit task replaces a task's note, and a blank new note leaves none (Task Operation 80)", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk", note: "  the oat kind " }));
-  const note = async (id: string) =>
-    tasksOf(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === id).note;
-  // the same words, a new note: the note alone changes
-  ok(await act(s, deps(), "edit task", a, { "list id": l, "task id": t, "new description": "milk", "new note": "two litres" }));
-  assert.deepEqual(await note(t), { tag: "given", value: "two litres" });
-  ok(await act(s, deps(), "edit task", a, { "list id": l, "task id": t, "new description": "milk", "new note": "  " }));
-  assert.deepEqual(await note(t), { tag: "none" });
-});
-
-test("make list grants the author both scopes, as two calls (its row); read list carries no shown name for a pending task", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
-  const snap = await s.snapshot();
-  const scopes = (await s.readSet(snap, ATOMS.Permissions.table, [])).map((g: any) => g.record.actionScope).sort();
-  assert.deepEqual(scopes, [`${l}:author`, `${l}:member`]);
-  ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  const [t] = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
-  assert.equal("completedByShownName" in t, false);
-});
-
-test("delete list answers List's Delete List's answer, with tasks or with none (App answer 3)", async () => {
-  const s = await store(); const a = await signIn(s, "ana");
-  const empty = ok(await act(s, deps(), "make list", a, { name: "empty" }));
-  const full = ok(await act(s, deps(), "make list", a, { name: "full" }));
-  ok(await act(s, deps(), "add task", a, { "list id": full, description: "milk" }));
-  const e = await act(s, deps(), "delete list", a, { "list id": empty });
-  const f = await act(s, deps(), "delete list", a, { "list id": full });
-  assert.deepEqual(ok(e), ok(f));
-  assert.deepEqual(ok(await act(s, deps(), "read my lists", a, {})), []);
-});
+// What add task, complete and the rest of a list's and a task's actions do is the generated tests' (shared_todo.test.ts, from the
+// runs on the app's page). The tests above stay for what no row of a run says: Job 5's `a former member`, the author's shown name
+// where the author holds no profile; Job 3's week to the second, a done task still read a week after its check-off and not a
+// second more (its row says only the second past), and the first check-off's completer where a claim of the task is refused.
 
 // The second slice: the sign-in actions (sign in, request sign up). A person is seeded through the atoms' own actions
 // in the test's setup (Actor Identity's Mint Actor Id, Profile's Create, Credential's Register of a password), as the

@@ -73,22 +73,31 @@ def list_checks() -> list[str]:
 
 
 def app_tests() -> list[str]:
-    """The to-do app's tests, one for each row of the tables of runs under its Example section (unit `tests: two of the
-    to-do app's actions, given, when and then from its page`): each row a test named in plain words, a row in a form the
-    generator does not read stopping it at that row."""
+    """The to-do app's tests, one for each row of the tables of runs under its Example section (units `tests: two of the
+    to-do app's actions, given, when and then from its page` and `tests: the rest of a list's and a task's actions, given,
+    when and then from the page`): each row a test named in plain words, a row in a form the generator does not read
+    stopping it at that row."""
     import tempfile
     fails = []
     page = ROOT / "library" / "apps" / "shared-todo" / "index.md"
     src, stops = GT.gen_app(page)
-    if stops or src.count("\ntest(") != 19:
-        fails.append(f"the app: stops {stops}, {src.count(chr(10) + 'test(')} tests, not 19 (11 runs of add task, 8 of complete)")
+    rows = len(re.findall(r"^\| .* \| .* \| .* \| .* \|$", page.read_text(encoding="utf-8").split("## Example", 1)[1].split("\n## ", 1)[0], re.M)) - 12
+    if stops or src.count("\ntest(") != rows:
+        fails.append(f"the app: stops {stops}, {src.count(chr(10) + 'test(')} tests, not one for each of the {rows} rows of runs")
     for want, why in (
             ('then it answers the new task\'s id and home reads 1 milk"', "add task's first run"),
             ('when no one calls complete on home with milk, then it answers invalid and nothing changes', "a call with no session"),
             ('await w.holds("home", ["milk", "eggs"]);', "what stands before, each task by its words"),
             ('assert.equal(w.refused(out), "notPending");', "an answer that is a refusal, in the page's own tag"),
             ('assert.deepEqual(await w.everything(), before);', "`unchanged`, the whole store as it was"),
-            ('"x".repeat(1025)', "a description one over the cap, the cap read from Task's page")):
+            ('"x".repeat(1025)', "a description one over the cap, the cap read from Task's page"),
+            ('"x".repeat(1025)', "a name one over the cap, the cap read from List's page"),
+            ('assert.equal(w.ok(out), 3);', "the place a move answers"),
+            ('assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 2 pending)"]);', "the lists a read answers, each by its name, author and count"),
+            ('await w.takesOut("eggs");', "a task removed before the call"),
+            ('await w.gone("home");', "a list that is gone"),
+            ('await w.authors("ana", "home");', "the two scopes a list's maker holds"),
+            ('place: 2, words: "eggs", note: null, doneBy: null', "a task as read, its place first")):
         if want not in src:
             fails.append(f"the app: missing {why}: {want}")
     for t in re.findall(r'^test\((".*?"), async', src, re.M):
@@ -100,6 +109,9 @@ def app_tests() -> list[str]:
                 ("| ana has the list home | ana: add task(home, \" \") |", "| ana has the list home; home hums a tune | ana: add task(home, \" \") |", "a fact in no form"),
                 ("| ana has the list home | no session: add task(home, \"milk\") | invalid |", "| ana has the list home | ana: add task(home, \"milk\") | a fine thing |", "an answer in no form"),
                 ("| ana: complete(home, milk) | ok | home reads: 1 milk (done by ana), 2 eggs |", "| ana: complete(home, milk) | ok | home shows: 1 milk |", "an After in no form"),
+                ("| ana: complete(home, milk) | ok | home reads: 1 milk (done by ana), 2 eggs |", "| ana: complete(home, milk) | ok | home reads: milk (done by ana) |", "a task read with no place"),
+                ("| ana: read my lists() | the lists: home (by ana, 2 pending) |", "| ana: read my lists() | the lists: home (by ana) |", "a list read with no count"),
+                ("ana's lists read: none; home is gone", "ana's lists read: none; home is nowhere", "an After fact in no form"),
                 ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not")):
             p = Path(d) / "shared-todo" / "index.md"
             p.parent.mkdir(exist_ok=True)
