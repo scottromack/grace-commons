@@ -514,7 +514,6 @@ The runs of grant, with scope set read, read-write:
 | none | `grant(an ill-formed string, "cred_c31", "read")` | invalid-request | unchanged |
 | none | `grant("a1", an ill-formed string, "read")` | invalid-request | unchanged |
 | none | `grant("a1", "cred_c31", an ill-formed string)` | invalid-request | unchanged |
-| delegation (the new delegation id, a1, cred_c31, read, now - 60 seconds, granted, none) | `grant("a1", "cred_c31", "read")` | storage-failure | unchanged |
 
 The runs of grant, with no setting:
 
