@@ -268,6 +268,15 @@ A page that keeps two kinds of record (the store exports `tables` beside `table`
 | Seam | the id the host supplies for an action that allocates is `the new <its words>`, in the Answer and in After alike | `granted(the new delegation id)` |
 | Answer | as above; a word the signature's answers line gives with no fields (`ok`, `added`) stands as it is, and a refusal's tag with hyphens (`already-terminal`) is a refusal | `added`, `invalid(not-known)` |
 
+A page that keeps one kind of record, its id allocated by the host (the store's table names the id it reads at the seam), writes a record as its values between brackets with no kind, in the order of the entries the kind's fields have; the forms that page adds, each said once:
+
+| Part | Form | Example |
+|---|---|---|
+| Instant | an instant that stands by itself, whole, in UTC, to the minute, or to the second where the second is not zero | `2026-03-08T06:00Z`, `2026-03-08T07:59:59Z` |
+| Answer | an answer of more than one field is its values between brackets in the order of the entries: `(day start, day end)`; the id the host supplies is `the new <its words>` | `(2026-03-08T06:00Z, 2026-03-09T05:00Z)` |
+| Setting | a setting that is a record is its fields' words each with its value between brackets, a value that is not a number or a string written as it is | `default place (time zone Europe/Berlin, week start monday)` |
+| Run | an action that reads and writes no record has a table of two columns, Run and Answer, and each of its runs is made with no record | `\| `shift("2026-01-31", 0, 1, 0, "clamp")` \| 2026-02-28 \|` |
+
 An action the service does not hold has its runs on the page all the same, read off the rules: the printed file names its tables at its head as not built, so that no gap is silent.
 
 ### Rule families

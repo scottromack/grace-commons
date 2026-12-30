@@ -307,6 +307,52 @@ def atom_kinded_runs_tests() -> list[str]:
     return fails
 
 
+def atom_one_table_runs_tests() -> list[str]:
+    """An atom whose one table has the host allocate the id of its record (unit `atom: Calendar Time, near zero prose by
+    the template, and its tests printed from its table of runs`): Calendar Time's page prints the file the demo holds, the
+    forms its cells take print as they should (an instant whole in UTC, an answer of two fields, a setting that is a
+    record, the table of two columns of a call that reads and writes no place), and a cell in no form stops the
+    generation at its row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "calendar-time.idd"
+    out = ROOT / "demos" / "todo" / "calendar-time"
+    src, stops = GT.gen_atom_runs(page, out)
+    held = (out / "calendar-time.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"calendar time: stops {stops}")
+    if src != held:
+        fails.append("calendar time: the page prints another file than demos/todo/calendar-time/calendar-time.test.ts holds")
+    for want, why in (
+            ("// Not built, so not printed: resolve (", "the tables of an action the service does not hold, named at the head"),
+            ("const tables: Record<string, any> = {};", "no second table beside the one"),
+            ('w.rec("place", ["America/Chicago", "sunday", "p1"])', "a record of the one kind, with no kind written"),
+            ('{ dayStart: "2026-03-08T06:00:00Z", dayEnd: "2026-03-09T05:00:00Z" }', "an answer of two fields, an instant whole in UTC"),
+            ('defaultPlace: { timeZone: "Europe/Berlin", weekStart: "monday" }', "a setting that is a record"),
+            ('assert.equal(out.value.answer, "the new place id");', "the id the host supplies")):
+        if want not in src:
+            fails.append(f"calendar time: missing {why}: {want}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| (p1, America/Chicago, sunday) | `read(\"p1\")` | (p1, America/Chicago, sunday) | unchanged |",
+                 "| (p1, America/Chicago, sunday) | `read(\"p1\")` | (p1, America/Chicago) | unchanged |", "an answer with a value short"),
+                ("| (p1, America/Chicago, sunday) | `day(\"p1\", \"2026-12-09\")`",
+                 "| (p1, America/Chicago, someday, x) | `day(\"p1\", \"2026-12-09\")`", "a record with a value too many")):
+            p = Path(d) / "calendar-time.idd"
+            if old not in text:
+                fails.append(f"calendar time: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            try:
+                _, st = GT.gen_atom_runs(p, out)
+            except Exception as e:   # a cell the generator stops on, raised
+                st = [str(e)]
+            if not st:
+                fails.append(f"calendar time: {why} did not stop the generation")
+    return fails
+
+
 def event_log_append() -> list[str]:
     """Event Log's Append (build: Event Log): the supplied stream's malformed guard, a bound counted in bytes, and
     `omitted` and malformed bytes, each fired and held; the world carries the stream and the rows; and the property
@@ -493,12 +539,13 @@ def main() -> int:
     fails += atom_runs_tests()
     fails += atom_hosted_runs_tests()
     fails += atom_kinded_runs_tests()
+    fails += atom_one_table_runs_tests()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {30 - min(30, len(fails))} of 30")
+    print(f"test_gen_tests: {31 - min(31, len(fails))} of 31")
     return 1 if fails else 0
 
 
