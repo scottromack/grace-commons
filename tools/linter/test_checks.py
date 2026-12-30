@@ -1530,6 +1530,24 @@ def check_tombstone_places_synthetic(problems: list[str]) -> int:
     return n
 
 
+def check_contract_rule_lines_synthetic(problems: list[str]) -> int:
+    """X-contract-label, unit `spec-first: the contract's rules List leans on are rule lines, and every reader reads them`:
+    a label the contract carries as a bold sentence or as a rule line in a bare fence resolves a citation; a tombstone reserves
+    its label as before, and a NOTE in a fence names none."""
+    import tempfile
+    from lint import contract_label_set
+    page = ("# Execution Contract\n\n**Read 4: Admitted.** A refused call writes nothing.\n\n```\n"
+            "Read 9: IF the database refuses the write THEN the action MUST answer storage-failure.\n"
+            "Deleted: Read 5. Read 4 owns it.\nNOTE: Read 7 is a sentence about Read 9, and a NOTE is no rule.\n```\n")
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _w(root / "library" / "execution-contract.md").write_text(page, encoding="utf-8")
+        labels = contract_label_set(root)
+    if labels != {"Read 4", "Read 5", "Read 9"}:
+        problems.append(f"X-contract-label: a bold rule, a rule line and a tombstone should give Read 4, Read 5 and Read 9, gave {sorted(labels or [])}")
+    return 1
+
+
 def check_range_form_synthetic(problems: list[str]) -> int:
     """F-range-form, the range resolvers — landed with `Family N through M` at
     council read 88. The form, a quoted retired form, a label-shaped phrase from
@@ -4702,6 +4720,13 @@ def main(argv: list[str]) -> int:
     if not ge_problems:
         print(f"W-ge-disjunction: {n_ge} synthetic fixtures hold (DOES NOT EXCEED and a "
               "two-proposition OR silent; the two-arm disjunction fires, gating) \u2713")
+
+    rule_line_problems: list[str] = []
+    n_rule_line = check_contract_rule_lines_synthetic(rule_line_problems)
+    failures.extend(rule_line_problems)
+    if not rule_line_problems:
+        print(f"X-contract-label: {n_rule_line} synthetic fixture holds (a bold rule, a rule line in a bare fence and a "
+              "tombstone resolve; a NOTE in a fence names none) \u2713")
 
     range_problems: list[str] = []
     n_range = check_range_form_synthetic(range_problems)

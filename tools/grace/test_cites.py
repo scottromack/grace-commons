@@ -630,6 +630,31 @@ class RuleFamiliesTest(unittest.TestCase):
         with self.assertRaises(AttributeError):
             cites.NO_SUCH_NAME  # noqa: B018
 
+CONTRACT_PAGE = """# Execution Contract
+
+**Read 4: Admitted.** A refused call writes nothing.
+
+```
+Read 9: IF the database refuses the write THEN the action MUST answer storage-failure.
+Deleted: Read 5. Read 4 owns it.
+NOTE: Read 7 is a sentence about Read 9, and a NOTE is no rule.
+```
+"""
+
+
+class ContractRuleLinesTest(unittest.TestCase):
+    """Unit `spec-first: the contract's rules List leans on are rule lines, and every reader reads them`: a rule of the contract
+    stands as a bold labelled sentence or as a rule line in a bare fence; a tombstone and a NOTE in a fence are no rule."""
+
+    def test_a_rule_line_in_a_bare_fence_is_a_rule_as_a_bold_sentence_is(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "execution-contract.md"
+            path.write_text(CONTRACT_PAGE, encoding="utf-8")
+            spec = cites.parse_contract(path)
+        self.assertEqual(sorted(spec.rules), ["Read 4", "Read 9"])
+        self.assertTrue(spec.text_of["Read 9"].startswith("IF the database refuses the write"))
+        self.assertEqual(list(spec.tombstones), ["Read 5"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

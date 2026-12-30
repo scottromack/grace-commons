@@ -162,8 +162,10 @@ def parse_contract(path: Path) -> Spec:
         tm = TOMBSTONE.match(raw.strip()) if in_fence else None
         if tm:
             spec.tombstones.setdefault(tm.group(1), (path, i, raw.strip()[len("Deleted: " + tm.group(1) + ". "):]))
-        m = None if in_fence else CONTRACT_RULE.match(raw.strip())
-        if m:
+        # a rule stands on the page as a bold labelled sentence, or, once it is in controlled English, as a rule
+        # line in a bare fence, as a rule of any other page does
+        m = LABEL.match(raw.strip()) if in_fence else CONTRACT_RULE.match(raw.strip())
+        if m and not tm and not raw.strip().startswith(("NOTE:", "WHY:", "UX:", "PROVISIONAL:")):
             spec.rules[m.group(1)] = i
             spec.text_of[m.group(1)] = m.group(2).replace("**", "")
     return spec
@@ -645,7 +647,7 @@ def changed_seeds(root: Path, rev: str, spec: Spec) -> set[str]:
         if not line or line[0] not in "+-" or line.startswith(("+++", "---")):
             continue
         body = line[1:].strip()
-        lm = CONTRACT_RULE.match(body) if spec.path.name == CONTRACT else LABEL.match(body)
+        lm = (CONTRACT_RULE.match(body) or LABEL.match(body)) if spec.path.name == CONTRACT else LABEL.match(body)
         if lm and lm.group(1) in spec.rules:
             seeds.add(lm.group(1))
         dm = TERM_DECL.match(body)
