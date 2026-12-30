@@ -1621,6 +1621,14 @@ class Printer:
         lower_actions.py's key_input_exists reads it. Answers whether it is negated, or None (unit `proof: generated
         checks for Due Date`)."""
         ex = c.get("exists") or []
+        if (p := c.get("pred") or {}).get("shape") == "predicate" and not self.lx.key_term and self.lx.keys == [self.key] \
+                and f"{self.lx.record} id" not in self.lx.fields and not self.seam_key \
+                and re.fullmatch(rf"an? {re.escape(self.lx.record)} EXISTS for the {re.escape(self.key)}", p.get("text", "")):
+            # the same words as the resolver reads them where they are a rule's whole condition (resolve.py's
+            # exists_by_key, the condition `a <record> carries the <key>` is): the positive reading of this form
+            d = p.get("detail") or {}
+            return False if d.get("predicate") == "exists" and not d.get("negated") and d.get("record") == self.lx.record \
+                and list((d.get("where") or {}).keys()) == [self.key] and self.key_input(d["where"][self.key]) else None
         if not (not self.lx.key_term and self.lx.keys == [self.key] and f"{self.lx.record} id" not in self.lx.fields
                 and not self.seam_key and len(ex) == 2 and (ex[0].get("detail") or {}).get("term") == self.lx.record
                 and ex[1].get("shape") == "input" and (ex[1].get("detail") or {}).get("input") == self.key

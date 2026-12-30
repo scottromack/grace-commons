@@ -110,6 +110,43 @@ def main() -> int:
         check("host allocated stops on a non-key", False, "no stop")
     except R.Stop as e:
         check("host allocated stops on a non-key", "not the record's key" in e.why, e.why)
+    # `a list EXISTS for the list id` (List Operation 10) is the condition `a list carries the list id` is, and no other
+    # form of existence is read there (unit `spec-first: Operation 10 of List says existence as Operation 11 does, once
+    # the tools read it`): the absence form `no list EXISTS`, a word that is not the record, a part that is not the key, a
+    # key of two parts, an EXISTS with no `for`, and EVERY list answer as they did
+    rl = [llx.actions["Read List"]]
+    tr = lambda s: R.parse_tree(s)
+    ex = lambda head, *keys: tr("(CExistsFor " + " ".join(f"(AWords {x})" for x in (head, *keys)) + ")")
+    w = lambda *ws: " ".join(f"(ConsW w_{x} " for x in ws[:-1]) + f"(BaseW w_{ws[-1]})" + ")" * (len(ws) - 1)
+    carries = R.resolve_pred("a list carries the list id".split(), llx, rl)
+    got = R.exists_by_key(ex(w("a", "list"), w("the", "list", "id")), llx, rl)
+    check("existence said by the key is the condition the key carried", got is not None and got.shape == "predicate"
+          and got.detail == carries.detail, (got, carries))
+    check("existence by the key, said with an", R.exists_by_key(ex(w("an", "list"), w("the", "list", "id")), llx, rl) is not None, None)
+    for what, node in (("the absence form", ex(w("no", "list"), w("the", "list", "id"))),
+                       ("a word that is not the record", ex(w("a", "name"), w("the", "list", "id"))),
+                       ("every list", ex(w("EVERY", "list"), w("the", "list", "id"))),
+                       ("a part that is not the key", ex(w("a", "list"), w("the", "name"))),
+                       ("a key of two parts", ex(w("a", "list"), w("the", "list", "id"), w("the", "name"))),
+                       ("an EXISTS with no for", tr("(CExists (AWords " + w("a", "list") + "))"))):
+        check(f"existence by the key leaves out {what}", R.exists_by_key(node, llx, rl) is None, what)
+    lp = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage)],
+                        capture_output=True, text=True, check=True)
+    lres = R.run(lpage, json.loads(lp.stdout))
+    l10 = next(r for r in lres if r["label"] == "Operation 10")
+    l11 = next(r for r in lres if r["label"] == "Operation 11")
+    check("List Operation 10, said as Operation 11 says it, resolves to the carries condition",
+          l10["verdict"] == "resolved" and l10["cond"]["pred"]["detail"] == carries.detail, l10)
+    check("List Operation 11 stays the absence form", l11["verdict"] == "resolved" and "exists" in l11["cond"], l11)
+    # the same words joined to a second condition keep their reading, whose consumers read the lookup (Due Date Operation 6
+    # and 7, Actor Identity Operation 16): only a rule whose whole condition is the existence is read as the key carried
+    dpage = ROOT / "library" / "atoms" / "due-date.idd"
+    dp = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(dpage)],
+                        capture_output=True, text=True, check=True)
+    dres = R.run(dpage, json.loads(dp.stdout))
+    d6 = next(r for r in dres if r["label"] == "Operation 6")
+    check("an existence joined to a second condition keeps its lookup reading",
+          d6["verdict"] == "resolved" and "and" in d6["cond"] and "exists" in d6["cond"]["and"][0], d6["cond"])
     # Event Log's page: a value the app supplies at the seam, a field of one owner per stream, omitted and empty,
     # and an event of the supplied stream that carries an id
     epage = ROOT / "library" / "atoms" / "event-log.idd"
