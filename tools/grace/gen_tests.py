@@ -1729,8 +1729,8 @@ APP_HEAD = '''// Note: this is an automatically generated file. Do not edit.
 // and what stands after. The rules a row rests on are in the comment under its name.
 import {{ after, test }} from "node:test";
 import assert from "node:assert/strict";
-import {{ act, ATOMS, TABLES }} from "../app.js";
-import {{ type Deps }} from "../../store/runner.js";
+import {{ act, ATOMS, TABLES, openAgentSession }} from "../app.js";
+import {{ type Deps, runApp }} from "../../store/runner.js";
 import {{ type Store }} from "../../store/store.js";
 import {{ end, shared }} from "../../store/fixtures.js";
 
@@ -1745,11 +1745,16 @@ class Stand {{
   s!: Store;
   clock = Date.parse("2026-11-30T12:00:00Z");
   n = 0;
-  people = new Map<string, {{ email: string; password: string; actor: string }}>();
+  people = new Map<string, {{ email: string; password: string; first: string; actor: string }}>();
   sessions = new Map<string, {{ token: string; at: number }}>();
   lists = new Map<string, {{ id: string; author: string }}>();
   tasks = new Map<string, {{ list: string; id: string }}>();
   invs = new Map<string, {{ token: string; id: string }}>();
+  agents = new Map<string, {{ keeper: string; actor: string; keys: string[] }}>();
+  links = new Map<string, {{ token: string; actorId: string }}>();   // a person's mailed link, by `<name>|<kind>`
+  held = new Map<string, string[]>();      // every session token the stand has had issued to a person, earliest first
+  answered = new Map<string, string>();    // the session a call's own answer carried, by the person it signed in
+  deleted = new Set<string>();
   deps = (): Deps => ({{ clock: () => new Date(this.clock).toISOString(), id: () => `id${{++this.n}}` }});
   static async make(): Promise<Stand> {{
     const w = new Stand(); w.s = await shared(TABLES);   // one set of tables for the process, emptied before each run (store/fixtures.ts)
@@ -1758,6 +1763,7 @@ class Stand {{
   ok(o: any): any {{ assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; }}
   refused(o: any): string {{ assert.equal(o.tag, "left", JSON.stringify(o)); return o.value.tag; }}
   async person(name: string): Promise<void> {{
+    if (this.agents.has(name)) {{ await this.session(name); return; }}
     if (this.people.has(name)) return;
     const email = `${{name}}@example.org`, password = `${{name}} pass phrase long`;
     const sent: any[] = [];
@@ -1765,17 +1771,28 @@ class Stand {{
     const link = sent.pop();
     const issued = this.ok(await act(this.s, this.deps(), "finish sign up", null,
       {{ "actor id": link.actorId, "link token": link.token, email, password, "user name": name }}));
-    this.people.set(name, {{ email, password, actor: link.actorId }});
+    this.people.set(name, {{ email, password, first: password, actor: link.actorId }});
+    this.links.set(`${{name}}|sign-up link`, link);
     this.sessions.set(name, {{ token: issued.value.sessionTokenDigest, at: this.clock }});
+    this.held.set(name, [issued.value.sessionTokenDigest]);
   }}
   /** a session of the person: the one held, from sign up on, while the clock stands where it was issued; once the clock has
    *  moved it may have ended, and the person signs in again. A sign in is a password's slow hash, so none is made twice */
   async session(name: string): Promise<string> {{
     const held = this.sessions.get(name);
     if (held?.at === this.clock) return held.token;
-    const p = this.people.get(name)!;
-    const token: string = this.ok(await act(this.s, this.deps(), "sign in", null, {{ email: p.email, password: p.password }})).value.sessionTokenDigest;
+    let token: string;
+    if (this.agents.has(name)) {{
+      // an agent's session is opened by its latest key, as the connector opens it (App permission 49)
+      token = (await openAgentSession(this.s, this.deps(), this.agents.get(name)!.keys.at(-1)!)) as string;
+      assert.equal(typeof token, "string", `${{name}}'s key opens no session`);
+    }} else {{
+      const p = this.people.get(name)!;
+      token = this.ok(await act(this.s, this.deps(), "sign in", null, {{ email: p.email, password: p.password }})).value.sessionTokenDigest;
+    }}
     this.sessions.set(name, {{ token, at: this.clock }});
+    if (!this.held.has(name)) this.held.set(name, []);
+    this.held.get(name)!.push(token);
     return token;
   }}
   async has(name: string, list: string): Promise<void> {{
@@ -1805,14 +1822,15 @@ class Stand {{
       {{ "list id": this.lists.get(t.list)!.id, "task id": t.id }}));
   }}
   async joins(name: string, list: string): Promise<void> {{
+    if (this.agents.has(name)) return this.addsAgent(name, list);
     await this.person(name);
     await this.invites(name, list);
     this.ok(await act(this.s, this.deps(), "accept", await this.session(name), {{ "invitation token": this.inv(name, list).token }}));
   }}
   /** the author invites the person, whose email is `<name>@example.org`: the link the mail carries and the invitation's id are kept */
-  async invites(name: string, list: string): Promise<void> {{
-    await this.person(name);
-    const l = this.lists.get(list)!, sent: any[] = [], author = await this.session(l.author), email = this.people.get(name)!.email;
+  async invites(name: string, list: string, account = true): Promise<void> {{
+    if (account) await this.person(name);
+    const l = this.lists.get(list)!, sent: any[] = [], author = await this.session(l.author), email = this.people.get(name)?.email ?? `${{name}}@example.org`;
     this.ok(await act(this.s, this.deps(), "invite", author, {{ "list id": l.id, email }}, (m) => sent.push(m)));
     const pending = this.ok(await act(this.s, this.deps(), "read invitations", author, {{ "list id": l.id }}));
     this.invs.set(`${{name}}|${{list}}`, {{ token: sent.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" }});
@@ -1844,6 +1862,103 @@ class Stand {{
     this.ok(await act(this.s, this.deps(), "move to list", await this.session(l.author), {{ "list id": l.id, "task id": t.id, "new list id": this.list(list) }}));
     t.list = list;
   }}
+  /** the person asked for a link of the kind, `sign-up link` (an email no person holds) or `reset link`; a link asked for again
+   *  leaves the first as `first <kind>` */
+  async asks(name: string, kind: "sign-up link" | "reset link"): Promise<void> {{
+    if (kind === "reset link") await this.person(name);
+    const sent: any[] = [], key = `${{name}}|${{kind}}`;
+    this.ok(await act(this.s, this.deps(), kind === "reset link" ? "request reset" : "request sign up", null, {{ email: `${{name}}@example.org` }}, (m) => sent.push(m)));
+    if (this.links.has(key)) this.links.set(`${{name}}|first ${{kind}}`, this.links.get(key)!);
+    this.links.set(key, sent.pop());
+  }}
+  link(name: string, kind: string): {{ token: string; actorId: string }} {{ return this.links.get(`${{name}}|${{kind}}`)!; }}
+  /** the person reset the password by a mailed link: the old sessions are ended with it */
+  async resetsTo(name: string, password: string): Promise<void> {{
+    await this.asks(name, "reset link");
+    this.ok(await act(this.s, this.deps(), "finish reset", null, {{ "link token": this.link(name, "reset link").token, email: `${{name}}@example.org`, "new password": password }}));
+    this.people.get(name)!.password = password;
+    this.sessions.delete(name);
+  }}
+  async deletes(name: string): Promise<void> {{
+    this.ok(await act(this.s, this.deps(), "delete account", await this.session(name), {{}}));
+    this.deleted.add(name);
+  }}
+  /** a person who has no password: the provider signed the person up, by the person's email `<name>@example.org` */
+  async providerPerson(name: string, provider: string, id: string): Promise<void> {{
+    const email = `${{name}}@example.org`;
+    await this.took(name, email, null, this.ok(await act(this.s, this.deps(), "sign in with a provider", null,
+      {{ provider, email, "provider id": id, "provider name": name }})));
+  }}
+  /** a call answered a session for the person: the person is known to the stand from then on, by the email and the password it was given */
+  async took(name: string, email: string | null, password: string | null, issued: any): Promise<void> {{
+    assert.equal(issued.tag, "issued");
+    const token: string = issued.value.sessionTokenDigest;
+    const me = this.ok(await act(this.s, this.deps(), "who am I", token, {{}}));
+    name = [...this.people].find(([, q]) => q.actor === me.actorId)?.[0] ?? name;   // a person found by the id the provider holds is the one already known
+    let p = this.people.get(name);
+    if (!p) {{ p = {{ email: email!, password: password ?? "", first: password ?? "", actor: me.actorId }}; this.people.set(name, p); }}
+    else if (password !== null) p.password = password;
+    this.sessions.set(name, {{ token, at: this.clock }});
+    this.answered.set(name, token);
+    if (!this.held.has(name)) this.held.set(name, []);
+  }}
+  async canSignIn(name: string, password: string): Promise<void> {{
+    const out = await act(this.s, this.deps(), "sign in", null, {{ email: this.people.get(name)!.email, password }});
+    assert.equal(this.ok(out).tag, "issued");
+  }}
+  async cannotSignIn(name: string, password: string): Promise<void> {{
+    assert.equal(this.refused(await act(this.s, this.deps(), "sign in", null, {{ email: this.people.get(name)!.email, password }})), "failedVerification");
+  }}
+  /** every session the stand had issued to the person, before the call, answers invalid now */
+  async ended(name: string): Promise<void> {{
+    for (const t of this.held.get(name) ?? []) assert.equal(this.refused(await act(this.s, this.deps(), "read my email", t, {{}})), "invalid");
+  }}
+  /** the sessions the stand had issued to the person, before the call, stand */
+  async stands(name: string): Promise<void> {{
+    for (const t of this.held.get(name) ?? []) this.ok(await act(this.s, this.deps(), "read my email", t, {{}}));
+  }}
+  async holdsSession(name: string): Promise<void> {{ this.ok(await act(this.s, this.deps(), "read my email", this.answered.get(name)!, {{}})); }}
+  async emailReads(name: string, email: string): Promise<void> {{
+    assert.equal(this.ok(await act(this.s, this.deps(), "read my email", await this.session(name), {{}})), email);
+  }}
+  /** the account is gone: its sessions end, its password signs in no more, and its email asks to sign up again */
+  async accountGone(name: string): Promise<void> {{
+    await this.ended(name);
+    await this.cannotSignIn(name, this.people.get(name)!.password);
+    const sent: any[] = [];
+    this.ok(await act(this.s, this.deps(), "request sign up", null, {{ email: this.people.get(name)!.email }}, (m) => sent.push(m)));
+    assert.equal(sent.length, 1);
+  }}
+  async credentials(name: string, provider: string): Promise<number> {{
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS.Credential, "read", [{{ principalRef: this.people.get(name)!.actor, credentialType: provider }}]), []);
+    return out.value.answer.length;
+  }}
+  async makesAgent(person: string, name: string): Promise<void> {{
+    await this.person(person);
+    const actor = this.ok(await act(this.s, this.deps(), "make agent", await this.session(person), {{ "user name": name }}));
+    this.agents.set(name, {{ keeper: person, actor, keys: [] }});
+  }}
+  async keys(name: string): Promise<void> {{
+    const a = this.agents.get(name)!;
+    a.keys.push(this.ok(await act(this.s, this.deps(), "issue agent key", await this.session(a.keeper), {{ agent: a.actor }})));
+    this.sessions.delete(name);
+  }}
+  async addsAgent(name: string, list: string): Promise<void> {{
+    const l = this.lists.get(list)!;
+    this.ok(await act(this.s, this.deps(), "add agent", await this.session(l.author), {{ "list id": l.id, agent: this.agents.get(name)!.actor }}));
+  }}
+  /** the person or agent a name stands for, as an action takes it */
+  actorOf(name: string): string {{ return (this.agents.get(name) ?? this.people.get(name)!).actor; }}
+  /** an agent's key, the latest or an earlier one; the connector's sign in by it answers a session or none */
+  async opens(name: string, key: string): Promise<boolean> {{
+    return typeof (await openAgentSession(this.s, this.deps(), key)) === "string";
+  }}
+  /** the agents a person reads from read my lists: each by its name, whether it holds a key, and the lists it is on */
+  async agentsOf(person: string): Promise<string[]> {{
+    const out = this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}}));
+    const name = (id: string) => [...this.lists].find(([, l]) => l.id === id)?.[0] ?? id;
+    return out.agents.map((a: any) => `${{a.displayName}} (${{a.keyActive ? "key" : "no key"}}, ${{a.listIds.length ? a.listIds.map(name).join(", ") : "no lists"}})`);
+  }}
   /** the clock reads the instant, in UTC */
   at(instant: string): void {{ this.clock = Date.parse(instant); }}
   async done(words: string, by?: string): Promise<void> {{
@@ -1856,13 +1971,18 @@ class Stand {{
     this.ok(await act(this.s, this.deps(), "delete list", await this.session(l.author), {{ "list id": l.id }}));
   }}
   /** the week a done task stays on the list, and a second */
-  passes(): void {{ this.clock += 7 * DAY + 1000; }}
+  passes(ms = 7 * DAY): void {{ this.clock += ms + 1000; }}
   list(name: string): string {{ return this.lists.get(name)!.id; }}
   task(words: string): string {{ return this.tasks.get(words)!.id; }}
   async everything(): Promise<unknown> {{
     const snap = await this.s.snapshot(); return Promise.all(TABLES.map((t) => this.s.readSet(snap, t, [])));
   }}
-  who(actor: string): string {{ return [...this.people].find(([, p]) => p.actor === actor)![0]; }}
+  who(actor: string): string {{
+    const agent = [...this.agents].find(([, a]) => a.actor === actor);
+    if (agent) return agent[0];
+    const name = [...this.people].find(([, p]) => p.actor === actor)![0];
+    return this.deleted.has(name) ? "a former member" : name;
+  }}
   /** the tasks of a read list's answer: each with its place, its words, its note and who checked it off, whose shown name
    *  is the person's own, and a pending task carries none */
   shape(out: any): Read[] {{
@@ -1920,7 +2040,7 @@ class Stand {{
   /** nothing of the list stands: read list does not know it, and no record of the tasks, their order or the list names it */
   async gone(list: string): Promise<void> {{
     const l = this.lists.get(list)!;
-    assert.equal(this.refused(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }})), "notKnown");
+    if (!this.deleted.has(l.author)) assert.equal(this.refused(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }})), "notKnown");
     const ids = [l.id, ...[...this.tasks.values()].filter((t) => t.list === list).map((t) => t.id)];
     const text = JSON.stringify(await this.everything());
     for (const id of ids) assert.ok(!text.includes(`"${{id}}"`), `${{id}} still stands`);
@@ -1996,6 +2116,8 @@ def gen_app(page: Path) -> tuple[str, list[str]]:
     caps = page_caps(R.build_lexicon(ROOT / "library" / "atoms" / "task.idd"))
     caps["nameCap"] = page_caps(R.build_lexicon(ROOT / "library" / "atoms" / "list.idd"))["stringCap"]
     tests, stops = [], []
+    inputs["agent sign in"], calls["agent sign in"] = ["bearer key"], "(App permission 49, App permission 50)"   # the connector's, no Actions row
+    caps.update(profile_caps())
     for action, table in app_runs(text):
         if action not in inputs:
             stops.append(f"the runs of {action}: no such action in the Actions table")
@@ -2007,6 +2129,24 @@ def gen_app(page: Path) -> tuple[str, list[str]]:
                 stops.append(f"the runs of {action}, `{run}`: {e}")
     head = APP_HEAD.format(app=page.parent.name)
     return head + "\n" + "\n\n".join(tests) + "\n", stops
+
+
+def profile_caps() -> dict[str, int]:
+    """The email cap and the user name cap Profile declares, by the runtime's name for each."""
+    t = (ROOT / "library" / "atoms" / "profile.idd").read_text(encoding="utf-8")
+    return {n: int(re.search(rf"^Term {w} cap: .*?; (\d+) where a deployment declares none", t, re.M)[1])
+            for n, w in (("emailCap", "email"), ("userNameCap", "user name"))}
+
+
+def password_expr(a: str) -> str | None:
+    """A password as a cell writes it: `"words"`, `<person>'s password`, `a password of <n> emoji` or `not a string`."""
+    if m := re.fullmatch(r'"([^"]*)"', a):
+        return js(m[1])
+    if m := re.fullmatch(r"(\w+)'s password", a):
+        return js(f"{m[1]} pass phrase long")
+    if m := re.fullmatch(r"a password of (\d+) emoji", a):
+        return f'"\\u{{1F600}}".repeat({m[1]})'
+    return "7" if a == "not a string" else None
 
 
 def app_labels(action: str, tag: str | None, calls: str) -> str:
@@ -2025,8 +2165,8 @@ def read_item(item: str) -> str:
     f: dict[str, str | None] = {"note": None, "doneBy": None, "heldBy": None, "due": None, "mark": None, "reaction": None}
     for part in re.findall(r" \(([^()]*)\)", mi[3]):
         if m := re.fullmatch(r"note: (.+)", part): f["note"] = m[1]
-        elif m := re.fullmatch(r"done by (\w+)", part): f["doneBy"] = m[1]
-        elif m := re.fullmatch(r"held by (\w+)", part): f["heldBy"] = m[1]
+        elif m := re.fullmatch(r"done by (a former member|\w+)", part): f["doneBy"] = m[1]
+        elif m := re.fullmatch(r"held by (a former member|\w+)", part): f["heldBy"] = m[1]
         elif m := re.fullmatch(r"due (\d{4}-\d\d-\d\d)(?:, (overdue|due today))?", part): f["due"], f["mark"] = m[1], m[2]
         elif m := re.fullmatch(r"([a-z-]+) by (\w+)", part): f["reaction"] = part
         else: raise Stop(f"a mark of a task of After in no form: `({part})`")
@@ -2074,9 +2214,29 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  w.at({js(m[1])});")
         elif fact == "a week and a second pass":
             body.append("  w.passes();")
+        elif fact == "no one has an account":
+            body.append("  // no person stands")
+        elif fact == "an hour and a second pass":
+            body.append("  w.passes(3_600_000);")
+        elif m := re.fullmatch(r"(\w+) asked to sign up", fact):
+            body.append(f'  await w.asks({js(m[1])}, "sign-up link");')
+        elif m := re.fullmatch(r"(\w+) asked to reset(?: again)?", fact):
+            body.append(f'  await w.asks({js(m[1])}, "reset link");')
+        elif m := re.fullmatch(r"(\w+) is invited to (\w+) without an account", fact):
+            body.append(f"  await w.invites({js(m[1])}, {js(m[2])}, false);")
+        elif m := re.fullmatch(r'(\w+) reset the password to ("[^"]*")', fact):
+            body.append(f"  await w.resetsTo({js(m[1])}, {js(json.loads(m[2]))});")
+        elif m := re.fullmatch(r"(\w+) deleted the account", fact):
+            body.append(f"  await w.deletes({js(m[1])});")
+        elif m := re.fullmatch(r"(\w+) signed in with (\w+) as ([\w-]+)", fact):
+            body.append(f"  await w.providerPerson({js(m[1])}, {js(m[2])}, {js(m[3])});")
+        elif m := re.fullmatch(r"(\w+) made the agent (\w+)", fact):
+            body.append(f"  await w.makesAgent({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) has a key", fact):
+            body.append(f"  await w.keys({js(m[1])});")
         else:
             raise Stop(f"a fact of Before in no form: `{fact}`")
-    m = re.fullmatch(r"(no session|\w+): ([a-z ]+)\((.*)\)", run)
+    m = re.fullmatch(r"(no session|the connector|\w+): ([a-z ]+)\((.*)\)", run)
     if not m or m[2].strip() != action:
         raise Stop("a Run in no form (`<who>: <action>(<inputs>)`)")
     who, args = m[1], (split_top(m[3]) if m[3].strip() else [])
@@ -2101,6 +2261,41 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             else:
                 raise Stop(f"an invitation id in no form: `{a}`")
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif a == "omitted":
+            said.append(f"{'and' if len(said) > 1 else 'with'} no {name}")
+        elif name == "link token":
+            if a == "a link no one sent":
+                ins.append('"link token": "no-such-link-token-at-all-xx"')
+            elif m4 := re.fullmatch(r"(\w+)'s (sign-up|reset|first reset) link", a):
+                ins.append(f'"link token": w.link({js(m4[1])}, {js(m4[2] + " link")}).token')
+            else:
+                raise Stop(f"a link token in no form: `{a}`")
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "email" and a == "an email one over the cap":
+            ins.append(f'email: "a".repeat({caps["emailCap"]}) + "@example.org"')
+            said.append(f"with {a}")
+        elif name in ("password", "current password", "new password") and (pe := password_expr(a)):
+            ins.append(f'{js(name) if " " in name else name}: {pe}')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name in ("user name", "provider name") and a == "a user name one over the cap":
+            ins.append(f'{js(name) if " " in name else name}: "x".repeat({caps["userNameCap"] + 1})')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "agent":
+            ins.append("agent: " + ('"no-such-agent"' if a == "an agent no one made" else f"w.actorOf({js(a)})"))
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "bearer key":
+            keys = "w.agents.get({0})!.keys"
+            if m4 := re.fullmatch(r"(\w+)'s key", a):
+                ins.append("key: " + (keys + ".at(-1)!").format(js(m4[1])))
+            elif m4 := re.fullmatch(r"(\w+)'s first key", a):
+                ins.append("key: " + (keys + "[0]").format(js(m4[1])))
+            elif m4 := re.fullmatch(r"a wrong key for (\w+)", a):
+                ins.append(f'key: `${{w.agents.get({js(m4[1])})!.actor}}.not-the-key-at-all-xx`')
+            elif a == "a key with no dot":
+                ins.append('key: "nodots"')
+            else:
+                raise Stop(f"a key in no form: `{a}`")
+            said.append(f"with {a}")
         elif name == "new assignee":
             ins.append(f'"new assignee": w.people.get({js(a)})!.actor')
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
@@ -2122,15 +2317,53 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
         else:
             raise Stop(f"an input of the call in no form: `{a}`")
-    if who != "no session" and not any(re.search(rf"\b{who}\b", f) for f in given):
+    if who not in ("no session", "the connector") and not any(re.search(rf"\b{who}\b", f) for f in given):
         raise Stop(f"{who} stands nowhere in Before")
-    sess = "null" if who == "no session" else "await w.session(" + js(who) + ")"
-    body.append(f"  const session = {sess};")
+    if (who == "the connector") != (action == "agent sign in"):
+        raise Stop("only the connector signs an agent in, and it does nothing else")
+    connector = who == "the connector"
+    sess = "null" if who in ("no session", "the connector") else "await w.session(" + js(who) + ")"
+    if not connector:
+        body.append(f"  const session = {sess};")
     body.append("  const before = await w.everything();")
-    body.append(f"  const out = await act(w.s, w.deps(), {js(action)}, session, {{ {', '.join(ins)} }});")
+    if connector:
+        body.append(f"  const opened = await openAgentSession(w.s, w.deps(), {ins[0].split(': ', 1)[1]});")
+    else:
+        body.append(f"  const input: any = {{ {', '.join(ins)} }};")
+        body.append("  const sent: any[] = [];")
+        body.append(f"  const out = await act(w.s, w.deps(), {js(action)}, session, input, (m) => sent.push(m));")
     # the answer
     ans = answer.strip()
-    if ans == "the new task's id":
+    if connector:
+        if ans not in ("a session", "no session"):
+            raise Stop(f"an Answer of the connector in no form (`a session` or `no session`): `{ans}`")
+        body.append(f"  assert.equal(typeof opened, {js('string' if ans == 'a session' else 'undefined')});")
+    elif ans == "a session":
+        body.append("  const issued = w.ok(out);")
+        if action in ("sign in", "finish sign up", "sign in with a provider"):
+            person = 'String(input.email).trim().toLowerCase().split("@")[0]'
+            email, pw = 'String(input.email).trim().toLowerCase()', ("null" if action != "finish sign up" else "input.password")
+        elif action == "accept and sign up":
+            m5 = re.fullmatch(r"(\w+)'s link to \w+", args[0])
+            person, email, pw = js(m5[1]), js(m5[1] + "@example.org"), "input.password"
+        elif action == "change password":
+            person, email, pw = js(who), "null", 'input["new password"]'
+        else:
+            raise Stop(f"`a session` answered by {action}, which signs no one in")
+        body.append(f"  await w.took({person}, {email}, {pw}, issued);")
+    elif ans == "the bearer key":
+        body.append("  const key = w.ok(out);")
+        body.append(f"  const agent = w.agents.get({js(args[0])})!;")
+        body.append("  assert.equal(key.slice(0, agent.actor.length + 1), `${agent.actor}.`);")
+        body.append("  assert.equal(key.length, agent.actor.length + 1 + 22);")
+        body.append("  assert.ok(!agent.keys.includes(key));")
+        body.append("  agent.keys.push(key);")
+        body.append(f"  w.sessions.delete({js(args[0])});")
+    elif ans == "the new agent's id":
+        body.append("  const id = w.ok(out);")
+        body.append("  assert.equal(typeof id, \"string\");")
+        body.append(f"  w.agents.set({js(json.loads(args[0]).strip())}, {{ keeper: {js(who)}, actor: id, keys: [] }});")
+    elif ans == "the new task's id":
         body.append("  const id = w.ok(out);")
         body.append("  assert.equal(typeof id, \"string\");")
         words = re.search(r'\(\w+, "([^"]*)"', run)[1].strip()
@@ -2159,6 +2392,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
     elif ans == "ok":
         body.append("  const answer = w.ok(out);")
         body.append('  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));')
+        if action == "delete account":
+            body.append(f"  w.deleted.add({js(who)});")   # the person has left: a task the person held or checked off is read as a former member's
     elif ans in ("accepted", "declined"):
         body.append("  const answer = w.ok(out);")
         body.append(f'  assert.equal(answer?.tag ?? answer, {js(ans)});')
@@ -2168,6 +2403,9 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
         body.append("  assert.deepEqual(w.shapeInvitations(w.ok(out)), []);")
     elif m2 := re.fullmatch(r"the invitations: (.+)", ans):
         body.append(f"  assert.deepEqual(w.shapeInvitations(w.ok(out)), {js(split_top(m2[1]))});")
+    elif m2 := re.fullmatch(r"([a-z]+(?:-[a-z]+)*) \(([a-z]+(?:-[a-z]+)*)\)", ans):
+        body.append(f"  assert.equal(w.refused(out), {js(T.lower_camel(m2[1]))});")
+        body.append(f"  assert.equal(out.value.value?.tag, {js(T.lower_camel(m2[2]))});")
     elif re.fullmatch(r"[a-z]+(?:-[a-z]+)*", ans):
         body.append(f"  assert.equal(w.refused(out), {js(T.lower_camel(ans))});")
     else:
@@ -2191,6 +2429,31 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  assert.deepEqual(await w.claimsOf({js(m3[1])}, {js(m3[2])}), {js([] if m3[3] == 'none' else split_top(m3[3]))});")
         elif m3 := re.fullmatch(r"(\w+)'s people read: (.+)", fact):
             body.append(f"  assert.deepEqual(await w.peopleOf({js(m3[1])}), {js(split_top(m3[2]))});")
+        elif m3 := re.fullmatch(r"a (sign-up link|reset link) was mailed to ([\w.@-]+)", fact):
+            body.append(f"  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [[{js(m3[1])}, {js(m3[2])}]]);")
+        elif fact == "no mail was sent":
+            body.append("  assert.equal(sent.length, 0);")
+        elif m3 := re.fullmatch(r"(\w+) (can|cannot) sign in with (.+)", fact):
+            if not (pe := password_expr(m3[3])):
+                raise Stop(f"a password of After in no form: `{m3[3]}`")
+            body.append(f"  await w.{'canSignIn' if m3[2] == 'can' else 'cannotSignIn'}({js(m3[1])}, {pe});")
+        elif m3 := re.fullmatch(r"(\w+)'s sessions ended", fact):
+            body.append(f"  await w.ended({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+)'s sessions stand", fact):
+            body.append(f"  await w.stands({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+) holds the session the call answered", fact):
+            body.append(f"  await w.holdsSession({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+)'s email reads (\S+)", fact):
+            body.append(f"  await w.emailReads({js(m3[1])}, {js(m3[2])});")
+        elif m3 := re.fullmatch(r"(\w+)'s account is gone", fact):
+            body.append(f"  await w.accountGone({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+) holds (\d+) (\w+) credentials?", fact):
+            body.append(f"  assert.equal(await w.credentials({js(m3[1])}, {js(m3[3])}), {m3[2]});")
+        elif m3 := re.fullmatch(r"(\w+)'s agents read: (.+)", fact):
+            body.append(f"  assert.deepEqual(await w.agentsOf({js(m3[1])}), {js([] if m3[2] == 'none' else split_top(m3[2]))});")
+        elif m3 := re.fullmatch(r"(\w+)'s (key|first key) opens (a session|no session)", fact):
+            k = "keys.at(-1)!" if m3[2] == "key" else "keys[0]"
+            body.append(f"  assert.equal(await w.opens({js(m3[1])}, w.agents.get({js(m3[1])})!.{k}), {'true' if m3[3] == 'a session' else 'false'});")
         elif m3 := re.fullmatch(r"(\w+) is gone", fact):
             body.append(f"  await w.gone({js(m3[1])});")
         elif m3 := re.fullmatch(r"(\w+) is author and member of (\w+)", fact):

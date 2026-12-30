@@ -94,6 +94,14 @@ test("Job 5, see my lists: a person sees every list they may read, by its name a
 // no row says: the mail's link and whether it minted a credential (Job 7), the invitation answered through accept and sign up
 // (the cancel test), read list's want of any invitation, a removed task's claim ended by leave list, a move's duplicate found
 // after the words are normalized, set my place and its refusals, and an emoji whose setter has left.
+// Accounts and agents are the generated tests' too (unit `tests: accounts and agents, given, when and then from the page`):
+// request sign up, finish sign up, accept and sign up, sign in, sign in with a provider, request reset, finish reset, change
+// password, delete account, make agent, issue agent key, revoke agent key, add agent, remove agent and agent sign in. The tests
+// below stay for what no row says: the mailed link's shape and the mail sent after commit (request sign up's first test), a
+// link used once, for its own email and action, whose refused try gives its use back, Job 6's whole flow, the salted
+// verifier, the first sign in by a provider and a held email's registered credential, the agent's acting as a member, the
+// connector over HTTP, a revoked key's delegations and delete account's one transaction, a list gone before add agent, and
+// an invitation whose email holds an account by then.
 // What add task, complete and the rest of a list's and a task's actions do is the generated tests' (shared_todo.test.ts, from the
 // runs on the app's page). The tests above stay for what no row of a run says: Job 5's `a former member`, the author's shown name
 // where the author holds no profile; Job 3's week to the second, a done task still read a week after its check-off and not a
@@ -116,23 +124,6 @@ const seedPerson = async (s: Store, email: string, password: string): Promise<st
   return out.value.answer;
 };
 
-test("sign in: the right password issues a session that Validate takes (Job 6)", async () => {
-  const s = await store(); await seedPerson(s, "ana@example.com", "correct horse");
-  const issued = ok(await act(s, deps(), "sign in", null, { email: "Ana@Example.com ", password: "correct horse" }));
-  assert.equal(issued.tag, "issued");
-  ok(await act(s, deps(), "read my lists", issued.value.sessionTokenDigest, {}));
-});
-
-test("sign in: a wrong password and an unknown email answer the same failed-verification, nothing written (App answer 2, 13, 14)", async () => {
-  const s = await store(); await seedPerson(s, "ana@example.com", "correct horse");
-  const wrong: any = await act(s, deps(), "sign in", null, { email: "ana@example.com", password: "battery" });
-  const none: any = await act(s, deps(), "sign in", null, { email: "bob@example.com", password: "battery" });
-  assert.deepEqual([wrong.tag, wrong.value.tag], ["left", "failedVerification"]);
-  assert.deepEqual(none.value, wrong.value);
-  const sessions: any = await runApp(s, deps(), async (call) => call(ATOMS.Session, "read", [{}]), []);
-  assert.deepEqual(sessions.value?.answer ?? [], []);
-});
-
 test("request sign up: a new email answers ok, registers a sign-up link and mails it after commit (App answer 4, 6, 19)", async () => {
   const s = await store(); const sent: any[] = [];
   const out = ok(await act(s, deps(), "request sign up", null, { email: " New@Example.com" }, (m) => sent.push(m)));
@@ -153,12 +144,6 @@ test("request sign up: an email with an account answers the same ok, commits not
   assert.equal(sent.length, 0);
   const creds: any = await runApp(s, deps(), async (call) => call(ATOMS.Credential, "read", [{ principalRef: actor }]), []);
   assert.deepEqual((creds.value.answer as any[]).map((c: any) => c.credentialType), ["password"]);
-});
-
-test("request sign up: an email that is not one answers invalid-email ahead of every call (App answer 8)", async () => {
-  const s = await store(); const sent: any[] = [];
-  assert.equal(refused(await act(s, deps(), "request sign up", null, { email: "not an email" }, (m) => sent.push(m))), "invalidEmail");
-  assert.equal(sent.length, 0);
 });
 
 test("Job 6, sign up, sign in and reset: a new person signs up from the mailed link, signs in, resets, and only the new password works", async () => {
@@ -209,19 +194,6 @@ test("Job 6, sign up, sign in and reset: a new person signs up from the mailed l
   ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "second pass phrase" }));
 });
 
-test("request reset: an email with no account answers the same ok and commits nothing (App answer 5, 18); a second request replaces the first link", async () => {
-  const s = await store(); const sent: any[] = [];
-  assert.deepEqual(ok(await act(s, deps(), "request reset", null, { email: "nobody@example.com" }, (m) => sent.push(m))), { tag: "ok" });
-  assert.equal(sent.length, 0);
-  const actor = await seedPerson(s, "ana@example.com", "correct horse");
-  ok(await act(s, deps(), "request reset", null, { email: "ana@example.com" }, (m) => sent.push(m)));
-  ok(await act(s, deps(), "request reset", null, { email: "ana@example.com" }, (m) => sent.push(m)));
-  const first = sent[0];
-  const stale: any = await act(s, deps(), "finish reset", null,
-    { "actor id": actor, "link token": first.token, email: "ana@example.com", "new password": "a new pass phrase" });
-  assert.deepEqual([stale.value.tag, stale.value.value?.tag], ["invalid", "revoked"]);   // replaced (App answer 7)
-});
-
 // The unit `app: the you menu shows your email, and a password is at least 15 characters`: read my email (App check
 // 20, 21) and the password minimum (App answer 22, 23; Term password minimum, 15).
 test("Job 6: a signed-in person reads their own email, and no other field of the profile (App check 20)", async () => {
@@ -232,35 +204,6 @@ test("Job 6: a signed-in person reads their own email, and no other field of the
   assert.deepEqual(ok(await act(s, deps(), "read my email", await signIn(s, "nobody"), {})), { tag: "none" });
   ok(await act(s, deps(), "sign out", issued.value.sessionTokenDigest, {}));
   assert.equal(refused(await act(s, deps(), "read my email", issued.value.sessionTokenDigest, {})), "invalid");
-});
-
-test("Job 6: a password under 15 code points is refused password-too-short where it is set, the link unused (App answer 22, 23)", async () => {
-  const s = await store(); const sent: any[] = [];
-  ok(await act(s, deps(), "request sign up", null, { email: "cy@example.com" }, (m) => sent.push(m)));
-  const link = sent.pop();
-  const base = { "actor id": link.actorId, "link token": link.token, email: "cy@example.com" };
-  // 14 code points, and an emoji counted as one code point (the 15th character of the next would make it 15)
-  assert.equal(refused(await act(s, deps(), "finish sign up", null, { ...base, password: "fourteen chars" })), "passwordTooShort");
-  assert.equal(refused(await act(s, deps(), "finish sign up", null, { ...base, password: "\u{1F600}".repeat(14) })), "passwordTooShort");
-  assert.equal(refused(await act(s, deps(), "finish sign up", null, { ...base, password: "" })), "passwordTooShort");
-  // a password that is no string is a malformed input, refused first (App answer 10, the Actions section's order)
-  assert.equal(refused(await act(s, deps(), "finish sign up", null, { ...base, password: 123456789012345678 })), "invalidRequest");
-  // ahead of every call the row names: the link still works, and 15 code points are enough
-  const made = ok(await act(s, deps(), "finish sign up", null, { ...base, password: "\u{1F600}".repeat(15) }));
-  assert.equal(made.tag, "issued");
-  assert.equal(ok(await act(s, deps(), "read my email", made.value.sessionTokenDigest, {})), "cy@example.com");
-  // finish reset: the new password is held to the same minimum, ahead of the link's Verify, so the link is not used
-  ok(await act(s, deps(), "request reset", null, { email: "cy@example.com" }, (m) => sent.push(m)));
-  const reset = sent.pop();
-  const rb = { "actor id": reset.actorId, "link token": reset.token, email: "cy@example.com" };
-  assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "short" })), "passwordTooShort");
-  assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "fourteen chars" })), "passwordTooShort");
-  ok(await act(s, deps(), "read my email", made.value.sessionTokenDigest, {}));       // no session ended
-  assert.deepEqual(ok(await act(s, deps(), "finish reset", null, { ...rb, "new password": "fifteen chars!!" })), { tag: "ok" });
-  ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "fifteen chars!!" }));
-  // a used or wrong link with a short password answers password-too-short, decided on the inputs before the Verify
-  assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "short" })), "passwordTooShort");
-  assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "fifteen chars!!" })), "invalid");
 });
 
 test("a password's verifier is salted scrypt, a link's SHA-256 (App permission 14; app.sdd)", async () => {
@@ -562,41 +505,6 @@ test("sign in with a provider: an email no person holds signs that person up and
   assert.equal(creds.value.answer.length, 1);
 });
 
-test("sign in with a provider: a second sign-in by the same provider signs the same person in, with one credential (App answer 15)", async () => {
-  const s = await store();
-  const first = ok(await act(s, deps(), "sign in with a provider", null, providerCall()));
-  const again = ok(await act(s, deps(), "sign in with a provider", null, providerCall()));
-  assert.equal(first.tag, "issued"); assert.equal(again.tag, "issued");
-  const dee = await actorOf(s, "dee@example.com");
-  const creds: any = await runApp(s, deps(), async (call) =>
-    call(ATOMS.Credential, "read", [{ principalRef: dee, credentialType: "google" }]), []);
-  assert.equal(creds.value.answer.length, 1);
-});
-
-test("sign in with a provider: a person who holds the email by password is signed in and the provider's credential registered to them", async () => {
-  const s = await store(); const who = await seedPerson(s, "dee@example.com", "correct horse battery");
-  const issued = ok(await act(s, deps(), "sign in with a provider", null, providerCall({ provider: "github", "provider id": "gh-9" })));
-  assert.equal(issued.tag, "issued");
-  assert.equal(await actorOf(s, "dee@example.com"), who);
-  const creds: any = await runApp(s, deps(), async (call) =>
-    call(ATOMS.Credential, "read", [{ principalRef: who, credentialType: "github" }]), []);
-  assert.equal(creds.value.answer.length, 1);
-  // the password still signs in
-  assert.equal(ok(await act(s, deps(), "sign in", null, { email: "dee@example.com", password: "correct horse battery" })).tag, "issued");
-});
-
-test("sign in with a provider: another person's provider id for a held email answers failed-verification, nothing committed (App answer 11, 25)", async () => {
-  const s = await store();
-  ok(await act(s, deps(), "sign in with a provider", null, providerCall()));
-  const other: any = await act(s, deps(), "sign in with a provider", null, providerCall({ "provider id": "g-OTHER" }));
-  assert.deepEqual([other.tag, other.value.tag], ["left", "failedVerification"]);
-});
-
-test("sign in with a provider: a provider the deployment does not declare answers invalid-request (App permission 35)", async () => {
-  const s = await store();
-  assert.equal(refused(await act(s, deps(), "sign in with a provider", null, providerCall({ provider: "facebook" }))), "invalidRequest");
-});
-
 test("set user name: the caller's profile shows the new name (App answer 3)", async () => {
   const s = await store(); const a = await signIn(s, "ana");
   await runApp(s, deps(), async (call) => call(ATOMS.Profile, "create", ["ana", "ana@example.com", "Ana"]), []);
@@ -605,29 +513,6 @@ test("set user name: the caller's profile shows the new name (App answer 3)", as
   assert.equal(p.value.answer.value.displayName, "Annabel");
   assert.equal(refused(await act(s, deps(), "set user name", a, { "user name": 7 })), "invalidRequest");
   assert.equal(refused(await act(s, deps(), "set user name", "no such session", { "user name": "x" })), "invalid");
-});
-
-test("change password: the new password signs in, the old does not, every earlier session ends and the caller holds a new one (App answer 15, 24)", async () => {
-  const s = await store(); await seedPerson(s, "ana@example.com", "correct horse battery");
-  const first = ok(await act(s, deps(), "sign in", null, { email: "ana@example.com", password: "correct horse battery" }));
-  const old = first.value.sessionTokenDigest;
-  const changed = ok(await act(s, deps(), "change password", old,
-    { "current password": "correct horse battery", "new password": "a brand new pass phrase" }));
-  assert.equal(changed.tag, "issued");
-  assert.equal(refused(await act(s, deps(), "read my lists", old, {})), "invalid");              // the old session ended
-  ok(await act(s, deps(), "read my lists", changed.value.sessionTokenDigest, {}));               // the new one holds
-  const wrong: any = await act(s, deps(), "sign in", null, { email: "ana@example.com", password: "correct horse battery" });
-  assert.deepEqual([wrong.tag, wrong.value.tag], ["left", "failedVerification"]);
-  assert.equal(ok(await act(s, deps(), "sign in", null, { email: "ana@example.com", password: "a brand new pass phrase" })).tag, "issued");
-});
-
-test("change password: a wrong current password answers failed-verification and changes nothing; a short new password answers password-too-short first (App answer 11, 25, 26)", async () => {
-  const s = await store(); await seedPerson(s, "ana@example.com", "correct horse battery");
-  const sess = ok(await act(s, deps(), "sign in", null, { email: "ana@example.com", password: "correct horse battery" })).value.sessionTokenDigest;
-  const bad: any = await act(s, deps(), "change password", sess, { "current password": "nope nope nope nope", "new password": "a brand new pass phrase" });
-  assert.deepEqual([bad.tag, bad.value.tag], ["left", "failedVerification"]);
-  assert.equal(refused(await act(s, deps(), "change password", sess, { "current password": "x", "new password": "short" })), "passwordTooShort");
-  assert.equal(ok(await act(s, deps(), "sign in", null, { email: "ana@example.com", password: "correct horse battery" })).tag, "issued");
 });
 
 test("delete account: the caller's lists, grants, credentials, sessions, order and profile go in one transaction; a completed task shows a former member; the email signs up again as a new person (App answer 4; Term shown name)", async () => {
@@ -979,13 +864,6 @@ test("a link works once, for its own email and its own action, and a refused try
   assert.ok(!JSON.stringify(await capsOf(s)).includes("example.com"));       // no email in Capability's records
   clock += 3600 * 1000;                                                      // Term reset link life
   assert.deepEqual(why(await act(s, deps(), "finish reset", null, { "link token": re.token, email: "cy@example.com", "new password": pw })), ["left", "invalid", "expired"]);
-});
-test("a reset link ends with the account it was mailed for", async () => {
-  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const sent: any[] = [];
-  ok(await act(s, deps(), "request reset", null, { email: "ann@example.com" }, (m) => sent.push(m)));
-  ok(await act(s, deps(), "delete account", A.session, {}));
-  const o: any = await act(s, deps(), "finish reset", null, { "link token": sent[0].token, email: "ann@example.com", "new password": "a new pass phrase" });
-  assert.deepEqual([o.value.tag, o.value.value?.tag], ["invalid", "revoked"]);
 });
 test("an invitation's link on an email that holds an account by then is refused and stays open", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
