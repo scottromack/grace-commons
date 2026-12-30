@@ -93,7 +93,13 @@ Definition passes_release (f : forall (_ : grace.assignment_seam.Runtime) , fora
   execution_contract_input_3_release f /\
   operation_64 f /\
   operation_65 f /\
+  operation_66 f /\
+  operation_72_release f /\
+  operation_67 f /\
+  operation_68 f /\
+  operation_69 f /\
   execution_contract_read_8_release f /\
+  operation_71 f /\
   operation_70 f /\
   invariant_1_1_kept_by_release f /\
   invariant_6_1_kept_by_release f /\

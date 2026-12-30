@@ -97,6 +97,20 @@ Definition operation_65 : Prop :=
     grace.assignment_seam.runtime_isBlank rt assigneeRef = true ->
     release rt reads taskRef assigneeRef = inl (grace.assignment_seam.ReleaseRejection_InvalidRequest tt).
 
+(* Operation 66: IF the active assignment of the task reference carries an assignee reference other than the assignee reference of the call THEN [Release] MUST answer not-held. *)
+Definition operation_66 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* not Operation 64: the task reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt taskRef = false ->
+    (* not Operation 65: the assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt assigneeRef = false ->
+    (* not Execution Contract Input 3: the task ref is malformed OR the assignee ref is malformed *)
+    grace.assignment_seam.runtime_isMalformed rt taskRef = false ->
+    grace.assignment_seam.runtime_isMalformed rt assigneeRef = false ->
+    (* Operation 66: the active assignment of the task reference carries an assignee reference other than the assignee reference of the call *)
+    (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef o = taskRef /\ grace.assignment.assignment_assigneeRef o <> assigneeRef /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt)) ->
+    release rt reads taskRef assigneeRef = inl (grace.assignment_seam.ReleaseRejection_NotHeld tt).
+
 (* Operation 14: IF no assignment EXISTS for the assignment id THEN [Reassign] MUST answer not-known. *)
 Definition operation_14 : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string),

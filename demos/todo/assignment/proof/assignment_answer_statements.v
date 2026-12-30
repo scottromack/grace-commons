@@ -16,6 +16,7 @@ Variable historyFor : forall (_ : grace.assignment_seam.Runtime) , forall (_ : g
 Variable readAssignment : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.ReadAssignmentOutcome).
 Variable recall : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (grace.assignment_seam.RecallRejection) (grace.assignment_seam.RecallOutcome).
 Variable recallForTask : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , (sum) (unit) (grace.assignment_seam.RecallForTaskOutcome).
+Variable release : forall (_ : grace.assignment_seam.Runtime) , forall (_ : grace.assignment_seam.Read) , forall (_ : string) , forall (_ : string) , (sum) (grace.assignment_seam.ReleaseRejection) (grace.assignment_seam.ReleaseOutcome).
 
 (* Operation 39: [Recall] MUST answer ok. *)
 Definition operation_39 : Prop :=
@@ -42,6 +43,24 @@ Definition operation_51 : Prop :=
       recallForTask rt reads taskRef = inr out /\
       (* Operation 51: the call answers ok *)
       grace.assignment_seam.recallForTaskOutcome_answer out = "ok"%string.
+
+(* Operation 71: [Release] MUST answer ok. *)
+Definition operation_71 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* an admitted call *)
+    (* not Operation 64: the task reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt taskRef = false ->
+    (* not Operation 65: the assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt assigneeRef = false ->
+    (* not Execution Contract Input 3: the task ref is malformed OR the assignee ref is malformed *)
+    grace.assignment_seam.runtime_isMalformed rt taskRef = false ->
+    grace.assignment_seam.runtime_isMalformed rt assigneeRef = false ->
+    (* not Operation 66: the active assignment of the task reference carries an assignee reference other than the assignee reference of the call *)
+    ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef o = taskRef /\ grace.assignment.assignment_assigneeRef o <> assigneeRef /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt)) ->
+    exists out : grace.assignment_seam.ReleaseOutcome,
+      release rt reads taskRef assigneeRef = inr out /\
+      (* Operation 71: the call answers ok *)
+      grace.assignment_seam.releaseOutcome_answer out = "ok"%string.
 
 (* Operation 25: [Active For] MUST answer the active assignment for the task reference. *)
 Definition operation_25 : Prop :=

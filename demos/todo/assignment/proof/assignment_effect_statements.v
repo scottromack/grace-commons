@@ -201,6 +201,26 @@ Definition operation_72_recall_for_task : Prop :=
       (* Operation 72: every record the call appends carries the action's name and an assignment the call writes, as the call leaves it *)
       (forall e : grace.assignment_seam.Event, In (grace.assignment_seam.Write_Append e) (grace.assignment_seam.recallForTaskOutcome_writes out) -> grace.assignment_seam.event_action e = "Recall For Task"%string /\ In (grace.assignment_seam.Write_Record (grace.assignment_seam.event_assignment e)) (grace.assignment_seam.recallForTaskOutcome_writes out)).
 
+(* Operation 72, for [Release]: An assignment events record an admitted [Assign], [Recall], [Recall For Task] and [Release] appends MUST carry the action AND the assignment as the call leaves the assignment. *)
+Definition operation_72_release : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* an admitted call *)
+    (* not Operation 64: the task reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt taskRef = false ->
+    (* not Operation 65: the assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt assigneeRef = false ->
+    (* not Execution Contract Input 3: the task ref is malformed OR the assignee ref is malformed *)
+    grace.assignment_seam.runtime_isMalformed rt taskRef = false ->
+    grace.assignment_seam.runtime_isMalformed rt assigneeRef = false ->
+    (* not Operation 66: the active assignment of the task reference carries an assignee reference other than the assignee reference of the call *)
+    ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef o = taskRef /\ grace.assignment.assignment_assigneeRef o <> assigneeRef /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt)) ->
+    (* not Operation 70: no active assignment EXISTS for the task reference *)
+    (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
+    exists out : grace.assignment_seam.ReleaseOutcome,
+      release rt reads taskRef assigneeRef = inr out /\
+      (* Operation 72: every record the call appends carries the action's name and an assignment the call writes, as the call leaves it *)
+      (forall e : grace.assignment_seam.Event, In (grace.assignment_seam.Write_Append e) (grace.assignment_seam.releaseOutcome_writes out) -> grace.assignment_seam.event_action e = "Release"%string /\ In (grace.assignment_seam.Write_Record (grace.assignment_seam.event_assignment e)) (grace.assignment_seam.releaseOutcome_writes out)).
+
 (* Operation 73, for [Reassign]: An assignment events record an admitted [Reassign] and [Reassign For Task] appends MUST carry the action AND the old assignment as the call leaves the old assignment. *)
 Definition operation_73_reassign : Prop :=
   forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (assignmentId : string) (newAssigneeRef : string) (before after : list grace.assignment.Assignment) (assignment : grace.assignment.Assignment),
@@ -350,6 +370,69 @@ Definition operation_53 : Prop :=
       recallForTask rt reads taskRef = inr out /\
       (* Operation 53: one assignment events record for every assignment the call writes standing in recalled, and as many *)
       List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.recallForTaskOutcome_writes out)) = List.length (List.filter (fun x => match x with grace.assignment_seam.Write_Record y => match grace.assignment.assignment_status y with grace.assignment.AssignmentState_Recalled _ => true | _ => false end | _ => false end) (grace.assignment_seam.recallForTaskOutcome_writes out)).
+
+(* Operation 67: IF the active assignment of the task reference carries the assignee reference of the call THEN [Release] MUST stand the assignment in recalled. *)
+Definition operation_67 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* an admitted call *)
+    (* not Operation 64: the task reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt taskRef = false ->
+    (* not Operation 65: the assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt assigneeRef = false ->
+    (* not Execution Contract Input 3: the task ref is malformed OR the assignee ref is malformed *)
+    grace.assignment_seam.runtime_isMalformed rt taskRef = false ->
+    grace.assignment_seam.runtime_isMalformed rt assigneeRef = false ->
+    (* not Operation 66: the active assignment of the task reference carries an assignee reference other than the assignee reference of the call *)
+    ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef o = taskRef /\ grace.assignment.assignment_assigneeRef o <> assigneeRef /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt)) ->
+    (* not Operation 70: no active assignment EXISTS for the task reference *)
+    (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
+    (* Operation 67: the active assignment of the task reference carries the assignee reference of the call *)
+    (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef o = taskRef /\ grace.assignment.assignment_assigneeRef o = assigneeRef /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt)) ->
+    exists out : grace.assignment_seam.ReleaseOutcome,
+      release rt reads taskRef assigneeRef = inr out /\
+      (* Operation 67: every assignment the call writes stands in recalled, and it writes one at least *)
+      (exists w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.releaseOutcome_writes out)) /\
+      (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.releaseOutcome_writes out) -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Recalled tt)).
+
+(* Operation 68: IF [Release] stands an assignment in recalled THEN [Release] MUST stamp the assignment's recall instant from the injected now. *)
+Definition operation_68 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* an admitted call *)
+    (* not Operation 64: the task reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt taskRef = false ->
+    (* not Operation 65: the assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt assigneeRef = false ->
+    (* not Execution Contract Input 3: the task ref is malformed OR the assignee ref is malformed *)
+    grace.assignment_seam.runtime_isMalformed rt taskRef = false ->
+    grace.assignment_seam.runtime_isMalformed rt assigneeRef = false ->
+    (* not Operation 66: the active assignment of the task reference carries an assignee reference other than the assignee reference of the call *)
+    ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef o = taskRef /\ grace.assignment.assignment_assigneeRef o <> assigneeRef /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt)) ->
+    (* not Operation 70: no active assignment EXISTS for the task reference *)
+    (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
+    exists out : grace.assignment_seam.ReleaseOutcome,
+      release rt reads taskRef assigneeRef = inr out /\
+      (* Operation 68: every assignment the call writes standing in recalled carries the recall instant it is given *)
+      (forall w : grace.assignment.Assignment, In (grace.assignment_seam.Write_Record w) (grace.assignment_seam.releaseOutcome_writes out) -> grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Recalled tt) -> grace.assignment.assignment_recalledAt w = Some (grace.assignment_seam.read_now reads)).
+
+(* Operation 69: IF [Release] stands an assignment in recalled THEN [Release] MUST append one assignment events record through the atom's journal need. *)
+Definition operation_69 : Prop :=
+  forall (rt : grace.assignment_seam.Runtime) (reads : grace.assignment_seam.Read) (taskRef : string) (assigneeRef : string),
+    (* an admitted call *)
+    (* not Operation 64: the task reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt taskRef = false ->
+    (* not Operation 65: the assignee reference EQUALS blank *)
+    grace.assignment_seam.runtime_isBlank rt assigneeRef = false ->
+    (* not Execution Contract Input 3: the task ref is malformed OR the assignee ref is malformed *)
+    grace.assignment_seam.runtime_isMalformed rt taskRef = false ->
+    grace.assignment_seam.runtime_isMalformed rt assigneeRef = false ->
+    (* not Operation 66: the active assignment of the task reference carries an assignee reference other than the assignee reference of the call *)
+    ~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_taskRef o = taskRef /\ grace.assignment.assignment_assigneeRef o <> assigneeRef /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt)) ->
+    (* not Operation 70: no active assignment EXISTS for the task reference *)
+    (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\ grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\ grace.assignment.assignment_taskRef o = taskRef) ->
+    exists out : grace.assignment_seam.ReleaseOutcome,
+      release rt reads taskRef assigneeRef = inr out /\
+      (* Operation 69: one assignment events record for every assignment the call writes standing in recalled, and as many *)
+      List.length (List.filter (fun w => match w with grace.assignment_seam.Write_Append _ => true | _ => false end) (grace.assignment_seam.releaseOutcome_writes out)) = List.length (List.filter (fun x => match x with grace.assignment_seam.Write_Record y => match grace.assignment.assignment_status y with grace.assignment.AssignmentState_Recalled _ => true | _ => false end | _ => false end) (grace.assignment_seam.releaseOutcome_writes out)).
 
 (* Operation 18: [Reassign] MUST stand the old assignment in transferred. *)
 Definition operation_18 : Prop :=

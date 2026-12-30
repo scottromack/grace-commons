@@ -58,6 +58,9 @@ How each piece of a condition reads in Rocq, the Execution Contract's layer and 
 - `no <record> EXISTS for the <key>` is: no record the read holds carries the key the call carries;
 - `X matches a <record> in the <set> of Y` reads the page's own Term matches and Term <set>, in the forms
   lower_actions.py reads them, as a record of the read that is in the set and matches;
+- `the active <record> of the <key> carries a <field> other than the <field> of the call` is: a record the read holds with the
+  key, in the state, whose field is not the call's (Assignment Operation 66; unit `lane: [Release]'s "carries an assignee
+  reference other than" has a statement form, and Operation 66 to 72 of [Release] print`).
 - the addressed record is the first record the read holds that carries the call's key (the lookup by key).
 """
 from __future__ import annotations
@@ -870,11 +873,17 @@ class Printer:
                     t = f"{self.rt('isMalformed')} rt {v}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (neg, pos) if d.get("negated") else (pos, neg)
-            if d.get("predicate") == "exists" and d.get("record") == self.lx.record and d.get("where"):
+            if d.get("predicate") in ("exists", "carries other") and d.get("record") == self.lx.record and d.get("where") \
+                    and (d["predicate"] == "exists" or d.get("field") in self.lx.fields and d.get("than")):
                 # `a <record> carries the <field> ...` / `no <record> carries ...`: a record the read holds with it
+                # (unit `lane: [Release]'s "carries an assignee reference other than" has a statement form ...`: `the
+                # active assignment of the task reference carries an assignee reference other than the assignee
+                # reference of the call`, Assignment Operation 66, the same record with the field not the value given)
                 o = "o"
                 parts = [f"In {o} ({self.records()})"] + \
                         [f"{self.fld(f, o)} = {self.value(v, env)}" for f, v in d["where"].items()]
+                if d["predicate"] == "carries other":
+                    parts.append(f"{self.fld(d['field'], o)} <> {self.value(d['than'], env)}")
                 if d.get("state"):
                     sf = self.lx.members.get(d["state"])
                     parts.append(f"{self.fld(sf, o)} = ({self.member({'member': d['state'], 'of': sf})})")
