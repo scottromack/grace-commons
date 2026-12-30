@@ -229,7 +229,7 @@ test("Job 5: the main page shows every list of mine by its name with its open co
   assert.match(html, /<button id="you-button" popovertarget="you"/);           // the you menu: the browser's popover
   assert.match(html, /<menu id="you" popover="auto"/);
   for (const [name, { id }] of Object.entries(L)) {
-    assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-labelledby="name-${id}"`));
+    assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-label="${name}"`));
     // one list open at a time, the browser's own accordion; the top list on a first visit (the lists bullet)
     assert.match(html, new RegExp(`<details id="open-${id}" name="lists"${name === "Groceries" ? ` open=""` : ` class=`}`));
     assert.match(html, new RegExp(`<h2 id="name-${id}"[^>]*>${name}</h2>`));
@@ -280,17 +280,38 @@ test("New list: a blank name takes the next free letter, and the new list's add 
   assert.match(await text(req(a, `/lists?focus=add-${id}`, { session: s })), new RegExp(`id="add-${id}"[^>]*autofocus=""`));
 });
 
+test("Names: the card is named by its list, the list's field `List name`, a task's field `Task`; after a rename the card answers to the new name (WCAG 2.2, 4.1.2)", async () => {
+  const a = await fresh(); const s = await person(a);
+  const L = await withLists(a, s, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
+  const html = await text(req(a, "/lists", { session: s }));
+  // the card: by the list's name, and not by its heading (that heading's label would become the card's name)
+  assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-label="Groceries"`));
+  assert.doesNotMatch(html, new RegExp(`<section id="list-${id}"[^>]*aria-labelledby`));
+  // the list's field and each task's field: named for what they are, on the element a person types in
+  assert.match(html, new RegExp(`<h2 id="name-${id}" contenteditable="plaintext-only" role="textbox" aria-label="List name"`));
+  for (const t of [milk, eggs]) assert.match(html, new RegExp(`<span id="words-${t}" contenteditable="plaintext-only" role="textbox" aria-label="Task"`));
+  // after a rename the reply that redraws the card names it for the new words
+  const renamed = await text(req(a, `/lists/${id}/rename`, { body: { name: "Shop" }, session: s, fx: true }));
+  assert.match(renamed, new RegExp(`^<section id="list-${id}" data-list="${id}" aria-label="Shop"`));
+  assert.match(renamed, /role="textbox" aria-label="List name"/);
+});
+
 test("Rename: the list's name edits in place, as a task's words do, calling rename list; a blank name takes the next free letter (the top row bullet)", async () => {
   const a = await fresh(); const s = await person(a);
   const L = await withLists(a, s, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="rename-${id}" method="post" action="/lists/${id}/rename"`));
-  assert.match(html, new RegExp(`<h2 id="name-${id}" contenteditable="plaintext-only" role="textbox" data-words="name-value-${id}" data-was="Groceries"`));
+  assert.match(html, new RegExp(`<h2 id="name-${id}" contenteditable="plaintext-only" role="textbox" aria-label="List name" data-words="name-value-${id}" data-was="Groceries"`));
   assert.match(html, new RegExp(`<input type="hidden" id="name-value-${id}" name="name" value="Groceries"/>`));
   assert.doesNotMatch(html, /\?rename=|name-input-/);
   const renamed = await text(req(a, `/lists/${id}/rename`, { body: { name: "Shop" }, session: s, fx: true }));
   assert.ok(renamed.startsWith(`<section id="list-${id}"`));
   assert.match(renamed, />Shop<\/h2>/);
+  // the card answers to the new name, and the field in it stays "List name" (the card's name is the list's, not its field's)
+  assert.match(renamed, new RegExp(`^<section id="list-${id}" data-list="${id}" aria-label="Shop"`));
+  assert.match(renamed, /<h2 id="name-[^"]*" contenteditable="plaintext-only" role="textbox" aria-label="List name"/);
+  assert.doesNotMatch(renamed, /role="textbox"(?! aria-label="(List name|Task)")/, "every editable field has its name");
+  assert.doesNotMatch(renamed, /aria-labelledby="name-/);
   assert.match(await text(req(a, `/lists/${id}/rename`, { body: { name: " " }, session: s, fx: true })), />List A<\/h2>/);
 });
 
@@ -386,7 +407,7 @@ test("edit: a task's words edit in place, the same words in the same spot, no Ed
   await act(a.store, deps(), "edit task", s, { "list id": id, "task id": milk, "new description": "Milk", "new note": "the big carton" });
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="edit-${milk}" method="post" action="/tasks/${milk}/edit\\?list=${id}"`));
-  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
+  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" aria-label="Task" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
   // the note as read list answers it rides with the words, so the note stays; it is not on the row
   assert.match(html, new RegExp(`<input type="hidden" name="note" value="the big carton"/>`));
   assert.doesNotMatch(html, /\?edit=|edit-words-|edit-note-|note-/);
@@ -1144,6 +1165,8 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
     ["the X, an icon", /^Delete: .+/], ["⋯, an icon", /^More list actions$/], ["☺, an icon", /^Set an emoji: .+/],
     ["the date picker's popover, no heading", /^Pick a due date$/], ["the six's popover, no heading", /^Pick an emoji$/],
     ["the toast's X, an icon", /^Close$/], ["the connector address, a field with Copy beside it", /^Connector address$/], ["a password's eye, an icon", /^(Show|Hide) password$/],
+    ["a list's card, named by the list", /^(Groceries|Work)$/],
+    ["an editable field of words, named for what it is and not by the words it holds (WCAG 2.2, 4.1.2)", /^(List name|Task)$/],
   ]);
   for (const html of pages) {
     assert.doesNotMatch(html, /tabindex=/, "no tabindex: the markup's order is the tab order");
@@ -1151,7 +1174,8 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
     for (const { tag, label, text: words } of labelled(html)) {
       // a region (the lists, the nav, a popover) is named over what it holds, never by it: only a control or a span
       // takes its name from its words
-      if (!["nav", "section", "form", "div", "menu", "dialog"].includes(tag))
+      // and a textbox of editable words is named for what it is: `List name`, `Task`
+      if (!["nav", "section", "form", "div", "menu", "dialog"].includes(tag) && !/^(List name|Task)$/.test(label))
         assert.equal(words, "", `<${tag} aria-label="${label}"> shows "${words}": a label over shown words`);
       assert.ok([...kept.values()].some((re) => re.test(label)), `<${tag} aria-label="${label}">: not one of the labels kept`);
     }
