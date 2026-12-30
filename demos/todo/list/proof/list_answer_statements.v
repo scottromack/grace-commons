@@ -66,11 +66,11 @@ Definition operation_8 : Prop :=
       (* Operation 8: the call answers ok *)
       grace.list_seam.deleteListOutcome_answer out = "ok"%string.
 
-(* Operation 10: IF a list carries the list id THEN [Read List] MUST answer the list's name AND author. *)
+(* Operation 10: IF a list EXISTS for the list id THEN [Read List] MUST answer the list's name AND author. *)
 Definition operation_10 : Prop :=
   forall (rt : grace.list_seam.Runtime) (reads : grace.list_seam.Read) (listId : string) (before after : list grace.list.List) (list : grace.list.List),
     (* an admitted call *)
-    (* Operation 10: a list carries the list id; the list the call addresses: the first of the read's lists that carries the list id the call carries *)
+    (* Operation 10: a list EXISTS for the list id; the list the call addresses: the first of the read's lists that carries the list id the call carries *)
     grace.list_seam.read_lists reads = before ++ list :: after ->
     Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
     grace.list.list_listId list = listId ->

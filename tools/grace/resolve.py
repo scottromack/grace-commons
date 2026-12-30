@@ -1891,6 +1891,27 @@ def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
     return [lx.actions[n] for n in names if n in lx.actions]
 
 
+def exists_by_key(n, lx: Lexicon, acts: list[Action]) -> "Res | None":
+    """`a <record> EXISTS for the <key>`: the page's own record word, its one key, and the action takes that key as the
+    input of its name. It resolves to the condition `a <record> carries the <key>` resolves to (`resolve_pred`, the
+    form on the record and its key), so no reader of a condition has a form of its own to learn. Nothing wider is read
+    here: a record in a state, a pair, a class of records, a second part of the key and `no <record>` (the absence form,
+    read by its own readers) answer None and go the way they went."""
+    if n[0] != "CExistsFor" or len(n) != 3:
+        return None
+    head, key = words_of(n[1]), words_of(n[2])
+    if len(head) != 2 or head[0] not in ("a", "an") or head[1] != lx.record or key[:1] != ["the"]:
+        return None
+    try:
+        val = resolve(key, lx, acts)
+    except Stop:
+        return None
+    if val.shape != "input" or val.detail.get("input") != lx.key or held_field(val, lx) != lx.key:
+        return None
+    return Res("predicate", f"{' '.join(head)} EXISTS for {' '.join(key)}", {
+        "predicate": "exists", "negated": False, "record": lx.record, "where": {lx.key: val.__dict__}})
+
+
 def resolve_rule(tree, lx: Lexicon) -> dict:
     """Every phrase of one tree. Returns {"shapes": [...]} or raises Stop at the first phrase that fails."""
     shapes: list[Res] = []
@@ -1934,6 +1955,12 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(p)
             return {"pred": p.__dict__}
         elif f in ("CExists", "CExistsFor"):
+            # `a list EXISTS for the list id` (List Operation 10): existence said as Operation 11 says it, one meaning
+            # with one wording, is the condition `a list carries the list id` is (unit `spec-first: Operation 10 of
+            # List says existence as Operation 11 does, once the tools read it`)
+            if (p := exists_by_key(n, lx, acts)) is not None:
+                shapes.append(p)
+                return {"pred": p.__dict__}
             shapes.append(Res("predicate", "EXISTS", {"predicate": "exists"}))
             args = [resolve(words_of(a), lx, acts) for a in n[1:2]]
             for a in n[2:]:
