@@ -1799,7 +1799,6 @@ TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/atoms/consent.idd",
     "library/atoms/durable-intent.idd",
     "library/atoms/escalation.idd",
-    "library/atoms/favorite.idd",
     "library/atoms/lease.idd",
     "library/atoms/legal-hold.idd",
     "library/atoms/medication-order.idd",
