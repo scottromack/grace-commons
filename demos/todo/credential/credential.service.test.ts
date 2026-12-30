@@ -140,3 +140,21 @@ test("read answers by the pair's effective status and is unchanged by any of the
   const out: any = read(rt, world([cred("c1", "password", "ana", "ana", "f2:right")], d), {} as any);
   assert.equal(tag(out), "right");
 });
+
+// unit `build: the to-do app answers as its page says in four places`: the filter names a presented id (Term filter), and a
+// runtime that admitted three of its four fields answered none to it always, so a person whose provider email had changed was
+// refused as a second connected account. Read by a presented id alone, by a type with a presented id, and by one no one carries.
+test("read finds a credential by the id it presents, alone or with its type, and answers none for an id no one carries (Term filter; Operation 73, 83)", () => {
+  const d = deployment();
+  const all = [cred("c1", "google", "g-1", "dee", null), cred("c2", "password", "dee@example.org", "dee", "f2:right"),
+               cred("c3", "github", "g-1", "eve", null)];
+  const ids = (out: any) => out.value.answer.map((c: any) => c.credentialId);
+  const alone: any = read(rt, world(all, d), { presentedId: "g-1" } as any);
+  assert.equal(tag(alone), "right");
+  assert.deepEqual(ids(alone), ["c1", "c3"]);
+  const typed: any = read(rt, world(all, d), { credentialType: "google", presentedId: "g-1" } as any);
+  assert.deepEqual(ids(typed), ["c1"]);
+  const none: any = read(rt, world(all, d), { presentedId: "g-404" } as any);
+  assert.equal(tag(none), "right");
+  assert.deepEqual(ids(none), []);
+});

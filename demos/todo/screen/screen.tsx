@@ -628,7 +628,7 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
     <section id={`sharing-${l.listId}`} popover="auto" aria-labelledby={`sharing-title-${l.listId}`} data-sharing="" data-show={open ? "" : undefined}
-             class={`${ui.popover} pop-center flex-col gap-4 p-4 w-96 max-w-[calc(100vw-1rem)] [position-anchor:--menu] [&:popover-open]:flex`}>
+             class={`${ui.popover} pop-center flex-col gap-4 p-4 w-max max-w-[min(24rem,calc(100vw-1rem))] [position-anchor:--menu] [&:popover-open]:flex`}>
       <h3 id={`sharing-title-${l.listId}`}>Sharing</h3>
       {others.length || pending.length ? (
         <ul class="grid gap-2">
@@ -637,8 +637,8 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
             return ai ? (
               <li id={`person-${l.listId}-${p.actorId}`} data-ai="" class="flex items-center gap-2 text-base">
                 <span class="group/tip who p-0"><Avatar letter="" colour={colourOf(p.actorId)} bot /><span class="tip">{`${ai.name} · ${ai.keeper}'s AI`}</span></span>
-                <span class="min-w-0 truncate">{ai.name}</span>
-                <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">AI · {ai.mine ? "yours" : `${ai.keeper}'s`}</span>
+                <span class="min-w-0 wrap-anywhere">{ai.name}</span>
+                <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">AI · {ai.mine ? "yours" : `${ai.keeper}'s`}</span>
                 {own && ai.mine ? (
                   <form class="ml-auto" method="post" action={`/lists/${l.listId}/ai/${p.actorId}/remove`}
                         fx-action={`/lists/${l.listId}/ai/${p.actorId}/remove`} fx-method="post" fx-target={card} fx-swap="morph">
@@ -649,16 +649,16 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
             ) : (
               <li id={`person-${l.listId}-${p.actorId}`} class="flex items-center gap-2 text-base">
                 <Avatar letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} />
-                <span class="min-w-0 truncate">{p.shownName}</span>
+                <span class="min-w-0 wrap-anywhere">{p.shownName}</span>
               </li>
             );
           })}
           {pending.map((x) => (
             <li id={`invitation-${x.invitationId}`} class="flex items-center gap-2 text-base">
               <Avatar letter={letterOf(x.invitedEmail)} dashed />
-              <span class="min-w-0 truncate">{x.invitedEmail}</span>
+              <span class="min-w-0 wrap-anywhere">{x.invitedEmail}</span>
               {/* invited: the picks' badge, a soft background, fully rounded */}
-              <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">invited</span>
+              <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">invited</span>
               <form class="ml-auto" method="post" action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`}
                     fx-action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`} fx-method="post" fx-target={card} fx-swap="morph">
                 <button id={`cancel-${x.invitationId}`} class={`${ui.button} ${ui.secondary}`}>Cancel</button>
@@ -693,9 +693,9 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
               {connected.map((k) => (
                 <li id={`kept-ai-${l.listId}-${k.actorId}`} data-ai="" class="flex items-center gap-2">
                   <Avatar letter="" colour={colourOf(k.actorId)} bot />
-                  <span class="min-w-0 truncate">{k.displayName}</span>
-                  <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">key active</span>
-                  {k.lists.length ? <span class="min-w-0 truncate text-sm text-muted-foreground">on {k.lists.map((x) => x.name).join(", ")}</span> : ""}
+                  <span class="min-w-0 wrap-anywhere">{k.displayName}</span>
+                  <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">key active</span>
+                  {k.lists.length ? <span class="min-w-16 flex-1 wrap-anywhere text-muted-foreground">on {k.lists.map((x) => x.name).join(", ")}</span> : ""}
                   {/* Add asks first, the warning Add AI carries (Execution Contract Undo 3), as Delete list's does */}
                   <form class="ml-auto" method="get" action="/lists" fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">
                     <input type="hidden" name="ai" value={l.listId} />

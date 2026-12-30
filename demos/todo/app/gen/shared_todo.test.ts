@@ -204,6 +204,14 @@ class Stand {
     this.ok(await act(this.s, this.deps(), "request sign up", null, { email: this.people.get(name)!.email }, (m) => sent.push(m)));
     assert.equal(sent.length, 1);
   }
+  /** Deletion Record's own read of the profile the person's id names answers a record, not none */
+  async deletionRecordStands(name: string): Promise<void> {
+    const actor = this.people.get(name)!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Deletion Record"], "readDeletionRecord", ["profile", actor]), []);
+    assert.equal(out.tag, "right");
+    assert.equal(out.value.answer.tag, "deletionRecord", `${name}'s deletion record does not stand`);
+    assert.equal(out.value.answer.value.destroyedId, actor);
+  }
   async credentials(name: string, provider: string): Promise<number> {
     const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS.Credential, "read", [{ principalRef: this.people.get(name)!.actor, credentialType: provider }]), []);
     return out.value.answer.length;
@@ -5139,6 +5147,19 @@ test("given ana is signed in, when no one calls sign in with \"bo@example.org\" 
   assert.deepEqual(await w.everything(), before);
 });
 
+test("given ana is signed in, when no one calls sign in with an email one over the cap with \"battery\", then it answers invalid-request and nothing changes", async () => {
+  // rules: Bonds Key 22, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "a".repeat(254) + "@example.org", password: "battery" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
 test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee's email reads dee@example.org; dee holds 1 google credential", async () => {
   // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
   const w = await Stand.make();
@@ -5167,6 +5188,22 @@ test("given dee signed in with google as g-1, when no one calls sign in with a p
   const issued = w.ok(out);
   await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
   await w.holdsSession("dee");
+  assert.equal(await w.credentials("dee", "google"), 1);
+});
+
+test("given dee signed in with google as g-1, when no one calls sign in with a provider with \"google\" with \"dee.new@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee's email reads dee@example.org; dee holds 1 google credential", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  const w = await Stand.make();
+  await w.providerPerson("dee", "google", "g-1");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "dee.new@example.org", "provider id": "g-1", "provider name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("dee");
+  await w.emailReads("dee", "dee@example.org");
   assert.equal(await w.credentials("dee", "google"), 1);
 });
 
@@ -5210,6 +5247,19 @@ test("given ana is signed in, when no one calls sign in with a provider with \"f
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"x@agent.invalid\" and \"g-1\" and \"X\", then it answers invalid-email and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "x@agent.invalid", "provider id": "g-1", "provider name": "X" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidEmail");
   assert.deepEqual(await w.everything(), before);
 });
 
@@ -5310,6 +5360,20 @@ test("given no one has an account, when no one calls request reset with \"x@agen
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidEmail");
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request reset with an email one over the cap, then it answers invalid-request and no mail was sent; unchanged", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "a".repeat(254) + "@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
   assert.equal(sent.length, 0);
   assert.deepEqual(await w.everything(), before);
 });
@@ -5635,7 +5699,7 @@ test("given ana is signed in, when no one calls change password with ana's passw
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, when ana calls delete account, then it answers ok and ana's account is gone; home is gone", async () => {
+test("given ana has the list home, when ana calls delete account, then it answers ok and ana's account is gone; home is gone; ana's deletion record stands", async () => {
   // rules: 
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -5649,6 +5713,7 @@ test("given ana has the list home, when ana calls delete account, then it answer
   w.deleted.add("ana");
   await w.accountGone("ana");
   await w.gone("home");
+  await w.deletionRecordStands("ana");
 });
 
 test("given ana has the list home and bo is signed in, when ana calls delete account, then it answers ok and bo's sessions stand; ana's account is gone", async () => {

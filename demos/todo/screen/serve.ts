@@ -36,7 +36,9 @@ for (const t of TABLES) await store.declare(t);
 // is carried first (app/migrate-credentials.ts), so no person is turned away by a credential that nothing finds
 const lacking = await lackingPresentedId(store, ATOMS.Credential.table);
 if (lacking.length) {
-  console.error(`${lacking.length} credential(s) in this store hold no presented id (written by the build before); carry them first, copy first:\n`
+  console.error(`${lacking.length} credential(s) in this store hold no presented id (written by the build before); carry them first. On a deployed app, run from demos/todo:\n`
+    + "  bash deploy.sh staging   (or: bash deploy.sh live)\n"
+    + "or by hand, copy first:\n"
     + "  GRACE_STORE=xtdb npx tsx app/migrate-credentials.ts --copy <file> [--dry-run]");
   process.exit(1);
 }
