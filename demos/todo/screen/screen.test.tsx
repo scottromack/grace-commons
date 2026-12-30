@@ -1206,7 +1206,7 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   assert.doesNotMatch(g, /tabindex|role="img"|group-focus-visible\/tip|data-tooltip/);
   // the stylesheet: one class each, the Tooltip's look, shown on hover alone, the words never hidden from a reader
   const css = readFileSync(new URL("./screen.css", import.meta.url), "utf8");
-  assert.doesNotMatch(css, /@apply/, "plain CSS on the theme's variables, no @apply (Scott, 2026-12-18)");
+  assert.doesNotMatch(css, /@apply/, "plain CSS on the theme's variables, no @apply (2026-12-18)");
   assert.match(css, /\.who \{ padding: calc\(var\(--spacing\) \* 2\); position: relative; anchor-name: --who; anchor-scope: all; \}/);
   assert.match(css, /\.avatar \{ display: inline-grid;[^}]*border-radius: 3\.4e38px[^}]*\}/);
   assert.match(css, /\.tip \{ pointer-events: none; z-index: 50; display: inline-flex;[^}]*background-color: var\(--foreground\)/);
@@ -1228,7 +1228,7 @@ test("global rules 20e and 20f: every icon 20px, every icon-only button square f
   assert.match(html, /<span id="words-[^"]*" contenteditable[^>]*class="[^"]*px-3 py-2 /, "a task's words the same");
 });
 
-test("the list header, HTML5 style (Scott, 2026-12-18 5:51 PM Central): no overlay, no computed padding; the ⋯ floats in the flow after the summary", async () => {
+test("the list header, HTML5 style (2026-12-18): no overlay, no computed padding; the ⋯ floats in the flow after the summary", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
   const g = card(await text(req(a, "/lists", { session: ana })), id);
