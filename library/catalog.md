@@ -178,7 +178,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item; key opaque.
 
-**[Owed Record](./atoms/owed-record.idd)** (737 lines). Owed Record keeps the durable record that something is owed.
+**[Owed Record](./atoms/owed-record.idd)** (691 lines). Owed Record keeps the durable record that something is owed: a write still to be made, such as an audit record to land, an approval to close or a final entry to replace a provisional one.
 
 - Mints owed id. Offers key owed id.
 
