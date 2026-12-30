@@ -2785,6 +2785,14 @@ export const flows = {
       ]
      },
      {
+      "mark": "author",
+      "standing": "author",
+      "bytes": "<list id>:author",
+      "of field": "list id",
+      "of projection": "list_id",
+      "projection": "author_mark"
+     },
+     {
       "count of": "task",
       "state": "pending",
       "state field": "state",

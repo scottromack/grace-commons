@@ -522,6 +522,7 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
   const grants = async () => (grantSet ??= await c("Permissions", "Read", [EVERY_GRANT]));
   let recs: any[] = [];
   let keys: string[] = [];
+  let callerGrants: any[] = [];   // the caller's active grants Permissions' Read answered, for the mark `author`
   for (const w of spec.every.where) {
     if (w.source) recs = await answerOf(w.source);
     else if (w["named by"]) {    // the keys an active grant of the caller names in the scope's standing
@@ -532,6 +533,7 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
       const filter = Object.fromEntries(Object.entries(n.filter ?? {}).map(([k, v]) => [camel(named(k).replace(/ /g, "_")),
         v === "the caller" ? ctx.caller : v]));
       const grants: any[] = await c(n.atom, n.read, [filter]);
+      callerGrants = grants.filter((g) => g[camel(n.subject.projection)] === ctx.caller && g[camel(n.state.projection)].tag === n.state.member);
       keys = [...new Set(grants.filter((g) => g[camel(n.subject.projection)] === ctx.caller
         && g[camel(n.state.projection)].tag === n.state.member && g[camel(n.scope.projection)].endsWith(suffix))
         .map((g) => g[camel(n.scope.projection)].slice(0, -suffix.length)))];
@@ -564,6 +566,9 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
       if (it["field of the call"]) {   // its place: the record's number in the call's whole sequence, from 1
         const seq: string[] = await answerOf(it.in);
         row[camel(it["field of the call"])] = seq.indexOf(r[camel(it.projection)]) + 1;
+      } else if (it.mark) {   // the mark `author`: an active grant of the caller on the scope `author` of the list (Term author of the list)
+        const suffix = it.bytes.replace(/^<[^>]+>/, "");
+        row[camel(it.projection)] = callerGrants.some((g) => g.actionScope === `${r[camel(it["of projection"])]}${suffix}`);
       } else if (it.term === "shown name") {
         const sn = await shownName(c, given(r[camel(it.projection)]), grants);
         if (sn !== undefined) row[`${camel(it.projection)}ShownName`] = sn;

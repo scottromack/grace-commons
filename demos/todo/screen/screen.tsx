@@ -448,7 +448,7 @@ const query = (s: Shown) => {
   return p ? `?${p}` : "";
 };
 
-type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string };
+type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string; authorMark?: boolean };
 
 /** The reader: Term caller, the actor id who am I answers for the session (the page's read of the caller), none where
  *  it answers none or refuses. The card tells the reader among the persons on a list by it, and the list's author by
@@ -477,6 +477,8 @@ const aiOf = (p: Person, mineIds: Set<string>) => {
   const at = p.shownName.lastIndexOf(", for ");
   return at < 0 ? undefined : { name: p.shownName.slice(0, at), keeper: p.shownName.slice(at + 6), mine: mineIds.has(p.actorId) };
 };
+/** Who can be asked of a list's author's controls: the author's shown name, and where the author is an agent (`<name>, for <keeper>`) its keeper, a person. */
+const askedOf = (shown?: string) => { const at = (shown ?? "").lastIndexOf(", for "); return at < 0 ? shown : shown!.slice(at + 6); };
 type Pending = { invitationId: string; invitedEmail: string };
 /** An assistant the reader keeps whose agent key is active (read my lists, App check 44, App check 45), with the lists of
  *  the reader's it is on, the list ids read my lists answers with it (App check 46), in the reader's order of lists. */
@@ -511,7 +513,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const confirming = lists.find((l) => l.listId === show.confirm);
   const reader = await readerOf(s, session);
   const kept = keptOf(lists);
-  const asking = lists.find((l) => l.listId === show.ai && l.author === reader);
+  const asking = lists.find((l) => l.listId === show.ai && l.authorMark);
   const askName = asking && (show.name ?? kept.find((k) => k.actorId === show.agent)?.displayName);
   const open = openList(lists, show);
   const cards = [];
@@ -540,7 +542,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
  *  open, the tasks, New task…. */
 async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string, lists?: ListMeta[], kept?: Kept[]) {
   reader ??= await readerOf(s, session);
-  const own = l.author !== undefined && l.author === reader;
+  const own = l.authorMark === true;   // the mark `author` read my lists carries (Term author of the list): the screen compares no actor id
   const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
   const read: ListRead = answerOf(out) ?? { tasks: [], persons: [] };
   const tasks: any[] = read.tasks ?? [];
@@ -591,7 +593,8 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
         <menu id={`menu-${l.listId}`} popover="auto" class={`${ui.menu} [position-anchor:--menu]`}>
           <li><button type="button" id={`sharing-${l.listId}-go`} class={ui.menuItem} popovertarget={`sharing-${l.listId}`}>Share</button></li>
           {own ? <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
-                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li> : ""}
+                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li>
+               : <li><p id={`only-author-${l.listId}`} class="px-4 py-2 text-base text-muted-foreground">Only {askedOf(l.authorShownName)} can rename or delete this list.</p></li>}
         </menu>
         <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} connected={connected} connector={show.connector ?? `${s.origin ?? ''}/mcp`} />
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}
@@ -1587,8 +1590,7 @@ export function screen(s: Screen) {
     let word = tag && SAID[`leave${tag[0].toUpperCase()}${tag.slice(1)}`] ? `leave${tag[0].toUpperCase()}${tag.slice(1)}` : tag;
     if (tag === "denied") {
       const mine: ListMeta[] = answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [];
-      const reader = await readerOf(s, session);
-      if (mine.some((l) => l.listId === listId && l.author === reader)) word = "leaveAuthor";
+      if (mine.some((l) => l.listId === listId && l.authorMark)) word = "leaveAuthor";
     }
     const lists = await listsPiece(s, session, { ...(word ? { said: word, on: "lists" } : {}), open: openOf(c) });
     return lists ? piece(c, lists) : signedOut(c);
@@ -1677,7 +1679,7 @@ export function screen(s: Screen) {
   app.route("/", signInRouter({ store: s.store, deps: s.deps, origin, sessionOf,
     askToPick: async (c, { name, session, person, request }) => {
       const out = await act(s.store, s.deps(), "read my lists", session, {});
-      const mine = (answerOf(out) ?? []).filter((l: ListMeta) => l.author === person);   // the lists of which the person holds author
+      const mine = (answerOf(out) ?? []).filter((l: ListMeta) => l.authorMark);   // the lists of which the person holds author
       return html(c, <AuthPage title="Add an AI · Todo"><Consent name={name} hidden={request} lists={mine} /></AuthPage>) as Promise<Response>;
     } }));
 
