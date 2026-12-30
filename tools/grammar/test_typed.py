@@ -114,7 +114,7 @@ class OverList(unittest.TestCase):
         s = "IF a list EXISTS for the list id THEN [Read List] MUST answer the list's name AND author."
         got = self.say(s)[s]
         self.assertEqual(len(got["trees"]), 1)
-        self.assertIn("RAnswerIf act_read_list", got["trees"][0])
+        self.assertIn("RAnswerIf act_4", got["trees"][0])
         self.assertIn("CExists", got["trees"][0])
 
     def test_every_tree_prints_back_to_its_sentence(self):
@@ -187,7 +187,7 @@ class OverList(unittest.TestCase):
     def test_an_answer_with_a_payload_the_signature_does_not_give_has_no_type(self):
         # `none` is a payload of [Read List], and [Rename List] answers ok
         err = self.refused("[Rename List] MUST answer none.")
-        self.assertIn("Pay act_rename_list", err)
+        self.assertIn("Pay act_2", err)
         self.refused("[Read List] MUST answer ok.")
 
     def test_and_and_or_in_one_condition_have_no_form(self):
@@ -197,7 +197,7 @@ class OverList(unittest.TestCase):
 
     def test_an_input_of_another_action_has_no_type(self):
         err = self.refused("IF the name EQUALS blank THEN [Delete List] MUST answer invalid-name.")
-        self.assertIn("act_delete_list", err)
+        self.assertIn("act_3", err)
 
     def test_a_refusal_off_the_refuses_line_has_no_type(self):
         self.refused("IF the name EQUALS blank THEN [Make List] MUST answer invalid-id.")

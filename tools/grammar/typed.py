@@ -332,6 +332,8 @@ class Lexicon:
         self.abs: list[str] = []
         self.lin: list[str] = []
         self.made_from: dict[str, int] = {}
+        self.said: dict[tuple[str, str], str] = {}
+        self.act_of: dict[str, str] = {}                     # an action's signature identifier -> its constant
         self.problems: list[str] = []
         self.refusal_order: dict[str, list[str]] = {}
         self.answer_arms: dict[str, list[str]] = {}
@@ -342,12 +344,17 @@ class Lexicon:
         self.mem_word: dict[str, str] = {}                   # a member constant -> the member's word
 
     def add(self, name: str, typ: str, lin: str, line: int) -> str:
-        if name in self.made_from:
-            self.problems.append(f"line {line}: `{name}` is declared again (first on line {self.made_from[name]})")
-            return name
+        """A constant is named by its place on the page (`act_2`: the page's second action; see PLACE), never by its
+        words, so the interpreter finds the declaration by counting and holds no table of names. A declaration said
+        twice (the same type and words) is a problem and makes no second constant."""
+        if (typ, lin) in self.said:
+            first = self.said[(typ, lin)]
+            self.problems.append(f"line {line}: `{lin}` is declared again (first on line {self.made_from[first]})")
+            return first
         self.abs.append(f"    {name} : {typ} ;")
         self.lin.append(f"    {name} = {lin} ;")
         self.made_from[name] = line
+        self.said[(typ, lin)] = name
         return name
 
 
@@ -357,24 +364,25 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
     by_form: dict[str, list[tuple[dict, Tree]]] = {}
     for d, t in trees["lines"]:
         by_form.setdefault(d["form"], []).append((d, t))
-    for r, t in by_form.get("Term records", []):
+    for ri, (r, t) in enumerate(by_form.get("Term records", []), 1):
         rec_words = words_of(t.args[0], word_of)
-        rc = lx.add("rec_" + ident(rec_words), "Rec", lin_words(rec_words), r["no"])
-
-        for fe in elems(t.args[2], base=2):
+        rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), r["no"])
+        for fi, fe in enumerate(elems(t.args[2], base=2), 1):
             fw = words_of(fe.args[0], word_of)
-            fc = lx.add("fld_" + ident(rec_words, fw), f"Fld {rc}", f"mkFld {lin_words(fw[:-1])} {gf_str(fw[-1])}", r["no"])
+            fc = lx.add(f"fld_{ri}_{fi}", f"Fld {rc}", f"mkFld {lin_words(fw[:-1])} {gf_str(fw[-1])}", r["no"])
             lx.fields[tuple(fw)] = (rc, rec_words, fc)
             lx.fld_info[fc] = (rc, rec_words, fw)
+    ai = 0
     for r, t in by_form.get("Term actors", []):
         for a in elems(t.args[0]):
             names = [a.args[0]] if a.name == "ActrOf" else list(a.args)
             for n in names:
                 w = words_of(n, word_of)
-                lx.add("actor_" + ident(w), "Actor", lin_words(w), r["no"])
-    for r, t in by_form.get("Term bounds", []):
+                ai += 1
+                lx.add(f"actor_{ai}", "Actor", lin_words(w), r["no"])
+    for bi, (r, t) in enumerate(by_form.get("Term bounds", []), 1):
         w = words_of(t.args[0], word_of)
-        lx.add("bnd_" + ident(w), "Bnd", lin_words(w), r["no"])
+        lx.add(f"bnd_{bi}", "Bnd", lin_words(w), r["no"])
     sv = ROOT / "library" / "shared-vocabulary.md"
     sv_lines = sv.read_text(encoding="utf-8").split("\n") if sv.exists() else []
     for r, t in by_form.get("Term cited", []):
@@ -386,12 +394,14 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
             else:
                 lx.problems.append(f"line {r['no']}: `{w}` is cited from Shared vocabulary and no `Term {w}:` line is there")
     # the members: the Projection lines of an entry whose Kind is Member
+    mi = 0
     for e, t in trees["entries"]:
         if t.name == "EntryOf" and t.args[1].name == "KMember":
             for ln in elems(t.args[2]):
                 if ln.name == "EProj":
                     w = word_of[ln.args[0].name]
-                    mc = lx.add("mem_" + ident([w]), "Mem", gf_str(w), by_entry[e][0]["no"])
+                    mi += 1
+                    mc = lx.add(f"mem_{mi}", "Mem", gf_str(w), by_entry[e][0]["no"])
                     lx.mem_word[mc] = w
 
 
@@ -403,29 +413,30 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
 
     def fl_fields(t: Tree) -> list[str]:
         return [f.args[1].name for f in elems(t, base=2)]
-    for e, t in ops:
+    for ai, (e, t) in enumerate(ops, 1):
         hl = by_entry[e][0]["no"]
         hw = words_of(t.args[0].args[0], word_of)
         c, a, *r = t.args[1].args
         aid = sn(c.args[0])
         key = "_".join(aid)
         ins = [sn(x) for x in elems(c.args[1])]
-        ac = lx.add("act_" + ident(aid), "Act", gf_str("[" + "_".join(hw) + "]"), hl)
-        for i in ins:
-            lx.add("inp_" + ident(aid, i), f"Inp {ac}", lin_words(i), hl)
+        ac = lx.add(f"act_{ai}", "Act", gf_str("[" + "_".join(hw) + "]"), hl)
+        lx.act_of[key] = ac
+        for ii, i in enumerate(ins, 1):
+            lx.add(f"inp_{ai}_{ii}", f"Inp {ac}", lin_words(i), hl)
         rs = [word_of[x.args[0].name] for x in elems(r[0].args[0])] if r else []
         lx.refusal_order[key] = rs
-        for w in rs:
-            lx.refusal_of[lx.add("rfs_" + ident(aid, [w]), f"Rfs {ac}", gf_str(w), hl)] = (key, w)
+        for ri, w in enumerate(rs, 1):
+            lx.refusal_of[lx.add(f"rfs_{ai}_{ri}", f"Rfs {ac}", gf_str(w), hl)] = (key, w)
         arms = []
-        for arm in elems(a.args[0]):
+        for pi, arm in enumerate(elems(a.args[0]), 1):
             if arm.name == "ArmMem":
                 w = lx.mem_word[arm.args[0].name]
-                lx.add("pay_" + ident(aid, [w]), f"Pay {ac}", gf_str(w), hl)
+                lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", gf_str(w), hl)
                 arms.append(w)
             elif arm.name == "ArmFld":
                 _, rw, fw = lx.fld_info[arm.args[1].name]
-                lx.add("pay_" + ident(aid, fw), f"Pay {ac}", f"owned {lin_words(rw)} ({lin_words(fw)})", hl)
+                lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", f"owned {lin_words(rw)} ({lin_words(fw)})", hl)
                 arms.append(" ".join(fw))
             else:
                 nm = lx.mem_word[arm.args[0].name]
@@ -435,7 +446,7 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
                 else:
                     _, rw, _ = lx.fld_info[fs[0]]
                     call = {2: "and2", 3: "and3", 4: "and4"}[len(fs)]
-                    lx.add("pay_" + ident(aid, [nm]), f"Pay {ac}",
+                    lx.add(f"pay_{ai}_{pi}", f"Pay {ac}",
                            f"owned {lin_words(rw)} ({call} " + " ".join(f"({lin_words(lx.fld_info[f][2])})" for f in fs) + ")", hl)
                 arms.append(nm)
         lx.answer_arms[key] = arms
@@ -591,7 +602,7 @@ def refusal_order(rows: list[dict], lx: Lexicon) -> list[dict]:
                     continue
                 t = read_tree(p["tree"])
                 inner = t.args[0]
-                if inner.name != "RRefuse" or inner.args[0].name != "act_" + ident(key.split("_")):
+                if inner.name != "RRefuse" or inner.args[0].name != lx.act_of.get(key):
                     continue
                 rf = lx.refusal_of.get(inner.args[-1].name)
                 if rf and rf[1] not in stood:

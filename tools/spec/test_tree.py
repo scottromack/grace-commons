@@ -153,10 +153,10 @@ class Carry(unittest.TestCase):
             self.assertTrue(conforms(C.carry(typed.read_tree(tx), {}), {"variable": f"{T.MODULE}.Line"}, self.defs), tx[:80])
 
     def test_a_leaf_is_the_name_of_the_pages_own_constant(self):
-        t = typed.read_tree("PChk (BIdentify actor_the_atom rec_list fld_list_list_id)")
+        t = typed.read_tree("PChk (BIdentify actor_1 rec_1 fld_1_1)")
         term = C.carry(t, {})
         fields = term["inject"]["field"]["term"]["inject"]["field"]["term"]["record"]["fields"]
-        self.assertEqual([f["term"]["literal"]["string"] for f in fields], ["actor_the_atom", "rec_list", "fld_list_list_id"])
+        self.assertEqual([f["term"]["literal"]["string"] for f in fields], ["actor_1", "rec_1", "fld_1_1"])
 
     def test_a_name_that_is_no_constructor_stops_the_carry(self):
         with self.assertRaises(ValueError):
