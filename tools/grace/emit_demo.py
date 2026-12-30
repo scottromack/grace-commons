@@ -14,8 +14,7 @@ form`, step 5; assets/design/lowering-task.md, *Files and their spec types*), wi
   their own files and nothing else; with <atom>.sdd (module), which names the folder and owns no file, each has one
   `Must` line: built from the named pattern at its pin (the last commit of the page, which must have no uncommitted
   edits), never edited; change the pattern and build again. No spec restates a rule of the atom: the rule-to-code
-  link is the generated code's own labels (unit `tooling: SpecDD is used minimally`, Scott 2026-11-30 10:50 AM
-  Central, "Use it minimally and probably replace in future").
+  link is the generated code's own labels (unit `tooling: SpecDD is used minimally`).
 
 and under <render>/runtime/ the shared runtime pieces (AI-built, tools/grace/testdata/test-runtime.ts.txt) with
 runtime.sdd, which keeps its full contract: a piece written by hand or by AI is built under its spec. The generated

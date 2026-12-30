@@ -1,5 +1,5 @@
-// ai-built: the replay check (app.sdd; unit `build: the live app takes sharing`, step 2: Kimi, forwarded by Scott
-// 2026-12-08 8:52 PM Central, "save and continue play"). An order explorer generates seeded plays of the app, each a
+// ai-built: the replay check (app.sdd; unit `build: the live app takes sharing`, step 2). An order explorer
+// generates seeded plays of the app, each a
 // sequence of calls and failures, as many as it gives within a minute, each run on the previous build as it is made;
 // then each play is replayed from genesis against this build. The clock and the ids are injected at the seam (Deps), and
 // the seam's random source (link tokens, password salts, journal ids) is seeded per play, so a replay is deterministic
@@ -58,13 +58,11 @@ async function load(dir: string): Promise<Build> {
   return { act: app.act, TABLES: app.TABLES, MemoryStore: mem.MemoryStore, actions: new Set(Object.keys(flow.flows ?? {})),
            openAppPlace: app.openAppPlace };
 }
-/** An action the previous build had under a name this build changed (Shared Todo's recall became unclaim, by Scott's
- *  "claim/unclaim", 2026-12-09 9:53 PM Central; claim and unclaim became take and drop, by his "(Take - Drop)",
- *  2026-12-16 12:13 PM Central): a play's step of it is replayed under this build's name. */
+/** An action the previous build had under a name this build changed (Shared Todo's recall became unclaim, then claim and
+ *  unclaim became take and drop): a play's step of it is replayed under this build's name. */
 const RENAMED: Record<string, string[]> = { recall: ["unclaim", "drop"], claim: ["take"], unclaim: ["drop"] };
 /** An action the previous build had that this build no longer has (mark important and unmark important left with
- *  Favorite, the task row's emoji in their place: Scott, 2026-12-16 12:45 PM Central; read today and read completed
- *  left with the Today and Completed pages: Scott, 2026-12-17 1:47 PM Central): a play's step of it is not replayed on
+ *  Favorite, the task row's emoji in their place): a play's step of it is not replayed on
  *  this build. */
 const DROPPED = new Set(["mark important", "unmark important", "read today", "read completed"]);
 

@@ -2,9 +2,9 @@
 //
 // audit.mjs calls runTlapm on every correct .tla model that holds a THEOREM with a
 // PROOF (hasProof): a law that must hold at every size, where TLC can only check
-// the sizes it is given. Unit `tooling: TLAPS installed and wired`, Scott 2026-11-10
-// ("yes" to the 1.6.0 rolling pre-release, a named exception to his "only stable
-// versions" rule: the last stable TLAPS, 1.5.0, is an Intel-only installer).
+// the sizes it is given. Unit `tooling: TLAPS installed and wired`
+// (the 1.6.0 rolling pre-release, a named exception to the rule of only stable
+// versions: the last stable TLAPS, 1.5.0, is an Intel-only installer).
 //
 // tlapm is not in the repo: bootstrap.sh unpacks the pinned 1.6.0-pre build, by
 // checksum, into $TLAPM_HOME (default ~/.local/share/tlapm/1.6.0-pre-bf665f4). A run copies

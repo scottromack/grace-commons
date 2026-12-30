@@ -41,7 +41,7 @@ class Catalog(unittest.TestCase):
     def test_app_entry_names_its_bond_instances(self):
         for app in self.data["apps"]:
             self.assertIn(f"(./apps/{app.parent.name}/index.md)", self.text)
-        # the to-do app since Recoverable Invocation as an app was deleted (Scott 2026-11-28 7:51 AM Central)
+        # the to-do app since Recoverable Invocation as an app was deleted
         self.assertIn("- Session needs key credential id: met by Credential.", self.text)
 
     def test_bond_graph_edges(self):
@@ -59,14 +59,14 @@ class Catalog(unittest.TestCase):
             self.assertNotIn(name, said[0])
         for slug in ("category", "comment", "reaction", "tag"):
             self.assertTrue(any(f"_{slug} -->|\"item\"|" in ln for ln in lines), slug)
-        # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central): Due
+        # unit `vocabulary: every reference gets a kind — item and party`: Due
         # Date, Favorite and Ordering key their item need on the kind item and Notification on party, so each is
         # drawn as an arrow to the atoms whose id is of that kind and none is said among the opaque needs
         for name in ("Due Date", "Favorite", "Notification"):
             self.assertNotIn(name, said[0])
         self.assertTrue(any(ln.startswith("  b") and "_ordering -->|\"item\"|" in ln and ln.endswith("_task") for ln in lines))
-        # unit `app: lists keep the person's order, a new list at the bottom` (Scott 2026-12-08 3:48 PM Central, shape
-        # A): Ordering's sequence need keys on opaque, so Ordering is said among the opaque needs again, and the list
+        # unit `app: lists keep the person's order, a new list at the bottom`: Ordering's sequence need keys on
+        # opaque, so Ordering is said among the opaque needs again, and the list
         # id is an item, so Ordering's item need draws an arrow to List as well
         self.assertIn("Ordering", said[0])
         self.assertTrue(any(ln.startswith("  b") and "_ordering -->|\"item\"|" in ln and ln.endswith("_list") for ln in lines))
@@ -130,8 +130,8 @@ class Catalog(unittest.TestCase):
 
 
 class Connections(unittest.TestCase):
-    """An app's connector diagram (unit `site: an app's connector diagram, generated — the to-do app first`,
-    Scott 2026-11-27): drawn from the bond lines, never by hand."""
+    """An app's connector diagram (unit `site: an app's connector diagram, generated — the to-do app
+    first`): drawn from the bond lines, never by hand."""
 
     def test_fixture_with_an_instance_and_a_glue_tag(self):
         aye, bee, cee, hub = (Path(f"/x/library/atoms/{n}.md") for n in ("aye", "bee", "cee", "hub"))
@@ -194,8 +194,8 @@ class Connections(unittest.TestCase):
         # unit `app: lists keep the person's order, a new list at the bottom` (2026-12-08): the list id is an item, so
         # the item needs of Due Date, Favorite and both Ordering instances meet task id and list id, and each Ordering
         # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, orange arrows, 7 lines
-        # step 0 of `build: the live app takes sharing` (96bb3190, Scott 2026-12-07 1:11 PM Central: "claim's glue line
-        # goes"): claim calls Assign with the caller as assignee, and the page has no glue
+        # step 0 of `build: the live app takes sharing` (96bb3190): claim calls Assign with the caller as assignee, and
+        # the page has no glue
         # unit `app: Shared Todo's task row takes its date, its words in place, Take and Drop` (2026-12-16): Reaction
         # takes Favorite's place, its item need Bond instance 10 and its actor id a tag, so the tally stands
         # unit `app: Shared Todo's design session` (2026-12-21): Capability and Delegation join, Delegation's credential
@@ -227,10 +227,10 @@ class Connections(unittest.TestCase):
         self.assertNotIn("glue: sign in", page)
 
     def test_every_app_gets_one_and_glue_naming_no_atom_is_listed(self):
-        # Scott 2026-11-27 11:25 AM Central: "yes every app"
+        # every app has a connector diagram
         apps = sorted(p.parent.name for p in (ROOT / "library" / "apps").glob("*/index.md"))
         self.assertEqual(sorted(catalog.CONNECTOR_APPS), apps)
-        # unit `app: Recoverable Invocation deleted, it was a test` (Scott 2026-11-28 7:51 AM Central): the to-do
+        # unit `app: Recoverable Invocation deleted, it was a test`: the to-do
         # app is the one app; a glue line names its atom in the tally
         page = catalog.connections_page(ROOT / "library" / "apps" / "shared-todo" / "index.md", catalog.corpus(ROOT))
         self.assertIn('  c_assignment -->|"instance 11: task id"| c_task', page)   # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Bond instance 11

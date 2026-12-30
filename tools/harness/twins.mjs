@@ -1,7 +1,7 @@
 // Grace Commons — what a model checks, and what no twin can break.
 //
 // audit.mjs reads every correct model through these functions (unit `tooling:
-// every check has a twin that breaks it`, Scott 2026-11-10 7:20 AM Central):
+// every check has a twin that breaks it`):
 //
 //   checksOf       the checks a correct model makes: each INVARIANT and PROPERTY
 //                  its .cfg names (an operator that is only a conjunction of

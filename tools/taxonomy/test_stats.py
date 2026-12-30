@@ -100,8 +100,8 @@ class StatesLedger(unittest.TestCase):
 
 
 class ModelsOf(unittest.TestCase):
-    """A card's models are read in its folder's models folder (Scott, 2026-11-13,
-    ruling 6), and a model file beside the spec is not the card's."""
+    """A card's models are read in its folder's models folder, and a model file
+    beside the spec is not the card's."""
 
     def card(self, files):
         with tempfile.TemporaryDirectory() as d:

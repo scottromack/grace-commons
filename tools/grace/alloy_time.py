@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The time-model printer: from an atom's resolved rules, an Alloy 6 model of its records over time, with the rules
 that compare states across time stated as temporal assertions (unit `proof: generated Alloy 6 time models catch Task's
-three missed twins`, Scott 2026-12-06 11:55 to 11:56 PM Central: "yes"). Nothing in the model is written by hand: every
+three missed twins`). Nothing in the model is written by hand: every
 signature, step and assertion is printed from the page's own lines, and a rule or phrase the printer has no form for is
 reported, never filled in.
 

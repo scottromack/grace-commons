@@ -4,7 +4,7 @@
 // words typed in an add field and not yet sent survive another row's redraw, and an add empties its field and keeps
 // focus there; (c) the X removes at once, Undo takes focus and brings the same task back in its place, done or not; (c2)
 // the Undo is gone after any other action; (d) with script off, a page shows only the notice "Javascript Required"
-// (Scott, 2026-12-06: JavaScript is required); (e) removing a task costs one round trip, timed; (f) the X shows on hover or focus where the device hovers,
+//(e) removing a task costs one round trip, timed; (f) the X shows on hover or focus where the device hovers,
 // always where it does not; (g) a list the person closed stays closed through a redraw (the card has no +, comp rule 9);
 // (h) New list's add field takes focus; (i) editing a task from its words; (j) delete list asks first, Cancel
 // keeps it; (k) the gateway with script: a refusal redraws its card alone, the eye shows the password, a sign-in goes
@@ -14,7 +14,7 @@
 // popover and rule 23's look; (z) the design round's pass 2: the confirms modal, Esc their Cancel; the due day's solid
 // fill and today's tint; the date picker within a short window; (aa) the design round's pass 3: every popover placed by
 // the browser (CSS anchor positioning), on screen from a row at the window's top or foot; (ac) Add AI asks first, its confirm modal. With SCREEN_SHOTS naming a folder, states are pictured in
-// dark mode (Scott, 2026-12-04 1:50 PM Central: "darkmode SS only please").
+// dark mode.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -162,8 +162,7 @@ test("(c) the X removes at once, Undo takes focus and brings the same task back 
     await b.key(" ");
     await b.until(checked(t.bread));
     await settled();
-    // a done task's words are plain, and its completer's circle takes no focus (Scott, 2026-12-18 10:12 AM Central: no
-    // tab stop with no action): on to its emoji's ☺, then its X
+    // a done task's words are plain, and its completer's circle takes no focus: on to its emoji's ☺, then its X
     await b.key("Tab");
     assert.equal(await focused(), `emoji-${t.bread}`);
     await b.key("Tab");
@@ -483,7 +482,7 @@ test("(p) the date (comp rules 2, 3, 4): its words in the reader's day; a tap op
     const words = (id: string) => b.eval<string>(`document.getElementById('date-${id}').textContent`);
     assert.equal(await words(t.milk), "Yesterday");
     assert.equal(await words(t.bread), "Due?");
-    // the row's parts are the li's direct children at one gap (Scott, 2026-12-18 4:43 PM Central): the date beside the words
+    // the row's parts are the li's direct children at one gap: the date beside the words
     assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().left >= document.getElementById('words-${t.milk}').getBoundingClientRect().left + 12 && document.getElementById('date-${t.milk}').getBoundingClientRect().top < document.getElementById('words-${t.milk}').getBoundingClientRect().bottom`),
               "the date beside the words");
     assert.match(await words(t.coffee), /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/);
@@ -661,8 +660,8 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
   } finally { await b.size(); await srv.close(); }
 });
 
-// The third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i, Scott 2026-12-17
-// 11:02 AM Central): (x) at 1280 px wide and on a phone's width.
+// The third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i): (x) at 1280 px
+// wide and on a phone's width.
 test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; Sharing a popover from ⋯'s Share, kept open through its calls, closed under the confirm; the top row's hover; the Tooltip", { skip }, async () => {
   await b.size(1280);
   const { L, W, t, srv, session, store } = await page();
@@ -763,8 +762,8 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
   } finally { await b.size(); await srv.close(); }
 });
 
-// ---- the read pages (unit `app: Shared Todo's screen, third pass, the read pages`; the comp's rule 23j, Scott
-// 2026-12-17 12:29 PM and 1:04 PM Central): Your account wears the lists page's top menu and main (Today and Completed
+// ---- the read pages (unit `app: Shared Todo's screen, third pass, the read pages`; the comp's rule 23j): Your
+// account wears the lists page's top menu and main (Today and Completed
 // left with the unit `build: the live app drops Today and Completed`).
 test("(y) rule 23j at 1280 px and a phone's 390: Your account draws the lists page's top menu, its items and the main where the lists page draws them", { skip }, async () => {
   const { srv } = await page();
@@ -797,7 +796,7 @@ test("(y) rule 23j at 1280 px and a phone's 390: Your account draws the lists pa
 });
 
 // ---- the design round's pass 2 (unit `app: Shared Todo's screen, design round pass 2`; Turtleneck's findings on pass 1
-// as Scott picked them, 2026-12-18): look only.
+// as picked, 2026-12-18): look only.
 test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in them; the due day solid, today tinted; the date picker within a 390x667 window", { skip }, async () => {
   const { L, W, t, srv, session, store } = await page();
   const solid = (sel: string) => b.eval<string>(`getComputedStyle(document.querySelector(${JSON.stringify(sel)})).backgroundColor`);
@@ -856,8 +855,7 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
   } finally { await b.size(); await srv.close(); }
 });
 
-// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`; Scott, 2026-12-18 9:32 AM
-// Central: the popover's lift is built into shadcn, no hand-rolled placing): look only.
+// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`): look only.
 test("(aa) pass 3: every popover placed by the browser (CSS anchor positioning), whole on screen from a row at the window's top or foot, at 1280x800 and 390x667", { skip }, async () => {
   const { L, W, t, srv, session, store } = await page();
   await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": await today() });
@@ -900,8 +898,7 @@ test("(aa) pass 3: every popover placed by the browser (CSS anchor positioning),
   } finally { await b.size(); await srv.close(); }
 });
 
-// ---- the design round's pass 4 (unit `app: Shared Todo's screen, design round pass 4`; Scott, 2026-12-18 10:08 to
-// 10:14 AM Central, every item decided): look only.
+// ---- the design round's pass 4 (unit `app: Shared Todo's screen, design round pass 4`): look only.
 /** The contrast of two colours as the page paints them (WCAG's ratio): each read by a canvas, so oklch and a colour's
  *  alpha come out as the screen's sRGB, the first laid over the second where it is see-through. */
 const CONTRAST = `((fg, bg) => {

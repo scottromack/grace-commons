@@ -2433,7 +2433,7 @@ def rule_kind(label: str, tree, lx: Lexicon) -> str:
 # ---------------------------------------------------------------- an action's one answer (GRACE-lang Closed vocabulary 36)
 #
 # An action whose answers line carries one arm answers that arm for every call it admits (GRACE-lang Closed vocabulary 36;
-# unit `tooling: an action's one answer is read from its signature`, Scott 2026-12-24 7:14 PM Central). Where the page
+# unit `tooling: an action's one answer is read from its signature`). Where the page
 # writes no rule `[Action] MUST answer <arm>`, the parser (ir.py) reads that rule as if the page wrote it, after the
 # action's last rule, labelled `<Action> signature 1`; the grammar's pretest reads the IR's rules, so the resolver, the
 # lowering, the tests and the statements read it as every other rule, and the action reads, lowers, prints and is stated

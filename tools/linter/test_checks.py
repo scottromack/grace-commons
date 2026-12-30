@@ -583,7 +583,7 @@ def check_r_synthetic(problems: list[str]) -> None:
         elif want is not None and want not in codes:
             problems.append(f"R-ledger: {name} should fire {want}; got {sorted(codes) or 'nothing'}")
 # ── The models folder: a pattern's models, found where they sit ───────────── #
-# Scott, 2026-11-13, ruling 6: the models (the model, its twins, their
+# The models (the model, its twins, their
 # configurations) sit in one models folder inside atoms/ and one inside
 # compositions/. C-model-missing, C-twin-missing, M-model-name, M-model-unnamed
 # and M-model-misplaced read a spec's models there, and M-stray-directory lets
@@ -703,7 +703,7 @@ def check_pattern_ids_synthetic(problems: list[str]) -> int:
 
 
 # ── Y-pattern-not-page, pinned synthetically ──────────────────────────────── #
-# A pattern is not a page (unit `library: a pattern is not a page`, Scott 2026-11-15): the
+# A pattern is not a page (unit `library: a pattern is not a page`): the
 # check reports `page` said of a pattern in its prose, and passes a root page, a page of the
 # site or of results, GitHub Pages, a screen in an example, the verb, and every dated entry.
 def check_pattern_not_page_synthetic(problems: list[str]) -> int:
@@ -815,7 +815,7 @@ def check_typed_counts_synthetic(problems: list[str]) -> int:
 
 
 # ── P-part-order, pinned synthetically ───────────────────────────────────── #
-# The order of a sentence's parts (unit `format: the order of a sentence's parts`, Scott 2026-11-22): a sentence that opens
+# The order of a sentence's parts (unit `format: the order of a sentence's parts`): a sentence that opens
 # with its reason fires, and so does a parenthesis naming a person and a date that stands mid-sentence; the same words in
 # the fixed order, and a rule inside a fence, stay silent.
 def check_part_order_synthetic(problems: list[str]) -> int:
@@ -845,7 +845,7 @@ def check_part_order_synthetic(problems: list[str]) -> int:
 
 
 # ── The standard sentences, pinned synthetically ──────────────────────────── #
-# Unit `method: the forms of the tree reorganisation and the standard sentences` (Scott 2026-11-19): a key, a key within an
+# Unit `method: the forms of the tree reorganisation and the standard sentences`: a key, a key within an
 # owner, a link and a range each have one sentence in GRACE-lang, and every record is a declared Type. Each advisory is
 # pinned from both sides: the standard sentence is silent, and the variant the CQL trial found (or one of its kind) fires
 # its own code once and no other.
@@ -1789,7 +1789,7 @@ def check_notation_synthetic(problems: list[str]) -> int:
             if len(got) != len(want):
                 problems.append(f"O-term-kind: {name} read as {got}, wanted {want}")
         n += 9
-        # O-term-prose (unit `method: a term entry carries no prose paragraph`, Scott 2026-12-06): a term
+        # O-term-prose (unit `method: a term entry carries no prose paragraph`): a term
         # entry is its heading, its fields and its rules; a prose paragraph fails a page off the pending
         # list, is listed once on a page on it, and a pending page that reads clean fails
         def prose(text, rel="library/atoms/p.idd"):

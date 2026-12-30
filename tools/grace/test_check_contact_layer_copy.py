@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A copy of Contact Layer keeps what happened and what to do (unit `atom: Contact Layer, named layouts and the
-copy check`, Scott 2026-11-29 9:13 AM Central, "yes"): check.py's copy_findings, Contact Layer Copy 4."""
+copy check`): check.py's copy_findings, Contact Layer Copy 4."""
 import os
 import sys
 import tempfile
@@ -108,7 +108,7 @@ APP = """# App
 
 
 class ShowingTableTest(unittest.TestCase):
-    """Contact Layer Copy 18 (unit `atom: Contact Layer lists every way a page is shown`, Scott 2026-12-05):
+    """Contact Layer Copy 18 (unit `atom: Contact Layer lists every way a page is shown`):
     check.py's showing_findings."""
 
     def run_on(self, copy_text: str, extra: str = "") -> list[str]:

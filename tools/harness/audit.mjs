@@ -6,7 +6,7 @@
 // correct model (must hold / be non-vacuous).
 //
 // Then every check of every correct model must be broken by one of its twins
-// (unit `tooling: every check has a twin that breaks it`, Scott 2026-11-10). A
+// (unit `tooling: every check has a twin that breaks it`). A
 // check no twin breaks is RED: it holds, and nothing shows it could fail. So is a
 // check that restates a fact, an ASSUME or a constraint of its own model, and a
 // constraint the correct model never violates (it prunes nothing, so it is a
@@ -62,8 +62,8 @@ const flag = (name) => optArg(name) === null ? null : new RegExp(optArg(name));
 const only = flag("--only"), except = flag("--except");
 const all = walk(REPO).sort();
 const families = twinsOf(all.filter((m) => !isTwin(m) && !expectsViolation(m)), all.filter(isTwin));
-// A pattern's models sit in its folder's models folder (atoms/models/, compositions/models/;
-// Scott, 2026-11-13, ruling 6). A model answers --only and --except by its path and by its
+// A pattern's models sit in its folder's models folder (atoms/models/,
+// compositions/models/). A model answers --only and --except by its path and by its
 // page's folder, so a pattern is named by its page's path without `.md`, as before the move.
 // Since `library: the files match the tree` (2026-11-23) the folders sit under library/; a pattern is
 // also named by its old path (atoms/lease), so a name written before the move still picks it.

@@ -247,7 +247,7 @@ class Parse(unittest.TestCase):
         self.assertEqual(self.trees(self.TEXTS[26]), [])
 
     def test_ought_is_no_modal(self):
-        # GLM's S2: "ought" is filed to the page, never admitted as a modal
+        # S2: "ought" is filed to the page, never admitted as a modal
         self.assertEqual(self.trees(self.TEXTS[5]), [])
 
 

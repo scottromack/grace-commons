@@ -169,8 +169,8 @@ test("Job 6, sign up, sign in and reset: a new person signs up from the mailed l
     { "actor id": link.actorId, "link token": link.token, email: "cy@example.com", password: "first pass phrase", "user name": "Cy" }));
   assert.equal(signedUp.tag, "issued");                                   // App answer 15
   ok(await act(s, deps(), "read my lists", signedUp.value.sessionTokenDigest, {}));
-  // the password carries no expiry instant (Credential's no expiry, Operation 85; Scott 2026-12-03, a password does not
-  // expire), and the person comes out of sign up with one live session, the one App answer 15 answers: the session
+  // the password carries no expiry instant (Credential's no expiry, Operation 85), and the person comes out of sign up
+  // with one live session, the one App answer 15 answers: the session
   // the link's Verify is followed by (Bonds Follow-up 1) ends with the link's Revoke in the same transaction
   const passwords = async () => ((await runApp(s, deps(), async (call) =>
     call(ATOMS.Credential, "read", [{ principalRef: link.actorId, credentialType: "password" }]), [])) as any).value.answer as any[];
@@ -222,8 +222,8 @@ test("request reset: an email with no account answers the same ok and commits no
   assert.deepEqual([stale.value.tag, stale.value.value?.tag], ["invalid", "revoked"]);   // replaced (App answer 7)
 });
 
-// The unit `app: the you menu shows your email, and a password is at least 15 characters` (Scott, 2026-12-04 3:27 PM
-// Central): read my email (App check 20, 21) and the password minimum (App answer 22, 23; Term password minimum, 15).
+// The unit `app: the you menu shows your email, and a password is at least 15 characters`: read my email (App check
+// 20, 21) and the password minimum (App answer 22, 23; Term password minimum, 15).
 test("Job 6: a signed-in person reads their own email, and no other field of the profile (App check 20)", async () => {
   const s = await store(); await seedPerson(s, "ana@example.com", "correct horse");
   const issued = ok(await act(s, deps(), "sign in", null, { email: " Ana@Example.com", password: "correct horse" }));
@@ -926,8 +926,8 @@ test("an agent key's revoke ends its delegations (Bonds Key 3; Delegation Operat
   assert.deepEqual(await validate(s, c3), { tag: "invalid", value: { tag: "revoked" } });
 });
 
-// unit `proof: Shared Todo's follow-ups checked as front/back queries on the store` (Ryan Wisnesky, Scott 2026-12-21
-// 18:10Z): each follow-up bond's two queries, derived from its two bond lines by tools/grace/cql_colimit.py --sql and
+// unit `proof: Shared Todo's follow-ups checked as front/back queries on the store`: each follow-up bond's two
+// queries, derived from its two bond lines by tools/grace/cql_colimit.py --sql and
 // run on every store the tests above made. Front: every A row; back: every A row with a B row of the same values, no
 // earlier in the one commit order. Equal, the rule holds; unequal, the A rows with no B are named.
 test("the follow-ups hold on the store: front equals back (Bonds Follow-up 1, 2)", { skip: kind !== "xtdb" && "the queries run on XTDB" }, async (t) => {

@@ -33,13 +33,12 @@ echo "JRE 17       : $("$JAVA" -version 2>&1 | head -1)"
 echo "TLC jar      : $(ls ../tlc/tla2tools.jar >/dev/null 2>&1 && echo OK || echo 'MISSING — tools/tlc/tla2tools.jar is committed')"
 echo "Alloy jar    : $(ls ../alloy/alloy.jar >/dev/null 2>&1 && echo OK || echo 'MISSING — save org.alloytools.alloy.dist.jar from the AlloyTools releases as tools/alloy/alloy.jar')"
 # TLAPS (tlapm), the TLA+ Proof System — the 1.6.0 rolling pre-release, pinned by
-# checksum (unit `tooling: TLAPS installed and wired`, Scott 2026-11-10: a named
-# exception to "only stable versions", since the last stable build, 1.5.0, is an
-# Intel-only installer). The release is rolling: the tag may be moved to newer
+# checksum (unit `tooling: TLAPS installed and wired`). The release is rolling:
+# the tag may be moved to newer
 # bytes, and bytes that do not match the checksum are never installed. Pinned:
 # tlaplus/tlapm tag 1.6.0-pre at commit bf665f4d162c1ae5010ca878578cd50a810ec205
 # (`tlapm --version` prints bf665f4; unit `tooling: the TLAPS pin moves to the
-# release's current build, and our own copy is kept`, Scott 2026-11-16). The
+# release's current build, and our own copy is kept`). The
 # upstream archive is tried first; when its bytes no longer match, our own copy,
 # the grace-commons release tlapm-bf665f4 (the same two archives and the upstream
 # BSD-2-Clause licence beside them), is tried; if neither matches, the script stops.
