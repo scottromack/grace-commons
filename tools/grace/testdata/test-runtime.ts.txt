@@ -105,13 +105,13 @@ export const rt = {
   userNameCap: 64,
   // Credential's Term empty material: absent, or of size zero (code points, for material the call carries as a string)
   inEmptyMaterial: (s: string) => s == null || [...s].length === 0,
-  // Credential's Term filter: principal reference, credential type, credential id or any combination, each one value; a
+  // Credential's Term filter: principal reference, credential type, presented id, credential id or any combination, each one value; a
   // credential matches where it carries every value the filter names and the filter names no other field; a filter
   // naming a blank value or one over the length bound (1,024 code points) matches none (Operation 73, 83)
   credentialFilterMatches: (f: any, c: any) => {
     if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
     for (const [k, v] of Object.entries(f)) {
-      if (k !== "principalRef" && k !== "credentialType" && k !== "credentialId") return false;
+      if (k !== "principalRef" && k !== "credentialType" && k !== "presentedId" && k !== "credentialId") return false;
       if (typeof v !== "string" || blank(v) || [...v].length > 1024 || c[k] !== v) return false;
     }
     return true;

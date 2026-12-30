@@ -12373,7 +12373,7 @@ export function replaceReactionOverEntries (
 }
 
 /**
- * request reset: refuse (App answer 10); refuse (App answer 31); call Profile's Find By Email (the request reset row); call Capability's Revoke Capabilities For Scope (the request reset row); call Capability's Allocate (the request reset row); call Notification's Create (the request reset row); answer (the request reset row)
+ * request reset: refuse (App answer 10); refuse (App answer 38); refuse (App answer 31); call Profile's Find By Email (the request reset row); call Capability's Revoke Capabilities For Scope (the request reset row); call Capability's Allocate (the request reset row); call Notification's Create (the request reset row); answer (the request reset row)
  */
 export function requestReset (
   rt: $type_shared_todo_seam.Runtime,
@@ -12387,74 +12387,79 @@ export function requestReset (
       tag : "refuse",
       value : "invalidRequest"} as any),
     () => $mod_core_lib_logic.ifElse (
-      rt.same (rt.domainOf (rt.normalizedEmail (rt.field ("email", input))), rt.text ("agent.invalid")),
+      rt.longerThan (rt.normalizedEmail (rt.field ("email", input)), 254),
       () => ({
         tag : "refuse",
-        value : "invalidEmail"} as any),
+        value : "invalidRequest"} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
+        rt.same (rt.domainOf (rt.normalizedEmail (rt.field ("email", input))), rt.text ("agent.invalid")),
+        () => ({
+          tag : "refuse",
+          value : "invalidEmail"} as any),
         () => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "found"),
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 0),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
+            $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "found"),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "found"),
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 1),
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
+                $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "found"),
                 () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "found"),
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 2),
                   () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                    $mod_core_lib_equality.equal (rt.tagOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers))), "found"),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (answers), 3),
+                      () => ({
+                        tag : "answer",
+                        value : rt.arm ("ok")} as any),
+                      () => ({
+                        tag : "call",
+                        value : {
+                          atom : "Notification",
+                          action : "Create",
+                          args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("reset link")],
+                          answersRefusal : false,
+                          seam : rt.nothing}} as any)),
                     () => ({
                       tag : "answer",
-                      value : rt.arm ("ok")} as any),
-                    () => ({
-                      tag : "call",
-                      value : {
-                        atom : "Notification",
-                        action : "Create",
-                        args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("reset link")],
-                        answersRefusal : false,
-                        seam : rt.nothing}} as any)),
+                      value : rt.arm ("ok")} as any)),
                   () => ({
-                    tag : "answer",
-                    value : rt.arm ("ok")} as any)),
+                    tag : "call",
+                    value : {
+                      atom : "Capability",
+                      action : "Allocate",
+                      args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("reset link"), rt.nothing, rt.wholeSeconds (3600)],
+                      answersRefusal : false,
+                      seam : rt.record (
+                        ["allocatedCapabilityToken"],
+                        [rt.join ([rt.field ("link token", injected), rt.text ("\n"), rt.normalizedEmail (rt.field ("email", input))])])}} as any)),
                 () => ({
-                  tag : "call",
-                  value : {
-                    atom : "Capability",
-                    action : "Allocate",
-                    args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("reset link"), rt.nothing, rt.wholeSeconds (3600)],
-                    answersRefusal : false,
-                    seam : rt.record (
-                      ["allocatedCapabilityToken"],
-                      [rt.join ([rt.field ("link token", injected), rt.text ("\n"), rt.normalizedEmail (rt.field ("email", input))])])}} as any)),
+                  tag : "answer",
+                  value : rt.arm ("ok")} as any)),
               () => ({
-                tag : "answer",
-                value : rt.arm ("ok")} as any)),
+                tag : "call",
+                value : {
+                  atom : "Capability",
+                  action : "Revoke Capabilities For Scope",
+                  args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("reset link"), rt.text ("shared todo"), rt.text ("replaced")],
+                  answersRefusal : false,
+                  seam : rt.nothing}} as any)),
             () => ({
-              tag : "call",
-              value : {
-                atom : "Capability",
-                action : "Revoke Capabilities For Scope",
-                args : [rt.field ("actorId", rt.valueOf ($mod_core_lib_optionals.withDefault (() => rt.nothing, $mod_core_lib_lists.at (0, answers)))), rt.text ("reset link"), rt.text ("shared todo"), rt.text ("replaced")],
-                answersRefusal : false,
-                seam : rt.nothing}} as any)),
+              tag : "answer",
+              value : rt.arm ("ok")} as any)),
           () => ({
-            tag : "answer",
-            value : rt.arm ("ok")} as any)),
-        () => ({
-          tag : "call",
-          value : {
-            atom : "Profile",
-            action : "Find By Email",
-            args : [rt.field ("email", input)],
-            answersRefusal : false,
-            seam : rt.nothing}} as any))));
+            tag : "call",
+            value : {
+              atom : "Profile",
+              action : "Find By Email",
+              args : [rt.field ("email", input)],
+              answersRefusal : false,
+              seam : rt.nothing}} as any)))));
 }
 
 /**
- * request reset: refuse (App answer 10); refuse (App answer 31); call Profile's Find By Email (the request reset row); call Capability's Revoke Capabilities For Scope (the request reset row); call Capability's Allocate (the request reset row); call Notification's Create (the request reset row); answer (the request reset row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * request reset: refuse (App answer 10); refuse (App answer 38); refuse (App answer 31); call Profile's Find By Email (the request reset row); call Capability's Revoke Capabilities For Scope (the request reset row); call Capability's Allocate (the request reset row); call Notification's Create (the request reset row); answer (the request reset row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function requestResetOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -12471,112 +12476,40 @@ export function requestResetOverEntries (
         carries : ({
           tag : "none"} as any)}} as any),
     () => $mod_core_lib_logic.ifElse (
-      rt.same (rt.domainOf (rt.normalizedEmail (rt.field ("email", input))), rt.text ("agent.invalid")),
+      rt.longerThan (rt.normalizedEmail (rt.field ("email", input)), 254),
       () => ({
         tag : "refuse",
         value : {
-          code : "invalidEmail",
+          code : "invalidRequest",
           carries : ({
             tag : "none"} as any)}} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 0),
+        rt.same (rt.domainOf (rt.normalizedEmail (rt.field ("email", input))), rt.text ("agent.invalid")),
+        () => ({
+          tag : "refuse",
+          value : {
+            code : "invalidEmail",
+            carries : ({
+              tag : "none"} as any)}} as any),
         () => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_equality.equal (
-            rt.tagOf ($mod_core_lib_optionals.withDefault (
-              () => rt.nothing,
-              $mod_core_lib_lists.at (
-                0,
-                $mod_core_lib_optionals.withDefault (
-                  () => ({
-                    own : ([] as any),
-                    kept : ([] as any)}),
-                  $mod_core_lib_lists.at (0, entries)).own))),
-            "found"),
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 0),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
+            $mod_core_lib_equality.equal (
+              rt.tagOf ($mod_core_lib_optionals.withDefault (
+                () => rt.nothing,
+                $mod_core_lib_lists.at (
+                  0,
+                  $mod_core_lib_optionals.withDefault (
+                    () => ({
+                      own : ([] as any),
+                      kept : ([] as any)}),
+                    $mod_core_lib_lists.at (0, entries)).own))),
+              "found"),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_equality.equal (
-                rt.tagOf ($mod_core_lib_optionals.withDefault (
-                  () => rt.nothing,
-                  $mod_core_lib_lists.at (
-                    0,
-                    $mod_core_lib_optionals.withDefault (
-                      () => ({
-                        own : ([] as any),
-                        kept : ([] as any)}),
-                      $mod_core_lib_lists.at (0, entries)).own))),
-                "found"),
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
-                () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_equality.equal (
-                    rt.tagOf ($mod_core_lib_optionals.withDefault (
-                      () => rt.nothing,
-                      $mod_core_lib_lists.at (
-                        0,
-                        $mod_core_lib_optionals.withDefault (
-                          () => ({
-                            own : ([] as any),
-                            kept : ([] as any)}),
-                          $mod_core_lib_lists.at (0, entries)).own))),
-                    "found"),
-                  () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
-                    () => ({
-                      tag : "answer",
-                      value : rt.arm ("ok")} as any),
-                    () => ({
-                      tag : "make",
-                      value : [{
-                        atom : "Notification",
-                        action : "Create",
-                        args : [rt.field (
-                          "actorId",
-                          rt.valueOf ($mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("reset link")],
-                        answersRefusal : false,
-                        seam : rt.nothing}]} as any)),
-                  () => ({
-                    tag : "answer",
-                    value : rt.arm ("ok")} as any)),
-                () => ({
-                  tag : "make",
-                  value : [{
-                    atom : "Capability",
-                    action : "Allocate",
-                    args : [rt.field (
-                      "actorId",
-                      rt.valueOf ($mod_core_lib_optionals.withDefault (
-                        () => rt.nothing,
-                        $mod_core_lib_lists.at (
-                          0,
-                          $mod_core_lib_optionals.withDefault (
-                            () => ({
-                              own : ([] as any),
-                              kept : ([] as any)}),
-                            $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("reset link"), rt.nothing, rt.wholeSeconds (3600)],
-                    answersRefusal : false,
-                    seam : rt.record (
-                      ["allocatedCapabilityToken"],
-                      [rt.join ([rt.field ("link token", injected), rt.text ("\n"), rt.normalizedEmail (rt.field ("email", input))])])}]} as any)),
-              () => ({
-                tag : "answer",
-                value : rt.arm ("ok")} as any)),
-            () => ({
-              tag : "make",
-              value : [{
-                atom : "Capability",
-                action : "Revoke Capabilities For Scope",
-                args : [rt.field (
-                  "actorId",
-                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                $mod_core_lib_equality.equal (
+                  rt.tagOf ($mod_core_lib_optionals.withDefault (
                     () => rt.nothing,
                     $mod_core_lib_lists.at (
                       0,
@@ -12584,20 +12517,100 @@ export function requestResetOverEntries (
                         () => ({
                           own : ([] as any),
                           kept : ([] as any)}),
-                        $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("reset link"), rt.text ("shared todo"), rt.text ("replaced")],
-                answersRefusal : false,
-                seam : rt.nothing}]} as any)),
+                        $mod_core_lib_lists.at (0, entries)).own))),
+                  "found"),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
+                  () => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_equality.equal (
+                      rt.tagOf ($mod_core_lib_optionals.withDefault (
+                        () => rt.nothing,
+                        $mod_core_lib_lists.at (
+                          0,
+                          $mod_core_lib_optionals.withDefault (
+                            () => ({
+                              own : ([] as any),
+                              kept : ([] as any)}),
+                            $mod_core_lib_lists.at (0, entries)).own))),
+                      "found"),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                      () => ({
+                        tag : "answer",
+                        value : rt.arm ("ok")} as any),
+                      () => ({
+                        tag : "make",
+                        value : [{
+                          atom : "Notification",
+                          action : "Create",
+                          args : [rt.field (
+                            "actorId",
+                            rt.valueOf ($mod_core_lib_optionals.withDefault (
+                              () => rt.nothing,
+                              $mod_core_lib_lists.at (
+                                0,
+                                $mod_core_lib_optionals.withDefault (
+                                  () => ({
+                                    own : ([] as any),
+                                    kept : ([] as any)}),
+                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("reset link")],
+                          answersRefusal : false,
+                          seam : rt.nothing}]} as any)),
+                    () => ({
+                      tag : "answer",
+                      value : rt.arm ("ok")} as any)),
+                  () => ({
+                    tag : "make",
+                    value : [{
+                      atom : "Capability",
+                      action : "Allocate",
+                      args : [rt.field (
+                        "actorId",
+                        rt.valueOf ($mod_core_lib_optionals.withDefault (
+                          () => rt.nothing,
+                          $mod_core_lib_lists.at (
+                            0,
+                            $mod_core_lib_optionals.withDefault (
+                              () => ({
+                                own : ([] as any),
+                                kept : ([] as any)}),
+                              $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("reset link"), rt.nothing, rt.wholeSeconds (3600)],
+                      answersRefusal : false,
+                      seam : rt.record (
+                        ["allocatedCapabilityToken"],
+                        [rt.join ([rt.field ("link token", injected), rt.text ("\n"), rt.normalizedEmail (rt.field ("email", input))])])}]} as any)),
+                () => ({
+                  tag : "answer",
+                  value : rt.arm ("ok")} as any)),
+              () => ({
+                tag : "make",
+                value : [{
+                  atom : "Capability",
+                  action : "Revoke Capabilities For Scope",
+                  args : [rt.field (
+                    "actorId",
+                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                      () => rt.nothing,
+                      $mod_core_lib_lists.at (
+                        0,
+                        $mod_core_lib_optionals.withDefault (
+                          () => ({
+                            own : ([] as any),
+                            kept : ([] as any)}),
+                          $mod_core_lib_lists.at (0, entries)).own)))), rt.text ("reset link"), rt.text ("shared todo"), rt.text ("replaced")],
+                  answersRefusal : false,
+                  seam : rt.nothing}]} as any)),
+            () => ({
+              tag : "answer",
+              value : rt.arm ("ok")} as any)),
           () => ({
-            tag : "answer",
-            value : rt.arm ("ok")} as any)),
-        () => ({
-          tag : "make",
-          value : [{
-            atom : "Profile",
-            action : "Find By Email",
-            args : [rt.field ("email", input)],
-            answersRefusal : false,
-            seam : rt.nothing}]} as any))));
+            tag : "make",
+            value : [{
+              atom : "Profile",
+              action : "Find By Email",
+              args : [rt.field ("email", input)],
+              answersRefusal : false,
+              seam : rt.nothing}]} as any)))));
 }
 
 /**
@@ -14237,7 +14250,7 @@ export function setUserNameOverEntries (
 }
 
 /**
- * sign in: refuse (App answer 10); refuse (App answer 10); call Profile's Find By Email (the sign in row); refuse (App answer 2); call Credential's Verify (the sign in row); refuse (App answer 2); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (the sign in row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * sign in: refuse (App answer 10); refuse (App answer 10); refuse (App answer 38); call Profile's Find By Email (the sign in row); refuse (App answer 2); call Credential's Verify (the sign in row); refuse (App answer 2); followed Session's Issue (Session's follow-up need of Issue, Bonds Follow-up 1); answer (the sign in row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function signInOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -14262,66 +14275,39 @@ export function signInOverEntries (
           carries : ({
             tag : "none"} as any)}} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 0),
+        rt.longerThan (rt.normalizedEmail (rt.field ("email", input)), 254),
+        () => ({
+          tag : "refuse",
+          value : {
+            code : "invalidRequest",
+            carries : ({
+              tag : "none"} as any)}} as any),
         () => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_equality.equal (
-            rt.tagOf ($mod_core_lib_optionals.withDefault (
-              () => rt.nothing,
-              $mod_core_lib_lists.at (
-                0,
-                $mod_core_lib_optionals.withDefault (
-                  () => ({
-                    own : ([] as any),
-                    kept : ([] as any)}),
-                  $mod_core_lib_lists.at (0, entries)).own))),
-            "none"),
-          () => ({
-            tag : "refuse",
-            value : {
-              code : "failedVerification",
-              carries : ({
-                tag : "given",
-                value : rt.arm ("materialMismatch")} as any)}} as any),
+          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 0),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
-            () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_equality.equal (
-                rt.tagOf ($mod_core_lib_optionals.withDefault (
-                  () => rt.nothing,
-                  $mod_core_lib_lists.at (
-                    0,
-                    $mod_core_lib_optionals.withDefault (
-                      () => ({
-                        own : ([] as any),
-                        kept : ([] as any)}),
-                      $mod_core_lib_lists.at (1, entries)).own))),
-                "failedVerification"),
-              () => ({
-                tag : "refuse",
-                value : {
-                  code : "failedVerification",
-                  carries : ({
-                    tag : "given",
-                    value : rt.arm ("materialMismatch")} as any)}} as any),
-              () => ({
-                tag : "answer",
-                value : $mod_core_lib_optionals.withDefault (
-                  () => rt.nothing,
-                  $mod_core_lib_lists.at (
-                    0,
-                    $mod_core_lib_optionals.withDefault (
-                      () => ({
-                        own : ([] as any),
-                        kept : ([] as any)}),
-                      $mod_core_lib_lists.at (1, entries)).kept))} as any)),
+            $mod_core_lib_equality.equal (
+              rt.tagOf ($mod_core_lib_optionals.withDefault (
+                () => rt.nothing,
+                $mod_core_lib_lists.at (
+                  0,
+                  $mod_core_lib_optionals.withDefault (
+                    () => ({
+                      own : ([] as any),
+                      kept : ([] as any)}),
+                    $mod_core_lib_lists.at (0, entries)).own))),
+              "none"),
             () => ({
-              tag : "make",
-              value : [{
-                atom : "Credential",
-                action : "Verify",
-                args : [rt.text ("password"), rt.field (
-                  "actorId",
-                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+              tag : "refuse",
+              value : {
+                code : "failedVerification",
+                carries : ({
+                  tag : "given",
+                  value : rt.arm ("materialMismatch")} as any)}} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_equality.equal (
+                  rt.tagOf ($mod_core_lib_optionals.withDefault (
                     () => rt.nothing,
                     $mod_core_lib_lists.at (
                       0,
@@ -14329,17 +14315,52 @@ export function signInOverEntries (
                         () => ({
                           own : ([] as any),
                           kept : ([] as any)}),
-                        $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("password", input)],
-                answersRefusal : false,
-                seam : rt.nothing}]} as any))),
-        () => ({
-          tag : "make",
-          value : [{
-            atom : "Profile",
-            action : "Find By Email",
-            args : [rt.field ("email", input)],
-            answersRefusal : false,
-            seam : rt.nothing}]} as any))));
+                        $mod_core_lib_lists.at (1, entries)).own))),
+                  "failedVerification"),
+                () => ({
+                  tag : "refuse",
+                  value : {
+                    code : "failedVerification",
+                    carries : ({
+                      tag : "given",
+                      value : rt.arm ("materialMismatch")} as any)}} as any),
+                () => ({
+                  tag : "answer",
+                  value : $mod_core_lib_optionals.withDefault (
+                    () => rt.nothing,
+                    $mod_core_lib_lists.at (
+                      0,
+                      $mod_core_lib_optionals.withDefault (
+                        () => ({
+                          own : ([] as any),
+                          kept : ([] as any)}),
+                        $mod_core_lib_lists.at (1, entries)).kept))} as any)),
+              () => ({
+                tag : "make",
+                value : [{
+                  atom : "Credential",
+                  action : "Verify",
+                  args : [rt.text ("password"), rt.field (
+                    "actorId",
+                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                      () => rt.nothing,
+                      $mod_core_lib_lists.at (
+                        0,
+                        $mod_core_lib_optionals.withDefault (
+                          () => ({
+                            own : ([] as any),
+                            kept : ([] as any)}),
+                          $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("password", input)],
+                  answersRefusal : false,
+                  seam : rt.nothing}]} as any))),
+          () => ({
+            tag : "make",
+            value : [{
+              atom : "Profile",
+              action : "Find By Email",
+              args : [rt.field ("email", input)],
+              answersRefusal : false,
+              seam : rt.nothing}]} as any)))));
 }
 
 /**
