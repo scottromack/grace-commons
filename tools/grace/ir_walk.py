@@ -213,7 +213,7 @@ def walk_terms(spec: cites.Spec, lines: list[str], where) -> tuple[list[dict], d
     copy and the Kind (spec-format.md, *The term entry*).
 
     An entry is read by its form, not its position (spec-format.md, *The tree
-    order*: "should the parser be that brittle?", Scott 2026-11-18): under
+    order*: "should the parser be that brittle?"): under
     `## Terms` every `####` is an entry, as it always was; anywhere else a `###`
     or `####` heading is an entry where a `Kind:` line follows its prose, as on
     a pattern in the tree order, whose entries stand where each name is first

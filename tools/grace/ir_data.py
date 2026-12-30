@@ -1,6 +1,6 @@
 """The data claims a pattern says in the standard sentences: a key, a key within an owner, a link, a range, and the record
 types its Field entries name (GRACE-lang, the section titled *Standard sentences*; a part of ir.py, unit `method: the forms of
-the tree reorganisation and the standard sentences`, Scott 2026-11-19).
+the tree reorganisation and the standard sentences`).
 
 One reader for the IR and the linter. `standard(rules, entries, terms)` reads each labelled rule against the four sentence
 forms and each Field entry against its record type, and returns what it read: the claims in a standard sentence, with the

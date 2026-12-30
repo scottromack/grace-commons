@@ -1,6 +1,5 @@
 """The printer: a rule's sentence written back from its tree, in GRACE lang as the pages write it, naming no page
-(unit `grammar: one meaning has one wording, on List alone`, Scott 2026-12-27 10:58 PM Central: "can we eliminate style
-from specs?"; "Make all things mean one thing").
+(unit `grammar: one meaning has one wording, on List alone`).
 
     python3 tools/grammar/printer.py table library/atoms/list.idd   # every rule whose printed sentence is not its written one
 

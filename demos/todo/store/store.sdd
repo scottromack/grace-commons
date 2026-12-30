@@ -1,4 +1,4 @@
-# The store contract (assets/design/database-layer.md; Scott's ruling of 2026-11-30, 8:52 AM Central): what every store
+# The store contract (assets/design/database-layer.md): what every store
 # guarantees, written once for every atom. Each Must line is a rule of the Execution Contract, cited by its label, as a
 # store keeps it. Two stores keep it, memory.sdd and xtdb.sdd, and both pass store.test.sdd's tests.
 

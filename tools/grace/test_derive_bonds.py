@@ -260,7 +260,7 @@ class DeriveTest(unittest.TestCase):
         self.assertIn("the page picks Task's key offer of task id", rows["Bond instance 1"]["note"])
 
     def test_describe_writes_the_instance_line_template_of_the_bonds_page(self):
-        # unit `bonds: the prose cut to what a rule cannot say` (2026-12-10, GLM's plan item 8): bonds.md states the
+        # unit `bonds: the prose cut to what a rule cannot say` (2026-12-10): bonds.md states the
         # form of a bond instance's need and offer as a template; describe's line for every bond line of every atom of
         # the library is held to it, so the page and the generator cannot drift apart
         import re
@@ -329,8 +329,8 @@ class DeriveTest(unittest.TestCase):
         root = Path(HERE).parents[1]
         page = root / "library" / "apps" / "shared-todo" / "index.md"
         d = db.derive(page)
-        # unit `app: lists keep the person's order, a new list at the bottom` (Scott 2026-12-08 3:48 PM Central, shape
-        # A): seventeen atoms, Ordering listed twice, as task Ordering and list Ordering, so eighteen atom instances;
+        # unit `app: lists keep the person's order, a new list at the bottom`: seventeen atoms, Ordering listed twice,
+        # as task Ordering and list Ordering, so eighteen atom instances;
         # Capability and Delegation joined (unit `app: Shared Todo's design session`, 2026-12-21), so twenty; Registered
         # Client joined (unit `atom: the assistant's sign-in is an atom`, 2026-12-23), so twenty-one
         self.assertEqual(len(d["atoms"]), 21)
@@ -338,7 +338,7 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual([n for n, _ in d["atoms"]].count("list Ordering"), 1)
         c = db.compare(d, page)
         instances = [r for r in c["rows"] if r["page"]["source"].startswith("Bond instance")]
-        # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central) made
+        # unit `vocabulary: every reference gets a kind — item and party` made
         # every need derive exactly; the list id's kind item (unit `app: lists keep the person's order`) makes the item
         # needs of both Ordering instances, Due Date and Favorite meet task id and list id, and each Ordering
         # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, each picking one offer

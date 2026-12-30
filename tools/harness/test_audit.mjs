@@ -63,8 +63,8 @@ test("twins.mjs: a twin belongs to the longest model name it extends", () => {
   assert.deepEqual(f.get("/r/a/x.als"), ["/r/a/x-buggy.als"]);
 });
 
-// A pattern's models sit in its folder's models folder (atoms/models/, compositions/models/;
-// Scott, 2026-11-13, ruling 6): a twin is its model's in the same folder, there as beside a page.
+// A pattern's models sit in its folder's models folder (atoms/models/, compositions/models/): a
+// twin is its model's in the same folder, there as beside a page.
 test("twins.mjs: in a models folder a twin is its model's, and a twin in another folder is not", () => {
   const m = ["/r/atoms/models/x.tla", "/r/compositions/models/x.tla"];
   const t = ["/r/atoms/models/x-buggy.tla", "/r/compositions/models/x-buggy-y.tla", "/r/atoms/x-buggy-z.tla"];

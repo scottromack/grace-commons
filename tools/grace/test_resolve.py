@@ -538,7 +538,7 @@ def main() -> int:
           "supplied": True, "optional": True}, e5)
     m2 = R.resolve("the empty materials".split(), clx, creg)
     check("a Term's plural, its set", m2.detail.get("term") == "empty material" and m2.detail.get("set"), m2)
-    # Scott's answers (7605cb33) took `unbounded` off Term default validity, which now only EXCEEDS zero; a call that
+    # The answers of 7605cb33 took `unbounded` off Term default validity, which now only EXCEEDS zero; a call that
     # wants no deadline carries `no-expiry` (Term no expiry), so nothing on the page reads `unbounded` and it stops
     try:
         R.resolve(["unbounded"], clx, creg)
@@ -867,7 +867,7 @@ def main() -> int:
     # App check 6 named its grants by `Permissions' active grant set`, which no one read of every grant answers since
     # Permissions' Read takes a filter (unit `tooling: the tools read Permissions' Read of a filter, and its designs
     # land`, 2026-12-25, read.md *Tools*); it retired with the rules that filter covers (unit `app: the designs' moves
-    # Scott ruled yes`, 2026-12-25), read my lists' records coming from its row, below, and the stop stays pinned on
+    # ruled yes`, 2026-12-25), read my lists' records coming from its row, below, and the stop stays pinned on
     # Todo's page's App check 6 above
     check("App check 6 retired: Permissions' Read answers the grants a filter matches; App answer 3 excludes a stopped "
           "rule's actions and the actions whose row names their answer",
@@ -1022,7 +1022,7 @@ def main() -> int:
           "and an action no form prints yet is left with the rule it stops at",
           # List's Read List of the offered scope's list id, after Accept answers it (Bond instance 7, Bonds Key 22)
           [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-4:] == ["call", "followed", "call", "call"]
-          # App permission 61 retired with the app place (unit `app: the designs' moves Scott ruled yes`, settings.md
+          # App permission 61 retired with the app place (unit `app: the designs' moves ruled yes`, settings.md
           # S3); delete account's row branches on what Destroy answers (read since the unit `build: the join prints a
           # branch on what an answer holds`) and stops at the first repeat no form reads: a call made for each list id an
           # active grant of the caller on a scope names

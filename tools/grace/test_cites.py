@@ -6,7 +6,7 @@
 Each case builds a small corpus in a temporary git repository (one atom, one
 composition that rests on it, one that does not), commits it, changes the atom,
 and asks cites.py what the change reaches of each composition. A change reopens
-what it reaches, never the page (Scott, 2026-11-03 16:40Z): a composition the
+what it reaches, never the page: a composition the
 change reaches by no rule is reached by nothing, and `--reach` says `nothing`.
 The `.idd` cases copy the library's own pages into the temporary repository instead.
 """

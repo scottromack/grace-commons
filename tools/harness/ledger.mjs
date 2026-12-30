@@ -3,7 +3,7 @@
 // Every check.mjs run appends one line to tools/harness/states.tsv (tracked), so the
 // count of states the corpus's models have been checked over is kept, not
 // recalled from an entry that happened to quote one (unit `tooling: count the
-// states the models check`, Scott 2026-11-09). _data/stats.json totals the
+// states the models check`). _data/stats.json totals the
 // latest line of each file (tools/taxonomy/generate_graph.py).
 //
 // Columns, tab-separated; "-" where a column does not apply to the engine:

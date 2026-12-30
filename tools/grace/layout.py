@@ -1,7 +1,7 @@
 """The library's layout: where each page sits now and where it sat before.
 
-Unit `library: the files match the tree` (Scott 2026-11-23 9:57 and 10:00 PM Central: "The fix is to
-just fix the fucking files?"): every menu section is a folder, so the pages that sat at the root moved
+Unit `library: the files match the tree`: every menu section is a folder, so the pages that sat at the
+root moved
 into library/, how/, evidence/, community/, log/ and essays/, and atoms/, compositions/ and apps/ moved
 under library/. `_data/moves.json` is the one record of the move: the site's redirects
 (_plugins/moved.rb) read it, and so does this module, which the tools that compare a page with its own
@@ -32,13 +32,12 @@ OWN = r"https://github\.com/scottromack/grace-commons/(?:blob|tree)/main/"
 # the front matter keys the move rewrote: the menu reads them, no reader does
 NAV_KEYS = ("parent", "grand_parent", "nav_order", "permalink", "redirect_from")
 # The contract pages written in a pattern's form: labelled rules, Terms, Checks, a Status and a Ledger (unit `method:
-# Contact Layer is a contract, and a recordless atom is named`, Scott 2026-12-06 12:10 to 12:11 PM Central: "Contact
-# Layer seems like it's own thing."). Each is no atom and no pattern: it carries no pattern id and sits in no atom
+# Contact Layer is a contract, and a recordless atom is named`). Each is no atom and no pattern: it carries no
+# pattern id and sits in no atom
 # list, count, taxonomy, catalog or graph. The rule tools read it as they read a pattern's page (check.py's rule
 # checks, lint.py's page checks, the citation walker, the IR, the grammar's pattern names), so its rules are held
 # to what they were held to before it moved. None since 2026-12-22: Contact Layer is an atom again, recordless
-# (library/atoms/contact-layer.idd; Scott 2026-12-22 8:41 AM Central: "Atoms: anything an app can pick, Contact Layer
-# included.").
+# (library/atoms/contact-layer.idd).
 RULE_CONTRACTS: tuple[str, ...] = ()
 
 
@@ -64,7 +63,7 @@ def new_path(old: str, root: str | None = None) -> str:
             return after.rstrip("/")
         if old.startswith(before):
             return after + old[len(before):]
-    # a page renamed after its folder moved (atoms/x.md -> library/atoms/x.md -> library/atoms/x.idd, Scott 2026-11-27):
+    # a page renamed after its folder moved (atoms/x.md -> library/atoms/x.md -> library/atoms/x.idd):
     # the path between the two moves follows the file's own entry
     back = old_path(old, root)
     if back != old and back in m["files"]:
@@ -88,7 +87,7 @@ def old_path(new: str, root: str | None = None) -> str:
 
 def found_at(repo, rev: str, path: str) -> tuple[str | None, str | None]:
     """`path`'s text at `rev`, read under the path it had at that revision, and that path."""
-    # a pattern renamed to .idd (Scott 2026-11-26) sat at its .md name between the move and the rename
+    # a pattern renamed to .idd sat at its .md name between the move and the rename
     # a page renamed after the move (Deletion Record, renamed on 2026-12-06) has more than one old path
     olds = [before for before, after in moves(str(repo)).get("files", {}).items() if after == path]
     for name in dict.fromkeys((path, old_path(path), new_path(path), re.sub(r"\.idd$", ".md", path),

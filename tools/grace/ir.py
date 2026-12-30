@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The parser: every spec in atoms/ and compositions/ to a derived IR.
 
-The IR is derived, never canonical: the specs stay the source (Scott,
-2026-10-28). One JSON document per spec, written to build/ir/<spec>.json and
+The IR is derived, never canonical: the specs stay the source. One JSON
+document per spec, written to build/ir/<spec>.json and
 ignored by git, holds what a test generator or the Grace connector reads from a
 page: its title, kind and status, its Summary, every labelled rule, every Term
 with its term entry's Kind, every signature, every case-table row, every Check

@@ -39,8 +39,7 @@ term's definition chain walked to its end), and the rules that cite a changed
 rule or term of another spec by the cross-spec form or by the possessive
 (`Tamper Evidence's seam`) or a [Marker] link. It prints `nothing` and exits 1
 when the change reaches none of the spec: a change that reaches no rule of a
-composition reopens nothing of it (Scott, 2026-11-03 16:40Z: "A change reopens
-what it reaches, not the page").
+composition reopens nothing of it.
 
 `--standard` exists because the standard set's membership went wrong three
 times in two days, in two readers, after two corrections: a promoted family is
