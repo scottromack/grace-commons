@@ -1,9 +1,12 @@
 -- The typed grammar of a spec (the council's assets/design/spec-first/step-1.md, items 1 to 5).
 --
 -- Two start categories, one grammar:
---   Line  a line of a fixed form the spec holds: a heading, a Kind, Field of, Member of, Role or Projection
---         line, a signature's three lines, the need and the offer line, the Vocabulary's lists.
---   Rule  a rule, typed: its places are an action, a record, a field of that record, a value, a condition.
+--   Line   a line of a fixed form the spec holds alone: the need and the offer line, the Vocabulary's lists.
+--   Entry  a term entry, one tree: its heading and the lines of its form under it (how/spec-format.md, the
+--          entry's fields), or an action's: its heading, `Kind: Operation` and its signature, the first fence
+--          under the heading (*The tree order*, 5), three lines (GRACE-lang Term signature form). A line
+--          break inside an entry is the token ¶. The place ties an action's marker to its signature.
+--   Rule   a rule, typed: its places are an action, a record, a field of that record, a value, a condition.
 --
 -- This module names no spec. A spec's own names (its actions, inputs, refusals, answer arms, records,
 -- fields, bounds, actors) come as constants of GraceTypedLex, which tools/grammar/typed.py writes from the
@@ -11,6 +14,8 @@
 --   Fld r   a field of the record r, and of no other record: "a field of a field" has no form;
 --   Inp a   an input the action a takes; Rfs a  a refusal on a's refuses line; Pay a  an answer a's
 --           signature gives; Cond a, Val a  what is said of the call a.
+-- An answer arm is a declared name: a member (Mem) or a field of a record (Fld r) the page declares by that
+-- spelling, so an arm two entries declare has two trees and one none declares has none.
 -- A tree that does not type-check is no tree, so a name no line declares, an input another action takes,
 -- a refusal off the refuses line and a payload the signature does not give each fail where they stand.
 abstract GraceTyped = {
@@ -23,6 +28,8 @@ abstract GraceTyped = {
     -- the lines of a fixed form
     Line ; KindV ; RoleV ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
     Cl ; [Cl]{1} ; FldsAnd ;
+    -- the entry: its heading, its form lines, an action's signature, a member's name
+    Entry ; Hd ; ELn ; [ELn]{1} ; Sig ; SigC ; SigA ; SigR ; Mem ;
     -- the rule, in the four places of step-1.md item 5
     Rule ; Run ; Chk ; Hst ; Hist ;
     -- the typed places
@@ -30,7 +37,7 @@ abstract GraceTyped = {
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
     Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; AndT Mode Act ; OrT Mode Act ;
-    Hv Rec ; FA Rec ; FAA Rec ;
+    Hv Rec ; FA Rec ; FAA Rec ; FL Rec ;
 
   fun
     -- ---------------------------------------------------------------- words and names
@@ -39,21 +46,29 @@ abstract GraceTyped = {
     MkNm : [Wd] -> Nm ;
 
     -- ---------------------------------------------------------------- the lines of a fixed form
-    LH3, LH4 : Nm -> Line ;                              -- ### Make List
-    LKind : KindV -> Line ;                              -- Kind: Operation
-    KType, KField, KMember, KOperation, KParameter : KindV ;
-    LFieldOf, LMemberOf : Nm -> Line ;                   -- Field of: List Record
-    LRole : RoleV -> Line ;                              -- Role: Outcome
+    -- the entry
+    EntryOf : Hd -> KindV -> [ELn] -> Entry ;            -- ### Invalid Id / Kind: Member / Member of: ... / Role: ... / Projection: invalid-id
+    EntryKind : Hd -> KindV -> Entry ;                   -- ### List Record / Kind: Type
+    EntryOp : Hd -> Sig -> Entry ;                       -- ### Make List / Kind: Operation / the signature's three lines
+    H3, H4 : Nm -> Hd ;                                  -- ### Make List
+    KType, KField, KMember, KParameter : KindV ;         -- Kind: Member
+    EFieldOf, EMemberOf : Nm -> ELn ;                    -- Field of: List Record
+    ERole : RoleV -> ELn ;                               -- Role: Outcome
     ROutcome, RRejection, RScope : RoleV ;
-    LProj : Wd -> Line ;                                 -- Projection: invalid-id
+    EProj : Wd -> ELn ;                                  -- Projection: invalid-id
     -- a signature: the call, the answers, the refusals
     SnakeOne : Wd -> Snake ;
     SnakeMore : Wd -> Snake -> Snake ;
-    LSigCall : Snake -> [Snake] -> Line ;                -- make_list(name, author)
-    LSigAnswers : [Arm] -> Line ;                        -- answers list id   |   answers found(name, author) | none
-    ArmName : Nm -> Arm ;
-    ArmCall : Wd -> [Nm] -> Arm ;
-    LSigRefuses : [Rf] -> Line ;                         -- refuses invalid-request | invalid-name
+    SigOf : SigC -> SigA -> SigR -> Sig ;
+    SigNoRefuses : SigC -> SigA -> Sig ;                 -- a read that refuses nothing says no refuses line
+    SigCall : Snake -> [Snake] -> SigC ;                 -- make_list(name, author)
+    SigAnswers : [Arm] -> SigA ;                         -- answers list id   |   answers found(name, author) | none
+    ArmMem : Mem -> Arm ;                                -- none
+    ArmFld : (r : Rec) -> Fld r -> Arm ;                 -- list id
+    ArmCall : Mem -> (r : Rec) -> FL r -> Arm ;          -- found(name, author)
+    FLTwo : (r : Rec) -> Fld r -> Fld r -> FL r ;        -- name, author
+    FLMore : (r : Rec) -> Fld r -> FL r -> FL r ;
+    SigRefuses : [Rf] -> SigR ;                          -- refuses invalid-request | invalid-name
     RfOf : Wd -> Rf ;
     -- the need and the offer line
     LNeed, LOffer : Wd -> [Cl] -> Line ;                 -- Term need key: key actor id; pairs lists.

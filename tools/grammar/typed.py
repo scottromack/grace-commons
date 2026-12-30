@@ -6,9 +6,14 @@
 
 Two passes, one grammar (tools/grammar/GraceTyped.gf and GraceTypedEng.gf, which name no spec):
 
-  1. Every line of a fixed form the page holds (a term entry's heading, its Kind, Field of, Member of, Role and
-     Projection lines, a signature's three lines, the need and the offer line, the Vocabulary's lists) is parsed
-     as a `Line`, and printed back; it must give one tree and print back to its own line.
+  1. Every line of a fixed form the page holds that stands alone (the need and the offer line, the Vocabulary's lists)
+     is parsed as a `Line`, and every term entry as one `Entry`: its heading and the lines of its form under it (Kind,
+     Field of, Member of, Role, Projection), or an action's heading, `Kind: Operation` and its signature, the first
+     fence under the heading (three lines; two for a read that refuses nothing). A line break inside an entry is the
+     token ¶. Each is printed back and must give one tree that prints back to its own lines. The lines and the
+     entries of no action are parsed first; the records, fields and members they declare are constants, and an
+     action's answer arm is one of them or its entry has no tree. So an action's marker, its signature and its
+     arms are tied by the place of the tree, and no word is lowercased, joined or compared.
   2. The page's lexicon, GraceTypedLex, is written from those trees: its actions, inputs, refusals, answers,
      records, fields, bounds and actors, each a constant of the type the grammar gives it. Then each rule is
      parsed as a `Rule` against that lexicon. A name no declaration gives has no constant, so a phrase that
@@ -46,7 +51,7 @@ PLACES = OrderedDict([
 # the fifth list (step-1.md, *The fifth list*): the families of rules that stand outside the 31
 LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note")
 
-PUNCT = set("(),:;|_—")
+PUNCT = set("(),:;|_—¶")
 MARKER = re.compile(r"\[[^\]\n]+\]")
 SIG_CALL = re.compile(r"^[a-z][a-z0-9_]*\(.*\)$")
 LINE_FORMS = re.compile(r"^(Kind|Field of|Member of|Role|Projection):\s+\S")
@@ -67,35 +72,44 @@ def decl_tokens(line: str) -> list[str]:
 
 
 def decl_lines(text: str) -> list[dict]:
-    """Each line of a fixed form, with its line number, its text and the fence it stands in. A heading is read
-    where a `Kind:` line is its next line (the term entry's form, how/spec-format.md *The term entry*)."""
+    """Each line of a fixed form, with its line number, its text, the fence it stands in and the entry it belongs to.
+    An entry is a heading whose next line is its `Kind:` line (the term entry's form, how/spec-format.md *The term
+    entry*) and every line of its form down to the next heading; an action's signature is the first fence under its
+    heading (*The tree order*, 5). A line of an entry's form with no entry above it has `entry` None."""
     lines = text.split("\n")
-    out, fence, in_fence, sig = [], 0, False, False
+    out, fence, in_fence, entry, n_entry, entry_fences = [], 0, False, None, 0, 0
     for i, raw in enumerate(lines, 1):
         s = raw.strip()
         if raw.startswith("```"):
             in_fence = not in_fence
             if in_fence:
                 fence += 1
-            sig = False
+                entry_fences += 1
             continue
         if in_fence:
+            if entry is None or entry_fences != 1:
+                continue
             if SIG_CALL.match(s):
-                sig = True
-                out.append({"no": i, "text": s, "fence": fence, "form": "sig call"})
-            elif sig and s.startswith("answers "):
-                out.append({"no": i, "text": s, "fence": fence, "form": "sig answers"})
-            elif sig and s.startswith("refuses "):
-                out.append({"no": i, "text": s, "fence": fence, "form": "sig refuses"})
+                out.append({"no": i, "text": s, "fence": fence, "form": "sig call", "entry": entry})
+            elif s.startswith("answers "):
+                out.append({"no": i, "text": s, "fence": fence, "form": "sig answers", "entry": entry})
+            elif s.startswith("refuses "):
+                out.append({"no": i, "text": s, "fence": fence, "form": "sig refuses", "entry": entry})
             continue
-        m = re.match(r"^(#{3,4}) (.+)$", raw)
+        m = re.match(r"^(#{1,6}) (.+)$", raw)
         if m:
             nxt = next((x.strip() for x in lines[i:i + 3] if x.strip()), "")
-            if nxt.startswith("Kind:"):
-                out.append({"no": i, "text": raw.strip(), "fence": 0, "form": "heading"})
+            if len(m.group(1)) in (3, 4) and nxt.startswith("Kind:"):
+                entry, entry_fences = n_entry, 0
+                n_entry += 1
+                out.append({"no": i, "text": raw.strip(), "fence": 0, "form": "heading", "entry": entry})
+            else:
+                entry = None
             continue
-        if LINE_FORMS.match(raw) or TERM_FORMS.match(raw):
-            out.append({"no": i, "text": raw.strip(), "fence": 0, "form": raw.split(":")[0].strip()})
+        if LINE_FORMS.match(raw):
+            out.append({"no": i, "text": raw.strip(), "fence": 0, "form": raw.split(":")[0].strip(), "entry": entry})
+        elif TERM_FORMS.match(raw):
+            out.append({"no": i, "text": raw.strip(), "fence": 0, "form": raw.split(":")[0].strip(), "entry": None})
     return out
 
 
@@ -210,17 +224,37 @@ def copy_core(out: Path) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ pass 1: the lines
+def entry_tokens(rows: list[dict]) -> list[str]:
+    """One entry's tokens: its lines' own, a line break told by the token ¶."""
+    out: list[str] = []
+    for d in rows:
+        out += (["¶"] if out else []) + decl_tokens(d["text"])
+    return out
+
+
+def result_row(d: dict, r: dict, toks: list[str], back: str | None) -> dict:
+    row = {"line": d["no"], "form": d["form"], "text": d["text"], "fence": d["fence"], "entry": d.get("entry"),
+           "trees": len(r["trees"]), "error": r.get("error")}
+    if len(r["trees"]) == 1:
+        row["tree"] = r["trees"][0]
+        row["prints back"] = (back or "").split() == toks
+    return row
+
+
 def lines_pass(page_text: str, out: Path) -> dict:
-    """Parse every declaration line of the page as a `Line`; print each tree back."""
+    """The page's lines as trees. A line of a fixed form that stands alone (a need, an offer, a Vocabulary list) is a
+    `Line`; an entry is one `Entry` (its heading and the lines of its form, or an action's heading and signature).
+    Two parses: the lines and the entries that are no action's, from which the page's records, fields and members
+    are made constants; then the actions' entries, whose answer arms must be among them. Every tree is printed back."""
     dl = decl_lines(page_text)
-    toks = {}
+    by_entry: dict[int, list[dict]] = {}
     for d in dl:
-        t = decl_tokens(d["text"])
-        if d["form"] == "heading":
-            d["level"] = len(t[0])
-            t = t[1:] if False else t
-        toks[d["no"]] = t
-    words = sorted({t for ts in toks.values() for t in ts if t not in PUNCT and not re.fullmatch(r"#{3,4}", t)})
+        if d["entry"] is not None:
+            by_entry.setdefault(d["entry"], []).append(d)
+    toks = {d["no"]: decl_tokens(d["text"]) for d in dl}
+    etoks = {e: entry_tokens(ds) for e, ds in by_entry.items()}
+    words = sorted({t for ts in list(toks.values()) + list(etoks.values()) for t in ts
+                    if t not in PUNCT and not re.fullmatch(r"#{3,4}", t)})
     copy_core(out)
     (out / "GraceTypedWords.gf").write_text(
         "abstract GraceTypedWords = GraceTyped ** {\n  fun\n" +
@@ -228,23 +262,48 @@ def lines_pass(page_text: str, out: Path) -> dict:
     (out / "GraceTypedWordsEng.gf").write_text(
         "concrete GraceTypedWordsEng of GraceTypedWords = GraceTypedEng ** {\n  lin\n" +
         "".join(f"    {fun_name('w_', w)} = {gf_str(w)} ;\n" for w in words) + "}\n", encoding="utf-8")
-    pgf = compile_pgf(out, "GraceTypedWordsEng.gf", [])
-    items = [(f"L{d['no']}", toks[d["no"]]) for d in dl]
-    res = parse_many(pgf, items, "Line", "GraceTypedWordsEng")
-    one = {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1}
-    back = linearize_many(pgf, "GraceTypedWordsEng", one)
     word_of = {fun_name("w_", w): w for w in words}
+    pgf = compile_pgf(out, "GraceTypedWordsEng.gf", [])
+    standalone = [d for d in dl if d["entry"] is None and (d["form"].startswith("Term"))]
+    is_op = {e: any(d["form"] == "sig call" for d in ds) or any(d["form"] == "Kind" and d["text"].split(":")[1].strip()
+                                                                  == "Operation" for d in ds)
+             for e, ds in by_entry.items()}
+    # the first parse: the standalone lines and the entries of no action
+    res = parse_many(pgf, [(f"L{d['no']}", toks[d["no"]]) for d in standalone], "Line", "GraceTypedWordsEng")
+    res.update(parse_many(pgf, [(f"E{e}", etoks[e]) for e in by_entry if not is_op[e]], "Entry", "GraceTypedWordsEng"))
+    tree1 = {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1}
+    back = linearize_many(pgf, "GraceTypedWordsEng", tree1)
+    lx = Lexicon()
+    pre_trees = {"lines": [(d, read_tree(tree1[f"L{d['no']}"])) for d in standalone if f"L{d['no']}" in tree1],
+                 "entries": [(e, read_tree(tree1[f"E{e}"])) for e in by_entry if f"E{e}" in tree1]}
+    pre_lexicon(lx, pre_trees, by_entry, word_of)
+    # the second parse: the actions' entries, against the words and what the first made constants
+    if any(is_op.values()):
+        fun = "  fun\n" + "\n".join(lx.abs) + "\n" if lx.abs else ""
+        lin = "  lin\n" + "\n".join(lx.lin) + "\n" if lx.lin else ""
+        (out / "GraceTypedPre.gf").write_text("abstract GraceTypedPre = GraceTypedWords ** {\n" + fun + "}\n", encoding="utf-8")
+        (out / "GraceTypedPreEng.gf").write_text(
+            "concrete GraceTypedPreEng of GraceTypedPre = GraceTypedWordsEng ** {\n" + lin + "}\n", encoding="utf-8")
+        pgf2 = compile_pgf(out, "GraceTypedPreEng.gf", [])
+        res2 = parse_many(pgf2, [(f"E{e}", etoks[e]) for e in by_entry if is_op[e]], "Entry", "GraceTypedPreEng")
+        res.update(res2)
+        tree2 = {k: v["trees"][0] for k, v in res2.items() if len(v["trees"]) == 1}
+        back.update(linearize_many(pgf2, "GraceTypedPreEng", tree2))
+        tree1.update(tree2)
     rows = []
     for d in dl:
-        k = f"L{d['no']}"
-        r = res.get(k, {"trees": [], "error": "no output"})
-        row = {"line": d["no"], "form": d["form"], "text": d["text"], "fence": d["fence"], "trees": len(r["trees"]),
-               "error": r.get("error")}
-        if len(r["trees"]) == 1:
-            row["tree"] = r["trees"][0]
-            row["prints back"] = back.get(k, "").split() == toks[d["no"]]
-        rows.append(row)
-    return {"rows": rows, "word_of": word_of, "pgf": pgf}
+        if d["entry"] is None and not d["form"].startswith("Term"):
+            rows.append(result_row(d, {"trees": [], "error": "a line of an entry's form with no entry above it"}, [], None))
+        elif d["entry"] is None:
+            k = f"L{d['no']}"
+            rows.append(result_row(d, res.get(k, {"trees": [], "error": "no output"}), toks[d["no"]], back.get(k)))
+        else:
+            k = f"E{d['entry']}"
+            rows.append(result_row(d, res.get(k, {"trees": [], "error": "no output"}), etoks[d["entry"]], back.get(k)))
+    if any(is_op.values()):
+        ops = [(e, read_tree(tree1[f"E{e}"])) for e in by_entry if is_op[e] and f"E{e}" in tree1]
+        ops_lexicon(lx, ops, by_entry, word_of)
+    return {"rows": rows, "word_of": word_of, "pgf": pgf, "lx": lx, "entries": len(by_entry)}
 
 
 # ------------------------------------------------------------------------------------------------ pass 2: the lexicon
@@ -278,6 +337,9 @@ class Lexicon:
         self.answer_arms: dict[str, list[str]] = {}
         self.refusal_of: dict[str, tuple[str, str]] = {}     # rfs constant -> (action id, refusal word)
         self.cited: dict[str, int] = {}                      # a cited name -> its Term line in Shared vocabulary
+        self.fields: dict[tuple, tuple] = {}                 # a field's words -> (record constant, record words, field constant)
+        self.fld_info: dict[str, tuple] = {}                 # a field constant -> (record constant, record words, field words)
+        self.mem_word: dict[str, str] = {}                   # a member constant -> the member's word
 
     def add(self, name: str, typ: str, lin: str, line: int) -> str:
         if name in self.made_from:
@@ -289,39 +351,32 @@ class Lexicon:
         return name
 
 
-def build_lexicon(rows: list[dict], word_of: dict[str, str], decided: list[str]) -> Lexicon:
-    lx = Lexicon()
+def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str]) -> None:
+    """The constants the lines and the entries of no action make: the records and their fields, the actors, the bounds,
+    the names cited from Shared vocabulary, and the members a Member entry's Projection lines declare."""
     by_form: dict[str, list[tuple[dict, Tree]]] = {}
-    for r in rows:
-        if r.get("trees") == 1:
-            by_form.setdefault(r["form"], []).append((r, read_tree(r["tree"])))
-    # records and their fields
-    fields: dict[tuple, tuple[str, list[str]]] = {}     # field words -> (record constant, record words)
-    rec_of_words: dict[tuple, str] = {}
+    for d, t in trees["lines"]:
+        by_form.setdefault(d["form"], []).append((d, t))
     for r, t in by_form.get("Term records", []):
         rec_words = words_of(t.args[0], word_of)
-        rc = lx.add("rec_" + ident(rec_words), "Rec", lin_words(rec_words), r["line"])
-        rec_of_words[tuple(rec_words)] = rc
+        rc = lx.add("rec_" + ident(rec_words), "Rec", lin_words(rec_words), r["no"])
 
         def flds(x: Tree) -> list[Tree]:
             return [x.args[0]] + flds(x.args[1]) if x.name == "FldsMore" else list(x.args)
         for fn in flds(t.args[2]):
             fw = words_of(fn, word_of)
-            fc = lx.add("fld_" + ident(rec_words, fw), f"Fld {rc}",
-                        f"mkFld {lin_words(fw[:-1])} {gf_str(fw[-1])}", r["line"])
-            fields[tuple(fw)] = (rc, rec_words)
-            fields[tuple(fw)] = (rc, rec_words, fc)                      # type: ignore
-    # actors
+            fc = lx.add("fld_" + ident(rec_words, fw), f"Fld {rc}", f"mkFld {lin_words(fw[:-1])} {gf_str(fw[-1])}", r["no"])
+            lx.fields[tuple(fw)] = (rc, rec_words, fc)
+            lx.fld_info[fc] = (rc, rec_words, fw)
     for r, t in by_form.get("Term actors", []):
         for a in elems(t.args[0]):
             names = [a.args[0]] if a.name == "ActrOf" else list(a.args)
             for n in names:
                 w = words_of(n, word_of)
-                lx.add("actor_" + ident(w), "Actor", lin_words(w), r["line"])
-    # bounds
+                lx.add("actor_" + ident(w), "Actor", lin_words(w), r["no"])
     for r, t in by_form.get("Term bounds", []):
         w = words_of(t.args[0], word_of)
-        lx.add("bnd_" + ident(w), "Bnd", lin_words(w), r["line"])
+        lx.add("bnd_" + ident(w), "Bnd", lin_words(w), r["no"])
     sv = ROOT / "library" / "shared-vocabulary.md"
     sv_lines = sv.read_text(encoding="utf-8").split("\n") if sv.exists() else []
     for r, t in by_form.get("Term cited", []):
@@ -331,90 +386,62 @@ def build_lexicon(rows: list[dict], word_of: dict[str, str], decided: list[str])
             if at:
                 lx.cited[w] = at
             else:
-                lx.problems.append(f"line {r['line']}: `{w}` is cited from Shared vocabulary and no `Term {w}:` line is there")
-    # the members the page declares: a Projection under a heading whose Kind is Member
-    members: set[str] = set()
-    kind_of_line = {}
-    heads = [(r, read_tree(r["tree"])) for r in rows if r["form"] == "heading" and r.get("trees") == 1]
-    kinds = [(r["line"], read_tree(r["tree"])) for r in rows if r["form"] == "Kind" and r.get("trees") == 1]
-    projs = [(r["line"], words_of(Tree("MkNm", [Tree("BaseWd", [read_tree(r["tree"]).args[0]])]), word_of)[0])
-             for r in rows if r["form"] == "Projection" and r.get("trees") == 1]
-    decided.append("a term entry is its heading and the lines under it down to the next heading: a Kind or a "
-                   "Projection line belongs to the nearest heading above it, and no tree says the entry is one thing")
-    for ln, k in kinds:
-        h = max((hr["line"] for hr, _ in heads if hr["line"] < ln), default=None)
-        kind_of_line[h] = k.args[0].name
-    for ln, p in projs:
-        h = max((hr["line"] for hr, _ in heads if hr["line"] < ln), default=None)
-        if kind_of_line.get(h) == "KMember":
-            members.add(p)
-    # the actions: a signature's call, answers and refuses lines, tied to a heading by its words
-    heading_of = {}
-    for hr, ht in heads:
-        hw = words_of(ht.args[0], word_of)
-        if kind_of_line.get(hr["line"]) == "KOperation":
-            heading_of["_".join(w.lower() for w in hw)] = (hw, hr["line"])
-    groups: dict[int, dict] = {}
-    for r in rows:
-        if r["form"].startswith("sig") and r.get("trees") == 1:
-            groups.setdefault(r["fence"], {}).setdefault(r["form"], []).append((r, read_tree(r["tree"])))
-    for fence, g in sorted(groups.items()):
-        for r, t in g.get("sig call", []):
-            def sn(s: Tree) -> list[str]:
-                out = [word_of[s.args[0].name]]
-                return out + sn(s.args[1]) if s.name == "SnakeMore" else out
-            aid = sn(t.args[0])
-            key = "_".join(aid)
-            ins = [sn(x) for x in elems(t.args[1])]
-            if key not in heading_of:
-                lx.problems.append(f"line {r['line']}: no `### ` heading with Kind: Operation reads as `{key}`")
-                continue
-            hw, hl = heading_of[key]
-            decided.append("an action's marker is its heading's words, tied to its signature's identifier by the "
-                           "words lowercased and joined with `_`: no tree says it")
-            ac = lx.add("act_" + ident(aid), "Act", gf_str("[" + "_".join(hw) + "]"), hl)
-            for i in ins:
-                lx.add("inp_" + ident(aid, i), f"Inp {ac}", lin_words(i), r["line"])
-            for ar, at in g.get("sig refuses", []):
-                rs = [word_of[x.args[0].name] for x in elems(at.args[0])]
-                lx.refusal_order[key] = rs
-                for w in rs:
-                    lx.refusal_of[lx.add("rfs_" + ident(aid, [w]), f"Rfs {ac}", gf_str(w), ar["line"])] = (key, w)
-            decided.append("a signature's answers and refuses lines belong to the call line above them in the same "
-                           "fence: no tree holds the three lines as one")
-            for ar, at in g.get("sig answers", []):
-                arms = []
-                for arm in elems(at.args[0]):
-                    if arm.name == "ArmName":
-                        w = words_of(arm.args[0], word_of)
-                        if len(w) == 1 and w[0] in members:
-                            lx.add("pay_" + ident(aid, w), f"Pay {ac}", gf_str(w[0]), ar["line"])
-                        elif tuple(w) in fields:
-                            decided.append("an answer arm is read as a member (a word some Projection line under a Kind: "
-                                           "Member entry spells) or else as a field of a record, by its words")
-                            rc, rw, _ = fields[tuple(w)]
-                            lx.add("pay_" + ident(aid, w), f"Pay {ac}",
-                                   f"owned {lin_words(rw)} ({lin_words(w)})", ar["line"])
-                        else:
-                            lx.problems.append(f"line {ar['line']}: the answer `{' '.join(w)}` is neither a member "
-                                               "a Projection line declares nor a field of a record")
-                        arms.append(" ".join(w))
-                    else:
-                        nm = word_of[arm.args[0].name]
-                        fl = [words_of(f, word_of) for f in elems(arm.args[1])]
-                        owner = {fields[tuple(f)][0] for f in fl if tuple(f) in fields}
-                        if len(owner) != 1 or any(tuple(f) not in fields for f in fl) or not 2 <= len(fl) <= 4:
-                            lx.problems.append(f"line {ar['line']}: the answer `{nm}(...)` names fields of no one "
-                                               "record, or other than two to four")
-                        else:
-                            rw = fields[tuple(fl[0])][1]
-                            call = {2: "and2", 3: "and3", 4: "and4"}[len(fl)]
-                            lx.add("pay_" + ident(aid, [nm]), f"Pay {ac}",
-                                   f"owned {lin_words(rw)} ({call} " + " ".join(f"({lin_words(f)})" for f in fl) + ")",
-                                   ar["line"])
-                        arms.append(nm)
-                lx.answer_arms[key] = arms
-    return lx
+                lx.problems.append(f"line {r['no']}: `{w}` is cited from Shared vocabulary and no `Term {w}:` line is there")
+    # the members: the Projection lines of an entry whose Kind is Member
+    for e, t in trees["entries"]:
+        if t.name == "EntryOf" and t.args[1].name == "KMember":
+            for ln in elems(t.args[2]):
+                if ln.name == "EProj":
+                    w = word_of[ln.args[0].name]
+                    mc = lx.add("mem_" + ident([w]), "Mem", gf_str(w), by_entry[e][0]["no"])
+                    lx.mem_word[mc] = w
+
+
+def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_of: dict[str, str]) -> None:
+    """The constants an action's entry makes: the action (its heading's words, its signature's identifier), its
+    inputs, its refusals in the order of its refuses line, and its answers."""
+    def sn(s: Tree) -> list[str]:
+        out = [word_of[s.args[0].name]]
+        return out + sn(s.args[1]) if s.name == "SnakeMore" else out
+
+    def fl_fields(t: Tree) -> list[str]:
+        return [t.args[1].name, t.args[2].name] if t.name == "FLTwo" else [t.args[1].name] + fl_fields(t.args[2])
+    for e, t in ops:
+        hl = by_entry[e][0]["no"]
+        hw = words_of(t.args[0].args[0], word_of)
+        c, a, *r = t.args[1].args
+        aid = sn(c.args[0])
+        key = "_".join(aid)
+        ins = [sn(x) for x in elems(c.args[1])]
+        ac = lx.add("act_" + ident(aid), "Act", gf_str("[" + "_".join(hw) + "]"), hl)
+        for i in ins:
+            lx.add("inp_" + ident(aid, i), f"Inp {ac}", lin_words(i), hl)
+        rs = [word_of[x.args[0].name] for x in elems(r[0].args[0])] if r else []
+        lx.refusal_order[key] = rs
+        for w in rs:
+            lx.refusal_of[lx.add("rfs_" + ident(aid, [w]), f"Rfs {ac}", gf_str(w), hl)] = (key, w)
+        arms = []
+        for arm in elems(a.args[0]):
+            if arm.name == "ArmMem":
+                w = lx.mem_word[arm.args[0].name]
+                lx.add("pay_" + ident(aid, [w]), f"Pay {ac}", gf_str(w), hl)
+                arms.append(w)
+            elif arm.name == "ArmFld":
+                _, rw, fw = lx.fld_info[arm.args[1].name]
+                lx.add("pay_" + ident(aid, fw), f"Pay {ac}", f"owned {lin_words(rw)} ({lin_words(fw)})", hl)
+                arms.append(" ".join(fw))
+            else:
+                nm = lx.mem_word[arm.args[0].name]
+                fs = fl_fields(arm.args[2])
+                if not 2 <= len(fs) <= 4:
+                    lx.problems.append(f"line {hl}: the answer `{nm}(...)` names other than two to four fields")
+                else:
+                    _, rw, _ = lx.fld_info[fs[0]]
+                    call = {2: "and2", 3: "and3", 4: "and4"}[len(fs)]
+                    lx.add("pay_" + ident(aid, [nm]), f"Pay {ac}",
+                           f"owned {lin_words(rw)} ({call} " + " ".join(f"({lin_words(lx.fld_info[f][2])})" for f in fs) + ")", hl)
+                arms.append(nm)
+        lx.answer_arms[key] = arms
 
 
 def write_lexicon(lx: Lexicon, out: Path) -> Path:
@@ -501,8 +528,8 @@ def typed(page: Path, keep: Path | None = None) -> dict:
     text = page.read_text(encoding="utf-8")
     doc = ir.parse(page, ROOT)
     lp = lines_pass(text, keep)
-    decided: list[str] = []
-    lx = build_lexicon(lp["rows"], lp["word_of"], decided)
+    decided: list[str] = []          # what typed.py decides beside carrying trees: empty, since an entry and a signature are trees
+    lx = lp["lx"]
     pgf = write_lexicon(lx, keep)
     rows = rules_pass(doc, pgf)
     left = [r for r in rows if r["family"] in LEFT_TO_OTHERS]
@@ -530,7 +557,8 @@ def typed(page: Path, keep: Path | None = None) -> dict:
     one_tree = [r for r in typed_rules if all(p["verdict"] == "one tree" and p.get("prints back") for p in r["parts"])]
     return {
         "page": str(page.relative_to(ROOT)) if page.is_absolute() and ROOT in page.parents else str(page),
-        "lines": {"count": len(lp["rows"]), "one tree": sum(1 for r in lp["rows"] if r["trees"] == 1),
+        "lines": {"rows": lp["rows"], "entries": lp["entries"],
+                  "count": len(lp["rows"]), "one tree": sum(1 for r in lp["rows"] if r["trees"] == 1),
                   "print back": sum(1 for r in lp["rows"] if r.get("prints back")),
                   "failed": [r for r in lp["rows"] if r["trees"] != 1 or not r.get("prints back")]},
         "lexicon": {"constants": len(lx.abs), "problems": lx.problems, "refusal order": lx.refusal_order,
@@ -595,8 +623,7 @@ def say(page: Path, sentences: list[str], keep: Path | None = None) -> dict[str,
         out = Path(d) if keep is None else keep
         out.mkdir(parents=True, exist_ok=True)
         lp = lines_pass(page.read_text(encoding="utf-8"), out)
-        lx = build_lexicon(lp["rows"], lp["word_of"], [])
-        return parse_sentences(write_lexicon(lx, out), sentences)
+        return parse_sentences(write_lexicon(lp["lx"], out), sentences)
 
 
 def main(argv: list[str]) -> int:
