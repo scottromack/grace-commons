@@ -403,7 +403,7 @@ test("the printed runner: a check that finds none ends the action with not-known
   assert.equal(missing.shown.length, 1);
 });
 
-test("the printed runner (owed_made): an action that answers has made every call its calls' answers owed, a follow-up's answer is kept apart from the step's own, and an on end call's is neither", () => {
+test("the printed runner (all_owed_once): an action that answers has made every call its calls' answers owed, a follow-up's answer is kept apart from the step's own, and an on end call's is neither", () => {
   const a = ask("a"), onend = ask("child-end"), follow = ask("follow"), nested = ask("nested");
   const owed = (q: any) => q.action === "a" ? [onEnd(onend), followUp(follow)] : q.action === "child-end" ? [onEnd(nested)] : [];
   const r = loop([() => make(a), (d) => answer(d[0])], (q) => ({ tag: "ok", value: `ans-${q.action}` }), owed);

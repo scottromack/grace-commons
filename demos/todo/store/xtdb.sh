@@ -27,7 +27,7 @@ start() {
   done
   echo "XTDB did not start" >&2; docker logs "$(name "$XTDB_PORT")" 2>&1 | tail -5 >&2; stop; return 1
 }
-stop() { docker rm -f "$(name "$XTDB_PORT")" >/dev/null 2>&1 || true; }
+stop() { docker rm -fv "$(name "$XTDB_PORT")" >/dev/null 2>&1 || true; }
 free_port() {
   for p in $(seq 5439 5458); do
     held "$p" || { echo "$p"; return 0; }

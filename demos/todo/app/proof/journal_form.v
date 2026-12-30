@@ -2,8 +2,9 @@
    commit order, numbered 1, 2, 3 and on. Lost, doubled, misnumbered, misordered, misfiled, reworded and extra records
    each break the equation. The numbering is Event Log's own: a row for each stream holds the next number, is read with
    the action, and is written in the same batch (demos/todo/event-log, `append`).
-   Not claimed here: that the app appends to Event Log, which it does not yet (demos/todo/CORNERS.md, the stand-in journals);
-   no page and no count names the journal bond as proved for the app. *)
+   Not claimed here: that the app's calls are these appends. The app appends to Event Log, each of its three journals a stream
+   (gen/shared_todo_journals.ts; grace-commons a2b57d66), and what is not proved is that those appends are the equation's: no page and
+   no count names the journal bond as proved for the app. *)
 Require Import Stdlib.Lists.List Stdlib.Arith.Arith Stdlib.Bool.Bool Stdlib.micromega.Lia.
 Import ListNotations.
 Section Journal.

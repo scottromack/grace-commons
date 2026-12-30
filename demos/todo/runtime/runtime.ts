@@ -268,6 +268,15 @@ export const stepRt = {
   items: (v: unknown): unknown[] => (Array.isArray(v) ? v : []),
   // the value's text with the suffix taken off where it ends in it (Term scope length)
   dropSuffix: (suffix: string, v: unknown) => (String(v).endsWith(suffix) ? String(v).slice(0, -suffix.length) : String(v)),
+  // the values in code-point order of their text (Bonds Key 32; Execution Contract Logic confinement 10)
+  ordered: (vs: readonly unknown[]): unknown[] => [...vs].sort((a, b) => {
+    const x = [...String(a)], y = [...String(b)];
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+      const d = x[i].codePointAt(0)! - y[i].codePointAt(0)!;
+      if (d) return d;
+    }
+    return x.length - y.length;
+  }),
   // the values' text, one after another (Term list scope: `<list id>:<standing>`)
   join: (vs: readonly unknown[]) => vs.map(String).join(""),
   // the record of a list an answer holds whose field is the value, or nothing

@@ -87,6 +87,10 @@ export interface Runtime {
    */
   readonly dropSuffix: ((...args: any[]) => any);
   /**
+   * the values in code-point order of their text (Bonds Key 32; Execution Contract Logic confinement 10)
+   */
+  readonly ordered: ((...args: any[]) => any);
+  /**
    * the value is nothing: an input the call omits, or no record a find answers
    */
   readonly isAbsent: ((...args: any[]) => any);

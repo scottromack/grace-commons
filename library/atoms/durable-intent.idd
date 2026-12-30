@@ -167,7 +167,7 @@ Steps:
    ```
    open step 1.1: [Open] MUST validate act key, actor reference and credential as not blank per Primitive policies, and no other input as not blank: intent data is sized into the intent payload and written as given, blank included (open step 1.3).
    open step 1.2: IF caller kind EQUALS service THEN [Open] MUST land invalid-request.
-   open step 1.3: [Open] MUST size intent payload and the kind's largest record per Primitive policy 12, for a kind in the bindings table (open step 1.9).
+   open step 1.3: [Open] MUST size intent payload and, for a kind in the bindings table, the kind's largest record, per Primitive policy 12 (open step 1.9).
    open step 1.4: IF the sized intent payload EXCEEDS the substrate's max payload size OR the sized largest record EXCEEDS the substrate's max payload size THEN [Open] MUST land invalid-request.
    open step 1.5: A step-1 refusal MUST write nothing.
    open step 1.6: [Open] MUST NOT acquire the critical section BEFORE reading open invocations at `(kind, act key)` from the journal.
@@ -525,7 +525,7 @@ Primitive policy 9: intent data MUST carry the invocation's parameters and pairi
 Primitive policy 10: intent data MUST NOT carry a field the substrate or the constituent stamps or mints.
 Primitive policy 10a: intent data MUST NOT carry a field named for invocation id, kind and act key, the fields the intent payload adds to intent data.
 Primitive policy 10b: outcome data MUST NOT carry a field named for invocation id, intent event id, kind and act key, the fields the outcome payload adds to outcome data.
-Primitive policy 10c: outcome data MUST NOT carry a field named for recovery, acting actor reference, resolving actor and supersedes, the fields a closing adds to outcome data in the outcome shape.
+Primitive policy 10c: The adopter MUST NOT pass [Close] outcome data carrying a field named for recovery, acting actor reference, resolving actor and supersedes, the fields a closing adds to outcome data in the outcome shape.
 Primitive policy 11: The composition MUST write invocation id, kind and act key into EVERY record the composition appends.
 Primitive policy 11a: The composition MUST write intent event id into EVERY record of the invocation but the intent.
 Primitive policy 12: [Open] MUST size intent payload and, for a kind in the bindings table, the kind's largest record, each separately, against the substrate's max payload size as the substrate measures a payload (open step 1.9).
@@ -558,7 +558,7 @@ Term aged: an open intent for which now DOES NOT PRECEDE examine edge — every 
 
 Term largest record: the largest of the closings the sweep and [Resolve] write for a kind, as the substrate measures a payload — the recovered outcome, built from outcome envelope, the `<kind>.escalated` record, built from intent candidates cap, and an operator's closing of either, an abandonment included (only an operator abandons: Term state projection), which adds resolving actor and supersedes (Primitive policy 10c, Which closing stands 2).
 
-Term as the substrate measures a payload: the serialized envelope `{action_ref, actor_ref, attestation_id, data}` with data as the record carries it, the invocation id, kind and act key of Primitive policy 11 and the intent event id of a closing included, and with an actor reference at reference length cap (the writer's, whether the caller's, the service identity's or the operator's, which the substrate refuses beyond that cap), the substrate's attestation id width, and the framing. The sweep's two closings — the recovered outcome (outcome payload plus recovery, acting actor reference) and the escalation (invocation id, intent event id, kind, act key and database candidates, plus recovery and acting actor reference) — and the operator's closings through [Resolve] (either of the two with resolving actor and supersedes added, and an abandonment, which carries its cause, the longest word of Escalation's closed Term cause, with recovery, acting actor reference, resolving actor and supersedes (Term outcome shape)) are sized separately, each reference at reference length cap, the invocation id, act key, intent event id and supersedes among them; the bound is the largest.
+Term as the substrate measures a payload: the serialized envelope `{action_ref, actor_ref, attestation_id, data}` with data as the record carries it, the invocation id, kind and act key of Primitive policy 11 and the intent event id of a closing included, and with an actor reference and the invocation id each at reference length cap (the actor reference the writer's, whether the caller's, the service identity's or the operator's, which the substrate refuses beyond that cap), the substrate's attestation id width, and the framing. The sweep's two closings — the recovered outcome (outcome payload plus recovery, acting actor reference) and the escalation (invocation id, intent event id, kind, act key and database candidates, plus recovery and acting actor reference) — and the operator's closings through [Resolve] (either of the two with resolving actor and supersedes added, and an abandonment, which carries its cause, the longest word of Escalation's closed Term cause, with recovery, acting actor reference, resolving actor and supersedes (Term outcome shape)) are sized separately, each reference at reference length cap, the invocation id, act key, intent event id and supersedes among them; the bound is the largest.
 
 ```
 Primitive policy 19: IF position EQUALS intent THEN invalid-credential MUST pass through unchanged with nothing written.
@@ -804,7 +804,7 @@ Check 2.4: An auditor MUST read supersession transitively PER the section titled
 Check 2.5: An auditor MUST read EVERY outcome whose intent is inside the horizon as EXACTLY ONE OF the three outcome shapes.
 Check 2.6: An auditor MUST report an outcome whose intent is inside the horizon and which matches no outcome shape as a failure to conform.
 ```
-Term outcome shape: recovery absent, with no acting actor reference, resolving actor or supersedes, and actor reference set to the intent's actor reference; recovery set to true with resolving actor, actor reference set to resolving actor, acting actor reference set to the intent's actor reference, whether or not a `<kind>.recovery_intended` precedes it; recovery set to true without resolving actor, actor reference set to the service identity of the start the record was written under (External check 8), acting actor reference set to the intent's actor reference, preceded by one or more `<kind>.recovery_intended` naming the same invocation id.
+Term outcome shape: recovery absent, with no acting actor reference, resolving actor or supersedes, and actor reference set to the intent's actor reference; recovery set to true with resolving actor, actor reference set to resolving actor, acting actor reference set to the intent's actor reference, whether or not a `<kind>.recovery_intended` precedes it; recovery set to true without resolving actor or supersedes, actor reference set to the service identity of the start the record was written under (External check 8), acting actor reference set to the intent's actor reference, preceded by one or more `<kind>.recovery_intended` naming the same invocation id.
 
 #### External checks
 
@@ -909,7 +909,7 @@ Term supersedes: the field of a closing [Resolve] writes over an existing record
 
 Term resolving actor: the operator's actor reference, carried by a closing record an operator writes through [Resolve].
 
-Term recovery: a closing record's flag, set to true on the sweep's recovered outcome (Term recovered outcome payload) and on every closing an operator writes through [Resolve], and absent on the invocation's own outcome (Term outcome shape).
+Term recovery: a closing record's flag, set to true on the sweep's recovered outcome (Term recovered outcome payload), on the sweep's `<kind>.escalated` record and on every closing an operator writes through [Resolve], and absent on the invocation's own outcome (Term outcome shape).
 
 Term readable intent: an intent record within the keep the atom's journal need asked, from the record's append to the record's retention end.
 
@@ -950,8 +950,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2026-12-30 — Final Critique 38, a delta round, frozen at e7569ab3 — foundational count 1, not clean
-foundational: 2026-12-30 — Final Critique 38 — Term as the substrate measures a payload sized only the actor reference and the attestation id at a stated width, so the invocation id, act key, intent event id and supersedes of a closing had none, and one build sized the largest record under the substrate's max payload size and started where another sized it over and refused the start (Primitive policy 12, Primitive policy 13a, open step 1.4)
+last gate: 2026-12-30 — Final Critique 39, a delta round, frozen at 8265032b — foundational count 1, not clean
+foundational: 2026-12-30 — Final Critique 39 — Term as the substrate measures a payload gave the closings' invocation id the reference length cap but the intent payload's invocation id no width, so one build sized the intent payload with the id at the cap and answered invalid-request where another sized it at the host's id and admitted the act (open step 1.4, Primitive policy 12, Term as the substrate measures a payload)
 retired labels: 7
 open: none
 ```
