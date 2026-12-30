@@ -29,8 +29,9 @@ const VERSION = "CAST(_system_from AS VARCHAR)";
  *  time starts at its commit's system time, and that time ran ahead of XTDB's own clock at a later query (unit `build:
  *  the XTDB store passes ten runs in a row, two atoms`, 2026-12-01: a commit stamped 42 ms after the next query's
  *  CURRENT_TIMESTAMP): at the valid time now, a fresh write read as absent and a fresh delete as standing. At the end of
- *  valid time a read answers what the commits up to its snapshot wrote, and waits for nothing. */
-const VALID = "FOR VALID_TIME AS OF TIMESTAMP '9999-12-31T23:59:59Z'";
+ *  valid time a read answers what the commits up to its snapshot wrote, and waits for nothing. XTDB's own list of
+ *  commits, xt.txs, is a table like the others, so it is read there too (./proof/11). */
+export const VALID = "FOR VALID_TIME AS OF TIMESTAMP '9999-12-31T23:59:59Z'";
 /** A connection that broke: the database's answer never reached us. */
 const LOST = /CONNECTION_(CLOSED|ENDED|DESTROYED)|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED/;
 
@@ -120,7 +121,7 @@ export class XtdbStore implements Store {
 
   async snapshotAt(position: number): Promise<Snapshot> {
     if (!Number.isSafeInteger(position)) throw new Unavailable(`not a commit position: ${position}`);
-    const rows = await this.read(this.sql, `SELECT CAST(system_time AS VARCHAR) AS t FROM xt.txs WHERE _id = ${position} AND committed = true`, [], true);
+    const rows = await this.read(this.sql, `SELECT CAST(system_time AS VARCHAR) AS t FROM xt.txs ${VALID} WHERE _id = ${position} AND committed = true`, [], true);
     if (!rows.length) throw new Unavailable(`no commit at ${position}`);
     const asOf = String(rows[0].t).replace(/\[UTC\]$/, "");
     return { name: `asof:${asOf}`, asOf } as XSnap;
@@ -250,7 +251,7 @@ export class XtdbStore implements Store {
   }
 
   async positions(): Promise<number[]> {
-    const rows = await this.read(this.sql, `SELECT _id FROM xt.txs WHERE committed = true ORDER BY _id`, [], true);
+    const rows = await this.read(this.sql, `SELECT _id FROM xt.txs ${VALID} WHERE committed = true ORDER BY _id`, [], true);
     return rows.map((r) => Number(r._id));
   }
 
