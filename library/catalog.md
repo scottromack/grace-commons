@@ -70,7 +70,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs outcome.
 
-**[Credential](./atoms/credential.idd)** (1142 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
+**[Credential](./atoms/credential.idd)** (1159 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify; follow-up Verify.
 
@@ -114,7 +114,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints event type id. Offers key event type id.
 
-**[Favorite](./atoms/favorite.idd)** (487 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
+**[Favorite](./atoms/favorite.idd)** (459 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
 - Needs key actor id; key item.
 
@@ -134,7 +134,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Offers lock opaque.
 
-**[Legal Hold](./atoms/legal-hold.idd)** (814 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
+**[Legal Hold](./atoms/legal-hold.idd)** (738 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
 
 - Mints hold id. Needs key actor id. Offers key hold id.
 
