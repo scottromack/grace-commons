@@ -165,7 +165,7 @@ the deployment must draw a n from a cryptographically secure random source: Gift
 # outside every app action, and stays named. Every other declaration of the file is a joining line not printed.
 demos/todo/store/runner.ts *: host — the target's one machine, the same for every atom; it holds no word of Shared Todo
 demos/todo/app/app.ts import ./gen/shared_todo_flow.js: host — imports the printed module
-demos/todo/app/app.ts import ./gen/shared_todo_owed.js: host — imports the printed module
+demos/todo/app/app.ts import ./gen/shared_todo_owing.js: host — imports the printed module
 demos/todo/app/app.ts import ./gen/shared_todo_service.js: host — imports the printed module
 demos/todo/app/app.ts import ./gen/shared_todo_draws.js: host — imports the printed module's list of the draws the page names
 demos/todo/app/app.ts import ../store/runner.js: host — the host's machine
