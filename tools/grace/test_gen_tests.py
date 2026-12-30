@@ -180,6 +180,10 @@ def atom_runs_tests() -> list[str]:
                  "| none | `react(\"ana\", \"post-41\", \"wow\")` | a fine thing | unchanged |", "an Answer in no form"),
                 ("| (ana, post-41, like, 2026-12-01, held) | `count(\"\")` |", "| (ana, post-41, like, 2026-12-01, held) | `tally(\"\")` |", "a Run in no form"),
                 ("| none | `react(\"ana\", \"   \", \"like\")` |", "| none | `react(\"ana\", \"   \")` |", "an input short"),
+                ("| `count(\"post-41\")` | (angry, 1); (like, 2) |", "| `count(\"post-41\")` | angry 1, like 2 |", "an element of two fields in the old form, its values joined by a space"),
+                ("| `count(\"post-41\")` | (angry, 1); (like, 2) |", "| `count(\"post-41\")` | (angry, 1, 2); (like, 2) |", "an element with a value too many"),
+                ("| `count(\"post-41\")` | (angry, 1); (like, 2) |", "| `count(\"post-41\")` | (angry, 1), (like, 2) |", "elements of two fields joined by a comma"),
+                ("| `look_up(\"ana\", \"post-41\")` | angry, love |", "| `look_up(\"ana\", \"post-41\")` | angry love |", "an element of one field with a space in it"),
                 ("The runs of react, with reaction set like, love, angry; item cap 3:", "The runs of react, with colour set blue; item cap 3:", "a setting in no form")):
             p = Path(d) / "reaction.idd"
             if old not in text:
