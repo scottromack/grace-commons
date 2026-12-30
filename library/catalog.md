@@ -134,7 +134,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Offers lock opaque.
 
-**[Legal Hold](./atoms/legal-hold.idd)** (814 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
+**[Legal Hold](./atoms/legal-hold.idd)** (738 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
 
 - Mints hold id. Needs key actor id. Offers key hold id.
 
