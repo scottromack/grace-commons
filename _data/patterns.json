@@ -542,7 +542,7 @@
  "notification": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 8,
   "kind": "atom",
   "models": {
@@ -551,7 +551,7 @@
    "twins": 35
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-30",
   "title": "Notification"
  },
  "notification-preference": {
