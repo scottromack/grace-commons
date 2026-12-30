@@ -634,8 +634,9 @@ The runs of reopen task, made as the runs of add task are.
 |---|---|---|---|
 | ana has the list home; home holds milk, eggs; milk is done | ana: reopen task(home, milk) | ok | home reads: 1 milk, 2 eggs |
 | ana has the list home; home holds milk, eggs; bo is on home; milk is done by bo | ana: reopen task(home, milk) | ok | home reads: 1 milk, 2 eggs |
+| ana has the list home; home holds milk, eggs; bo is on home; milk is done | bo: reopen task(home, milk) | ok | home reads: 1 milk, 2 eggs |
 | ana has the list home; home holds milk, eggs | ana: reopen task(home, milk) | not-done | unchanged |
-| ana has the list home; home holds milk; milk is done; another milk is added | ana: reopen task(home, the done milk) | duplicate-active | unchanged |
+| ana has the list home; home holds milk; milk is done; another milk is added | ana: reopen task(home, the first milk) | duplicate-active | unchanged |
 | ana has the list home; home holds milk, eggs; milk is done; a week and a second pass | ana: reopen task(home, milk) | not-known | unchanged |
 | ana has the list home; home holds milk, eggs | ana: reopen task(home, a task no one added) | not-known | unchanged |
 | ana has the list home; home holds milk; milk is done; bo is signed in | bo: reopen task(home, milk) | denied | unchanged |
@@ -665,6 +666,8 @@ The runs of restore task, made as the runs of add task are; a task is given back
 | ana has the list home; home holds milk, eggs, tea; eggs is removed | ana: restore task(home, eggs) | ok | home reads: 1 milk, 2 eggs, 3 tea |
 | ana has the list home; home holds milk, eggs; milk is done; milk is removed; a week and a second pass | ana: restore task(home, milk) | ok | home reads: 2 eggs |
 | ana has the list home; home holds milk, eggs | ana: restore task(home, a task no one added) | not-known | unchanged |
+| ana has the list home; home holds milk | ana: restore task(home, milk) | not-removed | unchanged |
+| ana has the list home; home holds milk; milk is removed; another milk is added | ana: restore task(home, the first milk) | duplicate-active | unchanged |
 | ana has the list home; home holds milk; milk is removed; bo is on home | bo: restore task(home, milk) | denied | unchanged |
 | ana has the list home; home holds milk; milk is removed; bo is signed in | bo: restore task(home, milk) | denied | unchanged |
 | ana has the list home; home holds milk; milk is removed | no session: restore task(home, milk) | invalid | unchanged |

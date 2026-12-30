@@ -57,10 +57,10 @@ class Stand {
       this.tasks.set(w, { list, id });
     }
   }
-  /** a second task of the same words, added while the first (done) stands: the first is then `the done <words>` */
+  /** a second task of the same words, added while the first (done) stands: the first is then `the first <words>` */
   async again(words: string): Promise<void> {
     const first = this.tasks.get(words)!;
-    this.tasks.set(`the done ${words}`, first);
+    this.tasks.set(`the first ${words}`, first);
     const id = this.ok(await act(this.s, this.deps(), "add task", await this.session(this.lists.get(first.list)!.author),
       { "list id": this.lists.get(first.list)!.id, description: words }));
     this.tasks.set(words, { list: first.list, id });
@@ -647,7 +647,7 @@ test("given ana has the list home, when no one calls delete list on home, then i
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home and home holds milk and eggs, when ana calls read my lists , then it answers the lists: home (by ana, 2 pending) and nothing changes", async () => {
+test("given ana has the list home and home holds milk and eggs, when ana calls read my lists, then it answers the lists: home (by ana, 2 pending) and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -659,7 +659,7 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list work and ana has the list home, when ana calls read my lists , then it answers the lists: work (by ana, 0 pending), home (by ana, 0 pending) and nothing changes", async () => {
+test("given ana has the list work and ana has the list home, when ana calls read my lists, then it answers the lists: work (by ana, 0 pending), home (by ana, 0 pending) and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.has("ana", "work");
@@ -671,7 +671,7 @@ test("given ana has the list work and ana has the list home, when ana calls read
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home and bo has the list work, when ana calls read my lists , then it answers the lists: home (by ana, 0 pending) and nothing changes", async () => {
+test("given ana has the list home and bo has the list work, when ana calls read my lists, then it answers the lists: home (by ana, 0 pending) and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -683,7 +683,7 @@ test("given ana has the list home and bo has the list work, when ana calls read 
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, bo has the list work and bo is on home, when bo calls read my lists , then it answers the lists: work (by bo, 0 pending), home (by ana, 0 pending) and nothing changes", async () => {
+test("given ana has the list home, bo has the list work and bo is on home, when bo calls read my lists, then it answers the lists: work (by bo, 0 pending), home (by ana, 0 pending) and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -696,7 +696,7 @@ test("given ana has the list home, bo has the list work and bo is on home, when 
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, home holds milk, eggs, bread and jam, bread is done and jam is removed, when ana calls read my lists , then it answers the lists: home (by ana, 2 pending) and nothing changes", async () => {
+test("given ana has the list home, home holds milk, eggs, bread and jam, bread is done and jam is removed, when ana calls read my lists, then it answers the lists: home (by ana, 2 pending) and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -710,7 +710,7 @@ test("given ana has the list home, home holds milk, eggs, bread and jam, bread i
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana is signed in, when ana calls read my lists , then it answers no lists and nothing changes", async () => {
+test("given ana is signed in, when ana calls read my lists, then it answers no lists and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.person("ana");
@@ -721,7 +721,7 @@ test("given ana is signed in, when ana calls read my lists , then it answers no 
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home and home is deleted, when ana calls read my lists , then it answers no lists and nothing changes", async () => {
+test("given ana has the list home and home is deleted, when ana calls read my lists, then it answers no lists and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -733,7 +733,7 @@ test("given ana has the list home and home is deleted, when ana calls read my li
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, when no one calls read my lists , then it answers invalid and nothing changes", async () => {
+test("given ana has the list home, when no one calls read my lists, then it answers invalid and nothing changes", async () => {
   // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -1193,6 +1193,20 @@ test("given ana has the list home, home holds milk and eggs, bo is on home and m
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null }, { place: 2, words: "eggs", note: null, doneBy: null }]);
 });
 
+test("given ana has the list home, home holds milk and eggs, bo is on home and milk is done, when bo calls reopen task on home with milk, then it answers ok and home reads 1 milk, 2 eggs", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  await w.joins("bo", "home");
+  await w.done("milk");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  w.ok(out);
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null }, { place: 2, words: "eggs", note: null, doneBy: null }]);
+});
+
 test("given ana has the list home and home holds milk and eggs, when ana calls reopen task on home with milk, then it answers not-done and nothing changes", async () => {
   // rules: 
   const w = await Stand.make();
@@ -1205,7 +1219,7 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, home holds milk, milk is done and another milk is added, when ana calls reopen task on home with the done milk, then it answers duplicate-active and nothing changes", async () => {
+test("given ana has the list home, home holds milk, milk is done and another milk is added, when ana calls reopen task on home with the first milk, then it answers duplicate-active and nothing changes", async () => {
   // rules: 
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -1214,7 +1228,7 @@ test("given ana has the list home, home holds milk, milk is done and another mil
   await w.again("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("the done milk") });
+  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("the first milk") });
   assert.equal(w.refused(out), "duplicateActive");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1411,6 +1425,32 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   const before = await w.everything();
   const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": "no such task" });
   assert.equal(w.refused(out), "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and home holds milk, when ana calls restore task on home with milk, then it answers not-removed and nothing changes", async () => {
+  // rules: Bonds Key 33, Key 34
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  assert.equal(w.refused(out), "notRemoved");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, home holds milk, milk is removed and another milk is added, when ana calls restore task on home with the first milk, then it answers duplicate-active and nothing changes", async () => {
+  // rules: Bonds Key 33, Key 34
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.takesOut("milk");
+  await w.again("milk");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("the first milk") });
+  assert.equal(w.refused(out), "duplicateActive");
   assert.deepEqual(await w.everything(), before);
 });
 

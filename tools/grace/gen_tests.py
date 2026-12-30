@@ -1747,10 +1747,10 @@ class Stand {{
       this.tasks.set(w, {{ list, id }});
     }}
   }}
-  /** a second task of the same words, added while the first (done) stands: the first is then `the done <words>` */
+  /** a second task of the same words, added while the first (done) stands: the first is then `the first <words>` */
   async again(words: string): Promise<void> {{
     const first = this.tasks.get(words)!;
-    this.tasks.set(`the done ${{words}}`, first);
+    this.tasks.set(`the first ${{words}}`, first);
     const id = this.ok(await act(this.s, this.deps(), "add task", await this.session(this.lists.get(first.list)!.author),
       {{ "list id": this.lists.get(first.list)!.id, description: words }}));
     this.tasks.set(words, {{ list: first.list, id }});
@@ -1994,6 +1994,9 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
     elif ans == "no lists":
         body.append("  assert.deepEqual(w.shapeLists(w.ok(out)), []);")
     elif m2 := re.fullmatch(r"the lists: (.+)", ans):
+        for item in split_top(m2[1]):
+            if not re.fullmatch(r".+ \(by \w+, \d+ pending\)", item):
+                raise Stop(f"a list of an Answer in no form (`<name> (by <person>, <n> pending)`): `{item}`")
         body.append(f"  assert.deepEqual(w.shapeLists(w.ok(out)), {js(split_top(m2[1]))});")
     elif m2 := re.fullmatch(r"the tasks: (.+)", ans):
         body.append(f"  assert.deepEqual(w.shape(w.ok(out)), [{', '.join(read_item(i) for i in split_top(m2[1]))}]);")
@@ -2015,6 +2018,9 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  assert.deepEqual(await w.reads({js(m3[1])}), [{', '.join(read_item(i) for i in split_top(m3[2]))}]);")
         elif m3 := re.fullmatch(r"(\w+)'s lists read: (.+)", fact):
             lists = [] if m3[2] == "none" else split_top(m3[2])
+            for item in lists:
+                if not re.fullmatch(r".+ \(by \w+, \d+ pending\)", item):
+                    raise Stop(f"a list of an After in no form (`<name> (by <person>, <n> pending)`): `{item}`")
             body.append(f"  assert.deepEqual(await w.listsOf({js(m3[1])}), {js(lists)});")
         elif m3 := re.fullmatch(r"(\w+) is gone", fact):
             body.append(f"  await w.gone({js(m3[1])});")
@@ -2027,7 +2033,7 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
     plain = ["a week and a second have passed" if f == "a week and a second pass" else f for f in plain]
     gv = plain[0] if len(plain) == 1 else ", ".join(plain[:-1]) + " and " + plain[-1]
     then = "nothing changes" if after.strip() == "unchanged" else after.strip().replace(" reads: ", " reads ")
-    name = (f"given {gv}, when {who if who != 'no session' else 'no one'} calls {action} {' '.join(said)}, "
+    name = (f"given {gv}, when {who if who != 'no session' else 'no one'} calls {action}{' ' + ' '.join(said) if said else ''}, "
             f"then it answers {ans} and {then}")
     cite = app_labels(action, None, calls)
     return f"test({js(name)}, async () => {{\n  // rules: {cite}\n" + "\n".join(body) + "\n});"
