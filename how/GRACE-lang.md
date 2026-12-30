@@ -619,6 +619,7 @@ Closed vocabulary 33: A writer MUST NOT write a division outside a definition.
 Closed vocabulary 34: A writer MUST declare a negative constant as a term.
 Closed vocabulary 35: The parser MUST read an effect verb that follows a modal in the sense Term effect verbs gives the verb.
 Closed vocabulary 36: The parser MUST read an action whose answers line carries one arm as answering that arm for every call the action admits.
+Closed vocabulary 37: The parser MUST read a rule that says what an action does, and a rule that says what an action answers other than a refusal, as a rule of the calls the action admits alone (Execution Contract Read 4).
 ```
 
 Term category: actor | record | record verb | value set | bound | cadence | term | qualifier | cited | composing pattern.
