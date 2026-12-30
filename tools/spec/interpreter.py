@@ -155,9 +155,11 @@ def equality_defs() -> list[dict]:
     z = lambda t, u: call("eqZ", t, u)
     return [
         F("eqZ", [("a", I32), ("b", I32)], B,
-          prim("math.even", prim("math.signum", prim("math.abs", prim("math.sub", a, b)))),
-          "whole numbers are equal where their difference is zero (Hydra's Rocq library defines equality.equal as an axiom, and so is not used)"),
-        F("gtZ", [("a", I32), ("b", I32)], B, z(prim("math.signum", prim("math.sub", a, b)), num(1)), "a is greater than b"),
+          prim("optionals.isNone", prim("math.div", num(1), prim("math.sub", a, b))),
+          "whole numbers are equal where their difference is zero: dividing by it answers none (Hydra's Rocq library defines equality.equal "
+          "as an axiom, and so is not used; the TypeScript library has no math.signum or math.even, the Rocq library has)"),
+        F("gtZ", [("a", I32), ("b", I32)], B, prim("optionals.isGiven", prim("lists.head", prim("math.range", b, a))),
+          "a is greater than b: the numbers from b up to a are some"),
         F("eqStr", [("a", S), ("b", S)], B,
           and_(z(prim("strings.length", a), prim("strings.length", b)),
                all_of(prim("lists.zipWith", lam("x", I32, lam("y", I32, z(x, y))), prim("strings.toList", a), prim("strings.toList", b)))),

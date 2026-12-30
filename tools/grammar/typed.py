@@ -571,6 +571,7 @@ def typed(page: Path, keep: Path | None = None) -> dict:
                   "failed": [r for r in lp["rows"] if r["trees"] != 1 or not r.get("prints back")]},
         "lexicon": {"constants": len(lx.abs), "problems": lx.problems, "refusal order": lx.refusal_order,
                     "answer arms": lx.answer_arms, "cited": lx.cited},
+        "words": lp["word_of"],                 # a word's constant (w_make) -> the page's own text (make), what a term carries
         "refusal rules out of order": order,
         "rules": {"typed": len(one_tree), "of": len(typed_rules), "of the design's 31": len(thirty_one),
                   "failed": [{"label": r["label"], "text": r["text"],
