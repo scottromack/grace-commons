@@ -278,7 +278,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints workflow id. Needs key actor id; journal workflow events. Offers key workflow id.
 
-**[Subscription](./atoms/subscription.idd)** (685 lines). Subscription records who wants to be told about what.
+**[Subscription](./atoms/subscription.idd)** (624 lines). Subscription records who wants to be told about what.
 
 - Mints subscription id. Offers key subscription id.
 
