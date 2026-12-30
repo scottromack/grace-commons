@@ -65,7 +65,7 @@ const card = (html: string, listId: string) => new RegExp(`<section id="list-${l
  *  its order: each person by their shown name, each pending invitation by its email and ", invited". */
 const circleWords = (html: string, listId: string) => {
   const pop = new RegExp(`<section id="sharing-${listId}" popover="auto".*?</section>`, "s").exec(html)?.[0] ?? "";
-  return [...pop.matchAll(/<li id="(?:person|invitation)-[^"]*"[^>]*>.*?<span class="min-w-0 truncate">([^<]*)<\/span>(<span data-badge)?/g)]
+  return [...pop.matchAll(/<li id="(?:person|invitation)-[^"]*"[^>]*>.*?<span class="min-w-0 wrap-anywhere">([^<]*)<\/span>(<span data-badge)?/g)]
     .map((m) => m[1] + (m[2] ? ", invited" : "")).join(", ");
 };
 const said = (html: string, id: string) => new RegExp(`id="${id}" role="status"[^>]*>([^<]*)<`).exec(html)?.[1];
@@ -1202,7 +1202,7 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   assert.doesNotMatch(g, /id="people-/);                                           // the header holds no circles now
   // in Sharing the name is printed beside the circle: the circle alone, hidden from a screen reader
   const sharing = new RegExp(`<section id="sharing-${id}".*?</section>`, "s").exec(g)![0];
-  assert.match(sharing, /<span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B<\/span><span class="min-w-0 truncate">bo@example\.com<\/span>/);
+  assert.match(sharing, /<span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B<\/span><span class="min-w-0 wrap-anywhere">bo@example\.com<\/span>/);
   assert.doesNotMatch(g, /tabindex|role="img"|group-focus-visible\/tip|data-tooltip/);
   // the stylesheet: one class each, the Tooltip's look, shown on hover alone, the words never hidden from a reader
   const css = readFileSync(new URL("./screen.css", import.meta.url), "utf8");
@@ -1317,7 +1317,7 @@ test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45
   // on Chores it is a person on the list, not offered; on Work it is offered, with its key mark and the lists it is on
   assert.doesNotMatch(card(page, chores), new RegExp(`id="kept-ai-${chores}-`));
   const line = new RegExp(`<li id="kept-ai-${work}-${agent}"[^>]*>(.*?)</li>`, "s").exec(card(page, work))?.[1] ?? "";
-  assert.match(line, /<span class="min-w-0 truncate">Claude<\/span>/);
+  assert.match(line, /<span class="min-w-0 wrap-anywhere">Claude<\/span>/);
   assert.match(line, />key active</);
   assert.match(line, />on Chores</);
   assert.match(line, new RegExp(`<input type="hidden" name="agent" value="${agent}"/><button id="add-kept-ai-${work}-${agent}"`));
