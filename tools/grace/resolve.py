@@ -2677,7 +2677,8 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     # step checks against the call's own answers. A clause ahead of `or none` or `one at most` is no branch of this form.
     arm_w = r"(?:an? |the )?([a-z][a-z-]*)"
     list_w = r"(an? [a-z]+ of one or more [a-z]+(?: [a-z]+)?)"
-    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere it answers {arm_w},", row)
+    # (`where that answers found,`, Shared Todo's sign in with a provider: `that` is the call the words before it name last)
+    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere (?:it|that) answers {arm_w},", row)
                if not row[:m.start()].rstrip().endswith("or,")]
     names = sorted({c.action for c in calls}, key=len, reverse=True)
     if names:

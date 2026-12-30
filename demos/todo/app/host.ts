@@ -11,16 +11,34 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 /** The verifier the link types' derivation function derives from the material: SHA-256, hex. */
 export const derive = (material: string): string => createHash("sha256").update(material, "utf8").digest("hex");
 
-/** Credential's Register of a link at the seam: the derivation function answers derived, with its verifier. The
- *  derivation registry (App permission 14): `password` by derivePassword and checkPassword, and `agent key` and a
- *  provider's credential by derive and its comparison. The emailed links are not credentials: Capability's digest of the
- *  link material is `derive` too (CALL_SEAM in app.ts). */
-export const registerSeam = (material: string) => ({ derivationFunction: { tag: "derived" }, derivedVerifier: derive(material) });
+/** A record's verifier as the printed code passes it: an option, `given` with the verifier or `none` (a connected account's). */
+const verifierOf = (v: any): string | undefined => (v && v.tag === "given" ? String(v.value) : undefined);
+const NONE_OPT = { tag: "none" };
+const given = (value: string) => ({ tag: "given", value });
 
-/** Credential's Verify of a link at the seam: the check function of the presented material, run for the verifier
- *  Verify names. */
+/** Credential's Register of a link at the seam: the derivation function answers derived, with its verifier. The
+ *  emailed links are not credentials: Capability's digest of the link material is `derive` too (CALL_SEAM in app.ts). */
+export const registerSeam = (material: string) => ({ checkFunctionNamed: true, derivationFunction: { tag: "derived" }, derivedVerifier: derive(material) });
+
+/** Credential's Verify of an `agent key` at the seam: the check function of the presented material, run for the
+ *  verifier Verify names; the type declares no renewal test, so no verifier of it is outdated. */
 export const verifySeam = (presented: string) => ({
-  checkFunction: (verifier: string) => (derive(presented) === verifier ? { tag: "match" } : { tag: "noMatch" }),
+  checkFunctionNamed: true,
+  checkFunction: (verifier: any) => (verifierOf(verifier) !== undefined && derive(presented) === verifierOf(verifier) ? { tag: "match" } : { tag: "noMatch" }),
+  renewalTest: (_verifier: any) => false,
+  derivedVerifierFromPresentedMaterial: (m: string) => given(derive(m)),
+});
+
+/** A connected account's credential type at the seam (a provider's, `google` or `github`): the provider's own check
+ *  names no derivation function, so Register takes no material and the credential carries no verifier; the check
+ *  matches only where the credential carries none and the material presented is the presented id (the provider
+ *  having proved the id to the host, App permission 15, 34). */
+export const registerProviderSeam = () => ({ checkFunctionNamed: true, derivationFunction: { tag: "noFunction" }, derivedVerifier: "" });
+export const verifyProviderSeam = (presentedId: string, presented: string) => ({
+  checkFunctionNamed: true,
+  checkFunction: (verifier: any) => (verifierOf(verifier) === undefined && presented === presentedId ? { tag: "match" } : { tag: "noMatch" }),
+  renewalTest: (_verifier: any) => false,
+  derivedVerifierFromPresentedMaterial: (_m: string) => NONE_OPT,
 });
 
 /** The password type's scrypt parameters: N 2^15, r 8, p 3 (OWASP's equal-strength row to N 2^17, r 8, p 1), 32 MiB a
@@ -51,13 +69,37 @@ export const checkPassword = (presented: string, verifier: string): boolean => {
   }
 };
 
+/** The renewal test of `password` (Credential Operation 89): outdated for a verifier today's derivation function did not
+ *  make at today's cost, a verifier of another form or other parameters. It reads the recorded verifier alone. */
+export const passwordOutdated = (verifier: string | undefined): boolean => {
+  if (verifier === undefined) return false;
+  const parts = verifier.split("$");
+  if (parts.length !== 6 || parts[0] !== "scrypt") return true;
+  const [N, r, p] = parts.slice(1, 4).map(Number);
+  return !(N === SCRYPT.N && r === SCRYPT.r && p === SCRYPT.p);
+};
+
+/** The password type's derivation function over the presented material: the verifier derived, or none where the
+ *  material is shorter than the deployment's minimum (the function refuses it). */
+const derivePasswordFrom = (material: string) => ([...material].length < declarations.passwordMinimum ? NONE_OPT : given(derivePassword(material)));
+
 /** Credential's Register of a password at the seam. */
-export const registerPasswordSeam = (material: string) => ({ derivationFunction: { tag: "derived" }, derivedVerifier: derivePassword(material) });
+export const registerPasswordSeam = (material: string) => ({ checkFunctionNamed: true, derivationFunction: { tag: "derived" }, derivedVerifier: derivePassword(material) });
 
 /** Credential's Verify of a password at the seam. */
 export const verifyPasswordSeam = (presented: string) => ({
-  checkFunction: (verifier: string) => (checkPassword(presented, verifier) ? { tag: "match" } : { tag: "noMatch" }),
+  checkFunctionNamed: true,
+  checkFunction: (verifier: any) => (verifierOf(verifier) !== undefined && checkPassword(presented, verifierOf(verifier)!) ? { tag: "match" } : { tag: "noMatch" }),
+  renewalTest: (verifier: any) => passwordOutdated(verifierOf(verifier)),
+  derivedVerifierFromPresentedMaterial: derivePasswordFrom,
 });
+
+/** Register and Verify by the credential type the call carries (the deployment's derivation registry, App permission 14):
+ *  `password`, `agent key`, and a provider's own value for a connected account. */
+export const registerSeamOf = (type: string, material: string) =>
+  type === "password" ? registerPasswordSeam(material) : type === "agent key" ? registerSeam(material) : registerProviderSeam();
+export const verifySeamOf = (type: string, presentedId: string, presented: string) =>
+  type === "password" ? verifyPasswordSeam(presented) : type === "agent key" ? verifySeam(presented) : verifyProviderSeam(presentedId, presented);
 
 /** Term link token: 128 bits from a cryptographically secure source, as 22 characters of unpadded base64url
  *  (App permission 13, App permission 23); an invitation's token material is drawn the same way (App permission 29,

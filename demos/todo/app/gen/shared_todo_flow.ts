@@ -2156,7 +2156,7 @@ export const flows = {
    }
   ],
   "answer": 2,
-  "answer rule": "App answer 3"
+  "answer rule": "the sign in row"
  },
  "sign in with a provider": {
   "session": false,
@@ -2182,6 +2182,10 @@ export const flows = {
   "checks": [],
   "calls": [
    {
+    "atom": "Credential",
+    "action": "Read"
+   },
+   {
     "atom": "Profile",
     "action": "Find By Email"
    },
@@ -2189,7 +2193,7 @@ export const flows = {
     "atom": "Credential",
     "action": "Read",
     "when": {
-     "call": 0,
+     "call": 1,
      "answers": "found"
     }
    },
@@ -2197,7 +2201,7 @@ export const flows = {
     "atom": "Credential",
     "action": "Register",
     "when": {
-     "call": 0,
+     "call": 1,
      "answers": "found"
     }
    },
@@ -2205,7 +2209,7 @@ export const flows = {
     "atom": "Actor Identity",
     "action": "Mint Actor Id",
     "when": {
-     "call": 0,
+     "call": 1,
      "answers": "none"
     }
    },
@@ -2213,7 +2217,7 @@ export const flows = {
     "atom": "Profile",
     "action": "Create",
     "when": {
-     "call": 0,
+     "call": 1,
      "answers": "none"
     }
    },
@@ -2221,7 +2225,7 @@ export const flows = {
     "atom": "Credential",
     "action": "Register",
     "when": {
-     "call": 0,
+     "call": 1,
      "answers": "none"
     }
    },
@@ -2234,7 +2238,7 @@ export const flows = {
     "action": "Issue"
    }
   ],
-  "answer": 7,
+  "answer": 8,
   "answer rule": "the sign in with a provider row"
  },
  "sign out": {

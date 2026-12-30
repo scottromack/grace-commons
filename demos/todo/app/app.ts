@@ -20,7 +20,7 @@ import { tools as connectorTools } from "./gen/shared_todo_connector.js";
 import * as clients from "./clients.js";
 import { PICKS, SETTINGS } from "./gen/shared_todo_atoms.js";
 import { streams } from "./gen/shared_todo_journals.js";
-import { declarations, derive, drawLinkToken, injection, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
+import { declarations, derive, drawLinkToken, injection, registerPasswordSeam, registerSeam, registerSeamOf, verifySeamOf, type Mail } from "./host.js";
 
 const atom = (service: any, st: any): Atom =>
   ({ service, table: st.table, plans: st.plans, rt, ...(st.tables ? { tables: st.tables } : {}) });
@@ -123,18 +123,21 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   // revoked_by_ref and the reason `replaced` (EACH; the on end calls end its sessions); Register of the agent, the key
   // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
   "issue agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], [],
-                                [c.input["agent"], c.token!, "agent key", rt.noExpiry]][i],
-  // sign in with a provider: Find By Email; where found, Read of the owner's credentials of the provider's type and,
-  // where none is effective-active (SKIP), Register of the owner, the provider's id, the type and no expiry; where none,
+                                [c.input["agent"], "agent key", c.input["agent"], c.token!, "", rt.noExpiry]][i],
+  // sign in with a provider: Read of a filter naming the provider's type and the provider's id as the presented id; where
+  // it answers an effective-active one, no more calls of Profile, Actor Identity or Register (SKIP); Find By Email; where
+  // found, Read of the owner's credentials of the provider's type and, where none of those is effective-active (SKIP),
+  // Register of the owner, the type, the provider's id as the presented id, no material, no name and no expiry; where none,
   // Mint Actor Id, Create (the provider's name as the user name, none where trimmed it exceeds the user name cap), Register
-  // of the minted person; Verify of the person, the type and the provider's id; Issue (App answer 15)
+  // of the minted person; Verify of the type, the provider's id and the provider's id as the material; Issue (App answer 15)
   "sign in with a provider": (c, i) => {
     const type = String(c.input["provider"]), pid = c.input["provider id"];
-    const found = c.answers[0]?.tag === "found", owner = found ? c.answers[0].value.actorId : c.answers[3];
+    const found = c.answers[1]?.tag === "found", owner = found ? c.answers[1].value.actorId : c.answers[4];
     const nm = String(c.input["provider name"]).trim();
-    return [[c.input["email"]], [{ principalRef: owner, credentialType: type }], [owner, pid, type, rt.noExpiry], [],
-            [owner, c.input["email"], [...nm].length > rt.userNameCap ? "" : nm], [owner, pid, type, rt.noExpiry],
-            [owner, type, pid], ][i];
+    return [[{ credentialType: type, presentedId: pid }], [c.input["email"]], [{ principalRef: owner, credentialType: type }],
+            [owner, type, pid, rt.nothing, "", rt.noExpiry], [],
+            [owner, c.input["email"], [...nm].length > rt.userNameCap ? "" : nm],
+            [owner, type, pid, rt.nothing, "", rt.noExpiry], [type, pid, pid]][i];
   },
 };
 /** Credential's Read answer, its effective-active credentials (Credential Term effective-active credential). */
@@ -147,17 +150,19 @@ const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
 // AI-built: a call the row makes only where an earlier answer holds (`or, where none is effective-active, Register`).
 // Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
 const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
-  // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
-  "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
+  // sign in with a provider: no call of Profile, Actor Identity or Register where the provider's id already stands on an
+  // effective-active credential; Register on the found branch only where no credential of the provider's type is effective-active
+  "sign in with a provider": (c, i) => (i >= 1 && i <= 6 && activeOf(c.answers[0]).length > 0) || (i === 3 && activeOf(c.answers[2]).length > 0),
 };
 // AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
 // Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
 const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | undefined> = {
   // issue agent key: the key token's verifier, derived at the seam as a link's is (App permission 43)
   "issue agent key": (c, i) => (i === 2 ? registerSeam(c.token!) : undefined),
-  // a provider's credential: the provider's id is its material, derived as a link's is (App permission 14)
-  "sign in with a provider": (c, i) => (i === 2 || i === 5 ? registerSeam(String(c.input["provider id"]))
-    : i === 6 ? verifySeam(String(c.input["provider id"])) : undefined),
+  // a provider's credential: a connected account carries no verifier, the type naming no derivation function; Verify's check
+  // matches only the presented id as the material (the provider check, App permission 15, 34)
+  "sign in with a provider": (c, i) => (i === 3 || i === 6 ? registerSeamOf(String(c.input["provider"]), "")
+    : i === 7 ? verifySeamOf(String(c.input["provider"]), String(c.input["provider id"]), String(c.input["provider id"])) : undefined),
 };
 // AI-built: the action's own checks before its calls (App answer 8, 22, 23) and after a call (App answer 7, 13, 14;
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
@@ -176,7 +181,7 @@ const afterVerify = async (c: Ctx, i: number, _call: unknown, refuse: AppRefuse)
 };
 const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>,
                              refuse: AppRefuse) => Promise<void>> = {
-  "sign in with a provider": async (c, i, call, refuse) => { if (i === 6) await afterVerify(c, i, call, refuse); },
+  "sign in with a provider": async (c, i, call, refuse) => { if (i === 7) await afterVerify(c, i, call, refuse); },
 };
 
 // AI-built: delete account's row (App answer 4): the calls the row names, in its order, each repeated over what the earlier
@@ -349,8 +354,8 @@ const CALL_SEAM: Record<string, (args: readonly unknown[], seam?: Record<string,
   // Credential's Rotate of a password (finish reset and change password): the verifier its new material derives
   "Credential Rotate": (args) => registerPasswordSeam(String(args[1])),
   // Credential's Register of a password (finish sign up): the verifier its material derives
-  "Credential Register": (args) => (args[2] === "password" ? registerPasswordSeam(String(args[1])) : undefined as any),
-  "Credential Verify": (args) => (args[1] === "password" ? verifyPasswordSeam(String(args[2])) : verifySeam(String(args[2]))),
+  "Credential Register": (args) => registerSeamOf(String(args[1]), String(args[3] ?? "")),
+  "Credential Verify": (args) => verifySeamOf(String(args[0]), String(args[1]), String(args[2])),
 };
 
 /** The app's irreversible actions (App answer 21; Execution Contract Undo 1, Undo 2): the link each sign-up or reset

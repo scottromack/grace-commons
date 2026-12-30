@@ -109,7 +109,7 @@ const seedPerson = async (s: Store, email: string, password: string): Promise<st
     await call(ATOMS.Profile, "create", [actor, email, ""]);
     // a password registers with Credential's no expiry, as the sign-up rows register one (Credential Operation 85; a
     // blank expiry instant of a type the settings table gives no default validity answers invalid-request, Operation 87)
-    await call(ATOMS.Credential, "register", [actor, password, "password", rt.noExpiry], { seam: registerPasswordSeam(password) });
+    await call(ATOMS.Credential, "register", [actor, "password", actor, password, "", rt.noExpiry], { seam: registerPasswordSeam(password) });
     return actor;
   }, []);
   assert.equal(out.tag, "right", JSON.stringify(out));
