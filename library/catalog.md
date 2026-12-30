@@ -150,7 +150,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints delivery id. Offers key delivery id.
 
-**[Moderation](./atoms/moderation.idd)** (632 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
+**[Moderation](./atoms/moderation.idd)** (573 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
 
 - No bond lines yet.
 
@@ -214,7 +214,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints commitment id. Needs key actor id; journal commitment events. Offers key commitment id.
 
-**[Punch Card](./atoms/punch-card.idd)** (540 lines). Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item.
+**[Punch Card](./atoms/punch-card.idd)** (489 lines). Punch Card is a shop's punch card, a stamp card: it collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item.
 
 - No bond lines yet.
 
@@ -238,7 +238,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints client id. Needs key actor id. Offers key client id.
 
-**[Restorable Delete](./atoms/restorable-delete.idd)** (550 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
+**[Restorable Delete](./atoms/restorable-delete.idd)** (499 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
 
 - No bond lines yet.
 
@@ -246,7 +246,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints retention id. Needs follow-up Place Under Retention. Offers key retention id.
 
-**[Role](./atoms/role.idd)** (644 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
+**[Role](./atoms/role.idd)** (580 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
 
 - Mints holding id. Offers key holding id.
 

@@ -1,6 +1,6 @@
 # Grace bootstrap — read before you change anything here
 
-This render is built from patterns, never edited by hand (Scott, 2026-11-16: "We don't hack code ever"). An agent working in this folder:
+This render is built from patterns, never edited by hand (ruled 2026-11-16). An agent working in this folder:
 
 1. Never hand-edits generated code or a `.sdd` file. A wrong behaviour is a pattern to change: change the pattern in Grace Commons, or this app's own page, and rebuild.
 2. Reads the intent here, in `.grace/`:

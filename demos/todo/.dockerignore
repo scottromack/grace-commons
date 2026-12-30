@@ -6,3 +6,4 @@ fly.toml
 fly.xtdb.toml
 fly.staging.toml
 fly.staging-xtdb.toml
+e2e

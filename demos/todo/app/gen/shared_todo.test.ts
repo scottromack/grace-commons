@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { act, ATOMS, TABLES } from "../app.js";
 import { type Deps } from "../../store/runner.js";
 import { type Store } from "../../store/store.js";
-import { end, fresh } from "../../store/fixtures.js";
+import { end, shared } from "../../store/fixtures.js";
 
 after(end);
 const DAY = 86_400_000;
@@ -27,8 +27,7 @@ class Stand {
   invs = new Map<string, { token: string; id: string }>();
   deps = (): Deps => ({ clock: () => new Date(this.clock).toISOString(), id: () => `id${++this.n}` });
   static async make(): Promise<Stand> {
-    const w = new Stand(); w.s = fresh();
-    for (const t of TABLES) await w.s.declare(t);
+    const w = new Stand(); w.s = await shared(TABLES);   // one set of tables for the process, emptied before each run (store/fixtures.ts)
     return w;
   }
   ok(o: any): any { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; }
@@ -1927,7 +1926,7 @@ test("given ana has the list home and bo is invited to home, when no one calls d
 });
 
 test("given ana has the list home, bo is invited to home and cy is invited to home, when ana calls cancel invitation on home with bo's invitation to home, then it answers ok and ana's invitations to home read: cy@example.org", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("bo", "home");
@@ -1941,7 +1940,7 @@ test("given ana has the list home, bo is invited to home and cy is invited to ho
 });
 
 test("given ana has the list home, bo is on home and cy is invited to home, when bo calls cancel invitation on home with cy's invitation to home, then it answers denied and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -1954,7 +1953,7 @@ test("given ana has the list home, bo is on home and cy is invited to home, when
 });
 
 test("given ana has the list home, bo is signed in and cy is invited to home, when bo calls cancel invitation on home with cy's invitation to home, then it answers denied and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.person("bo");
@@ -1967,7 +1966,7 @@ test("given ana has the list home, bo is signed in and cy is invited to home, wh
 });
 
 test("given ana has the list home and cy is invited to home, when no one calls cancel invitation on home with cy's invitation to home, then it answers invalid and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("cy", "home");
@@ -1979,7 +1978,7 @@ test("given ana has the list home and cy is invited to home, when no one calls c
 });
 
 test("given ana has the list home, ana has the list work and bo is invited to home, when ana calls cancel invitation on work with bo's invitation to home, then it answers not-known and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.has("ana", "work");
@@ -1992,7 +1991,7 @@ test("given ana has the list home, ana has the list work and bo is invited to ho
 });
 
 test("given ana has the list home, bo is invited to home and the invitation to bo to home is cancelled, when ana calls cancel invitation on home with bo's invitation to home, then it answers already-resolved and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("bo", "home");
@@ -2005,7 +2004,7 @@ test("given ana has the list home, bo is invited to home and the invitation to b
 });
 
 test("given ana has the list home and bo is on home, when ana calls cancel invitation on home with bo's invitation to home, then it answers already-resolved and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -2017,7 +2016,7 @@ test("given ana has the list home and bo is on home, when ana calls cancel invit
 });
 
 test("given ana has the list home, bo is invited to home and bo declined the invitation to home, when ana calls cancel invitation on home with bo's invitation to home, then it answers already-resolved and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("bo", "home");

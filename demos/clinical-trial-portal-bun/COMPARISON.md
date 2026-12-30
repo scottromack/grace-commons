@@ -33,7 +33,7 @@ The live views (`views/*.tsx`) and styles; every word on a screen they carry bey
 
 ## What the live database holds that the seed does not
 
-Read 2026-11-18 from the live machine's SQLite file (`/data/beacon.sqlite` on `beacon-clinical`, read-only, last written 2026-11-16 21:03Z after the 7080a8cd deploy). A render starts from its seed (SPEC.md, *The data a render starts from*), so replacing the live demo with it drops what follows; the push waits for the maintainer's answer (`## Needs Scott`).
+Read 2026-11-18 from the live machine's SQLite file (`/data/beacon.sqlite` on `beacon-clinical`, read-only, last written 2026-11-16 after the 7080a8cd deploy). A render starts from its seed (SPEC.md, *The data a render starts from*), so replacing the live demo with it drops what follows; the push waits for the maintainer's answer (`## Needs Scott`).
 
 | What | Live | Seed |
 |---|---|---|

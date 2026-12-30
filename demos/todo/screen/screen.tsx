@@ -570,7 +570,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   );
   const isOpen = show.open === l.listId;
   return (
-    <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
+    <section id={id} data-list={l.listId} aria-label={l.name} inert={inert}
              class="relative [anchor-scope:--menu] rounded-xl border bg-card text-card-foreground">
       <details id={`open-${l.listId}`} name="lists" open={isOpen} class="group/list">
         <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring [&::-webkit-details-marker]:hidden pr-14">
@@ -578,7 +578,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           {own ? (
             <form id={`rename-${l.listId}`} method="post" action={`/lists/${l.listId}/rename`} class="contents"
                   fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
-              <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox"
+              <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox" aria-label="List name"
                   data-words={`name-value-${l.listId}`} data-was={l.name} spellcheck="false"
                   class="-mx-3 -my-2 min-w-0 cursor-text truncate px-3 py-2 outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
               <input type="hidden" id={`name-value-${l.listId}`} name="name" value={l.name} />
@@ -810,7 +810,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
       {editable ? (
         <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} data-col="name" class="min-w-0"
               fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox"
+          <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox" aria-label="Task"
                 data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
                 class="block cursor-text break-words px-3 py-2 outline-none">{t.description}</span>
           <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />

@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags. Hiding a posting clears its pending flags on its own, so no moderator is left cleaning up a queue for something already dealt with, and a hidden posting takes no new flag. A person has one pending flag on a posting at a time; flagging again changes nothing. Each posting keeps which moderator last changed how it stands, and when. Who counts as a moderator, removing a posting for good, the reasons a business offers for a flag, and telling the author each belong to another pattern, which is why one moderation serves a forum, a shop's reviews and a chat alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Every place people post needs a way to say "look at this" and a way to answer it. This atom is that and nothing more. Three decisions carry the weight. Moderation changes a posting's standing, never the posting: hiding keeps the posting and its history, so a wrong hide is undone by showing it again, and removing for good is a delete pattern's. A moderator's move clears the work it settles: hiding a posting clears the posting's open flags in the same commit, because making a person clear a queue by hand for something already handled is pure make-work. And the three settings — shown or hidden, open or locked, pinned or not — are independent, so a pinned announcement can be locked and a hidden post stays locked when shown again. Who may moderate is a role's question, asked by the composing pattern. A forum cannot open without Moderation: flag, hide, lock, pin.
-
-</details>
+Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags. It is the report-abuse button and the moderator's queue behind it. Hiding a posting clears its pending flags on its own, so no moderator is left cleaning up a queue for something already dealt with, and a hidden posting takes no new flag; a person has one pending flag on a posting at a time, and each posting keeps which moderator last changed how it stands, and when. Who counts as a moderator, removing a posting for good, the reasons a business offers for a flag and telling the author belong to other patterns, so one moderation serves a forum, a shop's reviews and a chat alike.
 
 ## What it keeps
 
@@ -30,10 +23,6 @@ Every place people post needs a way to say "look at this" and a way to answer it
 ```
 Identity 1: The atom MUST identify a standing by the standing's posting reference.
 Identity 2: The atom MUST identify a report by the report's posting reference AND reporter reference AND flagged instant.
-Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term standing: where one posting stands with the moderators — shown or hidden, open or locked, pinned or unpinned — a [Standing].
@@ -71,20 +60,14 @@ Term stands shown, stands hidden: a posting stands shown where it is untouched o
 
 #### Standing
 
-Where one posting stands with the moderators: recorded by the first [Moderate] on the posting that hides, locks or pins it, changed by later ones that change it; never removed by the atom.
-
 Kind: Type
 
 #### Move
-
-What [Moderate] asks for: hide, show, lock, unlock, pin or unpin.
 
 Kind:       Type
 Projection: move
 
 #### Posting Reference
-
-Names the posting, in the deployment's own scheme. Stored as supplied and compared code point for code point.
 
 Kind:       Field
 Field of:   Standing
@@ -92,15 +75,11 @@ Projection: posting_reference
 
 #### Moderator Reference
 
-The person reference of the moderator whose move last changed the standing.
-
 Kind:       Field
 Field of:   Standing
 Projection: moderator_reference
 
 #### Visibility
-
-Whether readers see the posting: shown or hidden.
 
 Kind:       Field
 Field of:   Standing
@@ -108,15 +87,11 @@ Projection: visibility
 
 #### Replies
 
-Whether the posting takes new replies: open or locked.
-
 Kind:       Field
 Field of:   Standing
 Projection: replies
 
 #### Placement
-
-Whether the posting sits at the top of its list: unpinned or pinned.
 
 Kind:       Field
 Field of:   Standing
@@ -124,23 +99,17 @@ Projection: placement
 
 #### Moderated Instant
 
-The instant of the latest [Moderate] that changed the standing, stamped from the injected now.
-
 Kind:       Field
 Field of:   Standing
 Projection: moderated_instant
 
 #### Pending
 
-The status of a report waiting for a moderator; it counts in [List Flagged].
-
 Kind:       Member
 Member of:  the status
 Projection: pending
 
 #### Cleared
-
-The status of a report a hide or a [Dismiss] settled; it counts nowhere.
 
 Kind:       Member
 Member of:  the status
@@ -158,13 +127,9 @@ Term reason: the words a person gives for a flag — a [Reason].
 
 #### Report
 
-One person's flag on one posting: recorded by [Flag], cleared by a hide or by [Dismiss]; never removed by the atom.
-
 Kind: Type
 
 #### Reporter Reference
-
-The person reference of the person who flagged the posting; never changed.
 
 Kind:       Field
 Field of:   Report
@@ -172,23 +137,17 @@ Projection: reporter_reference
 
 #### Reason
 
-The person's words for the flag; never changed.
-
 Kind:       Field
 Field of:   Report
 Projection: reason
 
 #### Flagged Instant
 
-The instant of the [Flag] that recorded the report, stamped from the injected now; never changed.
-
 Kind:       Field
 Field of:   Report
 Projection: flagged_instant
 
 #### Status
-
-Where a report stands: [Pending] or [Cleared].
 
 Kind:       Field
 Field of:   Report
@@ -202,7 +161,6 @@ Projection: status
 Operation 1: IF the posting reference EQUALS blank OR the posting reference EXCEEDS the string cap THEN a writing action MUST answer invalid-posting-reference.
 Operation 2: IF the person reference of the call EQUALS blank OR the person reference of the call EXCEEDS the string cap THEN a writing action MUST answer invalid-person-reference.
 Operation 20: A writing action MUST answer ok.
-Deleted: Operation 24. Execution Contract Primitive 1 owns it.
 Operation 25: IF the posting reference is malformed THEN a writing action MUST answer invalid-posting-reference (Execution Contract Input 1).
 Operation 26: IF the person reference of the call is malformed THEN a writing action MUST answer invalid-person-reference (Execution Contract Input 1).
 ```
@@ -213,8 +171,6 @@ Term reading action: [Look Up] | [List Flagged] — the actions that change noth
 
 Term person reference of the call: the reporter reference on [Flag], the moderator reference on [Moderate] and [Dismiss].
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | a writing action | posting reference blank, over the string cap, or not a string | [Invalid Posting Reference] | none (Operation 1, Operation 25) |
@@ -223,16 +179,7 @@ The case space, and the rule that owns each case:
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
-- `flag("", "ana", "spam")` — rejected as [Invalid Posting Reference]: the reference is blank.
-- `flag("p-9", "ana", "")` — rejected as [Invalid Reason]: the reason is blank.
-- `moderate("p-9", "mo", "ban")` — rejected as [Invalid Move]: ban is not one of the six moves; cutting a person off is a suspension pattern's.
-- `moderate("p-9", "", "hide")` — rejected as [Invalid Person Reference].
-
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 #### Invalid Posting Reference
-
-The refusal of a blank [Posting Reference], one over the string cap, or one that is not a string (Operation 1, Operation 25).
 
 Kind:       Member
 Member of:  the action rejection
@@ -241,16 +188,12 @@ Projection: invalid-posting-reference
 
 #### Invalid Person Reference
 
-The refusal of a blank reporter or moderator reference, one over the string cap, or one that is not a string (Operation 2, Operation 26).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-person-reference
 
 #### Invalid Reason
-
-The refusal of a blank [Reason], one over the reason cap, or one that is not a string, on [Flag] (Operation 3, Operation 27).
 
 Kind:       Member
 Member of:  the action rejection
@@ -259,16 +202,12 @@ Projection: invalid-reason
 
 #### Invalid Move
 
-The refusal of a [Move] that is not hide, show, lock, unlock, pin or unpin (Operation 4).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-move
 
 #### Storage Failure
-
-The refusal a writing call answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
 
 Kind:       Member
 Member of:  the action rejection
@@ -278,8 +217,6 @@ Projection: storage-failure
 ### Flag
 
 #### Flag
-
-Records a [Report] on a posting from a person, with a [Reason], [Pending]; a person with a pending report on the posting already is left as they are, and a hidden posting takes no report. Answers ok.
 
 Kind: Operation
 
@@ -298,11 +235,9 @@ Operation 27: IF the reason is malformed THEN [Flag] MUST answer invalid-reason 
 Operation 29: IF the posting stands hidden THEN [Flag] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Flag] | references and reason valid, the posting stands shown, the person has no pending report on the posting | ok | one report lands, pending (Operation 5, Operation 6) |
+| [Flag] | references and reason valid, the posting stands shown, the person has no pending report on the posting | ok | one report lands, [Pending] (Operation 5, Operation 6) |
 | [Flag] | the person already has a pending report on the posting | ok | none, no write (Operation 7) |
 | [Flag] | references and reason valid, the posting stands hidden | ok | none, no write (Operation 29) |
 | [Flag] | reason blank, over the reason cap, or not a string | [Invalid Reason] | none (Operation 3, Operation 27) |
@@ -310,8 +245,6 @@ The case space, and the rule that owns each case:
 ### Moderate
 
 #### Moderate
-
-Applies one [Move] to a posting's [Standing], stamping the [Moderator Reference] and [Moderated Instant]; a hide also clears every pending report on the posting in the same commit. A move that changes nothing writes nothing. Answers ok.
 
 Kind: Operation
 
@@ -335,8 +268,6 @@ Operation 16: IF the move leaves the standing as the standing was THEN [Moderate
 Operation 17: IF the move EQUALS hide THEN [Moderate] MUST stand EVERY pending report carrying the posting reference in cleared, in the same commit.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Moderate] | the move changes the standing | ok | the setting changed, the moderator and now stamped; a standing recorded first where the posting had none (Operation 8 through 15) |
@@ -347,8 +278,6 @@ The case space, and the rule that owns each case:
 ### Dismiss
 
 #### Dismiss
-
-Clears every pending report on a posting, leaving the standing as it is. Answers ok.
 
 Kind: Operation
 
@@ -363,18 +292,14 @@ Operation 18: [Dismiss] MUST stand EVERY pending report carrying the posting ref
 Operation 19: IF no pending report carries the posting reference THEN [Dismiss] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Dismiss] | the posting has pending reports | ok | every pending report cleared; the standing untouched (Operation 18) |
+| [Dismiss] | the posting has pending reports | ok | every pending report [Cleared]; the standing untouched (Operation 18) |
 | [Dismiss] | the posting has none | ok | none, no write (Operation 19) |
 
 ### Look Up
 
 #### Look Up
-
-Answers a posting's [Visibility], [Replies] and [Placement], and changes nothing; shown, open and unpinned for a posting no standing carries.
 
 Kind: Operation
 
@@ -389,8 +314,6 @@ Operation 22: [Look Up] MUST answer shown, open AND unpinned for a posting no st
 Operation 28: IF the posting reference is malformed OR the posting reference EQUALS blank OR the posting reference EXCEEDS the string cap THEN [Look Up] MUST answer shown, open AND unpinned (Execution Contract Query 5).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Look Up] | any | the posting's three settings; shown, open and unpinned where untouched | none (Operation 21, Operation 22, Operation 28) |
@@ -398,8 +321,6 @@ The case space, and the rule that owns each case:
 ### List Flagged
 
 #### List Flagged
-
-Answers every posting with pending reports, the count and the earliest [Flagged Instant], longest waiting first, and changes nothing.
 
 Kind: Operation
 
@@ -411,8 +332,6 @@ list_flagged()
 ```
 Operation 23: [List Flagged] MUST answer EVERY posting reference a pending report carries, with the count of the pending reports that carry the posting reference AND the earliest flagged instant among those reports, in earliest flagged instant order, then in code point order of posting reference (Execution Contract Logic confinement 10).
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
@@ -438,17 +357,9 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-A [Flag] and a hide on one posting are serialized (Execution Contract Database 2): a flag that lands first is cleared by the hide; a flag that lands on a hidden posting writes nothing and answers ok (Operation 29, Operation 20), so a hidden posting never returns to [List Flagged]. Two [Moderate] calls on one posting are serialized the same way, and the later is decided on the standing the earlier left (Execution Contract Database 2).
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). Where no other call changed the posting in between, a repeated [Flag], [Moderate] or [Dismiss] where the first landed writes nothing and answers ok; where another call did change it, the repeat is decided afresh on what that call left (Execution Contract Database 2), so a flag repeated after a dismiss has cleared the report records a new report, and a flag repeated after a hide writes nothing and answers ok, the posting standing hidden (Operation 29).
-
 ### What undoes a write
 
-Each move has its opposite: show undoes hide, unlock undoes lock, unpin undoes pin. The reports a hide cleared stay cleared when the posting is shown again, since the moderator saw them; a person who still objects flags again once the posting is shown (Execution Contract Undo 4). A flag is undone by a [Dismiss] or a hide, which clear it, and a cleared report is never reopened.
+Each move has its opposite: show undoes hide, unlock undoes lock, unpin undoes pin; a flag is undone by a [Dismiss] or a hide, which clear it (Execution Contract Undo 4).
 
 ## Optional
 
@@ -457,8 +368,6 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11 AND Execution Contract Logic confinement 7.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the reason cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
-Deleted: Capability requirement 6. Execution Contract Logic confinement 13 owns it.
 Capability requirement 7: IF two calls of [Flag] carry one posting reference AND one reporter reference AND do not belong to one app action THEN the deployment MUST NOT supply one now to both (Execution Contract Logic confinement 19).
 ```
 
@@ -484,45 +393,70 @@ Non-goal 6: The atom MUST NOT bar a person.
 Non-goal 7: The atom MUST NOT refuse a reply on a locked posting.
 ```
 
-NOTE: the owners — the composing pattern that asks a role pattern (Non-goal 1, 2; External check 1); a delete pattern (Non-goal 3); the composing pattern that shows the flag form (Non-goal 4); the composing pattern that tells the author, such as one built on a notification pattern (Non-goal 5); a suspension pattern (Non-goal 6); the composing pattern that wires a comment pattern, reading [Look Up] before a reply (Non-goal 7); the composing pattern that attests who dismissed a report, such as an audit pattern, since [Dismiss] validates its moderator reference (Operation 2) and keeps none and State 5 gives a report no clearing field.
-
-Where the atom breaks down: deleting a posting, which is a delete pattern's; cutting a person off, which is a suspension pattern's.
+NOTE: the owners — the composing pattern that asks a role pattern (Non-goal 1, 2; External check 1); a delete pattern (Non-goal 3); the composing pattern that shows the flag form (Non-goal 4); the composing pattern that tells the author, such as one built on a notification pattern (Non-goal 5); a suspension pattern (Non-goal 6); the composing pattern that wires [Comment](./comment.idd), reading [Look Up] before a reply (Non-goal 7); the composing pattern that attests who dismissed a report, such as an audit pattern, since [Dismiss] validates its moderator reference (Operation 2) and keeps none and State 5 gives a report no clearing field.
 
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the moderator reference of a caller the composing pattern authenticated AND found allowed to moderate.
 Composition note 3: A composing pattern MUST hide from readers EVERY posting [Look Up] answers hidden.
 Composition note 4: A composing pattern MUST supply the reporter reference of a caller the composing pattern authenticated.
 Composition note 5: IF an earlier [Flag] of one app action records a report AND a later call of that action stands the report in cleared THEN a composing pattern MUST NOT call [Flag] after that later call in that app action carrying the report's posting reference AND reporter reference.
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Forum, asking a role pattern who may moderate.
-
 ## Example
 
-The same pattern in two domains.
+**Setting:** a deployment that declares no string cap or reason cap, so 1,024 code points each; minute 0 is the first run's instant, and each run that writes says its minute. A forum's posts `p-1` to `p-9` and a shop's review `rev-44` stand beside each other.
 
-### Forum
-
-Two members flag a post, `p-9`, as spam: `flag("p-9", "ana", "spam")` and `flag("p-9", "bo", "spam link")`. `list_flagged()` answers `p-9` with two pending reports. A moderator, `mo`, calls `moderate("p-9", "mo", "hide")`: the post is hidden and both reports are cleared in the same commit, so the queue is empty without another click. A weekly announcement, `p-1`, is pinned and locked: `moderate("p-1", "mo", "pin")` and `moderate("p-1", "mo", "lock")`; `look_up("p-1")` answers shown, locked, pinned.
-
-### Shop reviews
-
-A shopper flags a review as off-topic. The moderator reads it, finds it fair, and calls `dismiss("rev-44", "mo")`: the report is cleared and the review stays shown.
+| Run, in this order | Answer | The standings and reports after |
+|---|---|---|
+| `look_up("p-9")` | standings(shown, open, unpinned): no standing carries the reference | none |
+| `flag("p-9", "ana", "spam")`, minute 1 | ok | report p-9, ana, "spam": pending, flagged instant minute 1 |
+| `flag("p-9", "bo", "spam link")`, minute 2 | ok | report p-9, bo, "spam link": pending, flagged instant minute 2 |
+| `flag("p-9", "ana", "spam again")`, minute 3 | ok | as before, no write: ana has a pending report on p-9 |
+| `flag("p-3", "cy", "off-topic")`, minute 4 | ok | report p-3, cy, "off-topic": pending, flagged instant minute 4 |
+| `flag("p-3", "ana", "rude")`, minute 5 | ok | report p-3, ana, "rude": pending, flagged instant minute 5 |
+| `list_flagged()`, minute 6 | postings (p-9, 2, minute 1), (p-3, 2, minute 4): the longest waiting first, by the earliest flagged instant | as before, no write |
+| `moderate("p-9", "mo", "hide")`, minute 7 | ok | standing p-9: hidden, open, unpinned, moderator mo, moderated instant minute 7, recorded first; both reports on p-9 cleared in the same commit |
+| `list_flagged()`, minute 8 | postings (p-3, 2, minute 4) | as before, no write: p-9 left the queue |
+| `flag("p-9", "dee", "spam")`, minute 9 | ok: p-9 stands hidden | as before, no write |
+| `moderate("p-9", "ed", "hide")`, minute 10 | ok: the move changes nothing | as before, no write: the moderator stays mo and the instant minute 7 |
+| `moderate("p-9", "ed", "show")`, minute 11 | ok | p-9: shown, moderator ed, moderated instant minute 11; the two cleared reports stay cleared |
+| `list_flagged()`, minute 12 | postings (p-3, 2, minute 4): the posting shown again does not return | as before, no write |
+| `flag("p-9", "ana", "spam")`, minute 13 | ok | report p-9, ana, "spam": pending, flagged instant minute 13, a new report: ana's earlier one stays cleared |
+| `dismiss("p-9", "mo")`, minute 14 | ok | the report of minute 13 cleared; the standing as it was: shown, moderator ed, minute 11 |
+| `flag("p-9", "ana", "spam")`, minute 15 | ok | report p-9, ana, "spam": pending, flagged instant minute 15, a new report after the dismiss |
+| `list_flagged()`, minute 16 | postings (p-3, 2, minute 4), (p-9, 1, minute 15) | as before, no write |
+| `dismiss("p-1", "mo")`, minute 17 | ok | as before, no write: no pending report carries p-1 |
+| `moderate("p-1", "mo", "pin")`, minute 18 | ok | standing p-1: shown, open, pinned, moderator mo, moderated instant minute 18, recorded first |
+| `moderate("p-1", "mo", "lock")`, minute 19 | ok | p-1: shown, locked, pinned, moderator mo, minute 19 |
+| `moderate("p-1", "mo", "hide")`, minute 20 | ok | p-1: hidden, locked, pinned, minute 20 |
+| `moderate("p-1", "mo", "show")`, minute 21 | ok | p-1: shown, locked, pinned, minute 21: the settings are independent |
+| `look_up("p-1")` | standings(shown, locked, pinned) | as before, no write |
+| `moderate("p-1", "mo", "unlock")`, minute 23 | ok | p-1: shown, open, pinned, minute 23 |
+| `moderate("p-1", "mo", "unpin")`, minute 24 | ok | p-1: shown, open, unpinned, minute 24 |
+| `moderate("p-2", "mo", "show")`, minute 25 | ok: the move changes nothing | as before, no write: no standing is recorded for p-2 |
+| `flag("rev-44", "sam", "off-topic")`, minute 26 | ok | report rev-44, sam, "off-topic": pending, flagged instant minute 26 |
+| `dismiss("rev-44", "mo")`, minute 27 | ok | the report cleared; no standing recorded for rev-44 |
+| `look_up("rev-44")` | standings(shown, open, unpinned) | as before, no write |
+| `moderate("p-9", "mo", "ban")` | invalid-move: ban is not one of the six moves | as before |
+| `moderate("p-9", "", "hide")` | invalid-person-reference: the moderator reference is blank | as before |
+| `flag("", "ana", "spam")` | invalid-posting-reference: the reference is blank | as before |
+| `flag(12, "ana", "spam")` | invalid-posting-reference: the reference is not a string | as before |
+| `flag("p-9", "ana", "")` | invalid-reason: the reason is blank | as before |
+| `flag("p-9", "ana", `a reason of 1,025 code points`)` | invalid-reason: over the reason cap, 1,024 code points where the deployment declares none | as before |
+| `flag("", "", "")` | invalid-posting-reference: three refusals apply, and the one listed first answers | as before |
+| `look_up("")` | standings(shown, open, unpinned) | as before, no write |
+| `flag("p-8", "ana", "spam")`, the database refuses the write | storage-failure | as before |
+| `moderate("p-8", "mo", "hide")`, the database refuses the write | storage-failure | as before |
+| `dismiss("p-9", "mo")`, the database refuses the write | storage-failure | as before |
+| `list_flagged()`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-Moderation is a primitive with no regulatory anchor. It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design.
-
----
+- Daniel Jackson, *The Essence of Software*
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the standings and reports the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -537,8 +471,6 @@ Check 4.1: An auditor MUST find EVERY version of a report carrying the reporter 
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -547,8 +479,6 @@ External check 2: An auditor needing the deployment's clock confirmed as never r
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a standing; a report; a writing action; a reading action; an auditor.
 
@@ -617,6 +547,17 @@ retired labels: 8
 open: none
 ```
 
+```
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Operation 24. Execution Contract Primitive 1 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
+```
+
 </details>
 
 <details markdown="block">
@@ -624,7 +565,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — Drafted through the Grace connector mirroring Reaction, from a forum sketch.** *Chose:* flag, then six moves on three independent settings, and a hide that clears the item's pending flags in the same commit. *Over:* a moderator clearing the queue by hand. *Because:* making managers manually clean up workers' mess is pure make-work, and the atom is here to reduce work.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/moderation.idd`.
 
 </details>
 
