@@ -16,6 +16,7 @@ import * as I from "./grace/spec_interp.js";
 import { rt as shared } from "./runtime.js";
 import * as svc from "./list/list_service.js";
 import * as S from "./grace/core/overlay/typescript/lib/strings.js";
+import { decode } from "./decode.js";
 
 const CAP = 3;
 const rt = { ...shared, stringCap: CAP };
@@ -23,14 +24,6 @@ const NOT = Symbol("not a string");
 type Val = string | typeof NOT;
 
 // ---- the spec term as Hydra's TypeScript holds it
-function decode(t: any): any {
-  if (t === "unit") return undefined;
-  if (t.inject) { const f = t.inject.field; return f.term === "unit" ? { tag: f.name } : { tag: f.name, value: decode(f.term) }; }
-  if (t.record) return Object.fromEntries(t.record.fields.map((f: any) => [f.name, decode(f.term)]));
-  if (t.list) return t.list.map(decode);
-  if (t.literal) return t.literal.string;
-  throw new Error("a term of no form: " + JSON.stringify(t).slice(0, 80));
-}
 const spec: I.Spec = decode(JSON.parse(fs.readFileSync(new URL("./spec.json", import.meta.url), "utf8")));
 
 // ---- what the harness reads from the spec only to make calls and to name results: not meaning
@@ -166,8 +159,8 @@ const T: Run[] = [
 ];
 const table: any[] = [];
 for (const r of T) {
-  let st: I.Stored[] = []; const got: any[] = [];
-  r.calls.forEach(([k, a], i) => { const n = newStep(k, a, st, `L${i + 1}`); st = n.store; got.push(n.out); });
+  let st: I.Stored[] = []; const got: any[] = []; let makes = 0;   // the host allocates the next id to each make: L1, L2, ...
+  r.calls.forEach(([k, a]) => { if (k === "make") makes++; const n = newStep(k, a, st, `L${makes}`); st = n.store; got.push(n.out); });
   table.push({ row: r.row, ok: JSON.stringify(got) === JSON.stringify(r.expect), got: JSON.stringify(got) === JSON.stringify(r.expect) ? undefined : got });
 }
 

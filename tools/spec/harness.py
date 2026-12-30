@@ -20,7 +20,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+import spec_check as check_mod  # noqa: E402
 import interpreter  # noqa: E402
+import planted  # noqa: E402
 import spec_term  # noqa: E402
 import tree  # noqa: E402
 
@@ -45,9 +47,11 @@ def modules_json(dest: Path) -> None:
     (dest / "grace").mkdir(parents=True, exist_ok=True)
     (dest / "grace" / "spec_tree.json").write_text(json.dumps(tree.module(), indent=1) + "\n", encoding="utf-8")
     (dest / "grace" / "spec_interp.json").write_text(json.dumps(interpreter.module(), indent=1) + "\n", encoding="utf-8")
+    (dest / "grace" / "spec_check.json").write_text(json.dumps(check_mod.module(), indent=1) + "\n", encoding="utf-8")
 
 
-def compare(run: Path, depth: int = 3) -> dict:
+def in_run_folder(run: Path, script: str, files: dict[str, str], env: dict[str, str] | None = None) -> dict:
+    """Print the three modules to TypeScript, put them beside today's printed List and the harness, run `script` there, take it away."""
     run = run.resolve()
     work = run / f".spec-work-{os.getpid()}"
     with tempfile.TemporaryDirectory(prefix="spec-harness-") as tmp:
@@ -62,19 +66,39 @@ def compare(run: Path, depth: int = 3) -> dict:
                 (lib / f"{n}.ts").write_text(f'export * from "hydra-kernel/dist/hydra/core/overlay/typescript/lib/{n}.js";\n')
             shutil.copytree(ROOT / "demos" / "todo" / "list" / "gen", work / "list", ignore=shutil.ignore_patterns("*.test.ts", "list-test-runtime.ts"))
             shutil.copy(ROOT / "demos" / "todo" / "runtime" / "runtime.ts", work / "runtime.ts")
-            shutil.copy(HERE / "compare.ts", work / "compare.ts")
-            term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "list.idd")
-            (work / "spec.json").write_text(json.dumps(term), encoding="utf-8")
-            r = subprocess.run(["npx", "tsx", f"{work.name}/compare.ts"], cwd=run, capture_output=True, text=True,
-                               env={**os.environ, "SPEC_DEPTH": str(depth)})
+            for f in ("compare.ts", "check.ts", "decode.ts"):
+                shutil.copy(HERE / f, work / f)
+            for name, text in files.items():
+                (work / name).write_text(text, encoding="utf-8")
+            r = subprocess.run(["npx", "tsx", f"{work.name}/{script}"], cwd=run, capture_output=True, text=True, env={**os.environ, **(env or {})})
             if r.returncode != 0:
-                raise RuntimeError(f"the comparison failed:\n{r.stdout[-1500:]}\n{r.stderr[-3000:]}")
+                raise RuntimeError(f"{script} failed:\n{r.stdout[-1500:]}\n{r.stderr[-3000:]}")
             return json.loads(r.stdout.strip().splitlines()[-1])
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
 
+def compare(run: Path, depth: int = 3) -> dict:
+    term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "list.idd")
+    return in_run_folder(run, "compare.ts", {"spec.json": json.dumps(term)}, {"SPEC_DEPTH": str(depth)})
+
+
+def checks(run: Path) -> dict:
+    """The check's TypeScript print on List and on each plant: {name: [problem]}, and what each plant must be refused for."""
+    term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "list.idd")
+    ps = planted.plants(term)
+    specs = {"List": term, **{name: t for name, t, _ in ps}}
+    got = in_run_folder(run, "check.ts", {"plants.json": json.dumps(specs)})
+    expect = {name: sorted(e) for name, _, e in ps}
+    return {"problems": got["problems"], "expect": expect, "ms": got["ms"]}
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) > 1 and argv[1] == "check":
+        out = checks(Path(argv[0]))
+        bad = [n for n, e in out["expect"].items() if sorted((p["point"], p["action"]) for p in out["problems"][n]) != sorted(set(map(tuple, e)))]
+        print(json.dumps({**out, "wrong": bad, "List": out["problems"]["List"]}, indent=1))
+        return 0 if not bad and not out["problems"]["List"] else 1
     out = compare(Path(argv[0]), int(argv[1]) if len(argv) > 1 else 3)
     print(json.dumps(out, indent=1))
     return 0 if not out["differences"] and all(t["ok"] for t in out["table"]) else 1

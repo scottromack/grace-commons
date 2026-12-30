@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Tests of the interpreter and the check (unit `spec-first: the tree's type, the check and the interpreter are Hydra modules, printed to
+Rocq and to TypeScript`, steps 3 to 7).
+
+    python3 tools/spec/test_interpreter.py
+
+What needs no Hydra runs always: the modules hold no partial operation, no `hydra_fix`, no axiom of Hydra's Rocq library
+(equality.equal and ordering.* are axioms there) and no table of names; the planted specs are each List's term with one rule changed.
+With GRACE_HYDRA (a stock clone at 0.18.2) and GRACE_HYDRA_RUN (the run folder tools/grace/hydra-run.sh makes) set, the TypeScript print runs
+beside today's printed List and on every planted spec, and the Rocq print compiles with no axiom and computes the check as TypeScript does.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import harness  # noqa: E402
+import interpreter as I  # noqa: E402
+import planted  # noqa: E402
+import spec_check as K  # noqa: E402
+import spec_term  # noqa: E402
+
+HYDRA, RUN = os.environ.get("GRACE_HYDRA"), os.environ.get("GRACE_HYDRA_RUN")
+LIST = ROOT / "library" / "atoms" / "list.idd"
+# the library's operations both Hydra targets define the same way, which is all the modules may call
+ALLOWED = {"lists.at", "lists.bind", "lists.concat2", "lists.filter", "lists.find", "lists.foldl", "lists.head", "lists.length", "lists.map",
+           "lists.zipWith", "logic.and", "logic.ifElse", "logic.not", "logic.or", "math.abs", "math.add", "math.div", "math.sub", "math.range",
+           "optionals.givens", "optionals.isGiven", "optionals.isNone", "optionals.match", "strings.concat", "strings.concat2", "strings.length",
+           "strings.toList", "literals.printInt32"}
+
+
+def walk(x):
+    if isinstance(x, dict):
+        yield x
+        for k, v in x.items():
+            if k != "annotation":            # a description is prose, not a term
+                yield from walk(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from walk(v)
+
+
+def variables(m: dict) -> set[str]:
+    return {d["variable"] for d in walk(m) if isinstance(d.get("variable"), str)}
+
+
+def literals(m: dict) -> set[str]:
+    return {d["literal"]["string"] for d in walk(m) if isinstance(d.get("literal"), dict) and isinstance(d["literal"].get("string"), str)}
+
+
+class Modules(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mods = {"interp": I.module(), "check": K.module()}
+
+    def test_the_modules_call_only_what_both_targets_define_alike(self):
+        for n, m in self.mods.items():
+            used = {v[len("hydra.core.lib."):] for v in variables(m) if v.startswith("hydra.core.lib.")}
+            self.assertEqual(used - ALLOWED, set(), n)
+
+    def test_no_axiom_of_hydras_rocq_library_is_asked_for(self):
+        for n, m in self.mods.items():
+            for v in variables(m):
+                self.assertFalse(v.startswith(("hydra.core.lib.equality", "hydra.core.lib.ordering")), f"{n}: {v}")
+                self.assertNotIn("fix", v.split(".")[-1].lower().replace("prefix", ""), f"{n}: {v}")
+
+    def test_no_function_calls_itself(self):
+        """The terms call one another in no cycle, and none calls itself: Hydra holds them without hydra_fix."""
+        for n, m in self.mods.items():
+            calls = {d["term"]["name"]: variables(d["term"]["body"]) for d in m["definitions"] if "term" in d}
+            for name in calls:
+                seen, todo = set(), [name]
+                while todo:
+                    for v in calls.get(todo.pop(), ()):
+                        if v in calls and v not in seen:
+                            seen.add(v)
+                            todo.append(v)
+                self.assertNotIn(name, seen, f"{n}: {name} calls itself")
+
+    def test_no_partial_operation(self):
+        """Nothing divides but to ask whether a number is zero, and nothing indexes but by lists.at (given or none)."""
+        for n, m in self.mods.items():
+            for d in walk(m):
+                if isinstance(d.get("variable"), str) and d["variable"] in ("hydra.core.lib.math.mod", "hydra.core.lib.lists.last", "hydra.core.lib.lists.tail"):
+                    self.fail(f"{n}: {d['variable']}")
+
+    def test_the_modules_name_no_page_word_and_no_table_of_names(self):
+        """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
+        allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
+        words = {"", "blank", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "act_"}
+        points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
+                  "refusal-no-rule", "no-key-input", "not-canonical"}
+        for n, m in self.mods.items():
+            for s in literals(m):
+                if s in words or s in points or s.startswith(allowed_prefix) or s == "":
+                    continue
+                self.fail(f"{n}: a string `{s}` that is no place, no contract word and no point of the check")
+        page = {"make", "rename", "delete", "read", "list", "name", "author", "invalid-id", "invalid-name", "unknown-list", "ok", "none", "found"}
+        for n, m in self.mods.items():
+            self.assertEqual(literals(m) & page, set(), n)
+
+    def test_the_contracts_refusals_are_what_the_interpreter_and_the_check_name(self):
+        self.assertIn("invalid-request", literals(self.mods["interp"]))
+        self.assertIn("storage-failure", literals(self.mods["check"]))
+
+    def test_the_modules_depend_on_the_tree_and_one_another_only(self):
+        self.assertEqual([d["module"] for d in self.mods["interp"]["dependencies"]], [I.TR])
+        self.assertEqual([d["module"] for d in self.mods["check"]["dependencies"]], [I.TR, I.NS])
+
+
+class Plants(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.term, cls.left = spec_term.spec_term(LIST)
+        cls.plants = planted.plants(cls.term)
+
+    def test_each_plant_is_lists_term_with_its_rules_changed(self):
+        base = planted.rules_of(self.term)
+        self.assertGreaterEqual(len(base), 30)
+        for name, t, expect in self.plants:
+            self.assertNotEqual(json.dumps(planted.rules_of(t)), json.dumps(base), name)
+            self.assertEqual(json.dumps(t["record"]["fields"][0]), json.dumps(self.term["record"]["fields"][0]), name)   # the lines
+            self.assertEqual(json.dumps(t["record"]["fields"][1]), json.dumps(self.term["record"]["fields"][1]), name)   # the entries
+            self.assertTrue(expect, name)
+
+    def test_the_plants_cover_every_point_the_check_can_refuse_here(self):
+        got = {p for _, _, e in self.plants for p, _a in e}
+        self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical"})
+
+    def test_lists_term_has_the_rules_the_grammar_read(self):
+        n = len(planted.rules_of(self.term))
+        self.assertEqual(n, 32)
+        self.assertEqual(len(self.left), 10)           # the six Non-goals and three Capability requirements and Composition note 1
+
+
+@unittest.skipUnless(RUN and HYDRA and shutil.which("npx"), "GRACE_HYDRA and GRACE_HYDRA_RUN name no Hydra clone and run folder")
+class TypeScriptPrint(unittest.TestCase):
+    def test_the_interpreters_print_answers_as_todays_printed_list_over_every_run_two_deep(self):
+        out = harness.compare(Path(RUN), 2)
+        self.assertEqual(out["differences"], [])
+        self.assertGreater(out["compared"], 50000)
+        self.assertTrue(all(t["ok"] for t in out["table"]), [t for t in out["table"] if not t["ok"]])
+        self.assertEqual(len(out["table"]), 11)
+
+    def test_the_checks_print_passes_list_and_refuses_each_plant_for_its_own_reason(self):
+        out = harness.checks(Path(RUN))
+        self.assertEqual(out["problems"]["List"], [])
+        for name, expect in out["expect"].items():
+            got = sorted({(p["point"], p["action"]) for p in out["problems"][name]})
+            self.assertEqual(got, sorted(map(tuple, expect)), name)
+
+
+@unittest.skipUnless(RUN and HYDRA and shutil.which("npx") and shutil.which("coqc"), "GRACE_HYDRA, GRACE_HYDRA_RUN and coqc are not all there")
+class RocqPrint(unittest.TestCase):
+    def test_the_rocq_print_compiles_closed_and_computes_the_checks_problems_as_typescript_does(self):
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="spec-rocq-test-") as d:
+            p = subprocess.run([sys.executable, str(HERE / "rocq_run.py"), HYDRA, RUN, d], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-2000:])
+            res = json.loads(p.stdout)
+            self.assertEqual(res["axioms"], [])
+            self.assertEqual(res["assumptions"], ["Closed under the global context"])
+
+
+if __name__ == "__main__":
+    unittest.main()

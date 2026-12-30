@@ -154,12 +154,16 @@ def equality_defs() -> list[dict]:
     a, b, x, y = V("a"), V("b"), V("x"), V("y")
     z = lambda t, u: call("eqZ", t, u)
     return [
-        F("eqZ", [("a", I32), ("b", I32)], B,
-          prim("optionals.isNone", prim("math.div", num(1), prim("math.sub", a, b))),
-          "whole numbers are equal where their difference is zero: dividing by it answers none (Hydra's Rocq library defines equality.equal "
-          "as an axiom, and so is not used; the TypeScript library has no math.signum or math.even, the Rocq library has)"),
-        F("gtZ", [("a", I32), ("b", I32)], B, prim("optionals.isGiven", prim("lists.head", prim("math.range", b, a))),
-          "a is greater than b: the numbers from b up to a are some"),
+        F("eqZ", [("a", I32), ("b", I32)], B, call("isZero", prim("math.sub", a, b)),
+          "whole numbers are equal where their difference is zero (Hydra's Rocq library defines equality.equal as an axiom, and so is not used)"),
+        F("isZero", [("d", I32)], B, prim("optionals.isNone", prim("math.div", num(1), V("d"))),
+          "a whole number is zero where dividing by it answers none (the TypeScript library has no math.signum or math.even, the Rocq library has)"),
+        F("gtZ", [("a", I32), ("b", I32)], B,
+          let([("d", prim("math.sub", a, b))], and_(not_(call("isZero", V("d"))), call("isZero", prim("math.sub", prim("math.abs", V("d")), V("d"))))),
+          "a is greater than b: their difference is not zero and is its own absolute value"),
+        F("indices", [("n", I32)], L(I32),
+          prim("lists.filter", lam("i", I32, not_(call("gtZ", V("i"), V("n")))), prim("math.range", num(1), prim("math.add", V("n"), num(1)))),
+          "the numbers from one to n: Hydra's TypeScript math.range stops before its second argument and Rocq's stops at it, so the one past n it may give is filtered out"),
         F("eqStr", [("a", S), ("b", S)], B,
           and_(z(prim("strings.length", a), prim("strings.length", b)),
                all_of(prim("lists.zipWith", lam("x", I32, lam("y", I32, z(x, y))), prim("strings.toList", a), prim("strings.toList", b)))),
@@ -174,6 +178,10 @@ def equality_defs() -> list[dict]:
 def eqs(a, b): return call("eqStr", a, b)
 
 
+def indices(n):
+    return call("indices", n)
+
+
 def nth(xs, i):
     """The i-th item (from one) of a list, given or none."""
     return prim("lists.at", prim("math.sub", i, num(1)), xs)
@@ -183,7 +191,7 @@ def named(prefix, xs, name, xt):
     """The item of a list that a constant `<prefix><i>` names, i counting from one, given or none."""
     i = V("i")
     return match(prim("lists.find", lam("i", I32, eqs(prim("strings.concat2", prefix, prim("literals.printInt32", i)), name)),
-                      prim("math.range", num(1), prim("math.add", prim("lists.length", xs), num(1)))),
+                      indices(prim("lists.length", xs))),
                  NONE(), "i", I32, nth(xs, i))
 
 
@@ -226,7 +234,7 @@ def decl_defs() -> list[dict]:
                          ins=prim("lists.map", lam("sn", TT("Snake"), call("snakeWords", V("sn"))),
                                   tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k")))])),
                          arms=call("sigArms", V("sg")), refuses=call("sigRefuses", V("sg")))))),
-                     prim("math.range", num(1), prim("math.add", prim("lists.length", V("os")), num(1))), V("os"))),
+                     indices(prim("lists.length", V("os"))), V("os"))),
              "the actions of a spec: the n-th action entry is `act_n`")
     recs = F("recsOf", [("ls", L(TT("Line")))], L(TY("RecDecl")),
              let([("rs", prim("lists.bind", V("ls"), lam("l", TT("Line"),
@@ -238,9 +246,9 @@ def decl_defs() -> list[dict]:
                                                                         rec("FldDecl",
                                                                             name=prim("strings.concat", lst(lit("fld_"), V("ns"), lit("_"), prim("literals.printInt32", V("k")))),
                                                                             words=tcases("FldE", V("f"), [("FldOf", "m", TT("Nm"), call("nmWords", V("m")))])))),
-                                     prim("math.range", num(1), prim("math.add", prim("lists.length", tget("LRecordsArgs", "flde", V("x"))), num(1))),
+                                     indices(prim("lists.length", tget("LRecordsArgs", "flde", V("x")))),
                                      tget("LRecordsArgs", "flde", V("x"))))))),
-                     prim("math.range", num(1), prim("math.add", prim("lists.length", V("rs")), num(1))), V("rs"))),
+                     indices(prim("lists.length", V("rs"))), V("rs"))),
              "the records of a spec: the n-th Term records line is `rec_n`, its k-th field `fld_n_k`")
     is_member = F("isMember", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KMember", "u", UNIT, TRUE)], default=FALSE), "Kind: Member")
     mems = F("memsOf", [("es", L(TT("Entry")))], L(TY("MemDecl")),
@@ -251,7 +259,7 @@ def decl_defs() -> list[dict]:
                            lam("l", TT("ELn"), tcases("ELn", V("l"), [("EProj", "p", S, lst(V("p")))], default=lst()))),
                       lst()))], default=lst()))))],
                  prim("lists.zipWith", lam("n", I32, lam("p", S, rec("MemDecl", name=prim("strings.concat2", lit("mem_"), prim("literals.printInt32", V("n"))), word=V("p")))),
-                      prim("math.range", num(1), prim("math.add", prim("lists.length", V("ws")), num(1))), V("ws"))),
+                      indices(prim("lists.length", V("ws"))), V("ws"))),
              "the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`")
     keys = F("keysOf", [("rs", L(TT("Rule")))], L(TY("Keyed")),
              prim("lists.bind", V("rs"), lam("r", TT("Rule"), tcases("Rule", V("r"), [
@@ -299,7 +307,7 @@ def read_defs() -> list[dict]:
     # the input that names the key: the one whose words are the key field's words
     out.append(F("inputByWords", [("cx", TY("Ctx")), ("w", L(S))], O(TY("Input")),
                  match(prim("lists.find", lam("k", I32, match(nth(get("ActDecl", "ins", act()), V("k")), FALSE, "x", L(S), call("eqWords", V("x"), V("w")))),
-                            prim("math.range", num(1), prim("math.add", prim("lists.length", get("ActDecl", "ins", act())), num(1)))),
+                            indices(prim("lists.length", get("ActDecl", "ins", act())))),
                        NONE(), "k", I32, nth(get("Ctx", "inputs", cx), V("k"))),
                  "the input of the call whose words are these (Execution Contract Input 4: an input and a field sharing a name)"))
     out.append(F("keyText", [("cx", TY("Ctx")), ("r", S)], O(S),
@@ -418,7 +426,7 @@ def run_defs() -> list[dict]:
     # the contract's refusals
     nm = lambda: prim("strings.concat", lst(lit("inp_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("k"))))
     per_input = lambda body: any_of(prim("lists.zipWith", lam("k", I32, lam("i", TY("Input"), body)),
-                                         prim("math.range", num(1), prim("math.add", prim("lists.length", get("Ctx", "inputs", cx)), num(1))), get("Ctx", "inputs", cx)))
+                                         indices(prim("lists.length", get("Ctx", "inputs", cx))), get("Ctx", "inputs", cx)))
     host = lambda: get("Ctx", "host", cx)
     out.append(F("contractRefuses", [("cx", TY("Ctx"))], B,
                  per_input(cases(f"{NS}.Input", V("i"), [
@@ -448,7 +456,7 @@ def run2_defs() -> list[dict]:
                  "a rule of the action gives this refusal and its condition holds"))
     out.append(F("refusalOf", [("cx", TY("Ctx"))], O(S),
                  match(prim("lists.find", lam("j", I32, call("refusalHolds", cx, prim("strings.concat", lst(lit("rfs_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("j")))))),
-                            prim("math.range", num(1), prim("math.add", prim("lists.length", get("ActDecl", "refuses", act())), num(1)))),
+                            indices(prim("lists.length", get("ActDecl", "refuses", act())))),
                        NONE(), "j", I32, nth(get("ActDecl", "refuses", act()), V("j"))),
                  "the first refusal on the refuses line that a rule gives and whose condition holds"))
     out.append(F("hasRefusal", [("cx", TY("Ctx")), ("w", S)], B,
