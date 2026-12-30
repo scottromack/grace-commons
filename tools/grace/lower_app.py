@@ -182,6 +182,11 @@ def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
             if f"its {f} with the {f}'s shown name" in row:
                 items.append({"term": "shown name", "of field": f, "projection": rec.fields[f],
                               "calls": R.term_calls(lx, "shown name")})
+        # the mark `author` where the caller is its author (Term author of the list): an active grant of the caller on the
+        # scope `author` of the record's key, read from the grants the row's Read already answers
+        if "the mark `author` where the caller is its author" in row and "author" in lx.scopes:
+            items.append({"mark": "author", "standing": "author", "bytes": lx.scopes["author"], "of field": rec.key,
+                          "of projection": rec.fields[rec.key], "projection": "author_mark"})
         if (m := re.search(r"the count of the ([a-z]+) ([a-z]+)\b", row)):
             state, recs = m.groups()
             cnt = next((c for c in a.calls if lx.atoms[c.atom].records == recs

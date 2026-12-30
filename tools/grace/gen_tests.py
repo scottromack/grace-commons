@@ -1985,6 +1985,11 @@ class Stand {{
   async everything(): Promise<unknown> {{
     const snap = await this.s.snapshot(); return Promise.all(TABLES.map((t) => this.s.readSet(snap, t, [])));
   }}
+  /** a list's author as read my lists shows the name: an agent's name, for its keeper's */
+  shown(actor: string): string {{
+    const agent = [...this.agents].find(([, a]) => a.actor === actor);
+    return agent ? `${{agent[0]}}, for ${{agent[1].keeper}}` : this.who(actor);
+  }}
   who(actor: string): string {{
     const agent = [...this.agents].find(([, a]) => a.actor === actor);
     if (agent) return agent[0];
@@ -2018,7 +2023,7 @@ class Stand {{
    *  the author's own, and the count of its pending tasks */
   shapeLists(out: any): string[] {{
     return out.map((l: any) => {{
-      assert.equal(l.authorShownName, this.who(l.author));
+      assert.equal(l.authorShownName, this.shown(l.author));
       return `${{l.name}} (by ${{this.who(l.author)}}, ${{l.pendingTaskCount}} pending)`;
     }});
   }}
@@ -2045,6 +2050,14 @@ class Stand {{
   async listsOf(person: string): Promise<string[]> {{
     return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}})));
   }}
+  /** the mark `author` read my lists carries on a list for the person who reads it: true where the person is its author */
+  async marked(person: string, list: string): Promise<boolean> {{
+    const mine = this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}}));
+    const l = mine.find((x: any) => x.listId === this.list(list));
+    assert.ok(l, `${{person}} reads no list ${{list}}`);
+    assert.equal(typeof l.authorMark, "boolean");
+    return l.authorMark;
+  }}
   /** nothing of the list stands: read list does not know it, and no record of the tasks, their order or the list names it */
   async gone(list: string): Promise<void> {{
     const l = this.lists.get(list)!;
@@ -2056,7 +2069,8 @@ class Stand {{
   /** the person holds the list's two scopes, author and member, from two grants */
   async authors(person: string, list: string): Promise<void> {{
     const rows = (await this.s.readSet(await this.s.snapshot(), ATOMS.Permissions.table, [])).map((g: any) => g.record);
-    const mine = rows.filter((g: any) => g.subjectRef === this.people.get(person)!.actor && g.actionScope.startsWith(`${{this.list(list)}}:`))
+    const actor = (this.people.get(person) ?? this.agents.get(person))!.actor;
+    const mine = rows.filter((g: any) => g.subjectRef === actor && g.actionScope.startsWith(`${{this.list(list)}}:`))
       .map((g: any) => g.actionScope).sort();
     assert.deepEqual(mine, [`${{this.list(list)}}:author`, `${{this.list(list)}}:member`]);
   }}
@@ -2468,6 +2482,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.gone({js(m3[1])});")
         elif m3 := re.fullmatch(r"(\w+) is author and member of (\w+)", fact):
             body.append(f"  await w.authors({js(m3[1])}, {js(m3[2])});")
+        elif m3 := re.fullmatch(r"(\w+)'s lists mark (\w+) as (not )?authored", fact):
+            body.append(f"  assert.equal(await w.marked({js(m3[1])}, {js(m3[2])}), {'false' if m3[3] else 'true'});")
         else:
             raise Stop(f"an After in no form: `{after}`")
     plain = [re.sub(r"(\w+) holds (.+)", lambda x: f"{x[1]} holds " + re.sub(r", (?=[^,]*$)", " and ", x[2]).replace(",", ",")
