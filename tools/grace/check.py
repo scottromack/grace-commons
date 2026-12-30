@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cites  # noqa: E402
 import layout  # noqa: E402
+import spec_pages  # noqa: E402
 
 
 def atom_form(path: Path) -> bool:
@@ -914,7 +915,7 @@ def abbreviation_findings(path: Path, lines: list[str]) -> list[Finding]:
 
 
 def scan(path: Path) -> list[Finding]:
-    text = path.read_text(encoding="utf-8")
+    text = spec_pages.text(path)
     blank_guarded = set(BLANK_GUARD.findall(text))
     lines = text.split("\n")
     findings: list[Finding] = []
@@ -925,7 +926,8 @@ def scan(path: Path) -> list[Finding]:
     signatures: list[tuple[int, str]] = []
 
     def add(line: int, code: str, msg: str) -> None:
-        findings.append(Finding(path, line, code, msg))
+        page, at = spec_pages.where(path, line)
+        findings.append(Finding(page, at, code, msg))
 
     # D-code-token: a code span quotes literal text (Term code span, Force 30),
     # so a span carrying a space beside an underscore is a token that broke —
@@ -1806,11 +1808,11 @@ def length_seconds(value: object) -> float | None:
 
 def bond_kinds(root: Path) -> dict[str, dict[str, list[str]]]:
     """kind -> {"need": [field names], "offer": [field names]}, read from bonds.md."""
-    path = root / "library" / "bonds.md"
+    path = spec_pages.find(root / "library", "bonds")
     kinds: dict[str, dict[str, list[str]]] = {}
     if not path.exists():
         return kinds
-    for m in BOND_FIELDS.finditer(path.read_text(encoding="utf-8")):
+    for m in BOND_FIELDS.finditer(spec_pages.text(path)):
         names = [part.split(",")[0].strip() for part in m.group(3).rstrip(".").split(";") if part.strip()]
         kinds.setdefault(m.group(1), {})[m.group(2)] = names
     return kinds
@@ -2851,7 +2853,7 @@ def main(argv: list[str]) -> int:
         paths = [Path(a) for a in args]
     else:
         # the bonds page and the shared vocabulary are read as a pattern is (unit `bonds: the fifty`)
-        paths = [root / "how" / "GRACE-lang.md", root / "library" / "bonds.md", root / "library" / "shared-vocabulary.md",
+        paths = [root / "how" / "GRACE-lang.md", spec_pages.find(root / "library", "bonds"), root / "library" / "shared-vocabulary.md",
                  root / "library" / "contracts.md"]
         # a contract page in an atom's form (Contact Layer) is read as an atom's page is
         paths += [root / c for c in layout.RULE_CONTRACTS]
