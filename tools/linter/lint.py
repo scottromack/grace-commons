@@ -1812,7 +1812,6 @@ TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/atoms/party-identity.idd",
     "library/atoms/provenance.idd",
     "library/atoms/provisional-commitment.idd",
-    "library/atoms/punch-card.idd",
     "library/atoms/recurrence.idd",
     "library/atoms/restorable-delete.idd",
     "library/atoms/retention-window.idd",

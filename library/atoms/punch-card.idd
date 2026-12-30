@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item. Whoever holds the punch card's code collects the stamps and claims the free item, so the code is drawn at random, so that nobody can guess it, the shop's own records keep only a digest of the code and never the code, and they name the punch card by a separate card id that carries no meaning of its own. A stamp adds exactly one, and a full punch card takes no more stamps until its free item is claimed. Claiming the free item empties the punch card, so the same punch card starts again from no stamps, and the punch card counts every free item it has given. What counts as a purchase, which item is free, who at the shop may stamp, and extras such as double-stamp days or expiry each belong to another pattern, which is why one punch card serves a thrift store, a café and a car wash alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-The shape recurs wherever a shop rewards a returning customer: a count, a goal, a reward claimed at the goal. Two decisions carry the weight. A stamp adds one or is refused, so a call means one thing and a stamp count never passes the goal. Redeeming restarts the same punch card, so one punch card serves a customer for good and a balance is read from the punch card alone. Double stamps, expiry, transfer and taking a stamp back make a loyalty card system, a different concept.
-
-</details>
+Punch Card is a shop's punch card, a stamp card: it collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item. A full punch card takes no more stamps until its free item is claimed; claiming empties it, so the same punch card starts again and counts every free item it has given. Whoever holds the punch card's code stamps it and claims the free item, and the shop's records keep a digest of the code, never the code. What counts as a purchase, which item is free, who may stamp and extras such as double-stamp days or expiry belong to other patterns, so one punch card serves a thrift store, a café and a car wash alike.
 
 ## What it keeps
 
@@ -31,15 +24,11 @@ Term punch card: one count of stamps collected toward a goal and traded for a fr
 
 #### Punch Card
 
-Started by [Issue], raised by [Stamp], emptied by [Redeem]; the atom never cancels, expires or removes it.
-
 Kind: Type
 
 Term card id: the opaque value naming one punch card in the shop's records — a [Card Id]; unique for the instance's life, and it claims nothing.
 
 #### Card Id
-
-Immutable; allocated by the host at the seam on [Issue].
 
 Kind:       Field
 Field of:   Punch Card
@@ -54,8 +43,6 @@ Term card code: the random value whose holder collects stamps on a punch card an
 
 #### Card Code
 
-Allocated by the host at the seam on [Issue] from a cryptographically secure random source, with at least 64 bits of random material; never changed, answered only by [Issue] and never stored (Execution Contract Logic confinement 21); the punch card carries its card code digest in its place, computed over the card code exactly as the seam supplied or a call presented it.
-
 Kind:       Field
 Field of:   Punch Card
 Projection: card_code
@@ -65,9 +52,6 @@ Identity 2: The atom MUST find a punch card by the card code digest of the card 
 Identity 3: The card code MUST serve as the bearer secret whose card code digest [Check Stamps] accepts.
 Identity 4: The card code MUST serve as the bearer secret whose card code digest [Stamp] accepts.
 Identity 5: The card code MUST serve as the bearer secret whose card code digest [Redeem] accepts.
-Deleted: Identity 7. Execution Contract Logic confinement 21 owns it.
-Deleted: Identity 8. Execution Contract Input 5 owns it.
-Deleted: Identity 9. Execution Contract Logic confinement 21 owns it.
 ```
 
 Term card code digest: the digest of a card code, a string, computed at the seam (Execution Contract Logic confinement 8) over the card code as supplied or presented; the punch card carries it in place of the card code (Execution Contract Logic confinement 21).
@@ -80,8 +64,6 @@ Term goal: the number of stamps that earns a punch card's free item — a [Goal]
 
 #### Goal
 
-Set by [Issue] from the [Stamp Goal]; never changed.
-
 Kind:       Field
 Field of:   Punch Card
 Projection: goal
@@ -89,8 +71,6 @@ Projection: goal
 Term stamps: the number of stamps a punch card holds toward its next free item — the [Stamps]; a whole count, never more than the goal.
 
 #### Stamps
-
-Set to zero by [Issue], raised by one by [Stamp], set to zero by [Redeem].
 
 Kind:       Field
 Field of:   Punch Card
@@ -100,8 +80,6 @@ Term redemptions: the number of free items a punch card has given — the [Redem
 
 #### Redemptions
 
-Set to zero by [Issue], raised by one by [Redeem], never lowered.
-
 Kind:       Field
 Field of:   Punch Card
 Projection: redemptions
@@ -109,7 +87,6 @@ Projection: redemptions
 ```
 State 1: EVERY punch card MUST carry card id, card code digest, goal, stamps and redemptions PER Execution Contract Logic confinement 21.
 State 2: The atom MUST NOT remove a punch card.
-Deleted: State 3. Execution Contract Logic confinement 21 owns it.
 ```
 
 ## What people do
@@ -122,8 +99,6 @@ Term code action: [Check Stamps] | [Stamp] | [Redeem] — the actions that name 
 Operation 6: IF no punch card EXISTS for the card code, including a card code that is not a string, THEN a code action MUST answer not-known.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
 | a code action | the code names nothing | [Not Known] | none (Operation 6) |
@@ -133,8 +108,6 @@ The case space, and the rule that owns each case:
 
 #### Not Known
 
-The refusal of a [Card Code] naming no punch card, on [Check Stamps], [Stamp] or [Redeem], or of a [Card Id] naming no punch card, on [Read].
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -142,18 +115,12 @@ Projection: not-known
 
 #### Storage Failure
 
-The refusal [Issue], [Stamp] or [Redeem] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 ### Issue
-
-Starts a punch card: records a punch card whose [Goal] is the [Stamp Goal] and whose [Stamps] and [Redemptions] are zero, and answers [Issued], the new [Card Id] and [Card Code]. The only action that ever answers the code.
 
 Kind: Operation
 
@@ -171,15 +138,11 @@ Operation 4: [Issue] MUST set the punch card's redemptions to zero.
 Operation 5: [Issue] MUST answer the card id AND the card code.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
 | [Issue] | database accepts | [Issued], the card id and the card code | one punch card lands, its goal the stamp goal, its stamps and redemptions zero (Operation 1 through 5) |
 
 #### Issued
-
-The [Issue] outcome when the call records a punch card. It carries the [Card Id] and the [Card Code].
 
 Kind:       Member
 Member of:  the issue outcome
@@ -187,8 +150,6 @@ Role:       Outcome
 Projection: issued
 
 ### Check Stamps
-
-Answers how far along a punch card is, its [Stamps] and [Goal], for the [Card Code] presented, and changes nothing.
 
 Kind: Operation
 
@@ -203,17 +164,11 @@ Operation 7: [Check Stamps] MUST answer the punch card's stamps AND the punch ca
 Operation 8: [Check Stamps] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
 | [Check Stamps] | the code names a punch card | the stamps and the goal | none (Operation 7, Operation 8) |
 
-- `check_stamps("NOSUCHCODE000000")` — rejected as [Not Known].
-
 ### Stamp
-
-Adds one stamp to a punch card, named by its [Card Code], and answers the new [Stamps]. A punch card already at its [Goal] is refused, and the stamps stay as they were.
 
 Kind: Operation
 
@@ -231,8 +186,6 @@ Operation 10: [Stamp] MUST set stamps to the stamped total PER Execution Contrac
 Operation 11: [Stamp] MUST answer the punch card's new stamps.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
 | [Stamp] | stamps below the goal, database accepts | the new stamps | the stamps rise by one; the card code digest and the goal stand (Operation 10, Invariant 2.1, Invariant 2.2) |
@@ -240,22 +193,12 @@ The case space, and the rule that owns each case:
 
 #### Full
 
-[Stamp]'s refusal of a punch card whose [Stamps] have reached its [Goal]; the stamps stay as they were, and the caller redeems the punch card first.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: full
 
-A thrift store, with punch card `p1` holding 5 stamps of a goal of 5, and punch card `p2`, code `"M3RX8TQ2WN6PLHC4"`, holding 3:
-
-- `stamp("7KQ9M2XV4RTP8HNC")` — rejected as [Full]; the stamps stay 5 (Invariant 3.1), and the till redeems the punch card, then stamps it.
-
-- `stamp("7kq9m2xv4rtp8hnc")` — rejected as [Not Known]: two codes are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one (Execution Contract Input 5, Execution Contract Logic confinement 21).
-
 ### Redeem
-
-Trades a full punch card, named by its [Card Code], for one free item: sets the [Stamps] to zero, adds one to the [Redemptions], and answers the new redemptions. A punch card below its [Goal] is refused and stays as it was.
 
 Kind: Operation
 
@@ -274,8 +217,6 @@ Operation 14: [Redeem] MUST set redemptions to the redeemed total PER Execution 
 Operation 15: [Redeem] MUST answer the punch card's new redemptions.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
 | [Redeem] | stamps at the goal, database accepts | the new redemptions | the stamps fall to zero and the redemptions rise by one; the card code digest and the goal stand (Operation 13, Operation 14, Invariant 2.1, Invariant 2.2) |
@@ -283,18 +224,12 @@ The case space, and the rule that owns each case:
 
 #### Not Full
 
-[Redeem]'s refusal of a punch card whose [Stamps] have not reached its [Goal]; the punch card stays as it was.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: not-full
 
-- `redeem("M3RX8TQ2WN6PLHC4")` — rejected as [Not Full]; the stamps stay 3 (Invariant 3.2).
-
 ### Read
-
-Answers a punch card for the shop's records, named by its [Card Id]: the card id, its [Goal], [Stamps] and [Redemptions], never its [Card Code] or the digest of it; changes nothing.
 
 Kind: Operation
 
@@ -312,14 +247,10 @@ Operation 19: [Read] MUST NOT write.
 Operation 20: [Read] MUST NOT answer the card code digest.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
 | [Read] | the card id names a punch card | the card id, goal, stamps and redemptions, never the code or its digest | none (Operation 17 through 20) |
 | [Read] | the card id names nothing | [Not Known] | none (Operation 16) |
-
-- `read(p404)`, where no punch card `p404` exists — rejected as [Not Known].
 
 ## What is and what should never be (Invariants)
 
@@ -344,17 +275,9 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-Two stamps on one punch card are serialized (Execution Contract Database 2): the later reads the stamps the earlier left and is refused as [Full] if the earlier reached the goal, so two stamps never carry a punch card past its goal (Invariant 1). Two redeems on one full punch card are serialized the same way: the later reads an empty punch card and is refused as [Not Full], so one full punch card gives one free item.
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Stamp] where the first landed adds a second stamp, or is refused as [Full]; the atom tells a caller's own stamp from another's no more than a repeated stamp from a new one (Non-goal 13), so [Check Stamps] answers a stamp count and no more, and a composing pattern needing a repeat to stamp once, or needing to know that its own call landed, composes Duplicate Prevention (Non-goal 13). A repeated [Redeem] where the first landed is refused as [Not Full] and gives nothing more, unless the punch card's stamps stand at the goal when the repeat is decided, stamps having reached it again in between, when the repeat redeems that second full round (Operation 12, Execution Contract Error model 1). A repeated [Issue] where the first landed records a second punch card; the first stays at zero stamps and zero redemptions, its card code lost with the answer, since the record keeps only the digest, the code reaches a caller only in [Issue]'s answer, and the only actions that write stamps or redemptions are code actions, which name a punch card by its card code (Term code action; Execution Contract Logic confinement 21, Operation 5, Operation 18, Operation 20).
-
 ### What undoes a write
 
-No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a punch card readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). No undo is owed for [Issue], since State 2 keeps the punch card and one at no stamps asks nothing of the shop; [Stamp] is not undone by this atom, which takes no stamp back (Non-goal 2), the composing pattern that knows a purchase was returned owning the stamp's return (Execution Contract Composition 1); [Redeem] is not undone either, since it sets the stamps to zero and adds one redemption that Invariant 2.3 never lowers (Operation 13, Operation 14), and the same punch card starts again from no stamps (Execution Contract Undo 4).
+No undo is owed for [Issue], since State 2 keeps the punch card; [Stamp] is not undone, since the atom takes no stamp back (Non-goal 2); [Redeem] is not undone, since it sets the stamps to zero and adds one redemption that Invariant 2.3 never lowers (Execution Contract Undo 1, Execution Contract Undo 2, Execution Contract Undo 4).
 
 ## Optional
 
@@ -365,16 +288,11 @@ Capability requirement 3: The deployment MUST draw a card code from a cryptograp
 Capability requirement 4: The card code's random material MUST NOT fall below the code entropy.
 Capability requirement 5: The deployment MAY declare the stamp goal ONLY IF the stamp goal IS IN the positive counts PER Execution Contract Input 2.
 Capability requirement 6: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
-Deleted: Capability requirement 7. Execution Contract Input 5 owns it.
 Capability requirement 8: The deployment MUST supply each card id PER Execution Contract Logic confinement 16.
 Capability requirement 9: The deployment MUST supply each card code PER Execution Contract Logic confinement 16.
 Capability requirement 10: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents that is a string (Execution Contract Logic confinement 8).
 Capability requirement 11: The deployment MUST supply the card code digest PER Execution Contract Logic confinement 21.
 ```
-
-NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the card code (Execution Contract Input 5).
-
-NOTE: watch the id the host supplies to two calls (Capability requirement 8, Capability requirement 9).
 
 Term code entropy: 64 bits, the least random material a card code carries.
 
@@ -384,13 +302,9 @@ Term stamp goal: the number of stamps the deployment asks for one free item — 
 
 #### Stamp Goal
 
-The number of stamps the deployment asks for one free item; five where a deployment declares none. A change reaches the punch cards issued from the instance's next start on (Execution Contract Logic confinement 17).
-
 Kind:       Parameter
 Parameter of: Issue
 Projection: stamp_goal
-
-NOTE: watch the unset setting (Capability requirement 5).
 
 ## Left to others
 
@@ -412,30 +326,63 @@ Non-goal 13: The atom MUST NOT tell a repeated stamp from a new stamp.
 
 NOTE: the owners — Loyalty Card *(forthcoming)* (Non-goal 1, 2, 3, 4, 5); Checkout *(forthcoming)* (Non-goal 6, 7, 8); [Permissions](./permissions.idd) (Non-goal 9); [Rate Limit](./rate-limit.idd) (Non-goal 10); the composing pattern that knows the holder, such as one built on [Session](./session.idd) or [Party Identity](./party-identity.idd) (Non-goal 11); [Gift Card](./gift-card.idd) (Non-goal 12); [Duplicate Prevention](./duplicate-prevention.idd) (Non-goal 13).
 
-Where the atom breaks down: a reward that grows with the money spent, a double-stamp day, or a stamp that must come back off when a purchase is returned, which is a loyalty card system.
-
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST stamp a punch card once per purchase.
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Checkout.
-
 ## Example
 
-A thrift store that declares no stamp goal hands a shopper a punch card: `issue()` answers `issued(p1, "7KQ9M2XV4RTP8HNC")`. Each purchase earns a stamp: the first `stamp("7KQ9M2XV4RTP8HNC")` answers 1, and the fifth answers 5. The shopper picks a free item, and the till redeems: `redeem("7KQ9M2XV4RTP8HNC")` answers 1, the punch card's first redemption, and the next purchase's stamp answers 1 again. The back office reads the punch card by its id: `read(p1)` answers a goal of 5, 1 stamp and 1 redemption, and neither the code nor its digest. A café that declares a stamp goal of 6 runs the same calls with six coffees; when it later raises the goal to 8 and the instance restarts (Execution Contract Logic confinement 17), its earlier punch cards keep 6 and a punch card issued after the restart carries 8.
+**Setting:** a deployment that declares no stamp goal, so five; a code is the 16 characters `issue()` answers.
+
+| Run, in this order | Answer | The punch cards after |
+|---|---|---|
+| `issue()` | issued(p1, "7KQ9M2XV4RTP8HNC") | punch card p1: goal 5, stamps 0, redemptions 0; the records keep the digest of its code, not the code |
+| `check_stamps("7KQ9M2XV4RTP8HNC")` | stamps(0, 5) | as before, no write |
+| `stamp("7KQ9M2XV4RTP8HNC")` | 1 | p1 holds 1 stamp |
+| `stamp("7KQ9M2XV4RTP8HNC")` | 2 | p1 holds 2 |
+| `stamp("7KQ9M2XV4RTP8HNC")` | 3 | p1 holds 3 |
+| `stamp("7KQ9M2XV4RTP8HNC")` | 4 | p1 holds 4 |
+| `stamp("7KQ9M2XV4RTP8HNC")` | 5 | p1 holds 5, its goal |
+| `stamp("7KQ9M2XV4RTP8HNC")`, on the full punch card | full | as before: p1 stays at 5 |
+| `check_stamps("7KQ9M2XV4RTP8HNC")` | stamps(5, 5) | as before, no write |
+| `issue()` | issued(p2, "M3RX8TQ2WN6PLHC4") | punch card p2: goal 5, stamps 0, redemptions 0; p1 as before |
+| `stamp("M3RX8TQ2WN6PLHC4")` | 1 | p2 holds 1 |
+| `stamp("M3RX8TQ2WN6PLHC4")` | 2 | p2 holds 2 |
+| `stamp("M3RX8TQ2WN6PLHC4")` | 3 | p2 holds 3 |
+| `redeem("M3RX8TQ2WN6PLHC4")`, below the goal | not-full | as before: p2 stays at 3 |
+| `stamp("M3RX8TQ2WN6PLHC4")`, its answer lost | 4 | p2 holds 4 |
+| `stamp("M3RX8TQ2WN6PLHC4")`, the repeat of the call whose answer was lost | 5: the atom does not tell a repeated stamp from a new stamp | p2 holds 5: stamped twice |
+| `stamp("7kq9m2xv4rtp8hnc")` | not-known: codes are compared code point for code point, and none is normalized | as before |
+| `stamp(12345)` | not-known: the code is not a string | as before |
+| `stamp("NOSUCHCODE000000")` | not-known | as before |
+| `check_stamps("NOSUCHCODE000000")` | not-known | as before |
+| `redeem("7KQ9M2XV4RTP8HNC")` | 1 | p1 holds 0 stamps and 1 redemption: the same punch card starts again |
+| `redeem("7KQ9M2XV4RTP8HNC")`, the repeat of the call whose answer was lost | not-full: the stamps stand at 0, so no second free item | as before |
+| `stamp("7KQ9M2XV4RTP8HNC")` | 1 | p1 holds 1 stamp and 1 redemption: the next stamp answers 1 again |
+| `read(p1)` | punch card(p1, goal 5, stamps 1, redemptions 1): neither the code nor its digest | as before, no write |
+| `read(p404)` | not-known: no punch card carries the id | as before |
+| `read(404)` | not-known: the card id is not a string | as before |
+| `issue()`, the database refuses the write | storage-failure | as before |
+| `stamp("7KQ9M2XV4RTP8HNC")`, the database refuses the write | storage-failure | as before |
+| `redeem("M3RX8TQ2WN6PLHC4")`, the database refuses the write | storage-failure | as before: p2 stays at 5 |
+| `check_stamps("7KQ9M2XV4RTP8HNC")`, the database cannot be read | state-unavailable | as before |
+| `redeem("M3RX8TQ2WN6PLHC4")` | 1 | p2 holds 0 stamps and 1 redemption |
+| the deployment declares a stamp goal of 6, and the instance restarts | none | p1 and p2 as before |
+| `issue()` | issued(p3, "T5ZB9DJ3WQ7KXFN2") | punch card p3: goal 6, stamps 0, redemptions 0 |
+| the deployment raises the stamp goal to 8, and the instance restarts | none | as before |
+| `issue()`, its answer lost | issued(p4, "H6YC4VPR8GMS2ALE") | punch card p4: goal 8, stamps 0, redemptions 0 |
+| `issue()`, the repeat of the call whose answer was lost | issued(p5, "K2WD7FSN4XQ9TBMG") | punch card p5: goal 8, stamps 0, redemptions 0; p4 stays as it is, and the records keep no code to give for it |
+| `read(p3)` | punch card(p3, goal 6, stamps 0, redemptions 0): the punch card issued before the change keeps its 6 | as before, no write |
+| `read(p4)` | punch card(p4, goal 8, stamps 0, redemptions 0) | as before, no write |
+| the deployment declares a stamp goal of 0 | the instance does not start | unchanged |
 
 ## Source
 
-Punch Card is a primitive with no regulatory anchor: a punch card holds no money (Non-goal 12). It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving checkout, permissions and loyalty to concepts of their own.
+- Daniel Jackson, *The Essence of Software*
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the punch cards the database holds, with their earlier versions (Execution Contract Database 5). The atom carries no adversarial scenarios: a punch card holds no money and never expires (Non-goal 4, Non-goal 12).
 
 #### Conformance checks
 
@@ -453,8 +400,6 @@ Check 4.3: An auditor MUST find no version of a punch card whose redemptions fal
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -463,8 +408,6 @@ External check 2: An auditor MUST clear from the deployment's own declaration of
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a punch card; a code action; an auditor.
 
@@ -522,7 +465,13 @@ open: none
 ```
 
 ```
+Deleted: Identity 7. Execution Contract Logic confinement 21 owns it.
+Deleted: Identity 8. Execution Contract Input 5 owns it.
+Deleted: Identity 9. Execution Contract Logic confinement 21 owns it.
 Deleted: Identity 10. Execution Contract Logic confinement 22 owns it.
+Deleted: State 3. Execution Contract Logic confinement 21 owns it.
+Deleted: Capability requirement 7. Execution Contract Input 5 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 ```
 
 </details>
