@@ -44,13 +44,13 @@ Term recipient reference: the opaque string naming who the notification is for �
 
 Term payload: the opaque content the notification carries — a [Payload]; where the call left the payload blank, the blank is the content the notification carries (Operation 5, Execution Contract Input 4). The atom sets no cap on its size: a payload the database refuses to write answers storage-failure (Operation 7).
 
-Term delivery outcome: what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in, as that pattern's records hold it for a pending notification, or the value none where its delivery window ended with none recorded (Operation 13, Operation 14b), a pending notification whose delivery window has not ended and whose records hold none having no delivery outcome yet, which a rule reads as blank (Composition note 13, Composition note 14, Composition note 15); each delivery outcome, none included, other than confirmed receipt, is one the deployment's declared fail-versus-expire policy names for failing, for expiring or for neither (Non-goal 5, Capability requirement 8); the atom keeps none of these (State 2).
+Term delivery outcome: the one result a composing pattern chooses for a pending notification, from what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in or from its delivery window's end: confirmed receipt, an outcome the deployment's declared fail-versus-expire policy names, or the value none where the window ended with no result chosen (Operation 13, Operation 14b, Capability requirement 8); a rule reads it as blank until the composing pattern has chosen it; the atom keeps none of these (State 2, Non-goal 17).
 
 Term delivery window: the time a composing pattern gives a pending notification to reach a delivery outcome, a delivery attempt made or not, which the composing pattern owns, its start and its end included (Operation 14b).
-Term delivery attempt: the one try a composing pattern makes to hand a payload to the transport, which the composing pattern owns (Composition note 4, Composition note 10).
+Term delivery attempt: the one try a composing pattern makes to hand a payload to the transport, which the composing pattern owns (Composition note 4, Composition note 12).
 Term transport: the means by which a composing pattern hands a payload to a recipient, which the composing pattern owns (Composition note 4).
 
-Term confirmed receipt: the delivery outcome a composing pattern's records hold where its transport confirmed the payload's receipt, the one outcome a composing pattern calls [Deliver] for (Composition note 11) and the fail-versus-expire policy names for none of failing, expiring and neither (Capability requirement 8).
+Term confirmed receipt: the delivery outcome a composing pattern chooses where its transport confirmed the payload's receipt, the one outcome a composing pattern calls [Deliver] for (Composition note 11) and the fail-versus-expire policy names for none of failing, expiring and neither (Capability requirement 8).
 
 Term failing outcomes: the delivery outcomes the deployment's declared fail-versus-expire policy names for failing (Capability requirement 8).
 
@@ -425,14 +425,6 @@ Immutability and durability give *auditability* — the delivery history is the 
 
 ## When something happens
 
-### Bulk expiry
-
-```
-Bulk expiry 1: A composing pattern expiring in bulk MUST enumerate a recipient's pending notifications.
-Bulk expiry 2: A composing pattern expiring in bulk MUST call [Expire] for EVERY notification the enumeration returns whose delivery outcome the deployment's declared fail-versus-expire policy names for expiring (Bulk expiry 1, Operation 19, Composition note 8, Capability requirement 8).
-Bulk expiry 3: A composing pattern MUST NOT read one [Expire] call as the expiry of any notification but the one the call names.
-```
-
 ### Deliver persistence failure
 
 ```
@@ -543,9 +535,10 @@ Non-goal 13: The atom MUST NOT purge a payload.
 Non-goal 14: The atom MUST NOT gate [Create] on a caller's authority.
 Non-goal 15: The atom MUST NOT expire notifications in bulk.
 Non-goal 16: A deployment needing a defensible timeline MUST compose a trusted time-stamping pattern.
+Non-goal 17: The atom MUST NOT choose a notification's delivery outcome.
 ```
 
-NOTE: the owners — a subscription pattern and the app that calls it (Non-goal 1, Non-goal 2; the library holds the first as Subscription, and the app's own flow makes one create for each subscriber); a retention pattern (Non-goal 13, Payload retention 3; the library's Retention Window); an idempotency pattern (Non-goal 12, Composition note 5; the library's Duplicate Prevention); the composing pattern that retries (Non-goal 3, Non-goal 4); an attestation pattern, which says who created a notification (Non-goal 11, External check 3; the library's Actor Identity).
+NOTE: the owners — a subscription pattern and the app that calls it (Non-goal 1, Non-goal 2; the library holds the first as Subscription, and the app's own flow makes one create for each subscriber); a retention pattern (Non-goal 13, Payload retention 3; the library's Retention Window); an idempotency pattern (Non-goal 12, Composition note 5; the library's Duplicate Prevention); the composing pattern that retries (Non-goal 3, Non-goal 4); the composing pattern whose own rules say which result is the delivery outcome where its records hold two or a late one (Non-goal 17, Composition note 19); an attestation pattern, which says who created a notification (Non-goal 11, External check 3; the library's Actor Identity).
 
 Where the atom breaks down: when *delivered* is not a single observable event — a multi-hop transport with partial acknowledgement; when the same notification must be retried in place, which this atom refuses on purpose; when the payload cannot be stored at all, which needs a reference rather than content.
 
@@ -555,16 +548,12 @@ Composition note 4: A composing pattern MUST own the transport.
 Composition note 5: A composing pattern needing at-most-once notification MUST guard [Create] with an idempotency pattern.
 Composition note 6: A composing pattern MUST own a payload's retention.
 Composition note 8: A composing pattern MUST call [Fail] for each pending notification whose delivery outcome the deployment's declared fail-versus-expire policy names for failing, and [Expire] for each pending notification whose delivery outcome the declared policy names for expiring (State 1, Operation 14, Capability requirement 8).
-Composition note 9: A composing pattern MUST NOT call [Fail] or [Expire] for a delivery outcome the declared fail-versus-expire policy names for neither, which leaves the notification pending (State 1, Operation 14, Capability requirement 8).
-Composition note 10: A composing pattern MUST NOT retry a delivery attempt of a pending notification, a second attempt beside the first included (Non-goal 4, State 12, Term delivery outcome, Composition note 8, Composition note 9).
 Composition note 11: A composing pattern MUST call [Deliver] for a pending notification whose delivery outcome EQUALS confirmed receipt (Composition note 4, Operation 10).
-Composition note 12: A composing pattern attempting a further delivery of the message a notification records MUST create a second notification for the attempt (Non-goal 4, Composition note 10).
+Composition note 12: A composing pattern attempting a further delivery of the message a notification records MUST create a second notification for the attempt (Non-goal 4).
 Composition note 13: A composing pattern MUST NOT call [Deliver] for a pending notification whose delivery outcome DOES NOT EQUAL confirmed receipt (Composition note 11, Capability requirement 8).
 Composition note 14: A composing pattern MUST NOT call [Fail] for a pending notification whose delivery outcome IS NOT IN the failing outcomes (Composition note 8, Capability requirement 8).
 Composition note 15: A composing pattern MUST NOT call [Expire] for a pending notification whose delivery outcome IS NOT IN the expiring outcomes (Composition note 8, Capability requirement 8).
-Composition note 16: A composing pattern MUST own the interval between a delivery outcome and the terminal transition for the outcome (Composition note 8, Composition note 11).
-Composition note 17: A composing pattern MUST NOT read a delivery outcome recorded after the delivery window ended as replacing the value none (Operation 14b, Composition note 8, Composition note 11).
-Composition note 18: A composing pattern MUST read the first result the composing pattern's records hold for a delivery attempt as the delivery outcome (Composition note 10, Composition note 17).
+Composition note 19: A composing pattern MUST NOT choose a second delivery outcome for a notification (Non-goal 17, Composition note 12).
 ```
 
 NOTE: composing patterns — a fanout pattern and a preference-aware fanout pattern.
@@ -723,7 +712,7 @@ formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capab
 last gate: 2026-12-30 — Final Critique 28, a delta round, frozen at 38588514 — foundational count 1, not clean
 foundational: 2026-12-30 — Final Critique 28 — no rule said which of two results a composing pattern's records hold for one delivery attempt (a timeout, then a confirmed receipt, both before the window ends) is the delivery outcome, so one build read the first, called [Fail] (Composition note 8) and barred [Deliver] (Composition note 13), and another read the latest, called [Deliver] (Composition note 11) and barred [Fail] (Composition note 14) (Term delivery outcome, Composition note 10, Composition note 17)
 
-retired labels: 34
+retired labels: 42
 open: none
 ```
 
@@ -760,6 +749,14 @@ Deleted: Terminal atomicity 4. Execution Contract Database 2 owns it.
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
 Deleted: Composition note 2. Capability requirement 8 owns it.
 Deleted: Composition note 7. Operation 14b owns it.
+Deleted: Composition note 9. Composition note 14 and Composition note 15 own it.
+Deleted: Composition note 10. Composition note 12 owns it: a further delivery attempt is a second notification's, and beside a pending first it is no longer barred.
+Deleted: Composition note 16. No rule owns it: Composition note 8 and Composition note 11 still owe the call, and no rule says who owns the interval.
+Deleted: Composition note 17. Composition note 19 owns it.
+Deleted: Composition note 18. Composition note 19 owns it.
+Deleted: Bulk expiry 1. Composition note 8 owns it.
+Deleted: Bulk expiry 2. Composition note 8 owns it.
+Deleted: Bulk expiry 3. Non-goal 15 owns it.
 ```
 
 How the Ledger's words relate: `owed rows` in the formal line are model checks not yet run; `open` lists critique findings not yet cured, none here; `clean` says the last round counted no foundational finding.

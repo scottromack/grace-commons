@@ -54,7 +54,7 @@ The TLA+ model runs [Create], [Deliver], [Fail], [Expire], [Status Of] and [Pend
 | Operation 19 — [Pending For] answers every pending notification of the recipient | No | `checked` covered (TLA+) | `Op19_PendingForAnswersEvery`. Broken by `notification-buggy-pending-for-first-only.tla`. No rule says it answers only that recipient's (see Outcome). |
 | Operation 20 — [Pending For] answers no terminal notification | No | `checked` covered (TLA+) | `Op20_PendingForNoTerminal`. Broken by `notification-buggy-pending-for-includes-terminal.tla`. |
 | Operation 22 — [Status Of] writes nothing | No | `checked` covered (TLA+) | `Op22_StatusOfWritesNothing`. Broken by `notification-buggy-status-of-writes.tla`. |
-| Operation 23 — [Pending For] writes nothing | No | `checked` covered (TLA+) | `Op23_PendingForWritesNothing` (also Bulk expiry 3 and Non-goal 15: a read is no deadline sweep). Broken by `notification-buggy-pending-for-sweeps.tla`. |
+| Operation 23 — [Pending For] writes nothing | No | `checked` covered (TLA+) | `Op23_PendingForWritesNothing` (also Non-goal 15: a read is no deadline sweep). Broken by `notification-buggy-pending-for-sweeps.tla`. |
 | String 6 — a recipient over the string cap answers invalid-request | No | `checked` covered (TLA+) | `String6_OverCapRefused`. Broken by `notification-buggy-create-ignores-cap.tla`. |
 | String 8 — [Pending For] reads an over-length recipient as matching nothing | No | `checked` covered (TLA+) | `String8_OverLengthMatchesNothing`. Broken by `notification-buggy-create-ignores-cap.tla`. |
 | String 9 — [Pending For] reads a blank recipient as matching nothing | No | `checked` covered (TLA+) | `String9_BlankMatchesNothing`. Broken by `notification-buggy-create-accepts-blank.tla`. |

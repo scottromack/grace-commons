@@ -2236,9 +2236,24 @@ def atom_shape(text: str) -> dict:
     members: dict[str, list[str]] = {}
     for m in re.finditer(r"^Kind:\s+Member\nMember of:\s+the ([a-z ]+)\nProjection: ([\w-]+)$", text, re.M):
         members.setdefault(m[1].replace(" ", "_"), []).append(m[2])
-    settings = sorted(set(re.findall(r"MAY declare the ([a-z ]+?) PER", text)), key=len, reverse=True)
-    cap = re.search(r"^Term string cap: .*?(\d[\d,]*) code points where a deployment declares none", text, re.M)
-    return {"fields": fields, "members": members, "settings": settings, "cap": int(cap[1].replace(",", "")) if cap else 1024}
+    settings = sorted(set(re.findall(r"MAY (?:declare|configure) (?:the |a )?([a-z ]+?) (?:PER|ONLY IF)", text)), key=len, reverse=True)
+    cap = re.search(r"^Term (?:string cap|maximum length): .*?(\d[\d,]*) code points where a deployment declares none", text, re.M)
+    # a page whose records have more fields than a row can carry names them once above its tables, each field by its
+    # words (a table headed `Name`); a field's key is its entry's projection, or its words where no entry names it
+    keys = {m[1].lower(): snake_camel(m[2]) for m in re.finditer(r"^#### ([^\n]+)\n\nKind:\s+Field\nField of:\s+[^\n]+\nProjection: (\w+)$", text, re.M)}
+    header, named, in_table = [], {}, False
+    ex = re.search(r"^## Example\n((?:(?!^## ).*\n)*)", text, re.M)
+    for line in (ex.group(1) if ex else "").splitlines():
+        if not line.startswith("|"):
+            in_table = False
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[0] == "Name":
+            header, in_table = cells[1:], True
+        elif in_table and not set(cells[0]) <= set("-: "):
+            named[cells[0]] = dict(zip(header, cells[1:]))
+    return {"fields": fields, "members": members, "settings": settings, "cap": int(cap[1].replace(",", "")) if cap else 1024,
+            "keys": keys, "header": header, "named": named}
 
 
 def atom_signature(text: str, sig: str) -> tuple[list[str], str, list[str]]:
@@ -2253,8 +2268,12 @@ def atom_setting(seg: str, shape: dict) -> tuple[str, str]:
     for name in shape["settings"]:
         if seg.startswith(name + " "):
             v = seg[len(name) + 1:].strip()
-            if re.fullmatch(r"\d[\d,]*", v):
+            if re.fullmatch(r"-?\d[\d,]*", v):
                 return snake_camel(name), str(int(v.replace(",", "")))
+            if re.fullmatch(r"-?\d+\.\d+", v):
+                return snake_camel(name), v
+            if re.fullmatch(r'"[^"]*"', v):
+                return snake_camel(name), js(json.loads(v))
             if not v:
                 break
             return snake_camel(name), js(re.split(r", | and ", v))
@@ -2333,17 +2352,25 @@ def atom_test(action: str, lead: str, before: str, run_: str, answer: str, after
         body.append('  assert.equal(out.tag, "right");')
         body.append("  assert.deepEqual(out.value.answer, []);")
     elif answers != "ok" and ans:
+        # one form for a record and for an element of a list: an element of one field is a word, the elements joined by
+        # `, `; an element of more than one field is written as a record is, its values between brackets, the elements
+        # joined by `; ` (`(angry, 1); (like, 2)`)
         items = []
-        for it in [x.strip() for x in ans.split(", ")]:
-            vals = it.split(" ")
-            if len(vals) != max(len(element), 1):
-                raise Stop(f"an element of the answer in no form: `{it}` ({max(len(element), 1)} values)")
-            vs = [v if not re.fullmatch(r"\d+", v) else v for v in vals]
-            if len(element) <= 1:
-                items.append(js(vs[0]))
-            else:
+        if len(element) <= 1:
+            for it in [x.strip() for x in ans.split(", ")]:
+                if not it or re.search(r"[ ()]", it):
+                    raise Stop(f"an element of the answer in no form: `{it}` (a word, the elements joined by `, `)")
+                items.append(js(it))
+        else:
+            found = re.findall(r"\([^()]*\)", ans)
+            if "; ".join(found) != ans:
+                raise Stop(f"an Answer in no form: `{ans}` (the elements between brackets, joined by `; `)")
+            for it in found:
+                vals = [v.strip() for v in it[1:-1].split(", ")]
+                if len(vals) != len(element):
+                    raise Stop(f"an element of the answer in no form: `{it}` ({len(element)} values)")
                 items.append("{ " + ", ".join(f"{snake_camel(f)}: {v if re.fullmatch(r'\d+', v) else js(v)}"
-                                              for f, v in zip(element, vs)) + " }")
+                                              for f, v in zip(element, vals)) + " }")
         body.append('  assert.equal(out.tag, "right");')
         body.append(f"  assert.deepEqual(out.value.answer, [{', '.join(items)}]);")
     else:
@@ -2359,17 +2386,277 @@ def atom_test(action: str, lead: str, before: str, run_: str, answer: str, after
     return f"test({js(name)}, async () => {{\n" + "\n".join(body) + "\n});"
 
 
-def gen_atom_runs(page: Path) -> tuple[str, list[str]]:
+# ---- an atom whose records have more fields than a row can carry ---------------------------------------------
+# The page names its records once, above the tables, each field by its words (a table headed `Name`); a row of Before and
+# After says `cap_01`, or `cap_01 with status redeemed, remaining redemptions 0`. A host that supplies an id, a token and
+# its digest at the seam (a page with a Term token digest) is played by the world below: the token material of an
+# Allocate is `the new <its words>`, a digest is `the digest of <the token>`. Unit `atom: Capability, near zero prose by
+# the template, and its tests printed from its table of runs`.
+
+HOST_HEAD = """// Generated by tools/grace/gen_tests.py from library/atoms/@STEM@.idd, its table of runs: one test for each row. Never edited.
+@NOT_BUILT@import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import * as service from "./@STEM@.service.js";
+import { plans, table } from "./@STEM@.store.js";
+import { rt as runtime } from "../runtime/runtime.js";
+import { runApp, type Atom } from "../store/runner.js";
+import { keyOf, type Store } from "../store/store.js";
+import { end, fresh } from "../store/fixtures.js";
+
+after(end);
+const NOW = "2026-12-16T12:00:00Z";
+const at = (seconds: number) => new Date(Date.parse(NOW) + seconds * 1000).toISOString();
+const inKeyOrder = (rs: any[]) => [...rs].sort((a, b) => (keyOf(table, a) < keyOf(table, b) ? -1 : 1));
+const words = (camel: string) => camel.replace(/([A-Z])/g, " $1").toLowerCase().trim();
+const digestOf = (token: unknown) => `the digest of ${token}`;
+
+/** The store a run starts from: the records of Before, each committed as it stands, then the call through the runner,
+ *  the host supplying at the seam what the page says it supplies. */
+class World {
+  s: Store = fresh();
+  atom: Atom;
+  n = 0;
+  constructor(settings: Record<string, unknown>) {
+    this.atom = { service: service as any, table, plans, rt: { ...runtime, ...settings } };
+  }
+  static async make(settings: Record<string, unknown> = {}): Promise<World> {
+    const w = new World(settings);
+    await w.s.declare(table);
+    return w;
+  }
+  /** a record as the table holds it, from its fields' values: `null` for a field that carries nothing */
+  rec(plain: Record<string, string | number | null>): any {
+    const out: any = {};
+    for (const c of (table as any).columns) {
+      const v = plain[c.field];
+      out[c.field] = c.kind === "optional" ? (v === null ? { tag: "none" } : { tag: "given", value: v })
+        : c.kind === "member" ? { tag: v } : c.kind === "int" ? Number(v) : v;
+    }
+    return out;
+  }
+  async seed(rs: any[]): Promise<void> {
+    for (const record of rs) await this.s.commit([{ kind: "put", table, record }], []);
+  }
+  /** every record the store holds, in key order, and every commit it has made */
+  async state(): Promise<{ records: any[]; positions: number[] }> {
+    const snap = await this.s.snapshot();
+    return { records: inKeyOrder((await this.s.readSet(snap, table, [])).map((f) => f.record)), positions: await this.s.positions() };
+  }
+  /** what the host supplies at the seam for a call: for an action that allocates, the token material, its digest and the
+   *  id, each `the new <its words>`; for an action that reads by the token the call carries, the digest of that token */
+  seam(action: string, args: unknown[]): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    const plan = JSON.stringify((plans as any)[action]);
+    const keys: string[] = [(table as any).read.allocated, ...((table as any).read.allocatedMore ?? [])].filter(Boolean);
+    if (plan.includes('"allocated')) {
+      for (const k of keys.filter((k) => !k.endsWith("Digest"))) out[k] = `the new ${words(k.slice("allocated".length))}`;
+      for (const k of keys.filter((k) => k.endsWith("Digest"))) out[k] = digestOf(out[keys.find((x) => x.endsWith("Token"))!]);
+    }
+    if (plan.includes('"tokenDigest"')) {
+      const first: any = args[0];
+      const token = first && typeof first === "object" ? Object.entries(first).find(([k]) => /token$/i.test(k))?.[1] : first;
+      if (token !== undefined) out.tokenDigest = digestOf(token);
+    }
+    return out;
+  }
+  call(action: string, args: unknown[]): Promise<any> {
+    return runApp(this.s, { clock: () => NOW, id: () => `id${++this.n}` },
+                  async (call) => call(this.atom, action, args, { seam: this.seam(action, args) }), []);
+  }
+}
+"""
+
+
+def host_signature(text: str, sig: str) -> tuple[list[str], dict[str, list[str]]]:
+    """An action's inputs and the alternatives of its answers line, each with its fields."""
+    m = re.search(rf"^{sig}\(([^)]*)\)\n  answers (.+)$", text, re.M)
+    if not m:
+        raise Stop(f"no signature of {sig} on the page")
+    alts = {}
+    for a in m[2].split(" | "):
+        am = re.fullmatch(r"(\w+)(?:\(([^)]*)\))?", a.strip())
+        if am:
+            alts[am[1]] = [x.strip() for x in (am[2] or "").split(",") if x.strip()]
+        else:   # `the matching capabilities`: the answer is a list, its elements written by their ids
+            alts[a.strip()] = []
+    return [x.strip() for x in m[1].split(",") if x.strip()], alts
+
+
+def host_input(a: str, cap: int, shape: dict) -> str:
+    """One input of a call, or one value of a field, as the test writes it."""
+    a = a.strip()
+    if a == "omitted":
+        return "undefined"
+    if a == "not a string":
+        return "42"
+    if a == "a string one over the cap":
+        return f'"x".repeat({cap + 1})'
+    if a == "a string at the cap":
+        return f'"x".repeat({cap})'
+    if a == "an ill-formed string":
+        return '"x\\udc00"'
+    if re.fullmatch(r'"[^"]*"', a):
+        return js(json.loads(a))
+    if re.fullmatch(r"-?\d+(\.\d+)?", a):
+        return a
+    if a == "a filter naming no field":
+        return "{}"
+    if m := re.fullmatch(r"a filter naming (.+)", a):
+        parts = []
+        for seg in split_top(m[1]):
+            sm = re.fullmatch(r'(.+?) ("[^"]*"(?: and "[^"]*")?|a string one over the cap)', seg)
+            if not sm:
+                raise Stop(f"a filter in no form: `{a}` (`a filter naming <field> <value>[, <field> <value>]`)")
+            key = shape["keys"].get(sm[1], snake_camel(sm[1]))
+            vals = re.findall(r'"([^"]*)"', sm[2])
+            val = host_input(sm[2], cap, shape) if not vals else (js(vals[0]) if len(vals) == 1 else js(vals))
+            parts.append(f"{key}: {val}")
+        return "{ " + ", ".join(parts) + " }"
+    raise Stop(f"an input of the call in no form: `{a}`")
+
+
+def host_value(v: str, cap: int, shape: dict) -> str:
+    """One field of a record: `none`, an instant, a digest of an input, or text (as written, a space inside it kept)."""
+    if v == "none":
+        return "null"
+    if v == "now":
+        return "NOW"
+    if m := re.fullmatch(r"now ([+-]) (\d+) seconds?", v):
+        return f"at({m[1]}{m[2]})"
+    if m := re.fullmatch(r"the digest of (.+)", v):
+        try:
+            return f"digestOf({host_input(m[1], cap, shape)})"
+        except Stop:
+            return js(v)
+    if v in ("a string one over the cap", "a string at the cap", "an ill-formed string"):
+        return host_input(v, cap, shape)
+    return js(v)
+
+
+def host_records(cell: str, shape: dict, cap: int) -> list[tuple[dict[str, str], str]]:
+    """The records of a cell: each as its fields' keys and values, and the JS that builds it."""
+    if cell.strip() == "none":
+        return []
+    names = sorted(shape["header"], key=len, reverse=True)
+    out = []
+    for one in cell.split("; "):
+        m = re.fullmatch(r"(\w+)(?: with (.*))?", one.strip(), re.S)
+        if not m or m[1] not in shape["named"]:
+            raise Stop(f"a record in no form: `{one}` (a name of the table of capabilities, then `with` and fields)")
+        row = dict(shape["named"][m[1]])
+        for seg in [s for s in (m[2] or "").split(", ") if s]:
+            name = next((n for n in names if seg.startswith(n + " ")), None)
+            if name is None:
+                raise Stop(f"a field of `{one}` in no form: `{seg}` (its words from the table of capabilities, then its value)")
+            row[name] = seg[len(name) + 1:]
+        vals = {shape["keys"].get(h, snake_camel(h)): row[h] for h in shape["header"]}
+        js_ = "w.rec({ " + ", ".join(f"{k}: {host_value(v, cap, shape)}" for k, v in vals.items()) + " })"
+        out.append((vals, js_))
+    return out
+
+
+def atom_hosted_test(action: str, lead: str, before: str, run_: str, answer: str, after: str, text: str, shape: dict) -> str:
+    sig = action.replace(" ", "_")
+    names, alts = host_signature(text, sig)
+    m = re.fullmatch(rf"`{sig}\((.*)\)`", run_.strip())
+    if not m:
+        raise Stop(f"a Run in no form (`{sig}(<inputs>)`)")
+    args = split_top(m[1]) if m[1].strip() else []
+    # a filter naming several fields is one input: its fields' commas are not the inputs'
+    for i, a in enumerate(args):
+        if a.startswith("a filter naming ") and len(args) > len(names):
+            k = len(args) - len(names)
+            args[i:i + k + 1] = [", ".join(args[i:i + k + 1])]
+            break
+    if len(args) != len(names):
+        raise Stop(f"{len(args)} inputs where the action's signature has {len(names)}")
+    h = re.fullmatch(r"The runs of [a-z ]+?, with (no setting|.+?):", lead)
+    if not h:
+        raise Stop("a lead-in in no form (`The runs of <action>, with <setting>[; <setting>]:` or `with no setting:`)")
+    sets = {} if h[1] == "no setting" else dict(atom_setting(s.strip(), shape) for s in h[1].split(";"))
+    cap = int(sets["stringCap"]) if "stringCap" in sets else shape["cap"]
+    ins = [host_input(a, cap, shape) for a in args]
+    body = [f"  const w = await World.make({{ {', '.join(f'{k}: {v}' for k, v in sets.items())} }});".replace("{  }", "{}")]
+    seeded = host_records(before, shape, cap)
+    if seeded:
+        body.append(f"  await w.seed([{', '.join(j for _, j in seeded)}]);")
+    body.append("  const before = await w.state();")
+    act = snake_camel(sig)
+    call = f"w.call({js(act)}, [{', '.join(ins)}])"
+    ans = answer.strip()
+    if ans == "the instance does not start":
+        body.append(f"  await assert.rejects(() => {call}, /does not start/);")
+    else:
+        body.append(f"  const out = await {call};")
+        if re.fullmatch(r"[a-z]+(?:-[a-z]+)+", ans):
+            body.append('  assert.equal(out.tag, "left");')
+            body.append(f"  assert.equal(out.value.tag, {js(snake_camel(ans))});")
+        elif ans == "an empty list":
+            body.append('  assert.equal(out.tag, "right");')
+            body.append("  assert.deepEqual(out.value.answer, []);")
+        elif am := re.fullmatch(r"(\w+)\((.*)\)", ans):
+            if am[1] not in alts:
+                raise Stop(f"an Answer `{ans}` the signature's answers line does not give")
+            fields, vals = alts[am[1]], split_top(am[2])
+            if len(vals) != len(fields):
+                raise Stop(f"{len(vals)} values where `{am[1]}` of the signature has {len(fields)}")
+            if len(fields) == 1 and " " in fields[0]:
+                tm = re.search(rf"^Term {re.escape(fields[0])}: (.+?) —", text, re.M)
+                members = [x.strip() for x in tm[1].split(" | ")] if tm else []
+                if vals[0] not in members:
+                    raise Stop(f"`{vals[0]}` is no member of {fields[0]} in `{ans}`")
+                value = f"{{ tag: {js(snake_camel(vals[0]))} }}"
+            else:
+                value = "{ " + ", ".join(f"{snake_camel(f)}: {js(v)}" for f, v in zip(fields, vals)) + " }"
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.deepEqual(out.value.answer, {{ tag: {js(am[1])}, value: {value} }});")
+        elif re.fullmatch(r"\w+ reads \w+(?:; \w+ reads \w+)*", ans):
+            items = []
+            for el in ans.split("; "):
+                ident, status = el.split(" reads ")
+                rec = next((j for vals_, j in seeded if vals_[shape["keys"].get(shape["header"][0], snake_camel(shape["header"][0]))] == ident), None)
+                if rec is None:
+                    raise Stop(f"`{ident}` of an Answer is no capability of Before")
+                items.append(f"{{ ...{rec}, effectiveStatus: {js(status)} }}")
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.deepEqual(out.value.answer, [{', '.join(items)}]);")
+        else:
+            raise Stop(f"an Answer in no form: `{answer}`")
+    if after.strip() == "unchanged":
+        body.append("  assert.deepEqual(await w.state(), before);")
+    else:
+        body.append(f"  assert.deepEqual((await w.state()).records, inKeyOrder([{', '.join(j for _, j in host_records(after, shape, cap))}]));")
+    shown = "no setting" if not sets else h[1]
+    then = "nothing changes" if after.strip() == "unchanged" else after.strip()
+    name = f"given {before.strip()}, with {shown}, when {m[0].strip('`')}, then it answers {ans} and {then}"
+    return f"test({js(name)}, async () => {{\n" + "\n".join(body) + "\n});"
+
+
+def gen_atom_runs(page: Path, out: Path | None = None) -> tuple[str, list[str]]:
     text = page.read_text(encoding="utf-8")
     shape = atom_shape(text)
-    tests, stops = [], []
+    hosted = bool(shape["named"])
+    # an action the service does not hold is not printed: its tables stand on the page, and the file names them at its head
+    service = out / f"{page.stem}.service.ts" if out else None
+    built = service.read_text(encoding="utf-8") if hosted and service and service.exists() else None
+    tests, stops, unbuilt = [], [], {}
     for action, lead, table in runs_of(text):
+        if built is not None and not re.search(rf"export function {snake_camel(action)}\b", built):
+            unbuilt[action] = unbuilt.get(action, 0) + len(table)
+            continue
         for before, run_, answer, after in table:
             try:
-                tests.append(atom_test(action, lead, before, run_, answer, after, text, shape))
+                make = atom_hosted_test if hosted else atom_test
+                tests.append(make(action, lead, before, run_, answer, after, text, shape))
             except Stop as e:
                 stops.append(f"the runs of {action}, `{run_}`: {e}")
-    return ATOM_HEAD.replace("@STEM@", page.stem) + "\n" + "\n\n".join(tests) + "\n", stops
+    if hosted:
+        note = ("// Not built, so not printed: " + "; ".join(f"{a} ({n} runs)" for a, n in unbuilt.items()) + ". Their tables stand on the page.\n"
+                if unbuilt else "")
+        head = HOST_HEAD.replace("@STEM@", page.stem).replace("@NOT_BUILT@", note)
+    else:
+        head = ATOM_HEAD.replace("@STEM@", page.stem)
+    return head + "\n" + "\n\n".join(tests) + "\n", stops
 
 
 # The atoms whose tests are named in plain words, given, when, then, with no label and no number in a name (unit `tests: two
@@ -2467,7 +2754,7 @@ def main(argv: list[str]) -> int:
         return 1 if stops else 0
     if runs_of(page.read_text(encoding="utf-8")):
         # an atom page with tables of runs: its tests are its rows, run through its own service, table and read plans
-        src, stops = gen_atom_runs(page)
+        src, stops = gen_atom_runs(page, out)
         out.mkdir(parents=True, exist_ok=True)
         (out / f"{page.stem}.test.ts").write_text(src, encoding="utf-8")
         print(f"{out / (page.stem + '.test.ts')}: {src.count(chr(10) + 'test(')} tests")

@@ -1,5 +1,5 @@
 // ai-built (reaction.sdd): Reaction's React, Withdraw, Clear, Look Up and Count, where the lowering stops on the page
-// (library/atoms/reaction.idd at 8f19a676). Each function takes what a lowered one takes (the runtime, the read the
+// (library/atoms/reaction.idd at bfd400bf). Each function takes what a lowered one takes (the runtime, the read the
 // runner hands it, the call's inputs) and answers as one does: right with its answer and writes, or left with the refusal.
 
 type Status = { tag: "held" } | { tag: "withdrawn" };
@@ -59,19 +59,21 @@ function surplusRivals(rt: any, rs: Reaction[], p: string, i: string, n: string)
 
 /** [React] (Operation 1 to 12, 23 to 25, 36): the triple's reaction held, every surplus rival withdrawn, in one
  *  commit. Refuses in its refuses line's order (Execution Contract Refusal 1): invalid-person-reference |
- *  invalid-item-reference | already-reacted | invalid-reaction-name | storage-failure (the last the runner's). */
+ *  invalid-item-reference | invalid-reaction-name | already-reacted | storage-failure (the last the runner's). */
 export function react(rt: any, reads: any, personReference: string, itemReference: string, reactionName: string): any {
   if (bad(rt, personReference)) return left("invalidPersonReference");   // Operation 1, Operation 23
   if (bad(rt, itemReference)) return left("invalidItemReference");   // Operation 2, Operation 24
-  const rs = recs(reads);
-  // Operation 36: the held reactions carrying the item reference number the item cap or more, and no held reaction
-  // carries the triple of the call
-  const onItem = rs.filter((r) => held(r) && r.itemReference === itemReference);
-  if (onItem.length >= itemCapOf(rt) && !onItem.some((r) => ofTriple(r, personReference, itemReference, reactionName)))
-    return left("alreadyReacted");
   if (bad(rt, reactionName)) return left("invalidReactionName");   // Operation 3, Operation 25
   // Operation 4: a name the reaction set does not offer, compared code point for code point (Execution Contract Input 5)
   if (!setOf(rt).includes(reactionName)) return left("invalidReactionName");
+  const rs = recs(reads);
+  const surplus = surplusRivals(rt, rs, personReference, itemReference, reactionName);
+  // Operation 36: the held reactions carrying the item reference number the item cap or more, no held reaction carries
+  // the triple of the call, and no surplus rival exists (a person's other reaction the call withdraws leaves its place)
+  const onItem = rs.filter((r) => held(r) && r.itemReference === itemReference);
+  if (onItem.length >= itemCapOf(rt) && !onItem.some((r) => ofTriple(r, personReference, itemReference, reactionName))
+      && surplus.length === 0)
+    return left("alreadyReacted");
   const writes: unknown[] = [];
   // Invariant 1.1: two reactions never share a triple: React writes the triple's own reaction where one stands, and a
   // new one only where none does; the store's key is the triple, so a second record under it fails the commit's check
@@ -86,7 +88,7 @@ export function react(rt: any, reads: any, personReference: string, itemReferenc
   }   // Operation 9: a held one is not changed
   // Operation 10: every surplus rival withdrawn, in the same commit (Execution Contract Database 1); Operation 11: a
   // rival that is no surplus rival is left as it is
-  for (const r of surplusRivals(rt, rs, personReference, itemReference, reactionName))
+  for (const r of surplus)
     writes.push({ tag: "record", value: { ...r, status: { tag: "withdrawn" } } });
   return right("ok", writes);   // Operation 12
 }
