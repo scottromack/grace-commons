@@ -3167,7 +3167,7 @@ def check_section_titles(root: Path) -> list[Finding]:
 
 
 CONTRACT_CITE = re.compile(r"\bExecution Contract ((?:[A-Z][a-z]+)(?: [a-z]+)*) (\d+)\b")
-CONTRACT_LABEL = re.compile(r"\*\*((?:[A-Z][a-z]+)(?: [a-z]+)*) (\d+):")
+CONTRACT_LABEL = re.compile(r"(?:\*\*|^)((?:[A-Z][a-z]+)(?: [a-z]+)*) (\d+):", re.M)
 CONTRACT_TOMBSTONE = re.compile(r"^Deleted: ((?:[A-Z][a-z]+)(?: [a-z]+)*) (\d+)\. ")
 
 

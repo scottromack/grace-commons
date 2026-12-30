@@ -15,6 +15,8 @@ from lint import CONTRACT_CITE  # noqa: E402
 from ir_walk import snake_of  # noqa: E402
 
 
+# a rule of the contract in controlled English, a rule line in a bare fence: it has no title
+CONTRACT_LINE = re.compile(r"^((?:[A-Z][a-z]+)(?: [a-z]+)*) (\d+[a-z]?): (.+)$")
 CONTRACT_PARA = re.compile(r"^\*\*((?:[A-Z][a-z]+)(?: [a-z]+)*) (\d+[a-z]?): (.*?)\*\*\s*(.*)$")
 
 
@@ -42,6 +44,8 @@ def contract_rules(root: str, stamp: int) -> dict[str, dict]:
         if m:
             out[f"{m.group(1)} {m.group(2)}"] = {"title": m.group(3).strip(), "text": m.group(4).strip(),
                                                   "line": k + 1}
+        elif (m := CONTRACT_LINE.match(ln)):
+            out[f"{m.group(1)} {m.group(2)}"] = {"title": "", "text": m.group(3).strip(), "line": k + 1}
     return out
 
 
