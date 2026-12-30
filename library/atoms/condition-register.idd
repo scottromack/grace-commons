@@ -14,18 +14,7 @@ audience: common
 
 ## What it is
 
-Condition Register keeps the permanent record of what a background run observed. A composing pattern declares the conditions its runs look for, each in one of two shapes. A sighting is a condition seen about one subject — one act a sweep could not close — and is recorded once per subject. A standing condition is one seen across runs — an outage of a database or a service — and is recorded as a span: it opens on the first run that sees it, its last-seen instant advances on each run that still sees it, and it closes on the first run that no longer does; a recurrence opens a new record, so each outage has its own start and end. Every record names the run that saw it and the instant from the clock. The atom deletes nothing, and the only change it makes to a record is to a standing record: its last seen and last run advance, and it closes. The register holds no judgement: what a condition means, who is told and what is done belong to the pattern that composes it.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Background runs notice things. A sweep finds an act it cannot close; a reconciliation finds the database it reads unreachable for an hour; a scan finds two writers claiming one record. What a run notices has to outlive the run: an auditor asks months later which acts were escalated and when the outage began and ended, and the answer cannot be in a log that rotates.
-
-Three compositions found this first, and each built its own register: a recoverable-invocation pattern's findings, an audit pattern's outage record and a ledger pattern's write-ownership findings. Each classifies its register as *extraction-pending against Condition Register* (Execution Contract, the section titled App state in `execution-contract.md`). This atom is that extraction, written once from what the three agree on.
-
-They agree on two shapes. A sighting is about one subject and happens once: the act was found escalated, and finding it again adds nothing. A standing condition is about the instance and lasts: the database was down from first seen to last seen, and the span is the fact an auditor reads. The atom keeps both, keyed so that a sighting is never recorded twice and a standing condition never stands open twice for one scope, and it keeps them forever unless the composer's retention ends them. It decides nothing about them.
-
-</details>
+Condition Register keeps the permanent record of what a background run observed. An auditor can then ask months later which acts a sweep escalated and when an outage began and ended. A condition is recorded in one of two shapes: a sighting, one thing seen about one subject, kept once however many runs meet it again; or a standing condition, such as a database that was down for an hour, kept as a span from the first run that saw it to the last, a recurrence opening a new record. Every record names the run that saw it and the clock's instant, and nothing is deleted; people also call it an incident log, a findings register or an outage record. What a condition means, who is told and what is done about it belong to the pattern that composes the register.
 
 ## What it keeps
 
@@ -35,7 +24,6 @@ They agree on two shapes. A sighting is about one subject and happens once: the 
 Identity 1: The atom MUST identify a sighting by the condition and the subject.
 Identity 2: The atom MUST identify a standing record by the standing id.
 Identity 3: The host MUST allocate a standing id at the seam that no standing record carries PER Execution Contract Logic confinement 16.
-Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT interpret a subject beyond reading a subject carrying only white space as blank PER the grammar's definition of blank.
 Identity 6: The atom MUST NOT interpret a scope beyond reading a scope carrying only white space as blank and every blank scope as one scope (the grammar's Term blank, String 6).
 Identity 7: The atom MUST NOT interpret a run id beyond reading a run id carrying only white space as blank PER the grammar's definition of blank.
@@ -68,15 +56,11 @@ Term status: open | closed — a standing record still seen, or no longer seen. 
 
 #### Condition
 
-The declared name of what a run looked for; the deployment declares each with its shape.
-
 Kind:       Field
 Field of:   Sighting and Standing Record
 Projection: condition
 
 #### Subject
-
-The opaque id of what a [Sighting] is about.
 
 Kind:       Field
 Field of:   Sighting
@@ -84,15 +68,11 @@ Projection: subject
 
 #### Run Id
 
-The opaque id of the run that reported.
-
 Kind:       Field
 Field of:   Sighting
 Projection: run_id
 
 #### Seen Instant
-
-The instant a [Sighting] was recorded, stamped from the injected [Now].
 
 Kind:       Field
 Field of:   Sighting
@@ -100,15 +80,11 @@ Projection: seen_at
 
 #### Open
 
-The status of a standing record whose condition the last run still saw.
-
 Kind:      Member
 Member of: the standing record status
 Role:      Outcome
 
 #### Closed
-
-The status of a standing record a run found clear. Absorbing.
 
 Kind:      Member
 Member of: the standing record status
@@ -128,15 +104,11 @@ Term condition: a name a composing pattern declares for one thing its runs look 
 
 #### Scope
 
-The opaque value a standing condition was seen in; blank for a condition that holds of the whole instance.
-
 Kind:       Field
 Field of:   Standing Record
 Projection: scope
 
 #### Standing Id
-
-The host-allocated id of one [Standing Record].
 
 Kind:       Field
 Field of:   Standing Record
@@ -144,15 +116,11 @@ Projection: standing_id
 
 #### First Seen
 
-The instant a [Standing Record] opened, stamped from the injected [Now]; never changed.
-
 Kind:       Field
 Field of:   Standing Record
 Projection: first_seen
 
 #### Last Seen
-
-The instant of the last call that still saw the condition, stamped from the injected [Now]; it never moves back, and closing leaves it as it was.
 
 Kind:       Field
 Field of:   Standing Record
@@ -160,15 +128,11 @@ Projection: last_seen
 
 #### Closing Instant
 
-The instant the [Standing Record] closed, stamped from the injected [Now].
-
 Kind:       Field
 Field of:   Standing Record
 Projection: closed_at
 
 #### Status
-
-A standing record's status: [Open] or [Closed].
 
 Kind:       Field
 Field of:   Standing Record
@@ -188,12 +152,6 @@ Operation 37: The atom MUST NOT offer a reopen action.
 Operation 45: IF condition EQUALS blank THEN [Record Sighting], [Report Standing], [Report Clear] and [List Conditions] MUST answer invalid-request.
 Operation 50: IF a write leaves a standing record whose last seen PRECEDES the standing record's first seen OR whose closing instant PRECEDES the standing record's last seen OR whose last seen PRECEDES the standing record's last seen in an earlier committed version THEN the database MUST refuse the write.
 ```
-
-NOTE: watch the required input no rule records (Operation 38, Operation 39, Operation 40, Operation 41).
-
-NOTE: watch the blank optional input (Operation 40, Operation 41).
-
-NOTE: the whole match is answered and carries no continuation key, whether the deployment delivers it in one piece or in pages (Execution Contract Read 6; Operation 28, Operation 29, Term matching record).
 
 Term writing action: [Record Sighting], [Report Standing] or [Report Clear].
 
@@ -220,23 +178,17 @@ The case space, and the rule that owns each case:
 
 #### Sighting
 
-A record of one condition seen about one subject.
-
 Kind:      Member
 Member of: the shape
 Role:      Outcome
 
 #### Standing Record
 
-A record of one span of a standing condition.
-
 Kind:      Member
 Member of: the shape
 Role:      Outcome
 
 #### Duplicate
-
-The refusal [Record Sighting] answers where the condition and subject are already sighted.
 
 Kind:       Member
 Member of:  the action rejection
@@ -245,16 +197,12 @@ Projection: duplicate
 
 #### Invalid Request
 
-The refusal a writing action or [List Conditions] answers for an undeclared condition, a condition of the other shape where a writing action takes one shape only, a blank required input or an over-long one, a window that ends before it starts or has a blank bound or a listed status that is not open, closed or blank where [List Conditions] is called, or any other input that is malformed (Execution Contract Input 1, Execution Contract Query 1). Nothing is written.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-request
 
 #### Recorded
-
-The answer [Record Sighting] gives where it recorded the sighting.
 
 Kind:       Member
 Member of:  the action outcome
@@ -263,8 +211,6 @@ Projection: recorded
 
 #### Opened
 
-The answer [Report Standing] gives where it opened a new standing record.
-
 Kind:       Member
 Member of:  the action outcome
 Role:       Outcome
@@ -272,16 +218,12 @@ Projection: opened
 
 #### Advanced
 
-The answer [Report Standing] gives where it advanced the open standing record.
-
 Kind:       Member
 Member of:  the action outcome
 Role:       Outcome
 Projection: advanced
 
 #### Storage Failure
-
-The refusal a writing action answers where the database refuses its write. Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -291,8 +233,6 @@ Projection: storage-failure
 ### Record Sighting
 
 #### Record Sighting
-
-The behavior a run invokes to record that a declared sighting condition was seen about one [Subject]. It records once per condition and subject, stamps [Seen Instant], and answers recorded; a repeat answers [Duplicate].
 
 Kind: Operation
 
@@ -319,13 +259,9 @@ The case space, and the rule that owns each case:
 | [Record Sighting] | a declared sighting condition, subject and run present, no sighting for the pair | [Recorded] | one sighting lands, seen instant stamped (Operation 5, Operation 6, Operation 7, Operation 38) |
 | [Record Sighting] | the pair already sighted | [Duplicate] | none; the sighting stands as recorded (Operation 4, Invariant 1.1) |
 
-`record_sighting(condition: "store-unavailable", ...)` → invalid-request: store-unavailable is declared standing (Operation 2).
-
 ### Report Standing
 
 #### Report Standing
-
-The behavior a run invokes each time it sees a declared standing condition in a [Scope]. Where a record stands [Open] for the condition and scope, it advances [Last Seen] and answers advanced; where none does, it opens a [Standing Record] and answers opened.
 
 Kind: Operation
 
@@ -358,13 +294,9 @@ The case space, and the rule that owns each case:
 | [Report Standing] | an open record for condition and scope | [Advanced] | last run id and last seen move; the standing id, condition, scope, first run id and first seen stand (Operation 12, Operation 13, Operation 14, Invariant 1.2) |
 | [Report Standing], [Report Clear] | an open record whose last seen follows now | [Storage Failure] | none (Invariant 4.2, Invariant 4.3, Operation 27) |
 
-`report_standing(condition: "disk-full", ...)` where no composing pattern declared disk-full → invalid-request (Operation 1).
-
 ### Report Clear
 
 #### Report Clear
-
-The behavior a run invokes for a standing condition and scope it checked and did not see. It closes the open record, keeping [Last Seen], and answers closed; with nothing open it answers [None Open].
 
 Kind: Operation
 
@@ -392,11 +324,7 @@ The case space, and the rule that owns each case:
 | [Report Clear] | an open record for condition and scope | closed | the record moves to [Closed], closing run and instant written, last seen and last run id unchanged; the standing id, condition, scope, first run id and first seen stand (Operation 19 through 23, Invariant 1.2) |
 | [Report Clear] | no open record for condition and scope | [None Open] | none; a closed record stands as it was (Operation 24, Invariant 1.3) |
 
-`report_clear(condition: "store-unavailable", scope: "ledger", run_id: "run_7105")` with nothing open for ledger → none-open, not an error, so a run reports every condition it checked (Operation 24).
-
 #### None Open
-
-The answer [Report Clear] gives where no record stands open for the condition and scope. Not an error; nothing is written.
 
 Kind:       Member
 Member of:  the Report Clear outcome
@@ -406,8 +334,6 @@ Projection: none-open
 ### List Conditions
 
 #### List Conditions
-
-The behavior an auditor or a composing pattern invokes to list one [Condition]'s records in a window, in listing-key order, the whole match in one answer. It only reads.
 
 Kind: Operation
 
@@ -427,19 +353,16 @@ Operation 35: [List Conditions] MUST NOT write.
 Operation 49: [List Conditions] MUST answer EVERY field EVERY answered record carries, the standing id on a standing record included.
 Operation 42: IF window start EQUALS blank OR window end EQUALS blank THEN [List Conditions] MUST answer invalid-request.
 Operation 43: IF listed status DOES NOT EQUAL blank AND listed status DOES NOT EQUAL open AND listed status DOES NOT EQUAL closed THEN [List Conditions] MUST answer invalid-request.
-Deleted: Operation 44. Execution Contract Read 6 owns it: a read answers the whole match, so [List Conditions] takes no continuation key.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [List Conditions] | a declared condition, a window, an optional status | every matching record, by listing key, earliest first; an empty answer where none match | none (Operation 28, Operation 29, Operation 31) |
+| [List Conditions] | a declared condition, a window, an optional status | every matching record, by listing key, earliest first, in one answer that carries no continuation key; an empty answer where none match | none (Operation 28, Operation 29, Operation 31) |
 | [List Conditions] | an undeclared, blank or over-long condition, a window that ends before it starts or has a blank bound, or a listed status that is not open, closed or blank | [Invalid Request] | none (Operation 25, Operation 33, Operation 34, Operation 42, Operation 43, Operation 45) |
 
 #### Window Start
-
-The earliest instant a [List Conditions] call asks for, included in the window.
 
 Kind:         Parameter
 Parameter of: List Conditions
@@ -447,15 +370,11 @@ Projection:   window_start
 
 #### Window End
 
-The instant the [List Conditions] window closes, excluded from the window.
-
 Kind:         Parameter
 Parameter of: List Conditions
 Projection:   window_end
 
 #### Listed Status
-
-The status a [List Conditions] call asks for among standing records, or blank for both.
 
 Kind:         Parameter
 Parameter of: List Conditions
@@ -464,8 +383,6 @@ Projection:   listed_status
 ### Read Standing
 
 #### Read Standing
-
-The behavior an auditor or an app's referential integrity check invokes to read one [Standing Record] by its standing id. It only reads.
 
 Kind: Operation
 
@@ -489,8 +406,6 @@ The case space, and the rule that owns each case:
 | [Read Standing] | a standing id no standing record carries, blank or malformed included | [Not Known] | none (Operation 47) |
 
 #### Not Known
-
-The refusal [Read Standing] answers where no standing record carries the standing id. Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -526,8 +441,6 @@ Projection: not-known
   Invariant 5.2: EVERY standing record's first run id and last run id MUST stand as a value that DOES NOT EQUAL blank.
   ```
 
-Invariants 1 and 4 give *a faithful history*: what a run saw reads the same forever, and a span only grows forward until it closes. Invariant 2 gives *one sighting per subject*, however many runs find it. Invariant 3 gives *distinct spans*: an outage is one record while it lasts, and a recurrence is another. Invariant 5 gives *provenance*: every record names the run that saw it.
-
 ---
 
 ## When something happens
@@ -540,13 +453,9 @@ Concurrency 2: IF two [Record Sighting] calls name one condition and one subject
 Concurrency 3: IF two [Report Clear] calls name one condition and one scope and an open standing record EXISTS THEN EXACTLY ONE call MUST answer closed.
 ```
 
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Record Sighting] where the first landed answers [Duplicate] (Operation 4). A repeated [Report Standing] meets the open record the first left and advances it (Operation 12 through 14). A repeated [Report Clear] where the first landed answers [None Open] while no record has opened since (Operation 24), and closes the record a later run opened where one has (Operation 19 through 21), since the atom cannot tell a repeat from a later run's call; a run whose [Report Clear] answer is lost therefore does not repeat the call, and the next run's own call reports the clear again (Composition note 2).
-
 ### What undoes a write
 
-No writing action of this atom is undone: Invariant 1.1 keeps what [Record Sighting] writes, Invariant 1.2, Invariant 1.3 and Invariant 4.3 keep what [Report Standing] and [Report Clear] write, and Operation 36 and Operation 37 bar the removal and the reopening that would reverse them, so a recurrence is a fresh [Report Standing] that opens a new record and no undo is owed (Execution Contract Undo 4).
+No writing action of this atom is undone: Operation 36 and Operation 37 bar the removal and the reopening that would reverse a write, so a recurrence opens a new record and no undo is owed (Execution Contract Undo 4).
 
 ## While something is so
 
@@ -561,9 +470,6 @@ Clock dependence 2: A writing action MUST NOT accept a caller-supplied instant.
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-Deleted: String 2. Execution Contract Input 5 owns it.
-Deleted: String 3. Execution Contract Input 5 owns it.
-Deleted: String 4. Execution Contract Input 5 owns it.
 String 6: The atom MUST read EVERY blank scope as one scope.
 ```
 
@@ -573,10 +479,6 @@ String 6: The atom MUST read EVERY blank scope as one scope.
 Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 11 and Execution Contract Logic confinement 20.
 Capability requirement 2: The deployment MUST supply the atom's records PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Input 2.
 Capability requirement 3: The deployment MUST declare EVERY condition a composing pattern declares, with the condition's shape.
-Deleted: Capability requirement 4. Execution Contract Input 2 owns it.
-Deleted: Capability requirement 5. Execution Contract Input 2 owns it.
-Deleted: Capability requirement 6. Execution Contract Read 6 owns it: a read answers the whole match, and a specification sets no cap on it, so [List Conditions] has no page size.
-Deleted: Capability requirement 7. Execution Contract Input 9 owns it.
 Capability requirement 8: IF a record of a declared condition EXISTS THEN the deployment MUST NOT remove the declared condition.
 Capability requirement 9: IF a record of a declared condition EXISTS THEN the deployment MUST NOT change the condition's shape.
 ```
@@ -588,8 +490,6 @@ Term name cap: 128 Unicode code points — the longest condition the atom accept
 Term id cap: 256 Unicode code points — the longest subject, scope or run id the atom accepts, unless the deployment overrides it; the standing id is the host's and carries no cap, since [Read Standing] answers not-known for any id no standing record carries (Identity 3, Operation 47).
 
 #### Now
-
-The current clock reading every writing action consumes, injected at the seam, never a signature parameter.
 
 Kind:         Parameter
 Parameter of: Record Sighting, Report Standing and Report Clear
@@ -603,8 +503,6 @@ Term now: the deployment's clock reading at the call — a [Now], as Execution C
 
 ## Offers
 
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
-
 Term offer key: key standing id; carried by standing records; calls Read Standing.
 
 ## Left to others
@@ -613,16 +511,12 @@ Term offer key: key standing id; carried by standing records; calls Read Standin
 Non-goal 1: The atom MUST NOT give a condition a meaning.
 Non-goal 2: The atom MUST NOT act on a condition.
 Non-goal 3: The atom MUST NOT alert a person.
-Deleted: Non-goal 4. Non-goal 3 owns it: the atom alerts on no condition, and which pattern does is the app's choice.
 Non-goal 5: The atom MUST NOT bound a record's lifetime.
-Deleted: Non-goal 6. Non-goal 5 owns it: the atom bounds no lifetime, and which pattern does is the app's choice.
 Non-goal 7: The atom MUST NOT run a sweep.
-Deleted: Non-goal 8. Non-goal 7 owns it: the atom runs no sweep, and which pattern recovers a condition is the app's choice.
 Non-goal 9: The atom MUST NOT seal a record against modification.
-Deleted: Non-goal 10. Non-goal 9 owns it: the atom seals no condition record, and which pattern makes the records tamper-evident is the app's choice.
 ```
 
-NOTE: the owners — the composing pattern (Non-goal 1, Non-goal 2); a notification pattern (Non-goal 3, Non-goal 4); a retention pattern (Non-goal 5, Non-goal 6); a recoverable-invocation pattern (Non-goal 7, Non-goal 8); a tamper-evidence pattern (Non-goal 9, Non-goal 10).
+NOTE: the owners — the composing pattern (Non-goal 1, Non-goal 2); a notification pattern (Non-goal 3, Non-goal 4); [Retention Window](./retention-window.idd) (Non-goal 5, Non-goal 6); a recoverable-invocation pattern (Non-goal 7, Non-goal 8); a tamper-evidence pattern (Non-goal 9, Non-goal 10).
 
 ```
 Composition note 1: A composing pattern MUST declare EVERY condition the composing pattern reports, with the condition's shape.
@@ -632,27 +526,63 @@ Composition note 4: A composing pattern MUST own the meaning of a scope and a su
 Composition note 5: A composing pattern MUST supply a run id that no other run carries.
 ```
 
-NOTE: watch the fresh holder value (Composition note 5).
-
-NOTE: composing patterns — the compositions that name an extraction-pending register against this atom: a recoverable-invocation pattern (its findings, the conditions its sweep declares), an audit pattern (its outage record) and a ledger pattern (its write-ownership findings).
-
 ## Example
 
-### An outage, start to end
+**Setting:** a deployment that declares two conditions, `escalated`, a sighting, and `store-unavailable`, a standing condition, and no cap, so 128 code points for a condition and 256 for a subject, a scope or a run id; the host supplies the standing ids s1, s2, s3 and on, in the order records open; `minute 0` is the first run's instant, each run says its own, and a blank scope is the whole instance. The runs are made one after another on one store, the clock as each says; the last two stand behind the clock, at minute 20, where s2's last seen is minute 30.
 
-A recoverable-invocation pattern declares `store-unavailable` as a standing condition. At 02:00 its sweep run `run_7101` finds the payments database unreachable and calls `report_standing(condition: "store-unavailable", scope: "payment", run_id: "run_7101")` → opened, first seen 02:00. Runs at 02:15 and 02:30 still find it down; each call answers advanced, and last seen moves to 02:30. At 02:45 run `run_7104` finds it back and calls `report_clear(condition: "store-unavailable", scope: "payment", run_id: "run_7104")` → closed. The span reads 02:00 to 02:30, the closing instant 02:45: down from the first run that saw it to the last.
-
-The next week the database drops again; `report_standing(...)` → opened, a new record with its own span.
-
-### A sighting
-
-The same sweep finds act `act_88e1` past its window and closes it as escalated. It calls `record_sighting(condition: "escalated", subject: "act_88e1", run_id: "run_7102")` → recorded. Every later run that meets the same act calls again and gets duplicate; the sighting stands once, with the run and instant it was first seen.
-
-### Regulated adversarial scenarios
-
-- **Regulator audit — when did the outage begin and end?** The auditor lists the standing records of store-unavailable that opened in the quarter. Each outage is one record whose span is the first and last run that saw it, with both runs named; none can have been shortened, because first seen never changes and last seen never moves back (Invariant 1.2, Invariant 4.3).
-- **A run that crashes mid-outage.** The sweep dies with an outage open. The next run still sees it and advances the same record; there is no second open record (Invariant 3.1).
-- **Two sweeps on one instance.** Two runs report the same outage at once. One opens the record and the other advances it, because the database serializes the two calls and decides the later again on the record the earlier opened (Execution Contract Database 2), with Invariant 3.1 behind it.
+| Run, in this order | Answer | The records after |
+|---|---|---|
+| `list_conditions("store-unavailable", minute 0, minute 100)`, minute 0 | an empty list: no record yet | none |
+| `read_standing("s1")`, minute 0 | not-known: no standing record carries the id | none |
+| `report_standing("store-unavailable", "payment", "run_7101")`, minute 0 | opened | standing s1: store-unavailable, scope payment, first run_7101 at minute 0, last run_7101 at minute 0, open |
+| `report_standing("store-unavailable", "payment", "run_7102")`, minute 15 | advanced: the open record for the condition and scope moves | s1: last run_7102 at minute 15; the rest as before |
+| `report_standing("store-unavailable", "payment", "run_7103")`, minute 30 | advanced | s1: last run_7103 at minute 30 |
+| `report_standing("store-unavailable", "ledger", "run_7103")`, minute 30 | opened: the same condition in another scope is another record, and two stand open | standing s2: store-unavailable, scope ledger, first run_7103 at minute 30, last run_7103 at minute 30, open; s1 as before |
+| `report_standing("store-unavailable", "   ", "run_7103")`, minute 30 | opened: a scope of white space only is blank, the whole instance | standing s3: store-unavailable, scope blank, first run_7103 at minute 30, last run_7103 at minute 30, open; the rest as before |
+| `report_standing("store-unavailable", omitted, "run_7104")`, minute 35 | advanced: an omitted scope and a blank one are one scope | s3: last run_7104 at minute 35; the rest as before |
+| `list_conditions("store-unavailable", minute 0, minute 100)`, minute 35 | standing records: s1, s2, s3, by first seen; s2 and s3 share minute 30, so the lower standing id comes first | as before, no write |
+| `report_clear("store-unavailable", "payment", "run_7105")`, minute 45 | closed | s1: closed by run_7105 at minute 45, last run_7103 and last seen minute 30 as they were; the rest as before |
+| `report_clear("store-unavailable", "payment", "run_7105")`, minute 45, again | none-open: the first clear stands, and a repeat is not an error | as before |
+| `report_clear("store-unavailable", "search", "run_7105")`, minute 45 | none-open: nothing was open for the scope, and a run reports every condition it checked | as before |
+| `report_standing("store-unavailable", "payment", "run_7106")`, minute 60 | opened: the outage that comes back is a new record; the closed one stands as it was | standing s4: store-unavailable, scope payment, first run_7106 at minute 60, last run_7106 at minute 60, open; the rest as before |
+| `report_standing("store-unavailable", "payment", "run_7106")`, minute 60, again | advanced: the repeat meets the open record the first left | as before |
+| `report_clear("store-unavailable", "payment", "run_7105")`, minute 61, again | closed: the atom cannot tell a repeat of the minute 45 clear from a later run's call, so it closes s4; a run whose clear got no answer does not call again (Composition note 2) | s4: closed by run_7105 at minute 61, last run_7106 and last seen minute 60 as they were |
+| `record_sighting("escalated", "act_88e1", "run_7107")`, minute 62 | recorded | sighting escalated, act_88e1: run_7107, seen minute 62 |
+| `record_sighting("escalated", "act_88e1", "run_7108")`, minute 70 | duplicate: the same condition and subject again, however another run meets it | as before: the run and instant of the first sighting stand |
+| `record_sighting("escalated", "act_90f2", "run_7108")`, minute 70 | recorded: another subject | sighting escalated, act_90f2: run_7108, seen minute 70; the rest as before |
+| `record_sighting("store-unavailable", "act_88e1", "run_7108")`, minute 70 | invalid-request: store-unavailable is declared standing, and a sighting takes a sighting condition | as before |
+| `report_standing("escalated", "payment", "run_7108")`, minute 70 | invalid-request: escalated is declared a sighting | as before |
+| `report_clear("escalated", "payment", "run_7108")`, minute 70 | invalid-request: escalated is declared a sighting | as before |
+| `record_sighting("disk-full", "act_88e1", "run_7108")`, minute 70 | invalid-request: no composing pattern declared disk-full | as before |
+| `record_sighting("", "act_88e1", "run_7108")`, minute 70 | invalid-request: the condition is blank | as before |
+| `record_sighting("escalated", "   ", "run_7108")`, minute 70 | invalid-request: a subject of white space only is blank | as before |
+| `record_sighting("escalated", "act_88e1", "")`, minute 70 | invalid-request: the run id is blank | as before |
+| `report_standing("store-unavailable", "payment", "")`, minute 70 | invalid-request: the run id is blank | as before |
+| `report_clear("store-unavailable", "payment", "")`, minute 70 | invalid-request: the run id is blank | as before |
+| `record_sighting(` a condition of 129 code points `, "act_88e1", "run_7108")`, minute 70 | invalid-request: over the name cap, 128 code points where the deployment declares none | as before |
+| `record_sighting("escalated", ` a subject of 257 code points `, "run_7108")`, minute 70 | invalid-request: over the id cap, 256 code points where the deployment declares none | as before |
+| `report_standing("store-unavailable", ` a scope of 257 code points `, "run_7108")`, minute 70 | invalid-request: over the id cap | as before |
+| `report_clear("store-unavailable", "payment", ` a run id of 257 code points `)`, minute 70 | invalid-request: over the id cap | as before |
+| `list_conditions("store-unavailable", minute 0, minute 100)`, minute 70 | standing records: s1, s2, s3, s4, by first seen: minute 0, 30, 30 and 60 | as before, no write |
+| `list_conditions("store-unavailable", minute 0, minute 100, closed)`, minute 70 | standing records: s1, s4 | as before, no write |
+| `list_conditions("store-unavailable", minute 0, minute 100, open)`, minute 70 | standing records: s2, s3 | as before, no write |
+| `list_conditions("store-unavailable", minute 30, minute 60)`, minute 70 | standing records: s2, s3: a record is listed by its first seen alone, the window's start in it and its end not, so s4 at minute 60 is out | as before, no write |
+| `list_conditions("store-unavailable", minute 30, minute 30)`, minute 70 | an empty list: the end is excluded, so a window of one instant holds nothing | as before, no write |
+| `list_conditions("escalated", minute 0, minute 100)`, minute 70 | sightings: act_88e1, act_90f2, by seen instant | as before, no write |
+| `list_conditions("escalated", minute 0, minute 100, open)`, minute 70 | an empty list: a sighting carries no status, so a listed status never selects it | as before, no write |
+| `list_conditions("store-unavailable", minute 100, minute 0)`, minute 70 | invalid-request: the window ends before it starts | as before |
+| `list_conditions("store-unavailable", "", minute 100)`, minute 70 | invalid-request: the window start is blank | as before |
+| `list_conditions("store-unavailable", minute 0, minute 100, "done")`, minute 70 | invalid-request: done is none of open, closed or blank | as before |
+| `list_conditions("disk-full", minute 0, minute 100)`, minute 70 | invalid-request: no composing pattern declared disk-full | as before |
+| `list_conditions("", minute 0, minute 100)`, minute 70 | invalid-request: the condition is blank | as before |
+| `list_conditions(` a condition of 129 code points `, minute 0, minute 100)`, minute 70 | invalid-request: over the name cap | as before |
+| `read_standing("s1")`, minute 70 | the standing record, every field: store-unavailable, scope payment, first run_7101 at minute 0, last run_7103 at minute 30, closed by run_7105 at minute 45 | as before, no write |
+| `read_standing("s2")`, minute 70 | the standing record, every field: store-unavailable, scope ledger, first and last run_7103 at minute 30, open, no closing run or instant | as before, no write |
+| `read_standing("s404")`, minute 70 | not-known: no standing record carries the id | as before |
+| `read_standing("")`, minute 70 | not-known: a blank id is no record's | as before |
+| `read_standing(` a standing id of 257 code points `)`, minute 70 | not-known: the standing id carries no cap | as before |
+| `report_standing("store-unavailable", "ledger", "run_7109")`, minute 20 | storage-failure: the clock stands behind s2's last seen, minute 30, so the write would move it back and the database refuses it | as before: s2 last run_7103 at minute 30 |
+| `report_clear("store-unavailable", "ledger", "run_7110")`, minute 20 | storage-failure: a closing instant behind the last seen is refused the same way | as before: s2 open |
 
 ---
 
@@ -667,8 +597,6 @@ Inherited from:
 ## Proof
 
 ### Generation acceptance
-
-This atom's acceptance is provable: an external auditor clears it from the atom's records, with their committed versions (Execution Contract Generation acceptance 1).
 
 #### Conformance checks
 
@@ -688,8 +616,6 @@ Check 4.4: IF a closed standing record's closing instant PRECEDES the standing r
 Check 5.2: An auditor MUST find no run id of a sighting, and no first run id or last run id of a standing record, that EQUALS blank (Invariant 5.1, Invariant 5.2).
 ```
 
-NOTE: EVERY check names the rule the check tests.
-
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 
 #### External checks
@@ -699,8 +625,6 @@ External check 1: An auditor MUST read what a condition means from the composing
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment; a composing pattern; a run; a caller; a guard; an auditor; the database; a sighting; a standing record; a record; a write; an action; a writing action; a call; a string input; an override; a bound; a report.
 
@@ -778,7 +702,20 @@ Deleted: Operation 32. Term matching record owns it.
 Deleted: Invariant 2.2. Invariant 2.1 and Operation 4 own it.
 Deleted: Invariant 3.2. Invariant 3.1 and Operation 15 own it.
 Deleted: Check 5.1. Execution Contract Database 6 owns it.
-Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 5. GRACE-lang Term blank owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
+Deleted: Operation 44. Execution Contract Read 6 owns it.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
+Deleted: Capability requirement 4. Execution Contract Input 2 owns it.
+Deleted: Capability requirement 5. Execution Contract Input 2 owns it.
+Deleted: Capability requirement 6. Execution Contract Read 6 owns it.
+Deleted: Capability requirement 7. Execution Contract Input 9 owns it.
+Deleted: Non-goal 4. Non-goal 3 owns it.
+Deleted: Non-goal 6. Non-goal 5 owns it.
+Deleted: Non-goal 8. Non-goal 7 owns it.
+Deleted: Non-goal 10. Non-goal 9 owns it.
 ```
 
 </details>
