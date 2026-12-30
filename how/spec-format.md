@@ -260,6 +260,14 @@ A page whose records have more fields than a row can carry (about seven) names t
 | Run | as above, with `omitted` for an input the call leaves out, a bare number, `an ill-formed string`, and for a filter `a filter naming no field` or `a filter naming <field> <value>[, <field> <value>]`, a value two quoted strings joined by ` and ` for two values of one field | `read(a filter naming capability id "cap_01")` |
 | Answer | the signature's answer written as it stands: `allocated(the new capability token, the new capability id)`, `invalid(exhausted)`; for a list answer, each element `<id> reads <effective status>`, the elements joined by `; `; `the instance does not start` where a setting no instance can start with makes the call throw | `cap_03 reads allocated; cap_01 reads expired` |
 
+A page that keeps two kinds of record (the store exports `tables` beside `table`) writes each record as its kind and its values between brackets, in the order of the store's columns, the records of a cell joined by `; `. The forms that page adds, each said once:
+
+| Part | Form | Example |
+|---|---|---|
+| Before, After | `none`, or records joined by `; `, each its kind and its values between brackets; a value is an instant (`now`, `now + <n> seconds`, `now - <n> seconds`), `none` for a field that carries nothing, `a string at the cap`, or a string as it is written | `delegation (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none); token (cap_07, dlg_01)` |
+| Seam | the id the host supplies for an action that allocates is `the new <its words>`, in the Answer and in After alike | `granted(the new delegation id)` |
+| Answer | as above; a word the signature's answers line gives with no fields (`ok`, `added`) stands as it is, and a refusal's tag with hyphens (`already-terminal`) is a refusal | `added`, `invalid(not-known)` |
+
 An action the service does not hold has its runs on the page all the same, read off the rules: the printed file names its tables at its head as not built, so that no gap is silent.
 
 ### Rule families
