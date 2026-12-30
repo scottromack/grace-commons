@@ -133,3 +133,29 @@ test("a password the build before wrote signs in on this build after the migrati
   assert.equal(afterwards.tag, "right", JSON.stringify(afterwards));
   assert.equal(afterwards.value.answer.tag, "issued");
 });
+
+test("a person who has only ever signed in with a provider comes back to the same account after the migration", async () => {
+  const s = fresh();
+  for (const t of TABLES) await s.declare(t);
+  const { act } = await import("./app.js");
+  for (const [provider, email] of [["google", "dee@example.com"], ["github", "gil@example.com"]] as const) {
+    const call = (over: Record<string, unknown> = {}): Promise<any> => act(s, deps as any, "sign in with a provider", null,
+      { provider, email, "provider id": `${provider}-1`, "provider name": "", ...over });
+    // signed up by the provider, then the credential rewritten in the old form: a digest for a verifier, no presented id
+    const first = await call();
+    assert.equal(first.tag, "right", JSON.stringify(first));
+    const c = (await all(s)).find((x) => x.credentialType === provider);
+    await s.commit([{ kind: "put", table: oldTable(table), record: { ...c, presentedId: undefined, credentialName: undefined, verifier: "a1".repeat(32) } }], []);
+    assert.equal((await lackingPresentedId(s, table)).length, 1);
+    const done = await migrateCredentials(s, table, { copy: copyPath(), deps });
+    assert.deepEqual([done.carried, done.revoked], [0, 1]);
+    // the provider's checked email finds the person: the same principal, one connected account under the provider's id
+    const back = await call();
+    assert.equal(back.tag, "right", JSON.stringify(back));
+    const mine = (await all(s)).filter((x) => x.credentialType === provider);
+    assert.deepEqual(mine.map((x) => [x.principalRef, x.status.tag]).sort((a, b) => a[1].localeCompare(b[1])),
+                     [[c.principalRef, "active"], [c.principalRef, "revoked"]]);
+    assert.equal(mine.find((x) => x.status.tag === "active").presentedId, `${provider}-1`);
+    assert.equal((await sessions(s)).filter((x) => x.principalRef === c.principalRef && x.status.tag === "active").length, 1);
+  }
+});
