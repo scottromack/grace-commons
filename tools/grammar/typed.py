@@ -159,14 +159,14 @@ def read_tree(s: str) -> Tree:
     return top
 
 
-def elems(t: Tree) -> list[Tree]:
-    """The members of a gf list tree (BaseX x, ConsX x rest)."""
+def elems(t: Tree, base: int = 1) -> list[Tree]:
+    """The members of a gf list tree (BaseX x, ConsX x rest; a list of a category with indices takes them first, and a
+    list of at least two has two members in its Base). Taken from the end, so an index in front is not a member."""
     out = []
     while t.name.startswith("Cons"):
-        out.append(t.args[0])
-        t = t.args[1]
-    out.append(t.args[0])
-    return out
+        out.append(t.args[-2])
+        t = t.args[-1]
+    return out + t.args[len(t.args) - base:]
 
 
 def explicit(t: Tree) -> list[Tree]:
@@ -361,10 +361,8 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
         rec_words = words_of(t.args[0], word_of)
         rc = lx.add("rec_" + ident(rec_words), "Rec", lin_words(rec_words), r["no"])
 
-        def flds(x: Tree) -> list[Tree]:
-            return [x.args[0]] + flds(x.args[1]) if x.name == "FldsMore" else list(x.args)
-        for fn in flds(t.args[2]):
-            fw = words_of(fn, word_of)
+        for fe in elems(t.args[2], base=2):
+            fw = words_of(fe.args[0], word_of)
             fc = lx.add("fld_" + ident(rec_words, fw), f"Fld {rc}", f"mkFld {lin_words(fw[:-1])} {gf_str(fw[-1])}", r["no"])
             lx.fields[tuple(fw)] = (rc, rec_words, fc)
             lx.fld_info[fc] = (rc, rec_words, fw)
@@ -401,11 +399,10 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
     """The constants an action's entry makes: the action (its heading's words, its signature's identifier), its
     inputs, its refusals in the order of its refuses line, and its answers."""
     def sn(s: Tree) -> list[str]:
-        out = [word_of[s.args[0].name]]
-        return out + sn(s.args[1]) if s.name == "SnakeMore" else out
+        return [word_of[w.args[0].name] for w in elems(s.args[0])]
 
     def fl_fields(t: Tree) -> list[str]:
-        return [t.args[1].name, t.args[2].name] if t.name == "FLTwo" else [t.args[1].name] + fl_fields(t.args[2])
+        return [f.args[1].name for f in elems(t, base=2)]
     for e, t in ops:
         hl = by_entry[e][0]["no"]
         hw = words_of(t.args[0].args[0], word_of)

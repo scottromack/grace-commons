@@ -26,8 +26,8 @@ abstract GraceTyped = {
     Wd ; Gw ; Nm ;
     [Wd]{1} ; [Gw]{1} ; [Nm]{1} ;
     -- the lines of a fixed form
-    Line ; KindV ; RoleV ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
-    Cl ; [Cl]{1} ; FldsAnd ;
+    Line ; KindV ; RoleV ; Sw ; [Sw]{1} ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
+    Cl ; [Cl]{1} ; FldE ; [FldE]{2} ;
     -- the entry: its heading, its form lines, an action's signature, a member's name
     Entry ; Hd ; ELn ; [ELn]{1} ; Sig ; SigC ; SigA ; SigR ; Mem ;
     -- the rule, in the four places of step-1.md item 5
@@ -36,8 +36,8 @@ abstract GraceTyped = {
     Act ; Rec ; Fld Rec ; Actor ; Bnd ;
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
-    Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; AndT Mode Act ; OrT Mode Act ;
-    Hv Rec ; FA Rec ; FAA Rec ; FL Rec ;
+    Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
+    Hv Rec ; FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{2} ;
 
   fun
     -- ---------------------------------------------------------------- words and names
@@ -57,17 +57,16 @@ abstract GraceTyped = {
     ROutcome, RRejection, RScope : RoleV ;
     EProj : Wd -> ELn ;                                  -- Projection: invalid-id
     -- a signature: the call, the answers, the refusals
-    SnakeOne : Wd -> Snake ;
-    SnakeMore : Wd -> Snake -> Snake ;
+    SwOf : Wd -> Sw ;                                    -- one word of an identifier: list_id is list, _, id
+    MkSnake : [Sw] -> Snake ;
     SigOf : SigC -> SigA -> SigR -> Sig ;
     SigNoRefuses : SigC -> SigA -> Sig ;                 -- a read that refuses nothing says no refuses line
     SigCall : Snake -> [Snake] -> SigC ;                 -- make_list(name, author)
     SigAnswers : [Arm] -> SigA ;                         -- answers list id   |   answers found(name, author) | none
     ArmMem : Mem -> Arm ;                                -- none
     ArmFld : (r : Rec) -> Fld r -> Arm ;                 -- list id
-    ArmCall : Mem -> (r : Rec) -> FL r -> Arm ;          -- found(name, author)
-    FLTwo : (r : Rec) -> Fld r -> Fld r -> FL r ;        -- name, author
-    FLMore : (r : Rec) -> Fld r -> FL r -> FL r ;
+    ArmCall : Mem -> (r : Rec) -> [FlE r] -> Arm ;       -- found(name, author)
+    FlOf : (r : Rec) -> Fld r -> FlE r ;                 -- name, author: two or more fields of one record
     SigRefuses : [Rf] -> SigR ;                          -- refuses invalid-request | invalid-name
     RfOf : Wd -> Rf ;
     -- the need and the offer line
@@ -77,9 +76,8 @@ abstract GraceTyped = {
     LActors : [Actr] -> Line ;                           -- Term actors: the atom; the host; ...
     ActrOf : Nm -> Actr ;
     ActrAlso : Nm -> Nm -> Actr ;                        -- the deployment (also: a deployment)
-    LRecords : Nm -> [Gw] -> FldsAnd -> Line ;           -- Term records: list — one name ..., carrying list id, name and author.
-    FldsTwo : Nm -> Nm -> FldsAnd ;
-    FldsMore : Nm -> FldsAnd -> FldsAnd ;
+    LRecords : Nm -> [Gw] -> [FldE] -> Line ;            -- Term records: list — one name ..., carrying list id, name and author.
+    FldOf : Nm -> FldE ;
     LVerbs : [Nm] -> Line ;                              -- Term record verbs: identify, carry, ...
     LValueSets : Nm -> [Rf] -> Line ;                    -- Term value sets: action rejection — invalid-request | ...
     LValueSetsNote : Nm -> [Rf] -> [Gw] -> Line ;        --   ; the set is what ...
@@ -106,7 +104,7 @@ abstract GraceTyped = {
 
     -- a rule checked against the declarations
     BIdentify : Actor -> (r : Rec) -> Fld r -> Chk ;     -- The atom MUST identify a list by the list's list id.
-    BCarry : (r : Rec) -> FA r -> Chk ;                  -- EVERY list MUST carry list id, name and author.
+    BCarry : (r : Rec) -> [FaE r] -> Chk ;               -- EVERY list MUST carry list id, name and author.
     BNoTake : (a : Act) -> (r : Rec) -> Fld r -> Actor -> Chk ;  -- [A] MUST NOT take a list id from the business caller.
 
     -- a host rule
@@ -118,7 +116,7 @@ abstract GraceTyped = {
     DNoRevive : (r : Rec) -> Fld r -> Hist ;                    -- A list id a deleted list carried MUST NOT name a list again.
     DNeverChange : (r : Rec) -> Fld r -> Hist ;                 -- A list's author MUST NOT change between two versions of the list.
     DNoActionChange : (r : Rec) -> Fld r -> Hist ;              -- An action MUST NOT change a list's list id.
-    DAuditAll : Actor -> (r : Rec) -> FAA r -> Hist ;           -- An auditor MUST find EVERY list carrying list id, name AND author.
+    DAuditAll : Actor -> (r : Rec) -> [FaaE r] -> Hist ;        -- An auditor MUST find EVERY list carrying list id, name AND author.
     DAuditNoTwo : Actor -> (r : Rec) -> Fld r -> Hist ;         -- ... no two list records sharing a list id across the committed versions.
     DAuditSame : Actor -> (r : Rec) -> Fld r -> Hist ;          -- ... every list's author the same in every version of the list.
     DAuditKeep : Actor -> (r : Rec) -> Fld r -> Fld r -> Fld r -> Hist ;
@@ -142,18 +140,14 @@ abstract GraceTyped = {
     OEq, ONeq, OExc, ONexc : Op ;
     CmpOf : ({m} : Mode) -> ({a} : Act) -> Val m a -> Op -> Val m a -> Cmp m a ;
     CCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Cond m a ;
-    CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> AndT m a -> Cond m a ;
-    AndLast : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> AndT m a ;
-    AndMore : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> AndT m a -> AndT m a ;
-    COr : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> OrT m a -> Cond m a ;
-    OrLast : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> OrT m a ;
-    OrMore : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> OrT m a -> OrT m a ;
+    CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Conj m a] -> Cond m a ;      -- c AND c AND c
+    ConjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Conj m a ;
+    COr : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Disj m a] -> Cond m a ;       -- c OR c OR c
+    DisjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Disj m a ;
     CExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;      -- a list EXISTS for the list id
     CNoExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;    -- no list EXISTS for the list id
 
     -- ---------------------------------------------------------------- lists of fields
-    FATwo : (r : Rec) -> Fld r -> Fld r -> FA r ;                -- list id and name
-    FAMore : (r : Rec) -> Fld r -> FA r -> FA r ;                -- list id, name and author
-    FAATwo : (r : Rec) -> Fld r -> Fld r -> FAA r ;              -- name AND author
-    FAAMore : (r : Rec) -> Fld r -> FAA r -> FAA r ;
+    FaOf : (r : Rec) -> Fld r -> FaE r ;                         -- list id, name and author
+    FaaOf : (r : Rec) -> Fld r -> FaaE r ;                       -- name AND author
 }
