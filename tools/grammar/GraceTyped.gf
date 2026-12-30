@@ -1,0 +1,144 @@
+-- The typed grammar of a spec (the council's assets/design/spec-first/step-1.md, items 1 to 5).
+--
+-- Two start categories, one grammar:
+--   Line  a line of a fixed form the spec holds: a heading, a Kind, Field of, Member of, Role or Projection
+--         line, a signature's three lines, the need and the offer line, the Vocabulary's lists.
+--   Rule  a rule, typed: its places are an action, a record, a field of that record, a value, a condition.
+--
+-- This module names no spec. A spec's own names (its actions, inputs, refusals, answer arms, records,
+-- fields, bounds, actors) come as constants of GraceTypedLex, which tools/grammar/typed.py writes from the
+-- trees of the Line category and compiles beside this module. The index of a category is its type:
+--   Fld r   a field of the record r, and of no other record: "a field of a field" has no form;
+--   Inp a   an input the action a takes; Rfs a  a refusal on a's refuses line; Pay a  an answer a's
+--           signature gives; Cond a, Val a  what is said of the call a.
+-- A tree that does not type-check is no tree, so a name no line declares, an input another action takes,
+-- a refusal off the refuses line and a payload the signature does not give each fail where they stand.
+abstract GraceTyped = {
+  flags startcat = Rule ;
+
+  cat
+    -- the page's words, free (a declaration line's own words), and the lists of them
+    Wd ; Gw ; Nm ;
+    [Wd]{1} ; [Gw]{1} ; [Nm]{1} ;
+    -- the lines of a fixed form
+    Line ; KindV ; RoleV ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
+    Cl ; [Cl]{1} ; FldsAnd ;
+    -- the rule, in the four places of step-1.md item 5
+    Rule ; Run ; Chk ; Hst ; Hist ;
+    -- the typed places
+    Act ; Rec ; Fld Rec ; Actor ; Bnd ;
+    Inp Act ; Rfs Act ; Pay Act ;
+    Mode ; Op ;
+    Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; AndT Mode Act ; OrT Mode Act ;
+    Hv Rec ; FA Rec ; FAA Rec ;
+
+  fun
+    -- ---------------------------------------------------------------- words and names
+    GwWord : Wd -> Gw ;
+    GwComma : Gw ;
+    MkNm : [Wd] -> Nm ;
+
+    -- ---------------------------------------------------------------- the lines of a fixed form
+    LH3, LH4 : Nm -> Line ;                              -- ### Make List
+    LKind : KindV -> Line ;                              -- Kind: Operation
+    KType, KField, KMember, KOperation, KParameter : KindV ;
+    LFieldOf, LMemberOf : Nm -> Line ;                   -- Field of: List Record
+    LRole : RoleV -> Line ;                              -- Role: Outcome
+    ROutcome, RRejection, RScope : RoleV ;
+    LProj : Wd -> Line ;                                 -- Projection: invalid-id
+    -- a signature: the call, the answers, the refusals
+    SnakeOne : Wd -> Snake ;
+    SnakeMore : Wd -> Snake -> Snake ;
+    LSigCall : Snake -> [Snake] -> Line ;                -- make_list(name, author)
+    LSigAnswers : [Arm] -> Line ;                        -- answers list id   |   answers found(name, author) | none
+    ArmName : Nm -> Arm ;
+    ArmCall : Wd -> [Nm] -> Arm ;
+    LSigRefuses : [Rf] -> Line ;                         -- refuses invalid-request | invalid-name
+    RfOf : Wd -> Rf ;
+    -- the need and the offer line
+    LNeed, LOffer : Wd -> [Cl] -> Line ;                 -- Term need key: key actor id; pairs lists.
+    ClKey, ClPairs, ClCarried, ClEnds, ClCalls : [Nm] -> Cl ;
+    -- the Vocabulary's lists
+    LActors : [Actr] -> Line ;                           -- Term actors: the atom; the host; ...
+    ActrOf : Nm -> Actr ;
+    ActrAlso : Nm -> Nm -> Actr ;                        -- the deployment (also: a deployment)
+    LRecords : Nm -> [Gw] -> FldsAnd -> Line ;           -- Term records: list — one name ..., carrying list id, name and author.
+    FldsTwo : Nm -> Nm -> FldsAnd ;
+    FldsMore : Nm -> FldsAnd -> FldsAnd ;
+    LVerbs : [Nm] -> Line ;                              -- Term record verbs: identify, carry, ...
+    LValueSets : Nm -> [Rf] -> Line ;                    -- Term value sets: action rejection — invalid-request | ...
+    LValueSetsNote : Nm -> [Rf] -> [Gw] -> Line ;        --   ; the set is what ...
+    LBounds : Nm -> [Gw] -> Line ;
+    LCited : [Nm] -> Nm -> Line ;                        -- Term cited: list id, actor id: Shared vocabulary.                       -- Term bounds: string cap (the bound on ...)
+
+    -- ---------------------------------------------------------------- the rule, in four places
+    PRun : Run -> Rule ;                                 -- run by the interpreter
+    PChk : Chk -> Rule ;                                 -- checked against the declarations
+    PHst : Hst -> Rule ;                                 -- a host rule, a hypothesis by name
+    PHist : Hist -> Rule ;                               -- a statement over every history
+
+    -- a rule of one call (run)
+    RRefuse : (a : Act) -> ({m} : Mode) -> Cond m a -> Rfs a -> Run ;      -- IF c THEN [A] MUST answer invalid-name.
+    RAnswer : (a : Act) -> Pay a -> Run ;                -- [A] MUST answer ok.
+    RAnswerIf : (a : Act) -> ({m} : Mode) -> Cond m a -> Pay a -> Run ;    -- IF c THEN [A] MUST answer none.
+    RGive : (a : Act) -> (r : Rec) -> Hv r -> Run ;      -- [A] MUST give the list the list id the host allocated for the call.
+    RReplace : (a : Act) -> ({m} : Mode) -> (r : Rec) -> (f : Fld r) -> Val m a -> Run ;
+    RReplaceIf : (a : Act) -> ({m} : Mode) -> Cond m a -> (r : Rec) -> (f : Fld r) -> Val m a -> Run ;
+    RTakeOut : (a : Act) -> Rec -> Run ;                 -- [A] MUST take out the list.
+    RNoWrite : Act -> Run ;                              -- [A] MUST NOT write.
+    RNoWriteIf : (a : Act) -> ({m} : Mode) -> Cond m a -> Run ;
+    HostGave : (r : Rec) -> Fld r -> Hv r ;              -- the list id the host allocated for the call
+
+    -- a rule checked against the declarations
+    BIdentify : Actor -> (r : Rec) -> Fld r -> Chk ;     -- The atom MUST identify a list by the list's list id.
+    BCarry : (r : Rec) -> FA r -> Chk ;                  -- EVERY list MUST carry list id, name and author.
+    BNoTake : (a : Act) -> (r : Rec) -> Fld r -> Actor -> Chk ;  -- [A] MUST NOT take a list id from the business caller.
+
+    -- a host rule
+    HAllocate : Actor -> (r : Rec) -> Fld r -> Act -> Hst ;     -- The host MUST allocate the list id for [A] at the atom's seam.
+    HNoReuse : Actor -> (r : Rec) -> Fld r -> Hst ;             -- The host MUST NOT reuse a list id.
+
+    -- a statement over every history
+    DNameOne : (r : Rec) -> Fld r -> Hist ;                     -- A list id MUST NOT name two list records.
+    DNoRevive : (r : Rec) -> Fld r -> Hist ;                    -- A list id a deleted list carried MUST NOT name a list again.
+    DNeverChange : (r : Rec) -> Fld r -> Hist ;                 -- A list's author MUST NOT change between two versions of the list.
+    DNoActionChange : (r : Rec) -> Fld r -> Hist ;              -- An action MUST NOT change a list's list id.
+    DAuditAll : Actor -> (r : Rec) -> FAA r -> Hist ;           -- An auditor MUST find EVERY list carrying list id, name AND author.
+    DAuditNoTwo : Actor -> (r : Rec) -> Fld r -> Hist ;         -- ... no two list records sharing a list id across the committed versions.
+    DAuditSame : Actor -> (r : Rec) -> Fld r -> Hist ;          -- ... every list's author the same in every version of the list.
+    DAuditKeep : Actor -> (r : Rec) -> Fld r -> Fld r -> Fld r -> Hist ;
+                                                                -- ... across two successive versions of a list whose names differ, the list id and the author unchanged.
+    DAuditNoAfter : Actor -> Rec -> Hist ;                      -- ... no list record in a version that follows a version that deleted the list.
+    DAuditNoTwoSame : Actor -> (r : Rec) -> Fld r -> Hist ;     -- ... no two successive versions of a list that carry one name, neither of which deleted the list.
+
+    -- ---------------------------------------------------------------- the references
+    -- An input is said one way in a rule: every input of a rule is bare ("the name"), or every one is said with
+    -- the call carrying it ("the name the call carries"). A rule that says one way cannot say the other, so a
+    -- bare "the name" beside "the name the call carries" is not read as the stored name: it has no reading.
+    Bare, Carried : Mode ;
+    RBare : ({a} : Act) -> Inp a -> Ref Bare a ;         -- the name
+    RCarried : ({a} : Act) -> Inp a -> Ref Carried a ;   -- the name the call carries
+    VRef : ({m} : Mode) -> ({a} : Act) -> Ref m a -> Val m a ;
+    VStored : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Val m a ;   -- the list's name: always with its owner, one level
+    VBlank : ({m} : Mode) -> ({a} : Act) -> Val m a ;    -- blank
+    VBound : ({m} : Mode) -> ({a} : Act) -> Bnd -> Val m a ;   -- the string cap
+
+    -- ---------------------------------------------------------------- the condition
+    OEq, ONeq, OExc, ONexc : Op ;
+    CmpOf : ({m} : Mode) -> ({a} : Act) -> Val m a -> Op -> Val m a -> Cmp m a ;
+    CCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Cond m a ;
+    CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> AndT m a -> Cond m a ;
+    AndLast : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> AndT m a ;
+    AndMore : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> AndT m a -> AndT m a ;
+    COr : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> OrT m a -> Cond m a ;
+    OrLast : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> OrT m a ;
+    OrMore : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> OrT m a -> OrT m a ;
+    CExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;      -- a list EXISTS for the list id
+    CNoExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;    -- no list EXISTS for the list id
+
+    -- ---------------------------------------------------------------- lists of fields
+    FATwo : (r : Rec) -> Fld r -> Fld r -> FA r ;                -- list id and name
+    FAMore : (r : Rec) -> Fld r -> FA r -> FA r ;                -- list id, name and author
+    FAATwo : (r : Rec) -> Fld r -> Fld r -> FAA r ;              -- name AND author
+    FAAMore : (r : Rec) -> Fld r -> FAA r -> FAA r ;
+}

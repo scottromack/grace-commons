@@ -1,0 +1,647 @@
+#!/usr/bin/env python3
+"""The typed grammar over one page (the council's assets/design/spec-first/step-1.md, items 1 to 6).
+
+    python3 tools/grammar/typed.py library/atoms/list.idd [--keep <dir>] [--json]
+    python3 tools/grammar/typed.py library/atoms/list.idd --say "<one rule's sentence>"   # its typed trees
+
+Two passes, one grammar (tools/grammar/GraceTyped.gf and GraceTypedEng.gf, which name no spec):
+
+  1. Every line of a fixed form the page holds (a term entry's heading, its Kind, Field of, Member of, Role and
+     Projection lines, a signature's three lines, the need and the offer line, the Vocabulary's lists) is parsed
+     as a `Line`, and printed back; it must give one tree and print back to its own line.
+  2. The page's lexicon, GraceTypedLex, is written from those trees: its actions, inputs, refusals, answers,
+     records, fields, bounds and actors, each a constant of the type the grammar gives it. Then each rule is
+     parsed as a `Rule` against that lexicon. A name no declaration gives has no constant, so a phrase that
+     says it fails where it stands.
+
+No word comes from DictEng and no table of names stands in this file: what a phrase names is what a tree
+says. What this file does beside carrying trees is listed in `DECIDED`, which the report prints: that list
+is empty when the design is met.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from collections import OrderedDict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import grammar  # noqa: E402
+from grammar import fun_name, gf_str  # noqa: E402
+
+ir = grammar.ir
+
+# the four places of step-1.md item 5, by the constructor that roots a rule's tree
+PLACES = OrderedDict([
+    ("PRun", "run by the interpreter"),
+    ("PChk", "checked against the declarations"),
+    ("PHst", "a host rule, a hypothesis by name"),
+    ("PHist", "a statement over every history"),
+])
+# the fifth list (step-1.md, *The fifth list*): the families of rules that stand outside the 31
+LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note")
+
+PUNCT = set("(),:;|_—")
+MARKER = re.compile(r"\[[^\]\n]+\]")
+SIG_CALL = re.compile(r"^[a-z][a-z0-9_]*\(.*\)$")
+LINE_FORMS = re.compile(r"^(Kind|Field of|Member of|Role|Projection):\s+\S")
+TERM_FORMS = re.compile(r"^Term (need|offer) \S+:|^Term (actors|records|record verbs|value sets|bounds|cited):")
+
+
+# ------------------------------------------------------------------------------------------------ the page's lines
+def decl_tokens(line: str) -> list[str]:
+    """The tokens of a declaration line: a word, a hyphenated word, a code span, a number, a possessive, a dash
+    or punctuation. An identifier of a signature breaks at its underscore (`list_id` is `list`, `_`, `id`)."""
+    line = line.strip()
+    if line.endswith("."):
+        line = line[:-1]
+    out = []
+    for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
+        out.append(m.group(0).replace(" ", "_") if m.group(0).startswith("`") else m.group(0))
+    return out
+
+
+def decl_lines(text: str) -> list[dict]:
+    """Each line of a fixed form, with its line number, its text and the fence it stands in. A heading is read
+    where a `Kind:` line is its next line (the term entry's form, how/spec-format.md *The term entry*)."""
+    lines = text.split("\n")
+    out, fence, in_fence, sig = [], 0, False, False
+    for i, raw in enumerate(lines, 1):
+        s = raw.strip()
+        if raw.startswith("```"):
+            in_fence = not in_fence
+            if in_fence:
+                fence += 1
+            sig = False
+            continue
+        if in_fence:
+            if SIG_CALL.match(s):
+                sig = True
+                out.append({"no": i, "text": s, "fence": fence, "form": "sig call"})
+            elif sig and s.startswith("answers "):
+                out.append({"no": i, "text": s, "fence": fence, "form": "sig answers"})
+            elif sig and s.startswith("refuses "):
+                out.append({"no": i, "text": s, "fence": fence, "form": "sig refuses"})
+            continue
+        m = re.match(r"^(#{3,4}) (.+)$", raw)
+        if m:
+            nxt = next((x.strip() for x in lines[i:i + 3] if x.strip()), "")
+            if nxt.startswith("Kind:"):
+                out.append({"no": i, "text": raw.strip(), "fence": 0, "form": "heading"})
+            continue
+        if LINE_FORMS.match(raw) or TERM_FORMS.match(raw):
+            out.append({"no": i, "text": raw.strip(), "fence": 0, "form": raw.split(":")[0].strip()})
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ gf trees
+class Tree:
+    """A tree as gf prints it: a name, its arguments, and whether it stands as an implicit argument."""
+
+    def __init__(self, name: str, args: list["Tree"], implicit: bool = False):
+        self.name, self.args, self.implicit = name, args, implicit
+
+    def __repr__(self) -> str:
+        return self.name + "".join(" " + (f"({a!r})" if a.args else repr(a)) for a in self.args)
+
+
+def read_tree(s: str) -> Tree:
+    toks = re.findall(r"[(){}]|[^\s(){}]+", s)
+    pos = 0
+
+    def one() -> Tree:
+        nonlocal pos
+        t = toks[pos]
+        if t == "(":
+            pos += 1
+            node = app()
+            pos += 1                                            # the closing parenthesis
+            return node
+        if t == "{":
+            pos += 1
+            node = one()
+            node.implicit = True
+            pos += 1
+            return node
+        pos += 1
+        return Tree(t, [])
+
+    def app() -> Tree:
+        nonlocal pos
+        head = toks[pos]
+        pos += 1
+        args = []
+        while pos < len(toks) and toks[pos] not in (")", "}"):
+            args.append(one())
+        return Tree(head, args)
+
+    pos = 0
+    top = app() if toks[0] not in "({" else one()
+    return top
+
+
+def elems(t: Tree) -> list[Tree]:
+    """The members of a gf list tree (BaseX x, ConsX x rest)."""
+    out = []
+    while t.name.startswith("Cons"):
+        out.append(t.args[0])
+        t = t.args[1]
+    out.append(t.args[0])
+    return out
+
+
+def explicit(t: Tree) -> list[Tree]:
+    return [a for a in t.args if not a.implicit]
+
+
+def constants(t: Tree) -> list[str]:
+    out = [t.name] if not t.args else []
+    for a in t.args:
+        out += constants(a)
+    return out
+
+
+def constructors(t: Tree) -> list[str]:
+    out = [t.name]
+    for a in t.args:
+        out += constructors(a)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ running gf
+def parse_many(pgf: Path, items: list[tuple[str, list[str]]], cat: str, lang: str) -> dict[str, dict]:
+    cmds = []
+    for label, toks in items:
+        cmds += [f"ps {gf_str('@@ ' + label)}", f"p -cat={cat} -lang={lang} {gf_str(' '.join(toks))}"]
+    res = {}
+    for label, lines in grammar.collect(grammar.run_gf(pgf, cmds), "p").items():
+        bad = [i for i, ln in enumerate(lines) if ln.startswith(("The parser failed", "The sentence is not complete",
+                                                                  "The parsing is successful but the type checking"))]
+        err = None
+        if bad:
+            err = " ".join(lines[bad[0]:bad[0] + 4])
+        trees = [ln for i, ln in enumerate(lines) if not bad or i < bad[0]]
+        res[label] = {"trees": trees, "error": err}
+    return res
+
+
+def linearize_many(pgf: Path, lang: str, trees: dict[str, str]) -> dict[str, str]:
+    return grammar.linearize_many(pgf, lang, trees)
+
+
+def compile_pgf(out: Path, top: str, names: list[str]) -> Path:
+    gf, env = grammar.gf_bin()
+    r = subprocess.run([gf, "-make", "--output-dir", str(out), str(out / top)], capture_output=True, text=True,
+                       cwd=out, env=env)
+    pgf = out / (top.replace("Eng.gf", "") + ".pgf")
+    if r.returncode != 0 or not pgf.exists():
+        raise SystemExit("gf -make failed:\n" + r.stdout + r.stderr)
+    return pgf
+
+
+def copy_core(out: Path) -> None:
+    for f in ("GraceTyped.gf", "GraceTypedEng.gf"):
+        (out / f).write_text((HERE / f).read_text(encoding="utf-8"), encoding="utf-8")
+
+
+# ------------------------------------------------------------------------------------------------ pass 1: the lines
+def lines_pass(page_text: str, out: Path) -> dict:
+    """Parse every declaration line of the page as a `Line`; print each tree back."""
+    dl = decl_lines(page_text)
+    toks = {}
+    for d in dl:
+        t = decl_tokens(d["text"])
+        if d["form"] == "heading":
+            d["level"] = len(t[0])
+            t = t[1:] if False else t
+        toks[d["no"]] = t
+    words = sorted({t for ts in toks.values() for t in ts if t not in PUNCT and not re.fullmatch(r"#{3,4}", t)})
+    copy_core(out)
+    (out / "GraceTypedWords.gf").write_text(
+        "abstract GraceTypedWords = GraceTyped ** {\n  fun\n" +
+        "".join(f"    {fun_name('w_', w)} : Wd ;\n" for w in words) + "}\n", encoding="utf-8")
+    (out / "GraceTypedWordsEng.gf").write_text(
+        "concrete GraceTypedWordsEng of GraceTypedWords = GraceTypedEng ** {\n  lin\n" +
+        "".join(f"    {fun_name('w_', w)} = {gf_str(w)} ;\n" for w in words) + "}\n", encoding="utf-8")
+    pgf = compile_pgf(out, "GraceTypedWordsEng.gf", [])
+    items = [(f"L{d['no']}", toks[d["no"]]) for d in dl]
+    res = parse_many(pgf, items, "Line", "GraceTypedWordsEng")
+    one = {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1}
+    back = linearize_many(pgf, "GraceTypedWordsEng", one)
+    word_of = {fun_name("w_", w): w for w in words}
+    rows = []
+    for d in dl:
+        k = f"L{d['no']}"
+        r = res.get(k, {"trees": [], "error": "no output"})
+        row = {"line": d["no"], "form": d["form"], "text": d["text"], "fence": d["fence"], "trees": len(r["trees"]),
+               "error": r.get("error")}
+        if len(r["trees"]) == 1:
+            row["tree"] = r["trees"][0]
+            row["prints back"] = back.get(k, "").split() == toks[d["no"]]
+        rows.append(row)
+    return {"rows": rows, "word_of": word_of, "pgf": pgf}
+
+
+# ------------------------------------------------------------------------------------------------ pass 2: the lexicon
+def words_of(t: Tree, word_of: dict[str, str]) -> list[str]:
+    """The words of a [Wd] tree, or of an Nm over one."""
+    if t.name == "MkNm":
+        t = t.args[0]
+    return [word_of[w.name] for w in elems(t)]
+
+
+def ident(*parts) -> str:
+    out = []
+    for p in parts:
+        out.append("_".join(fun_name("", w) for w in p) if isinstance(p, (list, tuple)) else fun_name("", p))
+    return "_".join(out)
+
+
+def lin_words(ws: list[str]) -> str:
+    return " ++ ".join(gf_str(w) for w in ws) if ws else '""'
+
+
+class Lexicon:
+    """The constants of GraceTypedLex and what each was made from: a line of the page."""
+
+    def __init__(self) -> None:
+        self.abs: list[str] = []
+        self.lin: list[str] = []
+        self.made_from: dict[str, int] = {}
+        self.problems: list[str] = []
+        self.refusal_order: dict[str, list[str]] = {}
+        self.answer_arms: dict[str, list[str]] = {}
+        self.refusal_of: dict[str, tuple[str, str]] = {}     # rfs constant -> (action id, refusal word)
+        self.cited: dict[str, int] = {}                      # a cited name -> its Term line in Shared vocabulary
+
+    def add(self, name: str, typ: str, lin: str, line: int) -> str:
+        if name in self.made_from:
+            self.problems.append(f"line {line}: `{name}` is declared again (first on line {self.made_from[name]})")
+            return name
+        self.abs.append(f"    {name} : {typ} ;")
+        self.lin.append(f"    {name} = {lin} ;")
+        self.made_from[name] = line
+        return name
+
+
+def build_lexicon(rows: list[dict], word_of: dict[str, str], decided: list[str]) -> Lexicon:
+    lx = Lexicon()
+    by_form: dict[str, list[tuple[dict, Tree]]] = {}
+    for r in rows:
+        if r.get("trees") == 1:
+            by_form.setdefault(r["form"], []).append((r, read_tree(r["tree"])))
+    # records and their fields
+    fields: dict[tuple, tuple[str, list[str]]] = {}     # field words -> (record constant, record words)
+    rec_of_words: dict[tuple, str] = {}
+    for r, t in by_form.get("Term records", []):
+        rec_words = words_of(t.args[0], word_of)
+        rc = lx.add("rec_" + ident(rec_words), "Rec", lin_words(rec_words), r["line"])
+        rec_of_words[tuple(rec_words)] = rc
+
+        def flds(x: Tree) -> list[Tree]:
+            return [x.args[0]] + flds(x.args[1]) if x.name == "FldsMore" else list(x.args)
+        for fn in flds(t.args[2]):
+            fw = words_of(fn, word_of)
+            fc = lx.add("fld_" + ident(rec_words, fw), f"Fld {rc}",
+                        f"mkFld {lin_words(fw[:-1])} {gf_str(fw[-1])}", r["line"])
+            fields[tuple(fw)] = (rc, rec_words)
+            fields[tuple(fw)] = (rc, rec_words, fc)                      # type: ignore
+    # actors
+    for r, t in by_form.get("Term actors", []):
+        for a in elems(t.args[0]):
+            names = [a.args[0]] if a.name == "ActrOf" else list(a.args)
+            for n in names:
+                w = words_of(n, word_of)
+                lx.add("actor_" + ident(w), "Actor", lin_words(w), r["line"])
+    # bounds
+    for r, t in by_form.get("Term bounds", []):
+        w = words_of(t.args[0], word_of)
+        lx.add("bnd_" + ident(w), "Bnd", lin_words(w), r["line"])
+    sv = ROOT / "library" / "shared-vocabulary.md"
+    sv_lines = sv.read_text(encoding="utf-8").split("\n") if sv.exists() else []
+    for r, t in by_form.get("Term cited", []):
+        for n in elems(t.args[0]):
+            w = " ".join(words_of(n, word_of))
+            at = next((i for i, ln in enumerate(sv_lines, 1) if ln.startswith(f"Term {w}:")), 0)
+            if at:
+                lx.cited[w] = at
+            else:
+                lx.problems.append(f"line {r['line']}: `{w}` is cited from Shared vocabulary and no `Term {w}:` line is there")
+    # the members the page declares: a Projection under a heading whose Kind is Member
+    members: set[str] = set()
+    kind_of_line = {}
+    heads = [(r, read_tree(r["tree"])) for r in rows if r["form"] == "heading" and r.get("trees") == 1]
+    kinds = [(r["line"], read_tree(r["tree"])) for r in rows if r["form"] == "Kind" and r.get("trees") == 1]
+    projs = [(r["line"], words_of(Tree("MkNm", [Tree("BaseWd", [read_tree(r["tree"]).args[0]])]), word_of)[0])
+             for r in rows if r["form"] == "Projection" and r.get("trees") == 1]
+    decided.append("a term entry is its heading and the lines under it down to the next heading: a Kind or a "
+                   "Projection line belongs to the nearest heading above it, and no tree says the entry is one thing")
+    for ln, k in kinds:
+        h = max((hr["line"] for hr, _ in heads if hr["line"] < ln), default=None)
+        kind_of_line[h] = k.args[0].name
+    for ln, p in projs:
+        h = max((hr["line"] for hr, _ in heads if hr["line"] < ln), default=None)
+        if kind_of_line.get(h) == "KMember":
+            members.add(p)
+    # the actions: a signature's call, answers and refuses lines, tied to a heading by its words
+    heading_of = {}
+    for hr, ht in heads:
+        hw = words_of(ht.args[0], word_of)
+        if kind_of_line.get(hr["line"]) == "KOperation":
+            heading_of["_".join(w.lower() for w in hw)] = (hw, hr["line"])
+    groups: dict[int, dict] = {}
+    for r in rows:
+        if r["form"].startswith("sig") and r.get("trees") == 1:
+            groups.setdefault(r["fence"], {}).setdefault(r["form"], []).append((r, read_tree(r["tree"])))
+    for fence, g in sorted(groups.items()):
+        for r, t in g.get("sig call", []):
+            def sn(s: Tree) -> list[str]:
+                out = [word_of[s.args[0].name]]
+                return out + sn(s.args[1]) if s.name == "SnakeMore" else out
+            aid = sn(t.args[0])
+            key = "_".join(aid)
+            ins = [sn(x) for x in elems(t.args[1])]
+            if key not in heading_of:
+                lx.problems.append(f"line {r['line']}: no `### ` heading with Kind: Operation reads as `{key}`")
+                continue
+            hw, hl = heading_of[key]
+            decided.append("an action's marker is its heading's words, tied to its signature's identifier by the "
+                           "words lowercased and joined with `_`: no tree says it")
+            ac = lx.add("act_" + ident(aid), "Act", gf_str("[" + "_".join(hw) + "]"), hl)
+            for i in ins:
+                lx.add("inp_" + ident(aid, i), f"Inp {ac}", lin_words(i), r["line"])
+            for ar, at in g.get("sig refuses", []):
+                rs = [word_of[x.args[0].name] for x in elems(at.args[0])]
+                lx.refusal_order[key] = rs
+                for w in rs:
+                    lx.refusal_of[lx.add("rfs_" + ident(aid, [w]), f"Rfs {ac}", gf_str(w), ar["line"])] = (key, w)
+            decided.append("a signature's answers and refuses lines belong to the call line above them in the same "
+                           "fence: no tree holds the three lines as one")
+            for ar, at in g.get("sig answers", []):
+                arms = []
+                for arm in elems(at.args[0]):
+                    if arm.name == "ArmName":
+                        w = words_of(arm.args[0], word_of)
+                        if len(w) == 1 and w[0] in members:
+                            lx.add("pay_" + ident(aid, w), f"Pay {ac}", gf_str(w[0]), ar["line"])
+                        elif tuple(w) in fields:
+                            decided.append("an answer arm is read as a member (a word some Projection line under a Kind: "
+                                           "Member entry spells) or else as a field of a record, by its words")
+                            rc, rw, _ = fields[tuple(w)]
+                            lx.add("pay_" + ident(aid, w), f"Pay {ac}",
+                                   f"owned {lin_words(rw)} ({lin_words(w)})", ar["line"])
+                        else:
+                            lx.problems.append(f"line {ar['line']}: the answer `{' '.join(w)}` is neither a member "
+                                               "a Projection line declares nor a field of a record")
+                        arms.append(" ".join(w))
+                    else:
+                        nm = word_of[arm.args[0].name]
+                        fl = [words_of(f, word_of) for f in elems(arm.args[1])]
+                        owner = {fields[tuple(f)][0] for f in fl if tuple(f) in fields}
+                        if len(owner) != 1 or any(tuple(f) not in fields for f in fl) or not 2 <= len(fl) <= 4:
+                            lx.problems.append(f"line {ar['line']}: the answer `{nm}(...)` names fields of no one "
+                                               "record, or other than two to four")
+                        else:
+                            rw = fields[tuple(fl[0])][1]
+                            call = {2: "and2", 3: "and3", 4: "and4"}[len(fl)]
+                            lx.add("pay_" + ident(aid, [nm]), f"Pay {ac}",
+                                   f"owned {lin_words(rw)} ({call} " + " ".join(f"({lin_words(f)})" for f in fl) + ")",
+                                   ar["line"])
+                        arms.append(nm)
+                lx.answer_arms[key] = arms
+    return lx
+
+
+def write_lexicon(lx: Lexicon, out: Path) -> Path:
+    """GraceTypedLex: the page's constants; a page that declares none (the contract's) gets an empty one, and every
+    rule of it then fails where it first names an action, a record or a field."""
+    fun = "  fun\n" + "\n".join(lx.abs) + "\n" if lx.abs else ""
+    lin = "  lin\n" + "\n".join(lx.lin) + "\n" if lx.lin else ""
+    (out / "GraceTypedLex.gf").write_text("abstract GraceTypedLex = GraceTyped ** {\n" + fun + "}\n", encoding="utf-8")
+    (out / "GraceTypedLexEng.gf").write_text(
+        "concrete GraceTypedLexEng of GraceTypedLex = GraceTypedEng ** {\n" + lin + "}\n", encoding="utf-8")
+    return compile_pgf(out, "GraceTypedLexEng.gf", [])
+
+
+# ------------------------------------------------------------------------------------------------ the rules
+CITE = re.compile(r"^(?P<body>.*?)\s*\((?P<cite>[^()]*\d[^()]*)\)\s*\.$")
+SUBJECT_MANY = re.compile(r"(\[[^\]\n]+\])((?:\s+and\s+\[[^\]\n]+\])+)(?=\s+MUST)")
+
+
+def prepare(text: str) -> tuple[list[tuple[str, str]], str]:
+    """The sentences to parse for one rule and the citation cut from its end. A rule addressed to two actions
+    gives one sentence for each (step 5: `[A] and [B] MUST ...` is two rules, each typed against its own action).
+    A citation is cut at the end, in parentheses with a number in it (step 11 allows the cut)."""
+    cite = ""
+    m = CITE.match(text.strip())
+    if m:
+        text, cite = m.group("body") + ".", m.group("cite")
+    m = SUBJECT_MANY.search(text)
+    if not m:
+        return [("", text)], cite
+    names = [m.group(1)] + re.findall(r"\[[^\]\n]+\]", m.group(2))
+    return [(n, text[:m.start()] + n + text[m.end():]) for n in names], cite
+
+
+def first_failure(toks: list[str], err: str | None) -> str:
+    m = re.search(r'token (\d+): "?([^"\s]+)"?', err or "")
+    if m:
+        return m.group(2)
+    return ""
+
+
+def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng") -> list[dict]:
+    rules = [r for r in doc["rules"] if not r["text"].lstrip().startswith(("Deleted:", "PROVISIONAL:"))]
+    items, meta = [], {}
+    for r in rules:
+        parts, cite = prepare(r["text"])
+        for n, (who, sent) in enumerate(parts):
+            lab = f"{r['label']}#{n}"
+            items.append((lab, grammar.tokenize(sent)))
+            meta[lab] = (r, who, sent, cite, len(parts))
+    res = parse_many(pgf, items, "Rule", lang)
+    one = {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1}
+    back = linearize_many(pgf, lang, one)
+    rows = []
+    for r in rules:
+        sub = []
+        for lab, (rr, who, sent, cite, n) in meta.items():
+            if rr is not r:
+                continue
+            p = res.get(lab, {"trees": [], "error": "no output"})
+            toks = dict(items)[lab]
+            row = {"label": r["label"], "sentence": sent, "two": who, "cite": cite, "trees": len(p["trees"]),
+                   "verdict": "one tree" if len(p["trees"]) == 1 else ("ambiguous" if p["trees"] else "failed"),
+                   "error": p.get("error"), "failed at": first_failure(toks, p.get("error"))}
+            if len(p["trees"]) == 1:
+                t = read_tree(p["trees"][0])
+                row["tree"] = p["trees"][0]
+                row["place"] = t.name
+                row["prints back"] = grammar.tokenize(back.get(lab, "")) == toks
+                row["uses"] = [c for c in constructors(t) if c in ("RBare", "RCarried")]
+            sub.append(row)
+        rows.append({"label": r["label"], "family": r.get("family"), "text": r["text"], "line": r.get("line"),
+                     "parts": sub})
+    return rows
+
+
+# ------------------------------------------------------------------------------------------------ the report
+def typed(page: Path, keep: Path | None = None) -> dict:
+    if keep is None:
+        with tempfile.TemporaryDirectory(prefix="typed-") as d:
+            rep = typed(page, Path(d))
+        rep["build"] = None
+        return rep
+    keep.mkdir(parents=True, exist_ok=True)
+    text = page.read_text(encoding="utf-8")
+    doc = ir.parse(page, ROOT)
+    lp = lines_pass(text, keep)
+    decided: list[str] = []
+    lx = build_lexicon(lp["rows"], lp["word_of"], decided)
+    pgf = write_lexicon(lx, keep)
+    rows = rules_pass(doc, pgf)
+    left = [r for r in rows if r["family"] in LEFT_TO_OTHERS]
+    thirty_one = [r for r in rows if r["family"] not in LEFT_TO_OTHERS or r["label"] == "Composition note 1"]
+    placed = OrderedDict((p, []) for p in PLACES)
+    count = {"bare": [], "carried": []}
+    failed = []
+    for r in rows:
+        if r in left and r["label"] != "Composition note 1":
+            continue
+        ok = all(p["verdict"] == "one tree" and p.get("prints back") for p in r["parts"])
+        if r["label"] == "Composition note 1":
+            continue
+        if not ok:
+            failed.append(r)
+            continue
+        for p in r["parts"]:
+            placed[p["place"]].append(r["label"])
+            if "RBare" in p["uses"]:
+                count["bare"].append(r["label"])
+            if "RCarried" in p["uses"]:
+                count["carried"].append(r["label"])
+    order = refusal_order(rows, lx)
+    typed_rules = [r for r in thirty_one if r["label"] != "Composition note 1"]
+    one_tree = [r for r in typed_rules if all(p["verdict"] == "one tree" and p.get("prints back") for p in r["parts"])]
+    return {
+        "page": str(page.relative_to(ROOT)) if page.is_absolute() and ROOT in page.parents else str(page),
+        "lines": {"count": len(lp["rows"]), "one tree": sum(1 for r in lp["rows"] if r["trees"] == 1),
+                  "print back": sum(1 for r in lp["rows"] if r.get("prints back")),
+                  "failed": [r for r in lp["rows"] if r["trees"] != 1 or not r.get("prints back")]},
+        "lexicon": {"constants": len(lx.abs), "problems": lx.problems, "refusal order": lx.refusal_order,
+                    "answer arms": lx.answer_arms, "cited": lx.cited},
+        "refusal rules out of order": order,
+        "rules": {"typed": len(one_tree), "of": len(typed_rules), "of the design's 31": len(thirty_one),
+                  "failed": [{"label": r["label"], "text": r["text"],
+                              "failed at": [p["failed at"] for p in r["parts"] if p["verdict"] != "one tree"],
+                              "verdicts": [p["verdict"] for p in r["parts"]],
+                              "error": [p["error"] for p in r["parts"] if p["error"]]} for r in failed]},
+        "places": {PLACES[p]: sorted(set(v), key=lambda s: rule_key(s)) for p, v in placed.items()},
+        "left to others": [r["label"] for r in left],
+        "no place": ["Composition note 1"],
+        "input said": {"bare": sorted(set(count["bare"]), key=rule_key),
+                       "the call carries": sorted(set(count["carried"]), key=rule_key)},
+        "two rules": [{"label": r["label"], "parts": [p["two"] for p in r["parts"]]} for r in rows if len(r["parts"]) > 1],
+        "cut citations": {r["label"]: r["parts"][0]["cite"] for r in rows if r["parts"] and r["parts"][0]["cite"]},
+        "decided": sorted(set(decided)),
+        "rows": rows,
+        "build": str(keep),
+    }
+
+
+def refusal_order(rows: list[dict], lx: Lexicon) -> list[dict]:
+    """An action whose refusal rules stand on the page in another order than its refuses line (the refuses line
+    is the order of refusals; the page's order says nothing, and the report names the difference for a reader)."""
+    out = []
+    for key, line_order in lx.refusal_order.items():
+        stood = []
+        for r in sorted((r for r in rows if r.get("line")), key=lambda r: r["line"]):
+            for p in r["parts"]:
+                if p.get("place") != "PRun" or "tree" not in p:
+                    continue
+                t = read_tree(p["tree"])
+                inner = t.args[0]
+                if inner.name != "RRefuse" or inner.args[0].name != "act_" + ident(key.split("_")):
+                    continue
+                rf = lx.refusal_of.get(inner.args[-1].name)
+                if rf and rf[1] not in stood:
+                    stood.append(rf[1])
+        want = [w for w in line_order if w in stood]
+        if stood != want:
+            out.append({"action": key, "refuses line": line_order, "rules stand": stood})
+    return out
+
+
+def rule_key(label: str):
+    m = re.match(r"(.*?) ([\d.]+)$", label)
+    return (m.group(1), [int(x) for x in m.group(2).split(".")]) if m else (label, [])
+
+
+def parse_sentences(pgf: Path, sentences: list[str]) -> dict[str, dict]:
+    """Each sentence's trees, or the place it fails, against a lexicon already built."""
+    items = [(f"S{i}", grammar.tokenize(s)) for i, s in enumerate(sentences)]
+    res = parse_many(pgf, items, "Rule", "GraceTypedLexEng")
+    return {sentences[i]: res[f"S{i}"] for i in range(len(sentences))}
+
+
+def say(page: Path, sentences: list[str], keep: Path | None = None) -> dict[str, dict]:
+    """Parse sentences against the page's lexicon: their trees, or the place they fail."""
+    with tempfile.TemporaryDirectory(prefix="typed-say-") as d:
+        out = Path(d) if keep is None else keep
+        out.mkdir(parents=True, exist_ok=True)
+        lp = lines_pass(page.read_text(encoding="utf-8"), out)
+        lx = build_lexicon(lp["rows"], lp["word_of"], [])
+        return parse_sentences(write_lexicon(lx, out), sentences)
+
+
+def main(argv: list[str]) -> int:
+    args = [a for a in argv if not a.startswith("--")]
+    keep = Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None
+    if keep is not None:
+        args = [a for a in args if a != str(keep)]
+    if "--say" in argv:
+        s = argv[argv.index("--say") + 1]
+        args = [a for a in args if a != s]
+        for k, v in say(Path(args[0]), [s], keep).items():
+            print(k, "\n ", v["trees"] or v["error"])
+        return 0
+    page = Path(args[0])
+    page = page if page.is_absolute() else Path.cwd() / page
+    rep = typed(page, keep)
+    if "--json" in argv:
+        print(json.dumps(rep, indent=1, default=str))
+        return 0
+    r = rep["rules"]
+    print(f"{r['typed']} of {r['of']} rules have one typed tree ({r['of the design\'s 31']} in the design's 31, "
+          f"Composition note 1 with no place)")
+    ln = rep["lines"]
+    print(f"{ln['one tree']} of {ln['count']} declaration lines have one tree, {ln['print back']} print back to their line")
+    for p, labels in rep["places"].items():
+        print(f"\n{p} ({len(labels)}): " + ", ".join(labels))
+    print("\nleft to others (" + str(len(rep["left to others"])) + "): " + ", ".join(rep["left to others"]))
+    print("no place: " + ", ".join(rep["no place"]))
+    print(f"\nan input said bare ({len(rep['input said']['bare'])}): " + ", ".join(rep["input said"]["bare"]))
+    print(f"an input said with the call carries ({len(rep['input said']['the call carries'])}): " +
+          ", ".join(rep["input said"]["the call carries"]))
+    for f in r["failed"]:
+        print(f"\nFAILED {f['label']}: {f['text']}\n  at {f['failed at']} {f['error']}")
+    for f in ln["failed"]:
+        print(f"\nLINE FAILED {f['line']}: {f['text']}\n  {f.get('error')}")
+    for p in rep["lexicon"]["problems"]:
+        print("LEXICON:", p)
+    print("\nrefusal rules out of the refuses line's order: " + (
+        ", ".join(o["action"] for o in rep["refusal rules out of order"]) or "none"))
+    print("cited from Shared vocabulary: " + ", ".join(f"{k} (line {v})" for k, v in rep["lexicon"]["cited"].items()))
+    print("\ndecided by typed.py, not said by a tree (" + str(len(rep["decided"])) + "):")
+    for d in rep["decided"]:
+        print("  -", d)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
