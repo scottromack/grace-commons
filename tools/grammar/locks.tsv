@@ -35,7 +35,7 @@ medication-order	200	0			29
 message-delivery	75	1			10
 moderation	71	0			11
 money	82	1			11
-notification	140	0	4	0	28
+notification	141	0	4	0	28
 notification-preference	184	1			32
 observation	137	1			14
 open-time	48	0			11
@@ -74,4 +74,4 @@ task	174	2	7	0	27
 task-relation	41	0			4
 tenure	88	1			13
 waitlist	106	0			14
-total	7597	150	134	0	1202
+total	7598	150	134	0	1202

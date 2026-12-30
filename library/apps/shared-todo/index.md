@@ -673,6 +673,301 @@ The runs of restore task, made as the runs of add task are; a task is given back
 | ana has the list home; home holds milk; milk is removed | no session: restore task(home, milk) | invalid | unchanged |
 | ana has the list home; home holds milk; milk is removed; home is deleted | ana: restore task(home, milk) | not-known | unchanged |
 
+### invite
+
+The runs of invite, made as the runs of add task are; a person's email is `<name>@example.org`, and `ana's invitations to home read` is what the author reads from read invitations, each by its email.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is signed in | ana: invite(home, "bo@example.org") | ok | ana's invitations to home read: bo@example.org |
+| ana has the list home | ana: invite(home, "dee@example.org") | ok | ana's invitations to home read: dee@example.org |
+| ana has the list home; bo is signed in | ana: invite(home, " Bo@Example.Org ") | ok | ana's invitations to home read: bo@example.org |
+| ana has the list home; bo is signed in; cy is signed in; bo is invited to home | ana: invite(home, "cy@example.org") | ok | ana's invitations to home read: bo@example.org, cy@example.org |
+| ana has the list home; bo is on home | ana: invite(home, "bo@example.org") | ok | ana's invitations to home read: none |
+| ana has the list home | ana: invite(home, "not an email") | invalid-email | unchanged |
+| ana has the list home | ana: invite(home, "x@agent.invalid") | invalid-email | unchanged |
+| ana has the list home; bo is on home | bo: invite(home, "cy@example.org") | denied | unchanged |
+| ana has the list home; bo is signed in | bo: invite(home, "cy@example.org") | denied | unchanged |
+| ana has the list home | no session: invite(home, "bo@example.org") | invalid | unchanged |
+| ana has the list home | ana: invite(a list no one made, "bo@example.org") | denied | unchanged |
+| ana has the list home; home is deleted | ana: invite(home, "bo@example.org") | not-known | unchanged |
+
+### accept
+
+The runs of accept, made as the runs of add task are; `bo's link to home` is the link the mail to bo carried, `bo is invited to home` that the author invited bo (who holds an account) and `home's people read` the persons read list answers, the author first.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is invited to home | bo: accept(bo's link to home) | accepted | bo's lists read: home (by ana, 0 pending); home's people read: ana, bo; ana's invitations to home read: none |
+| ana has the list home; bo has the list work; bo is invited to home | bo: accept(bo's link to home) | accepted | bo's lists read: work (by bo, 0 pending), home (by ana, 0 pending) |
+| ana has the list home; bo is on home | bo: accept(bo's link to home) | already-resolved | unchanged |
+| ana has the list home; bo is invited to home; bo declined the invitation to home | bo: accept(bo's link to home) | already-resolved | bo's lists read: none |
+| ana has the list home; bo is invited to home; the invitation to bo to home is cancelled | bo: accept(bo's link to home) | already-resolved | bo's lists read: none |
+| ana has the list home; bo is signed in | bo: accept(a link no one sent) | not-known | unchanged |
+| ana has the list home; bo is invited to home | no session: accept(bo's link to home) | invalid | unchanged |
+| ana has the list home; bo is invited to home; cy is signed in | cy: accept(bo's link to home) | accepted | cy's lists read: home (by ana, 0 pending) |
+
+### decline
+
+The runs of decline, made as the runs of add task are.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is invited to home | bo: decline(bo's link to home) | declined | bo's lists read: none; ana's invitations to home read: none |
+| ana has the list home; bo is invited to home; bo declined the invitation to home | bo: decline(bo's link to home) | already-resolved | unchanged |
+| ana has the list home; bo is on home | bo: decline(bo's link to home) | already-resolved | bo's lists read: home (by ana, 0 pending) |
+| ana has the list home; bo is invited to home; the invitation to bo to home is cancelled | bo: decline(bo's link to home) | already-resolved | unchanged |
+| ana has the list home; bo is signed in | bo: decline(a link no one sent) | not-known | unchanged |
+| ana has the list home; bo is invited to home | no session: decline(bo's link to home) | invalid | unchanged |
+
+### cancel invitation
+
+The runs of cancel invitation, made as the runs of add task are; `bo's invitation to home` is the invitation the author reads for bo's email.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is invited to home; cy is invited to home | ana: cancel invitation(home, bo's invitation to home) | ok | ana's invitations to home read: cy@example.org |
+| ana has the list home; bo is on home; cy is invited to home | bo: cancel invitation(home, cy's invitation to home) | denied | unchanged |
+| ana has the list home; bo is signed in; cy is invited to home | bo: cancel invitation(home, cy's invitation to home) | denied | unchanged |
+| ana has the list home; cy is invited to home | no session: cancel invitation(home, cy's invitation to home) | invalid | unchanged |
+| ana has the list home; ana has the list work; bo is invited to home | ana: cancel invitation(work, bo's invitation to home) | not-known | unchanged |
+| ana has the list home; bo is invited to home; the invitation to bo to home is cancelled | ana: cancel invitation(home, bo's invitation to home) | already-resolved | unchanged |
+| ana has the list home; bo is on home | ana: cancel invitation(home, bo's invitation to home) | already-resolved | unchanged |
+| ana has the list home; bo is invited to home; bo declined the invitation to home | ana: cancel invitation(home, bo's invitation to home) | already-resolved | unchanged |
+
+### read invitations
+
+The runs of read invitations, made as the runs of add task are; the answer lists the pending invitations of the list by their emails, in the order they were made.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is invited to home; cy is invited to home | ana: read invitations(home) | the invitations: bo@example.org, cy@example.org | unchanged |
+| ana has the list home; bo is on home; cy is invited to home | ana: read invitations(home) | the invitations: cy@example.org | unchanged |
+| ana has the list home | ana: read invitations(home) | no invitations | unchanged |
+| ana has the list home; bo is on home | ana: read invitations(home) | no invitations | unchanged |
+| ana has the list home; bo is invited to home; bo declined the invitation to home | ana: read invitations(home) | no invitations | unchanged |
+| ana has the list home; bo is invited to home; the invitation to bo to home is cancelled | ana: read invitations(home) | no invitations | unchanged |
+| ana has the list home; bo is on home; cy is invited to home | bo: read invitations(home) | denied | unchanged |
+| ana has the list home; bo is signed in | bo: read invitations(home) | denied | unchanged |
+| ana has the list home | no session: read invitations(home) | invalid | unchanged |
+| ana has the list home; home is deleted | ana: read invitations(home) | not-known | unchanged |
+
+### leave list
+
+The runs of leave list, made as the runs of add task are.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home | bo: leave list(home) | ok | bo's lists read: none; home's people read: ana |
+| ana has the list home; bo is on home; home holds milk, eggs; milk is held by bo | bo: leave list(home) | ok | home reads: 1 milk, 2 eggs |
+| ana has the list home; bo is on home; home holds milk, eggs; milk is held by bo; milk is done by bo | bo: leave list(home) | ok | home reads: 1 milk (done by bo) (held by bo), 2 eggs |
+| ana has the list home; bo is on home; ana has the list work; bo is on work | bo: leave list(home) | ok | bo's lists read: work (by ana, 0 pending) |
+| ana has the list home | ana: leave list(home) | denied | unchanged |
+| ana has the list home; bo is signed in | bo: leave list(home) | denied | unchanged |
+| ana has the list home; bo is on home | bo: leave list(a list no one made) | denied | unchanged |
+| ana has the list home; bo is on home | no session: leave list(home) | invalid | unchanged |
+
+### take
+
+The runs of take, made as the runs of add task are; `milk is held by bo` is that bo, on home, took milk, and `(held by bo)` that read list shows milk's active claim with bo's name.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk, eggs | ana: take(home, milk) | the assignment's id | home reads: 1 milk (held by ana), 2 eggs; home's milk claims read: ana active |
+| ana has the list home; bo is on home; home holds milk, eggs | bo: take(home, milk) | the assignment's id | home reads: 1 milk (held by bo), 2 eggs |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | ana: take(home, milk) | already-assigned | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | bo: take(home, milk) | already-assigned | unchanged |
+| ana has the list home; home holds milk; milk is done | ana: take(home, milk) | not-known | unchanged |
+| ana has the list home; home holds milk; milk is removed | ana: take(home, milk) | not-known | unchanged |
+| ana has the list home; home holds milk | ana: take(home, a task no one added) | not-known | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: take(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk | no session: take(home, milk) | invalid | unchanged |
+| ana has the list home; home holds milk; home is deleted | ana: take(home, milk) | not-known | unchanged |
+
+### drop
+
+The runs of drop, made as the runs of add task are.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home; home holds milk, eggs; milk is held by bo | bo: drop(home, milk) | ok | home reads: 1 milk, 2 eggs; home's milk claims read: bo recalled |
+| ana has the list home; bo is on home; home holds milk; cy is on home; milk is held by bo | cy: drop(home, milk) | not-held | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | ana: drop(home, milk) | not-held | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: drop(home, milk) | ok | unchanged |
+| ana has the list home; home holds milk; milk is done | ana: drop(home, milk) | not-known | unchanged |
+| ana has the list home; home holds milk | ana: drop(home, a task no one added) | not-known | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: drop(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk | no session: drop(home, milk) | invalid | unchanged |
+| ana has the list home; home holds milk; home is deleted | ana: drop(home, milk) | not-known | unchanged |
+
+### unassign
+
+The runs of unassign, made as the runs of add task are.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home; home holds milk, eggs; milk is held by bo | ana: unassign(home, milk) | ok | home reads: 1 milk, 2 eggs; home's milk claims read: bo recalled |
+| ana has the list home; home holds milk | ana: unassign(home, milk) | ok | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | bo: unassign(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: unassign(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk | no session: unassign(home, milk) | invalid | unchanged |
+| ana has the list home; home holds milk | ana: unassign(home, a task no one added) | not-known | unchanged |
+| ana has the list home; home holds milk; milk is done | ana: unassign(home, milk) | not-known | unchanged |
+| ana has the list home; home holds milk; home is deleted | ana: unassign(home, milk) | not-known | unchanged |
+
+### reassign
+
+The runs of reassign, made as the runs of add task are; the new assignee is a person by name.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home; cy is on home; home holds milk; milk is held by bo | ana: reassign(home, milk, cy) | the assignment's id | home reads: 1 milk (held by cy); home's milk claims read: bo transferred, cy active |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | ana: reassign(home, milk, ana) | the assignment's id | home reads: 1 milk (held by ana) |
+| ana has the list home; bo is on home; home holds milk | ana: reassign(home, milk, bo) | not-known | unchanged |
+| ana has the list home; bo is on home; cy is signed in; home holds milk; milk is held by bo | ana: reassign(home, milk, cy) | denied | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | bo: reassign(home, milk, ana) | denied | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: reassign(home, milk, ana) | denied | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | no session: reassign(home, milk, ana) | invalid | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo | ana: reassign(home, a task no one added, ana) | not-known | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is held by bo; milk is done | ana: reassign(home, milk, ana) | not-known | unchanged |
+
+### move to list
+
+The runs of move to list, made as the runs of add task are; the task goes to the bottom of the new list, `work reads: none` is a list with no task shown.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; ana has the list work; home holds milk, eggs; work holds invoice | ana: move to list(home, milk, work) | ok | home reads: 1 eggs; work reads: 1 invoice, 2 milk |
+| ana has the list home; ana has the list work; home holds milk (note: the oat kind); milk is due 2026-12-12 | ana: move to list(home, milk, work) | ok | home reads: none; work reads: 1 milk (note: the oat kind) (due 2026-12-12) |
+| ana has the list home; bo is on home; ana has the list work; bo is on work; home holds milk; milk is held by bo; milk carries heart from bo | ana: move to list(home, milk, work) | ok | work reads: 1 milk (held by bo) (heart by bo); work's milk claims read: bo active |
+| ana has the list home; bo is on home; ana has the list work; home holds milk; milk is held by bo; milk carries fire from bo | ana: move to list(home, milk, work) | ok | work reads: 1 milk; work's milk claims read: bo recalled |
+| ana has the list home; ana has the list work; home holds milk; milk is moved to work | ana: move to list(home, milk, work) | not-known | unchanged |
+| ana has the list home; ana has the list work; home holds milk; milk is moved to work | ana: move to list(work, milk, home) | ok | home reads: 1 milk; work reads: none |
+| ana has the list home; bo has the list bos; home holds milk | ana: move to list(home, milk, bos) | denied | unchanged |
+| ana has the list home; bo has the list bos; bo is on home; home holds milk | bo: move to list(home, milk, bos) | denied | unchanged |
+| ana has the list home; bo has the list bos; ana is on bos; home holds milk | ana: move to list(home, milk, bos) | denied | unchanged |
+| ana has the list home; bo is on home; ana has the list work; bo is on work; home holds milk | bo: move to list(home, milk, work) | denied | unchanged |
+| ana has the list home; ana has the list work; home holds milk; work holds milk | ana: move to list(home, milk, work) | duplicate-active | unchanged |
+| ana has the list home; home holds milk | ana: move to list(home, milk, home) | invalid-request | unchanged |
+| ana has the list home; ana has the list old; old is deleted; home holds milk | ana: move to list(home, milk, old) | not-known | unchanged |
+| ana has the list home; home holds milk | ana: move to list(home, milk, a list no one made) | denied | unchanged |
+| ana has the list home; ana has the list work; home holds milk; milk is done | ana: move to list(home, milk, work) | not-known | unchanged |
+| ana has the list home; ana has the list work; home holds milk | ana: move to list(home, a task no one added, work) | not-known | unchanged |
+| ana has the list home; ana has the list work; home holds milk; bo is signed in | bo: move to list(home, milk, work) | denied | unchanged |
+| ana has the list home; ana has the list work; home holds milk | no session: move to list(home, milk, work) | invalid | unchanged |
+
+### set due date
+
+The runs of set due date, made as the runs of add task are; a due day is read in the place of the person who reads it, UTC where the person set none (a person's own place is `set my place`'s, tested by a test of its own), and `the clock reads` sets the instant of every call after; the marks `overdue` and `due today` show on a pending task whose day has ended, or lasts.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk, eggs | ana: set due date(home, milk, "2026-12-12") | ok | home reads: 1 milk (due 2026-12-12), 2 eggs |
+| ana has the list home; home holds milk; milk is due 2026-12-12 | ana: set due date(home, milk, "2026-12-10") | ok | home reads: 1 milk (due 2026-12-10) |
+| ana has the list home; home holds milk; the clock reads 2026-12-09T15:00:00Z | ana: set due date(home, milk, "2026-12-12") | ok | home reads: 1 milk (due 2026-12-12) |
+| ana has the list home; home holds milk; the clock reads 2026-12-09T23:30:00Z | ana: set due date(home, milk, "2026-12-08") | ok | home reads: 1 milk (due 2026-12-08, overdue) |
+| ana has the list home; home holds milk; the clock reads 2026-12-09T23:30:00Z | ana: set due date(home, milk, "2026-12-09") | ok | home reads: 1 milk (due 2026-12-09, due today) |
+| ana has the list home; home holds milk; the clock reads 2026-12-10T00:00:00Z | ana: set due date(home, milk, "2026-12-09") | ok | home reads: 1 milk (due 2026-12-09, overdue) |
+| ana has the list home; home holds milk; the clock reads 2026-12-10T00:00:00Z | ana: set due date(home, milk, "2026-12-10") | ok | home reads: 1 milk (due 2026-12-10, due today) |
+| ana has the list home; home holds milk; the clock reads 2026-12-10T03:00:00Z | ana: set due date(home, milk, "2026-12-09") | ok | home reads: 1 milk (due 2026-12-09, overdue) |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "2028-02-29") | ok | home reads: 1 milk (due 2028-02-29) |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "2026-02-29") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "2026-13-01") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "December 9") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "2026-12-00") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "  ") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "0000-12-31") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "10000-01-01") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, 20261209) | invalid-date | unchanged |
+| ana has the list home; home holds milk; milk is due 2026-12-01; milk is done; the clock reads 2026-12-03T00:00:00Z | ana: set due date(home, milk, "2026-12-13") | not-known | home reads: 1 milk (done by ana) (due 2026-12-01) |
+| ana has the list home; home holds milk | ana: set due date(home, a task no one added, "2026-12-12") | not-known | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, a task no one added, "2026-02-29") | not-known | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: set due date(home, milk, "2026-12-12") | denied | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: set due date(home, milk, "2026-12-12") | denied | unchanged |
+| ana has the list home; home holds milk | no session: set due date(home, milk, "2026-12-12") | invalid | unchanged |
+
+### clear due date
+
+The runs of clear due date, made as the runs of add task are.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk, eggs; milk is due 2026-12-12 | ana: clear due date(home, milk) | ok | home reads: 1 milk, 2 eggs |
+| ana has the list home; home holds milk | ana: clear due date(home, milk) | ok | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk is due 2026-12-12 | bo: clear due date(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: clear due date(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk | no session: clear due date(home, milk) | invalid | unchanged |
+| ana has the list home; home holds milk; milk is done | ana: clear due date(home, milk) | not-known | unchanged |
+| ana has the list home; home holds milk | ana: clear due date(home, a task no one added) | not-known | unchanged |
+
+### set reaction
+
+The runs of set reaction, made as the runs of add task are; `milk carries heart from bo` is that bo set heart on milk, and `(heart by bo)` that read list shows it with its setter's name; the names are heart, fire, ice, thumbs-up, thumbs-down and eyes.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "fire") | ok | home reads: 1 milk (fire by bo) |
+| ana has the list home; bo is on home; home holds milk; milk carries fire from bo | bo: set reaction(home, milk, "fire") | ok | unchanged |
+| ana has the list home; bo is on home; cy is on home; home holds milk; milk carries heart from bo | cy: set reaction(home, milk, "ice") | already-reacted | unchanged |
+| ana has the list home; bo is on home; cy is on home; home holds milk; milk carries heart from bo | cy: set reaction(home, milk, "heart") | already-reacted | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk carries heart from bo | bo: set reaction(home, milk, "ice") | already-reacted | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk carries heart from bo | ana: set reaction(home, milk, "thumbs-down") | already-reacted | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "heart") | ok | home reads: 1 milk (heart by bo) |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "ice") | ok | home reads: 1 milk (ice by bo) |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "thumbs-up") | ok | home reads: 1 milk (thumbs-up by bo) |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "thumbs-down") | ok | home reads: 1 milk (thumbs-down by bo) |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "eyes") | ok | home reads: 1 milk (eyes by bo) |
+| ana has the list home; bo is on home; home holds milk; milk is done | bo: set reaction(home, milk, "eyes") | ok | home reads: 1 milk (done by ana) (eyes by bo) |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "wow") | invalid-reaction-name | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, "Heart") | invalid-reaction-name | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, milk, 7) | invalid-reaction-name | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: set reaction(home, a task no one added, "heart") | not-known | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: set reaction(home, milk, "ice") | denied | unchanged |
+| ana has the list home; home holds milk | no session: set reaction(home, milk, "ice") | invalid | unchanged |
+
+### replace reaction
+
+The runs of replace reaction, made as the runs of add task are.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home; home holds milk; milk carries heart from bo | ana: replace reaction(home, milk, "thumbs-down") | ok | home reads: 1 milk (thumbs-down by ana) |
+| ana has the list home; home holds milk | ana: replace reaction(home, milk, "fire") | ok | home reads: 1 milk (fire by ana) |
+| ana has the list home; home holds milk; milk carries heart from ana | ana: replace reaction(home, milk, "heart") | ok | home reads: 1 milk (heart by ana) |
+| ana has the list home; home holds milk | ana: replace reaction(home, milk, "wow") | invalid-reaction-name | unchanged |
+| ana has the list home; home holds milk | ana: replace reaction(home, a task no one added, "fire") | not-known | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: replace reaction(home, milk, "ice") | denied | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: replace reaction(home, milk, "ice") | denied | unchanged |
+| ana has the list home; home holds milk | no session: replace reaction(home, milk, "ice") | invalid | unchanged |
+
+### clear reaction
+
+The runs of clear reaction, made as the runs of add task are; a person clears only the emoji the person set.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home; home holds milk; milk carries heart from bo | bo: clear reaction(home, milk) | ok | home reads: 1 milk |
+| ana has the list home; bo is on home; cy is on home; home holds milk; milk carries heart from bo | cy: clear reaction(home, milk) | ok | unchanged |
+| ana has the list home; bo is on home; home holds milk | bo: clear reaction(home, milk) | ok | unchanged |
+| ana has the list home; home holds milk; milk carries heart from ana | ana: clear reaction(home, milk) | ok | home reads: 1 milk |
+| ana has the list home; bo is on home; home holds milk | bo: clear reaction(home, a task no one added) | not-known | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: clear reaction(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk | no session: clear reaction(home, milk) | invalid | unchanged |
+
+### clear any reaction
+
+The runs of clear any reaction, made as the runs of add task are.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; bo is on home; home holds milk; milk carries eyes from bo | ana: clear any reaction(home, milk) | ok | home reads: 1 milk |
+| ana has the list home; home holds milk | ana: clear any reaction(home, milk) | ok | unchanged |
+| ana has the list home; bo is on home; home holds milk; milk carries eyes from bo | bo: clear any reaction(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk; bo is signed in | bo: clear any reaction(home, milk) | denied | unchanged |
+| ana has the list home; home holds milk | no session: clear any reaction(home, milk) | invalid | unchanged |
+| ana has the list home; home holds milk | ana: clear any reaction(home, a task no one added) | not-known | unchanged |
+
 ## Status
 
 `done` — see the Ledger. Grown from Todo as an app by the unit `app: Shared Todo grows from Todo — sharing` (2026-12-07): Todo's page as it stood at 9a1760ae, with sharing on top. Claim, recall, reassign, invite, accept, decline and accept and sign up, and their rows, checks and answers, come from this page as it stood, each trued to Todo's rules where they had changed since the cut. The labels are this page's, so a citation still names the same rule; App permission 15 and App answer 11 came back with sign in with a provider (the unit `app: social sign-in — Google and GitHub`, 2026-12-07), and set user name, change password and delete account came back, with Deletion Record, by the unit `app: your account — user name, password, delete account` (2026-12-07). The page's record from the unit `app: to-do` (2026-11-25) to Final Critique 23 (2026-12-01) is in git (`git log -- library/apps/shared-todo/index.hist.md`). The render's project is demos/todo, whose root spec stays Todo's page until the unit `build: the live app takes sharing`. Due Date, Favorite and Calendar Time joined by the unit `app: due dates, important, moving tasks and a completed view` (2026-12-07), with Bond instance 3 and Bond instance 4, move to list, set due date, clear due date, mark important, unmark important, read today and read completed, Job 8 to Job 11, App permission 37 to App permission 40, Bonds Key 21, Key 24 to App check 42 and App answer 27, each label above the highest of its family the page held when the unit landed. An AI joined as a list's member by the unit `app: an AI can be a member of a list` (2026-12-07), with no new atom: the agent, its keeper and the agent key, make agent, issue agent key, revoke agent key, add agent and remove agent, the section titled Connector, Job 12, App permission 41 to App permission 52, App check 43 to App check 48 and App answer 28 to App answer 31; App permission 3 and App permission 12, Bonds Key 21, Key 24; Bonds Key 21, Key 24, and App answer 3, App answer 4 and App answer 16 changed, each keeping its label. The unit `app: lists keep the person's order, a new list at the bottom` (2026-12-08) then changed the page: Ordering is held twice, task Ordering for each list's tasks and list Ordering for each person's lists (Term task Ordering, Term list Ordering), with Bond instance 5 to Bond instance 10 naming the offer that serves each ambiguous need; App check 11 answers read my lists in the caller's order of lists (Term caller's order of lists); make list places the new list at the bottom of the maker's order and App check 52 places a list an action touches and accept, accept and sign up, remove agent and delete account place or take out the list in the person's order; Final Critique 32 to Final Critique 40 read it, Final Critique 40 a full round, clean (2026-12-12), and Final Critique 53, a delta round on the connector's sign-in, read none of it. The unit `app: Todo and Shared Todo take each other's cures where they keep the same words` (2026-12-10) took, from Todo as an app, the cures whose old words this page still carried: from Final Critique 14, read my lists and delete list on a deleted list's grant, the link material's email the call carries and Term now's count of the tasks carrying no Completion Instant; from Final Critique 15, the WHY's pending tasks read from the Completion Instant; from Final Critique 17, the token the caller keeps after finish sign up and accept and sign up, Term list scope, Term ending a person's sessions after a Rotate, make list's grants as calls of its own row, Credential's Verify writing nothing, Task Term matches, and read my lists' scope cited; from Final Critique 18, the Contact Layer outcome need's atom, Term malformed input in sign in and request reset, Term one week citing Query 2 alone and Term writes; from Final Critique 19, Term cited and App permission 56, Todo's App permission 28, holding Event Log's payload cap above every task events record. Final Critique 36 to Final Critique 40 read them, and App permission 56 holds Event Log's payload cap above every task events, assignment events and invitation events record (Final Critique 37). The unit `app: Shared Todo's list shows who is on it and who is invited` (2026-12-10) then changed the page: read list answers the persons on the list by their shown names and the list's author, and, to the author alone, the pending invitations by their invited emails (App check 55 to App check 63, Term person on the list, Term pending invitation); invite passes the invited email as the invitation's invitee (Term invited email), held by App permission 25 and App permission 57; recall is now unclaim, gated on `member`, which the person on a task may call on their own claim and the author on any (App check 53, App check 54; App permission 1 and App permission 2 changed); and the list card is said as he approved it (Jobs). Invite stays irreversible (App answer 21) until an action withdraws a pending invitation. The unit `app: Shared Todo cancels an invitation` (2026-12-10, once Invitation's Revoke named the invitation by its id at cbfaa8f2 and that delta round settled) added cancel invitation, the author's alone, which revokes one pending invitation of the list by the invitation id read list now answers with it (Bonds Key 33 to App check 66), and invite is no longer irreversible: its undo is cancel invitation (App answer 21 narrowed). Final Critique 37 to Final Critique 40 read these changes, Final Critique 40 a full round, clean. The unit `app: Shared Todo's task row takes its date, its words in place, Take and Drop` (2026-12-16) then changed the page: the list page says the task row, its date and date picker, its words edited in place, X, the toast, the emoji, a member's row, the lists one open at a time and the top menu; claim and unclaim are take and drop; Reaction joins the app and Favorite leaves it, mark important and unmark important giving way to set reaction and clear reaction, one emoji a task, shared, the first set winning and the author overriding (Term reaction set, Term task's reaction, App permission 58, App permission 59, App check 67 to App check 73; App check 30 and App check 36, Bond instance 10, Job 9 and Job 10 changed, each keeping its label); and dates are each person's own day, read in the caller's place, which set my place keeps under the person's actor id, the app place standing for a caller with none (Term caller's place, App permission 60, App permission 61; Job 8, Term app place, Term due day span, Term overdue and Term due today changed). Final Critique 41 to Final Critique 43 read these changes, Final Critique 43 clean (2026-12-16); Final Critique 53, a delta round on the connector's sign-in, read none of the 2026-12-08, 2026-12-10 or 2026-12-16 changes, which the rounds before it had read. The unit `app: Shared Todo's screen, second pass` (2026-12-16) then changed how the list page looks, and no rule: the top menu is a bar across the window drawn as gracecommons.dev's header, in place of the `.raised` bar; the lists stand at a page's width; the title is `TOTO 🐕` with its tagline; and a list no one else is on shows its author `👤+ Share`. No action, read, check, answer or Term changed. No round ran on these changes. The unit `app: Shared Todo's screen, third pass` (2026-12-17) then changed how the list page looks, and no rule: Sharing is a popover from the circles or Share, on an open or a closed list, and nothing opens inside a card but a refusal's words; Share takes Lucide's user-round-plus icon; the dashed circle takes New list's dashed border; the X stands at 30% until its row is hovered; a list's top row lights on hover as a task's row does; the person's circle on a row says who in shadcn/ui's Tooltip; and the top menu and the lists keep a padding of 12; and, by the unit `app: Shared Todo's screen, third pass, the read pages`, Your account shares the list page's top menu and spacing in place of a header of its own. The unit `app: Shared Todo drops Today and Completed` (2026-12-17) then took out read today and read completed, the Today and Completed pages and the top menu's links to them, Job 11's check, App permission 40, App check 33 to App check 41 and App check 51, Term completed reach and Term due by today, and read completed from App permission 2, Bonds Key 21, Key 24; Bonds Key 21, Key 24 and Term agent's actions; due days, the overdue and due today marks of read list and set my place stay. No round ran on this change, and none is owed: it only deletes. The unit `app: Shared Todo's design session` (2026-12-21; the design session and its five asks) then changed the page: Capability and Delegation join the app (the section titled Atoms), so the connector's codes and access tokens are Capability's records and the yes they stand under is Delegation's, kept in the database, and a restart or a deploy changes nothing an assistant holding an access token sees (App permission 86 to App permission 96, Term code, Term access token and Term scope all; App permission 7, App permission 9, App permission 10, App permission 12, App permission 49, App permission 70, App permission 74, App permission 75, App permission 78, App permission 80, App permission 81 and App permission 82, Term bearer key, Term connector, Term code life, Term authorization exchange, Term granted authorization request and Term now changed, each keeping its label; App permission 73 retired), the authorization exchange's extraction-pending declaration narrowed to the registered clients and the requests not yet answered; an agent reads who it acts for (Term need permission, the who I act for row); a person leaves one list they were invited to by leave list (App check 80 to App check 82; App permission 2, Bonds Key 21, Key 24; Bonds Key 21, Key 24 and App answer 4 changed); Sharing offers the assistants the author keeps with an active key; Send invite takes no warning, cancel invitation being invite's undo (App answer 21 narrowed); the actions' search for a task's reaction names grants active or revoked; the date picker says Next week and Next month; and Job 6 and Job 12 grow their checks. Final Critique 54, a delta round, read these changes. The unit `app: Shared Todo keeps its registered clients, an access token with no expiry, one agent a client` (2026-12-21) then changed the page: each registered client is a record of the app's own table, with the agent made for each person who signs in from it (Term registered client, Term client's agent, App permission 97, App permission 101), and the authorization exchange's extraction-pending declaration is retired whole; the access token carries no expiry (App permission 89, Term access token); and a person's second sign-in from the same client reuses the agent made the first time, making no second agent and issuing no second key while its key is active (App permission 98 to App permission 100; App permission 69, App permission 74, App permission 75, App permission 87, Term granted authorization request, Term authorization exchange, Term now and Job 12 changed, each keeping its label). Final Critique 54 read them too. The unit `app: Shared Todo's connector signs in by the standard` (2026-12-21) then took out every rule that restated the standard, the authorization request, the code and token exchange, the client registration and its redirect and name checks, the per-call token check, their refusals and their call order, for one line, App permission 106: the connector signs an assistant in by the Model Context Protocol's authorization specification, OAuth 2.1, built with the authorization module of the Model Context Protocol's software development kit. App permission 66 to App permission 68, App permission 70, App permission 72, App permission 74 to App permission 78, App permission 80, App permission 83 to App permission 86, App permission 88, App permission 90, App permission 91, App permission 95, App permission 96 and App permission 102 to App permission 105 are retired, and Term resource metadata, Term redirect address, Term admitted client names, Term safe addresses, Term authorization refusals, Term code verifier and Term state of an authorization request, which only they used, leave; what the app decides stays: an assistant acts for the person who connected it by a delegation (App permission 87), the codes and the access tokens are Capability's records under it, an access token with no expiry (App permission 89), a registered client is kept in the app's table (App permission 101), a second sign-in reuses the assistant's agent (App permission 98 to App permission 100), Sharing offers the assistants a person keeps, and a revoked key ends its delegations (Bonds Key 3); App permission 12, App permission 51, App permission 81, App permission 89, App permission 93, App permission 94 and App permission 101, Job 12, the Sharing bullet, the Atoms and Bonds sections, Term bearer key, Term connector, Term granted authorization request, Term valid authorization request, Term person of an authorization request, Term code life, Term code, Term access token, Term authorization exchange, Term registered client and the section titled Connector changed, each keeping its label. App permission 56 now counts Task's description cap and note cap on the normalized value a task holds, as Task's caps now count it. No round has run on these changes. The unit `app: Shared Todo stops saying what a bond already owes` (2026-12-22) took out what Bonds already owes: App check 4 and App check 9 are retired, the key check of the credential id each Session's Issue writes being Bonds Key 21 to Key 24's, and Bonds Key 21, Key 24; Bonds Key 21, Key 24 keep only cancel invitation, read list, leave list, add agent and remove agent, add task's and invite's key check of the list id being the same Bonds rules'; the rows, Term refusal order, the checks' prose and the Actions section cite the Bonds rules in their place. No round has run on this change. The unit `bonds: the permission need names each action's scopes` (2026-12-24) carried out the ruling B1 (the permission need names each action's scopes) and moved the app's gates into its need line: each action of Term need permission names the scopes its permission checks ask for, App permission 1, App permission 2, App permission 37, App permission 41, App permission 42 and App check 77 are retired, and App permission 3 no longer names who I act for, which the need now gates; the Jobs, the list page, the checks' prose, Term refusal order, the WHY, the Actions section and the who I act for row cite the need line in their place. No round has run on this change. The unit `app: the designs' moves that need no ruling` (2026-12-25) carried out what the designs of 2026-12-23 move with no ruling : App permission 3 is retired, Bonds Bond 22 already barring a gate on every action the need's actions leave out, and App check 80 is folded into App check 81, whose read it confirmed, the checks' prose, Term refusal order, the Actions section and the leave list row citing them in its place; App answer 23 and App answer 26 are folded into App answer 22, which names finish reset and change password beside finish sign up and accept and sign up, Term password minimum saying which input each sets, and the Jobs, Term refusal order, the WHY and the change password row cite App answer 22 in their place; the app's checks on another atom's state drain where an atom or a row says them: App check 5 retires, App check 1 confirming the task id on the read of Task the row names, Task's Read Active for the seven actions that refuse a done task; App check 67, App check 68 and App check 72 retire, Reaction's item cap, which App permission 107 declares as 1, and its Clear saying them, App check 69, App check 71 and App check 73 calling Clear and naming no setter; App answer 17 and App answer 18 retire, their rows' no further call saying them; and App check 2, App check 53, App check 70, App check 75 and App check 47 fold into App check 22, App check 54, App check 71, App check 74 and App check 82, App check 82 recalling the claims of every action that revokes a grant of `member`; the Jobs, the list page, the checks' prose, Term refusal order, Term task's reaction, the rows and the retry and undo notes cite them in their place; and of the rules that chain atoms' actions, App permission 32 and App permission 33 retire, Credential's Composition note 12, note 14 and note 15 binding the deployment's own calls; App permission 39 retires, App permission 38 and Execution Contract Logic confinement 17 saying it; App permission 60, App check 52, App answer 4 and App answer 15 retire, the rows saying them, each row naming the answer of its action; App permission 99 retires, Registered Client Invariant 2.1 saying it once App permission 97 pairs every make agent the host calls for an authorization request; and App check 23 retires, Assignment's Reassign For Task answering its `not-known`; App answer 3 and App answer 16 except every action whose row names its answer, and Term list touch, Term client's agent, Term app place, Term caller's place and the rows cite the lines that say them. App permission 52 stays until an Execution Contract line says that an app action calls only the atom actions its row names. No round has run on these changes. The designs' moves unit (2026-12-25) carried out the designs of 2026-12-23, starting with the reads: Permissions' Read takes a filter (Permissions Operation 26, Operation 39 to Operation 41, Term filter), so the read my lists and read list rows read the grants by a filter and App check 6, App check 10, App check 44, App check 46, App check 55, App check 56, App check 58 and App check 59 retire, the rows and Term person on the list saying them; read my lists answers the lists in list Ordering's Read Order of the caller alone, the older lists placed once when this order lands (Term caller's order of lists), and App check 11 retires; the agents come in the order Permissions' Read answers the caller's `keeper` grants, and App check 48 retires; and a list's pending invitations have their own read, read invitations, the author's alone by its gate (Term need permission), so App check 60 and App check 61 retire and App check 62 names read invitations; the Jobs, the list page, the Atoms and Bonds sections, the checks' prose, the WHY, Term caller's lists, Term author of the list, Term pending invitation, the rows, the retry and undo notes and the Connector cite them in their place. Then the settings (the same unit, its second commit): the app's settings are one table of atom, setting and value, and App permission 14, App permission 35, App permission 43, App permission 55, App permission 58, App permission 59, App permission 92 and App answer 21 retire into its rows; App permission 18 retires, the link lives being Credential's default validity per credential type, three rows of the table, and the rows that register a link leaving its expiry instant blank, Term sign-up link life, Term reset link life, Term link life and Term link expiry retiring with it; the password minimum is a fixed 15 (S1), and App permission 26 retires, App permission 27 bounding Credential's material bound alone; and Calendar Time's default place stands for a caller with no place of their own (S3), so App permission 38, App permission 61 and App permission 62 retire with Term app place, App permission 12 no longer names Calendar Time's Open and Change, and set my place calls Change first and Open where Change answers not-known, since Read answers every place id now. App permission 25 stays (S2 ruled no). No round has run on these changes. The unit `app: the plain cure for the author's override` (2026-12-25) carried out the marks design's plain cure, agents keeping the author's actions they have today: drop, set reaction and clear reaction each become two actions, each gated with no condition, the first on `member` and the second on `author` (Term need permission); drop calls Assignment's Release of the caller as assignee reference, and unassign its Recall For Task; set reaction calls Reaction's React alone, and replace reaction its Clear before React; clear reaction withdraws the caller's own emoji, and clear any reaction calls Reaction's Clear; so App check 54, App check 69 and App check 71 retire, App check 53's and App check 70's tombstones naming the new homes, and unassign, replace reaction and clear any reaction join Term agent's actions and the connector's tools. Two answers change: a drop of another person's claim answers Assignment's `not-held` where it answered `denied`, and a clear reaction of an emoji another person set answers ok and changes nothing where it answered `denied`. Job 2, Job 4 and Job 9, the list page, the checks' prose, Term refusal order, Term task's reaction, the rows, the retry and undo notes and the Connector cite them in their place. No round has run on these changes.
