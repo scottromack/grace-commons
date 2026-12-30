@@ -1,7 +1,7 @@
 // ai-built: what the store's tests share (store.test.sdd): a fresh store instance of the kind GRACE_STORE names
 // (memory, the default, or xtdb on XTDB_PORT), a small table, and a way to count a journal's records.
 import { MemoryStore } from "./memory.js";
-import { XtdbStore, connect } from "./xtdb.js";
+import { VALID, XtdbStore, connect } from "./xtdb.js";
 import type { Rec, Store, Table } from "./store.js";
 
 export const kind = process.env.GRACE_STORE === "xtdb" ? "xtdb" : "memory";
@@ -32,7 +32,7 @@ export async function journalCount(s: Store, journal: string): Promise<number> {
   if (s instanceof MemoryStore) return s.journal(journal).length;
   const x = s as XtdbStore & { prefix?: string };
   try {
-    const [r] = await x.sql.unsafe(`SELECT COUNT(*) AS n FROM ${x.prefix}${journal}`);
+    const [r] = await x.sql.unsafe(`SELECT COUNT(*) AS n FROM ${x.prefix}${journal} ${VALID}`);
     return Number(r.n);
   } catch (e) {
     if (/Table not found/.test(String((e as Error).message))) return 0;

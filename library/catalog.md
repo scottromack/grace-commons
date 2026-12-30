@@ -38,7 +38,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints pool id. Needs journal pool events. Offers key pool id.
 
-**[Cart](./atoms/cart.idd)** (731 lines). Cart is a shopping cart: it holds what a person means to buy, one line per item, each line saying how many of the item and the price it had when it was added, and it adds the lines up to a total.
+**[Cart](./atoms/cart.idd)** (626 lines). Cart is a shopping cart, a basket or an open tab: it holds what a person means to buy, one line per item with how many of it and the price it had when it was added, and adds the lines up to a total.
 
 - Mints cart id, line id. Offers key cart id; key line id.
 
@@ -74,7 +74,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify; follow-up Verify.
 
-**[Delegation](./atoms/delegation.idd)** (685 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it.
+**[Delegation](./atoms/delegation.idd)** (769 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it: an assistant or a connected app, known by the credential it signs in with, holds one scope the app offers, and the person sees the clients they have connected and takes any of them back.
 
 - Mints delegation id. Needs key actor id; key credential id; key capability id. Offers key delegation id.
 
@@ -118,7 +118,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key actor id; key item.
 
-**[Gift Card](./atoms/gift-card.idd)** (600 lines). Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
+**[Gift Card](./atoms/gift-card.idd)** (520 lines). Gift Card is a store gift card: a card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
 
 - No bond lines yet.
 
@@ -162,7 +162,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints preference id. Needs key actor id. Offers key preference id.
 
-**[Notification](./atoms/notification.idd)** (776 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
+**[Notification](./atoms/notification.idd)** (775 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
 
 - Mints notification id. Needs key party. Offers key notification id.
 

@@ -844,7 +844,7 @@ test("given cap_01; cap_02; cap_03 with allocator reference recovery_svc_r01, sc
   const before = await w.state();
   const out = await w.call("revokeCapabilitiesForScope", ["recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced"]);
   assert.equal(out.tag, "right");
-  assert.deepEqual(out.value.answer, { tag: "ok" });
+  assert.equal(out.value.answer, "ok");
   assert.deepEqual((await w.state()).records, inKeyOrder([w.rec({ capabilityId: "cap_01", tokenDigest: "the digest of cap_tok_7f3a", allocatorRef: "recovery_svc_r01", scope: "reset-password::acct_a9931", maxRedemptions: "1", remainingRedemptions: "1", allocatedAt: at(-720), expiresAt: at(+2880), status: "revoked", redeemedAt: null, revokedAt: NOW, revokedByRef: "recovery_svc_r01", revocationReason: "replaced" }), w.rec({ capabilityId: "cap_02", tokenDigest: "the digest of cap_tok_b81c", allocatorRef: "share_svc_s02", scope: "read::document::doc_d448", maxRedemptions: "5", remainingRedemptions: "5", allocatedAt: at(-259200), expiresAt: at(+345600), status: "allocated", redeemedAt: null, revokedAt: null, revokedByRef: null, revocationReason: null }), w.rec({ capabilityId: "cap_03", tokenDigest: "the digest of cap_tok_c9d2", allocatorRef: "recovery_svc_r01", scope: "reset-password::acct_a9931", maxRedemptions: "3", remainingRedemptions: "3", allocatedAt: at(-3600), expiresAt: null, status: "revoked", redeemedAt: null, revokedAt: NOW, revokedByRef: "recovery_svc_r01", revocationReason: "replaced" })]));
 });
 
@@ -854,7 +854,7 @@ test("given cap_01, with no setting, when revoke_capabilities_for_scope(\"recove
   const before = await w.state();
   const out = await w.call("revokeCapabilitiesForScope", ["recovery_svc_r01", "reset-password::acct_a9932", "recovery_svc_r01", "replaced"]);
   assert.equal(out.tag, "right");
-  assert.deepEqual(out.value.answer, { tag: "ok" });
+  assert.equal(out.value.answer, "ok");
   assert.deepEqual(await w.state(), before);
 });
 
@@ -864,7 +864,7 @@ test("given cap_01 with remaining redemptions 0, status redeemed, redemption ins
   const before = await w.state();
   const out = await w.call("revokeCapabilitiesForScope", ["recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced"]);
   assert.equal(out.tag, "right");
-  assert.deepEqual(out.value.answer, { tag: "ok" });
+  assert.equal(out.value.answer, "ok");
   assert.deepEqual(await w.state(), before);
 });
 
@@ -874,7 +874,7 @@ test("given cap_01 with expiry instant now, with no setting, when revoke_capabil
   const before = await w.state();
   const out = await w.call("revokeCapabilitiesForScope", ["recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced"]);
   assert.equal(out.tag, "right");
-  assert.deepEqual(out.value.answer, { tag: "ok" });
+  assert.equal(out.value.answer, "ok");
   assert.deepEqual(await w.state(), before);
 });
 
@@ -883,7 +883,7 @@ test("given none, with no setting, when revoke_capabilities_for_scope(\"recovery
   const before = await w.state();
   const out = await w.call("revokeCapabilitiesForScope", ["recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced"]);
   assert.equal(out.tag, "right");
-  assert.deepEqual(out.value.answer, { tag: "ok" });
+  assert.equal(out.value.answer, "ok");
   assert.deepEqual(await w.state(), before);
 });
 

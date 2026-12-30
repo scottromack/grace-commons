@@ -257,6 +257,56 @@ def atom_hosted_runs_tests() -> list[str]:
     return fails
 
 
+def atom_kinded_runs_tests() -> list[str]:
+    """An atom that keeps two kinds of record (unit `atom: Delegation, near zero prose by the template, and its tests
+    printed from its table of runs`): Delegation's page prints the file the demo holds, the forms a cell takes print as
+    they should, the tables of the actions the service does not hold are named at the file's head and not printed, and a
+    cell in no form stops the generation at its row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "delegation.idd"
+    out = ROOT / "demos" / "todo" / "delegation"
+    src, stops = GT.gen_atom_runs(page, out)
+    held = (out / "delegation.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"delegation: stops {stops}")
+    if src != held:
+        fails.append("delegation: the page prints another file than demos/todo/delegation/delegation.test.ts holds")
+    for want, why in (
+            ("// Not built, so not printed: revoke (", "the tables of an action the service does not hold, named at the head"),
+            ('w.rec("delegation", ["dlg_01", "a1", "cred_c31", "read-write", at(-7200), "granted", null])', "a record as its kind and its values"),
+            ('w.rec("token", ["cap_07", "dlg_01"])', "a record of the other kind"),
+            ('"the new delegation id"', "the id the host supplies"),
+            ('assert.equal(out.value.answer, "added");', "an answer that is a word with no fields"),
+            ('{ tag: "valid", value: { delegationId: "dlg_01"', "an answer written as the signature writes it"),
+            ('{ tag: "invalid", value: { tag: "notKnown" } }', "a token failure, a member of the value set the signature names"),
+            ('w.call("addToken", ["dlg_01", undefined])', "`omitted`"),
+            ("scopeSet: [\"read\", \"read-write\"]", "a setting that is a list of words"),
+            ('"x\\udc00"', "an ill-formed string")):
+        if want not in src:
+            fails.append(f"delegation: missing {why}: {want}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| delegation (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none) | `add_token(\"dlg_01\", \"cap_07\")` | added |",
+                 "| deleg (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none) | `add_token(\"dlg_01\", \"cap_07\")` | added |", "a record of no kind the store holds"),
+                ("| delegation (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none) | `add_token(\"dlg_01\", \"cap_07\")` | added |",
+                 "| dlg_01 | `add_token(\"dlg_01\", \"cap_07\")` | added |", "a record in no form"),
+                ("| `add_token(\"dlg_01\", \"cap_07\")` | added |", "| `add_token(\"dlg_01\", \"cap_07\")` | refused |", "a word the signature does not give"),
+                ("| `validate_token(\"cap_08\")` | invalid(revoked) |", "| `validate_token(\"cap_08\")` | invalid(spent) |", "a token failure no value set holds"),
+                ("| `validate_token(\"cap_07\")` | valid(dlg_01, a1, cred_c31, read-write) |", "| `validate_token(\"cap_07\")` | valid(dlg_01, a1) |", "an Answer with a value short"),
+                ("The runs of grant, with no setting:", "The runs of grant, with colour set blue:", "a setting in no form")):
+            p = Path(d) / "delegation.idd"
+            if old not in text:
+                fails.append(f"delegation: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            _, st = GT.gen_atom_runs(p, out)
+            if not st:
+                fails.append(f"delegation: {why} did not stop the generation")
+    return fails
+
+
 def event_log_append() -> list[str]:
     """Event Log's Append (build: Event Log): the supplied stream's malformed guard, a bound counted in bytes, and
     `omitted` and malformed bytes, each fired and held; the world carries the stream and the rows; and the property
@@ -442,6 +492,7 @@ def main() -> int:
     fails += app_tests()
     fails += atom_runs_tests()
     fails += atom_hosted_runs_tests()
+    fails += atom_kinded_runs_tests()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()

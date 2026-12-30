@@ -160,7 +160,7 @@ export function revokeCapabilitiesForScope(rt: any, reads: any, allocatorRef: st
                                            reason: string): any {
   defaultLifespanOf(rt);   // Operation 11, Operation 80: no call of an instance that does not start
   for (const s of [allocatorRef, scope, revokedByRef, reason]) if (malformed(rt, s) || blank(rt, s) || over(rt, s)) return left("invalidRequest");
-  return right({ tag: "ok" }, recs(reads)
+  return right("ok", recs(reads)
     .filter((c) => c.allocatorRef === allocatorRef && c.scope === scope && c.status.tag === "allocated" && !lapsed(c, reads.now))
     .map((c) => ({ tag: "record", value: { ...c, status: { tag: "revoked" }, revokedAt: given(reads.now),
                                            revokedByRef: given(revokedByRef), revocationReason: given(reason) } })));

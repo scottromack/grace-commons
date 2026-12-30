@@ -2734,6 +2734,9 @@ TEXT_NOT_KEPT = {
                                       "record is written under it (resolve 21); no record keeps it",
     ("contact-layer.idd", "action"): "one of the callable actions of the page (Operation 5), never text a person "
                                       "types; the render keeps no value of it",
+    ("cart.idd", "currency"): "Operation 1 refuses a currency outside the accepted currencies, so every currency a cart "
+                              "keeps is one of that set (the rule reads `IF the currency EQUALS blank OR the currency "
+                              "IS NOT IN ...`, which text_value_set's form does not yet)",
 }
 TEXT_NOT_NAME = re.compile(r"\b(?:duration|date|instant|count|number|quantity|amount|interval)s?$")
 

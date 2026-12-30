@@ -46,6 +46,6 @@ test("Revoke Capabilities For Scope writes only the capabilities of the allocato
                  cap({ tokenDigest: "dg_3", capabilityId: "cap_03", allocatorRef: "recovery_svc_r02" }),
                  cap({ tokenDigest: "dg_4", capabilityId: "cap_04", status: { tag: "redeemed" }, remainingRedemptions: 0 })];
   const x: any = revokeCapabilitiesForScope(rt, reads(T0, mine, ...other), "recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced");
-  assert.deepEqual(x.value.answer, { tag: "ok" });
+  assert.deepEqual(x.value.answer, "ok");
   assert.deepEqual(x.value.writes.map((w: any) => w.value.capabilityId), ["cap_01"]);
 });
