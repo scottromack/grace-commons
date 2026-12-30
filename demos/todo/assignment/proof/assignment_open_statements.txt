@@ -78,3 +78,9 @@ invariant_1_1_kept_by_reassign_for_task
 invariant_6_1_kept_by_reassign_for_task
 invariant_8_1_kept_by_reassign_for_task
 invariant_8_2_kept_by_reassign_for_task
+operation_66
+operation_67
+operation_68
+operation_69
+operation_71
+operation_72_release

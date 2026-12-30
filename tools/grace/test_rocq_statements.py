@@ -1036,7 +1036,7 @@ def case_assignment() -> None:
           and any(o["label"] == "Operation 28a" for o in ap_.others), ap_.others)
     # unit `proof: a take out names the record it takes, and Due Date closes whole`: Operation 72 and 73, the journal rules, are
     # resolved whole on the page and were stated by no form, since the form read only a rule that names an action standing a set
-    # of records in a member (Invitation's); [Release] stays unstated (its admitted call needs Operation 66, which no form states),
+    # of records in a member (Invitation's); [Release] is stated once Operation 66 has a form (below),
     # and [Reassign]'s record carried is the one the call addresses, by its key, not the successor the call makes beside it
     lpage = ROOT / "library" / "atoms" / "assignment.idd"     # the live page: the one the folder is printed from (the page above is the older built one)
     lp_ = RS.Printer(lpage, pretest(lpage), aproof / "printed")
@@ -1052,9 +1052,23 @@ def case_assignment() -> None:
     check("Assignment: Operation 73's record carried is the one the call addresses, by its key",
           o73.rstrip().endswith("grace.assignment.assignment_assignmentId (grace.assignment_seam.event_assignment e) = assignmentId).")
           and "(forall e : grace.assignment_seam.Event, In (grace.assignment_seam.Write_Append e)" in o73, o73[-400:])
-    check("Assignment: Operation 72 for [Release] is unstated, and says its admitted call's rule is the one no form reads",
-          any(u["label"] == "Operation 72 [Release]" and "carries an assignee reference other than" in u["why"] for u in leff_un)
-          and "operation_72_release" not in {s.name for s in leff}, leff_un)
+    # unit `lane: [Release]'s "carries an assignee reference other than" has a statement form, and Operation 66 to 72 of [Release]
+    # print`: Operation 66's predicate reads as an active assignment of the task whose assignee reference is not the call's, and
+    # [Release]'s Operation 66 to 72 print, Operation 72 beside the three actions' above
+    lst, lun = lp_.run()
+    l66 = texts(lst)["operation_66"]
+    other = ("grace.assignment.assignment_assigneeRef o <> assigneeRef /\\ grace.assignment.assignment_status o = "
+             "(grace.assignment.AssignmentState_Active tt)")
+    check("Assignment: Operation 66's `carries an assignee reference other than` is an active assignment of the task whose "
+          "assignee reference is not the call's; [Release]'s refusal answers not-held",
+          "(exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\\ "
+              "grace.assignment.assignment_taskRef o = taskRef /\\ " + other in l66
+          and "release rt reads taskRef assigneeRef = inl (grace.assignment_seam.ReleaseRejection_NotHeld tt)." in l66
+          and "Operation 66" not in {u["label"] for u in lun}, l66)
+    check("Assignment: Operation 67, 68, 69, 71 and 72 of [Release] print; none says it is unstated for that predicate",
+          {"operation_67", "operation_68", "operation_69", "operation_71", "operation_72_release"}
+              <= {s.name for s in lst + leff + aans}
+          and not any("carries an assignee reference other than" in u["why"] for u in lun + leff_un), (leff_un, [s.name for s in aans]))
     amod = ainv.module(akept)
     check("Assignment: Invariant 1.1 read from the answers, kept by every writer; Hydra's order loaded",
           "Require Import assignment_answer_statements." in amod and "Definition invariant_1_1_kept_by_reassign" in amod
