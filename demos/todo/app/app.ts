@@ -250,7 +250,10 @@ function owes(appAction: string | undefined, atomName: string, action: string, a
     tag: { tag: "onEnd" | "followUp" | "check" }; ask: { atom: string; action: string; args: unknown[] } }[];
 }
 /** A call, then every call the bonds owe after it (`owes`), each owed call's own owed calls with it. A
- *  check that finds no record answers not-known (Bonds Key 24). */
+ *  check that finds no record answers not-known (Bonds Key 24). Every action whose step is printed runs on the runner
+ *  (`driveByRunner`) and does not use this; the actions with no printed step do (gen/shared_todo_left.ts: sign in with a
+ *  provider, delete account, read my lists, issue agent key), and so do the deployment's own calls (`deploymentCall`:
+ *  the on end calls), so `OWING` and the `checked` memory stay for them. */
 async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {
   const a = await callOf(call)(atomName, action, args, seam ? { seam } : undefined);
   const st = OWING.get(call);
@@ -271,35 +274,6 @@ async function runCall(call: AppCall, atomName: string, action: string, args: un
 // An action that revokes a grant of `member` of a list recalls the claims the grant held (App check 82): leave list's and
 // remove agent's printed steps make Assignment's Active For and Recall of each (the print reads the rows' own words).
 const stepName = (action: string) => action.replace(/ (.)/g, (_, x) => x.toUpperCase());
-/** The driver (the council's assets/design/shape/join.md, design item 4): ask the action's printed step what comes
- *  next; make the call it names through the atom's printed function, and the calls the bonds owe after it (runCall);
- *  keep its answer and ask again, until the step answers or refuses. It holds no word of the app. */
-async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
-  const answers: unknown[] = [];
-  const injected = { ...injection(draws), now: NOW.get(call) };      // the values the host draws at the seam, by the draw's own name, once for this attempt, and Term now
-  for (;;) {
-    const next = step(stepRt, input, session ?? undefined, injected, answers);
-    if (next.tag === "answer") return next.value;
-    if (next.tag === "refuse") refuse(next.value);
-    if (next.tag === "refuseCarrying") refuse(next.value.code, next.value.carries);
-    if (next.tag === "each") {
-      const got: unknown[] = [];
-      for (const args of next.value.args)
-        got.push(await runCall(call, next.value.atom, next.value.action, args, CALL_SEAM[`${next.value.atom} ${next.value.action}`]?.(args)));
-      answers.push(got, ...OWING.get(call)!.followed.splice(0).map((f) => f.answer));
-      continue;
-    }
-    const c = next.value;
-    // what the host supplies at the seam: the step's value the row names (`the host supplying the caller as the new
-    // place's place id at the seam`), beside what the host keys by the call (CALL_SEAM)
-    const seam = c.seam === undefined ? CALL_SEAM[`${c.atom} ${c.action}`]?.(c.args)
-      : { ...CALL_SEAM[`${c.atom} ${c.action}`]?.(c.args, c.seam), ...c.seam };
-    answers.push(c.answersRefusal ? await callOf(call)(c.atom, c.action, c.args, { refusal: "answer", ...(seam ? { seam } : {}) })
-      : await runCall(call, c.atom, c.action, c.args, seam));
-    // the follow-up calls the bonds made after it (Bonds Follow-up 1): each answer next, in the order they were made
-    answers.push(...OWING.get(call)!.followed.splice(0).map((f) => f.answer));
-  }
-}
 /** What an attempt of a printed action drew and made, for the mail it hands the transport once it commits (App answer 19). */
 const MADE = new WeakMap<AppCall, { drawn: Record<string, string>; made: { atom: string; action: string; answer: any }[] }>();
 /** AI-built: the link the action hands the mail transport (App answer 19; Term link, Term link token): the token the step
@@ -398,9 +372,8 @@ export async function act(store: Store, deps: Deps, action: string, session: str
    // agent answers kept as the client's agent, in the transaction of make agent); a refusal of one commits nothing
    OWING.set(call, { action, refuse, checked: new Set(), followed: [] });
    NOW.set(call, deps.clock());
-   const step = (steps as any)[stepName(action)], overEntries = (steps as any)[`${stepName(action)}OverEntries`];
-   const answer = overEntries ? await driveByRunner(call, overEntries, input, session, refuse)
-     : step ? await drive(call, step, input, session, refuse) : await (async () => {
+   const overEntries = (steps as any)[`${stepName(action)}OverEntries`];
+   const answer = overEntries ? await driveByRunner(call, overEntries, input, session, refuse) : await (async () => {
     const c = callOf(call);
     // the refusal order (Term refusal order; App answer 32): each refusal below is decided in the order the page lists
     // them, and the first that applies answers, so no later refusal answers where an earlier one applies

@@ -1,40 +1,34 @@
 # The to-do app's 1.0 pages rendered thin (unit `screen: the rest of 1.0's pages`; the thin trial before it, unit
-# `build: one screen rendered thin, a trial`, Scott 2026-11-30 8:55 AM Central: "We either render to super thin client
-# (default) Or super thick"). Built to assets/design/design.md and assets/design/sketch-todo-1.0.md in grace-council,
-# designed with Scott 2026-12-03 to 2026-12-04. AI-built and counted in ../CORNERS.md. Sharing's pages built from
-# library/apps/shared-todo/index.md at b302aa49 (units `build: sharing reaches staging` and `build: the live app takes
-# sharing`), the list card to assets/design/list-card-comp.md in grace-council (Scott, 2026-12-09 10:12 PM Central). The
-# due-dates module's pages (unit `build: the live app takes due dates and the completed view`) to the design draft
-# rounds/side/todo-dates/report.md in grace-council (Scott's yes, 2026-12-07 2:03 PM Central). The task row, the lists one
-# open at a time and the top menu (unit `build: the live app takes the task row`) to library/apps/shared-todo/index.md at
-# 1b6778f3, the list page's bullets, and assets/design/task-row-comp.md in grace-council (Scott, 2026-12-16 11:18 AM to
-# 3:48 PM Central), the page standing where the two differ. The top menu as gracecommons.dev's header, the lists at a
+# `build: one screen rendered thin, a trial`). Built to assets/design/design.md and assets/design/sketch-todo-1.0.md in
+# grace-council, AI-built and counted in ../CORNERS.md. Sharing's pages built from library/apps/shared-todo/index.md at
+# b302aa49 (units `build: sharing reaches staging` and `build: the live app takes sharing`), the list card to
+# assets/design/list-card-comp.md in grace-council. The due-dates module's pages (unit `build: the live app takes due
+# dates and the completed view`) to the design draft rounds/side/todo-dates/report.md in grace-council. The task row,
+# the lists one open at a time and the top menu (unit `build: the live app takes the task row`) to
+# library/apps/shared-todo/index.md at 1b6778f3, the list page's bullets, and assets/design/task-row-comp.md in
+# grace-council, the page standing where the two differ. The top menu as gracecommons.dev's header, the lists at a
 # page's width, the title TOTO 🐕 with its tagline and `👤+ Share` on a list's top row (unit `build: the live app takes
-# the task row, second pass`) to the page at 386f4ca4 and the comp's rule 22 (Scott, 2026-12-16 10:50 to 11:23 PM
-# Central). The third pass (unit `app: Shared Todo's screen, third pass`): Sharing a popover and nothing opened inside a
-# card but a refusal's words, Share's Lucide icon, the dashed circle's border, the X at 30% until its row is hovered, a
-# list's top row lit on hover, the person's circle in shadcn/ui's Tooltip, the padding of 12, to the comp's rule 23 a to
-# i (Scott, 2026-12-17 11:02 AM Central). Its read pages (unit `app: Shared Todo's screen, third pass, the read pages`):
-# Today, the Completed pages and Your account under the lists page's top menu and main, to the comp's rule 23j (Scott,
-# 2026-12-17 12:29 PM and 1:04 PM Central). The Today and Completed pages taken out, with their links in the top menu
-# and a list's ⋯ (unit `build: the live app drops Today and Completed`; the page at ebf72ee9, Scott 2026-12-17 1:47 PM
-# Central: "delete both pages"). The design round's pass 1 (unit `app: Shared Todo's screen, design round pass 1`), look
-# only, to grace-council's assets/design/global-design-rules.md, task-row-comp.md rules 25 and 26 and
-# component-picks.md (Scott, 2026-12-17 3:02 to 3:40 PM Central): 16px text, one 40px height for every button and
-# field, the soft secondary, the error bar joined to its field, the invited badge, the toast as a solid alert, the
-# confirms' footer, the ! before an overdue date, the Tooltip in place of the browser's title. The design round's pass 2
-# (unit `app: Shared Todo's screen, design round pass 2`), look only, from Turtleneck's findings on pass 1 as Scott
-# picked them (2026-12-18, with global-design-rules.md's ruling T1): the date picker's height held to the window, the
-# calendar's solid fill on the due day and today's tint, the confirms modal, the dark solid destructive, the heart in
-# colour, Your account's one h1, the list cards without a shadow. The design round's pass 3 (unit `app: Shared Todo's
-# screen, design round pass 3`), look only (Scott, 2026-12-18 9:32 AM Central: the date popover's lift is built into
-# shadcn, so not hand-rolled): every popover placed by the browser with CSS anchor positioning, Base UI's
-# collision-aware positioning in native form, and no line of the page script placing one. The design round's pass 4
-# (unit `app: Shared Todo's screen, design round pass 4`), look only, every item decided by Scott (2026-12-18 9:33 AM to
-# 10:14 AM Central; grace-council's rounds/escalations.md, and global-design-rules.md's "99% UN creative" and rule
-# 20a): the toast's undo-2; the checkbox and the focus ring 3:1; no label over shown words; an empty Send invite doing
-# nothing; no tabindex, nothing that does nothing taking focus; the date picker, Sharing, the confirms, the Tooltip and
-# the toast shadcn/ui's own (Vega); the person circle cut down.
+# the task row, second pass`) to the page at 386f4ca4 and the comp's rule 22. The third pass (unit `app: Shared Todo's
+# screen, third pass`): Sharing a popover and nothing opened inside a card but a refusal's words, Share's Lucide icon,
+# the dashed circle's border, the X at 30% until its row is hovered, a list's top row lit on hover, the person's circle
+# in shadcn/ui's Tooltip, the padding of 12, to the comp's rule 23 a to i. Its read pages (unit `app: Shared Todo's
+# screen, third pass, the read pages`): Today, the Completed pages and Your account under the lists page's top menu and
+# main, to the comp's rule 23j. The Today and Completed pages taken out, with their links in the top menu and a list's ⋯
+# (unit `build: the live app drops Today and Completed`; the page at ebf72ee9). The design round's pass 1 (unit `app:
+# Shared Todo's screen, design round pass 1`), look only, to grace-council's assets/design/global-design-rules.md,
+# task-row-comp.md rules 25 and 26 and component-picks.md: 16px text, one 40px height for every button and field, the
+# soft secondary, the error bar joined to its field, the invited badge, the toast as a solid alert, the confirms'
+# footer, the ! before an overdue date, the Tooltip in place of the browser's title. The design round's pass 2 (unit
+# `app: Shared Todo's screen, design round pass 2`), look only, from Turtleneck's findings on pass 1 as picked
+# (2026-12-18, with global-design-rules.md's ruling T1): the date picker's height held to the window, the calendar's
+# solid fill on the due day and today's tint, the confirms modal, the dark solid destructive, the heart in colour, Your
+# account's one h1, the list cards without a shadow. The design round's pass 3 (unit `app: Shared Todo's screen, design
+# round pass 3`), look only: every popover placed by the browser with CSS anchor positioning, Base UI's collision-aware
+# positioning in native form, and no line of the page script placing one. The design round's pass 4 (unit `app: Shared
+# Todo's screen, design round pass 4`), look only, every item decided (grace-council's rounds/escalations.md, and
+# global-design-rules.md's rule 20a): the toast's undo-2; the checkbox and the focus ring 3:1; no label over shown
+# words; an empty Send invite doing nothing; no tabindex, nothing that does nothing taking focus; the date picker,
+# Sharing, the confirms, the Tooltip and the toast shadcn/ui's own (Vega); the person circle cut down.
 
 Spec: To-do pages (component)
 

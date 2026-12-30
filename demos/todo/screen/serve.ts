@@ -57,7 +57,7 @@ if (process.env.GRACE_DEMO) {
     await act(store, deps(), "set reaction", session, { "list id": groceries.listId, "task id": task("Eggs"), "reaction name": "fire" });
     // a shared list, so every part only a shared list draws shows here (Take, Drop, the taker's circle, the member
     // circles, an invited person's dashed circle, a reaction another set): a second person on Groceries who holds one task
-    // as Demo holds another, sets an emoji, and one invitation still waiting (Scott, 2026-12-18 4:43 PM Central)
+    // as Demo holds another, sets an emoji, and one invitation still waiting
     let toSam: Mail | undefined, toPat: Mail | undefined;
     await act(store, deps(), "invite", session, { "list id": groceries.listId, email: "sam@example.com" }, (m) => { toSam = m; });
     await act(store, deps(), "invite", session, { "list id": groceries.listId, email: "pat@example.com" }, (m) => { toPat = m; });

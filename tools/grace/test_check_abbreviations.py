@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Abbreviations only for named standards (unit `library: abbreviations only for named standards`,
-Scott 2026-11-28 8:12 AM Central): check.py's abbreviation_findings."""
+"""Abbreviations only for named standards (unit `library: abbreviations only for named
+standards`): check.py's abbreviation_findings."""
 import os
 import sys
 import unittest
@@ -42,7 +42,7 @@ class AbbreviationTest(unittest.TestCase):
         self.assertNotIn("A-abbreviation", check.ADVISORY)
 
     def test_the_passed_calls_are_silent(self):
-        # Scott 2026-11-29 8:08 AM Central: AM and PM whitelisted, UTC, IANA, SOC, FIDO and EC standard names,
+        # AM and PM whitelisted, UTC, IANA, SOC, FIDO and EC standard names,
         # the MIT License and TLA+ names, Roman numerals exempt
         self.assertEqual(tokens("At 9 AM UTC, per the IANA database, SOC 2 and FIDO2 and 2002/58/EC under the MIT "
                                 "License, in TLA+, a Schedule II drug and Basel III."), [])

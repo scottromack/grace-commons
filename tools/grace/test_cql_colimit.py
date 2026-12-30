@@ -111,7 +111,7 @@ class SharedTodoProgramTest(unittest.TestCase):
                 if n["kind"] == "key" and n["fields"]["key"] in cc.KINDS}
 
     def test_bond_instances_glue_the_kind_needs(self):
-        # Scott 2026-12-21 8:08 AM Central, "let's get it to those 2 left": the six ambiguous kind needs are glued to
+        # the six ambiguous kind needs are glued to
         # the id word of the offer the page's Bond instance 5 to 10 names, Notification's party need to its one
         # offer (Bond 8); none is glued to a kind word
         want = {("task Ordering", "item", "entries"): ("task_id", "Bond instance 5"),
@@ -246,7 +246,7 @@ class SharedTodoColimitTest(unittest.TestCase):
         rows = cc.compare(b, cc.read_bonds(b, maps), derived)
         verdicts = [r["verdict"] for r in rows]
         # Capability's and Delegation's four needs read the same (unit `app: Shared Todo's design session`, 2026-12-21);
-        # the colimit itself states every need but the follow-ups (Scott 2026-12-21 8:08 AM Central): Notification's
+        # the colimit itself states every need but the follow-ups: Notification's
         # party need the same as derived, the six ambiguous kind needs settled by the page's bond instances
         self.assertEqual(len(rows), 30)   # 29 until Registered Client joined
         self.assertEqual(verdicts.count("same"), 22)   # 21 until Registered Client's actor id need joined (2026-12-23)

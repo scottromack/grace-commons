@@ -1,7 +1,7 @@
 // ai-built: the XTDB store (xtdb.sdd), the store contract on XTDB 2.2.1 over its Postgres wire port, with the
 // statements proved in ./proof/ (rounds/escalations.md, 2026-11-30, step 1 of the unit). XTDB keeps every version
 // by nature (Database 5) and runs write transactions one at a time in one order (Order 1). The store is the boring
-// baseline (unit `build: the XTDB store passes ten runs in a row`, Scott 2026-11-30 4:33 PM Central): one store, one
+// baseline (unit `build: the XTDB store passes ten runs in a row`): one store, one
 // connection; a call's reads in one READ ONLY transaction on it, so they share the snapshot fixed at its first query;
 // its commit a plain synchronous COMMIT on the same connection, carrying one ASSERT per read. XTDB guarantees a query
 // on a connection sees every transaction submitted through that connection, so no token is set by hand.

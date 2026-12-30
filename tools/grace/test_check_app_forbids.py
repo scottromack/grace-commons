@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """An app never requires what its atom forbids (unit `execution contract: an app never requires what its atom
-forbids`, Scott 2026-11-28 1:04 PM Central): check.py's forbids_findings, Execution Contract App conflict 1."""
+forbids`): check.py's forbids_findings, Execution Contract App conflict 1."""
 import os
 import sys
 import unittest

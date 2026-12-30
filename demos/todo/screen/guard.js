@@ -1,5 +1,5 @@
 // ai-built: the pages' guard (screen.sdd). From the tap that makes a call until its reply, every control on the page
-// that makes a call is off (Scott, 2026-12-01 5:25 PM Central: "Any button on click goes guarded"). The reply swaps or
+// that makes a call is off. The reply swaps or
 // morphs the piece in, its controls on; a call that gets no reply turns them back on and says so, keeping what the
 // person typed. No timer, no double-click listener: a second tap meets a control that is off. A control that was
 // already off is left alone, so a call with no reply never turns it on. The browser takes focus from a control it
@@ -11,7 +11,7 @@
 // which renders each list open). Two small aids: the eye beside a password field shows and hides what is typed, and
 // the + of a closed list opens it before its add field takes focus. A call that gets no reply says so without
 // guessing whether it landed (Dropped Connection; Contact Layer Operation 79), the words typed kept. Script is required
-// (Scott, 2026-12-06): a page where this does not run shows only the layout's notice, "Javascript Required".
+//a page where this does not run shows only the layout's notice, "Javascript Required".
 // The menus (a list's ⋯ and the you menu) are the browser's own popovers, which close on a tap outside them, on Escape
 // and on a second tap of their button with no script (Contact Layer Operation 98, 99, 101); the browser places every
 // popover under its button, its right edge on the button's, and above it or within the window where it has no room

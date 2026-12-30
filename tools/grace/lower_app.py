@@ -123,7 +123,7 @@ def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
                 {"call": {"atom": c.atom, "action": c.action}, "of": key, "projection": rec.fields[key],
                  "answers": {"arm": arm.group(1)}}]}
             read.setdefault("none outside", {"rule": label, "of": label})
-            # the order, where no rule of the read says it (unit `app: the designs' moves Scott ruled yes`, 2026-12-25,
+            # the order, where no rule of the read says it (unit `app: the designs' moves ruled yes`, 2026-12-25,
             # assets/design/shape/read.md C1): the row's `in the <Term>`, a Term of the page naming an order, as
             # read my lists' `in the caller's order of lists`
             if "order" not in read:

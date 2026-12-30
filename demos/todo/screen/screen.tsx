@@ -1,11 +1,11 @@
 // ai-built: the to-do app's pages rendered thin, 1.0's and Shared Todo's sharing on them (screen.sdd): plain HTML from
 // Hono's own JSX on the backend, every
 // page calling the app's actions (../app/app.ts, `act`) and nothing else, each change shown only in the reply that follows
-// its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04), the list card
-// to assets/design/list-card-comp.md (Scott, 2026-12-09 10:12 PM Central), the task row, the lists and the top menu to
-// library/apps/shared-todo/index.md at 1b6778f3 and assets/design/task-row-comp.md (Scott, 2026-12-16 11:18 AM to 3:48
-// PM Central), the page standing where the two differ; its second pass to rule 22 and its third (Sharing a popover,
-// nothing opened inside a card but a refusal's words) to rule 23 (Scott, 2026-12-17 11:02 AM Central). No React.
+// its commit. Built to assets/design/design.md and sketch-todo-1.0.md, the list card
+// to assets/design/list-card-comp.md, the task row, the lists and the top menu to
+// library/apps/shared-todo/index.md at 1b6778f3 and assets/design/task-row-comp.md, the page standing where the two
+// differ; its second pass to rule 22 and its third (Sharing a popover,
+// nothing opened inside a card but a refusal's words) to rule 23. No React.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
@@ -30,8 +30,8 @@ export type Screen = { store: Store; deps: () => Deps; mail?: (m: Mail, link: st
 export const COOKIE = "todo_session";
 
 // shadcn/ui's class recipes (new-york, Tailwind v4), copied down for the static pieces these pages need, sized by the
-// design round's component picks (council assets/design/component-picks.md and task-row-comp.md rule 26; Scott,
-// 2026-12-17 3:40 PM Central: "Our buttons in particular are cramped"): every button one height, 40px, with 16px text
+// design round's component picks (council assets/design/component-picks.md and task-row-comp.md rule 26): every
+// button one height, 40px, with 16px text
 // and its side padding twice its top (16 against 8), never a small-text button; an icon button the same 40px square;
 // a field 40px too, so a field and its button line up. The primary is solid, one a screen; a row's action (Take, Drop,
 // an invitation's Cancel) is the soft secondary; outline only where a secondary sits beside a primary.
@@ -127,11 +127,11 @@ const refusalOf = (o: Outcome) => (o.tag === "left" ? o.value.tag : o.tag === "n
 const answerOf = (o: Outcome): any => (o.tag === "right" ? o.value.answer : undefined);
 const fx = (c: Context) => c.req.header("FX-Request") === "true";
 
-/** The wrapper-div rule (Scott, 2026-11-30 11:01 AM Central): a div in a template carries `why="..."`, its reason,
+/** The wrapper-div rule: a div in a template carries `why="..."`, its reason,
  *  in the source; the reason is left out of what the browser is sent. */
 export const stripWhy = (html: string) => html.replace(/(<div\b[^>]*?)\s+why="[^"]*"/g, "$1");
 
-/** A blank list name takes the next free letter: List A, then List B (design.md; Scott, 2026-12-03 4:16 PM Central). */
+/** A blank list name takes the next free letter: List A, then List B (design.md). */
 export function nextFreeName(names: string[]): string {
   const taken = new Set(names);
   for (let n = 1; ; n++) {
@@ -165,14 +165,14 @@ const Icon = {
 };
 
 /** The words a page shows where its script does not run, and nothing else (Contact Layer Term script notice, Operation
- *  90; Scott, 2026-12-06 8:21 AM Central: JavaScript is required). */
+ * 90). */
 export const SCRIPT_NOTICE = "Javascript Required";
 
 /** The meta description of every page: the app's own sentence of what it is (screen.sdd, the layout). */
 const DESCRIPTION = "Your own to-do lists: add tasks, put them in your order and check them off.";
 
-/** The layout every page and the not-found screen sit in (Scott, 2026-12-06 11:45 AM Central: the notice belongs in the
- *  root template). Where script does not run, the browser reads the `noscript` parts: one style that hides every part of
+/** The layout every page and the not-found screen sit in. Where script does not run, the browser reads the `noscript`
+ * parts: one style that hides every part of
  *  the body but the notice, and the notice, one `p`. Where script runs it reads neither. */
 function Page({ title, children }: { title: string; children: Child }) {
   return (
@@ -203,10 +203,10 @@ function Page({ title, children }: { title: string; children: Child }) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Signed out: the gateway, the two request-link pages, the two pages an emailed link opens (sketch-todo-1.0.md, the
-// sign-in pages; the gateway on the kit's auth form 2 without its social buttons, Scott 2026-12-04 1:30 PM Central)
+// sign-in pages; the gateway on the kit's auth form 2 without its social buttons)
 
 /** A signed-out page: the layout and one centred main holding one card. A reply to the card's form is the card alone,
- *  drawn in its place, never this main again (screen.sdd; Scott, 2026-12-07 8:42 AM Central). */
+ * drawn in its place, never this main again (screen.sdd). */
 function AuthPage({ title, children }: { title: string; children: Child }) {
   return (
     <Page title={title}>
@@ -216,8 +216,8 @@ function AuthPage({ title, children }: { title: string; children: Child }) {
 }
 
 /** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button; every heading and line
- *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). Its title is the page's h1; Your account draws
- *  Section instead (Scott's yes, 2026-12-18 1:07 PM, assets/design/account-comp.md). */
+ *  of text left-aligned in it. Its title is the page's h1; Your account draws
+ *  Section instead. */
 function AuthCard({ id, title, line, children, below }: { id: string; title: string; line: string; children: Child; below?: Child }) {
   return (
     <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
@@ -247,8 +247,8 @@ function Section({ id, title, line, children }: { id: string; title: string; lin
 }
 const Separator = () => <hr class="border-border" />;
 
-/** A password field with its show/hide eye (G's review, Scott 2026-12-04 12:53 PM Central: the eye replaces a confirm
- *  field), which the page script works. A refusal of the password itself (password-too-short, App answer 22, 23) is said
+/** A password field with its show/hide eye, which the page script works. A refusal of the password itself
+ * (password-too-short, App answer 22, 23) is said
  *  beside the field, under it, and the field names it as its description. */
 function PasswordField({ id, name, autocomplete, autofocus, label = "Password", message }:
   { id: string; name: string; autocomplete: string; autofocus?: boolean; label?: string; message?: string }) {
@@ -493,7 +493,7 @@ type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownN
 const Avatar = ({ letter, colour, dashed, bot }: { letter: string; colour?: string; dashed?: boolean; bot?: boolean }) =>
   <span class={`avatar ${dashed ? "invited" : colour}`} aria-hidden="true">{bot ? Icon.bot() : letter}</span>;
 
-/** A person's circle with its words (Scott, 2026-12-18 10:14 AM Central, the person circle cut down): `.who` holds the
+/** A person's circle with its words: `.who` holds the
  *  circle and its words, `.tip`, shadcn/ui's Tooltip on hover alone, and read by a screen reader from the text itself;
  *  no tab stop, no role, no label. Every circle that stands for a person and has no name printed beside it: the person
  *  on a task or its completer, the people and invitations on a list's top row. */
@@ -555,7 +555,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   const done = tasks.filter((t) => t.state.tag === "done").length;
   const sharing = show.sharing === l.listId;
   // everyone on the list but the reader, then, to the author, each pending invitation: Sharing's people (the circles are gone
-  // from the header: Scott, 2026-12-18 5:51 PM Central)
+  // from the header)
   const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
   const pending: Pending[] = own ? answerOf(await act(s.store, s.deps(), "read invitations", session, { "list id": l.listId })) ?? [] : [];
   const mineIds = new Set<string>(((lists as any)?.agents ?? []).map((a: any) => a.actorId));   // the AIs the reader is the keeper of (App check 44)
@@ -1080,14 +1080,14 @@ const YouMenu = ({ email }: { email?: string }) => (
  *  across the whole width of the window with a line under it, drawn as gracecommons.dev's header is (_layouts/front.html:
  *  the bar spans the window, its items keep to the page's width, `max-w-5xl px-6`), not a card, and without the site's
  *  moving background. On the left the title, TOTO 🐕, with its tagline beside it on a wide screen; on the right the
- *  person's menu alone; on a phone its items wrap (no Today and no Completed: Scott deleted both pages, 2026-12-17).
+ * person's menu alone; on a phone its items wrap (no Today and no Completed).
  *  Below it the lists, at the page's width and the bar's items' edges (rule 22b), not a phone's column. The bar's
  *  items and the lists each keep a padding of 12 (`p-12`) on a wide screen, so their edges still meet (rule 23 a, b);
  *  a phone keeps the second pass's tighter padding. Your account wears the same top menu over the same main (the comp's
  *  rule 23j): one shell for every signed-in page. */
 function TopBar({ email, home }: { email?: string; home?: boolean }) {
   // the title is the main page's one h1; on a read page its own heading is the h1, and the title a line of text
-  // the title is a link to the root (Scott, 2026-12-18 2:30 PM Central: "logo should link to root")
+  // the title is a link to the root
   const title = <a id="home" href="/" class="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring">TOTO 🐕</a>, titleClass = "text-2xl font-semibold";
   return (
     <header id="top" class="border-b bg-background">
@@ -1250,7 +1250,7 @@ export function screen(s: Screen) {
       if (out.tag === "right") { signIn(c, answerOf(out)); return go(c, next); }
       message = refusalOf(out) === "failedVerification" ? "Wrong email or password." : said(refusalOf(out));
     }
-    // after a refusal the email stays and the password blanks (Scott, 2026-12-04)
+    // after a refusal the email stays and the password blanks
     return piece(c, <Gateway offered={offered} email={email} message={message} next={next} />);
   });
 
@@ -1455,7 +1455,7 @@ export function screen(s: Screen) {
   // (the words bullet; edit task's row: a blank note would leave the task with none)
   change("/tasks/:taskId/edit", "edit task", (c, f) => ({ ...task(c), "new description": str(f, "description"), "new note": str(f, "note") }),
          (c) => c.req.query("list") ?? "", () => ({}));
-  // take and drop (named claim and unclaim until the task row; Scott, 2026-12-16 12:13 PM Central: "(Take - Drop)")
+  // take and drop (named claim and unclaim until the task row)
   change("/tasks/:taskId/take", "take", task, (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/drop", "drop", task, (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/unassign", "unassign", task, (c) => c.req.query("list") ?? "");

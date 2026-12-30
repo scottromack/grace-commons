@@ -1,5 +1,5 @@
 """The grammar's three locks, counted (unit `tooling: the grammar's three locks are counted, and no page's count may rise`,
-decided 2026-12-28 after Scott's talk with Gemini, 12:59 PM Central: the structured English "must be 100% locked down").
+decided 2026-12-28: the structured English must be locked down).
 
 A rule with two trees fails, a rule that does not parse fails, and tree to text to tree closes: those locks stand in
 grammar.py. Three more were open and counted nowhere in one place, and each page's count of them is read here:

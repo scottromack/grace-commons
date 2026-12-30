@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """tools/grace/boundaries.py — an atom stays inside its own boundary: the gate's checks the evil atom found missing.
 
-Unit `gate: close the evil atom's four holes` (from the kitchen sink, rounds/side/kitchen-sink/report.md; Scott
-forwarded its table 2026-12-08 11:29 PM Central). Each check is proven by the evil atom's copies
+Unit `gate: close the evil atom's four holes` (from the kitchen sink, rounds/side/kitchen-sink/report.md). Each
+check is proven by the evil atom's copies
 (tools/grace/fixtures/evil-atom/), which are its fixtures, and was measured over the library before it gated.
 
 Gating, over every atom page in library/atoms (check.py runs them on a whole-library gate):

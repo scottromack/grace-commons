@@ -17,13 +17,13 @@ CHAIN: P12 P32 P33 P39 P49 P52 P60 P62 P69 P79 P87 P89 P94 P97 P98 P99 P100 P101
 INPUT: A8 A22 A23 A26 A27 A30 A31
 
 ## Ruled pairs
-# Twin pairs Scott has ruled on, one a line: `<atom> | <atom>: <the ruling, in a few words>`. None yet.
+# Twin pairs the maintainer has ruled on, one a line: `<atom> | <atom>: <the ruling, in a few words>`. None yet.
 
 ## Ruled shapes
 # Rule shapes three or more of the twenty repeat, kept with a reason: `<shape as the measure prints it>: <reason>`.
 # Planning's, by change 8 of the council's assets/the-rewrite.md (*The homes, as settled*), from its
 # assets/asks/shape-homes.answer.md (2026-12-25): every copy keeps its line, and the reason is what differs between
-# the copies. No ruling of Scott's.
+# the copies. No ruling of the maintainer's.
 [a] must stamp n from the injected n: each copy names its own action and the field it stamps; Logic confinement 11 says what now is
 the atom must not remove a n: each copy names its own record
 the atom must identify a n by the n: each copy names its own record and its own key
@@ -125,7 +125,7 @@ the n must not supply n: each copy names its own instant, which the rule beside 
 two n must not share a n id: each copy is the standard sentence written for its own key, as the copies of `two n must not share a n` are
 # Planning's too, by the same rule, from the council's assets/asks/shape-homes-3.answer.md (ranks 85 to 125),
 # 2026-12-25: each shape is not one shape, or its home exists and every copy is its page's own. A shape that waits on
-# Scott, or has a copy that goes, is not here.
+# the maintainer, or has a copy that goes, is not here.
 if the n is not in the n then [a] must answer invalid-n: each copy states its input's type as a membership and names its own page's refusal of a malformed input, the own answer Input 1 and Input 3 keep
 an auditor must find every n carrying a n as the n's n: each is the check of its own page's range rule, cited on the line, with its own record and its own range field
 an auditor must find every n carrying n id, n and n: each is the check of its own page's State rule, cited on the line, and lists its own record's fields
@@ -154,8 +154,7 @@ the atom must not record an answer the atom gave: each atom declines to record a
 the atom must not remove an n from the database: each is about its own record, three Invariants and one State rule
 the deployment must supply the n: each names another value its own page needs, time zone rules, token digests, accepted currencies or a card code digest
 two n must not share an n: each copy is the standard sentence written for its own key
-# Scott's, by his yes of 2026-12-25 9:34 AM Central to the council's assets/the-rewrite.md, *Open for Scott*, question 3
-# (shape-homes-3, rank 121): Capability's copy left for Execution Contract Standard 2, and the copies that stay are these.
+# The maintainer's, by a yes of 2026-12-25 (shape-homes-3, rank 121): Capability's copy left for Execution Contract Standard 2, and the copies that stay are these.
 the deployment must draw a n from a cryptographically secure random source: Gift Card's and Punch Card's copies each draw a card code, which a person may have to type, and Waitlist's draws its own spot id, a surrogate key no line of the shared pages says how to draw
 
 ## Stays
@@ -187,9 +186,8 @@ demos/todo/app/app.ts OWING: host — the driver's record of the app action a ca
 demos/todo/app/app.ts runCall: host — the driver: a call, then the calls the bonds owe after it, printed; generic (join.md, design item 4)
 demos/todo/app/app.ts deploymentCall: host — the driver of the deployment's own calls and their printed on end calls, generic
 demos/todo/app/app.ts stepName: host — an action's printed step by its name, generic
-demos/todo/app/app.ts drive: host — the driver: ask the printed step, make the call it names, keep its answer, ask again; generic (join.md, design item 4)
 demos/todo/app/app.ts CALL_SEAM: host — what the host supplies at the seam, keyed by the atom's call and never by an app action (join.md's SEAM row)
-demos/todo/app/app.ts openAgentSession: host — calls the deployment action App permission 49 names by its name, as the connector calls an app action; its printed step (gen/shared_todo_service.ts appPermission49) is run by drive
+demos/todo/app/app.ts openAgentSession: host — calls the deployment action App permission 49 names by its name, as the connector calls an app action; its printed step (gen/shared_todo_service.ts appPermission49) is run by driveByRunner
 demos/todo/app/app.ts sessionOf: outside — the connector's record of the session it opened, which the Connector section calls a derived index, a cache outside every action's atomicity (App permission 94); it answers the session's token digest, or the failing call's answer (App permission 71, 81)
 demos/todo/app/app.ts openTokenSession: outside — Term access token's session, a Term and no rule that names a run, so no deployment action prints it
 demos/todo/app/connector.ts import hono: host — the transport's library

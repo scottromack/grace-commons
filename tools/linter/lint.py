@@ -171,8 +171,8 @@ def root_pages(root: Path) -> list[Path]:
         out += sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")])
     return out
 # a pattern's formal models (the model, its twins, their configurations) sit in
-# its folder's models folder, `atoms/models/` or `compositions/models/` (Scott,
-# 2026-11-13, ruling 6), and nowhere else: a model file beside the patterns is
+# its folder's models folder, `atoms/models/` or `compositions/models/`, and
+# nowhere else: a model file beside the patterns is
 # M-model-misplaced
 MODELS_DIR = "models"
 MODEL_EXTS = (".als", ".tla", ".cfg")
@@ -498,9 +498,8 @@ def page_links(text: str):
 def check_unserved_links(root: Path) -> list[Finding]:
     """A-unserved-link: a relative link on a published page whose target falls under a
     path `_config.yml` excludes from the site, so the link is dead for a visitor (unit
-    `site: no link leads where the site does not serve`, Scott 2026-11-14: 66 such
-    links on 24 pages while check A, which asks only that the file exist in the
-    repository, passed). The cure is the address a reader can open, the file's page
+    `site: no link leads where the site does not serve`). The cure is the address a
+    reader can open, the file's page
     on GitHub. A-github-path: a link to this repository's own GitHub address whose
     path does not exist at HEAD, so the cure cannot rot unseen."""
     excl = config_excludes(root)
@@ -1355,7 +1354,7 @@ def check_stray_directory(root: Path) -> list[Finding]:
             f"`{d.name}/` is not in the repo's closed top-level set and holds "
             f"{n} file(s) — a file belongs in an existing home or in the chat"))
     # The pattern folders hold one directory each, their models folder
-    # (`atoms/models/`, `compositions/models/`; Scott, 2026-11-13, ruling 6).
+    # (`atoms/models/`, `compositions/models/`).
     for top in PATTERN_DIRS:
         if not (root / top).is_dir():
             continue
@@ -1376,7 +1375,7 @@ def check_formal_siblings(root: Path, patterns: dict[Path, Pattern]) -> list[Fin
     a model's declared module name must match its file stem, no model file sits
     beside the patterns (M-model-misplaced), and a spec's Ledger
     `formal:` line must name models that sit in the spec's folder's models folder
-    (`atoms/models/`, `compositions/models/`; Scott, 2026-11-13, ruling 6). The rename of
+    (`atoms/models/`, `compositions/models/`). The rename of
     2026-09-13 had to edit two Alloy module declarations by hand precisely because
     nothing checked the first, which is the fix loop's boundary stated as a
     symptom (council read 37)."""
@@ -1732,8 +1731,8 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
     """O-term-kind (advisory): a term entry that breaks the two tables of the section
     titled *The term entry* in spec-format.md: no `Kind` line, a kind outside the
     five, a field its kind neither requires nor lists, a Role outside its closed value set, or a field its kind requires
-    and the entry lacks (unit `spec-format.md: the term entry, and the leftovers`,
-    Scott 2026-11-14). Advisory because a done pattern is not edited for it; the
+    and the entry lacks (unit `spec-format.md: the term entry, and the
+    leftovers`). Advisory because a done pattern is not edited for it; the
     entries it finds are the council's v3 batch (entry 15)."""
     try:
         tables = term_entry_tables((root / "how" / "spec-format.md").read_text(encoding="utf-8"))
@@ -1791,9 +1790,8 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
 
 
 # The pages whose term entries still carry a prose paragraph, each until its term cut lands
-# (unit `method: a term entry carries no prose paragraph`, Scott 2026-12-06 1:38 PM Central;
-# his ruling of 2026-12-06 12:04 AM orders the cuts: the to-do app's atoms first, the rest of
-# the library after 1.0). A cut takes its page off this list in the same commit.
+# (unit `method: a term entry carries no prose paragraph`). A cut takes its page off this
+# list in the same commit.
 TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/atoms/approval-step.idd",
     "library/atoms/capacity-constraint-enforcement.idd",
@@ -2616,7 +2614,7 @@ def parse_ledger(text: str) -> Ledger | None:
                 led.problems.append((ln, "last gate is not `YYYY-MM-DD — kind — result` or `none`"))
         elif key == "foundational":
             # one line per foundational finding of the last gate (unit `library: retired labels in every Ledger, one
-            # form of last gate`, Scott 2026-11-27 8:02 to 8:06 AM Central)
+            # form of last gate`)
             if not LEDGER_FOUNDATIONAL.match(val):
                 led.problems.append((ln, "foundational line is not `YYYY-MM-DD — Final Critique N — finding`"))
         elif key == "retired labels":
@@ -2667,7 +2665,7 @@ def check_ledger(patterns: dict[Path, Pattern]) -> list[Finding]:
                 f"Ledger says `{led.status}` but the Status line says `{token}`",
             ))
         # Unit `method: done means no open line, and a finding is placed by what it is`
-        # (Scott, 2026-11-19): a done page carries no open Ledger line of any class and
+        # a done page carries no open Ledger line of any class and
         # no `NOTE: open` in its text; a refining finding is decided or filed, never parked.
         open_notes = len(re.findall(r"NOTE: open", p.text))
         if is_done(led.status) and (led.open or open_notes):
@@ -2755,8 +2753,8 @@ def heading_standard(spec_format_text: str) -> dict[str, list[dict]]:
     """The heading table, read from spec-format.md rather than held here.
 
     One table, one row a heading, the shape that carries it first (unit
-    `spec-format.md: the term entry, and the leftovers`, Scott 2026-11-14: the atom
-    and composition tables became one). Each row: shape, name, level, inside,
+    `spec-format.md: the term entry, and the leftovers`). Each row: shape, name,
+    level, inside,
     required (`yes` | `no` | `when done`), unplaced (`yes` | `no` | `any order`).
     The result is keyed by shape, the rows in table order. The linter holds no
     copy, so a heading renamed in spec-format is renamed for the instrument in the
@@ -3630,8 +3628,7 @@ def check_live_counts(root: Path) -> list[Finding]:
     """N-live-count: a site page outside the library (atoms/, compositions/) and outside
     the dated ledgers states the corpus's pattern or done count as a number it must read
     from `_data/stats.json` instead (`{{ site.data.stats.patterns }}`; unit `site: live
-    numbers`, Scott 2026-11-06: a library that never desyncs does not hand-write its
-    own count). A line carrying an ISO date is a dated record, a code span and a fenced
+    numbers`). A line carrying an ISO date is a dated record, a code span and a fenced
     block are quoted text: none is checked."""
     out: list[Finding] = []
     for path in root_pages(root):
@@ -3658,7 +3655,7 @@ def check_live_counts(root: Path) -> list[Finding]:
 
 # N-typed-count (advisory): a count of the corpus's own things is printed by a tool or written ~N (unit `lint: a typed
 # count is written ~N`, its parts (1) and (3), which landed with `tooling: the shape check`; the council's assets/plan.md,
-# *Counting*, Scott 2026-12-24 11:04 AM Central: "Just make a flippin' law that any hard coded number is ~N"). A count is
+# *Counting*). A count is
 # a number before atoms, patterns, compositions, rules, proofs, theorems, statements, models, twins, states, tests,
 # pages, specs, invariants, files or lines, with at most two words between that are not a verb or a function word
 # (`172 reachable states`, `16 of its rules`), the noun plural but after 1, and a percentage of them (`30% of each
@@ -3730,8 +3727,8 @@ def check_typed_counts(root: Path) -> list[Finding]:
 
 def check_audit_claim(root: Path) -> list[Finding]:
     """S-audit-claim: why.md says the machine checks found "zero failures", and that is
-    true only while the latest whole-library audit is green (unit `site: Why says less`,
-    Scott 2026-11-14): every model's latest line in tools/harness/states.tsv says HOLDS
+    true only while the latest whole-library audit is green (unit `site: Why says
+    less`): every model's latest line in tools/harness/states.tsv says HOLDS
     and every twin's says CAUGHT. While why.md carries the claim, a latest line that
     says otherwise fails the build; a page without the claim is not checked, and a line
     a later run of the same file replaced does not count."""
@@ -3994,7 +3991,7 @@ def check_requirement_text(patterns: dict[Path, Pattern]) -> list[Finding]:
 
 
 # Y-pattern-not-page (advisory): the living text says `pattern`, not `page`, for a pattern
-# (unit `library: a pattern is not a page`, Scott 2026-11-15 9:15 PM Central: "Y"). What stays a
+# (unit `library: a pattern is not a page`). What stays a
 # page: a root page, a method page, a front-door page, a page of the site, GitHub Pages, a
 # screen in an example, a page of results, and the verb to page. The check reads the patterns'
 # prose (outside the Ledger, Decisions, Deleted rules, Status and the dated open notes), the
@@ -4068,8 +4065,7 @@ def check_pattern_not_page(root: Path, patterns: dict[Path, Pattern]) -> list[Fi
 # Y-no-person (gating): a public page of the library, of the method, of the front, the essays, the working ideas and the log
 # names no person of the council, quotes none,
 # gives no time of a ruling and gives no path of the council's repository (unit `pages: no name and no quote of a person
-# on a public page`; Scott's standing rule, "Public pages carry no names, quotes, council paths or undecided plans"; the
-# old lines stay in git, and his words stand whole in the council's own record). A source's author (Daniel Jackson) is a
+# on a public page`). A source's author (Daniel Jackson) is a
 # citation and stays; so does the zone `US/Central`, which has no clock time before it. Since unit `lane: RELEASES.md's
 # introduction and the commit subjects it quotes name no person` (planning, 2026-12-28 22:34Z) it reads the root's pages,
 # essays/, working-ideas/ and log/ too, with four named exceptions and no pattern: AGENTS.md (the rules agents read, which
@@ -4126,7 +4122,7 @@ def check_no_person(root: Path) -> list[Finding]:
 
 # Y-key-sentence, Y-owner-key-sentence, Y-link-sentence, Y-range-sentence, Y-record-type (advisory): a data claim said in
 # another way than its standard sentence (GRACE-lang, the section titled *Standard sentences*; unit `method: the forms of the
-# tree reorganisation and the standard sentences`, Scott 2026-11-19 9:39 and 9:42 PM Central). The reading is the IR's
+# tree reorganisation and the standard sentences`). The reading is the IR's
 # (tools/grace/ir_data.py), so the linter holds no second copy of the forms. Advisory while the reorganisation sweep cures
 # them pattern by pattern; a gate once the sweep is done.
 STANDARD_SENTENCE_CODES = {"key": "Y-key-sentence", "owner key": "Y-owner-key-sentence", "link": "Y-link-sentence",
@@ -4228,7 +4224,7 @@ def check_case_rows(patterns: dict[Path, Pattern]) -> list[Finding]:
 
 
 # P-part-order (advisory): the order of a sentence's parts in a pattern's free text
-# (unit `format: the order of a sentence's parts`, Scott 2026-11-22: the words stay free, the order is fixed).
+# (unit `format: the order of a sentence's parts`).
 # Two signals only: a sentence that opens with its reason (`Because` or `Since` before the main clause), and a
 # parenthesis naming a person and a date that does not close its sentence. A term entry's kind-first order and
 # a NOTE:'s subject-first order are not read, since nothing measures them yet.

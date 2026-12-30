@@ -4,7 +4,7 @@
 Every row of a coverage matrix (tools/harness/coverage/<page>.md, a table with a
 Verdict column) is one rule of its page, and its Verdict cell opens with one word in
 backticks, the word this script counts (unit `tooling: every check has a twin that
-breaks it`, Scott 2026-11-10 12:29 PM Central):
+breaks it`):
 
   `checked`     a check of a model that holds states it, and the row names the twin
                 that breaks that check (a `-buggy` file)
