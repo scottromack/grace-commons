@@ -118,6 +118,10 @@ def main(argv: list[str]) -> int:
         res["assumptions"] = sorted(set(re.findall(r"^(Closed under the global context)$", out, re.M)))
         res["axioms"] = sorted(set(re.findall(r"^(\w+) :", "\n".join(l for l in out.splitlines() if re.match(r"^\w+ :", l)), re.M)) - set())
         res["times"] = [float(x) for x in re.findall(r"Finished transaction in ([0-9.]+) secs", out)]
+        # each `vm_compute.` of the test file, in its order: the check on List and on each plant, then the two reads over 10,000 records
+        vm = [float(x) for x in re.findall(r"\[vm_compute\.\] ([0-9.]+) secs", out)]
+        res["check seconds"] = dict(zip(["List"] + [f"plant{i}" for i in range(1, len(vm))], vm[:-2]))
+        res["read seconds"] = vm[-2:]
         res["out tail"] = out[-1200:]
     print(json.dumps(res, indent=1))
     return 0 if res["ok"] else 1

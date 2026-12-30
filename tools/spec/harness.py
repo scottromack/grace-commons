@@ -78,9 +78,9 @@ def in_run_folder(run: Path, script: str, files: dict[str, str], env: dict[str, 
             shutil.rmtree(work, ignore_errors=True)
 
 
-def compare(run: Path, depth: int = 3) -> dict:
+def compare(run: Path, depth: int = 3, bench: bool = False) -> dict:
     term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "list.idd")
-    return in_run_folder(run, "compare.ts", {"spec.json": json.dumps(term)}, {"SPEC_DEPTH": str(depth)})
+    return in_run_folder(run, "compare.ts", {"spec.json": json.dumps(term)}, {"SPEC_DEPTH": str(depth), **({"SPEC_BENCH": "1"} if bench else {})})
 
 
 def checks(run: Path) -> dict:
@@ -99,7 +99,7 @@ def main(argv: list[str]) -> int:
         bad = [n for n, e in out["expect"].items() if sorted((p["point"], p["action"]) for p in out["problems"][n]) != sorted(set(map(tuple, e)))]
         print(json.dumps({**out, "wrong": bad, "List": out["problems"]["List"]}, indent=1))
         return 0 if not bad and not out["problems"]["List"] else 1
-    out = compare(Path(argv[0]), int(argv[1]) if len(argv) > 1 else 3)
+    out = compare(Path(argv[0]), int(argv[1]) if len(argv) > 1 else 3, bench=len(argv) > 2 and argv[2] == "bench")
     print(json.dumps(out, indent=1))
     return 0 if not out["differences"] and all(t["ok"] for t in out["table"]) else 1
 

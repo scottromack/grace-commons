@@ -164,7 +164,28 @@ for (const r of T) {
   table.push({ row: r.row, ok: JSON.stringify(got) === JSON.stringify(r.expect), got: JSON.stringify(got) === JSON.stringify(r.expect) ? undefined : got });
 }
 
+// ---- speed (step 8): the same calls to both, over stores of 10 and 1,000 records; microseconds a call, no target
+function bench() {
+  const out: any = {};
+  for (const n of [10, 1000]) {
+    const recs: Rec[] = Array.from({ length: n }, (_, i) => ({ listId: `${i}`, name: "n", author: "a" }));
+    const stored: I.Stored[] = recs.map((r) => ({ rec: REC, cells: [{ name: cellName(0), value: r.listId }, { name: cellName(1), value: r.name }, { name: cellName(2), value: r.author }] } as any));
+    const mid = `${n >> 1}`;   // ids of at most the cap's three characters
+    for (const [label, kind, args] of [["read, a record there", "read", [mid]], ["read, none there", "read", ["Lx"]], ["rename, a new name", "rename", [mid, "m"]], ["make", "make", ["n", "a"]]] as [string, keyof typeof ACT, Val[]][]) {
+      const reps = n === 10 ? 20000 : 2000;
+      let t = process.hrtime.bigint();
+      for (let i = 0; i < reps; i++) oldStep(kind, args, recs, "Lx");
+      const a = Number(process.hrtime.bigint() - t) / 1000 / reps;
+      t = process.hrtime.bigint();
+      for (let i = 0; i < reps; i++) newStep(kind, args, stored, "Lx");
+      const b = Number(process.hrtime.bigint() - t) / 1000 / reps;
+      out[`${label}, ${n} records`] = { todayUs: +a.toFixed(2), interpreterUs: +b.toFixed(2), times: +(b / a).toFixed(1) };
+    }
+  }
+  return out;
+}
+
 console.log(JSON.stringify({
-  actions: ACT, cap: CAP, depth: {depth: DEPTH, calls: callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT]).length, runs: mainRuns, compared: mainCompared },
+  speed: process.env.SPEC_BENCH ? bench() : undefined, actions: ACT, cap: CAP, depth: {depth: DEPTH, calls: callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT]).length, runs: mainRuns, compared: mainCompared },
   compared, differences: diffs, todayThrows: Object.fromEntries([...throws.entries()].sort()), reached: Object.fromEntries([...reached.entries()].sort()), table, ms: Date.now() - t0,
 }));
