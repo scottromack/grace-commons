@@ -368,6 +368,10 @@ class World:
             if k == "derive":
                 self.seam_sets[t] = "derived"
         self.check_answer = "match"
+        self.page_text = text
+        self.check_named = True      # the deployment declares a check function for the call's credential type
+        self.renewal = False         # the renewal test answers current: nothing is outdated
+        self.takes = True            # the derivation function takes the presented material
         self.seam_names = {f: None for f in seam_names(lx, text).values()}
         # a field's value the deployment supplies at the seam, said in a rule (`the proof the deployment supplies at
         # the seam`): well-formed text
@@ -523,8 +527,13 @@ class World:
                     for n, v in sorted(self.seam_names.items())) + \
             "".join(f", {T.lower_camel(self.lx.fields[f])}: {json.dumps(v)}" for f, v in sorted(self.seam_text.items())) + \
             "".join(f', {T.lower_camel("derived " + f)}: "a derived {f}"' if k == "derive" else
+                    f', {T.lower_camel(t)}: (_v: unknown) => {"true" if self.renewal else "false"}' if k == "renew" else
                     f', {T.lower_camel(t)}: (_v: unknown) => ({{ tag: {json.dumps(T.lower_camel(self.check_answer))} }})'
-                    for t, (k, f) in sorted(getattr(self, "fns", {}).items()))
+                    f', {T.lower_camel(t + " named")}: {"true" if self.check_named else "false"}'
+                    for t, (k, f) in sorted(getattr(self, "fns", {}).items())) + \
+            "".join(f', {T.lower_camel(f"derived {f} from {inp}")}: (_m: unknown) => ' + (
+                        f'({{ tag: "given", value: "a derived {f}" }})' if self.takes else '({ tag: "none" })')
+                    for f, inp in sorted(derived_from(self.page_text, self.lx)))
         for o, (k, fs) in sorted(T.other_records(self.lx).items()):
             kc = T.lower_camel(self.lx.fields[k])
             extra += f", {T.lower_camel(o)}s: [" + ", ".join(
@@ -607,6 +616,9 @@ def seam_fns(lx: R.Lexicon) -> dict[str, tuple[str, str]]:
         elif (m := re.search(r"answering whether [a-z ]+ matches an? (?:recorded )?([a-z ]+?)(?:\.|,|;|$)", d)) \
                 and m.group(1) in lx.fields:
             out[t] = ("check", m.group(1))
+        elif (m := re.search(r"answering from an? recorded ([a-z ]+?) alone whether [a-z ]+ is ([a-z]+)", d)) \
+                and m.group(1) in lx.fields:
+            out[t] = ("renew", m.group(1))   # the renewal test: a function of the recorded field alone (lower_actions)
     return out
 
 
@@ -871,7 +883,8 @@ def form(a: dict) -> str:
         return "class-other"    # `a credential beside the credential id is effective-active for the pair` (Operation 65)
     if "pred" in a and a["pred"]["detail"].get("setting") and a["pred"]["detail"].get("predicate") == "declares":
         return "setting"        # `the credential type names no default validity` (Credential Operation 87, 88)
-    if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in ("declares", "refuses", "answers"):
+    if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in (
+            "declares", "refuses", "answers", "takes"):
         return "seam-fn"        # the derivation or check function's answer at the seam (Credential Operation 4, 66)
     if "cmp" in a and a["cmp"] == "IsIn" and a["right"]["shape"] == "derived" and a["right"]["detail"].get("set") \
             and side_input(a["left"]):
@@ -1091,6 +1104,12 @@ def truth(w: World, a: dict) -> bool:
     if f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
+        if d["predicate"] == "takes":
+            return w.takes != bool(d.get("negated"))
+        if k == "renew":
+            return (w.renewal == (d["answer"] == "outdated")) != bool(d.get("negated"))
+        if k == "check" and d["predicate"] == "declares":
+            return w.check_named != bool(d.get("negated"))
         if k == "derive":
             return w.seam_sets[d["function"]] == seam_fn_member(d)
         return w.check_answer == seam_fn_member(d)
@@ -1161,6 +1180,13 @@ def truth(w: World, a: dict) -> bool:
             return False
         return (NOW < v) == (a["cmp"] == "Precedes")
     raise AssertionError(f)
+
+
+def derived_from(text: str, lx: R.Lexicon) -> set[tuple[str, str]]:
+    """(field, input) of each `the <field> derived from the <input> as the <record>'s <field>` the page says (Credential
+    Operation 89): the Read carries the derivation of the input as a function (lower_actions.derives_from)."""
+    return {(m.group(1), m.group(2)) for m in re.finditer(
+        rf"the ([a-z ]+?) derived from the ([a-z ]+?) as the {re.escape(lx.record)}'s \1", text) if m.group(1) in lx.fields}
 
 
 def seam_fn_member(d: dict) -> str:
@@ -1390,6 +1416,15 @@ def make(w: World, a: dict, want: bool):
     elif f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
+        if d["predicate"] == "takes":
+            w.takes = want != bool(d.get("negated"))
+            return
+        if k == "renew":
+            w.renewal = (d["answer"] == "outdated") == (want != bool(d.get("negated")))
+            return
+        if k == "check" and d["predicate"] == "declares":
+            w.check_named = want != bool(d.get("negated"))
+            return
         mem = seam_fn_member(d)
         alts = ["no function", "refused", "derived"] if k == "derive" else ["match", "no match", "refused"]
         val = mem if want else next(x for x in alts[::-1] if x != mem)
