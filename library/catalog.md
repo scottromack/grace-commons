@@ -178,7 +178,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item; key opaque.
 
-**[Owed Record](./atoms/owed-record.idd)** (737 lines). Owed Record keeps the durable record that something is owed.
+**[Owed Record](./atoms/owed-record.idd)** (691 lines). Owed Record keeps the durable record that something is owed: a write still to be made, such as an audit record to land, an approval to close or a final entry to replace a provisional one.
 
 - Mints owed id. Offers key owed id.
 
@@ -278,7 +278,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints workflow id. Needs key actor id; journal workflow events. Offers key workflow id.
 
-**[Subscription](./atoms/subscription.idd)** (685 lines). Subscription records who wants to be told about what.
+**[Subscription](./atoms/subscription.idd)** (624 lines). Subscription records who wants to be told about what.
 
 - Mints subscription id. Offers key subscription id.
 

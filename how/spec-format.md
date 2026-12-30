@@ -288,6 +288,15 @@ A page that keeps one kind of record, its id allocated by the host (the store's 
 
 An action the service does not hold has its runs on the page all the same, read off the rules: the printed file names its tables at its head as not built, so that no gap is silent.
 
+An atom with no printed code holds its runs in one table of three columns, `Run, in this order`, `Answer` and `The <records> after`, the runs made one after another on one store, with a **Setting** line above it that says once what the deployment declares and what the count of time starts from. The forms it adds, each said once:
+
+| Part | Form | Example |
+|---|---|---|
+| Run | the instant of a call stands behind it after a comma: a count of seconds, minutes, hours or days from the first run, or a date where the atom keeps dates; `the database refuses the write` and `the database cannot be read` stand behind a call that no refusal of its own answers at that row; a setting that changes is a row of its own, its answer `none` | `delete("p-7")`, day 5; `restore("p-9")`, day 46, the database refuses the write; the deployment sets the restore window to 7 days, and the instance restarts, day 40 |
+| After | only the records the call wrote, `as before`, or `as before, no write` where an admitted call writes nothing | `p-9: present`; `as before, no write` |
+
+The pages that write an instant or a restart otherwise stay as they are until a unit next changes their table.
+
 ### Rule families
 
 A rule's label names its family, which is the heading's own words where they agree and the family's where they differ: the family of *Identity model* is `Identity`, so its rules are `Identity 1` and on. A family the table lists names a rule wherever the rule stands in the tree order (the section titled *The parser reads by form*); the column *Heading it labels* keeps the heading each family takes its name from.

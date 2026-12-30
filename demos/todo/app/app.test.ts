@@ -455,6 +455,20 @@ test("App answer 34 and App check 43: no session answers invalid not-known; an a
   assert.equal(refused(await act(s, deps(), "set due date", bot, { "list id": l, "task id": t, "due day": "2026-12-12" })), "denied");
 });
 
+test("each copy of a page in .grace/ has the sha256 its row in pins.tsv names (a pin moves with its copy)", async () => {
+  const { createHash } = await import("node:crypto");
+  const { existsSync } = await import("node:fs");
+  const rows = readFileSync(new URL("../.grace/pins.tsv", import.meta.url), "utf8").split("\n").slice(1).filter((l) => l.trim()).map((l) => l.split("\t"));
+  let held = 0;
+  for (const [name, , commit, sha] of rows) {
+    const file = new URL(`../.grace/${name}.idd`, import.meta.url);
+    if (!existsSync(file)) continue;
+    held++;
+    assert.equal(createHash("sha256").update(readFileSync(file)).digest("hex"), sha, `.grace/${name}.idd is not the page at ${commit} that its row names`);
+  }
+  assert.ok(held >= 1, "the app page's copy is held");
+});
+
 test("the connector's tools are the agent's actions, as the page's Connector table names them (Term agent's actions)", async () => {
   const page = readFileSync(new URL("../.grace/shared-todo.idd", import.meta.url), "utf8");
   const table = page.split("\n## Connector")[1].split("\n## ")[0];

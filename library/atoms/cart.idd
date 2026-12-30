@@ -479,7 +479,7 @@ Composition note 2: A composing pattern MUST supply a unit price in the cart's c
 | `clear("c1")`, again | ok | as before |
 | `add("c1", "mug-white", 1, 1250)` | l6 | line l6 on c1: mug-white, 1 at 1250, a line id no line has carried; total 1250 |
 | `open("EUR")`, the database refuses the write | storage-failure | as before |
-| `add("c1", "mug-white", 2, 1250)`, the database refuses the write | storage-failure | as before |
+| `add("c1", "tee-blue-m", 2, 1999)`, the database refuses the write | storage-failure | as before |
 | `read("c1")`, the database cannot be read | state-unavailable | as before |
 
 ## Source

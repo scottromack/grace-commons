@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# A stand-in for `fly`, for e2e/deploy.spec.ts: it records what it was called with and keeps the state of one app's machines in a
+# file, so deploy.sh runs whole with no Fly. It holds and reads no key, token or secret. State, in $FLY_STAND_DIR:
+#   calls.log     one line for each call
+#   machines.json the machines `fly machine list --json` answers
+#   proxy.pid     the pid of the last `fly proxy`
+# Settings by environment: FLY_STAND_XTDB_PORT (the local XTDB a proxy forwards to), FLY_STAND_DISK_PCT (the volume's percent used,
+# default 10), FLY_STAND_DEPLOY_FAIL (a deploy that fails), FLY_STAND_APP_PORT and FLY_STAND_APP_DIR (where a deploy starts the build
+# it deploys, as the Dockerfile starts it).
+set -euo pipefail
+dir="${FLY_STAND_DIR:?}"
+echo "$*" >> "$dir/calls.log"
+[ -f "$dir/machines.json" ] || echo '[{"id":"m1","state":"started","config":{"services":[{"autostart":true}]}}]' > "$dir/machines.json"
+edit() { node -e '
+  const fs = require("fs"), f = process.argv[1], ms = JSON.parse(fs.readFileSync(f, "utf8"));
+  const [what, id, value] = process.argv.slice(2);
+  for (const m of ms) if (id === "*" || m.id === id) {
+    if (what === "state") m.state = value;
+    if (what === "autostart") for (const s of m.config.services) s.autostart = value === "true";
+  }
+  fs.writeFileSync(f, JSON.stringify(ms));' "$dir/machines.json" "$@"; }
+case "${1:-} ${2:-}" in
+  "auth whoami") echo "stand-in" ;;
+  "proxy "*)
+    exec node -e '
+      const net = require("net"), fs = require("fs");
+      const [local, remote] = process.argv[1].split(":");
+      fs.writeFileSync(process.argv[3], String(process.pid));
+      net.createServer((c) => { const u = net.connect(Number(process.argv[2]), "127.0.0.1"); c.pipe(u); u.pipe(c); c.on("error", () => u.destroy()); u.on("error", () => c.destroy()); })
+        .listen(Number(local), "127.0.0.1");' "$2" "${FLY_STAND_XTDB_PORT:?}" "$dir/proxy.pid" ;;
+  "ssh console")
+    pct="${FLY_STAND_DISK_PCT:-10}"
+    echo "Filesystem     1K-blocks    Used Available Use% Mounted on"
+    echo "/dev/vdb         1000000 ${pct}0000 $((100 - pct))0000 ${pct}% /var/lib/xtdb" ;;
+  "machine list") cat "$dir/machines.json" ;;
+  "machine stop") edit state "$3" stopped ;;
+  "machine update")
+    id="$3"
+    for a in "$@"; do case "$a" in --autostart=false) edit autostart "$id" false ;; --autostart=true) edit autostart "$id" true ;; esac; done
+    case " $* " in *" --skip-start "*) ;; *) edit state "$id" started ;; esac ;;
+  "deploy "*|"deploy")
+    [ -z "${FLY_STAND_DEPLOY_FAIL:-}" ] || { echo "stand-in: the deploy fails" >&2; exit 1; }
+    edit autostart "*" true; edit state "*" started
+    cd "${FLY_STAND_APP_DIR:?}"
+    GRACE_STORE=xtdb XTDB_HOST=127.0.0.1 XTDB_PORT="${FLY_STAND_XTDB_PORT:?}" PORT="${FLY_STAND_APP_PORT:?}" NODE_ENV=production APP_ORIGIN= GRACE_DEMO= GITHUB_CLIENT_ID=e2e-github GITHUB_CLIENT_SECRET=e2e-secret \
+      GOOGLE_CLIENT_ID=e2e-google GOOGLE_CLIENT_SECRET=e2e-secret \
+      nohup bun screen/serve.ts >> "$dir/app.log" 2>&1 &
+    echo $! > "$dir/app.pid"; sleep 2 ;;
+  *) echo "stand-in fly: no stand-in for: $*" >&2; exit 64 ;;
+esac
