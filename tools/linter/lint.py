@@ -1796,7 +1796,6 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
 # the library after 1.0). A cut takes its page off this list in the same commit.
 TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/atoms/approval-step.idd",
-    "library/atoms/calendar-time.idd",
     "library/atoms/capacity-constraint-enforcement.idd",
     "library/atoms/communication.idd",
     "library/atoms/condition-register.idd",

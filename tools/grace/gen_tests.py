@@ -1934,6 +1934,8 @@ def runs_of(text: str) -> list[tuple[str, str, list[list[str]]]]:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) == 4 and cells[0] != "Before" and not set(cells[0]) <= set("-: "):
                 rows.append(cells)
+            elif len(cells) == 2 and cells[0] != "Run" and not set(cells[0]) <= set("-: "):
+                rows.append(["none", cells[0], cells[1], "unchanged"])   # form 8: a call that reads and writes no record
     if action:
         out.append((action, lead, rows))
     return out
@@ -2252,8 +2254,12 @@ def atom_shape(text: str) -> dict:
             header, in_table = cells[1:], True
         elif in_table and not set(cells[0]) <= set("-: "):
             named[cells[0]] = dict(zip(header, cells[1:]))
+    # the fields of each type, in the order of their entries (`Field of: Place`): a record a call answers or a store keeps
+    types: dict[str, list[str]] = {}
+    for m in re.finditer(r"^Kind:\s+Field\nField of:\s+([^\n]+)\nProjection: (\w+)$", text, re.M):
+        types.setdefault(m[1].strip().lower(), []).append(snake_camel(m[2]))
     return {"fields": fields, "members": members, "settings": settings, "cap": int(cap[1].replace(",", "")) if cap else 1024,
-            "keys": keys, "header": header, "named": named}
+            "keys": keys, "header": header, "named": named, "types": types}
 
 
 def atom_signature(text: str, sig: str) -> tuple[list[str], str, list[str]]:
@@ -2276,6 +2282,14 @@ def atom_setting(seg: str, shape: dict) -> tuple[str, str]:
                 return snake_camel(name), js(json.loads(v))
             if not v:
                 break
+            if m := re.fullmatch(r"\((.*)\)", v):   # a record: its fields' words, each with its value (`time zone UTC, week start sunday`)
+                pairs = []
+                for part in split_top(m[1]):
+                    words, _, val = part.rpartition(" ")
+                    if not words or not val:
+                        raise Stop(f"a setting's field in no form: `{part}` (the field's words, then its value)")
+                    pairs.append(f"{snake_camel(words)}: {js(json.loads(val)) if val.startswith(chr(34)) else val if re.fullmatch(r'-?\d+', val) else js(val)}")
+                return snake_camel(name), "{ " + ", ".join(pairs) + " }"
             return snake_camel(name), js(re.split(r", | and ", v))
     raise Stop(f"a setting in no form: `{seg}` (a Term the page's Capability requirements say a deployment MAY declare, and its value)")
 
@@ -2545,19 +2559,38 @@ class World {
 """
 
 
+def kinded_value(v: str, cap: int, shape: dict) -> str:
+    """One value of a record of a page with kinds: as a field of a Capability's record, an instant written whole in UTC
+    (`2026-03-08T06:00Z`) read to the second."""
+    if re.fullmatch(r"\d{4,}-\d\d-\d\dT\d\d:\d\dZ", v):
+        return js(v[:-1] + ":00Z")
+    if re.fullmatch(r"\d{4,}-\d\d-\d\dT\d\d:\d\d:\d\dZ", v):
+        return js(v)
+    return host_value(v, cap, shape)
+
+
 def kinded_records(cell: str, shape: dict, cap: int) -> list[tuple[dict[str, str], str]]:
-    """The records of a cell: each a kind and its values between brackets, and the JS that builds it."""
+    """The records of a cell: each a kind and its values between brackets (a page of one kind writes the brackets alone),
+    and the JS that builds it. The values stand in the order of the page's entries for the kind where they name the store's
+    columns whole, else in the order of the store's columns."""
     if cell.strip() == "none":
         return []
+    kinds = shape["kinds"]
     out = []
     for one in cell.split("; "):
-        m = re.fullmatch(r"(\w+) \((.*)\)", one.strip(), re.S)
-        if not m or m[1] not in shape["kinds"]:
-            raise Stop(f"a record in no form: `{one}` (its kind, one of {', '.join(sorted(shape['kinds']))}, then its values between brackets)")
+        m = re.fullmatch(r"(?:(\w+) )?\((.*)\)", one.strip(), re.S)
+        kind = m[1] or (next(iter(kinds)) if len(kinds) == 1 else None) if m else None
+        if not m or kind not in kinds:
+            raise Stop(f"a record in no form: `{one}` (its kind, one of {', '.join(sorted(kinds))}, then its values between brackets)")
         vals = split_top(m[2])
-        out.append(({"kind": m[1]}, f"w.rec({js(m[1])}, [{', '.join(host_value(v, cap, shape) for v in vals)}])"))
+        cols, order = kinds[kind], shape["types"].get(kind, [])
+        if len(vals) != len(cols):
+            raise Stop(f"{len(vals)} values where `{kind}` has {len(cols)} columns in `{one}`")
+        if sorted(order) == sorted(cols):
+            by = dict(zip(order, vals))
+            vals = [by[c] for c in cols]
+        out.append(({"kind": kind}, f"w.rec({js(kind)}, [{', '.join(kinded_value(v, cap, shape) for v in vals)}])"))
     return out
-
 
 
 def host_signature(text: str, sig: str) -> tuple[list[str], dict[str, list[str]]]:
@@ -2679,10 +2712,22 @@ def atom_hosted_test(action: str, lead: str, before: str, run_: str, answer: str
     call = f"w.call({js(act)}, [{', '.join(ins)}])"
     ans = answer.strip()
     if ans == "the instance does not start":
-        body.append(f"  await assert.rejects(() => {call}, /does not start/);")
+        body.append(f"  await assert.rejects(() => {call}, /{'does not start|Capability requirement' if shape.get('kinds') else 'does not start'}/);")
     else:
         body.append(f"  const out = await {call};")
-        if re.fullmatch(r"[a-z]+(?:-[a-z]+)+", ans):
+        if shape.get("kinds") and ans.startswith("the new "):
+            # an id the host supplies at the seam, written as the seam supplies it
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.equal(out.value.answer, {js(ans)});")
+        elif shape.get("kinds") and re.fullmatch(r"\(.*\)", ans) and len(alts) == 1:
+            # the one record the signature answers: its type's fields in the order of the entries, the values between brackets
+            name = next(iter(alts))
+            fields, vals = shape["types"].get(name.replace("_", " "), []), split_top(ans[1:-1])
+            if len(vals) != len(fields):
+                raise Stop(f"{len(vals)} values where `{name}` has {len(fields)} fields in `{ans}`")
+            body.append('  assert.equal(out.tag, "right");')
+            body.append("  assert.deepEqual(out.value.answer, { " + ", ".join(f"{f}: {kinded_value(v, cap, shape)}" for f, v in zip(fields, vals)) + " });")
+        elif re.fullmatch(r"[a-z]+(?:-[a-z]+)+", ans):
             body.append('  assert.equal(out.tag, "left");')
             body.append(f"  assert.equal(out.value.tag, {js(snake_camel(ans))});")
         elif ans == "an empty list":
@@ -2738,8 +2783,10 @@ def gen_atom_runs(page: Path, out: Path | None = None) -> tuple[str, list[str]]:
     # a store that exports `tables` beside `table` keeps two kinds of record: each cell's records say their kind
     store = out / f"{page.stem}.store.ts" if out else None
     store_text = store.read_text(encoding="utf-8") if store and store.exists() else ""
-    if re.search(r"^export const tables\b", store_text, re.M):
-        shape["kinds"] = set(re.findall(r'record: "(\w+)"', store_text))
+    # (or a store whose host allocates the id of its record, on a page that names no record by a name)
+    if re.search(r"^export const tables\b", store_text, re.M) or (not shape["named"] and re.search(r'allocated: "', store_text)):
+        shape["kinds"] = {m[1]: re.findall(r'field: "(\w+)"', m[2])
+                          for m in re.finditer(r'record: "(\w+)"[^\[]*columns:\s*\[(.*?)\]\s*,\s*read', store_text, re.S)}
     hosted = bool(shape["named"]) or bool(shape.get("kinds"))
     # an action the service does not hold is not printed: its tables stand on the page, and the file names them at its head
     service = out / f"{page.stem}.service.ts" if out else None
@@ -2759,6 +2806,9 @@ def gen_atom_runs(page: Path, out: Path | None = None) -> tuple[str, list[str]]:
         note = ("// Not built, so not printed: " + "; ".join(f"{a} ({n} runs)" for a, n in unbuilt.items()) + ". Their tables stand on the page.\n"
                 if unbuilt else "")
         head = (KINDED_HEAD if shape.get("kinds") else HOST_HEAD).replace("@STEM@", page.stem).replace("@NOT_BUILT@", note)
+        if shape.get("kinds") and not re.search(r"^export const tables\b", store_text, re.M):   # one table: `tables` holds none beside it
+            head = head.replace("import { plans, table, tables }", "import { plans, table }").replace(
+                "\nafter(end);", "\nconst tables: Record<string, any> = {};\nafter(end);", 1)
     else:
         head = ATOM_HEAD.replace("@STEM@", page.stem)
     return head + "\n" + "\n\n".join(tests) + "\n", stops
