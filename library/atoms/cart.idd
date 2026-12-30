@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Cart is a shopping cart: it holds what a person means to buy, one line per item, each line saying how many of the item and the price it had when it was added, and it adds the lines up to a total. A cart is opened in one currency, and every price on it and its total are whole numbers of that currency's smallest unit, such as cents for the euro, so adding them up never rounds. A line keeps the price it was added at even if the shop's price changes later, so the total moves only when a line is added, its quantity is changed, it is taken out, or the cart is cleared; to charge a new price, the line is taken out and the item added again. The cart decides nothing about what an item costs, whether it is in stock, what tax or delivery applies, whose cart it is, or how the purchase is paid for and becomes an order: each of those belongs to another pattern, which is why one cart can serve an online store, a café's open tab, a wholesale order and a booking alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-A shop lets a person gather what they mean to buy before they buy it, and the shape recurs wherever goods or services are sold: an online store's basket, a café's open tab, a wholesale order assembled line by line, a booking that collects tickets and extras before payment. The shape is constant — lines, each naming an item, how many of it, and the price it was offered at when it went in, and a total the lines add up to — and this atom is that and nothing more. It does not decide what an item costs, whether one is in stock, what tax or delivery applies, whose cart it is, or how the purchase is paid for and becomes an order; each of those belongs to a composing pattern, and declining them is what lets one cart serve an online store, a till and a booking system alike. Two decisions carry the weight. A line keeps the unit price taken when it was added, and nothing in the atom changes it afterwards, so the total moves only when a line is added, counted again, taken out or cleared, never because a price moved underneath it. And a cart holds at most one line per item, so how many of an item a cart holds is one quantity on one line.
-
-</details>
+Cart is a shopping cart, a basket or an open tab: it holds what a person means to buy, one line per item with how many of it and the price it had when it was added, and adds the lines up to a total. A cart is opened in one currency, and every price and the total are whole numbers of that currency's smallest unit, such as cents for the euro, so adding them up never rounds. A line keeps the price it was added at when the shop's price moves later; to charge the new price, the line is taken out and the item added again. What an item costs, stock, tax, delivery, whose cart it is and how it is paid for belong to other patterns, so one cart serves an online store, a café tab and a wholesale order alike.
 
 ## What it keeps
 
@@ -31,17 +24,10 @@ A shop lets a person gather what they mean to buy before they buy it, and the sh
 Identity 1: The atom MUST identify a cart by the cart id.
 Identity 2: The atom MUST identify a line by the line id.
 Identity 3: The atom MUST NOT reuse a cart id.
-Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT identify a line by the line's item reference.
-Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 8. Execution Contract Input 5 owns it.
-Deleted: Identity 9. Execution Contract Input 5 owns it.
 ```
 
 Term cart: a set of lines gathered toward one purchase, named by its cart id, with the currency their prices are counted in — a [Cart].
-
-NOTE: watch the order an atom forbids — [Read]'s answer comes in the order Operation 25 states, which stands in place of Execution Contract Read 5's default order, and any other order a cart is shown in is the composing pattern's (Non-goal 14).
 
 Term line: one item on a cart, named by its line id, with how many of the item it holds and the unit price taken when the line was added — a [Line].
 
@@ -63,17 +49,11 @@ Term positive count: a whole number, one or more.
 
 Term total: the sum, over every line the cart carries, of (quantity * unit price) — a [Total]; zero for a cart carrying no line, counted in the cart currency's minor unit, computed at each [Read] and never stored, exactly and without loss (Execution Contract Logic confinement 9).
 
-NOTE: watch a term entry's kind — the total is computed at each read and never stored, yet its term entry takes `Kind: Field`, as a stored field's does.
-
 #### Cart
-
-A set of lines gathered toward one purchase, named by its [Cart Id], with the [Currency] their prices are counted in; opened by [Open], changed by [Add], [Change Quantity], [Remove] and [Clear], never closed or removed by the atom.
 
 Kind: Type
 
 #### Cart Id
-
-The opaque string, immutable, that identifies a cart, allocated by the host at the seam on [Open], held to the string cap, never reused, never normalized, compared code point for code point (Execution Contract Logic confinement 22).
 
 Kind:       Field
 Field of:   Cart
@@ -81,15 +61,11 @@ Projection: cart_id
 
 #### Currency
 
-The unit of account a cart's prices and [Total] are counted in, such as a code from ISO 4217 (the International Organization for Standardization's standard for currency codes); set by [Open] from the accepted currencies, never changed, stored as supplied and compared code point for code point.
-
 Kind:       Field
 Field of:   Cart
 Projection: currency
 
 #### Total
-
-The sum, over every line a cart carries, of the line's [Quantity] times its [Unit Price], in the cart currency's minor unit, zero for a cart with no line; computed at each [Read], never stored.
 
 Kind:       Field
 Field of:   Cart
@@ -107,13 +83,9 @@ Term currency: the unit of account a cart's prices and total are counted in, suc
 
 #### Line
 
-One item on a cart, named by its [Line Id] and carrying the [Cart Id] of the cart it is on, its [Item Reference], its [Quantity] and the [Unit Price] taken when it was added; recorded by [Add], removed by [Remove] or [Clear].
-
 Kind: Type
 
 #### Line Id
-
-The opaque string, immutable, that identifies a line, allocated by the host at the seam on [Add], held to the string cap, never reused, never normalized, compared code point for code point (Execution Contract Logic confinement 22); an item removed and added again is a new line.
 
 Kind:       Field
 Field of:   Line
@@ -121,23 +93,17 @@ Projection: line_id
 
 #### Item Reference
 
-Names the item a line is for, with the options chosen for it (a size, a color, oat milk, a gift wrap), in the deployment's own scheme, so a flat white and a flat white with oat milk are two lines. Stored as supplied and compared code point for code point; whether it names a real item, with which options, is a catalog's question.
-
 Kind:       Field
 Field of:   Line
 Projection: item_reference
 
 #### Quantity
 
-How many of the item a line holds, a whole number of one or more; set by [Add], changed by [Change Quantity].
-
 Kind:       Field
 Field of:   Line
 Projection: quantity
 
 #### Unit Price
-
-The price of one of the item, options included: a whole number of the cart currency's minor unit, zero or more, supplied by the call that added the line from the composing pattern that prices the item. No action changes it.
 
 Kind:       Field
 Field of:   Line
@@ -162,8 +128,6 @@ Term cart action: [Add] | [Clear] | [Read] — the actions that name a cart by t
 
 Term line action: [Change Quantity] | [Remove] | [Read Line] — the actions that name a line by the line id.
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
 | a cart action or a line action | the id is blank, over the string cap or names nothing | [Not Known] | none (Operation 4, Operation 11) |
@@ -171,25 +135,7 @@ The case space, and the rule that owns each case:
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
-A deployment that accepts `"EUR"` and `"USD"`, exercising the rejection surface in one short sequence on cart `c9`, opened in euros:
-
-- `open("XYZ")` — rejected as [Invalid Currency].
-- `add(c9, "   ", 1, 500)` — rejected as [Invalid Item Reference]: the reference is blank.
-- `add(c9, "pen", 0, 500)` — rejected as [Invalid Quantity]; so is a quantity of 2.5.
-- `add(c9, "pen", 1, -100)` — rejected as [Invalid Price].
-- `add(c9, "   ", 0, -100)` — rejected as [Invalid Item Reference]: three refusals apply, and the one listed first on [Add]'s refuses line answers (Execution Contract Refusal 1).
-- `add(c9, "pen", 1, 500)` — accepted, line `l7`. A second `add(c9, "pen", 1, 450)` is rejected as [Already In Cart]: the caller changes `l7`'s quantity, or takes `l7` out and adds the pen again to take the new price.
-- `add(c9, "Pen", 1, 500)` — accepted as a different item, line `l8`: two item references are compared code point for code point.
-- `change_quantity(l7, 0)` — rejected as [Invalid Quantity]; a line leaves a cart by [Remove].
-- `remove(l7)` — ok. Then `change_quantity(l7, 2)` — rejected as [Not Known]: the line id is retired.
-- `add(c404, "pen", 1, 500)`, where no cart `c404` exists — rejected as [Not Known]; so is a blank cart id, one over the string cap, `C9` or `c9 ` where only `c9` exists: two cart ids are compared code point for code point, and none is normalized.
-- an [Add] to `c9` of an item reference 1,025 code points long, with quantity 1 and unit price 500 — rejected as [Invalid Item Reference]: the reference is over the string cap, 1,024 code points where the deployment declares none.
-
-This covers every refusal but [Cart Full], whose example stands under [Remove] (Operation 24), and [Storage Failure], which answers when the database refuses a write.
-
 #### Invalid Currency
-
-[Open]'s refusal of a blank [Currency], or of a [Currency] the deployment does not accept.
 
 Kind:       Member
 Member of:  the action rejection
@@ -198,16 +144,12 @@ Projection: invalid-currency
 
 #### Not Known
 
-The refusal of a [Cart Id] naming no cart, on [Add], [Clear] or [Read], or of a [Line Id] naming no line, on [Change Quantity], [Remove] or [Read Line]; a blank id, or one over the string cap, names nothing (Operation 4, Operation 11).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: not-known
 
 #### Invalid Item Reference
-
-[Add]'s refusal of a blank [Item Reference], or one over the string cap (Operation 5).
 
 Kind:       Member
 Member of:  the action rejection
@@ -216,16 +158,12 @@ Projection: invalid-item-reference
 
 #### Invalid Quantity
 
-The refusal of a [Quantity] on [Add], or a [New Quantity] on [Change Quantity], that is not a whole number of one or more.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-quantity
 
 #### Invalid Price
-
-[Add]'s refusal of a [Unit Price] that is not a whole number of zero or more.
 
 Kind:       Member
 Member of:  the action rejection
@@ -234,16 +172,12 @@ Projection: invalid-price
 
 #### Already In Cart
 
-[Add]'s refusal of an [Item Reference] the cart already carries a line for; the caller changes that line's quantity, or removes it and adds the item again.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: already-in-cart
 
 #### Cart Full
-
-[Add]'s refusal when the cart already holds as many lines as the line cap allows; the caller removes a line or opens another cart.
 
 Kind:       Member
 Member of:  the action rejection
@@ -252,18 +186,12 @@ Projection: cart-full
 
 #### Storage Failure
 
-The refusal [Open], [Add], [Change Quantity], [Remove] or [Clear] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Open
-
-#### Open
-
-Starts a cart: checks the [Currency] against the accepted currencies, records a cart carrying that currency and no line, answers the new [Cart Id].
 
 Kind: Operation
 
@@ -279,18 +207,12 @@ Operation 2: [Open] MUST record EXACTLY ONE cart carrying the cart id the seam s
 Operation 3: [Open] MUST answer the cart id.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
 | [Open] | currency accepted, database accepts | the cart id | one cart lands, carrying the currency and no line (Operation 2) |
 | [Open] | currency blank or not accepted | [Invalid Currency] | none (Operation 1) |
 
 ### Add
-
-#### Add
-
-Puts an item on a cart: records one [Line] carrying the new [Line Id] and the call's [Cart Id], [Item Reference], [Quantity] and [Unit Price], answers the new [Line Id]. An item already on the cart is refused (Operation 8).
 
 Kind: Operation
 
@@ -310,8 +232,6 @@ Operation 9: [Add] MUST record EXACTLY ONE line carrying the line id the seam su
 Operation 10: [Add] MUST answer the line id.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
 | [Add] | inputs valid, no line for the item, database accepts | the line id | one line lands, carrying the line id and the call's cart id, item reference, quantity and unit price; the cart's currency stands (Operation 9, Invariant 4.1) |
@@ -322,10 +242,6 @@ The case space, and the rule that owns each case:
 | [Add] | the cart already holds as many lines as the line cap allows | [Cart Full] | none (Operation 24) |
 
 ### Change Quantity
-
-#### Change Quantity
-
-Sets a line's [Quantity] to the [New Quantity], leaving its [Unit Price], [Item Reference] and cart as they are; a new quantity equal to the line's own writes nothing.
 
 Kind: Operation
 
@@ -342,8 +258,6 @@ Operation 14: IF the new quantity EQUALS the line's quantity THEN [Change Quanti
 Operation 15: [Change Quantity] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
 | [Change Quantity] | new quantity a positive count, different from the line's | ok | the quantity changes; the unit price, the cart id and the item reference stand (Operation 13, Invariant 2.1, Invariant 3.1, Invariant 3.2) |
@@ -352,17 +266,11 @@ The case space, and the rule that owns each case:
 
 #### New Quantity
 
-The quantity a [Change Quantity] call sets on a line, a whole number of one or more; not stored under this name.
-
 Kind:         Parameter
 Parameter of: Change Quantity
 Projection:   new_quantity
 
 ### Remove
-
-#### Remove
-
-Removes one [Line] from its cart; the [Line Id] is retired, never reused.
 
 Kind: Operation
 
@@ -377,19 +285,11 @@ Operation 16: [Remove] MUST remove the line.
 Operation 17: [Remove] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
 | [Remove] | the line is on a cart | ok | the line leaves the cart; its line id is retired (Operation 16, Execution Contract Logic confinement 16) |
 
-On a deployment that declares a line cap of 2, a cart `c10` carrying lines for `"pen"` and `"ink"`: `add(c10, "cap", 1, 100)` is rejected as [Cart Full] (Operation 24); [Remove] of either line, and the same call is then accepted.
-
 ### Clear
-
-#### Clear
-
-Removes every [Line] from a cart; the [Cart] stays, with its [Currency].
 
 Kind: Operation
 
@@ -404,17 +304,11 @@ Operation 18: [Clear] MUST remove EVERY line of the cart.
 Operation 19: [Clear] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
 | [Clear] | the cart exists | ok | every line leaves the cart and its line id is retired; the cart stays, its currency standing (Operation 18, Execution Contract Logic confinement 16, State 3, Invariant 4.1) |
 
 ### Read
-
-#### Read
-
-Answers a cart and changes nothing: its [Cart Id], its [Currency], every [Line] it carries, in the order of each line's recording commit, earliest first (Operation 25), with each line's [Line Id], [Item Reference], [Quantity] and [Unit Price], and its [Total].
 
 Kind: Operation
 
@@ -431,17 +325,11 @@ Operation 23: [Read] MUST NOT write.
 Operation 25: [Read] MUST answer the cart's lines in the order of each line's recording commit, earliest first (Execution Contract Order 1).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
 | [Read] | the cart exists | the cart id, the cart's currency, its lines in the order of their recording commits, and its total | none (Operation 21 through 23, Operation 25) |
 
 ### Read Line
-
-#### Read Line
-
-Answers one line by its [Line Id] and changes nothing: the line's [Line Id], [Cart Id], [Item Reference], [Quantity] and [Unit Price]. It is the read an app's referential integrity check makes on a line id (Bonds Key 26).
 
 Kind: Operation
 
@@ -455,8 +343,6 @@ read_line(line_id)
 Operation 26: [Read Line] MUST answer the line's line id, cart id, item reference, quantity AND unit price.
 Operation 27: [Read Line] MUST NOT write.
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the carts |
 |---|---|---|---|
@@ -493,21 +379,9 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-Two calls writing to one cart are serialized (Execution Contract Database 2): the later reads what the earlier committed. Two calls adding one item answer [Already In Cart] for the later, so the cart never carries two lines for one item (Invariant 1.1); two calls adding different items to a cart one line short of the line cap answer [Cart Full] for the later, so the cart never carries more lines than the line cap allows (Operation 24); and a [Clear] removes every line the cart carries at the commit that writes it, so a line landing after that commit is a line added to a cleared cart (Operation 18).
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). Where no other call changed the cart in between, a repeated [Add] answers [Already In Cart] where the first landed, and [Read] then shows the line and its [Line Id]; a repeated [Change Quantity] or [Clear] leaves the cart as the first left it; a repeated [Remove] answers [Not Known] where the first landed; a repeated [Open] records a second cart carrying no line. Where another call did change it, the repeat is decided afresh on what that call left (Execution Contract Database 2).
-
-### A price that moves after the add
-
-The line keeps the unit price taken at [Add] (Invariant 2.1). To charge an item's current price, a composing pattern removes the line and adds the item again: a new line, with a new [Line Id], at the new price. The earlier line's versions stay readable as they stood (Execution Contract Database 5).
-
 ### What undoes a write
 
-No action of the atom erases a record: [Remove] and [Clear] take a line off its cart and Execution Contract Database 5 keeps every earlier version of it readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). [Remove] undoes [Add], and so does [Clear], which takes every line off; [Add] of the same item undoes [Remove], recording a new line with a new line id (Operation 9, Execution Contract Logic confinement 16); [Change Quantity] undoes [Change Quantity], by a call carrying the quantity the line's earlier version holds (Execution Contract Database 5). [Add] of the lines [Clear] took off undoes [Clear], a line at a time, and no undo is owed for [Open], since State 3 keeps the cart and a cart carrying no line adds nothing to any total (Execution Contract Undo 4).
+[Remove] undoes [Add], and so does [Clear], which takes every line off; [Add] of the same item undoes [Remove], recording a new line with a new line id; [Change Quantity] undoes [Change Quantity] by a call carrying the quantity the line's earlier version holds (Execution Contract Database 5), and [Add] of the lines [Clear] took off undoes [Clear], a line at a time; no undo is owed for [Open], since State 3 keeps the cart (Execution Contract Undo 4).
 
 ## Optional
 
@@ -518,10 +392,6 @@ Capability requirement 3: The deployment MUST supply the accepted currencies PER
 Capability requirement 5: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 7: The deployment MAY declare the line cap PER Execution Contract Input 2.
-Deleted: Capability requirement 8. Execution Contract Logic confinement 13 owns it.
-Deleted: Capability requirement 9. Execution Contract Input 5 owns it.
-Deleted: Capability requirement 10. Execution Contract Logic confinement 22 owns it.
-Deleted: Capability requirement 11. Execution Contract Logic confinement 22 owns it.
 ```
 
 Term accepted currencies: the currencies the deployment sells in — the set [Open] checks a currency against.
@@ -534,8 +404,6 @@ Term line cap: the most lines a cart holds; 500 lines where a deployment declare
 
 ## Offers
 
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
-
 Term offer key: key cart id; carried by carts; calls Read.
 
 Term offer key: key line id; carried by lines; calls Read Line.
@@ -547,12 +415,10 @@ Non-goal 1: The atom MUST NOT price an item.
 Non-goal 2: The atom MUST NOT apply a discount.
 Non-goal 3: The atom MUST NOT apply a tax.
 Non-goal 4: The atom MUST NOT hold stock for a line.
-Deleted: Non-goal 5. Non-goal 4 owns it: the atom holds no stock for a line, and which pattern does is the app's choice.
 Non-goal 6: The atom MUST NOT take a payment.
 Non-goal 7: The atom MUST NOT turn a cart into an order.
 Non-goal 8: The atom MUST NOT close a cart.
 Non-goal 9: The atom MUST NOT hold a cart's owner.
-Deleted: Non-goal 10. Execution Contract Boundary 1 owns it.
 Non-goal 11: The atom MUST NOT convert a currency.
 Non-goal 12: The atom MUST NOT expire a cart.
 Non-goal 13: The atom MUST NOT merge two carts.
@@ -562,49 +428,70 @@ Non-goal 16: The atom MUST NOT read an item reference's options.
 Non-goal 17: The atom MUST NOT apply a delivery charge.
 ```
 
-NOTE: the owners — a pricing pattern *(forthcoming)* (Non-goal 1, 2; External check 1); a tax pattern *(forthcoming)* (Non-goal 3); a hold pattern (Non-goal 4); a payment pattern *(forthcoming)* (Non-goal 6); a checkout pattern *(forthcoming)* (Non-goal 7, 8, 13); the composing pattern that knows the shopper, such as one built on a session or a party pattern (Non-goal 9); [Product Catalog](./product-catalog.idd) (Execution Contract Boundary 1; Non-goal 16; External check 2); a currency pattern *(forthcoming)* (Non-goal 11); a cart-expiry pattern *(forthcoming)* (Non-goal 12); the composing pattern that shows the cart (Non-goal 14); a purchase-limit pattern *(forthcoming)* (Non-goal 15); a delivery pattern *(forthcoming)* (Non-goal 17).
-
-Where the atom breaks down: a purchase whose lines are priced in more than one currency; a cart whose prices must follow the catalog as it changes.
+NOTE: the owners — a pricing pattern *(forthcoming)* (Non-goal 1, 2; External check 1); a tax pattern *(forthcoming)* (Non-goal 3); a hold pattern (Non-goal 4); a payment pattern *(forthcoming)* (Non-goal 6); a checkout pattern *(forthcoming)* (Non-goal 7, 8, 13); [Product Catalog](./product-catalog.idd) (Execution Contract Boundary 1; Non-goal 16; External check 2); a currency pattern *(forthcoming)* (Non-goal 11); a cart-expiry pattern *(forthcoming)* (Non-goal 12); a purchase-limit pattern *(forthcoming)* (Non-goal 15); a delivery pattern *(forthcoming)* (Non-goal 17).
 
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply a unit price in the cart's currency.
 ```
 
-NOTE: composing patterns — [Product Catalog](./product-catalog.idd). Forthcoming: a checkout pattern and a pricing pattern.
-
 ## Example
 
-The same pattern in three domains. Amounts are whole numbers of the currency's minor unit, so `1999` in euros is €19.99.
+**Setting:** a deployment that accepts `"EUR"` and `"USD"` and declares a line cap of 4; amounts are whole cents, so 1999 is €19.99.
 
-### Online store
-
-A shop selling in euros opens a cart: `open("EUR")` answers [Cart Id] `c1`. The shopper adds two T-shirts at €19.99 — `add(c1, "tee-blue-m", 2, 1999)` answers [Line Id] `l1`, and the [Total] is 3998. A mug at €12.50 — `add(c1, "mug-white", 1, 1250)` answers `l2`; the total is 5248. The shopper wants three T-shirts — `change_quantity(l1, 3)`; the total is 7247. That evening the shop raises the T-shirt to €24.99; line `l1` keeps 1999 and the total stays 7247. The shopper takes the mug out — `remove(l2)`; the total is 5997. The shop's checkout reads the cart — three T-shirts at 1999, total 5997 — places its order, and clears the cart: `clear(c1)` leaves `c1` with no line and a total of 0.
-
-### Café tab
-
-A café opens a tab for table 4 in United States dollars — `open("USD")` answers `t4`. Two flat whites at $4.50 — `add(t4, "flat-white", 2, 450)` answers `l5` — and a croissant at $3.25 — `add(t4, "croissant", 1, 325)` answers `l6`: the total is 1225. A third flat white is ordered — `change_quantity(l5, 3)`; the total is 1675. Then a flat white with oat milk at $5.10 — `add(t4, "flat-white-oat", 1, 510)` answers `l10`, a second line beside `l5` at its own price, since an item reference names the item with its options; the total is 2185. The croissant goes back — `remove(l6)`; the total is 1860. At three o'clock the café's afternoon prices start; the tab's lines keep the prices they were taken at.
-
-### Wholesale order
-
-A distributor's buyer assembles an order of fasteners in yen, whose minor unit is the yen itself — `open("JPY")` answers `w1`. Five thousand bolts at ¥12 — `add(w1, "bolt-m8-40", 5000, 12)` answers `l9`; the total is 60000. Five thousand nuts at ¥4 — `add(w1, "nut-m8", 5000, 4)`; the total is 80000. The bolts go up to eight thousand — `change_quantity(l9, 8000)`; the total is 116000. A free sample kit — `add(w1, "sample-kit", 1, 0)` — is accepted at a unit price of zero, and the total stays 116000.
+| Run, in this order | Answer | The carts and lines after |
+|---|---|---|
+| `open("XYZ")` | invalid-currency | none |
+| `open("")` | invalid-currency: the currency is blank | none |
+| `open("EUR")` | c1 | cart c1 in `EUR`, no line |
+| `open("USD")` | c2 | cart c2 in `USD`, no line; c1 as before |
+| `read("c1")` | c1, `EUR`, no line, total 0 | as before |
+| `add("c1", "tee-blue-m", 2, 1999)` | l1 | line l1 on c1: tee-blue-m, 2 at 1999 |
+| `add("c1", "tee-blue-l", 1, 2199)` | l2 | line l2 on c1: tee-blue-l, 1 at 2199; an item with another option, at another price, is its own line |
+| `add("c1", "tee-blue-m", 1, 1999)` | already-in-cart | as before |
+| `add("c1", "TEE-BLUE-M", 1, 1999)` | l3 | line l3 on c1: `TEE-BLUE-M`, 1 at 1999; item references are compared code point for code point |
+| `add("c1", "sample-kit", 1, 0)` | l4 | line l4 on c1: sample-kit, 1 at 0; a free sample is a line at a price of zero |
+| `add("c1", "mug-white", 1, 1250)` | cart-full: c1 holds as many lines as the line cap allows | as before |
+| `add("c1", "tee-blue-m", 1, 1999)`, on the full cart | already-in-cart: listed before cart-full on the refuses line | as before |
+| `add("c1", "   ", 0, -100)` | invalid-item-reference: three refusals apply, and the one listed first answers | as before |
+| `add("c1", ` a reference of 1,025 code points `, 1, 500)` | invalid-item-reference: over the string cap, 1,024 code points where the deployment declares none | as before |
+| `add("c1", "mug-white", 0, 1250)` | invalid-quantity | as before |
+| `add("c1", "mug-white", 2.5, 1250)` | invalid-quantity | as before |
+| `add("c1", "mug-white", 1, -100)` | invalid-price | as before |
+| `add("c404", "mug-white", 1, 1250)` | not-known: no cart carries the id | as before |
+| `add("C1", "mug-white", 1, 1250)` | not-known: cart ids are compared code point for code point, and none is normalized | as before |
+| `add("", "mug-white", 1, 1250)` | not-known: the cart id is blank | as before |
+| `read("c1")` | c1, `EUR`, lines l1, l2, l3, l4 in the order they were recorded, total 8196 | as before |
+| `change_quantity("l1", 3)` | ok | l1 now 3 at 1999; c1 total 10195 |
+| `change_quantity("l1", 3)`, again | ok | as before, no write |
+| `change_quantity("l1", 0)` | invalid-quantity: a line leaves a cart by remove | as before |
+| `change_quantity("nope", 1)` | not-known | as before |
+| `read_line("l1")` | l1, c1, tee-blue-m, 3, 1999 | as before |
+| `read_line("")` | not-known: the line id is blank | as before |
+| `add("c1", "tee-blue-m", 3, 2499)`, after the shop raised the price | already-in-cart | as before: l1 keeps its 1999 |
+| `remove("l1")` | ok | l1 off c1 and its id retired; c1 holds l2, l3, l4; total 4198 |
+| `add("c1", "tee-blue-m", 3, 2499)` | l5 | line l5 on c1: tee-blue-m, 3 at 2499, a new line id at the new price; total 11695 |
+| `read("c1")` | c1, `EUR`, lines l2, l3, l4, l5 in the order they were recorded, total 11695 | as before |
+| `read_line("l1")` | not-known: the id is retired | as before |
+| `change_quantity("l1", 2)` | not-known | as before |
+| `remove("l1")`, again | not-known | as before |
+| `clear("c1")` | ok | c1 kept in `EUR` with no line; every line id retired |
+| `read("c1")` | c1, `EUR`, no line, total 0 | as before |
+| `clear("c1")`, again | ok | as before |
+| `add("c1", "mug-white", 1, 1250)` | l6 | line l6 on c1: mug-white, 1 at 1250, a line id no line has carried; total 1250 |
+| `open("EUR")`, the database refuses the write | storage-failure | as before |
+| `add("c1", "mug-white", 2, 1250)`, the database refuses the write | storage-failure | as before |
+| `read("c1")`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-Cart is a primitive with no regulatory anchor of its own. It inherits from:
-
-- **ISO 4217** — the codes a currency is commonly named by, and the minor unit every amount on a cart is counted in.
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving pricing, stock and checkout to concepts of their own.
-
-Rules on showing and confirming a price before a purchase, such as the Consumer Rights Directive (`2011/83/EU`), bind the checkout that composes this atom, not the cart.
+- The International Organization for Standardization, ISO 4217 (currency codes)
+- Daniel Jackson, *The Essence of Software*
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the carts and lines the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -626,8 +513,6 @@ Check 4.3: An auditor MUST find EVERY [Read] answer's total EQUALS the sum, over
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -637,8 +522,6 @@ External check 3: An auditor needing an item reference, a currency, a cart id an
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a cart; a line; a cart action; a line action; an auditor.
 
@@ -708,12 +591,24 @@ open: none
 ```
 
 ```
-Deleted: Capability requirement 4. Execution Contract Logic confinement 9 owns it.
-Deleted: Operation 20. Execution Contract Read 4 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 8. Execution Contract Input 5 owns it.
+Deleted: Identity 9. Execution Contract Input 5 owns it.
 Deleted: Identity 10. Execution Contract Logic confinement 22 owns it.
 Deleted: Identity 11. Execution Contract Logic confinement 22 owns it.
 Deleted: Identity 12. Execution Contract Logic confinement 22 owns it.
 Deleted: Identity 13. Execution Contract Logic confinement 22 owns it.
+Deleted: Operation 20. Execution Contract Read 4 owns it.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 9 owns it.
+Deleted: Capability requirement 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 9. Execution Contract Input 5 owns it.
+Deleted: Capability requirement 10. Execution Contract Logic confinement 22 owns it.
+Deleted: Capability requirement 11. Execution Contract Logic confinement 22 owns it.
+Deleted: Non-goal 5. Non-goal 4 owns it: the atom holds no stock for a line, and which pattern does is the app's choice.
+Deleted: Non-goal 10. Execution Contract Boundary 1 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 ```
 
 </details>
