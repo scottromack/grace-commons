@@ -600,6 +600,12 @@ The runs of change, with no setting:
 | (p1, America/Chicago, sunday) | `change("p1", "america/chicago", "sunday")` | unknown-time-zone | unchanged |
 | (p1, America/Chicago, sunday) | `change("p1", "America/Chicago", "someday")` | invalid-week-start | unchanged |
 
+The runs of change, with default place (time zone UTC, week start sunday):
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `change("p1", "UTC", "sunday")` | not-known | unchanged |
+
 The runs of read, with no setting:
 
 | Before | Run | Answer | After |
