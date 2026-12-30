@@ -35,7 +35,9 @@
     "test:xtdb:storm": "bash store/xtdb.sh run env STORM_WAVES=120 GRACE_STORE=xtdb tsx --import ./store/swap.mjs --test --test-concurrency=1 app/storm.test.ts",
     "screen:css": "tailwindcss -i screen/screen.css -o screen/screen.built.css --minify",
     "screen:watch": "tailwindcss -i screen/screen.css -o screen/screen.built.css --watch",
-    "screen": "tailwindcss -i screen/screen.css -o screen/screen.built.css --watch=always & GRACE_DEMO=1 GRACE_WATCH=1 bun --watch screen/serve.ts"
+    "screen": "tailwindcss -i screen/screen.css -o screen/screen.built.css --watch=always & GRACE_DEMO=1 GRACE_WATCH=1 bun --watch screen/serve.ts",
+    "test:e2e": "npm run screen:css && bash store/xtdb.sh run playwright test -c e2e/playwright.config.ts",
+    "test:e2e:staging": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "@bigskysoftware/paxi-js": "0.0.1",
@@ -51,6 +53,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/cli": "4.3.5",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15"
