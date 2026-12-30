@@ -19,7 +19,7 @@ Durable Intent is the account a regulated action leaves of something it cannot t
 <details markdown="block">
 <summary>WHY</summary>
 
-An irreversible act and its account are two writes no transaction spans, because the library's rule since 2026-08-27 is that an atomic set may not contain a write the host cannot take back; the order intent, act, outcome therefore leaves two reachable partials, an intent no act followed and the act committed with its record owed. This atom owns the two writes, the rule that one invocation has one standing closing (*Which closing stands*) and the position every code carries; the clean-up of the partial and a person's part belong to the atoms that follow this atom's records by key, each keeping its own rules for what it does with them.
+An irreversible act and its account are two writes no transaction spans, because the library's rule is that an atomic set may not contain a write the host cannot take back; the order intent, act, outcome therefore leaves two reachable partials, an intent no act followed and the act committed with its record owed. This atom owns the two writes, the rule that one invocation has one standing closing (*Which closing stands*) and the position every code carries; the clean-up of the partial and a person's part belong to the atoms that follow this atom's records by key, each keeping its own rules for what it does with them.
 
 The defaults sit together, well inside the start conditions over these settings ([Sweep](./sweep.idd)'s closure window 1, settling period 1 and closure latency 1, and this pattern's own invocation completion bound 2), with the clock allowance at its default of 1 second (Execution Contract Logic confinement 18). Lease spend is (2 × 2) + (2 × 2) + 5 + (10 × 1) = 23 seconds, under the 60-second invocation completion bound. The sweep's lease spend is 13 seconds plus one act probe, under the 60-second closure latency for any probe under 47 seconds. The run floor is max(60, 60 + 2) + 60 = 122 seconds, under the 10-minute run bound. Sweep's WHY carries the arithmetic of worst closure and the retention floor, which the 90-day retention period clears. A deployment overrides any of them, and the start check still refuses an override that breaks a condition.
 
@@ -533,6 +533,7 @@ Primitive policy 13: [Open] MUST refuse invalid-request for an act whose intent 
 Primitive policy 13a: IF the largest record of any kind in the bindings table, sized as Primitive policy 12 sizes a largest record, on the settings the start reads, EXCEEDS the substrate's max payload size THEN the instance MUST NOT start.
 Primitive policy 13b: IF a kind's service identity, on the settings the start reads, DOES NOT EQUAL none AND the rebuild at the start finds two open intents of the kind on one `(kind, act key)` THEN the instance MUST NOT start (sequence high water 3, Execution Contract Logic confinement 17).
 Primitive policy 13c: IF a kind's service identity, on the settings the start reads, DOES NOT EQUAL none THEN the composition MUST NOT read the journal for the rebuild at the start BEFORE journal write bound has elapsed since the process restart (sequence high water 3, Capability requirement 8).
+Primitive policy 13d: IF the rebuild at the start finds a record that stands whose action reference IS NOT IN the vocabulary of any kind of the bindings table THEN the instance MUST NOT start (Primitive policy 46, Primitive policy 48, Execution Contract Input 6, Execution Contract Logic confinement 17).
 Primitive policy 14: An action signature MUST NOT take now.
 Primitive policy 15: [Open] MUST use now for three comparisons alone: the age of an open intent against recording instant under clock allowance, at step 1 and at step 3, the retention drop of sequence high water 5, and the advance of the mark under settle bound (sequence high water 2).
 Primitive policy 15a: [Close], [Refuse] and [Read Invocation] MUST use now for the retention drop of sequence high water 5 and the advance of the mark under settle bound alone (sequence high water 2).
@@ -800,10 +801,10 @@ Check 2.1: For EVERY elapsed intent inside the horizon, two closing records, eac
 Check 2.2: For EVERY elapsed intent inside the horizon, two `<kind>.intended` records MUST NOT carry the intent's invocation id.
 Check 2.3: Two intents MUST NOT stand open on one `(kind, act key)` at any reading inside the check horizon of the earlier, for a kind whose service identity, on the settings of the start the reading falls under, DOES NOT EQUAL none.
 Check 2.4: An auditor MUST read supersession transitively PER the section titled Which closing stands and count every closing the reading reaches as one closing.
-Check 2.5: An auditor MUST read EVERY outcome as EXACTLY ONE OF the three outcome shapes.
-Check 2.6: An auditor MUST report an outcome matching no outcome shape as a failure to conform.
+Check 2.5: An auditor MUST read EVERY outcome whose intent is inside the horizon as EXACTLY ONE OF the three outcome shapes.
+Check 2.6: An auditor MUST report an outcome whose intent is inside the horizon and which matches no outcome shape as a failure to conform.
 ```
-Term outcome shape: recovery absent with actor reference set to the intent's actor reference; recovery set to true with resolving actor, actor reference set to resolving actor, acting actor reference set to the intent's actor reference, whether or not a `<kind>.recovery_intended` precedes it; recovery set to true without resolving actor, actor reference set to the service identity, acting actor reference set to the intent's actor reference, preceded by one or more `<kind>.recovery_intended` naming the same invocation id.
+Term outcome shape: recovery absent with actor reference set to the intent's actor reference; recovery set to true with resolving actor, actor reference set to resolving actor, acting actor reference set to the intent's actor reference, whether or not a `<kind>.recovery_intended` precedes it; recovery set to true without resolving actor, actor reference set to the service identity of the start the record was written under (External check 8), acting actor reference set to the intent's actor reference, preceded by one or more `<kind>.recovery_intended` naming the same invocation id.
 
 #### External checks
 
@@ -949,10 +950,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2026-12-27 — Final Critique 36, a delta round, frozen at 997d14a0 — foundational count 3, not clean
-foundational: 2026-12-27 — Final Critique 36 — Check 2.3 judged a reading inside the horizon by the earlier intent's retention end, which a read on a clock ahead by the allowance reaches an allowance sooner, so a conforming [Open] could open a second intent while a check on the substrate's stamps still found the first inside its horizon (Check 2.3, Term horizon, check horizon)
-foundational: 2026-12-27 — Final Critique 36 — Primitive policy 46 had the vocabulary declare the enumerated outcome refs while Term bindings table gave the kind's outcome refs, so two lists held one purpose and a build could classify or write an outcome ref the other list lacked (Primitive policy 46 and 48)
-foundational: 2026-12-27 — Final Critique 36 — Term act closings said no reader needs a closing past its intent's horizon while sequence high water 5 holds a closing until its own, later, retention end and open step 3.9a reads it there, so one build opened a second invocation of a non-repeatable act that another answered act-landed (Term act closings, sequence high water 5, open step 3.9a)
+last gate: 2026-12-29 — Final Critique 37, a delta round, frozen at 0a4ce3d9 — foundational count 1, not clean
+foundational: 2026-12-29 — Final Critique 37 — nothing barred a deployment from withdrawing or renaming an outcome ref of a kind at a restart while records naming it stand, and Primitive policy 48 classifies a record as an outcome by membership in the kind's current outcome refs, so the rebuild reads a standing outcome as no closing, reopens its invocation, and a second [Open] runs the irreversible act again (Primitive policy 46, Primitive policy 48, open step 3.9a)
 retired labels: 7
 open: none
 ```

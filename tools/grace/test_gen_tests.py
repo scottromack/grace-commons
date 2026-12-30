@@ -5,7 +5,9 @@ test for each world of each case-table row, the database's rows listed as the ru
 clause in no form and for a row the guards answer otherwise; one property test for each Check, and the stop for
 a Check in no form. Then List's (build: List lowers by form): an OR guard's two firing worlds and its boundary,
 an answer member that is no refusal, a union member with its fields, a value that is no string, the key minted
-twice, and the read the service takes named from the record.
+twice, and the read the service takes named from the record. Then Reaction's (unit `atom: Reaction, near zero prose by
+the template, and its tests printed from its table of runs`): the tests printed from the page's tables of runs, each
+form of a cell, and the stop for a cell in no form.
 
     python3 tools/grace/test_gen_tests.py
 """
@@ -120,6 +122,58 @@ def app_tests() -> list[str]:
             _, st = GT.gen_app(p)
             if not st:
                 fails.append(f"the app: {why} did not stop the generation")
+    return fails
+
+
+def atom_runs_tests() -> list[str]:
+    """An atom's tests, one for each row of the tables of runs under its Example section (unit `atom: Reaction, near zero
+    prose by the template, and its tests printed from its table of runs`): Reaction's page prints the file the demo holds,
+    each row a test named in plain words, and a cell in no form stops the generation at its row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "reaction.idd"
+    src, stops = GT.gen_atom_runs(page)
+    held = (ROOT / "demos" / "todo" / "reaction" / "reaction.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"reaction: stops {stops}")
+    if src != held:
+        fails.append("reaction: the page prints another file than demos/todo/reaction/reaction.test.ts holds")
+    for want, why in (
+            ('const out = await w.call("lookUp", ["ana", "post-41"]);', "an action of two words by its camel-case name"),
+            ('await World.make({ reactionSet: ["like", "love", "angry"], itemCap: 1 });', "two settings of a lead-in, a list and a number"),
+            ('personCap: 1000000', "a number written with commas"),
+            ('"x".repeat(1025)', "a string one over the cap, the cap read from the page"),
+            ('{ reactionName: "angry", tally: 1 }', "an answer's element, the fields from the signature"),
+            ('firstReactedInstant: "2026-12-01T00:00:00Z"', "a date, that day's midnight, UTC"),
+            ('firstReactedInstant: NOW', "now, the clock reading of the call"),
+            ('assert.deepEqual(await w.state(), before);', "`unchanged`, the records and the commits as they were")):
+        if want not in src:
+            fails.append(f"reaction: missing {why}: {want}")
+    for t in re.findall(r'^test\((".*?"), async', src, re.M):
+        if not t.startswith('"given ') or re.search(r"(?:Operation|Check|Key) \d|case row|\bfires\b", t):
+            fails.append(f"reaction: a name that is no given, when, then, or carries a label: {t[:80]}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| none | `react(\"ana\", \"post-41\", \"like\")` | ok | (ana, post-41, like, now, held) |",
+                 "| none | `react(\"ana\", \"post-41\", \"like\")` | ok | (ana, post-41, like, now) |", "a record with a field short"),
+                ("| (ana, post-41, like, 2026-12-01, held) | `react(\"ana\", \"post-41\", \"like\")` | ok | unchanged |",
+                 "| (ana, post-41, like, 2026-12-01, kept) | `react(\"ana\", \"post-41\", \"like\")` | ok | unchanged |", "a status no value set holds"),
+                ("| (ana, post-41, like, 2026-12-01, held) | `react(\"ana\", \"post-41\", \"like\")` | ok | unchanged |",
+                 "| (ana, post-41, like, last week, held) | `react(\"ana\", \"post-41\", \"like\")` | ok | unchanged |", "an instant in no form"),
+                ("| none | `react(\"ana\", \"post-41\", \"wow\")` | invalid-reaction-name | unchanged |",
+                 "| none | `react(\"ana\", \"post-41\", \"wow\")` | a fine thing | unchanged |", "an Answer in no form"),
+                ("| (ana, post-41, like, 2026-12-01, held) | `count(\"\")` |", "| (ana, post-41, like, 2026-12-01, held) | `tally(\"\")` |", "a Run in no form"),
+                ("| none | `react(\"ana\", \"   \", \"like\")` |", "| none | `react(\"ana\", \"   \")` |", "an input short"),
+                ("The runs of react, with reaction set like, love, angry; item cap 3:", "The runs of react, with colour set blue; item cap 3:", "a setting in no form")):
+            p = Path(d) / "reaction.idd"
+            if old not in text:
+                fails.append(f"reaction: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            _, st = GT.gen_atom_runs(p)
+            if not st:
+                fails.append(f"reaction: {why} did not stop the generation")
     return fails
 
 
@@ -306,6 +360,7 @@ def main() -> int:
         pass
     fails += list_checks()
     fails += app_tests()
+    fails += atom_runs_tests()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()

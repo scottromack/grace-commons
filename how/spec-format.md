@@ -239,6 +239,16 @@ An app's `## Example` holds, for each action of the Actions table that has runs,
 
 A row says nothing that no rule of the page says: a row that would be a new rule is not written here.
 
+An atom's `## Example` holds the same, for each action that has runs, under the paragraph that says how a record, an instant and `now` are written and with no heading of its own (the action's own section carries that name above): a lead-in `The runs of <action>, with <setting>[; <setting>]:` (`with no setting:` where the defaults stand) and one table of runs, four columns headed Before, Run, Answer and After, one test for each row (`tools/grace/gen_tests.py` prints them to the atom's own test file, run through the runner and the store `GRACE_STORE` names, on the atom's own service, table and read plans). A second table under its own lead-in names the setting once. The forms of each cell, a cell in no form stopping the generation at its row:
+
+| Part | Form | Example |
+|---|---|---|
+| Setting | the name of a Term the page's Capability requirements say a deployment MAY declare, and its value, a whole number (commas allowed) or a list of words | `person cap 2`, `reaction set like, love, angry` |
+| Before | `none`, or records joined by `; `, each its field values between brackets, in the order of the fields' entries, the fields' own words: a string, an instant (`now`, the clock reading of the call, or a date, that day's midnight, UTC) and a member of a value set | `(ana, post-41, like, 2026-12-01, held); (bo, post-41, angry, now, held)` |
+| Run | `<action>(<inputs>)`, in the order of the action's signature: a quoted string, `not a string`, or `a string one over the cap` | `react("ana", "post-41", "like")` |
+| Answer | `ok`, a refusal's tag, `an empty list`, or the elements of a list answer joined by `, `, the fields of an element joined by a space | `already-reacted`, `angry 1, like 2` |
+| After | `unchanged` (the records as they were, and no commit made by the call) or the records the store holds then, as in Before | `(ana, post-41, like, now, held)` |
+
 ### Rule families
 
 A rule's label names its family, which is the heading's own words where they agree and the family's where they differ: the family of *Identity model* is `Identity`, so its rules are `Identity 1` and on. A family the table lists names a rule wherever the rule stands in the tree order (the section titled *The parser reads by form*); the column *Heading it labels* keeps the heading each family takes its name from.

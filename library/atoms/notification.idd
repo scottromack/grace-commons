@@ -46,7 +46,7 @@ Term payload: the opaque content the notification carries — a [Payload]; where
 
 Term delivery outcome: what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in, as that pattern's records hold it for a pending notification, or the value none where its delivery window ended with none recorded (Operation 13, Operation 14b), a pending notification whose delivery window has not ended and whose records hold none having no delivery outcome yet, which a rule reads as blank (Composition note 13, Composition note 14, Composition note 15); each delivery outcome, none included, other than confirmed receipt, is one the deployment's declared fail-versus-expire policy names for failing, for expiring or for neither (Non-goal 5, Capability requirement 8); the atom keeps none of these (State 2).
 
-Term delivery window: the time a composing pattern gives a delivery attempt of a pending notification, which the composing pattern owns (Operation 14b).
+Term delivery window: the time a composing pattern gives a pending notification to reach a delivery outcome, a delivery attempt made or not, which the composing pattern owns, its start included (Operation 14b).
 
 Term confirmed receipt: the delivery outcome a composing pattern's records hold where its transport confirmed the payload's receipt, the one outcome a composing pattern calls [Deliver] for (Composition note 11) and the fail-versus-expire policy names for none of failing, expiring and neither (Capability requirement 8).
 
@@ -482,10 +482,11 @@ Capability requirement 4: The deployment MUST supply the notification records PE
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 6: The deployment MUST NOT change the string cap for the life of the instance, a restart included, this rule standing in place of the change Execution Contract Input 2 lets a cap take at a later start (Execution Contract Logic confinement 17).
 Deleted: Capability requirement 7. Execution Contract Conformance 9 owns it.
-Capability requirement 8: The deployment MUST declare the deployment's fail-versus-expire policy, naming EVERY delivery outcome, none included, other than confirmed receipt, for EXACTLY ONE of failing, expiring and neither, and naming confirmed receipt for none of the three (Execution Contract Logic confinement 15, Execution Contract Logic confinement 17).
+Capability requirement 8: The deployment MUST declare the deployment's fail-versus-expire policy, naming EVERY delivery outcome, none included, other than confirmed receipt, for EXACTLY ONE OF failing, expiring and neither, and naming confirmed receipt for none of the three (Execution Contract Logic confinement 15, Execution Contract Logic confinement 17).
 Capability requirement 9: The deployment MUST supply at the seam a notification id no notification has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 10: The deployment MAY declare the assurance level ONLY IF the assurance level EQUALS `high-assurance` OR the assurance level EQUALS `standard`.
 Capability requirement 11: A high-assurance deployment MUST declare the receiver of the alert Deliver persistence 4 raises.
+Capability requirement 12: The deployment MUST NOT change the one of failing, expiring and neither that the declared fail-versus-expire policy names for a delivery outcome the policy has named, a restart included, this rule standing in place of the change Execution Contract Logic confinement 17 lets a setting take at a later start (Capability requirement 8).
 ```
 
 #### Now
@@ -551,7 +552,7 @@ Composition note 3: A composing pattern MUST own who is notified.
 Composition note 4: A composing pattern MUST own the transport.
 Composition note 5: A composing pattern needing at-most-once notification MUST guard [Create] with an idempotency pattern.
 Composition note 6: A composing pattern MUST own a payload's retention.
-Composition note 8: A composing pattern MUST call [Fail] for each delivery outcome the deployment's declared fail-versus-expire policy names for failing, and [Expire] for each delivery outcome the declared policy names for expiring (State 1, Operation 14, Capability requirement 8).
+Composition note 8: A composing pattern MUST call [Fail] for each pending notification whose delivery outcome the deployment's declared fail-versus-expire policy names for failing, and [Expire] for each pending notification whose delivery outcome the declared policy names for expiring (State 1, Operation 14, Capability requirement 8).
 Composition note 9: A composing pattern MUST NOT call [Fail] or [Expire] for a delivery outcome the declared fail-versus-expire policy names for neither, which leaves the notification pending (State 1, Operation 14, Capability requirement 8).
 Composition note 10: A composing pattern MUST NOT retry a delivery attempt of a pending notification, a second attempt beside the first included (Non-goal 4, State 12, Term delivery outcome, Composition note 8, Composition note 9).
 Composition note 11: A composing pattern MUST call [Deliver] for a pending notification whose delivery outcome EQUALS confirmed receipt (Composition note 4, Operation 10).
@@ -560,6 +561,7 @@ Composition note 13: A composing pattern MUST NOT call [Deliver] for a pending n
 Composition note 14: A composing pattern MUST NOT call [Fail] for a pending notification whose delivery outcome IS NOT IN the failing outcomes (Composition note 8, Capability requirement 8).
 Composition note 15: A composing pattern MUST NOT call [Expire] for a pending notification whose delivery outcome IS NOT IN the expiring outcomes (Composition note 8, Capability requirement 8).
 Composition note 16: A composing pattern MUST own the interval between a delivery outcome and the terminal transition for the outcome (Composition note 8, Composition note 11).
+Composition note 17: A composing pattern MUST NOT read a delivery outcome recorded after the delivery window ended as replacing the value none (Operation 14b, Composition note 8, Composition note 11).
 ```
 
 NOTE: composing patterns — a fanout pattern and a preference-aware fanout pattern.
@@ -705,7 +707,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-12-11` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -713,9 +715,12 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-12-11
+status: doing
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded, as the setting takes the one form, with its bound and its default; Capability requirement 1 and 7 retired to their homes, Execution Contract Logic confinement 11 and Conformance 9), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (notification.als, notification.tla and their twins) are left as they were
-last gate: 2026-12-11 — Final Critique 26, a delta round, frozen at eb06d338 — foundational count 0, clean
+last gate: 2026-12-29 — Final Critique 27, a delta round, frozen at 33949924 — foundational count 3, not clean
+foundational: 2026-12-29 — Final Critique 27 — nothing barred a deployment from changing, at a restart, what the fail-versus-expire policy names a delivery outcome for, so Deliver persistence 2 obliged a retry of [Fail] that Composition note 14 forbade and Composition note 8 turned into [Expire], and an auditor reading the declaration now read a policy that was not in force at an earlier terminal transition (Capability requirement 8, Deliver persistence 2, Composition note 8, Composition note 14, External check 1)
+foundational: 2026-12-29 — Final Critique 27 — no rule said whether a delivery outcome recorded after the delivery window ended replaces the value none, so one composing pattern called [Expire] for none and another called [Deliver] for the late confirmed receipt, and one transport trace gave two terminal statuses (Term delivery outcome, Operation 14b, Composition note 8, Composition note 11)
+foundational: 2026-12-29 — Final Critique 27 — Term delivery window was the time given a delivery attempt, so a notification no attempt was made for had no window to end, and one build called [Expire] for it (Operation 13) and another read its outcome as blank and left it pending (Composition note 15)
 
 retired labels: 34
 open: none
