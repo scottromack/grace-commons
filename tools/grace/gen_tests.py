@@ -1711,6 +1711,7 @@ class Stand {{
   clock = Date.parse("2026-11-30T12:00:00Z");
   n = 0;
   people = new Map<string, {{ email: string; password: string; actor: string }}>();
+  sessions = new Map<string, {{ token: string; at: number }}>();
   lists = new Map<string, {{ id: string; author: string }}>();
   tasks = new Map<string, {{ list: string; id: string }}>();
   invs = new Map<string, {{ token: string; id: string }}>();
@@ -1728,14 +1729,20 @@ class Stand {{
     const sent: any[] = [];
     this.ok(await act(this.s, this.deps(), "request sign up", null, {{ email }}, (m) => sent.push(m)));
     const link = sent.pop();
-    this.ok(await act(this.s, this.deps(), "finish sign up", null,
+    const issued = this.ok(await act(this.s, this.deps(), "finish sign up", null,
       {{ "actor id": link.actorId, "link token": link.token, email, password, "user name": name }}));
     this.people.set(name, {{ email, password, actor: link.actorId }});
+    this.sessions.set(name, {{ token: issued.value.sessionTokenDigest, at: this.clock }});
   }}
-  /** a session of the person, signed in as of now (a session of an hour ago may have ended) */
+  /** a session of the person: the one held, from sign up on, while the clock stands where it was issued; once the clock has
+   *  moved it may have ended, and the person signs in again. A sign in is a password's slow hash, so none is made twice */
   async session(name: string): Promise<string> {{
+    const held = this.sessions.get(name);
+    if (held?.at === this.clock) return held.token;
     const p = this.people.get(name)!;
-    return this.ok(await act(this.s, this.deps(), "sign in", null, {{ email: p.email, password: p.password }})).value.sessionTokenDigest;
+    const token: string = this.ok(await act(this.s, this.deps(), "sign in", null, {{ email: p.email, password: p.password }})).value.sessionTokenDigest;
+    this.sessions.set(name, {{ token, at: this.clock }});
+    return token;
   }}
   async has(name: string, list: string): Promise<void> {{
     await this.person(name);
