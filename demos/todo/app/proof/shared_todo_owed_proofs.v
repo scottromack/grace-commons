@@ -1,7 +1,7 @@
 (* Generated from library/apps/shared-todo/index.md by tools/grace/lower_app.py --step-rocq; never edited. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List.
-Require Import grace.shared_todo_seam grace.shared_todo_runner grace.shared_todo_owed owed_form shared_todo_owed_statements.
+Require Import grace.shared_todo_seam grace.shared_todo_runner grace.shared_todo_owing owed_form shared_todo_owed_statements.
 Import ListNotations. Open Scope string_scope.
 
 Theorem owed_invitationAccept_other_holds : owed_invitationAccept_other.
@@ -191,4 +191,124 @@ Print Assumptions owed_credentialVerify_appPermission49_takes_holds.
 Theorem owed_credentialVerify_appPermission49_supplies_holds : owed_credentialVerify_appPermission49_supplies.
 Proof. unfold owed_credentialVerify_appPermission49_supplies. owed_proof. Qed.
 Print Assumptions owed_credentialVerify_appPermission49_supplies_holds.
+
+Theorem owed_listDeleteList_calls_holds : owed_listDeleteList_calls.
+Proof. unfold owed_listDeleteList_calls. intros rt inputs answer. unfold owedAfterListDeleteList. owed_end_equal. Qed.
+Print Assumptions owed_listDeleteList_calls_holds.
+
+Theorem owed_listDeleteList_key_holds : owed_listDeleteList_key.
+Proof. unfold owed_listDeleteList_key. intros rt inputs answer. unfold owedAfterListDeleteList. owed_end_key inputs 0. Qed.
+Print Assumptions owed_listDeleteList_key_holds.
+
+Theorem owed_listDeleteList_on_end_holds : owed_listDeleteList_on_end.
+Proof. unfold owed_listDeleteList_on_end. intros rt inputs answer. unfold owedAfterListDeleteList. owed_end_on_end. Qed.
+Print Assumptions owed_listDeleteList_on_end_holds.
+
+Theorem owed_taskDeleteListTasks_calls_holds : owed_taskDeleteListTasks_calls.
+Proof. unfold owed_taskDeleteListTasks_calls. intros rt inputs answer. unfold owedAfterTaskDeleteListTasks. owed_end_equal. Qed.
+Print Assumptions owed_taskDeleteListTasks_calls_holds.
+
+Theorem owed_taskDeleteListTasks_keys_holds : owed_taskDeleteListTasks_keys.
+Proof. unfold owed_taskDeleteListTasks_keys. intros rt inputs answer. unfold owedAfterTaskDeleteListTasks. owed_end_equal. Qed.
+Print Assumptions owed_taskDeleteListTasks_keys_holds.
+
+Theorem owed_taskDeleteListTasks_none_holds : owed_taskDeleteListTasks_none.
+Proof. unfold owed_taskDeleteListTasks_none. intros rt inputs answer H. unfold owedAfterTaskDeleteListTasks. owed_end_none H. Qed.
+Print Assumptions owed_taskDeleteListTasks_none_holds.
+
+Theorem owed_taskDeleteListTasks_on_end_holds : owed_taskDeleteListTasks_on_end.
+Proof. unfold owed_taskDeleteListTasks_on_end. intros rt inputs answer. unfold owedAfterTaskDeleteListTasks. owed_end_on_end. Qed.
+Print Assumptions owed_taskDeleteListTasks_on_end_holds.
+
+Theorem owed_credentialRevoke_calls_holds : owed_credentialRevoke_calls.
+Proof. unfold owed_credentialRevoke_calls. intros rt inputs answer. unfold owedAfterCredentialRevoke. owed_end_equal. Qed.
+Print Assumptions owed_credentialRevoke_calls_holds.
+
+Theorem owed_credentialRevoke_key_holds : owed_credentialRevoke_key.
+Proof. unfold owed_credentialRevoke_key. intros rt inputs answer. unfold owedAfterCredentialRevoke. owed_end_key inputs 0. Qed.
+Print Assumptions owed_credentialRevoke_key_holds.
+
+Theorem owed_credentialRevoke_on_end_holds : owed_credentialRevoke_on_end.
+Proof. unfold owed_credentialRevoke_on_end. intros rt inputs answer. unfold owedAfterCredentialRevoke. owed_end_on_end. Qed.
+Print Assumptions owed_credentialRevoke_on_end_holds.
+
+Theorem owed_after_listDeleteList_holds : owed_after_listDeleteList.
+Proof. unfold owed_after_listDeleteList. owed_dispatch. Qed.
+Print Assumptions owed_after_listDeleteList_holds.
+
+Theorem owed_after_taskDeleteListTasks_holds : owed_after_taskDeleteListTasks.
+Proof. unfold owed_after_taskDeleteListTasks. owed_dispatch. Qed.
+Print Assumptions owed_after_taskDeleteListTasks_holds.
+
+Theorem owed_after_credentialRevoke_holds : owed_after_credentialRevoke.
+Proof. unfold owed_after_credentialRevoke. owed_dispatch. Qed.
+Print Assumptions owed_after_credentialRevoke_holds.
+
+Theorem owed_after_invitationAccept_holds : owed_after_invitationAccept.
+Proof. unfold owed_after_invitationAccept. owed_dispatch. Qed.
+Print Assumptions owed_after_invitationAccept_holds.
+
+Theorem owed_after_credentialVerify_holds : owed_after_credentialVerify.
+Proof. unfold owed_after_credentialVerify. owed_dispatch. Qed.
+Print Assumptions owed_after_credentialVerify_holds.
+
+Theorem owed_after_other_holds : owed_after_other.
+Proof. unfold owed_after_other. owed_dispatch_other. Qed.
+Print Assumptions owed_after_other_holds.
+
+Theorem owed_unnamed_invitationAccept_accept_holds : owed_unnamed_invitationAccept_accept.
+Proof. unfold owed_unnamed_invitationAccept_accept. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_invitationAccept_accept_holds.
+
+Theorem owed_unnamed_invitationAccept_acceptAndSignUp_holds : owed_unnamed_invitationAccept_acceptAndSignUp.
+Proof. unfold owed_unnamed_invitationAccept_acceptAndSignUp. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_invitationAccept_acceptAndSignUp_holds.
+
+Theorem owed_unnamed_invitationAccept_unnamed_holds : owed_unnamed_invitationAccept_unnamed.
+Proof. unfold owed_unnamed_invitationAccept_unnamed. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_invitationAccept_unnamed_holds.
+
+Theorem owed_unnamed_invitationAccept_other_arm_holds : owed_unnamed_invitationAccept_other_arm.
+Proof. unfold owed_unnamed_invitationAccept_other_arm. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_invitationAccept_other_arm_holds.
+
+Theorem owed_unnamed_credentialVerify_signIn_holds : owed_unnamed_credentialVerify_signIn.
+Proof. unfold owed_unnamed_credentialVerify_signIn. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_signIn_holds.
+
+Theorem owed_unnamed_credentialVerify_signInWithAProvider_holds : owed_unnamed_credentialVerify_signInWithAProvider.
+Proof. unfold owed_unnamed_credentialVerify_signInWithAProvider. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_signInWithAProvider_holds.
+
+Theorem owed_unnamed_credentialVerify_finishSignUp_holds : owed_unnamed_credentialVerify_finishSignUp.
+Proof. unfold owed_unnamed_credentialVerify_finishSignUp. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_finishSignUp_holds.
+
+Theorem owed_unnamed_credentialVerify_acceptAndSignUp_holds : owed_unnamed_credentialVerify_acceptAndSignUp.
+Proof. unfold owed_unnamed_credentialVerify_acceptAndSignUp. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_acceptAndSignUp_holds.
+
+Theorem owed_unnamed_credentialVerify_finishReset_holds : owed_unnamed_credentialVerify_finishReset.
+Proof. unfold owed_unnamed_credentialVerify_finishReset. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_finishReset_holds.
+
+Theorem owed_unnamed_credentialVerify_changePassword_holds : owed_unnamed_credentialVerify_changePassword.
+Proof. unfold owed_unnamed_credentialVerify_changePassword. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_changePassword_holds.
+
+Theorem owed_unnamed_credentialVerify_appPermission49_holds : owed_unnamed_credentialVerify_appPermission49.
+Proof. unfold owed_unnamed_credentialVerify_appPermission49. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_appPermission49_holds.
+
+Theorem owed_unnamed_credentialVerify_unnamed_holds : owed_unnamed_credentialVerify_unnamed.
+Proof. unfold owed_unnamed_credentialVerify_unnamed. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_unnamed_holds.
+
+Theorem owed_unnamed_credentialVerify_other_arm_holds : owed_unnamed_credentialVerify_other_arm.
+Proof. unfold owed_unnamed_credentialVerify_other_arm. owed_dispatch. Qed.
+Print Assumptions owed_unnamed_credentialVerify_other_arm_holds.
+
+Theorem owed_unnamed_other_holds : owed_unnamed_other.
+Proof. unfold owed_unnamed_other. owed_dispatch_other. Qed.
+Print Assumptions owed_unnamed_other_holds.
 

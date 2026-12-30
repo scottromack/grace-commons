@@ -6,8 +6,9 @@
 # of mark important and unmark important, set my place and the caller's place, unit `build: the live app takes the task
 # row`); read today and read completed taken out, unit `build: the live app drops Today and Completed`).
 # gen/shared_todo_flow.ts is generated from the page by tools/grace/lower_app.py, with the module's actions named
-# by --actions, and never edited; app.ts runs it, AI-built and counted in ../CORNERS.md. gen/shared_todo_owed.ts, the
-# calls the bonds owe after a call, is generated from the page and its atoms' bond lines by lower_app.py --owed, never edited.
+# by --actions, and never edited; app.ts runs it, AI-built and counted in ../CORNERS.md. gen/shared_todo_owing.ts, the
+# calls the bonds owe after a call as one function, is generated from the page and its atoms' bond lines by lower_app.py --step, never edited (unit
+# `proof: the whole table of owed calls is one printed function, and the app runs it`); gen/shared_todo_owed.ts holds the same rows as data, by --owed.
 # gen/shared_todo_service.ts, one step function per action whose rows the forms read, and gen/shared_todo_seam.ts, its
 # types, are printed from the page by lower_app.py --step through stock Hydra 0.18.2's TypeScript coder (the core/ shims
 # beside them by lower_build.py), and gen/shared_todo_left.ts names each action not printed with the rule or the page
@@ -37,6 +38,7 @@ Owns:
   ./replay.ts
   ./gen/shared_todo_flow.ts
   ./gen/shared_todo_owed.ts
+  ./gen/shared_todo_owing.ts
   ./gen/shared_todo_service.ts
   ./gen/shared_todo_seam.ts
   ./gen/shared_todo_left.ts
@@ -63,6 +65,7 @@ Depends on:
   ../store/runner.ts
   ./gen/shared_todo_flow.ts
   ./gen/shared_todo_owed.ts
+  ./gen/shared_todo_owing.ts
   ./gen/shared_todo_service.ts
   ../runtime/runtime.ts (stepRt: the runtime pieces a step reads values through)
   ../capability/capability.service.ts

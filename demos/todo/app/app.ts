@@ -7,9 +7,9 @@
 // the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
 // ../CORNERS.md: ARGS, SEAM, BEFORE and AFTER, EACH and SKIP, Term shown name, Term caller's
 // order of lists, Term caller and the join's evaluation. The calls the bonds owe after a call (the on end calls, the
-// follow-up calls and their referential integrity checks) are printed from the atoms' bond lines, gen/shared_todo_owed.ts.
+// follow-up calls and their referential integrity checks) are printed from the atoms' bond lines, gen/shared_todo_owing.ts.
 import { flows } from "./gen/shared_todo_flow.js";
-import { owed } from "./gen/shared_todo_owed.js";
+import { owedAfter, owedUnnamed } from "./gen/shared_todo_owing.js";
 import * as steps from "./gen/shared_todo_service.js";
 import * as runner from "./gen/shared_todo_runner.js";
 import { draws } from "./gen/shared_todo_draws.js";
@@ -332,18 +332,29 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
 const NOW = new WeakMap<AppCall, string>();
 const OWING = new WeakMap<AppCall, { action: string; refuse: AppRefuse; checked: Set<string>;
                                      followed: { atom: string; action: string; answer: unknown }[] }>();
-/** A call, then every call the bonds owe after it (gen/shared_todo_owed.ts), each owed call's own owed calls with it. A
+/** The calls the bonds owe after a call answers (Bonds Term owed call), the whole table one printed function
+ *  (gen/shared_todo_owing.ts `owedAfter`, printed from the bond lines and proved over its print in proof/shared_todo_owed_proofs.v). Where the call answers what a
+ *  follow-up offer names and the app action's row names no value for the follow-up call beside what it takes, the print owes
+ *  nothing and says so apart (`owedUnnamed`), and this throws (Bonds Follow-up 8). `appAction` is none outside every app action,
+ *  where the bonds owe the on end calls alone. */
+function owes(appAction: string | undefined, atomName: string, action: string, args: unknown[], answer: unknown) {
+  if (appAction !== undefined && owedUnnamed(stepRt, atomName, action, appAction, answer as any))
+    throw new Error(`${appAction}: its row names no value for the follow-up call of ${atomName}'s ${action} beside what it takes (Bonds Follow-up 8)`);
+  return owedAfter(stepRt, atomName, action, appAction ?? "", args as any, answer as any) as {
+    tag: { tag: "onEnd" | "followUp" | "check" }; ask: { atom: string; action: string; args: unknown[] } }[];
+}
+/** A call, then every call the bonds owe after it (`owes`), each owed call's own owed calls with it. A
  *  check that finds no record answers not-known (Bonds Key 24). */
 async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {
   const a = await callOf(call)(atomName, action, args, seam ? { seam } : undefined);
   const st = OWING.get(call);
-  for (const o of owed(st?.action, atomName, action, args, a)) {
-    if (o.kind !== "check") {
-      const got = await runCall(call, o.atom, o.action, o.args);
-      if (o.kind === "follow-up") st!.followed.push({ atom: o.atom, action: o.action, answer: got });
+  for (const o of owes(st?.action, atomName, action, args, a)) {
+    if (o.tag.tag !== "check") {
+      const got = await runCall(call, o.ask.atom, o.ask.action, o.ask.args);
+      if (o.tag.tag === "followUp") st!.followed.push({ atom: o.ask.atom, action: o.ask.action, answer: got });
     } else if (!st!.checked.has(JSON.stringify(o))) {
       st!.checked.add(JSON.stringify(o));
-      const got = await callOf(call)(o.atom, o.action, o.args);
+      const got = await callOf(call)(o.ask.atom, o.ask.action, o.ask.args);
       if (Array.isArray(got) ? got.length === 0 : got?.tag === "none") st!.refuse("notKnown");
     }
   }
@@ -388,14 +399,12 @@ async function drive(call: AppCall, step: (...a: any[]) => any, input: unknown, 
  *  proof/runner_form.v) says which call is next, this makes the one call and tells the core its reply, a refusal as
  *  the reply like any other (every call is made seeing its refusal), until the core says the action is over. It runs an
  *  action whose step is printed over entries (`<name>OverEntries`). The core holds the order, the owed calls
- *  (gen/shared_todo_owed.ts, handed in as `owing`) and where a refusal ends the action: it answers stopped, and this
+ *  (gen/shared_todo_owing.ts, handed in as `owing`) and where a refusal ends the action: it answers stopped, and this
  *  returns that (runApp commits nothing). The `checked` memory of `runCall` is not kept. */
 async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
   const injected = { ...injection(draws), now: NOW.get(call) }, seen: any[] = [];      // Term now too: read list's marks overdue and due today read it
   const entries = (d: unknown) => step(stepRt, input, session ?? undefined, injected, d);
-  const owing = (q: any, v: unknown) => owed(OWING.get(call)!.action, q.atom, q.action, q.args, v).map((o) => ({
-    tag: { tag: o.kind === "check" ? "check" : o.kind === "follow-up" ? "followUp" : "onEnd" },
-    ask: { atom: o.atom, action: o.action, args: o.args, answersRefusal: false, seam: undefined } }));
+  const owing = (q: any, v: unknown) => owes(OWING.get(call)!.action, q.atom, q.action, q.args, v);
   const none = (v: any) => (Array.isArray(v) ? v.length === 0 : v?.tag === "none");
   let st: any = runner.start(entries);
   while (st.over.tag === "none") {
@@ -492,7 +501,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     // or ahead of its first call (read list's own Read List is the check, printed) and
     // invite, whose Invitation's Initiate takes the list id as a foreign key (Bonds Key 22, Key 24). Form that replaces
     // it: the flow's lowering of a row's Bonds Key 21, Key 24, and the foreign key's lowering (Bonds Key 22), which no
-    // tool prints: the flow prints only App checks, and gen/shared_todo_owed.ts only a follow-up call's keys (App check
+    // tool prints: the flow prints only App checks, and gen/shared_todo_owing.ts only a follow-up call's keys (App check
     // 8, which named these actions, deleted by 5015a9fb). The printed steps of add task and add agent print none.
     if (LIST_KEY_CHECK.has(action) && (await c("List", "Read List", [input["list id"]]))?.tag !== "found") refuse("notKnown");
     // the checks, each refuse-where with its call (its confirm the same call): App check 1, 5
@@ -697,7 +706,7 @@ function deploymentCall(call: AppCall): DeploymentCall {
     const a = await c(atomName, action, args, opts);
     // outside every app action the bonds owe the on end calls alone, which the deployment makes (App permission 10)
     if (!(opts?.refusal && a?.refused))
-      for (const o of owed(undefined, atomName, action, args, a)) await runCall(call, o.atom, o.action, o.args);
+      for (const o of owes(undefined, atomName, action, args, a)) await runCall(call, o.ask.atom, o.ask.action, o.ask.args);
     return a;
   };
 }
@@ -706,7 +715,7 @@ function deploymentCall(call: AppCall): DeploymentCall {
  *  names, printed from its rule (lower_app.py --step): Credential's Verify of the actor id and the key token of the
  *  bearer key and `agent key`, a failed Verify answered carrying its failure (App permission 54), then the referential
  *  integrity checks and Session's Issue the bonds owe, `shared todo` as the issued by reference and no session duration
- *  (gen/shared_todo_owed.ts), in one transaction. Answers the session's token digest, which the connector hands to no
+ *  (gen/shared_todo_owing.ts), in one transaction. Answers the session's token digest, which the connector hands to no
  *  caller (App permission 51), or undefined where Verify fails (App permission 50). */
 export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined | { failure: string }> {
   // the deployment action's printed step over the runner's entries (gen/shared_todo_service.ts appPermission49OverEntries), driven as an app action's is:

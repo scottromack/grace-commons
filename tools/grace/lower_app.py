@@ -2,12 +2,13 @@
 """Lower an app page's actions to their flows, as data (unit `build: the to-do app's actions, a first slice`, step 3).
 
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md demos/todo/app/gen/shared_todo_flow.ts [--built a,b,...]
-    python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --owed demos/todo/app/gen/shared_todo_owed.ts
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --connector demos/todo/app/gen/shared_todo_connector.ts
     python3 tools/grace/lower_app.py library/apps/shared-todo/index.md --journals demos/todo/app/gen/shared_todo_journals.ts
 
-`--owed` prints the calls the bonds owe after a call instead (owed_calls below): the on end calls, the follow-up calls
-and the referential integrity checks of the keys a follow-up call takes, from the atoms' need and offer lines.
+`--owed` prints the calls the bonds owe after a call as data (owed_calls below): the on end calls, the follow-up calls
+and the referential integrity checks of the keys a follow-up call takes, from the atoms' need and offer lines. The function
+that makes them is one printed module, `grace.<slug>_owing`: `--step` prints it to gen/shared_todo_owing.ts and
+`--step-rocq` to Rocq (owed_rows_module).
 `--connector` prints the connector's tools from the page's Connector table instead (connector_tools below).
 `--journals` prints the stream the page names for each journal need (journal_streams below): Event Log's streams.
 
@@ -291,7 +292,7 @@ def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
             else:
                 left.append(f"{D.possessive(o['instance'])} {act} ends {key}s, and neither takes one nor answers them")
                 continue
-            e = ends.setdefault(f"{o['instance']} {act}", {"key": where, "calls": []})
+            e = ends.setdefault(f"{o['instance']} {act}", {"key": where, "instance": o["instance"], "action": act, "calls": []})
             for on_end in sorted(n["line"]["fields"]["on end"]):
                 e["calls"].append({"atom": n["atom"], "action": on_end, "bond": bond(n, "Key 3", inst)})
     for e in ends.values():
@@ -360,49 +361,11 @@ def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
                     supplied[name] = vals
             follows.setdefault(f"{o['instance']} {after}", []).append(
                 {"answering": camel(arm.split("(")[0]), "takes": fields[:len(takes)], "checks": checks,
+                 "instance": o["instance"], "after": after,
                  "atom": n["atom"], "action": runs, "supplied": supplied, "bond": bond(n, "Follow-up 1", inst)})
     for fs in follows.values():
         fs.sort(key=lambda c: order.index(c["atom"]))
     return ends, follows, left
-
-
-OWED_TS = '''/** An owed call: its kind, the atom instance and its action by the page's names, its arguments, the bond that
- *  owes it. */
-export type Owed = { kind: "check" | "on end" | "follow-up"; atom: string; action: string; args: unknown[]; bond: string };
-/** Code-point order (Bonds Key 32; Execution Contract Logic confinement 10). */
-const byCodePoint = (a: string, b: string) => {
-  const x = [...a], y = [...b];
-  for (let i = 0; i < Math.min(x.length, y.length); i++) {
-    const d = x[i].codePointAt(0)! - y[i].codePointAt(0)!;
-    if (d) return d;
-  }
-  return x.length - y.length;
-};
-/** The calls owed after one call answers, in the order Term owed call gives: the on end calls of each value the call
- *  ends, instance by instance, each instance's in code-point order of the deleted parent keys (Key 3, Key 32); then,
- *  where the call answers what a follow-up offer names and the call is made in an app action (Follow-up 1), each
- *  follow-up call's referential integrity checks (Key 22) and the follow-up call, its first inputs taken from the
- *  answer by place (Follow-up 2) and the rest the values the app action's row names (Follow-up 8). */
-export function owed(appAction: string | undefined, atom: string, action: string, args: unknown[], answer: any): Owed[] {
-  const out: Owed[] = [];
-  const e = (ends as any)[`${atom} ${action}`];
-  if (e) {
-    const keys = ("input" in e.key ? [args[e.key.input]] : Array.isArray(answer) ? answer : []).map(String).sort(byCodePoint);
-    for (const c of e.calls) for (const k of keys) out.push({ kind: "on end", atom: c.atom, action: c.action, args: [k], bond: c.bond });
-  }
-  if (appAction === undefined) return out;
-  for (const f of (follows as any)[`${atom} ${action}`] ?? []) {
-    if (answer?.tag !== f.answering) continue;
-    const taken = f.takes.map((p: string) => answer.value[p]);
-    for (const k of f.checks)
-      out.push({ kind: "check", atom: k.atom, action: k.action, args: [k.filter ? { [k.filter]: taken[k.place] } : taken[k.place]], bond: k.bond });
-    const rest = f.supplied[appAction];
-    if (!rest) throw new Error(`${appAction}: its row names no value for ${f.atom}'s ${f.action} beside what it takes (Bonds Follow-up 8)`);
-    out.push({ kind: "follow-up", atom: f.atom, action: f.action, args: [...taken, ...rest], bond: f.bond });
-  }
-  return out;
-}
-'''
 
 
 def refuse_seen_owing(name: str, moves: list, ends: dict, follows: dict) -> None:
@@ -428,13 +391,13 @@ def print_owed(page: Path, out: Path) -> int:
     src = (f"// Generated from {rel} and the need and offer lines of its atoms by tools/grace/lower_app.py --owed; never "
            "edited.\n// The calls the bonds owe after a call (Bonds Term owed call): the on end calls (Key 3), the "
            "follow-up calls (Follow-up 1)\n// and the referential integrity checks of the keys a follow-up call takes "
-           "(Key 22). No line of the app writes them.\n"
+           "(Key 22), as data, each naming the bond it keeps. The function that makes them is gen/shared_todo_owing.ts, "
+           "printed by --step.\n"
            f"/** Each action an offer names under ends: where its deleted parent keys are, and the on end calls owed. */\n"
            f"export const ends = {json.dumps(ends, indent=1)} as const;\n"
            f"/** Each action a follow-up offer names under after: the follow-up calls owed where it answers what the offer"
            f" names. */\nexport const follows = {json.dumps(follows, indent=1)} as const;\n"
-           f"/** What the bond lines do not say, and is not printed. */\nexport const left = {json.dumps(left)} as const;\n"
-           + OWED_TS)
+           f"/** What the bond lines do not say, and is not printed. */\nexport const left = {json.dumps(left)} as const;\n")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(src, encoding="utf-8")
     print(f"{out}: {sum(len(e['calls']) for e in ends.values())} on end calls of {len(ends)} ending actions, "
@@ -2739,6 +2702,7 @@ SEAM_TYPES = {
     "number": ("int32", "Value", "a whole number as a value (a place in a sequence: Term place)"),
     "blank": (None, "Value", "the blank value an answer carries for a field that holds none (GRACE-lang Term blank)"),
     "dropSuffix": ("string", ("Value", "Value"), "the value's text with that suffix taken off where it ends in it (Term scope length)"),
+    "ordered": (("list", "Value"), ("list", "Value"), "the values in code-point order of their text (Bonds Key 32; Execution Contract Logic confinement 10)"),
     "isAbsent": ("Value", "boolean", "the value is nothing: an input the call omits, or no record a find answers"),
     "isBlank": ("Value", "boolean", "the value is blank: nothing, empty text, or an optional field not given (GRACE-lang Term blank: absent)"),
     "join": (("list", "Value"), "Value", "the values' text, one after another (Term list scope: `<list id>:<standing>`)"),
@@ -3528,14 +3492,19 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
     import lower_runner
     runner_mod, runner_twins = lower_runner.runner_module(slug, str(page.relative_to(ROOT) if page.is_absolute() else page))
     (work / "json" / "grace" / f"{slug}_runner.json").write_text(json.dumps(runner_mod, indent=1), encoding="utf-8")
+    # the whole table of owed calls, one module, printed beside the runner to TypeScript (app.ts calls it) and to Rocq
+    follow_up_rows(owed_follows, printed)
+    owing_mod, owed_twins = owed_rows_module(page, slug, owed_ends, owed_follows, printed, r, lit)
+    (work / "json" / "grace" / f"{slug}_owing.json").write_text(json.dumps(owing_mod, indent=1), encoding="utf-8")
     if rocq:
+        twin_mod["definitions"] += owed_twins
         (work / "json" / "grace" / f"{slug}_twins.json").write_text(json.dumps(twin_mod, indent=1), encoding="utf-8")
         (work / "json" / "grace" / f"{slug}_runner_twins.json").write_text(json.dumps(runner_twins, indent=1), encoding="utf-8")
-        follow_up_rows(owed_follows, printed)
-        (work / "json" / "grace" / f"{slug}_owed.json").write_text(json.dumps(owed_rows_module(page, slug, owed_follows, printed, r, lit), indent=1), encoding="utf-8")
         optional = {n: {i["name"] for i in flows[n]["inputs"] if i["optional"]} for n in printed if n in flows}
-        owed_said = write_owed_statements(rocq, slug, owed_follows, page)
-        print(f"{rocq}: the follow-up rows of the owed calls: {owed_said[0]} statements for {owed_said[1]} actions of {len(owed_follows)} followed calls")
+        owed_said = write_owed_statements(rocq, slug, owed_ends, owed_follows, page)
+        owed_bites = write_owed_twin_statements(rocq, slug, owed_ends, page)
+        print(f"{rocq}: the table of owed calls: {owed_said[0]} statements for {len(owed_ends)} ending and {len(owed_follows)} followed actions "
+              f"({owed_said[1]} app actions named), {owed_bites} planted bugs")
         return print_key_statements(page, slug, svc, keyapps, left, printed, rocq, out, sl, (gate_all, gate_notproved, optional, entered), left_entries)
     src = lower_build.generate(work / "json", hydra, work)
     out.mkdir(parents=True, exist_ok=True)
@@ -3567,15 +3536,23 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
 
 
 
-def owed_rows_module(page: Path, slug: str, follows: dict, printed: dict, r, lit) -> dict:
-    """The follow-up rows of gen/shared_todo_owed.ts as one Hydra module, `grace.{slug}_owed` (unit `proof: every call a bond owes is made
-    once, and no other`, step 4): for each action a follow-up offer names under after, a function of the runtime, the app action
-    and the answer that gives the calls owed after that answer, read from the same rows `--owed` prints. Where the answer is not
-    the one the offer names, nothing is owed (Follow-up 1); where it is, each referential integrity check of the keys the follow-up
-    call takes (Key 22) and then the follow-up call, its first inputs the answer's own, by place (Follow-up 2), and the rest the
-    values the app action's row names (Follow-up 8). An app action the row names no value for is owed nothing: the TypeScript
-    function throws there, and the printer stops before it (follow_up_rows).
-    The print stops where the actions that make a follow-up's call are not the ones its row names a value for."""
+def owed_rows_module(page: Path, slug: str, ends: dict, follows: dict, printed: dict, r, lit) -> tuple[dict, list[dict]]:
+    """The whole table of owed calls as one Hydra module, `grace.{slug}_owing` (units `proof: every call a bond owes is made once, and
+    no other`, step 4, and `proof: the whole table of owed calls is one printed function, and the app runs it`), printed to Rocq and
+    to TypeScript (gen/shared_todo_owing.ts, which app.ts calls), from the rows `owed_calls` reads:
+    - the on end calls (Bonds Key 3), for each action an offer names under ends: a function of the runtime, the call's inputs and
+      its answer, that gives each on end call, one set for each ended key, the key one input, the keys in code-point order
+      (Key 32): the input where the action takes the key, or the answer's records where it answers the keys, and none for none;
+    - the follow-up rows, for each action a follow-up offer names under after: a function of the runtime, the app action and the
+      answer that gives the calls owed after that answer, where it is not the one the offer names, nothing (Follow-up 1); where it
+      is, each referential integrity check of the keys the follow-up call takes (Key 22) and then the follow-up call, its first
+      inputs the answer's own, by place (Follow-up 2), and the rest the values the app action's row names (Follow-up 8). An app
+      action the row names no value for is owed nothing by that function, and `owedUnnamed` says so apart: the caller stops there;
+    - `owedAfter`, of the atom, the action, the app action, the inputs and the answer: the functions above by name, and nothing for
+      any other call.
+    The print stops where the actions that make a follow-up's call are not the ones its row names a value for.
+    Answers the module and, for each of the on end functions, its planted bug in the twins module's form (`grace.{slug}_twins`): the
+    function with its last call left out (`...Without<action>`), which the statements of the table must refuse."""
     import lower_actions as LA
     seam, rnm = f"grace.{slug}_seam", f"grace.{slug}_runner"
     S = {"literal": "string"}
@@ -3586,10 +3563,31 @@ def owed_rows_module(page: Path, slug: str, follows: dict, printed: dict, r, lit
         ("tag", LA.inject(f"{rnm}.Tag", kind)),
         ("ask", LA.record(f"{seam}.Call", [("atom", lit(atom)), ("action", lit(action)), ("args", {"list": args}),
                                            ("answersRefusal", {"literal": {"boolean": False}}), ("seam", r("nothing"))]))])
-    defs = []
+    owed_t = {"list": {"variable": f"{rnm}.Owed"}}
+    defs, dispatch, twins = [], [], []
+    for key, e in ends.items():
+        inputs, answer = V("inputs"), V("answer")
+        if "input" in e["key"]:
+            ks = {"list": [LA.prim("optionals.withDefault", r("nothing"), LA.prim("lists.at", LA.int_lit(e["key"]["input"]), inputs))]}
+        else:
+            ks = r("ordered", r("items", answer))
+        per = [LA.prim("lists.map", LA.lam("key", T("Value"), owed("onEnd", c["atom"], c["action"], [V("key")])), ks) for c in e["calls"]]
+        body = per[0] if len(per) == 1 else LA.prim("lists.concat", {"list": per})
+        where = "its input" if "input" in e["key"] else "its answer"
+        defs.append(LA.term_def(f"grace.{slug}_owing.{owed_name(key)}", [("rt", T("Runtime")), ("inputs", {"list": T("Value")}), ("answer", T("Value"))],
+                                owed_t, body,
+                                f"the calls owed after {key} ends keys, one set for each key {where} holds, in code-point order (Key 3, Key 32): "
+                                + "; ".join(f"{c['atom']}'s {c['action']} ({c['bond']})" for c in e["calls"])))
+        left_out = e["calls"][-1]["action"]
+        twins.append(LA.term_def(f"grace.{slug}_twins.{owed_twin_name(key, e)}",
+                                 [("rt", T("Runtime")), ("inputs", {"list": T("Value")}), ("answer", T("Value"))], owed_t,
+                                 per[0] if len(per) == 2 else LA.prim("lists.concat", {"list": per[:-1]}),
+                                 f"{owed_name(key)} with {e['calls'][-1]['atom']}'s {left_out} left out: a planted bug of the table"))
+        dispatch.append((e["instance"], e["action"], owed_name(key), ("inputs", "answer")))
+    unnamed = []
     for key, rows in follows.items():
         answer, app_action = V("answer"), V("appAction")
-        parts = []
+        parts, odd = [], []
         for f in rows:
             taken = [r("field", lit(p), r("valueOf", answer)) for p in f["takes"]]
             checks = [owed("check", k["atom"], k["action"],
@@ -3601,17 +3599,53 @@ def owed_rows_module(page: Path, slug: str, follows: dict, printed: dict, r, lit
                 inner = LA.if_else(LA.prim("equality.equal", app_action, lit(name)),
                                    {"list": checks + [owed("followUp", f["atom"], f["action"], taken + rest)]}, inner)
             parts.append(LA.if_else(LA.prim("equality.equal", r("tagOf", answer), lit(f["answering"])), inner, none))
+            named = None
+            for name in f["supplied"]:
+                is_name = LA.prim("equality.equal", app_action, lit(name))
+                named = is_name if named is None else LA.prim("logic.or", is_name, named)
+            odd.append(LA.prim("logic.and", LA.prim("equality.equal", r("tagOf", answer), lit(f["answering"])),
+                               LA.prim("logic.not", named) if named is not None else {"literal": {"boolean": True}}))
         body = parts[0]
         for more in parts[1:]:
             body = LA.prim("lists.concat2", body, more)
-        defs.append(LA.term_def(f"grace.{slug}_owed.{owed_name(key)}", [("rt", T("Runtime")), ("appAction", S), ("answer", T("Value"))],
-                                {"list": {"variable": f"{rnm}.Owed"}}, body,
+        defs.append(LA.term_def(f"grace.{slug}_owing.{owed_name(key)}", [("rt", T("Runtime")), ("appAction", S), ("answer", T("Value"))],
+                                owed_t, body,
                                 f"the calls owed after {key} answers, for an app action: " + "; ".join(
-                                    f"where it answers {f['answering']}, {', '.join(k['atom'] + chr(39) + 's ' + k['action'] for k in f['checks'])}"
-                                    f" then {f['atom']}'s {f['action']} (Follow-up 1, Follow-up 2, Follow-up 8)" for f in rows)))
-    return {"name": f"grace.{slug}_owed", "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by "
-            "tools/grace/lower_app.py --step-rocq: the follow-up rows of gen/shared_todo_owed.ts", "comments": [], "seeAlso": [], "provisions": []},
-            "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}
+                                    f"where it answers {f['answering']}, {', '.join(k['atom'] + chr(39) + 's ' + k['action'] + ' (' + k['bond'] + ')' for k in f['checks'])}"
+                                    f" then {f['atom']}'s {f['action']} ({f['bond']}; Follow-up 1, Follow-up 2, Follow-up 8)" for f in rows)))
+        flag = odd[0]
+        for more in odd[1:]:
+            flag = LA.prim("logic.or", flag, more)
+        dispatch.append((rows[0]["instance"], rows[0]["after"], owed_name(key), ("appAction", "answer")))
+        unnamed.append((rows[0]["instance"], rows[0]["after"], flag, key))
+    # the table, one function: the atom and the action by the page's names; any other call owes nothing
+    inputs, answer = V("inputs"), V("answer")
+    args_of = {("inputs", "answer"): [V("rt"), inputs, answer], ("appAction", "answer"): [V("rt"), V("appAction"), answer]}
+    body = none
+    for inst, act, fn_name, sig in reversed(dispatch):
+        body = LA.if_else(LA.prim("logic.and", LA.prim("equality.equal", V("atom"), lit(inst)), LA.prim("equality.equal", V("action"), lit(act))),
+                          LA.app(V(f"grace.{slug}_owing.{fn_name}"), *args_of[sig]), body)
+    params = [("rt", T("Runtime")), ("atom", S), ("action", S), ("appAction", S), ("inputs", {"list": T("Value")}), ("answer", T("Value"))]
+    defs.append(LA.term_def(f"grace.{slug}_owing.owedAfter", params, owed_t, body,
+                            "the calls the bonds owe after a call answers: the table's rows by the atom's and the action's names (Bonds Term owed call; Key 3, "
+                            "Key 22, Follow-up 1), and nothing for any other call; an app action is named where a follow-up call is owed after the call, none "
+                            "(the empty text) where the call is made outside every app action"))
+    flag_body = {"literal": {"boolean": False}}
+    for inst, act, flag, key in reversed(unnamed):
+        flag_body = LA.if_else(LA.prim("logic.and", LA.prim("equality.equal", V("atom"), lit(inst)), LA.prim("equality.equal", V("action"), lit(act))),
+                               flag, flag_body)
+    defs.append(LA.term_def(f"grace.{slug}_owing.owedUnnamed", [("rt", T("Runtime")), ("atom", S), ("action", S), ("appAction", S), ("answer", T("Value"))],
+                            {"literal": "boolean"}, flag_body,
+                            "the call answers what a follow-up offer names and the app action is one its row of the Actions table names no value of the follow-up "
+                            "call for (Bonds Follow-up 8): the follow-up call is owed nothing by owedAfter, and the caller stops"))
+    return {"name": f"grace.{slug}_owing", "metadata": {"description": f"Generated from {page.relative_to(ROOT) if page.is_absolute() else page} by "
+            "tools/grace/lower_app.py --step: the whole table of owed calls", "comments": [], "seeAlso": [], "provisions": []},
+            "dependencies": [{"module": seam}, {"module": rnm}], "definitions": defs}, twins
+
+
+def owed_twin_name(key: str, e: dict) -> str:
+    """The on end function of an ending action with its last call left out: `owedAfterListDeleteListWithoutRevokeListInvitations`."""
+    return owed_name(key) + "Without" + "".join(w[:1].upper() + w[1:] for w in e["calls"][-1]["action"].split())
 
 
 def owed_name(key: str) -> str:
@@ -3633,9 +3667,37 @@ def follow_up_rows(follows: dict, printed: dict) -> None:
                                  f"row of {f['atom']}'s {f['action']} names values for {', '.join(named) or 'none'} only (Bonds Follow-up 8)")
 
 
-def write_owed_statements(rocq: Path, slug: str, follows: dict, page: Path) -> tuple[int, int]:
+def write_owed_twin_statements(rocq: Path, slug: str, ends: dict, page: Path) -> int:
+    """The planted bugs of the table's on end calls, shown false (unit `proof: the whole table of owed calls is one printed function, and the
+    app runs it`, step 5): for each action that ends a key, the table with its last on end call left out (`grace.{slug}_twins`), against the
+    statement that the calls owed are the page's (Key 3, `owed_<action>_calls`). Each is refused by a world: a runtime whose records are the
+    answer itself (gate_witness.v's `G`) and a call whose answer holds one, which the page's list outruns."""
+    rel = page.relative_to(ROOT) if page.is_absolute() else page
+    q = lambda x: '"' + x + '"'
+    lst = lambda xs: "[" + "; ".join(xs) + "]"
+    head = f"(* Generated from {rel} by tools/grace/lower_app.py --step-rocq; never edited. *)\n\n"
+    req = f"Require Import Stdlib.Strings.String Stdlib.Lists.List.\nRequire Import grace.{slug}_seam grace.{slug}_runner grace.{slug}_twins gate_witness.\nImport ListNotations. Open Scope string_scope.\n\n"
+    st, pf = [head, req.replace(" gate_witness.", ".")], [head, req.replace("gate_witness.", f"gate_witness {slug}_owed_twin_statements.")]
+    for key, en in ends.items():
+        tw, stem = owed_twin_name(key, en), f"owed_{lower_camel_words(key)}"
+        pairs = lst([f"({q(c['atom'])}, {q(c['action'])})" for c in en["calls"]])
+        ks = "runtime_ordered rt (runtime_items rt answer)"
+        shape = pairs if "input" in en["key"] else f"flat_map (fun c => map (fun _ => c) ({ks})) {pairs}"
+        nm = f"twin_{stem}_without_{lower_camel_words(en['calls'][-1]['action'])}"
+        st.append(f"(* Key 3: the table without {en['calls'][-1]['atom']}'s {en['calls'][-1]['action']}, said to owe the page's on end calls after {key} *)\n"
+                  f"Definition {nm} : Prop :=\n  forall rt inputs answer, map (fun o => (call_atom (owed_ask o), call_action (owed_ask o))) "
+                  f"(grace.{slug}_twins.{tw} rt inputs answer) = {shape}.\n\n")
+        pf.append(f"Theorem {nm}_false : ~ {nm}.\nProof. unfold {nm}. intro H. specialize (H (G false) [] \"x\"). cbn in H. discriminate H. Qed.\n"
+                  f"Print Assumptions {nm}_false.\n\n")
+    (rocq / "twins").mkdir(parents=True, exist_ok=True)
+    (rocq / "twins" / f"{slug}_owed_twin_statements.v").write_text("".join(st), encoding="utf-8")
+    (rocq / "twins" / f"{slug}_owed_twins.v").write_text("".join(pf), encoding="utf-8")
+    return len(ends)
+
+
+def write_owed_statements(rocq: Path, slug: str, ends: dict, follows: dict, page: Path) -> tuple[int, int]:
     """`{slug}_owed_statements.v` and `{slug}_owed_proofs.v` (unit `proof: every call a bond owes is made once, and no other`, step 4):
-    of each follow-up row printed as `grace.{slug}_owed`, what the bonds say it owes, one statement for each rule and each app
+    of each follow-up row printed as `grace.{slug}_owing`, what the bonds say it owes, one statement for each rule and each app
     action the row names values for, proved by owed_form.v's `owed_proof`.
     - Follow-up 1: an answer other than the one the offer names owes nothing; the named answer owes the follow-up call once, and
       the calls owed are the referential integrity checks (Key 22) and then the follow-up, in that order;
@@ -3643,12 +3705,18 @@ def write_owed_statements(rocq: Path, slug: str, follows: dict, page: Path) -> t
       checks' arguments are the answer's fields of the places they name;
     - Follow-up 8: the rest of the follow-up's inputs are the values the app action's row names (the page's Actions table), one set
       for each action that makes the call.
+    - Key 3 (unit `proof: the whole table of owed calls is one printed function, and the app runs it`): of each action that ends a key, the
+      on end calls owed are the page's, each once for each ended key and in the page's order, and nothing else; each carries the ended key
+      as its one input; where the action answers the keys and holds none, nothing is owed;
+    - the table, `owedAfter`: each ending or followed action, by its names, is that action's function, and any call the table does not
+      name owes nothing; `owedUnnamed` is true where a followed call answers the arm the offer names for an app action no row names, and
+      nowhere else.
     Each statement is read of any runtime and any answer. Returns the statements and the app actions they name."""
     rel = page.relative_to(ROOT) if page.is_absolute() else page
     q = lambda x: '"' + x + '"'
     lst = lambda xs: "[" + "; ".join(xs) + "]"
     head = f"(* Generated from {rel} by tools/grace/lower_app.py --step-rocq; never edited. *)\n\n"
-    req = ("Require Import Stdlib.Strings.String Stdlib.Lists.List.\nRequire Import grace.{slug}_seam grace.{slug}_runner grace.{slug}_owed owed_form.\n"
+    req = ("Require Import Stdlib.Strings.String Stdlib.Lists.List.\nRequire Import grace.{slug}_seam grace.{slug}_runner grace.{slug}_owing owed_form.\n"
            "Import ListNotations. Open Scope string_scope.\n\n").format(slug=slug)
     st, pf = [head, req], [head, req.replace(" owed_form.", f" owed_form {slug}_owed_statements.")]
     rocq.mkdir(parents=True, exist_ok=True)
@@ -3695,6 +3763,72 @@ def write_owed_statements(rocq: Path, slug: str, follows: dict, page: Path) -> t
             st.append(f"(* {why} *)\nDefinition {nm} : Prop := {body}.\n\n")
             pf.append(f"Theorem {nm}_holds : {nm}.\nProof. unfold {nm}. owed_proof. Qed.\nPrint Assumptions {nm}_holds.\n\n")
             names += 1
+    # --- the on end calls (Key 3) and the table (unit `proof: the whole table of owed calls is one printed function, and the app runs it`)
+    ask = "(fun o => (call_atom (owed_ask o), call_action (owed_ask o)))"
+    args = "(fun o => call_args (owed_ask o))"
+    named_pairs = []
+    for key, en in ends.items():
+        fn, stem = owed_name(key), f"owed_{lower_camel_words(key)}"
+        pairs = lst([f"({q(c['atom'])}, {q(c['action'])})" for c in en["calls"]])
+        said = ", ".join(f"{c['atom']}'s {c['action']}" for c in en["calls"])
+        call = f"{fn} rt inputs answer"
+        if "input" in en["key"]:
+            i = en["key"]["input"]
+            k = f"match nth_error inputs {i} with Some v => v | None => runtime_nothing rt end"
+            rows = [("calls", f"forall rt inputs answer, map {ask} ({call}) = {pairs}",
+                     f"Key 3: after {key}, each on end call the page names is owed once, in the page's order, and no other: {said}"),
+                    ("key", f"forall rt inputs answer, map {args} ({call}) = repeat [{k}] {len(en['calls'])}",
+                     f"Key 3: each carries the ended key, the call's input at place {i}, as its one input")]
+        else:
+            ks = "runtime_ordered rt (runtime_items rt answer)"
+            rows = [("calls", f"forall rt inputs answer, map {ask} ({call}) = flat_map (fun c => map (fun _ => c) ({ks})) {pairs}",
+                     f"Key 3: after {key} answers the keys it ends, each on end call the page names is owed once for each of them, instance by instance in the page's order, and no other: {said}"),
+                    ("keys", f"forall rt inputs answer, map {args} ({call}) = flat_map (fun _ => map (fun k => [k]) ({ks})) {pairs}",
+                     f"Key 3, Key 32: after {key}, each call carries one ended key as its one input, the keys in code-point order"),
+                    ("none", f"forall rt inputs answer, {ks} = [] -> {call} = []",
+                     f"Key 3: after {key} answers no key (the keys, in code-point order, are none), nothing is owed")]
+        rows.append(("on_end", f"forall rt inputs answer, forallb is_on_end ({call}) = true", f"Key 3: every call owed after {key} is an on end call"))
+        tactic = {"calls": "owed_end_equal", "keys": "owed_end_equal", "none": "owed_end_none", "on_end": "owed_end_on_end"}
+        for sfx, body, why in rows:
+            nm = f"{stem}_{sfx}"
+            how = f"owed_end_key inputs {en['key']['input']}" if (sfx == "key") else ("owed_end_none H" if sfx == "none" else tactic[sfx])
+            intro = "intros rt inputs answer H" if sfx == "none" else "intros rt inputs answer"
+            st.append(f"(* {why} *)\nDefinition {nm} : Prop := {body}.\n\n")
+            pf.append(f"Theorem {nm}_holds : {nm}.\nProof. unfold {nm}. {intro}. unfold {fn}. {how}. Qed.\nPrint Assumptions {nm}_holds.\n\n")
+            names += 1
+        named_pairs.append((en["instance"], en["action"], fn, "inputs answer"))
+    for key, rows_ in follows.items():
+        named_pairs.append((rows_[0]["instance"], rows_[0]["after"], owed_name(key), "appAction answer"))
+    every = lst([f"({q(a)}, {q(b)})" for a, b, _, _ in named_pairs])
+    table = []
+    for a, b, fn, sig in named_pairs:
+        table.append((f"owed_after_{lower_camel_words(a + ' ' + b)}",
+                      f"forall rt appAction inputs answer, owedAfter rt {q(a)} {q(b)} appAction inputs answer = {fn} rt {sig}",
+                      f"the table: after {a}'s {b} answers, what is owed is what its row owes ({fn})"))
+    table.append(("owed_after_other", f"forall rt atom action appAction inputs answer, ~ In (atom, action) {every} -> owedAfter rt atom action appAction inputs answer = []",
+                  "the table: any call it does not name owes nothing"))
+    for key, rows_ in follows.items():
+        f = rows_[0]
+        a, b = rows_[0]["instance"], rows_[0]["after"]
+        names_ = [n for n in f["supplied"]]
+        base = f"owed_unnamed_{lower_camel_words(a + ' ' + b)}"
+        for n in names_:
+            table.append((f"{base}_{lower_camel_words(n.split(' (')[0])}",
+                          f"forall rt answer, owedUnnamed rt {q(a)} {q(b)} {q(n)} answer = false",
+                          f"Follow-up 8: after {key}, the app action {n} is one its row names the values for: not unnamed"))
+        hyp = " -> ".join(f"appAction <> {q(n)}" for n in names_)
+        table.append((f"{base}_unnamed", f"forall rt appAction answer, runtime_tagOf rt answer = {q(f['answering'])} -> {hyp} -> owedUnnamed rt {q(a)} {q(b)} appAction answer = true",
+                      f"Follow-up 8: after {key} answers {f['answering']}, an app action no row names a value for is unnamed"))
+        table.append((f"{base}_other_arm", f"forall rt appAction answer, runtime_tagOf rt answer <> {q(f['answering'])} -> owedUnnamed rt {q(a)} {q(b)} appAction answer = false",
+                      f"Follow-up 1: after {key} answers anything but {f['answering']}, there is nothing to name"))
+    followed = lst([f"({q(r_[0]['instance'])}, {q(r_[0]['after'])})" for r_ in follows.values()])
+    table.append(("owed_unnamed_other", f"forall rt atom action appAction answer, ~ In (atom, action) {followed} -> owedUnnamed rt atom action appAction answer = false",
+                  "Follow-up 8: a call no follow-up offer names has no app action to name"))
+    for nm, body, why in table:
+        tac = "owed_dispatch_other" if nm.endswith("_other") else "owed_dispatch"
+        st.append(f"(* {why} *)\nDefinition {nm} : Prop := {body}.\n\n")
+        pf.append(f"Theorem {nm}_holds : {nm}.\nProof. unfold {nm}. {tac}. Qed.\nPrint Assumptions {nm}_holds.\n\n")
+        names += 1
     (rocq / f"{slug}_owed_statements.v").write_text("".join(st), encoding="utf-8")
     (rocq / f"{slug}_owed_proofs.v").write_text("".join(pf), encoding="utf-8")
     return names, acts
