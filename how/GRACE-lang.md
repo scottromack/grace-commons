@@ -362,7 +362,7 @@ Term modal: MUST | MUST NOT | MAY — each word's meaning its line under Keyword
 
 Term condition operator: EQUALS | DOES NOT EQUAL | EXISTS | IS IN | IS NOT IN | EXCEEDS | DOES NOT EXCEED | PRECEDES | DOES NOT PRECEDE | AND (flat) | OR (flat) — each word's meaning its line under Keywords.
 
-Term blank: a value that is absent, empty, or carries only whitespace, code points with the Unicode White_Space property as Unicode 6.3 and every later version define it (U+180E, the Mongolian vowel separator, has none since 6.3) — a caller's input, a stored field or a deployment setting that holds nothing.
+Term blank: a value that is absent, empty, or carries only whitespace, code points with the Unicode White_Space property as Unicode 6.3 and every later version define it (U+180E, the Mongolian vowel separator, has none since 6.3) — a caller's input, a stored field or a deployment setting that holds nothing. A value that a specification declares a sequence of bytes holds no code point, so it EQUALS blank only where it is absent: an empty one is not blank, nor is one whose bytes encode white space.
 
 Term absence form: `no thing EXISTS`, with a preposition phrase after EXISTS where one places the thing — `for` and the identifier where one names the thing, or another preposition, as `EXISTS among two verifications`, `EXISTS under the grant`, `EXISTS between the two commits` — the one way a condition says a record, an event or a condition is not there.
 

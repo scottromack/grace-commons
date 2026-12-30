@@ -22,7 +22,7 @@ duplicate-prevention	40	0			15
 durable-intent	317	38			42
 erasable-content	45	0			7
 escalation	89	21			35
-event-log	101	0	0	0	27
+event-log	100	0	0	0	27
 event-type	59	1			6
 favorite	59	0	0	0	8
 gift-card	75	4			18
@@ -35,7 +35,7 @@ medication-order	200	0			29
 message-delivery	75	1			10
 moderation	71	0			11
 money	82	1			11
-notification	140	0	4	0	28
+notification	141	0	4	0	28
 notification-preference	184	1			32
 observation	137	1			14
 open-time	48	0			11
