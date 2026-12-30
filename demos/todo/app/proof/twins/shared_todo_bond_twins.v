@@ -109,6 +109,9 @@ Proof. intro rt. Fail (solve [bond_proof 2]). Abort.
 Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_reopenTask_2_w2_ahead rt.
 Proof. intro rt. Fail (solve [bond_proof 2]). Abort.
 
+Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_invite_4_w2_ahead rt.
+Proof. intro rt. Fail (solve [bond_proof 4]). Abort.
+
 Goal forall rt : grace.shared_todo_seam.Runtime, twin_bond_readList_2_w2_ahead rt.
 Proof. intro rt. Fail (solve [bond_proof 2]). Abort.
 

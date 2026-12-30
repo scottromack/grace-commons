@@ -177,9 +177,10 @@ demos/todo/app/app.ts TABLES: host — every table for a store, generic
 demos/todo/app/app.ts fn: host — the name-to-module map, generic
 demos/todo/app/app.ts callOf: host — the name-to-module map, generic
 demos/todo/app/app.ts tokenSeam: host — the seam's digest function (Invitation Term token digest)
-demos/todo/app/app.ts PASSWORD_MINIMUM: host — the deployment's declarations, read at start
 demos/todo/app/app.ts PROVIDERS: host — the deployment's declarations, read at start
 demos/todo/app/app.ts SEAM: host — the deployment's derivation registry and token draws, keyed by the atom's call
+demos/todo/app/app.ts MADE: host — the driver's record of the calls a printed attempt made and the tokens it drew, kept for the mail handed to the transport (App answer 19)
+demos/todo/app/app.ts MAIL: host — the link handed to the mail transport after commit (App answer 19), read from the calls the printed step made and the tokens it drew
 demos/todo/app/app.ts DeploymentCall: host — the deployment's own calls, generic
 demos/todo/app/app.ts deploymentAction: host — the runner for the deployment's own calls, generic
 demos/todo/app/app.ts OWING: host — the driver's record of the app action a call is made in, generic (join.md, design item 4)

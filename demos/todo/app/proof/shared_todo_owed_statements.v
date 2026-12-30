@@ -100,21 +100,6 @@ Definition owed_credentialVerify_acceptAndSignUp_takes : Prop := forall rt answe
 (* Follow-up 8: for accept and sign up, the rest of the follow-up's inputs are the values its row of the Actions table names *)
 Definition owed_credentialVerify_acceptAndSignUp_supplies : Prop := forall rt answer, runtime_tagOf rt answer = "verified" -> map (fun o => skipn 2 (call_args (owed_ask o))) (filter is_follow_up (owedAfterCredentialVerify rt "accept and sign up" answer)) = [[runtime_text rt "shared todo"; runtime_nothing rt]].
 
-(* Follow-up 1: after Credential Verify answers verified for finish reset, Session's Issue is owed once *)
-Definition owed_credentialVerify_finishReset_once : Prop := forall rt answer, runtime_tagOf rt answer = "verified" -> map (fun o => (call_atom (owed_ask o), call_action (owed_ask o))) (filter is_follow_up (owedAfterCredentialVerify rt "finish reset" answer)) = [("Session", "Issue")].
-
-(* Key 22, Follow-up 1: for finish reset, the referential integrity checks are owed, and then the follow-up call, and nothing else *)
-Definition owed_credentialVerify_finishReset_order : Prop := forall rt answer, runtime_tagOf rt answer = "verified" -> map owed_tag (owedAfterCredentialVerify rt "finish reset" answer) = [(Tag_Check tt); (Tag_Check tt); (Tag_FollowUp tt)].
-
-(* Key 22, Follow-up 2: for finish reset, each check takes the answer's own field of the place the offer's takes line names *)
-Definition owed_credentialVerify_finishReset_checks : Prop := forall rt answer, runtime_tagOf rt answer = "verified" -> map (fun o => (call_atom (owed_ask o), call_action (owed_ask o), call_args (owed_ask o))) (filter is_check (owedAfterCredentialVerify rt "finish reset" answer)) = [("Actor Identity", "Read Actor", [runtime_field rt "principalRef" (runtime_valueOf rt answer)]); ("Credential", "Read", [runtime_record rt ["credentialId"] [runtime_field rt "credentialId" (runtime_valueOf rt answer)]])].
-
-(* Follow-up 2: for finish reset, the follow-up's first 2 inputs are the answer's fields principalRef, credentialId, in that order *)
-Definition owed_credentialVerify_finishReset_takes : Prop := forall rt answer, runtime_tagOf rt answer = "verified" -> map (fun o => firstn 2 (call_args (owed_ask o))) (filter is_follow_up (owedAfterCredentialVerify rt "finish reset" answer)) = [[runtime_field rt "principalRef" (runtime_valueOf rt answer); runtime_field rt "credentialId" (runtime_valueOf rt answer)]].
-
-(* Follow-up 8: for finish reset, the rest of the follow-up's inputs are the values its row of the Actions table names *)
-Definition owed_credentialVerify_finishReset_supplies : Prop := forall rt answer, runtime_tagOf rt answer = "verified" -> map (fun o => skipn 2 (call_args (owed_ask o))) (filter is_follow_up (owedAfterCredentialVerify rt "finish reset" answer)) = [[runtime_text rt "shared todo"; runtime_nothing rt]].
-
 (* Follow-up 1: after Credential Verify answers verified for change password, Session's Issue is owed once *)
 Definition owed_credentialVerify_changePassword_once : Prop := forall rt answer, runtime_tagOf rt answer = "verified" -> map (fun o => (call_atom (owed_ask o), call_action (owed_ask o))) (filter is_follow_up (owedAfterCredentialVerify rt "change password" answer)) = [("Session", "Issue")].
 
@@ -217,9 +202,6 @@ Definition owed_unnamed_credentialVerify_finishSignUp : Prop := forall rt answer
 (* Follow-up 8: after Credential Verify, the app action accept and sign up is one its row names the values for: not unnamed *)
 Definition owed_unnamed_credentialVerify_acceptAndSignUp : Prop := forall rt answer, owedUnnamed rt "Credential" "Verify" "accept and sign up" answer = false.
 
-(* Follow-up 8: after Credential Verify, the app action finish reset is one its row names the values for: not unnamed *)
-Definition owed_unnamed_credentialVerify_finishReset : Prop := forall rt answer, owedUnnamed rt "Credential" "Verify" "finish reset" answer = false.
-
 (* Follow-up 8: after Credential Verify, the app action change password is one its row names the values for: not unnamed *)
 Definition owed_unnamed_credentialVerify_changePassword : Prop := forall rt answer, owedUnnamed rt "Credential" "Verify" "change password" answer = false.
 
@@ -227,7 +209,7 @@ Definition owed_unnamed_credentialVerify_changePassword : Prop := forall rt answ
 Definition owed_unnamed_credentialVerify_appPermission49 : Prop := forall rt answer, owedUnnamed rt "Credential" "Verify" "App permission 49 (a deployment action)" answer = false.
 
 (* Follow-up 8: after Credential Verify answers verified, an app action no row names a value for is unnamed *)
-Definition owed_unnamed_credentialVerify_unnamed : Prop := forall rt appAction answer, runtime_tagOf rt answer = "verified" -> appAction <> "sign in" -> appAction <> "sign in with a provider" -> appAction <> "finish sign up" -> appAction <> "accept and sign up" -> appAction <> "finish reset" -> appAction <> "change password" -> appAction <> "App permission 49 (a deployment action)" -> owedUnnamed rt "Credential" "Verify" appAction answer = true.
+Definition owed_unnamed_credentialVerify_unnamed : Prop := forall rt appAction answer, runtime_tagOf rt answer = "verified" -> appAction <> "sign in" -> appAction <> "sign in with a provider" -> appAction <> "finish sign up" -> appAction <> "accept and sign up" -> appAction <> "change password" -> appAction <> "App permission 49 (a deployment action)" -> owedUnnamed rt "Credential" "Verify" appAction answer = true.
 
 (* Follow-up 1: after Credential Verify answers anything but verified, there is nothing to name *)
 Definition owed_unnamed_credentialVerify_other_arm : Prop := forall rt appAction answer, runtime_tagOf rt answer <> "verified" -> owedUnnamed rt "Credential" "Verify" appAction answer = false.

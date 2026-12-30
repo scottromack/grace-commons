@@ -401,6 +401,18 @@ Theorem twin_bond_reopenTask_4_w1_ahead_false : ~ twin_bond_reopenTask_4_w1_ahea
 Proof. unfold twin_bond_reopenTask_4_w1_ahead. refute_bond false ["valid"; "permitted"; "x"; "x"]. Qed.
 Print Assumptions twin_bond_reopenTask_4_w1_ahead_false.
 
+Theorem twin_bond_invite_4_w1_dropped_false : ~ twin_bond_invite_4_w1_dropped (G true).
+Proof. unfold twin_bond_invite_4_w1_dropped. refute_bond true ["valid"; "x"; "permitted"; "x"; "none"; "none"; "x"]. Qed.
+Print Assumptions twin_bond_invite_4_w1_dropped_false.
+
+Theorem twin_bond_invite_4_w1_ahead_false : ~ twin_bond_invite_4_w1_ahead (G true).
+Proof. unfold twin_bond_invite_4_w1_ahead. refute_bond true ["valid"; "x"; "permitted"; "x"]. Qed.
+Print Assumptions twin_bond_invite_4_w1_ahead_false.
+
+Theorem twin_bond_invite_4_w2_dropped_false : ~ twin_bond_invite_4_w2_dropped (G true).
+Proof. unfold twin_bond_invite_4_w2_dropped. refute_bond true ["valid"; "x"; "permitted"; "x"; "none"; "none"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_invite_4_w2_dropped_false.
+
 Theorem twin_bond_accept_5_w1_dropped_false : ~ twin_bond_accept_5_w1_dropped (G false).
 Proof. unfold twin_bond_accept_5_w1_dropped. refute_bond false ["valid"; "x"; "x"; "x"; "none"]. Qed.
 Print Assumptions twin_bond_accept_5_w1_dropped_false.
@@ -408,6 +420,14 @@ Print Assumptions twin_bond_accept_5_w1_dropped_false.
 Theorem twin_bond_accept_5_w1_ahead_false : ~ twin_bond_accept_5_w1_ahead (G false).
 Proof. unfold twin_bond_accept_5_w1_ahead. refute_bond false ["valid"; "x"; "x"; "x"]. Qed.
 Print Assumptions twin_bond_accept_5_w1_ahead_false.
+
+Theorem twin_bond_acceptAndSignUp_7_w1_dropped_false : ~ twin_bond_acceptAndSignUp_7_w1_dropped (G false).
+Proof. unfold twin_bond_acceptAndSignUp_7_w1_dropped. refute_bond false ["x"; "x"; "x"; "x"; "x"; "x"; "none"]. Qed.
+Print Assumptions twin_bond_acceptAndSignUp_7_w1_dropped_false.
+
+Theorem twin_bond_acceptAndSignUp_7_w1_ahead_false : ~ twin_bond_acceptAndSignUp_7_w1_ahead (G false).
+Proof. unfold twin_bond_acceptAndSignUp_7_w1_ahead. refute_bond false ["x"; "x"; "x"; "x"; "x"; "x"]. Qed.
+Print Assumptions twin_bond_acceptAndSignUp_7_w1_ahead_false.
 
 Theorem twin_bond_readList_2_w1_dropped_false : ~ twin_bond_readList_2_w1_dropped (G false).
 Proof. unfold twin_bond_readList_2_w1_dropped. refute_bond false ["valid"; "permitted"; "none"]. Qed.
