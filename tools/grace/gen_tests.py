@@ -1929,6 +1929,14 @@ class Stand {{
     this.ok(await act(this.s, this.deps(), "request sign up", null, {{ email: this.people.get(name)!.email }}, (m) => sent.push(m)));
     assert.equal(sent.length, 1);
   }}
+  /** Deletion Record's own read of the profile the person's id names answers a record, not none */
+  async deletionRecordStands(name: string): Promise<void> {{
+    const actor = this.people.get(name)!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Deletion Record"], "readDeletionRecord", ["profile", actor]), []);
+    assert.equal(out.tag, "right");
+    assert.equal(out.value.answer.tag, "deletionRecord", `${{name}}'s deletion record does not stand`);
+    assert.equal(out.value.answer.value.destroyedId, actor);
+  }}
   async credentials(name: string, provider: string): Promise<number> {{
     const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS.Credential, "read", [{{ principalRef: this.people.get(name)!.actor, credentialType: provider }}]), []);
     return out.value.answer.length;
@@ -2447,6 +2455,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.emailReads({js(m3[1])}, {js(m3[2])});")
         elif m3 := re.fullmatch(r"(\w+)'s account is gone", fact):
             body.append(f"  await w.accountGone({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+)'s deletion record stands", fact):
+            body.append(f"  await w.deletionRecordStands({js(m3[1])});")
         elif m3 := re.fullmatch(r"(\w+) holds (\d+) (\w+) credentials?", fact):
             body.append(f"  assert.equal(await w.credentials({js(m3[1])}, {js(m3[3])}), {m3[2]});")
         elif m3 := re.fullmatch(r"(\w+)'s agents read: (.+)", fact):
