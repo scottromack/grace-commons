@@ -196,6 +196,67 @@ def atom_runs_tests() -> list[str]:
     return fails
 
 
+def atom_hosted_runs_tests() -> list[str]:
+    """An atom whose records are named once above its tables (unit `atom: Capability, near zero prose by the template, and
+    its tests printed from its table of runs`): Capability's page prints the file the demo holds, the forms a cell takes
+    print as they should, a table of an action the service does not hold is named at the file's head and not printed, and
+    a cell in no form stops the generation at its row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "capability.idd"
+    out = ROOT / "demos" / "todo" / "capability"
+    src, stops = GT.gen_atom_runs(page, out)
+    held = (out / "capability.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"capability: stops {stops}")
+    if src != held:
+        fails.append("capability: the page prints another file than demos/todo/capability/capability.test.ts holds")
+    for want, why in (
+            ("// Not built, so not printed: revoke (", "the tables of an action the service does not hold, named at the head"),
+            ('w.call("allocate", ["recovery_svc_r01", "reset-password::acct_a9931", 1, 3600])', "an input that is a bare number"),
+            ('w.call("allocate", ["a1", "challenge-1", undefined, undefined])', "`omitted`"),
+            ("expiresAt: at(+3600)", "an instant a span from now"),
+            ("redeemedAt: null", "a field that carries nothing"),
+            ('tokenDigest: "the digest of the new capability token"', "the digest of the token the host supplies"),
+            ('tokenDigest: digestOf("x".repeat(1025))', "the digest of an input that is a string over the cap"),
+            ('{ tag: "allocated", value: { capabilityToken: "the new capability token", capabilityId: "the new capability id" } }',
+             "an answer written as the signature writes it"),
+            ('value: { tag: "exhausted" } }', "a redemption failure, a member of the value set the signature names"),
+            ('{ capabilityToken: "cap_tok_c9d2", capabilityId: "cap_01" }', "a filter naming two fields"),
+            ('{ capabilityId: ["cap_01", "cap_02"] }', "a filter naming two values for one field"),
+            ("effectiveStatus: \"expired\"", "an element that reads an effective status"),
+            ("/does not start/", "`the instance does not start`"),
+            ("defaultCapabilityLifespan: 31536001", "a setting with commas in its number"),
+            ('defaultCapabilityLifespan: "no-expiry"', "a setting that is a quoted string"),
+            ("capOnTheWindowLength: 100", "a setting a Capability requirement says a deployment MAY declare, worded `declare a`"),
+            ('"x\\udc00"', "an ill-formed string")):
+        if want not in src:
+            fails.append(f"capability: missing {why}: {want}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| none | `allocate(\"a1\", \"challenge-1\", omitted, 3600)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope challenge-1 |",
+                 "| none | `allocate(\"a1\", \"challenge-1\", omitted, 3600)` | allocated(the new capability token, the new capability id) | cap_made with allocator reference a1 |", "a record no table names"),
+                ("| cap_01 | `redeem(\"cap_tok_forged\")` |", "| cap_01 with colour red | `redeem(\"cap_tok_forged\")` |", "a field no table names"),
+                ("| cap_01 | `read(a filter naming capability id \"\")` |", "| cap_01 | `read(a filter naming nothing at all)` |", "a filter in no form"),
+                ("| none | `allocate(\"a1\", \"s\", 1, \"never\")` | invalid-request |", "| none | `allocate(\"a1\", \"s\", 1, \"never\")` | refused(the lifespan) |", "an Answer the signature does not give"),
+                ("| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931) |", "an Answer with a value short"),
+                ("| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "| cap_01 | `redeem(\"cap_tok_7f3a\")` | invalid(spent) |", "a redemption failure no value set holds"),
+                ("| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "| cap_01 | `redeem(\"cap_tok_7f3a\", \"extra\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "an input too many"),
+                ("| `read(a filter naming no field)` | cap_02 reads redeemed; cap_03 reads allocated; cap_01 reads expired |",
+                 "| `read(a filter naming no field)` | cap_99 reads redeemed |", "a capability of an Answer that Before does not hold"),
+                ("The runs of allocate, with default capability lifespan 600:", "The runs of allocate, with colour set blue:", "a setting in no form")):
+            p = Path(d) / "capability.idd"
+            if old not in text:
+                fails.append(f"capability: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            _, st = GT.gen_atom_runs(p, out)
+            if not st:
+                fails.append(f"capability: {why} did not stop the generation")
+    return fails
+
+
 def event_log_append() -> list[str]:
     """Event Log's Append (build: Event Log): the supplied stream's malformed guard, a bound counted in bytes, and
     `omitted` and malformed bytes, each fired and held; the world carries the stream and the rows; and the property
@@ -380,12 +441,13 @@ def main() -> int:
     fails += list_checks()
     fails += app_tests()
     fails += atom_runs_tests()
+    fails += atom_hosted_runs_tests()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {29 - min(29, len(fails))} of 29")
+    print(f"test_gen_tests: {30 - min(30, len(fails))} of 30")
     return 1 if fails else 0
 
 
