@@ -209,8 +209,8 @@ class Stand {
     const actor = this.people.get(name)!.actor;
     const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Deletion Record"], "readDeletionRecord", ["profile", actor]), []);
     assert.equal(out.tag, "right");
-    assert.notEqual(out.value.answer.tag, "none", `${name}'s deletion record does not stand`);
-    assert.equal(out.value.answer.destroyedId, actor);
+    assert.equal(out.value.answer.tag, "deletionRecord", `${name}'s deletion record does not stand`);
+    assert.equal(out.value.answer.value.destroyedId, actor);
   }
   async credentials(name: string, provider: string): Promise<number> {
     const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS.Credential, "read", [{ principalRef: this.people.get(name)!.actor, credentialType: provider }]), []);
