@@ -489,6 +489,24 @@ class OneAnswer(unittest.TestCase):
         self.assertEqual(len(got), 1)
         self.assertIn("Operation 8 answers unmarked", got[0][3])
 
+class ContractRuleLines(unittest.TestCase):
+    """Unit `spec-first: the contract's rules List leans on are rule lines, and every reader reads them`: ir_keys reads a rule of the
+    contract from a bold paragraph or from a rule line in a bare fence; a tombstone and a NOTE in a fence give none."""
+
+    PAGE = ("# Execution Contract\n\n**Read 4: Admitted.** A refused call writes nothing.\n\n```\n"
+            "Read 9: IF the database refuses the write THEN the action MUST answer storage-failure.\n"
+            "Deleted: Read 5. Read 4 owns it.\nNOTE: Read 7 is a sentence about Read 9, and a NOTE is no rule.\n```\n")
+
+    def test_a_rule_line_is_read_as_a_bold_paragraph_is(self) -> None:
+        import ir_keys
+        tmp, root = root_with("", self.PAGE)
+        with tmp:
+            rules = ir_keys.contract_of(root)
+        self.assertEqual(sorted(rules), ["Read 4", "Read 9"])
+        self.assertEqual(rules["Read 4"]["title"], "Admitted.")
+        self.assertEqual(rules["Read 9"]["title"], "")
+        self.assertTrue(rules["Read 9"]["text"].startswith("IF the database refuses the write"))
+
 
 if __name__ == "__main__":
     if "--update-golden" in sys.argv:
