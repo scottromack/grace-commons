@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category. The tree is also the menu: every category has a place in its row that the business can change, and a category can be hidden from the menu without losing what is filed in it. Two categories side by side never share a name. An item has one home or none; filing it again moves it. Categories are never removed, so nothing filed is ever left pointing nowhere. Who may arrange the tree or file an item, the items themselves, flat tags, moving a category under another, and turning a busy tag into a category each belong to another pattern.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Every place with many items needs somewhere to go first: a forum's boards, a shop's departments, a help center's sections. This atom is that and nothing more. Three decisions carry the weight. An item has exactly one home, so a reader always knows where an item lives and a count per category adds up; several names per item is a tag's job, a different pattern. The tree and the menu are one thing, so the business orders and hides categories where the categories are kept and no second menu drifts out of step. And a category is never removed, only hidden, so an item's home always names a real category and the database's history keeps every rename. The Massachusetts Institute of Technology's sync-engine Labeling concept (Daniel Jackson's group) is read for its naming rules; Labeling's several labels per item are kept for another pattern.
-
-</details>
+Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category, as a forum files its posts under boards, a shop its products under departments and a help center its articles under sections. The tree is also the menu: a category can be reordered, or hidden from the menu without losing what is filed in it, and no category is ever removed. An item has one home or none, and filing it again moves it. Who may arrange the tree or file an item, the items themselves, flat tags and moving a category under another belong to other patterns.
 
 ## What it keeps
 
@@ -31,10 +24,6 @@ Every place with many items needs somewhere to go first: a forum's boards, a sho
 Identity 1: The atom MUST identify a category by the category's category id.
 Identity 2: The atom MUST assign EVERY category a category id no other category carries.
 Identity 3: The atom MUST identify a home by the home's item reference.
-Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 6. Execution Contract Input 5 owns it.
-Deleted: Identity 7. Execution Contract Input 5 owns it.
 ```
 
 Term category: one named place in the tree, top level or under another category — a [Category].
@@ -67,17 +56,11 @@ Term listed: the status of a category the menu shows — [Listed].
 
 Term hidden: the status of a category the menu leaves out — [Hidden]; homes in a hidden category stand.
 
-NOTE: [Hide] stands the one category in hidden (Operation 13); a category under it keeps its own status, and whether a menu shows it is the composing pattern's (Non-goal 7).
-
 #### Category
-
-One named place in the tree: recorded by [Create] or [Create Under], renamed, reordered, hidden and shown; never moved and never removed by the atom.
 
 Kind: Type
 
 #### Category Id
-
-The string the atom assigns a category when the category is created, carried by no other category; never changed.
 
 Kind:       Field
 Field of:   Category
@@ -85,15 +68,11 @@ Projection: category_id
 
 #### Category Name
 
-The category's name as the business wrote it; no sibling carries the same name. Compared codepoint for codepoint.
-
 Kind:       Field
 Field of:   Category
 Projection: category_name
 
 #### Parent Category
-
-The category id of the category a category sits under; a top-level category has none. Set once, never changed by the atom.
 
 Kind:       Field
 Field of:   Category
@@ -101,15 +80,11 @@ Projection: parent_category_id
 
 #### Position
 
-A whole number above zero giving a category's place among the category's siblings, lowest first; Operation 24 orders two siblings carrying one position.
-
 Kind:       Field
 Field of:   Category
 Projection: position
 
 #### Status
-
-Where a category stands in the menu: [Listed] or [Hidden].
 
 Kind:       Field
 Field of:   Category
@@ -117,15 +92,11 @@ Projection: status
 
 #### Listed
 
-The status of a category the menu shows.
-
 Kind:       Member
 Member of:  the status
 Projection: listed
 
 #### Hidden
-
-The status of a category the menu leaves out; the items filed in it stay filed.
 
 Kind:       Member
 Member of:  the status
@@ -139,13 +110,9 @@ Term item reference: the string naming an item, such as a post or a product, in 
 
 #### Home
 
-One item filed in one category: recorded or replaced by [Place], removed by [Unplace].
-
 Kind: Type
 
 #### Item Reference
-
-Names the item a home files, in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint; whether it names a real item is a catalog's question.
 
 Kind:       Field
 Field of:   Home
@@ -164,10 +131,8 @@ Operation 8: A creating action MUST stamp the category's position from the next 
 Operation 9: A creating action MUST stand the category in listed.
 Operation 10: A creating action MUST answer the category id of the category the action recorded.
 Operation 20: A changing action MUST answer ok.
-Deleted: Operation 25. Execution Contract Primitive 1 owns it.
 Operation 26: IF the category name of the call is malformed THEN a naming action MUST answer invalid-category-name (Execution Contract Input 1).
 Operation 27: IF the item reference of the call is malformed THEN a filing action MUST answer invalid-item-reference (Execution Contract Input 1).
-NOTE: Operation 11 and 12 take the changed-value condition, and Operation 16 and 17 the no-home and other-home conditions, so each is disjoint from the no-write rule of its action, Operation 34, 33 and 35, as Operation 13 and 15, and Operation 14 and 31, are.
 ```
 
 Term naming action: [Create] | [Create Under] | [Rename] — the actions that set a category name.
@@ -192,8 +157,6 @@ Term items: the item references [List Items] answers, one for each item whose ho
 
 Term menu: the row of categories a composing pattern shows, drawn from the categories the atom holds; the atom keeps each category's status and position, which say what the menu shows and in what order, and draws nothing (Non-goal 7).
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | a naming action | a sibling already carries the name | [Name Taken] | none (Operation 2) |
@@ -204,18 +167,7 @@ The case space, and the rule that owns each case:
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
-- `create("")` — rejected as [Invalid Category Name]: the name is blank.
-- `create_under("g", "Soil")` a second time — rejected as [Name Taken]: Gardening already holds a Soil.
-- `create("Soil")` — answers a new category id: a top-level Soil is no sibling of the Soil under Gardening.
-- `place("p-7", "nope")` — rejected as [Unknown Category]: no category carries the category id.
-- `reorder(soil-id, 0)` — rejected as [Invalid Position]: positions start at one.
-- `place("", soil-id)` — rejected as [Invalid Item Reference]: the item reference is blank.
-
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 #### Invalid Category Name
-
-The refusal of a blank [Category Name], one over the string cap, or one that is not a string, on [Create], [Create Under] or [Rename] (Operation 1, Operation 26).
 
 Kind:       Member
 Member of:  the action rejection
@@ -224,16 +176,12 @@ Projection: invalid-category-name
 
 #### Name Taken
 
-The refusal of a category name a sibling already carries (Operation 2).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: name-taken
 
 #### Unknown Category
-
-The refusal of a blank or malformed [Category Id], or one no category carries (Operation 3).
 
 Kind:       Member
 Member of:  the action rejection
@@ -242,16 +190,12 @@ Projection: unknown-category
 
 #### Invalid Position
 
-The refusal of a [Position] that is blank, zero, below zero, or not a whole number, on [Reorder] (Operation 5, Operation 30).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-position
 
 #### Invalid Item Reference
-
-The refusal of a blank [Item Reference], one over the string cap, or one that is not a string, on [Place] or [Unplace] (Operation 4, Operation 27).
 
 Kind:       Member
 Member of:  the action rejection
@@ -260,18 +204,12 @@ Projection: invalid-item-reference
 
 #### Storage Failure
 
-The refusal a writing call answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Create
-
-#### Create
-
-Records a new top-level [Category] with a [Category Name], [Listed], last among the top-level categories. Answers its [Category Id].
 
 Kind: Operation
 
@@ -285,17 +223,11 @@ create(category_name)
 Operation 6: [Create] MUST record EXACTLY ONE top-level category carrying the category id the seam supplies AND the category name of the call.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Create] | name valid, no top-level category carries the name | the category id | one top-level category lands, listed, last in the row (Operation 6, Operation 8 through 10) |
 
 ### Create Under
-
-#### Create Under
-
-Records a new [Category] under a [Parent Category], with a [Category Name], [Listed], last among the parent's categories. Answers its [Category Id].
 
 Kind: Operation
 
@@ -309,17 +241,11 @@ create_under(category_id, category_name)
 Operation 7: [Create Under] MUST record EXACTLY ONE category carrying the category id the seam supplies, the category name of the call AND the category id of the call as parent category.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Create Under] | the parent exists, name valid and free among the parent's categories | the category id | one category lands under the parent, listed, last in the row (Operation 7 through 10) |
 
 ### Rename
-
-#### Rename
-
-Replaces a category's [Category Name]; the earlier name stays in the category's earlier versions. Answers ok.
 
 Kind: Operation
 
@@ -334,18 +260,12 @@ Operation 11: IF the call changes the category's category name THEN [Rename] MUS
 Operation 34: IF the category carries the category name of the call THEN [Rename] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Rename] | the category exists, name valid and free, and the call changes the category's name | ok | the name replaced; the earlier name stays in the category's earlier versions (Operation 11) |
 | [Rename], [Reorder] or [Place] | the call asks for what already stands: the category's name, the category's position or the item's home | ok | none, no write (Operation 33 through 35) |
 
 ### Reorder
-
-#### Reorder
-
-Replaces a category's [Position] among the category's siblings. Answers ok.
 
 Kind: Operation
 
@@ -363,18 +283,12 @@ Operation 33: IF the category carries the position of the call THEN [Reorder] MU
 Operation 38: [Reorder] MUST NOT change the position of a category the call does not name.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Reorder] | the category exists, position a whole number above zero, and the call changes the category's position | ok | the position replaced; no other category's position changes (Operation 12, Operation 38) |
 | [Reorder] | position blank, zero, below zero, or not a whole number | [Invalid Position] | none (Operation 5, Operation 30) |
 
 ### Hide
-
-#### Hide
-
-Stands a [Listed] category in [Hidden], leaving every [Home] in the category as it is. Answers ok.
 
 Kind: Operation
 
@@ -389,18 +303,12 @@ Operation 13: IF the category's status EQUALS listed THEN [Hide] MUST stand the 
 Operation 15: IF the category's status EQUALS hidden THEN [Hide] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Hide] | the category stands listed | ok | the category stands hidden; homes in the category stand (Operation 13) |
 | [Hide] or [Show] | the category already stands as asked | ok | none, no write (Operation 15, Operation 31) |
 
 ### Show
-
-#### Show
-
-Stands a [Hidden] category in [Listed]. Answers ok.
 
 Kind: Operation
 
@@ -415,17 +323,11 @@ Operation 14: IF the category's status EQUALS hidden THEN [Show] MUST stand the 
 Operation 31: IF the category's status EQUALS listed THEN [Show] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Show] | the category stands hidden | ok | the category stands listed (Operation 14) |
 
 ### Place
-
-#### Place
-
-Files an item in one category, replacing the item's earlier [Home] where there was one. Answers ok.
 
 Kind: Operation
 
@@ -441,18 +343,12 @@ Operation 17: IF a home carries the item reference AND the home's category id DO
 Operation 35: IF the item reference's home carries the category id of the call THEN [Place] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Place] | item reference valid, the category exists, and the item has no home | ok | one home lands carrying the category (Operation 16) |
 | [Place] | item reference valid, the category exists, and the item's home is another category | ok | the home's category is replaced by the category (Operation 17) |
 
 ### Unplace
-
-#### Unplace
-
-Removes an item's [Home]; an item with none is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -467,18 +363,12 @@ Operation 18: IF a home carries the item reference THEN [Unplace] MUST remove th
 Operation 19: IF no home carries the item reference THEN [Unplace] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Unplace] | the item has a home | ok | the home removed (Operation 18) |
 | [Unplace] | the item has no home | ok | none, no write (Operation 19) |
 
 ### Look Up
-
-#### Look Up
-
-Answers the category id of an item's home, and changes nothing; an empty list where the item has none.
 
 Kind: Operation
 
@@ -493,18 +383,12 @@ Operation 22: [Look Up] MUST answer an empty list for an item reference no home 
 Operation 28: IF the item reference of the call is malformed OR the item reference of the call EQUALS blank OR the item reference of the call EXCEEDS the string cap THEN [Look Up] MUST answer an empty list (Execution Contract Query 5).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Look Up] | the item has a home | the category id | none (Operation 21) |
 | [Look Up] | the item has none, or the reference is blank, over the string cap, or not a string | an empty list | none (Operation 22, Operation 28) |
 
 ### List Items
-
-#### List Items
-
-Answers every [Item Reference] filed in one category, and changes nothing.
 
 Kind: Operation
 
@@ -519,18 +403,12 @@ Operation 29: IF no category carries the category id THEN [List Items] MUST answ
 Operation 32: IF the category id EQUALS blank OR the category id is malformed THEN [List Items] MUST answer an empty list (Execution Contract Query 5).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [List Items] | the category exists | every item filed in the category | none (Operation 23) |
 | [List Items] | no category carries the category id, or the id is blank or malformed | an empty list | none (Operation 29, Operation 32) |
 
 ### Tree
-
-#### Tree
-
-Answers every category with its parent category, name, position and status, depth first, siblings in position order, and changes nothing.
 
 Kind: Operation
 
@@ -543,17 +421,11 @@ tree()
 Operation 24: [Tree] MUST answer EVERY category depth first, each category ahead of the categories under the category, siblings in position order, then in code point order of category name (Execution Contract Logic confinement 10).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Tree] | any | every category with parent, name, position and status | none (Operation 24) |
 
 ### Read Category
-
-#### Read Category
-
-Answers one category by its [Category Id] and changes nothing: its category id, name, position, status and, under another category, its parent. It is the read an app's referential integrity check makes on a category id (Bonds Key 26).
 
 Kind: Operation
 
@@ -567,8 +439,6 @@ read_category(category_id)
 Operation 36: [Read Category] MUST answer the category's category id, category name, position, status AND, where the category carries one, parent category.
 Operation 37: [Read Category] MUST NOT write.
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
@@ -595,27 +465,16 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-Two [Create] calls with one name, or two [Create Under] calls with one parent and one name, are serialized (Execution Contract Database 2): the later meets the earlier's category and answers [Name Taken], so siblings never share a name. Two [Place] calls for one item are serialized the same way, and the item's home is the later's (Execution Contract Order 2).
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). Where no other call changed the category or the home in between, a repeated [Place], [Unplace], [Hide], [Show], [Rename] or [Reorder] where the first landed changes nothing and answers ok, and a repeated [Create] or [Create Under] where the first landed answers [Name Taken], which tells the caller the category exists; [Tree] answers its category id. Where another call did change it, the repeat is decided afresh on what that call left (Execution Contract Database 2).
-
 ### What undoes a write
 
-[Show] undoes [Hide] and [Hide] undoes [Show]; a [Rename] or a [Reorder] is undone by another carrying the earlier value, which the category's earlier versions hold; a [Place] is undone by a [Place] to the earlier home or by [Unplace]; an [Unplace] is undone by a [Place] to the home the home's earlier versions hold. A [Create] or a [Create Under] is undone by hiding the category, since the atom removes no category (State 5; Execution Contract Undo 4).
+[Show] undoes [Hide] and [Hide] undoes [Show]; a [Rename], a [Reorder] and a [Place] are undone by another carrying the earlier value, which the record's earlier versions hold (Execution Contract Database 5), an [Unplace] by a [Place] to the home those versions hold, and a [Create] or a [Create Under] by hiding the category, since the atom removes none (State 5; Execution Contract Undo 4).
 
 ## Optional
 
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Deleted: Capability requirement 3. Execution Contract Logic confinement 13 owns it.
-Deleted: Capability requirement 4. Execution Contract Input 5 owns it.
 Capability requirement 5: The deployment MUST supply at the seam, for each creating action call, a category id no category has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Deleted: Capability requirement 6. Execution Contract Logic confinement 22 owns it.
 ```
 
 Term string cap: the one bound on an item reference's length and on a category name's length in Unicode code points; 1,024 code points where a deployment declares none, and a deployment declares one value for both.
@@ -624,15 +483,9 @@ Term seam: the atom's input and output boundary as the section titled Logic Conf
 
 ## Needs
 
-The bond this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets it is the app's choice (Bonds Key 27). A home holds an item reference, a reference to a record another atom keeps; the category id and the parent category each name a record this atom keeps and are no need (Bond 1).
-
 Term need key: key item; pairs homes; on end Unplace.
 
-When an action the parent key's ends names ends the item, the app calls [Unplace] with it in that action's transaction: the item's home is removed where one stands, and nothing is written where none does (Operation 18, Operation 19; Bonds Key 3, Key 7). [Unplace] refuses an item reference over the string cap, and the refusal undoes the ending action (Bonds Key 8), so an app holds every id it ends within this atom's string cap.
-
 ## Offers
-
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
 Term offer key: key category id; carried by categories; calls Read Category.
 
@@ -649,42 +502,66 @@ Non-goal 7: The atom MUST NOT draw the menu.
 Non-goal 8: The atom MUST NOT record or answer a count of the items in a category.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or the app's [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Non-goal 3; External check 1); [Tag](./tag.idd) (Non-goal 4); Category Move *(forthcoming)* (Non-goal 5); Tag Promotion *(forthcoming)*, which graduates a busy tag into a category, as communities already do by hand (Non-goal 6); the composing pattern that shows the menu (Non-goal 7); the composing pattern that shows the category, reading [List Items] (Non-goal 8).
-
-Where the atom breaks down: several names on one item, found through any of the names, which is a tag pattern's; a folder a person keeps for their own items, which is a collection *(forthcoming)*.
-
-```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
-```
-
-NOTE: composing patterns — none yet. Forthcoming: Forum, Tag Promotion.
+NOTE: the owners — [Session](./session.idd) and [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* and [Product Catalog](./product-catalog.idd) (Non-goal 3; External check 1); [Tag](./tag.idd) (Non-goal 4); Category Move *(forthcoming)* (Non-goal 5); Tag Promotion *(forthcoming)* (Non-goal 6).
 
 ## Example
 
-The same pattern in two domains, then the rejection paths.
-
-### Forum
-
-A forum creates `create("Gardening")`, answered `g`, then `create_under("g", "Soil")` and `create_under("g", "Seeds")`, which land in that order. A member's post `p-7` is filed with `place("p-7", soil-id)`; the moderators decide the post fits Seeds better and call `place("p-7", seeds-id)`, which moves the post's one home. The forum moves Seeds ahead of Soil with `reorder(seeds-id, 1)` and `reorder(soil-id, 2)`, and `tree()` answers the new order.
-
-### Shop
-
-A shop hides its Winter Coats department in May: `hide(coats-id)` answers ok, `tree()` answers the department as hidden so the menu leaves it out, and every coat stays filed there for October, when `show(coats-id)` lists it again.
+| Run, in this order | Answer | The categories and homes after |
+|---|---|---|
+| `create("Gardening")` | c-1 | c-1 Gardening (top level, position 1, listed) |
+| `create("")` | invalid-category-name: the name is blank | as before |
+| `create("Gardening")` again | name-taken: a top-level category already carries the name | as before |
+| `create_under("c-1", "Soil")` | c-2 | c-2 Soil (under c-1, position 1, listed) |
+| `create_under("c-1", "Seeds")` | c-3 | c-3 Seeds (under c-1, position 2, listed), last among Gardening's categories |
+| `create_under("c-1", "Soil")` again | name-taken: Gardening already holds a Soil | as before |
+| `create("Soil")` | c-4 | c-4 Soil (top level, position 2, listed): a top-level Soil is no sibling of the Soil under Gardening |
+| `create_under("nope", "Ferns")` | unknown-category: no category carries the id | as before |
+| `create_under("c-1", "Ferns")`, the database refuses the write | storage-failure | as before |
+| `rename("c-3", "Seed packets")` | ok | c-3 Seed packets; the name Seeds stays in c-3's earlier versions |
+| `rename("c-3", "Soil")` | name-taken: its sibling c-2 carries Soil | as before |
+| `rename("c-3", "Seed packets")` again | ok | as before, no write |
+| `place("p-7", "c-2")` | ok | home p-7 → c-2 |
+| `place("p-7", "c-3")` | ok | home p-7 → c-3, and c-2 holds no p-7: filing an item again moves its one home |
+| `place("p-7", "c-3")` again | ok | as before, no write |
+| `place("", "c-2")` | invalid-item-reference: the reference is blank | as before |
+| `place("p-7", "nope")` | unknown-category | as before |
+| `look_up("p-7")` | c-3 | as before |
+| `look_up("p-9")`, an item no home carries | an empty list | as before |
+| `look_up("")` | an empty list: a blank reference is no refusal of a read | as before |
+| `list_items("c-3")` | p-7 | as before |
+| `list_items("nope")` | an empty list: a read of no category is no refusal | as before |
+| `reorder("c-3", 1)` | ok | c-3 position 1; c-2 stays at position 1, since no category the call does not name changes position |
+| `tree()` | c-1 Gardening, c-3 Seed packets, c-2 Soil, c-4 Soil, each with its parent, position and status: depth first, so the categories under c-1 come before c-4, and c-3 and c-2, both at position 1, in code point order of name | as before |
+| `reorder("c-2", 2)` | ok | c-2 position 2; c-3 stays at position 1 |
+| `tree()` | c-1 Gardening, c-3 Seed packets, c-2 Soil, c-4 Soil, as positions now order them | as before |
+| `reorder("c-3", 0)` | invalid-position: positions start at one | as before |
+| `reorder("c-3", 1)` again | ok | as before, no write |
+| `hide("c-1")` | ok | c-1 hidden; c-2 and c-3 keep their own status, listed, and every home stands |
+| `tree()` | c-1 Gardening (hidden), c-3 and c-2 (each listed): whether the menu shows a category under a hidden one is the composing pattern's | as before |
+| `list_items("c-3")` | p-7: the home stands in a category whose parent is hidden | as before |
+| `hide("c-1")` again | ok | as before, no write |
+| `hide("c-3")` | ok | c-3 hidden |
+| `list_items("c-3")` | p-7: the homes in a hidden category stand | as before |
+| `show("c-3")` | ok | c-3 listed |
+| `show("c-3")` again | ok | as before, no write |
+| `read_category("c-3")` | c-3, Seed packets, position 1, listed, parent c-1 | as before |
+| `read_category("nope")` | unknown-category | as before |
+| `unplace("p-7")` | ok | no home for p-7 |
+| `unplace("p-7")` again | ok | as before, no write |
+| `look_up("p-7")` | an empty list | as before |
+| `place("p-8", "c-2")`, the database refuses the write | storage-failure | as before |
+| `tree()`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-Category is a primitive with no regulatory anchor. It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design.
-- **The Massachusetts Institute of Technology's sync-engine, Labeling concept** (github.com/mit-sdg/sync-engine) — read for its naming rules (a name unique in its scope, a rename that keeps what is filed). Its several labels per item are not taken here; they are a tag pattern's.
+- Daniel Jackson, *The Essence of Software*
+- The Massachusetts Institute of Technology's sync-engine, Labeling concept (github.com/mit-sdg/sync-engine)
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the categories and homes the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -706,8 +583,6 @@ Check 3.3: An auditor MUST find no two categories sharing a category id (Invaria
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -716,8 +591,6 @@ External check 2: An auditor needing a version of a category told apart as writt
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a category; a home; a naming action; a creating action; a category action; a filing action; a changing action; a reading action; an auditor.
 
@@ -790,8 +663,17 @@ open: none
 ```
 
 ```
+Deleted: Identity 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 6. Execution Contract Input 5 owns it.
+Deleted: Identity 7. Execution Contract Input 5 owns it.
 Deleted: Identity 8. Execution Contract Logic confinement 22 owns it.
 Deleted: Identity 9. Execution Contract Logic confinement 22 owns it.
+Deleted: Operation 25. Execution Contract Primitive 1 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 4. Execution Contract Input 5 owns it.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 22 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 ```
 
 </details>
@@ -801,9 +683,7 @@ Deleted: Identity 9. Execution Contract Logic confinement 22 owns it.
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — Drafted through the Grace connector mirroring Reaction, from a forum sketch.** *Chose:* a tree that is also the menu, one home per item, hide in place of remove, no move. *Over:* MIT's Labeling, several names per item in one flat scope. *Because:* a forum gets both categories and tags, and a busy tag is graduated into a category; one home per item is the category, several names is the tag, and the graduation is Tag Promotion *(forthcoming)*. Moving a category is left to Category Move *(forthcoming)*, so the atom stays as simple as possible without losing fidelity.
-
-- **2026-11-19 — One string cap bounds an item reference and a category name.** *Chose:* the atom states one cap for both, as Tag and Reaction do, and a deployment declares one value (Execution Contract Input 2: a deployment overrides the cap the page states, and the page states one). *Over:* a cap for each, as Erasure Tombstone and Condition Register declare. *Because:* a deployment that wants a different bound for a name declares it by a new direction on this page, not by a gap in this one; "as simple as possible without losing fidelity" keeps Category the same shape as Tag, its sibling with the same two inputs.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/category.idd`.
 
 </details>
 
