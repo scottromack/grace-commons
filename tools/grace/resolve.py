@@ -1894,7 +1894,9 @@ def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
 def exists_by_key(n, lx: Lexicon, acts: list[Action]) -> "Res | None":
     """`a <record> EXISTS for the <key>`: the page's own record word, its one key, and the action takes that key as the
     input of its name. It resolves to the condition `a <record> carries the <key>` resolves to (`resolve_pred`, the
-    form on the record and its key), so no reader of a condition has a form of its own to learn. Nothing wider is read
+    form on the record and its key), so no reader of a condition has a form of its own to learn. It is read only where
+    it is the rule's whole condition (`clause.sole`): joined by AND or OR to another, the lookup the readers of that rule
+    take stays as it was (Due Date Operation 6 and 7, Actor Identity Operation 16). Nothing wider is read
     here: a record in a state, a pair, a class of records, a second part of the key and `no <record>` (the absence form,
     read by its own readers) answer None and go the way they went."""
     if n[0] != "CExistsFor" or len(n) != 3:
@@ -1958,7 +1960,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             # `a list EXISTS for the list id` (List Operation 10): existence said as Operation 11 says it, one meaning
             # with one wording, is the condition `a list carries the list id` is (unit `spec-first: Operation 10 of
             # List says existence as Operation 11 does, once the tools read it`)
-            if (p := exists_by_key(n, lx, acts)) is not None:
+            if clause.sole and (p := exists_by_key(n, lx, acts)) is not None:
                 shapes.append(p)
                 return {"pred": p.__dict__}
             shapes.append(Res("predicate", "EXISTS", {"predicate": "exists"}))
@@ -1979,10 +1981,15 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
         else:
             raise Stop(f, "a clause form the resolver does not read yet")
     clause.joined = False
+    clause.sole = False   # the clause is the rule's whole condition: no AND or OR joins another to it
 
     def cond(n) -> dict | None:
         if n[0] == "COne":
-            return clause(n[1])
+            clause.sole = True
+            try:
+                return clause(n[1])
+            finally:
+                clause.sole = False
         elif n[0] in ("CAnd", "COr"):
             parts: list[dict] = []
 

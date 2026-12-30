@@ -138,6 +138,15 @@ def main() -> int:
     check("List Operation 10, said as Operation 11 says it, resolves to the carries condition",
           l10["verdict"] == "resolved" and l10["cond"]["pred"]["detail"] == carries.detail, l10)
     check("List Operation 11 stays the absence form", l11["verdict"] == "resolved" and "exists" in l11["cond"], l11)
+    # the same words joined to a second condition keep their reading, whose consumers read the lookup (Due Date Operation 6
+    # and 7, Actor Identity Operation 16): only a rule whose whole condition is the existence is read as the key carried
+    dpage = ROOT / "library" / "atoms" / "due-date.idd"
+    dp = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(dpage)],
+                        capture_output=True, text=True, check=True)
+    dres = R.run(dpage, json.loads(dp.stdout))
+    d6 = next(r for r in dres if r["label"] == "Operation 6")
+    check("an existence joined to a second condition keeps its lookup reading",
+          d6["verdict"] == "resolved" and "and" in d6["cond"] and "exists" in d6["cond"]["and"][0], d6["cond"])
     # Event Log's page: a value the app supplies at the seam, a field of one owner per stream, omitted and empty,
     # and an event of the supplied stream that carries an id
     epage = ROOT / "library" / "atoms" / "event-log.idd"
