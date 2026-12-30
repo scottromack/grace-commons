@@ -205,7 +205,7 @@ Term found: the name and author of one list.
 Term none: the answer of [Read List] that carries nothing.
 
 ```
-Operation 10: IF a list carries the list id THEN [Read List] MUST answer the list's name AND author.
+Operation 10: IF a list EXISTS for the list id THEN [Read List] MUST answer the list's name AND author.
 Operation 11: IF no list EXISTS for the list id THEN [Read List] MUST answer none.
 Operation 12: [Read List] MUST NOT write.
 ```

@@ -94,15 +94,18 @@ class OverList(unittest.TestCase):
         self.assertEqual(sorted(self.rep["lexicon"]["cited"]), ["actor id", "list id"])
 
     # --- the rules (items 3, 5, 8, 9)
-    def test_every_rule_of_the_thirty_but_one_has_one_typed_tree(self):
+    def test_every_rule_of_the_thirty_has_one_typed_tree(self):
         r = self.rep["rules"]
         self.assertEqual(r["of"], 30)
-        self.assertEqual([f["label"] for f in r["failed"]], ["Operation 10"])
-        self.assertEqual(r["typed"], 29)
+        self.assertEqual(r["failed"], [])
+        self.assertEqual(r["typed"], 30)
 
-    def test_operation_10_on_the_page_fails_where_it_says_carries(self):
-        f = self.rep["rules"]["failed"][0]
-        self.assertEqual(f["failed at"], ["carries"])
+    def test_operation_10_on_the_page_says_existence_as_operation_11_does(self):
+        # the page words it `a list EXISTS for the list id` (unit `spec-first: Operation 10 of List says existence as
+        # Operation 11 does, once the tools read it`), and no rule of the page says it with a verb of carrying
+        text = LIST.read_text(encoding="utf-8")
+        self.assertIn("Operation 10: IF a list EXISTS for the list id THEN [Read List]", text)
+        self.assertNotIn("IF a list carries the list id", text)
 
     def test_operation_10_worded_as_operation_11_is_has_one_tree(self):
         s = "IF a list EXISTS for the list id THEN [Read List] MUST answer the list's name AND author."
@@ -119,12 +122,12 @@ class OverList(unittest.TestCase):
 
     def test_the_four_places_and_the_fifth_list(self):
         pl = self.rep["places"]
-        self.assertEqual([len(v) for v in pl.values()], [14, 3, 2, 10])
+        self.assertEqual([len(v) for v in pl.values()], [15, 3, 2, 10])
         self.assertEqual(self.rep["left to others"][-1], "Composition note 1")
         self.assertEqual(len(self.rep["left to others"]), 10)
         placed = {x for v in pl.values() for x in v}
         every = {r["label"] for r in self.rep["rows"]}
-        self.assertEqual(every - placed - set(self.rep["left to others"]), {"Operation 10"})
+        self.assertEqual(every - placed - set(self.rep["left to others"]), set())
 
     def test_the_place_is_the_root_constructor(self):
         for r in self.rep["rows"]:
@@ -141,7 +144,7 @@ class OverList(unittest.TestCase):
         said = self.rep["input said"]
         self.assertEqual(said["the call carries"], ["List 4", "Operation 7"])
         self.assertEqual(said["bare"], ["Operation 1", "Operation 2", "Operation 3", "Operation 5", "Operation 9",
-                                         "Operation 11"])
+                                         "Operation 10", "Operation 11"])
 
     def test_a_citation_is_in_the_report_and_not_in_the_tree(self):
         self.assertEqual(self.rep["cut citations"]["Check 1.1"], "State 1")
