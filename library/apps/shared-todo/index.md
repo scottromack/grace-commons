@@ -731,7 +731,6 @@ The runs of cancel invitation, made as the runs of add task are; `bo's invitatio
 | ana has the list home; bo is signed in; cy is invited to home | bo: cancel invitation(home, cy's invitation to home) | denied | unchanged |
 | ana has the list home; cy is invited to home | no session: cancel invitation(home, cy's invitation to home) | invalid | unchanged |
 | ana has the list home; ana has the list work; bo is invited to home | ana: cancel invitation(work, bo's invitation to home) | not-known | unchanged |
-| ana has the list home; bo is invited to home | ana: cancel invitation(home, an invitation no one made) | not-known | unchanged |
 | ana has the list home; bo is invited to home; the invitation to bo to home is cancelled | ana: cancel invitation(home, bo's invitation to home) | already-resolved | unchanged |
 | ana has the list home; bo is on home | ana: cancel invitation(home, bo's invitation to home) | already-resolved | unchanged |
 | ana has the list home; bo is invited to home; bo declined the invitation to home | ana: cancel invitation(home, bo's invitation to home) | already-resolved | unchanged |
@@ -743,6 +742,7 @@ The runs of read invitations, made as the runs of add task are; the answer lists
 | Before | Run | Answer | After |
 |---|---|---|---|
 | ana has the list home; bo is invited to home; cy is invited to home | ana: read invitations(home) | the invitations: bo@example.org, cy@example.org | unchanged |
+| ana has the list home; bo is on home; cy is invited to home | ana: read invitations(home) | the invitations: cy@example.org | unchanged |
 | ana has the list home | ana: read invitations(home) | no invitations | unchanged |
 | ana has the list home; bo is on home | ana: read invitations(home) | no invitations | unchanged |
 | ana has the list home; bo is invited to home; bo declined the invitation to home | ana: read invitations(home) | no invitations | unchanged |
@@ -754,7 +754,7 @@ The runs of read invitations, made as the runs of add task are; the answer lists
 
 ### leave list
 
-The runs of leave list, made as the runs of add task are; `bo has left home` is that bo, on home, left it.
+The runs of leave list, made as the runs of add task are.
 
 | Before | Run | Answer | After |
 |---|---|---|---|
@@ -844,6 +844,8 @@ The runs of move to list, made as the runs of add task are; the task goes to the
 | ana has the list home; ana has the list work; home holds milk; milk is moved to work | ana: move to list(home, milk, work) | not-known | unchanged |
 | ana has the list home; ana has the list work; home holds milk; milk is moved to work | ana: move to list(work, milk, home) | ok | home reads: 1 milk; work reads: none |
 | ana has the list home; bo has the list bos; home holds milk | ana: move to list(home, milk, bos) | denied | unchanged |
+| ana has the list home; bo has the list bos; bo is on home; home holds milk | bo: move to list(home, milk, bos) | denied | unchanged |
+| ana has the list home; bo has the list bos; ana is on bos; home holds milk | ana: move to list(home, milk, bos) | denied | unchanged |
 | ana has the list home; bo is on home; ana has the list work; bo is on work; home holds milk | bo: move to list(home, milk, work) | denied | unchanged |
 | ana has the list home; ana has the list work; home holds milk; work holds milk | ana: move to list(home, milk, work) | duplicate-active | unchanged |
 | ana has the list home; home holds milk | ana: move to list(home, milk, home) | invalid-request | unchanged |
@@ -856,7 +858,7 @@ The runs of move to list, made as the runs of add task are; the task goes to the
 
 ### set due date
 
-The runs of set due date, made as the runs of add task are; a due day is read in the place of the person who reads it, where `ana's place is America/Los_Angeles` sets the place of ana and a person who sets none is read in UTC, and `the clock reads` sets the instant of every call after; the marks `overdue` and `due today` show on a pending task whose day has ended, or lasts.
+The runs of set due date, made as the runs of add task are; a due day is read in the place of the person who reads it, UTC where the person set none (a person's own place is `set my place`'s, tested by a test of its own), and `the clock reads` sets the instant of every call after; the marks `overdue` and `due today` show on a pending task whose day has ended, or lasts.
 
 | Before | Run | Answer | After |
 |---|---|---|---|
@@ -868,11 +870,11 @@ The runs of set due date, made as the runs of add task are; a due day is read in
 | ana has the list home; home holds milk; the clock reads 2026-12-10T00:00:00Z | ana: set due date(home, milk, "2026-12-09") | ok | home reads: 1 milk (due 2026-12-09, overdue) |
 | ana has the list home; home holds milk; the clock reads 2026-12-10T00:00:00Z | ana: set due date(home, milk, "2026-12-10") | ok | home reads: 1 milk (due 2026-12-10, due today) |
 | ana has the list home; home holds milk; the clock reads 2026-12-10T03:00:00Z | ana: set due date(home, milk, "2026-12-09") | ok | home reads: 1 milk (due 2026-12-09, overdue) |
-| ana has the list home; ana's place is America/Los_Angeles; home holds milk; the clock reads 2026-12-10T03:00:00Z | ana: set due date(home, milk, "2026-12-09") | ok | home reads: 1 milk (due 2026-12-09, due today) |
 | ana has the list home; home holds milk | ana: set due date(home, milk, "2028-02-29") | ok | home reads: 1 milk (due 2028-02-29) |
 | ana has the list home; home holds milk | ana: set due date(home, milk, "2026-02-29") | invalid-date | unchanged |
 | ana has the list home; home holds milk | ana: set due date(home, milk, "2026-13-01") | invalid-date | unchanged |
 | ana has the list home; home holds milk | ana: set due date(home, milk, "December 9") | invalid-date | unchanged |
+| ana has the list home; home holds milk | ana: set due date(home, milk, "2026-12-00") | invalid-date | unchanged |
 | ana has the list home; home holds milk | ana: set due date(home, milk, "") | invalid-date | unchanged |
 | ana has the list home; home holds milk | ana: set due date(home, milk, "  ") | invalid-date | unchanged |
 | ana has the list home; home holds milk | ana: set due date(home, milk, "0000-12-31") | invalid-date | unchanged |

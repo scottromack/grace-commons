@@ -98,7 +98,16 @@ def app_tests() -> list[str]:
             ('await w.takesOut("eggs");', "a task removed before the call"),
             ('await w.gone("home");', "a list that is gone"),
             ('await w.authors("ana", "home");', "the two scopes a list's maker holds"),
-            ('place: 2, words: "eggs", note: null, doneBy: null', "a task as read, its place first")):
+            ('place: 2, words: "eggs", note: null, doneBy: null', "a task as read, its place first"),
+            ('await w.invites("bo", "home");', "a person invited before the call"),
+            ('await w.takes("milk", "bo");', "a task held by a person"),
+            ('await w.dueOn("milk", "2026-12-01");', "a task with a due day"),
+            ('await w.reacts("milk", "bo", "heart");', "a task carrying an emoji"),
+            ('w.at("2026-12-09T23:30:00Z");', "the clock set before the call"),
+            ('await w.invitationsOf("ana", "home")', "the invitations a person then reads"),
+            ('await w.claimsOf("home", "milk")', "the claims a task then has"),
+            ('w.inv("bo", "home").token', "an invitation's link, as the mail carried it"),
+            ('due: "2026-12-12", mark: null', "a task with a due day, its mark read")):
         if want not in src:
             fails.append(f"the app: missing {why}: {want}")
     for t in re.findall(r'^test\((".*?"), async', src, re.M):
@@ -113,6 +122,11 @@ def app_tests() -> list[str]:
                 ("| ana: complete(home, milk) | ok | home reads: 1 milk (done by ana), 2 eggs |", "| ana: complete(home, milk) | ok | home reads: milk (done by ana) |", "a task read with no place"),
                 ("| ana: read my lists() | the lists: home (by ana, 2 pending) |", "| ana: read my lists() | the lists: home (by ana) |", "a list read with no count"),
                 ("ana's lists read: none; home is gone", "ana's lists read: none; home is nowhere", "an After fact in no form"),
+                ("| bo: accept(bo's link to home) |", "| bo: accept(bo's mail to home) |", "an invitation's link in no form"),
+                ("milk is held by bo;", "milk is held;", "a claim in no form"),
+                ("milk is due 2026-12-01;", "milk is due soon;", "a due day in no form"),
+                ("home's milk claims read: ana active", "home's milk claims: ana active", "a claims fact in no form"),
+                ("(held by ana), 2 eggs; home's milk", "(held ana), 2 eggs; home's milk", "a mark of a task in no form"),
                 ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not")):
             p = Path(d) / "shared-todo" / "index.md"
             p.parent.mkdir(exist_ok=True)

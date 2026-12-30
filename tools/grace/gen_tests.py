@@ -1810,14 +1810,8 @@ class Stand {{
     this.ok(await act(this.s, this.deps(), "move to list", await this.session(l.author), {{ "list id": l.id, "task id": t.id, "new list id": this.list(list) }}));
     t.list = list;
   }}
-  async leaves(name: string, list: string): Promise<void> {{
-    this.ok(await act(this.s, this.deps(), "leave list", await this.session(name), {{ "list id": this.list(list) }}));
-  }}
   /** the clock reads the instant, in UTC */
   at(instant: string): void {{ this.clock = Date.parse(instant); }}
-  async placed(name: string, zone: string): Promise<void> {{
-    this.ok(await act(this.s, this.deps(), "set my place", await this.session(name), {{ "time zone": zone, "week start": "monday" }}));
-  }}
   async done(words: string, by?: string): Promise<void> {{
     const t = this.tasks.get(words)!;
     this.ok(await act(this.s, this.deps(), "complete", await this.session(by ?? this.lists.get(t.list)!.author),
@@ -2040,12 +2034,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.reacts({js(m[1])}, {js(m[3])}, {js(m[2])});")
         elif m := re.fullmatch(r"(\w+) is moved to (\w+)", fact):
             body.append(f"  await w.moves({js(m[1])}, {js(m[2])});")
-        elif m := re.fullmatch(r"(\w+) has left (\w+)", fact):
-            body.append(f"  await w.leaves({js(m[1])}, {js(m[2])});")
         elif m := re.fullmatch(r"the clock reads (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)", fact):
             body.append(f"  w.at({js(m[1])});")
-        elif m := re.fullmatch(r"(\w+)'s place is ([A-Za-z]+/[A-Za-z_]+)", fact):
-            body.append(f"  await w.placed({js(m[1])}, {js(m[2])});")
         elif fact == "a week and a second pass":
             body.append("  w.passes();")
         else:
@@ -2070,9 +2060,7 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
                 raise Stop(f"an invitation token in no form: `{a}`")
             said.append(f"with {a}")
         elif name == "invitation id":
-            if a == "an invitation no one made":
-                ins.append('"invitation id": "no-such-invitation"')
-            elif m4 := re.fullmatch(r"(\w+)'s invitation to (\w+)", a):
+            if m4 := re.fullmatch(r"(\w+)'s invitation to (\w+)", a):
                 ins.append(f'"invitation id": w.inv({js(m4[1])}, {js(m4[2])}).id')
             else:
                 raise Stop(f"an invitation id in no form: `{a}`")

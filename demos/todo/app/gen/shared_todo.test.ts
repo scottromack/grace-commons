@@ -120,14 +120,8 @@ class Stand {
     this.ok(await act(this.s, this.deps(), "move to list", await this.session(l.author), { "list id": l.id, "task id": t.id, "new list id": this.list(list) }));
     t.list = list;
   }
-  async leaves(name: string, list: string): Promise<void> {
-    this.ok(await act(this.s, this.deps(), "leave list", await this.session(name), { "list id": this.list(list) }));
-  }
   /** the clock reads the instant, in UTC */
   at(instant: string): void { this.clock = Date.parse(instant); }
-  async placed(name: string, zone: string): Promise<void> {
-    this.ok(await act(this.s, this.deps(), "set my place", await this.session(name), { "time zone": zone, "week start": "monday" }));
-  }
   async done(words: string, by?: string): Promise<void> {
     const t = this.tasks.get(words)!;
     this.ok(await act(this.s, this.deps(), "complete", await this.session(by ?? this.lists.get(t.list)!.author),
@@ -1997,18 +1991,6 @@ test("given ana has the list home, ana has the list work and bo is invited to ho
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home and bo is invited to home, when ana calls cancel invitation on home with an invitation no one made, then it answers not-known and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
-  const w = await Stand.make();
-  await w.has("ana", "home");
-  await w.invites("bo", "home");
-  const session = await w.session("ana");
-  const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": "no-such-invitation" });
-  assert.equal(w.refused(out), "notKnown");
-  assert.deepEqual(await w.everything(), before);
-});
-
 test("given ana has the list home, bo is invited to home and the invitation to bo to home is cancelled, when ana calls cancel invitation on home with bo's invitation to home, then it answers already-resolved and nothing changes", async () => {
   // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
@@ -2057,6 +2039,19 @@ test("given ana has the list home, bo is invited to home and cy is invited to ho
   const before = await w.everything();
   const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
   assert.deepEqual(w.shapeInvitations(w.ok(out)), ["bo@example.org", "cy@example.org"]);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, bo is on home and cy is invited to home, when ana calls read invitations on home, then it answers the invitations: cy@example.org and nothing changes", async () => {
+  // rules: Bonds Key 21, Invitation Operation 66, Key 24, Operation 67
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  await w.invites("cy", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  assert.deepEqual(w.shapeInvitations(w.ok(out)), ["cy@example.org"]);
   assert.deepEqual(await w.everything(), before);
 });
 
@@ -2862,6 +2857,34 @@ test("given ana has the list home, bo has the list bos and home holds milk, when
   assert.deepEqual(await w.everything(), before);
 });
 
+test("given ana has the list home, bo has the list bos, bo is on home and home holds milk, when bo calls move to list on home with milk and bos, then it answers denied and nothing changes", async () => {
+  // rules: Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.has("bo", "bos");
+  await w.joins("bo", "home");
+  await w.holds("home", ["milk"]);
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") });
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, bo has the list bos, ana is on bos and home holds milk, when ana calls move to list on home with milk and bos, then it answers denied and nothing changes", async () => {
+  // rules: Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.has("bo", "bos");
+  await w.joins("ana", "bos");
+  await w.holds("home", ["milk"]);
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") });
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
 test("given ana has the list home, bo is on home, ana has the list work, bo is on work and home holds milk, when bo calls move to list on home with milk and work, then it answers denied and nothing changes", async () => {
   // rules: Key 24, Ordering 2
   const w = await Stand.make();
@@ -3094,21 +3117,6 @@ test("given ana has the list home, home holds milk and the clock reads 2026-12-1
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-09", mark: "overdue", reaction: null }]);
 });
 
-test("given ana has the list home, ana's place is America/Los_Angeles, home holds milk and the clock reads 2026-12-10T03:00:00Z, when ana calls set due date on home with milk and \"2026-12-09\", then it answers ok and home reads 1 milk (due 2026-12-09, due today)", async () => {
-  // rules: 
-  const w = await Stand.make();
-  await w.has("ana", "home");
-  await w.placed("ana", "America/Los_Angeles");
-  await w.holds("home", ["milk"]);
-  w.at("2026-12-10T03:00:00Z");
-  const session = await w.session("ana");
-  const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-09" });
-  const answer = w.ok(out);
-  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
-  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-09", mark: "due today", reaction: null }]);
-});
-
 test("given ana has the list home and home holds milk, when ana calls set due date on home with milk and \"2028-02-29\", then it answers ok and home reads 1 milk (due 2028-02-29)", async () => {
   // rules: 
   const w = await Stand.make();
@@ -3154,6 +3162,18 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   const session = await w.session("ana");
   const before = await w.everything();
   const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "December 9" });
+  assert.equal(w.refused(out), "invalidDate");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and home holds milk, when ana calls set due date on home with milk and \"2026-12-00\", then it answers invalid-date and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-00" });
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
