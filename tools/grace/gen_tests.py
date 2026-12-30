@@ -1701,7 +1701,8 @@ import {{ end, fresh }} from "../../store/fixtures.js";
 
 after(end);
 const DAY = 86_400_000;
-type Read = {{ place: number; words: string; note: string | null; doneBy: string | null }};
+type Read = {{ place: number; words: string; note: string | null; doneBy: string | null; heldBy: string | null; due: string | null;
+  mark: string | null; reaction: string | null }};
 
 /** The store a run starts from, made by the app's own actions: a person signs up from the mailed link, makes a list, adds
  *  tasks, invites another and is accepted. Each person, list and task is named by its words. */
@@ -1712,6 +1713,7 @@ class Stand {{
   people = new Map<string, {{ email: string; password: string; actor: string }}>();
   lists = new Map<string, {{ id: string; author: string }}>();
   tasks = new Map<string, {{ list: string; id: string }}>();
+  invs = new Map<string, {{ token: string; id: string }}>();
   deps = (): Deps => ({{ clock: () => new Date(this.clock).toISOString(), id: () => `id${{++this.n}}` }});
   static async make(): Promise<Stand> {{
     const w = new Stand(); w.s = fresh();
@@ -1744,7 +1746,8 @@ class Stand {{
       const [, w, note] = /^(.+?)(?: \\(note: (.+)\\))?$/.exec(item)!;
       const id = this.ok(await act(this.s, this.deps(), "add task", await this.session(this.lists.get(list)!.author),
         {{ "list id": this.lists.get(list)!.id, description: w, ...(note ? {{ note }} : {{}}) }}));
-      this.tasks.set(w, {{ list, id }});
+      // the words of a task of another list that already hold the name are named `<list>'s <words>`
+      this.tasks.set(this.tasks.has(w) && this.tasks.get(w)!.list !== list ? `${{list}}'s ${{w}}` : w, {{ list, id }});
     }}
   }}
   /** a second task of the same words, added while the first (done) stands: the first is then `the first <words>` */
@@ -1762,10 +1765,51 @@ class Stand {{
   }}
   async joins(name: string, list: string): Promise<void> {{
     await this.person(name);
-    const sent: any[] = [];
-    this.ok(await act(this.s, this.deps(), "invite", await this.session(this.lists.get(list)!.author),
-      {{ "list id": this.lists.get(list)!.id, email: this.people.get(name)!.email }}, (m) => sent.push(m)));
-    this.ok(await act(this.s, this.deps(), "accept", await this.session(name), {{ "invitation token": sent.pop().token }}));
+    await this.invites(name, list);
+    this.ok(await act(this.s, this.deps(), "accept", await this.session(name), {{ "invitation token": this.inv(name, list).token }}));
+  }}
+  /** the author invites the person, whose email is `<name>@example.org`: the link the mail carries and the invitation's id are kept */
+  async invites(name: string, list: string): Promise<void> {{
+    await this.person(name);
+    const l = this.lists.get(list)!, sent: any[] = [], author = await this.session(l.author), email = this.people.get(name)!.email;
+    this.ok(await act(this.s, this.deps(), "invite", author, {{ "list id": l.id, email }}, (m) => sent.push(m)));
+    const pending = this.ok(await act(this.s, this.deps(), "read invitations", author, {{ "list id": l.id }}));
+    this.invs.set(`${{name}}|${{list}}`, {{ token: sent.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" }});
+    this.clock += 1000;   // a second between two invitations: read invitations answers them in the order they were made
+  }}
+  inv(name: string, list: string): {{ token: string; id: string }} {{ return this.invs.get(`${{name}}|${{list}}`)!; }}
+  async declines(name: string, list: string): Promise<void> {{
+    this.ok(await act(this.s, this.deps(), "decline", await this.session(name), {{ "invitation token": this.inv(name, list).token }}));
+  }}
+  async cancels(name: string, list: string): Promise<void> {{
+    const l = this.lists.get(list)!;
+    this.ok(await act(this.s, this.deps(), "cancel invitation", await this.session(l.author), {{ "list id": l.id, "invitation id": this.inv(name, list).id }}));
+  }}
+  async takes(words: string, name: string): Promise<void> {{
+    const t = this.tasks.get(words)!;
+    this.ok(await act(this.s, this.deps(), "take", await this.session(name), {{ "list id": this.list(t.list), "task id": t.id }}));
+  }}
+  async dueOn(words: string, day: string): Promise<void> {{
+    const t = this.tasks.get(words)!;
+    this.ok(await act(this.s, this.deps(), "set due date", await this.session(this.lists.get(t.list)!.author), {{ "list id": this.list(t.list), "task id": t.id, "due day": day }}));
+  }}
+  async reacts(words: string, name: string, reaction: string): Promise<void> {{
+    const t = this.tasks.get(words)!;
+    this.ok(await act(this.s, this.deps(), "set reaction", await this.session(name), {{ "list id": this.list(t.list), "task id": t.id, "reaction name": reaction }}));
+  }}
+  /** the author moves the task to the list, where it then stands */
+  async moves(words: string, list: string): Promise<void> {{
+    const t = this.tasks.get(words)!, l = this.lists.get(t.list)!;
+    this.ok(await act(this.s, this.deps(), "move to list", await this.session(l.author), {{ "list id": l.id, "task id": t.id, "new list id": this.list(list) }}));
+    t.list = list;
+  }}
+  async leaves(name: string, list: string): Promise<void> {{
+    this.ok(await act(this.s, this.deps(), "leave list", await this.session(name), {{ "list id": this.list(list) }}));
+  }}
+  /** the clock reads the instant, in UTC */
+  at(instant: string): void {{ this.clock = Date.parse(instant); }}
+  async placed(name: string, zone: string): Promise<void> {{
+    this.ok(await act(this.s, this.deps(), "set my place", await this.session(name), {{ "time zone": zone, "week start": "monday" }}));
   }}
   async done(words: string, by?: string): Promise<void> {{
     const t = this.tasks.get(words)!;
@@ -1791,8 +1835,15 @@ class Stand {{
       const done = t.state.tag === "done";
       assert.equal("completedByShownName" in t, done);
       if (done) assert.equal(t.completedByShownName, this.who(t.completedBy.value));
+      const held = t.assignment ? this.who(t.assignment.assigneeRef) : null;
+      if (t.assignment) {{ assert.equal(t.assignment.assigneeShownName, held); assert.equal(t.assignment.status.tag, "active"); }}
+      assert.equal("overdue" in t, t.dueDay !== null && !done);
+      assert.equal("dueToday" in t, t.dueDay !== null && !done);
+      if (t.reaction) assert.equal(t.reaction.setterShownName, this.who(t.reaction.setter));
       return {{ place: t.place, words: t.description, note: t.note.tag === "given" ? t.note.value : null,
-        doneBy: done ? this.who(t.completedBy.value) : null }};
+        doneBy: done ? this.who(t.completedBy.value) : null, heldBy: held, due: t.dueDay,
+        mark: t.overdue ? "overdue" : t.dueToday ? "due today" : null,
+        reaction: t.reaction ? `${{t.reaction.reactionName}} by ${{t.reaction.setterShownName}}` : null }};
     }});
   }}
   /** what the author reads from read list */
@@ -1807,6 +1858,26 @@ class Stand {{
       assert.equal(l.authorShownName, this.who(l.author));
       return `${{l.name}} (by ${{this.who(l.author)}}, ${{l.pendingTaskCount}} pending)`;
     }});
+  }}
+  /** the invited emails of a list's pending invitations, as the person reads them, each with an invitation id */
+  shapeInvitations(out: any): string[] {{
+    return out.map((i: any) => {{ assert.equal(typeof i.invitationId, "string"); return i.invitedEmail; }});
+  }}
+  async invitationsOf(person: string, list: string): Promise<string[]> {{
+    return this.shapeInvitations(this.ok(await act(this.s, this.deps(), "read invitations", await this.session(person), {{ "list id": this.list(list) }})));
+  }}
+  /** every claim on the task, earliest first, each by its holder's shown name and its status, as the author of the list reads it */
+  async claimsOf(list: string, words: string): Promise<string[]> {{
+    const l = this.lists.get(list)!;
+    const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }}));
+    const row = out.tasks.find((t: any) => t.taskId === this.tasks.get(words)!.id);
+    return row.history.map((h: any) => `${{h.assigneeShownName}} ${{h.status.tag}}`);
+  }}
+  /** the persons read list answers for the list, the author first, each by shown name */
+  async peopleOf(list: string): Promise<string[]> {{
+    const l = this.lists.get(list)!;
+    const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }}));
+    return out.persons.map((p: any) => {{ assert.equal(p.shownName, this.who(p.actorId)); return p.shownName; }});
   }}
   async listsOf(person: string): Promise<string[]> {{
     return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}})));
@@ -1910,13 +1981,19 @@ def app_labels(action: str, tag: str | None, calls: str) -> str:
 
 
 def read_item(item: str) -> str:
-    """`1 milk (note: the oat kind) (done by bo)` as the test's own record of a task."""
-    mi = re.fullmatch(r"(\d+) (.+?)(?: \((note: .+|done by \w+)\))?", item.strip())
+    """`1 milk (note: the oat kind) (done by bo) (held by cy) (due 2026-12-12, overdue) (heart by bo)` as the test's record of a task."""
+    mi = re.fullmatch(r"(\d+) (.+?)((?: \([^()]*\))*)", item.strip())
     if not mi:
         raise Stop(f"a task of After in no form: `{item}`")
-    note = mi[3][6:] if mi[3] and mi[3].startswith("note: ") else None
-    done = mi[3][8:] if mi[3] and mi[3].startswith("done by ") else None
-    return f"{{ place: {mi[1]}, words: {js(mi[2])}, note: {js(note) if note else 'null'}, doneBy: {js(done) if done else 'null'} }}"
+    f: dict[str, str | None] = {"note": None, "doneBy": None, "heldBy": None, "due": None, "mark": None, "reaction": None}
+    for part in re.findall(r" \(([^()]*)\)", mi[3]):
+        if m := re.fullmatch(r"note: (.+)", part): f["note"] = m[1]
+        elif m := re.fullmatch(r"done by (\w+)", part): f["doneBy"] = m[1]
+        elif m := re.fullmatch(r"held by (\w+)", part): f["heldBy"] = m[1]
+        elif m := re.fullmatch(r"due (\d{4}-\d\d-\d\d)(?:, (overdue|due today))?", part): f["due"], f["mark"] = m[1], m[2]
+        elif m := re.fullmatch(r"([a-z-]+) by (\w+)", part): f["reaction"] = part
+        else: raise Stop(f"a mark of a task of After in no form: `({part})`")
+    return f"{{ place: {mi[1]}, words: {js(mi[2])}, " + ", ".join(f"{k}: {js(v) if v else 'null'}" for k, v in f.items()) + " }"
 
 
 def app_test(action: str, before: str, run: str, answer: str, after: str, names: list[str], calls: str,
@@ -1942,6 +2019,26 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.takesOut({js(m[1])});")
         elif m := re.fullmatch(r"another (\w+) is added", fact):
             body.append(f"  await w.again({js(m[1])});")
+        elif m := re.fullmatch(r"(\w+) is invited to (\w+)", fact):
+            body.append(f"  await w.invites({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) declined the invitation to (\w+)", fact):
+            body.append(f"  await w.declines({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"the invitation to (\w+) to (\w+) is cancelled", fact):
+            body.append(f"  await w.cancels({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) is held by (\w+)", fact):
+            body.append(f"  await w.takes({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) is due (\d{4}-\d\d-\d\d)", fact):
+            body.append(f"  await w.dueOn({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) carries ([a-z-]+) from (\w+)", fact):
+            body.append(f"  await w.reacts({js(m[1])}, {js(m[3])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) is moved to (\w+)", fact):
+            body.append(f"  await w.moves({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) has left (\w+)", fact):
+            body.append(f"  await w.leaves({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"the clock reads (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)", fact):
+            body.append(f"  w.at({js(m[1])});")
+        elif m := re.fullmatch(r"(\w+)'s place is ([A-Za-z]+/[A-Za-z_]+)", fact):
+            body.append(f"  await w.placed({js(m[1])}, {js(m[2])});")
         elif fact == "a week and a second pass":
             body.append("  w.passes();")
         else:
@@ -1954,9 +2051,28 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
         raise Stop("more inputs than the action's row names")
     ins, said = [], []
     for name, a in zip(names, args):
-        if name == "list id":
-            ins.append(f'"list id": w.list({js(a)})')
-            said.append(f"on {a}")
+        if name in ("list id", "new list id"):
+            ins.append(f'{js(name)}: ' + ('"no-such-list"' if a == "a list no one made" else f"w.list({js(a)})"))
+            said.append(f"on {a}" if name == "list id" else f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "invitation token":
+            if a == "a link no one sent":
+                ins.append('"invitation token": "no-such-token-at-all-xx"')
+            elif m4 := re.fullmatch(r"(\w+)'s link to (\w+)", a):
+                ins.append(f'"invitation token": w.inv({js(m4[1])}, {js(m4[2])}).token')
+            else:
+                raise Stop(f"an invitation token in no form: `{a}`")
+            said.append(f"with {a}")
+        elif name == "invitation id":
+            if a == "an invitation no one made":
+                ins.append('"invitation id": "no-such-invitation"')
+            elif m4 := re.fullmatch(r"(\w+)'s invitation to (\w+)", a):
+                ins.append(f'"invitation id": w.inv({js(m4[1])}, {js(m4[2])}).id')
+            else:
+                raise Stop(f"an invitation id in no form: `{a}`")
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "new assignee":
+            ins.append(f'"new assignee": w.people.get({js(a)})!.actor')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
         elif name == "task id":
             if a == "a task no one added":
                 ins.append('"task id": "no such task"')
@@ -1975,7 +2091,7 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
         else:
             raise Stop(f"an input of the call in no form: `{a}`")
-    if who != "no session" and who not in {mm[1] for f in given if (mm := re.match(r"(\w+) (?:has|is on|is signed in)", f))}:
+    if who != "no session" and not any(re.search(rf"\b{who}\b", f) for f in given):
         raise Stop(f"{who} stands nowhere in Before")
     sess = "null" if who == "no session" else "await w.session(" + js(who) + ")"
     body.append(f"  const session = {sess};")
@@ -2010,7 +2126,17 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
     elif m2 := re.fullmatch(r"the id of (.+)", ans):
         body.append(f"  assert.equal(w.ok(out), w.task({js(m2[1])}));")
     elif ans == "ok":
-        body.append("  w.ok(out);")
+        body.append("  const answer = w.ok(out);")
+        body.append('  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));')
+    elif ans in ("accepted", "declined"):
+        body.append("  const answer = w.ok(out);")
+        body.append(f'  assert.equal(answer?.tag ?? answer, {js(ans)});')
+    elif ans == "the assignment\'s id":
+        body.append("  assert.equal(typeof w.ok(out), \"string\");")
+    elif ans == "no invitations":
+        body.append("  assert.deepEqual(w.shapeInvitations(w.ok(out)), []);")
+    elif m2 := re.fullmatch(r"the invitations: (.+)", ans):
+        body.append(f"  assert.deepEqual(w.shapeInvitations(w.ok(out)), {js(split_top(m2[1]))});")
     elif re.fullmatch(r"[a-z]+(?:-[a-z]+)*", ans):
         body.append(f"  assert.equal(w.refused(out), {js(T.lower_camel(ans))});")
     else:
@@ -2020,13 +2146,20 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
         if fact == "unchanged":
             body.append("  assert.deepEqual(await w.everything(), before);")
         elif m3 := re.fullmatch(r"(\w+) reads: (.+)", fact):
-            body.append(f"  assert.deepEqual(await w.reads({js(m3[1])}), [{', '.join(read_item(i) for i in split_top(m3[2]))}]);")
+            items = [] if m3[2] == "none" else split_top(m3[2])
+            body.append(f"  assert.deepEqual(await w.reads({js(m3[1])}), [{', '.join(read_item(i) for i in items)}]);")
         elif m3 := re.fullmatch(r"(\w+)'s lists read: (.+)", fact):
             lists = [] if m3[2] == "none" else split_top(m3[2])
             for item in lists:
                 if not re.fullmatch(r".+ \(by \w+, \d+ pending\)", item):
                     raise Stop(f"a list of an After in no form (`<name> (by <person>, <n> pending)`): `{item}`")
             body.append(f"  assert.deepEqual(await w.listsOf({js(m3[1])}), {js(lists)});")
+        elif m3 := re.fullmatch(r"(\w+)'s invitations to (\w+) read: (.+)", fact):
+            body.append(f"  assert.deepEqual(await w.invitationsOf({js(m3[1])}, {js(m3[2])}), {js([] if m3[3] == 'none' else split_top(m3[3]))});")
+        elif m3 := re.fullmatch(r"(\w+)'s (\w+) claims read: (.+)", fact):
+            body.append(f"  assert.deepEqual(await w.claimsOf({js(m3[1])}, {js(m3[2])}), {js([] if m3[3] == 'none' else split_top(m3[3]))});")
+        elif m3 := re.fullmatch(r"(\w+)'s people read: (.+)", fact):
+            body.append(f"  assert.deepEqual(await w.peopleOf({js(m3[1])}), {js(split_top(m3[2]))});")
         elif m3 := re.fullmatch(r"(\w+) is gone", fact):
             body.append(f"  await w.gone({js(m3[1])});")
         elif m3 := re.fullmatch(r"(\w+) is author and member of (\w+)", fact):

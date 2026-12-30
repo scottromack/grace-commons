@@ -74,14 +74,15 @@ def list_checks() -> list[str]:
 
 def app_tests() -> list[str]:
     """The to-do app's tests, one for each row of the tables of runs under its Example section (units `tests: two of the
-    to-do app's actions, given, when and then from its page` and `tests: the rest of a list's and a task's actions, given,
-    when and then from the page`): each row a test named in plain words, a row in a form the generator does not read
+    to-do app's actions, given, when and then from its page`, `tests: the rest of a list's and a task's actions, given,
+    when and then from the page` and `tests: sharing, claims, due days and reactions, given, when and then from the page`): each row a test named in plain words, a row in a form the generator does not read
     stopping it at that row."""
     import tempfile
     fails = []
     page = ROOT / "library" / "apps" / "shared-todo" / "index.md"
     src, stops = GT.gen_app(page)
-    rows = len(re.findall(r"^\| .* \| .* \| .* \| .* \|$", page.read_text(encoding="utf-8").split("## Example", 1)[1].split("\n## ", 1)[0], re.M)) - 12
+    rows = len([r for r in re.findall(r"^\| .* \| .* \| .* \| .* \|$", page.read_text(encoding="utf-8").split("## Example", 1)[1].split("\n## ", 1)[0], re.M)
+                if not r.startswith("| Before |")])
     if stops or src.count("\ntest(") != rows:
         fails.append(f"the app: stops {stops}, {src.count(chr(10) + 'test(')} tests, not one for each of the {rows} rows of runs")
     for want, why in (
