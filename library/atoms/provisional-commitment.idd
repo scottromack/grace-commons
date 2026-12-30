@@ -16,19 +16,8 @@ audience: common
 
 Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat. A hold is placed, stays open for a fixed window, and resolves at most once, into one of three recorded end states: confirmed, released, or expired. The window is a promise in both directions: the resource stays reserved until the hold resolves, a confirmed hold keeping it, and the requester must decide before the window closes.
 
-Resolving at most once is the guarantee. A resolving call against an already-settled hold is refused. A confirm or release at or past the window's close is refused. An expire before the window closes is refused. Each hold carries a permanent commitment id; its resource, requester and window are fixed at placement and never change. A settled hold is therefore an unambiguous and provable record of what happened.
-
-Retry safety, the full transition history, and pool-wide capacity limits are deliberately outside the atom — each is a separate pattern that composes with it.
-
 *Also known as: a hold, a reservation, a tentative reservation, a two-phase reservation.*
 
-A requester needs a resource whose allocation is not yet certain. The system holds it for a known period, during which the requester confirms (taking it into a binding allocation) or releases (so the registry returns it to availability). If neither happens before the period elapses, the hold awaits an [Expire], which the deployment fires on a cadence or when it next reads the commitment and which moves the hold to its terminal [Expired] state, so the registry returns the resource.
-
-Expiry is a written transition rather than a status inferred at read time because the lapse has a side effect — on it the registry returns the resource, and in a pool-backed composition the capacity pattern returns a capacity slot. A side-effect-free lapse could be derived; this one releases something and so needs a write.
-
-The shape is constant across regulated industries: credit-limit holds pending settlement, bed assignments pending admission, inventory reservations pending checkout, room bookings pending check-in, seat holds pending purchase. A resource is encumbered for a bounded window, the encumbrance resolves, and the record of it is itself a regulated asset.
-
-This is a freestanding atom in the sense of *The Essence of Software* (Daniel Jackson's framework for freestanding, composable concepts) — its own state, its own five actions, its own operational principles. It does not implement idempotency under retry, the full audit trail of every observation, or aggregate capacity constraints over a pool. Each is a separate composable atom; see Composition notes.
 
 ## What it keeps
 
@@ -46,9 +35,13 @@ Identity 11: The atom MUST NOT confirm that a requester names a known actor.
 Identity 12: The atom MUST NOT hold the resource's content.
 ```
 
-Term commitment: the record this atom holds — one resource held for one requester for a bounded window, then resolved to exactly one terminal state.
+Term commitment: the record this atom holds — one resource held for one requester for a bounded window, then resolved to exactly one terminal state — a [Commitment].
 
-Term property: resource | requester | placement instant | expiry instant — what a commitment carries that is not the commitment's identity.
+Term resource: the reference naming what is held — the [Resource]; opaque to the atom, since the registry owns what a resource is (Non-goal 11).
+
+Term requester: the reference naming who the hold is for — the [Requester]; the atom names the requester and binds the call to no actor (Non-goal 14).
+
+Term property: [Resource] | [Requester] | [Placement Instant] | [Expiry Instant] — what a commitment carries that is not the commitment's identity.
 
 Term reference: commitment id, resource OR requester — every opaque reference this atom records, canonicalized at the seam before it is compared or recorded (Execution Contract Logic confinement 13).
 
@@ -68,14 +61,10 @@ State 11: The atom MUST NOT offer a commitment removal surface.
 
 #### Commitment
 
-The record this atom defines: one resource held for one requester for a bounded window, resolved to exactly one terminal state. Carries [Commitment Id], [Resource], [Requester], [Placement Instant], [Expiry Instant], a state, and the terminal instant of the transition that settled it.
-
 Kind: Type
 Projection: state
 
 #### Commitment Id
-
-The opaque, immutable identity of a [Commitment], assigned on [Place Hold] from the id material the seam supplies and never shared with a second commitment. The [Resource], [Requester] and window are properties, not identity.
 
 Kind:       Field
 Field of:   Commitment
@@ -83,15 +72,11 @@ Projection: commitment_id
 
 #### Resource
 
-The reference naming what is held. Opaque to the atom — the registry owns what a resource is and what availability means. Set on [Place Hold], immutable thereafter.
-
 Kind:       Field
 Field of:   Commitment
 Projection: resource
 
 #### Requester
-
-The reference naming who the hold is for. Set on [Place Hold], immutable thereafter. The atom names the requester and does not bind the call to a verifiable actor — that is a composing attestation pattern's.
 
 Kind:       Field
 Field of:   Commitment
@@ -99,15 +84,11 @@ Projection: requester
 
 #### Placement Instant
 
-The instant the [Commitment] was placed, stamped from [Now] on [Place Hold]. Immutable. The window opens here.
-
 Kind:       Field
 Field of:   Commitment
 Projection: placed_at
 
 #### Expiry Instant
-
-The instant the window closes, stamped from the window bound on [Place Hold]. Immutable. The boundary the window reading is taken against: open before it, lapsed at it and after it.
 
 Kind:       Field
 Field of:   Commitment
@@ -115,15 +96,11 @@ Projection: expires_at
 
 #### Confirmation Instant
 
-The instant the [Commitment] was confirmed, stamped from [Now] on [Confirm]. Present only in [Confirmed]; immutable once set.
-
 Kind:       Field
 Field of:   Commitment
 Projection: confirmed_at
 
 #### Release Instant
-
-The instant the [Commitment] was released, stamped from [Now] on [Release]. Present only in [Released]; immutable once set.
 
 Kind:       Field
 Field of:   Commitment
@@ -131,15 +108,11 @@ Projection: released_at
 
 #### Lapse Instant
 
-The instant the [Commitment] expired, stamped from [Now] on [Expire]. Present only in [Expired]; immutable once set.
-
 Kind:       Field
 Field of:   Commitment
 Projection: expired_at
 
 #### Held
-
-The one non-terminal state: the resource is encumbered for the requester and no resolution has occurred. Reads open or lapsed against [Now].
 
 Kind:      Member
 Member of: the commitment state
@@ -147,23 +120,17 @@ Role:      Outcome
 
 #### Confirmed
 
-The terminal state reached when the requester confirmed while the commitment's window reading was open at the call's now — the resource is taken into a binding allocation. Absorbing.
-
 Kind:      Member
 Member of: the commitment state
 Role:      Outcome
 
 #### Released
 
-The terminal state reached when the commitment was released while the commitment's window reading was open at the call's now — the registry returns the resource to availability (Capability requirement 10). Absorbing.
-
 Kind:      Member
 Member of: the commitment state
 Role:      Outcome
 
 #### Expired
-
-The terminal state reached when the window lapsed with the commitment still [Held] and an [Expire] then fired, stamping [Lapse Instant] — the resource returns to availability. Absorbing.
 
 Kind:      Member
 Member of: the commitment state
@@ -178,27 +145,25 @@ Term commitment id: the opaque value naming one commitment — a [Commitment Id]
 ```
 Operation 14: IF the commitment id names no commitment OR the commitment id EXCEEDS the string cap THEN a resolving action MUST answer not-known.
 Operation 15: IF the commitment's state IS IN the terminal states THEN a resolving action MUST answer not-held.
-Deleted: Operation 30. Execution Contract Read 4 owns it.
 Operation 33: A resolving action MUST NOT accept a resource.
 Operation 34: A resolving action MUST NOT accept a requester.
 Operation 35: A resolving action MUST NOT accept a window length.
 Operation 43: [Place Hold], [Confirm], [Release] and [Expire] MUST append one commitment events record through the atom's journal need for EVERY admitted call.
 Operation 45: A commitment events record an admitted [Place Hold] appends MUST carry the commitment id, the state the call set, the placement instant and the expiry instant the call stamped.
 Operation 46: A commitment events record an admitted [Confirm], [Release] and [Expire] appends MUST carry the commitment id, the state the call set and the terminal instant the call stamped.
-NOTE: watch an events record's content (Operation 43, Operation 45, Operation 46)
 ```
 
 Term resolving action: [Confirm] | [Release] | [Expire] — every action taking a held commitment to a terminal state.
 
 Term window bound: (placement instant + window length) — the value an admitted place hold stamps expiry instant from (Execution Contract Logic confinement 9).
 
-Term window reading: open | lapsed — how a held commitment's window reads against now.
+Term window reading: open | lapsed — how a [Held] commitment's window reads against now.
 
 Term open: the window reading of a held commitment where now PRECEDES the commitment's expiry instant.
 
-Term window rejection: window-elapsed | window-not-elapsed.
+Term window rejection: [Window Elapsed] | [Window Not Elapsed].
 
-Term terminal instant: confirmation instant | release instant | lapse instant.
+Term terminal instant: [Confirmation Instant] | [Release Instant] | [Lapse Instant].
 
 Term admitted place hold: a [Place Hold] call the action admits (Execution Contract Read 4).
 
@@ -210,11 +175,7 @@ Term admitted resolving action: an admitted confirm, an admitted release OR an a
 
 Term reclamation lag: the span between a commitment's expiry instant and the admitted expire that settles the commitment.
 
-NOTE: watch the reconciliation's own run (Term reclamation sum).
-
 #### Not Known
-
-The refusal a resolving action returns when the supplied [Commitment Id] names no commitment. A lookup miss, distinct from a state or window rejection.
 
 Kind:       Member
 Member of:  the resolving-action rejection
@@ -223,8 +184,6 @@ Projection: not-known
 
 #### Not Held
 
-The refusal a resolving action returns when the commitment already stands in a terminal state — distinct from [Not Known], which says the commitment id resolved to nothing at all. The single-resolution guard; nothing is written.
-
 Kind:       Member
 Member of:  the resolving-action rejection
 Role:       Outcome
@@ -232,16 +191,12 @@ Projection: not-held
 
 #### Window Elapsed
 
-The refusal [Confirm] or [Release] returns when the still-[Held] commitment reads lapsed. Nothing is written; the atom never records a resolution after the window closes.
-
 Kind:       Member
 Member of:  the resolving-action rejection
 Role:       Outcome
 Projection: window-elapsed
 
 #### Storage Failure
-
-The refusal any action returns when the database refuses the write, or the journal refuses the append of Operation 43 (Execution Contract Database 1), after every precondition passes. No commitment is recorded, or the commitment remains [Held]. Definitive, which rests on Capability requirement 15.
 
 Kind:       Member
 Member of:  the action rejection
@@ -251,8 +206,6 @@ Projection: storage-failure
 ### Place Hold
 
 #### Place Hold
-
-The behavior that records a new [Commitment] — assigning a fresh [Commitment Id] from the id material the seam supplies, setting [Resource], [Requester], [Placement Instant] and [Expiry Instant], standing the record in [Held], and answering the [Commitment Id]. Rejected [Invalid Request], [Registry Unavailable], [Resource Unavailable] or [Storage Failure].
 
 Kind: Operation
 
@@ -276,20 +229,15 @@ Operation 10: An admitted place hold MUST stamp placement instant from the injec
 Operation 11: An admitted place hold MUST stamp expiry instant from the window bound.
 Operation 12: An admitted place hold MUST stand the commitment in held.
 Operation 13: An admitted place hold MUST answer the commitment id.
-Deleted: Operation 31. Execution Contract Read 4 owns it.
 ```
 
 #### Window Length
-
-The window length supplied to [Place Hold], a whole number of seconds. It sizes the window and is not stored; [Placement Instant] and [Expiry Instant] are what persist.
 
 Kind:         Parameter
 Parameter of: Place Hold
 Projection:   window_length
 
 #### Invalid Request
-
-The refusal [Place Hold] returns when [Resource], [Requester] or [Window Length] is blank, [Window Length] is not a whole number of seconds (Execution Contract Input 1), [Window Length] is not in the duration bounds, or a string input exceeds the string cap (Execution Contract Input 2). No commitment is recorded.
 
 Kind:       Member
 Member of:  the Place Hold rejection
@@ -298,16 +246,12 @@ Projection: invalid-request
 
 #### Registry Unavailable
 
-The refusal [Place Hold] returns when the host could not read the registry's availability verdict at the seam (Operation 44), so no verdict was read; the host's failure to read, which the registry never gave. Distinct from [Resource Unavailable], which the registry gives once read: the place hold may be retried. No commitment is recorded. The app action that makes the call answers it unchanged (Execution Contract Partial failure 2).
-
 Kind:       Member
 Member of:  the Place Hold rejection
 Role:       Outcome
 Projection: registry-unavailable
 
 #### Resource Unavailable
-
-The refusal [Place Hold] returns when the registry refuses the resource. The loser of a concurrent place-hold race for one resource receives this. No commitment is recorded.
 
 Kind:       Member
 Member of:  the Place Hold rejection
@@ -317,8 +261,6 @@ Projection: resource-unavailable
 ### Confirm
 
 #### Confirm
-
-The resolving behavior that takes a [Held] [Commitment] into a binding allocation, standing it in [Confirmed] and stamping [Confirmation Instant]. Legal only while the commitment reads open; rejected [Window Elapsed] once it reads lapsed, and [Not Held] on an already-terminal commitment.
 
 Kind: Operation
 
@@ -338,8 +280,6 @@ Operation 24: An admitted confirm MUST stamp confirmation instant from the injec
 
 #### Release
 
-The resolving behavior that releases a [Held] [Commitment] before the window closes, standing it in [Released] and stamping [Release Instant]; on it the registry returns the resource to availability. Legal only while the commitment reads open; rejected [Window Elapsed] once it reads lapsed, and [Not Held] on an already-terminal commitment.
-
 Kind: Operation
 
 ```
@@ -358,8 +298,6 @@ Operation 25: An admitted release MUST stamp release instant from the injected n
 
 #### Expire
 
-The resolving behavior — the side-effecting lapse — that moves a lapsed [Held] [Commitment] to [Expired]; on it the registry returns the resource to availability, and in a pool-backed composition the capacity pattern returns a capacity slot. Legal only while the commitment reads lapsed; rejected [Window Not Elapsed] while it reads open. Fired by the deployment on a cadence or when it next reads the commitment; the atom does not decide which (Non-goal 13) and does not guarantee that it fires (Non-goal 25).
-
 Kind: Operation
 
 ```
@@ -376,8 +314,6 @@ Operation 26: An admitted expire MUST stamp lapse instant from the injected now.
 
 #### Window Not Elapsed
 
-The refusal [Expire] returns when the commitment reads open. The symmetric counterpart to [Window Elapsed]; nothing is written, and the atom never expires a commitment before its window closes.
-
 Kind:       Member
 Member of:  the Expire rejection
 Role:       Outcome
@@ -386,8 +322,6 @@ Projection: window-not-elapsed
 ### Read
 
 #### Read
-
-The read-only query answering every commitment the database holds, held and terminal, each with its stored fields. It changes nothing and refuses nothing; where the database cannot be read it answers state-unavailable, the family answer of Execution Contract Read 1, which is no refusal.
 
 Kind: Operation
 
@@ -442,7 +376,7 @@ Operation 41: [Read] MUST NOT refuse a call.
   Invariant 10.1: The atom MUST NOT remove a commitment from the database.
   ```
 
-A [Place Hold] is undone by a [Release], which returns the resource and stands the commitment in released. A [Confirm], a [Release] and an [Expire] are not undone by this atom: a terminal state is absorbing (Invariant 3.1), so a new [Place Hold] records afresh (Execution Contract Undo 4). The lapse instant follows the placement instant too, entailed by Invariant 7.2 with Invariant 6.1.
+A [Place Hold] is undone by a [Release], which returns the resource and stands the commitment in released; a [Confirm], a [Release] and an [Expire] are not undone by this atom, since a terminal state is absorbing (Invariant 3.1), so a new [Place Hold] records afresh (Execution Contract Undo 4).
 
 Term degenerate window: a commitment whose placement instant DOES NOT PRECEDE the commitment's expiry instant.
 
@@ -468,9 +402,6 @@ Concurrency 3: A losing [Place Hold] racing on one resource MUST answer resource
 
 ```
 String 1: The atom MUST compare a string input byte for byte.
-Deleted: String 2. Execution Contract Input 5 owns it.
-Deleted: String 3. Execution Contract Input 5 owns it.
-Deleted: String 4. Execution Contract Input 5 owns it.
 ```
 
 Term string input: resource, requester OR commitment id — every caller-supplied string this atom accepts.
@@ -480,7 +411,6 @@ Term string input: resource, requester OR commitment id — every caller-supplie
 ## Optional
 
 ```
-Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 2: The deployment MUST supply the id material at the seam.
 Capability requirement 16: The deployment MUST supply the registry's availability verdict at the seam.
 Capability requirement 29: The registry MUST NOT return the resource to availability BEFORE the database has written the releasing action's terminal state.
@@ -508,8 +438,6 @@ Term hold write: the database write by which a [Place Hold] records a commitment
 
 #### Now
 
-The wall-time reading the host takes at the seam and hands to the transition, as the section titled Logic Confinement Principle in `execution-contract.md` declares it — never read inside the transition and never supplied by the business caller.
-
 Kind:         Parameter
 Parameter of: Place Hold, Confirm, Release and Expire
 Projection:   now
@@ -528,9 +456,9 @@ Term seam: the atom's I/O (input and output) boundary as the section titled Logi
 
 Term transition: the atom's evaluation of one call against the commitment records, as the section titled Logic Confinement Principle in `execution-contract.md` declares it.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with an expiry instant another call stamped, in Operation 17, Operation 18 and Operation 19 through Term open and Term lapsed, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7, Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — the [Now] — as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with an expiry instant another call stamped, in Operation 17, Operation 18 and Operation 19 through Term open and Term lapsed, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7, Execution Contract Logic confinement 18).
 
-Term window length: the duration a [Place Hold] call supplies — a whole number of seconds; consumed to compute the window bound, never stored (State 6).
+Term window length: the duration a [Place Hold] call supplies — the [Window Length], a whole number of seconds; consumed to compute the window bound, never stored (State 6).
 
 Term duration bounds: the set of durations the deployment admits, every duration exceeding zero and not exceeding the cap on the window length (Capability requirement 22, Term cap on the window length).
 
@@ -538,7 +466,7 @@ Term cap on the window length: the bound on the window length a [Place Hold] cal
 
 Term lapsed: the window reading of a held commitment where now DOES NOT PRECEDE the commitment's expiry instant; the boundary instant — expiry instant equal to now — reads lapsed.
 
-Term terminal state: confirmed | released | expired.
+Term terminal state: [Confirmed] | [Released] | [Expired].
 
 Term admitted confirm: a [Confirm] call the action admits (Execution Contract Read 4).
 
@@ -558,15 +486,11 @@ Term string cap: the bound on a string input's length in Unicode code points; 25
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice.
-
 Term need key: key actor id; pairs commitments.
 
 Term need journal: records commitment events; calls append; arms event_id.
 
 ## Offers
-
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
 Term offer key: key commitment id; carried by commitments; calls Read.
 
@@ -574,9 +498,7 @@ Term offer key: key commitment id; carried by commitments; calls Read.
 
 ```
 Non-goal 1: The atom MUST NOT answer a repeated [Place Hold] with one commitment.
-Deleted: Non-goal 2. Non-goal 1 owns it: the atom answers a repeated [Place Hold] with two commitments, and which pattern makes a hold idempotent is the app's choice.
 Non-goal 3: The atom MUST NOT record a transition history in the commitment records.
-Deleted: Non-goal 4. Non-goal 3 owns it: the atom records no transition history; the journal the atom appends to holds it (Operation 43, Operation 45, Operation 46).
 Non-goal 5: The atom MUST NOT read a pool's capacity rule.
 Non-goal 6: A deployment needing an aggregate capacity rule MUST compose a capacity constraint pattern.
 Non-goal 7: The atom MUST NOT hold two resources on one commitment.
@@ -587,12 +509,8 @@ Non-goal 11: The atom MUST NOT define availability.
 Non-goal 12: The atom MUST NOT decide whether a resource is hold-able.
 Non-goal 13: The atom MUST NOT decide when [Expire] fires.
 Non-goal 14: The atom MUST NOT bind a requester to an actor.
-Deleted: Non-goal 15. Non-goal 14 owns it: the atom binds no requester to an actor, and which pattern attests an actor is the app's choice.
-Deleted: Non-goal 16. Bonds permission 7 owns it.
-Deleted: Non-goal 17. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 18: The atom MUST NOT decide what a confirmation means to the host.
 Non-goal 19: The atom MUST NOT bound a commitment's retention.
-Deleted: Non-goal 20. Non-goal 19 owns it: the atom bounds no retention, and which pattern does is the app's choice.
 Non-goal 21: The atom MUST NOT pause a hold window.
 Non-goal 22: The atom MUST NOT offer a transaction of more than one commitment.
 Non-goal 23: The atom MUST NOT surface a rejection to an audit trail.
@@ -600,19 +518,16 @@ Non-goal 24: The atom MUST NOT hold a part of a resource.
 Non-goal 25: The atom MUST NOT guarantee that a lapsed commitment resolves.
 Non-goal 26: A deployment needing two racing transitions ordered MUST read the commitment events in the journal's order.
 Non-goal 27: The atom MUST NOT remove a requester's personal data.
-Deleted: Non-goal 28. Non-goal 27 owns it: the atom removes no personal data, and which pattern records a destruction is the app's choice.
 Non-goal 29: The atom MUST NOT hold exclusive standing over a resource for the span of a call.
-Deleted: Non-goal 30. Non-goal 29 owns it: the atom holds no exclusive standing over a resource, and which pattern makes the availability read and the hold write one critical section is the app's choice.
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a capacity constraint pattern (Non-goal 5, Non-goal 6); a reversal pattern, such as [Compensating Workflow](./compensating-workflow.idd) (Non-goal 9, Non-goal 10); an erasure-record pattern (Non-goal 27, Non-goal 28); a lease pattern (Non-goal 29, Non-goal 30); the registry (Non-goal 11, Non-goal 12, External check 1); the deployment (Non-goal 13, Capability requirement 7; Non-goal 25 for a lapse awaiting the deployment's next read of the commitment OR met by an [Expire] call answering storage-failure, and Capability requirement 12 and Capability requirement 30 for a cadence's firings); a composition of two tiers of commitment (Non-goal 24).
+NOTE: the owners — an idempotency pattern (Non-goal 1, 2); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) (Non-goal 5, 6); a reversal pattern, such as [Compensating Workflow](./compensating-workflow.idd) (Non-goal 9, 10); [Deletion Record](./deletion-record.idd) (Non-goal 27, 28); [Lease](./lease.idd) (Non-goal 29, 30); the registry (Non-goal 11, 12; External check 1); the deployment (Non-goal 13, 25; Capability requirement 7, 12, 30); a composition of two tiers of commitment (Non-goal 24).
 
 ---
 
 ```
 Composition note 1: A composing idempotency pattern MUST map an idempotency token to the commitment id an admitted place hold answered.
 Composition note 2: A composing idempotency pattern MUST answer a mapped token with the mapped commitment id.
-Deleted: Composition note 3. Operation 43 owns it: the atom appends one commitment events record through its own journal need for every admitted call.
 Composition note 4: A composing audit pattern MUST own the record of a refused action.
 Composition note 5: A composing retention pattern MUST place a commitment under retention ONLY IF the commitment's state IS IN the terminal states.
 Composition note 6: A composing capacity constraint pattern MUST read the pool's capacity rule PER place hold.
@@ -629,65 +544,75 @@ Term composing pattern: a pattern an app composes beside this atom — one that 
 
 ## Example
 
-The same atom, five regulated domains, one mechanic.
+**Setting:** a deployment that declares a cap of 86,400 seconds on the window length and no string cap, so 256 code points; the host supplies the commitment ids c-1, c-2, c-3 and on, in the order commitments land, so a refused call uses none; `second 0` is the first run's instant and each run says its own. The registry accepts a resource unless a run says it refuses it or cannot be read (a held or confirmed commitment's resource is one it refuses, Capability requirement 10, 11 and 17). Each admitted call appends one commitment events record through the journal, carrying the commitment id, the state the call set and the instants it stamped (Operation 43, 45, 46): the first run of each kind shows its record, and a refused call appends none. The runs are made one after another on one store.
 
-### Banking — credit-limit hold
-
-`place_hold(card, cardholder, 604800)` → `auth_c41`; available credit drops by $250. The merchant captures within the window — `confirm(auth_c41)` — and the charge settles; or voids it — `release(auth_c41)` — and credit restores. If neither, a capture after the window closes is refused window-elapsed, and the scheme's settlement sweep fires `expire(auth_c41)` once the seven days have passed, after which a capture is refused not-held. Each transition feeds liquidity reporting aligned with the BCBS (Basel Committee on Banking Supervision).
-
-### Healthcare — bed assignment
-
-`place_hold(bed, patient, 7200)` → `bed_h17`, placed 14:00, expiring 16:00. The patient arrives at 14:45 — `confirm(bed_h17)`; or is discharged from the emergency department — `release(bed_h17)`. If neither by 16:00 the bed-management sweep fires `expire(bed_h17)` and the bed returns to the pool. The Joint-Commission-aligned care-coordination audit reads the commitment record directly.
-
-### Retail — inventory reservation
-
-`place_hold(sku, shopper, 900)` → `inv_r93`, placed 19:14. The shopper checks out at 19:18 — `confirm(inv_r93)`; or empties the cart — `release(inv_r93)`. An abandoned cart is swept after 19:29 — `expire(inv_r93)` — and the unit returns to stock.
-
-### Hospitality — room booking
-
-`place_hold(room, guest, 172800)` → `rm_b58`, expiring at the property's cancellation cutoff, two days on. Check-in confirms; cancellation by the cutoff releases; neither leaves the sweep to expire it, which is the transition the property's no-show fee policy — a separate composing pattern — triggers off.
-
-### Airline — seat hold
-
-`place_hold(seat, passenger, 900)` → `seat_a22`, the carrier's fare-lock per International Air Transport Association practice. Payment confirms; backing out releases; abandonment expires. The attached fare quote is invalidated whenever the hold leaves availability, which a composing fare-quote pattern *(forthcoming)* observes from the terminal state.
-
-What differs across the five: resource semantics, window length, the regulatory framing of the trail, and which patterns compose. What does not differ: an undecided hold ends in a recorded expire, on which the registry returns the resource.
-
-### Regulated adversarial scenarios
-
-- **Regulator audit.** *Show me every hold confirmed or released after its declared window.* The query is Check 3.1 and returns the empty set by construction — Invariant 7.1 makes a late resolution unrecordable rather than merely unlikely.
-- **Data subject request.** Erasure against the personal data behind requester. The atom alone cannot satisfy it while keeping the trail; the composing pattern's erasure action, a scrub it declares under Execution Contract Database 4, redacts the reference and leaves commitment id, placement instant, expiry instant, the state and the terminal instant intact, so the lifecycle stays auditable; the personal data itself is erased where it is kept, by the pattern that keeps its record in the database, or by a contract on the outside service that keeps a key or a copy of it, so it does not persist; and an erasure-record pattern keeps the permanent record that the destruction happened; a check over this atom's records does not answer the redaction (Execution Contract Database 4, Execution Contract Database 6; Non-goal 27, Non-goal 28).
-- **Breach investigation.** The universe of resources committed between 02:00 and 04:00 UTC (Coordinated Universal Time). Every commitment carries placement instant, so the answer is a filter over the database with no log replay behind it; the state and its terminal instant then say which holds were confirmed, released or expired, and which still stand held. [Read] answers every commitment the database holds (Operation 38), and ordering the transitions *within* the window needs the commitment events the atom appends through its journal need (External check 2 for the transitions of one commitment, Non-goal 26 for two racing transitions of two commitments).
+| Run, in this order | Answer | The commitments after |
+|---|---|---|
+| `read()`, second 0 | an empty list: no commitment yet | none |
+| `confirm("c-1")`, second 0 | [Not Known] — no commitment carries the id | none |
+| `release("c-1")`, second 0 | [Not Known] | none |
+| `expire("c-1")`, second 0 | [Not Known] | none |
+| `place_hold("cart-1", "ana", 900)`, second 0 | c-1 | c-1: cart-1, ana, placed second 0, expires second 900, held; the events record: c-1, held, placement instant second 0, expiry instant second 900 |
+| `place_hold("cart-1", "bo", 900)`, second 10, the registry refuses the resource | [Resource Unavailable] — c-1 holds cart-1 for ana | as before |
+| `place_hold("cart-1", "ana", 900)`, second 10, the registry refuses the resource | [Resource Unavailable] — the repeat of a hold whose answer was lost is refused, since the first keeps the resource (Non-goal 1) | as before |
+| `place_hold("room-5", "bo", 0)`, second 20 | [Invalid Request] — a window of 0 is not in the duration bounds | as before |
+| `place_hold("room-5", "bo", 90.5)`, second 20 | [Invalid Request] — the window length is not a whole number of seconds | as before |
+| `place_hold("room-5", "bo", 86401)`, second 20 | [Invalid Request] — over the 86,400 the deployment declares | as before |
+| `place_hold("room-5", "bo", "")`, second 20 | [Invalid Request] — the window length is blank | as before |
+| `place_hold("", "bo", 900)`, second 20 | [Invalid Request] — the resource is blank | as before |
+| `place_hold("room-5", "", 900)`, second 20 | [Invalid Request] — the requester is blank | as before |
+| `place_hold(` a resource of 257 code points `, "bo", 900)`, second 20 | [Invalid Request] — over the string cap | as before |
+| `place_hold("room-5", "bo", 900)`, second 20, the registry cannot be read | [Registry Unavailable] — the host read no verdict, so the call may be tried again | as before |
+| `place_hold("room-5", "bo", 900)`, second 30 | c-2 | c-2: room-5, bo, placed second 30, expires second 930, held; c-1 as before |
+| `place_hold("seat-a22", "cy", 900)`, second 40 | c-3 | c-3: seat-a22, cy, placed second 40, expires second 940, held |
+| `read()`, second 100 | c-1, c-2 and c-3, each held, with its resource, requester, placement instant and expiry instant | as before, no write |
+| `release("c-2")`, second 500 | ok: inside the window | c-2: released at second 500 |
+| `place_hold("room-5", "bo", 900)`, second 501 | c-4: the registry returned room-5 on the release | c-4: room-5, bo, placed second 501, expires second 1401, held |
+| `confirm("c-1")`, second 899 | ok: one second before the window closes | c-1: confirmed at second 899; the events record: c-1, confirmed, confirmation instant second 899 |
+| `place_hold("cart-1", "cy", 900)`, second 900, the registry refuses the resource | [Resource Unavailable] — a confirm does not return the resource | as before |
+| `expire("c-3")`, second 939 | [Window Not Elapsed] — one second early | as before |
+| `confirm("c-3")`, second 940 | [Window Elapsed] — at the very instant the window closes it reads lapsed, and nothing is written | as before |
+| `release("c-3")`, second 940 | [Window Elapsed] | as before |
+| `read()`, second 940 | c-1 confirmed, c-2 released, c-3 held, c-4 held, each with its fields: c-3 is lapsed and still held until an expire is written | as before, no write |
+| `expire("c-3")`, second 940 | ok | c-3: expired at second 940 |
+| `place_hold("seat-a22", "dee", 900)`, second 941 | c-5: the registry returned seat-a22 on the expire | c-5: seat-a22, dee, placed second 941, expires second 1841, held |
+| `confirm("c-1")`, second 945 | [Not Held] — c-1 is confirmed | as before |
+| `release("c-1")`, second 945 | [Not Held] | as before |
+| `expire("c-1")`, second 945 | [Not Held] | as before |
+| `confirm("c-2")`, second 945 | [Not Held] — c-2 is released | as before |
+| `release("c-2")`, second 945 | [Not Held] | as before |
+| `confirm("c-3")`, second 945 | [Not Held] — c-3 is expired | as before |
+| `expire("c-3")`, second 945 | [Not Held] | as before |
+| `confirm("c-4")`, second 1000, the journal refuses the append | [Storage Failure] — every precondition passes, and c-4 stays held | as before |
+| `place_hold("seat-b3", "fay", 900)`, second 1000, the database refuses the write | [Storage Failure] | as before |
+| `read()`, second 1000, the database cannot be read | state-unavailable | as before |
 
 ---
 
 ## Source
 
-- **ISO (International Organization for Standardization) 9001:2015 clause 8.5.2 (Identification and traceability)** — the minimum anchor. A resource under provisional commitment must be identifiable and traceable through every transition; the identity model and the per-commitment instants satisfy it directly.
-- **ISO 9001:2015 clause 8.5.4 (Preservation)** — the resource is preserved in its committed state for the window's length; Capability requirement 17 is the operational form.
-- **Basel III (the third Basel accord) liquidity framework (BCBS 238, the Liquidity Coverage Ratio, and BCBS 248, the monitoring tools for intraday liquidity management)** — credit-limit holds and intraday liquidity reservations follow this lifecycle.
-- **The Joint Commission, *Provision of Care, Treatment, and Services*** — bed-management and capacity coordination require resource encumbrance to be auditable and time-bounded; Invariant 7 is the structural correlate.
-- **International Air Transport Association Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract this atom abstracts; the atom is vocabulary-neutral, International Air Transport Association is one instantiation.
-- **PCI DSS (Payment Card Industry Data Security Standard) Requirement 10 (logging and monitoring)** — for commitments touching cardholder data, every transition must be logged: the journal the atom appends to (Operation 43, Operation 45, Operation 46).
-- **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 30 (records of processing activities)** — a commitment record carrying personal data is itself a processing activity; [Requester], [Placement Instant], [Expiry Instant] and the terminal instant supply the data points Art. 30 expects. What counts as a processing purpose is host policy (Non-goal 18).
-- **Sarbanes-Oxley section 404 (internal control over financial reporting)** — where a confirmed commitment is material to reporting, the controls around the held-to-confirmed transition are section 404-scope. The journal the atom appends to holds the transition record an attestation rests on (Operation 43, Operation 45, Operation 46); binding the actor is a composing attestation pattern's (Composition note 11).
+- **ISO (International Organization for Standardization) 9001:2015 clause 8.5.2 (Identification and traceability)** — the minimum anchor: a resource under provisional commitment is identifiable and traceable through every transition.
+- **ISO 9001:2015 clause 8.5.4 (Preservation)** — the resource is preserved in its committed state for the window's length.
+- **Basel III (the third Basel accord) liquidity framework (BCBS (Basel Committee on Banking Supervision) 238, the Liquidity Coverage Ratio, and BCBS 248, the monitoring tools for intraday liquidity management)** — credit-limit holds and intraday liquidity reservations follow this lifecycle.
+- **The Joint Commission, *Provision of Care, Treatment, and Services*** — bed-management and capacity coordination require resource encumbrance to be auditable and time-bounded.
+- **International Air Transport Association Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract.
+- **PCI DSS (Payment Card Industry Data Security Standard) Requirement 10 (logging and monitoring)** — for commitments touching cardholder data, every transition is logged: the journal the atom appends to.
+- **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 30 (records of processing activities)** — a commitment record carrying personal data is itself a processing activity.
+- **Sarbanes-Oxley section 404 (internal control over financial reporting)** — the controls around the held-to-confirmed transition, where a confirmed commitment is material to reporting.
+- **HIPAA (the US Health Insurance Portability and Accountability Act), 45 CFR (the US Code of Federal Regulations) section 164.312(b)** — the audit-controls requirement, which applies to the journal the atom appends to.
 
-For commitments touching protected health information, the audit-controls requirement of HIPAA (the US Health Insurance Portability and Accountability Act), 45 CFR (the US Code of Federal Regulations) section 164.312(b), applies to the journal the atom appends to rather than to the commitment record; the same separation applies to GDPR Art. 30 where the log carries the processing history.
-
-It inherits from:
+Inherited from:
 
 - **Daniel Jackson, *The Essence of Software*** — the freestanding-atom posture, and the discipline of composing capacity, idempotency, audit and reversal as separate concepts.
 - **Eiffel's design-by-contract** — preconditions on each action; named rejection reasons.
 - **Linear temporal logic** — terminal absorption, single-resolution and the honored window as temporal properties.
-- **Two-phase commit and reservation protocols** — the prepare/commit shape this atom abstracts; here the prepare phase is visible business state rather than an implementation detail hidden under transactional semantics.
+- **Two-phase commit and reservation protocols** — the prepare/commit shape this atom abstracts.
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-This atom's acceptance is provable: an external auditor clears it from the commitment records, with their committed versions (Execution Contract Generation acceptance 1). Every check but Check 2.2 and Check 5.1, which compare committed versions of a commitment, is a check of one state (Execution Contract Database 8).
 
 #### Conformance checks
 
@@ -711,8 +636,6 @@ Check 7.1: An auditor MUST find a resource and a requester on EVERY commitment (
 Check 7.2: An auditor MUST find a placement instant and an expiry instant on EVERY commitment (State 1).
 ```
 
-NOTE: EVERY check names the rule the check tests.
-
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 
 #### External checks
@@ -729,8 +652,6 @@ External check 5: A deployment needing the reclamation lag bounded MUST find, ag
 
 ### Vocabulary
 
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
-
 Term actors: the atom; the deployment; the host; the registry; the database; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; a data subject; an investigator; a reader; a commitment; a held commitment; a confirmed commitment; a released commitment; an expired commitment; an action; a resolving action; a refused action; a losing [Place Hold]; a rejection; a crash; an opaque reference.
 
 Term records: commitment — one resource held for one requester for a bounded window, carrying commitment id, resource, requester, placement instant, expiry instant, a state and, where set, confirmation instant, release instant or lapse instant.
@@ -745,7 +666,7 @@ Term cadences: expire cadence.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-13).
 
-Term terms: commitment, commitment id, property, reference, registry, database instance, seam, transition, now, hold write, resolving action, duration bounds, window bound, window reading, open, lapsed, window rejection, terminal state, terminal instant, admitted place hold, admitted confirm, admitted release, admitted expire, admitted resolving action, releasing action, string input, reclamation lag, reclamation window, capacity decision, degenerate window, late resolution, premature expiry, committed version, string cap, window length, cap on the window length, id material, availability, availability verdict, expire cadence, expire run bound, restart delay bound, reclamation sum.
+Term terms: commitment, commitment id, resource, requester, property, reference, registry, database instance, seam, transition, now, hold write, resolving action, duration bounds, window bound, window reading, open, lapsed, window rejection, terminal state, terminal instant, admitted place hold, admitted confirm, admitted release, admitted expire, admitted resolving action, releasing action, string input, reclamation lag, reclamation window, capacity decision, degenerate window, late resolution, premature expiry, committed version, string cap, window length, cap on the window length, id material, availability, availability verdict, expire cadence, expire run bound, restart delay bound, reclamation sum.
 
 Term cited: duration: Shared vocabulary.
 
@@ -805,8 +726,8 @@ open: none
 
 ```
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
-Deleted: Identity 8. String 1 owns it: every reference is a string input, compared byte for byte.
-Deleted: Identity 9. Execution Contract Input 5 owns it: every reference is a string input, never normalized by the atom.
+Deleted: Identity 8. String 1 owns it.
+Deleted: Identity 9. Execution Contract Input 5 owns it.
 Deleted: Identity 13. Execution Contract Database 7 owns it.
 Deleted: Capability requirement 3. Non-goal 30 owns it.
 Deleted: Capability requirement 4. Non-goal 30 owns it.
@@ -851,8 +772,23 @@ Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
 Deleted: Concurrency 1. Execution Contract Database 1 and Execution Contract Database 2 own it.
 Deleted: Concurrency 2. Execution Contract Database 2 owns it.
-Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
-Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
+Deleted: String 5. GRACE-lang Term blank owns it.
+Deleted: String 6. GRACE-lang Term blank owns it.
+Deleted: Operation 30. Execution Contract Read 4 owns it.
+Deleted: Operation 31. Execution Contract Read 4 owns it.
+Deleted: String 2. Execution Contract Input 5 owns it.
+Deleted: String 3. Execution Contract Input 5 owns it.
+Deleted: String 4. Execution Contract Input 5 owns it.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
+Deleted: Non-goal 2. Non-goal 1 owns it.
+Deleted: Non-goal 4. Non-goal 3 owns it.
+Deleted: Non-goal 15. Non-goal 14 owns it.
+Deleted: Non-goal 16. Bonds permission 7 owns it.
+Deleted: Non-goal 17. Bonds permission 7 owns it.
+Deleted: Non-goal 20. Non-goal 19 owns it.
+Deleted: Non-goal 28. Non-goal 27 owns it.
+Deleted: Non-goal 30. Non-goal 29 owns it.
+Deleted: Composition note 3. Operation 43 owns it.
 ```
 
 </details>
