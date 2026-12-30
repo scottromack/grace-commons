@@ -173,7 +173,7 @@ Operation 8: IF no notification EXISTS for the notification id THEN a terminal t
 Operation 9: IF the notification's status DOES NOT EQUAL pending THEN a terminal transition MUST answer not-pending.
 Operation 14: The atom MUST NOT choose between fail and expire.
 Operation 14a: The atom MUST NOT hold a delivery window.
-Operation 14b: A composing pattern MUST own the delivery window an expiry answers to.
+Operation 14b: A composing pattern MUST own the delivery window an expiry answers to, the window's start and end included (Execution Contract Composition 1).
 Operation 15: IF the database refuses the write THEN a terminal transition MUST answer storage-failure.
 Operation 16: A refused call MUST leave the notification as the call found the notification.
 Operation 32: IF a notification id is malformed THEN a terminal transition MUST answer not-known (Execution Contract Input 1).
@@ -480,7 +480,7 @@ Capability requirement 8: The deployment MUST declare the deployment's fail-vers
 Capability requirement 9: The deployment MUST supply at the seam a notification id no notification has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 10: The deployment MAY declare the assurance level ONLY IF the assurance level EQUALS `high-assurance` OR the assurance level EQUALS `standard`.
 Capability requirement 11: A high-assurance deployment MUST declare the receiver of the alert Deliver persistence 4 raises.
-Capability requirement 12: The deployment MUST NOT change the one of failing, expiring and neither that the declared fail-versus-expire policy names for a delivery outcome the policy has named, a restart included, this rule standing in place of the change Execution Contract Logic confinement 17 lets a setting take at a later start (Capability requirement 8).
+Capability requirement 12: The deployment MUST NOT change the one of failing, expiring and neither that the declared fail-versus-expire policy names for a delivery outcome the policy has named, a restart included and a declaration that no longer names the outcome included, this rule standing in place of the change Execution Contract Logic confinement 17 lets a setting take at a later start (Capability requirement 8).
 ```
 
 #### Now
@@ -538,15 +538,15 @@ Non-goal 16: A deployment needing a defensible timeline MUST compose a trusted t
 Non-goal 17: The atom MUST NOT choose a notification's delivery outcome.
 ```
 
-NOTE: the owners — a subscription pattern and the app that calls it (Non-goal 1, Non-goal 2; the library holds the first as Subscription, and the app's own flow makes one create for each subscriber); a retention pattern (Non-goal 13, Payload retention 3; the library's Retention Window); an idempotency pattern (Non-goal 12, Composition note 5; the library's Duplicate Prevention); the composing pattern that retries (Non-goal 3, Non-goal 4); the composing pattern whose own rules say which result is the delivery outcome where its records hold two or a late one (Non-goal 17, Composition note 19); an attestation pattern, which says who created a notification (Non-goal 11, External check 3; the library's Actor Identity).
+NOTE: the owners — a subscription pattern and the app that calls it (Non-goal 1, Non-goal 2; the library holds the first as Subscription, and the app's own flow makes one create for each subscriber); a retention pattern (Non-goal 13, Payload retention 3; the library's Retention Window); an idempotency pattern (Non-goal 12, Composition note 5; the library's Duplicate Prevention); the composing pattern that retries (Non-goal 3, Non-goal 4); the composing pattern whose own rules say which result is the delivery outcome where its records hold two or a late one, whether a notification whose outcome the policy names for neither, or whose delivery window has no end, ever leaves pending, and how soon the call an outcome obliges follows it (Non-goal 17, Composition note 19, Operation 14b, Composition note 8, Composition note 11); an attestation pattern, which says who created a notification (Non-goal 11, External check 3; the library's Actor Identity).
 
 Where the atom breaks down: when *delivered* is not a single observable event — a multi-hop transport with partial acknowledgement; when the same notification must be retried in place, which this atom refuses on purpose; when the payload cannot be stored at all, which needs a reference rather than content.
 
 ```
-Composition note 3: A composing pattern MUST own who is notified.
-Composition note 4: A composing pattern MUST own the transport.
+Composition note 3: A composing pattern MUST own who is notified (Execution Contract Composition 1).
+Composition note 4: A composing pattern MUST own the transport (Execution Contract Composition 1).
 Composition note 5: A composing pattern needing at-most-once notification MUST guard [Create] with an idempotency pattern.
-Composition note 6: A composing pattern MUST own a payload's retention.
+Composition note 6: A composing pattern MUST own a payload's retention (Execution Contract Composition 1).
 Composition note 8: A composing pattern MUST call [Fail] for each pending notification whose delivery outcome the deployment's declared fail-versus-expire policy names for failing, and [Expire] for each pending notification whose delivery outcome the declared policy names for expiring (State 1, Operation 14, Capability requirement 8).
 Composition note 11: A composing pattern MUST call [Deliver] for a pending notification whose delivery outcome EQUALS confirmed receipt (Composition note 4, Operation 10).
 Composition note 12: A composing pattern attempting a further delivery of the message a notification records MUST create a second notification for the attempt (Non-goal 4).
@@ -591,7 +591,7 @@ A composing system attempts to create a notification with an empty recipient ref
 Three scenarios the notification records must survive in regulated contexts:
 
 - **Regulator audit — demonstrate all notifications for a compliance event.** A compliance auditor asks *"show all notifications created for the policy:updated event on 2025-03-14, and whether each was delivered."* The auditor queries the notification records for notifications where creation instant falls on 2025-03-14 and the payload references the relevant policy. [Status Of] for each returned id shows the delivery outcome — [Delivery Instant], [Failure Instant], or [Lapse Instant]. The notification records answer provably, from stored fields; Invariants 1, 3, 4 and 9 guarantee the delivery record is complete and unambiguous.
-- **Disputed delivery — actor claims they were not notified.** Officer_a claims they received no notification of policy update p7. The investigator queries the notification records for notifications where `recipient_ref = officer_a` and the payload references `policy_id: p7`. If a record exists with [Delivery Instant] set, Invariant 1 (notification immutability) is the structural answer: the notification was created with that recipient and delivery was confirmed at that time. If the record shows [Failure Instant] or [Lapse Instant], the notification records show that no delivery was recorded, and which outcome was recorded instead. The notification records are the single source of truth for what was recorded; whether the transport reached the recipient regardless is the delivery layer's own record (External check 4).
+- **Disputed delivery — actor claims they were not notified.** Officer_a claims they received no notification of policy update p7. The investigator queries the notification records for notifications where `recipient_ref = officer_a` and the payload references `policy_id: p7`. If a record exists with [Delivery Instant] set, Invariant 1 (notification immutability) is the structural answer: the notification was created with that recipient and delivery was recorded at that time. If the record shows [Failure Instant] or [Lapse Instant], the notification records show that no delivery was recorded, and which terminal state was recorded instead. The notification records are the single source of truth for what was recorded; whether the transport reached the recipient regardless is the delivery layer's own record (External check 4).
 - **Breach investigation — identify Pending notifications that may have exposed payload data.** A security incident requires identifying all notifications that were [Pending] at the time of breach (2025-06-01T03:00Z) and may have carried sensitive payload data. The investigator queries for notifications where `created_at ≤ 2025-06-01T03:00Z` and either no terminal stamp (still unresolved now) or the applicable terminal timestamp falls after 2025-06-01T03:00Z (meaning the notification was [Pending] during the breach window but has since resolved). The reconstruction is Term pending at an instant: `created_at ≤ T` and (no terminal stamp, or `delivered_at > T` or `failed_at > T` or `expired_at > T`). [Status Of] for each candidate returns the current record; creation instant confirms the exposure window. The notification records answer the exposure scope question provably, from stored fields.
 
 ---
@@ -635,13 +635,13 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 #### External checks
 
 ```
-External check 1: An auditor MUST read the deployment's fail-versus-expire policy from the deployment's own declaration (Operation 14, Capability requirement 8).
+External check 1: An auditor MUST read the deployment's fail-versus-expire policy from the deployment's own declaration (Operation 14, Capability requirement 8, Capability requirement 12).
 External check 2: An auditor needing a payload's retention MUST read the retention from the composing retention pattern's records, where the deployment composes one (Non-goal 13, Payload retention 3).
 External check 3: An auditor needing who created a notification MUST read the attestation from a composing attestation pattern, where the deployment composes one (Non-goal 11).
 External check 4: An auditor needing the transport's own outcome MUST read the outcome from the deployment's delivery layer (Non-goal 5, Composition note 4).
 ```
 
-NOTE: EVERY check names the rule the check tests. External check 1 reads the declared policy, which says which delivery outcomes end in a failure instant and which in a lapse instant.
+NOTE: EVERY check names the rule the check tests. External check 1 reads the declared policy, which says which delivery outcomes end in a failure instant, which in a lapse instant and which in neither.
 
 ### Vocabulary
 
@@ -699,7 +699,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-30` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -707,10 +707,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-30
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 10 reworded, as the setting takes the one form, with its bound and its default; Capability requirement 1 and 7 retired to their homes, Execution Contract Logic confinement 11 and Conformance 9), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (notification.als, notification.tla and their twins) are left as they were
-last gate: 2026-12-30 — Final Critique 28, a delta round, frozen at 38588514 — foundational count 1, not clean
-foundational: 2026-12-30 — Final Critique 28 — no rule said which of two results a composing pattern's records hold for one delivery attempt (a timeout, then a confirmed receipt, both before the window ends) is the delivery outcome, so one build read the first, called [Fail] (Composition note 8) and barred [Deliver] (Composition note 13), and another read the latest, called [Deliver] (Composition note 11) and barred [Fail] (Composition note 14) (Term delivery outcome, Composition note 10, Composition note 17)
+last gate: 2026-12-30 — Final Critique 29, a delta round, frozen at c6134c6e — foundational count 0, clean
 
 retired labels: 42
 open: none
