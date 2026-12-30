@@ -16,11 +16,13 @@ Owns:
   ./reaction.service.ts
   ./reaction.store.ts
   ./reaction.test.ts
+  ./reaction.service.test.ts
 
 Can modify:
   ./reaction.service.ts
   ./reaction.store.ts
   ./reaction.test.ts
+  ./reaction.service.test.ts
 
 References:
   ../../../library/atoms/reaction.idd
@@ -45,6 +47,8 @@ Must:
   Withdraw, on a React, each surplus rival and no other rival (Operation 10, 11; Term rival, Term surplus rival): a rival that no fewer than the person cap less 1 other rivals follow, a later first reacted instant following, the greater reaction name in code point order following on a tie.
   Stamp a new reaction's first reacted instant from the injected now and never change it, nor its person reference, item reference or reaction name (Operation 6; Invariant 2.1 to 2.4).
   Remove no reaction (State 3): a withdrawal or a clear stands it withdrawn.
+
+  Be tested by the page's table of runs, printed to reaction.test.ts by tools/grace/gen_tests.py and never edited, and by reaction.service.test.ts, what the service decides on a read the runner's plans do not hand it.
 
 Must not:
   Hold a call the page does not name, or a reaction set, person cap or item cap of its own.
