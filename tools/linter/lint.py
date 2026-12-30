@@ -1797,7 +1797,6 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
 TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/atoms/approval-step.idd",
     "library/atoms/calendar-time.idd",
-    "library/atoms/capability.idd",
     "library/atoms/capacity-constraint-enforcement.idd",
     "library/atoms/cart.idd",
     "library/atoms/communication.idd",

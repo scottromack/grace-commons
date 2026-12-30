@@ -16,19 +16,6 @@ audience: common
 
 Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it. Each capability ties a scope — what it authorizes, handed back on each use but never interpreted — to how many times it may be used (once, unless its creator asks for more) and until when, or for no set time where its creator asks for no expiry, and it is named by a token drawn at random so that no one can guess it. Who created a capability is always recorded and who used it is never recorded as its user, so the record reads *allocated by X, scope Y, redeemed N times* — never *redeemed by Z*. A capability ends in one of three clearly separated ways: it runs out of uses or is deliberately cancelled, each an end state written into the record, or, where it has a window, its window passes and it is shown expired, a status worked out by comparing the clock with the deadline and never written down. This is the mechanism behind password-reset links, pre-signed file URLs, scoped programming-interface tokens and OAuth (Open Authorization — the web's delegated-authorization framework) authorization codes. It deliberately does not decide when a capability should be issued, interpret what it authorizes or record what was done after it was used, and where using one must bind an identity, that is an invitation pattern's, not this pattern's.
 
-<details markdown="block">
-<summary>WHY</summary>
-
-Many authorization problems are not about *who is asking* but about *what is being presented*. A password-reset link grants the right to set a new password to whoever holds the link — the account owner who received it by email, a friend who was handed it, or an attacker who intercepted it. A pre-signed URL grants read access to anyone with the URL for its lifetime. In each case the authorization is embedded in the token, and the holder's identity is irrelevant by design.
-
-The app's permission is the library's other authorization model and it is identity-keyed: a check gates on who is asking, matching an actor reference against a list. That is the right model when authorization is principal-bound. It is the wrong model for a bearer token — modelling a password-reset link as a permission grant would mean creating a principal for the recipient before the link is sent, which defeats the point of a bearer credential. The two primitives are structurally distinct and belong to separate atoms.
-
-So this atom isolates the bearer-token primitive, and it is the library's expression of object-capability theory (a security model in which unforgeable references carry their own authority, needing no separate access control list). [Allocate] creates a capability, records who created it and what it authorizes, and answers a token. [Redeem] accepts the token, checks that it is live and not exhausted, and answers the [Scope] — with no identity argument and no identity record. The asymmetry between allocator, always known, and redeemer, intentionally unknown, is structural rather than accidental, and it is this atom's primary contribution to a composing system's audit record.
-
-Two disciplines carry the rest. The redemption counter is the only field that moves between allocation and a terminal write, so the authorization envelope is readable from one immutable record. And lapsing is derived, not written: there is no `expire` action, no `expired_at` column and no stored [Expired] status, so the stored state space stays three values and no flag can lag the clock it idealizes.
-
-</details>
-
 ## What it keeps
 
 ### The capabilities
@@ -48,8 +35,6 @@ Identity 14: The host MUST allocate a capability id for [Allocate] at the atom's
 Deleted: Identity 15. Execution Contract Logic confinement 14 owns it, with Execution Contract Logic confinement 16.
 Identity 16: Two capabilities MUST NOT share a capability id.
 ```
-
-NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 
 Term capability: one bearer-token authorization with a redemption envelope — the record this atom holds.
 
@@ -75,7 +60,7 @@ State 17: The atom MUST NOT store the capability token.
 
 Term revocation field: revocation instant | revoked by reference | revocation reason — what [Revoke] and [Revoke Capabilities For Scope] write and nothing else does.
 
-Term status: allocated | redeemed | revoked — redeemable, exhausted, or cancelled. expired is not a value of it.
+Term status: allocated | redeemed | revoked — redeemable, exhausted, or cancelled — a [Status]; expired is not a value of it.
 
 #### Expiry
 
@@ -88,9 +73,9 @@ Expiry 6: The atom MUST derive a lapse of a capability carrying an expiry instan
 Expiry 7: [Read] MUST surface a lapse as the effective status.
 ```
 
-#### Capability Id
+Term capability id: the opaque value the host allocates at the seam for each [Allocate] call, naming one capability and no other — a [Capability Id]; the key the atom offers, and never the authority to act (Bonds Key 19).
 
-The opaque value the host allocates at the seam for each [Allocate] call, naming one capability and no other; never taken from the caller, never reused, and the key the atom offers. Never the authority to act: [Redeem] and [Revoke] take the [Capability Token] (Bonds Key 19).
+#### Capability Id
 
 Kind:       Field
 Field of:   Capability
@@ -98,15 +83,11 @@ Projection: capability_id
 
 #### Capability Token
 
-The opaque bearer credential a bearer presents to [Redeem] and [Revoke], naming one capability through its token digest; answered on [Allocate] and never stored (State 17). Assigned on [Allocate] from the token material the seam supplies, drawn from a cryptographically secure random source, and unique by the database's refusal of a colliding digest write rather than by probability (Invariant 12.2).
-
 Kind:       Field
 Field of:   Capability
 Projection: capability_token
 
 #### Allocator Reference
-
-The opaque reference to the actor or mechanism that allocated the capability — the one identity the record permanently carries (the audit asymmetry). Set on [Allocate], immutable thereafter. The atom does not validate that it is an active principal.
 
 Kind:       Field
 Field of:   Capability
@@ -114,15 +95,11 @@ Projection: allocator_ref
 
 #### Scope
 
-The opaque value describing what the capability authorizes, returned to the bearer by [Redeem]. The atom stores and returns it but never interprets it; the composing pattern defines and reads scope values. Set on [Allocate], immutable thereafter.
-
 Kind:       Field
 Field of:   Capability
 Projection: scope
 
 #### Max Redemptions
-
-The total number of redemptions permitted, a whole number of one or more, set on [Allocate] (or 1 if null — the single-use default). Immutable thereafter; [Remaining Redemptions] is initialised from it.
 
 Kind:       Field
 Field of:   Capability
@@ -130,15 +107,11 @@ Projection: max_redemptions
 
 #### Remaining Redemptions
 
-The redemptions still available — the one mutable field between allocation and a stored terminal. Set to [Max Redemptions] on [Allocate], decremented by exactly 1 on each successful [Redeem], never increasing; reaching 0 is the exhaustion transition to [Redeemed].
-
 Kind:       Field
 Field of:   Capability
 Projection: remaining_redemptions
 
 #### Allocation Instant
-
-The wall-time [Allocate] was called, stamped from the injected [Now]. Immutable thereafter.
 
 Kind:       Field
 Field of:   Capability
@@ -146,15 +119,11 @@ Projection: allocated_at
 
 #### Expiry Instant
 
-The absolute expiry time, set on [Allocate] from the expiry deadline. Null only on a capability whose [Allocate] call carried no expiry as its [Lifespan], and then never set; never mutated. A still-[Allocated] record reads [Expired] once [Now] DOES NOT PRECEDE [Expiry Instant] (Expiry 6), and a record carrying none never does.
-
 Kind:       Field
 Field of:   Capability
 Projection: expires_at
 
 #### Status
-
-The stored status of a capability: [Allocated], [Redeemed], or [Revoked]. Set to [Allocated] on [Allocate]; transitions once to a stored terminal and never returns. The derived [Expired] is *not* a value of this field — it appears only in the [Effective Status] read projection.
 
 Kind:       Field
 Field of:   Capability
@@ -162,15 +131,11 @@ Projection: status
 
 #### Redemption Instant
 
-The wall-time the capability exhausted (its counter reached zero), stamped from the injected [Now]. Present only in [Redeemed]; null otherwise; immutable once set.
-
 Kind:       Field
 Field of:   Capability
 Projection: redeemed_at
 
 #### Revocation Instant
-
-The wall-time the capability was revoked, stamped from the injected [Now] on [Revoke] or [Revoke Capabilities For Scope]. Present only in [Revoked]; null otherwise; immutable once set.
 
 Kind:       Field
 Field of:   Capability
@@ -178,15 +143,11 @@ Projection: revoked_at
 
 #### Revoked By Reference
 
-The opaque reference to the actor or mechanism that performed the revocation. Required at [Revoke] and [Revoke Capabilities For Scope]; null until revocation; immutable once set.
-
 Kind:       Field
 Field of:   Capability
 Projection: revoked_by_ref
 
 #### Revocation Reason
-
-The caller-supplied reason recorded for the revocation (from the [Reason] parameter). Required at [Revoke] and [Revoke Capabilities For Scope]; null until revocation; immutable once set.
 
 Kind:       Field
 Field of:   Capability
@@ -194,15 +155,11 @@ Projection: revocation_reason
 
 #### Effective Status
 
-The status [Read] attaches to each returned record: [Expired] when [Status] = [Allocated] ∧ an [Expiry Instant] is carried ∧ [Now] DOES NOT PRECEDE [Expiry Instant], otherwise the stored [Status]. A pure projection over the record and the injected [Now] — derived at read time, never stored — and what makes [Redeem] return `invalid(expired)`. Every liveness query applies it.
-
 Kind:       Field
 Field of:   Capability
 Projection: effective_status
 
 #### Allocated
-
-The single non-terminal stored state: the capability may be redeemed, with [Remaining Redemptions] > 0. A record enters [Allocated] on [Allocate] and leaves it only by a write — exhaustion to [Redeemed], revocation to [Revoked]. A still-[Allocated] record past [Expiry Instant] reads [Expired] by derivation.
 
 Kind:      Member
 Member of: the capability status
@@ -210,23 +167,17 @@ Role:      Outcome
 
 #### Redeemed
 
-The stored terminal a capability reaches when its redemption counter hits zero (exhaustion). Carries [Redemption Instant] and [Remaining Redemptions] = 0. Absorbing: no transition leaves it.
-
 Kind:      Member
 Member of: the capability status
 Role:      Outcome
 
 #### Revoked
 
-The stored terminal a capability reaches when it is explicitly cancelled within its window. Carries [Revocation Instant], [Revoked By Reference], and [Revocation Reason]. Absorbing: no transition leaves it.
-
 Kind:      Member
 Member of: the capability status
 Role:      Outcome
 
 #### Expired
-
-The derived terminal mode — never stored. A still-[Allocated] record whose window has lapsed ([Now] DOES NOT PRECEDE [Expiry Instant]) reads [Expired] via the [Effective Status] projection; no field is written and the counter is never decremented by lapse.
 
 Kind:      Member
 Member of: the derived effective status
@@ -240,7 +191,7 @@ Term allocation instant: the instant the capability was recorded — an [Allocat
 
 Term expiry instant: the instant the capability's window closes, where the capability carries one — an [Expiry Instant]; stamped at allocation, never changed, absent only where the [Allocate] call carried no expiry (Operation 81, Invariant 10.2).
 
-Term effective status: expired where the capability is lapsed, and the stored status otherwise — an [Effective Status]; a pure projection over the capability and now, never stored.
+Term effective status: [Expired] where the capability is lapsed, and the stored status otherwise — an [Effective Status]; a pure projection over the capability and now, never stored.
 
 Term redemption instant: the instant the capability exhausted — a [Redemption Instant].
 
@@ -270,8 +221,6 @@ Operation 59: The atom MUST NOT offer a re-scope action.
 Operation 60: The atom MUST NOT offer an extend action.
 ```
 
-NOTE: watch the seam citation (Term seam, Term transition, Term business caller).
-
 Term single-use default: a max redemptions of one — what [Allocate] applies where the call supplies none.
 
 Term window length: a whole number of seconds, carried as a number and never as text (Execution Contract Input 1), so a supplied lifespan carried as text is malformed (Operation 70) — what a supplied lifespan and the default capability lifespan carry.
@@ -290,15 +239,11 @@ Term filter: the selection a [Read] call scopes the answer by — a [Filter] nam
 
 Term liveness query: any query for the capabilities still redeemable — the administrative surfaces, and the auditor's triage.
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | *a window lapses* | now reaches expiry instant | nothing is called | **nothing written** — no status, no stamp, no counter move (Expiry 2 through 5, Invariant 13.3) |
 
 #### Not Known
-
-The outcome returned when the supplied [Capability Token]'s digest names no record, or the token is malformed or over the cap — `invalid(not-known)` from [Redeem], a [Not Known] rejection from [Revoke]. A lookup miss; after external purge it also subsumes once-allocated-but-purged records.
 
 Kind:       Member
 Member of:  the action outcome
@@ -307,16 +252,12 @@ Projection: not-known
 
 #### Invalid Request
 
-The refusal [Allocate], [Revoke] or [Revoke Capabilities For Scope] returns when an argument is malformed — on [Allocate], a blank or over-long [Allocator Reference] or [Scope], a [Max Redemptions] that is not a whole number above zero, or a [Lifespan] other than no expiry that is no whole number of seconds, is zero or negative or is over the cap on the window length; on [Revoke], a blank or over-long [Revoked By Reference] or [Reason] on a revocable capability; on [Revoke Capabilities For Scope], a blank or over-long input. A guard rejection before any database write; no record is created or changed.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-request
 
 #### Storage Failure
-
-The refusal [Allocate], [Redeem], [Revoke] or [Revoke Capabilities For Scope] returns when the database write fails after the preconditions pass; a refused [Redeem] write lowers nothing. A write reusing a capability token digest any retained capability carries is also rejected here (Invariant 12).
 
 Kind:       Member
 Member of:  the action rejection
@@ -326,8 +267,6 @@ Projection: storage-failure
 ### Allocate
 
 #### Allocate
-
-The behavior an allocating actor invokes to create a new capability and receive its [Capability Token]. It records the token digest of the capability token it answers, the [Allocator Reference], [Scope], [Max Redemptions], [Allocation Instant], and the [Expiry Instant] the expiry deadline gives, or no [Expiry Instant] where the [Lifespan] is no expiry, sets [Remaining Redemptions] = [Max Redemptions], enters the record in [Allocated], and returns the [Capability Token] and the capability id (Operation 73), or a rejection. It makes no policy judgment about whether the allocation is appropriate.
 
 Kind: Operation
 
@@ -363,19 +302,14 @@ Operation 79: [Allocate] MUST record the token digest the host supplied for the 
 Operation 70: IF a supplied max redemptions is malformed OR a supplied lifespan is malformed THEN [Allocate] MUST answer invalid-request (Execution Contract Input 1).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Allocate] | allocator reference and scope present and within their caps, count and duration positive or defaulted and within the cap on the window length, or the duration no expiry, database accepts | the new capability token and capability id | one record lands in [Allocated], the counter set to [Max Redemptions], carrying the expiry deadline as its expiry instant or, for no expiry, none (Operation 1, Operation 15, Operation 17, Operation 81) |
 | [Allocate] | a blank or over-long allocator reference or scope, a count that is not a whole number above zero, or a duration other than no expiry that is no window length, is not positive or is over the cap on the window length | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 13, Operation 91, String 7, Operation 70) |
 | [Allocate], [Redeem], [Revoke], [Revoke Capabilities For Scope] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
-`allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 0, lifespan: 3600)` → invalid-request. A capability redeemable zero times authorizes nothing (Operation 9).
 
 #### Lifespan
-
-The validity duration, a window length or no expiry, [Allocate] consumes to compute [Expiry Instant] (the expiry deadline). Supplied per call; if blank, the default capability lifespan applies (Operation 10); the value no expiry asks that the capability carry no [Expiry Instant] (Operation 81); any other value that is no whole number of seconds, zero, negative or over the cap on the window length is rejected. It is never stored under its own name — only the computed [Expiry Instant] is stored.
 
 Kind:         Parameter
 Parameter of: Allocate
@@ -384,8 +318,6 @@ Projection:   lifespan
 ### Redeem
 
 #### Redeem
-
-The behavior a bearer invokes to exercise a capability, presenting only the [Capability Token] — no identity argument. On a live capability it decrements [Remaining Redemptions] and returns `redeemed(scope, allocator_ref)`; the call that brings the counter to zero transitions the record to [Redeemed]. It is not idempotent and records no redeemer identity. Its five outcomes (redeemed, `invalid(exhausted | expired | revoked | not-known)`) are all first-class, and one refusal stands beside them: [Storage Failure] where the database refuses its write, which lowers nothing.
 
 Kind: Operation
 
@@ -414,8 +346,6 @@ Operation 33: IF remaining redemptions reaches zero THEN [Redeem] MUST stamp red
 Operation 69: IF the capability's effective status EQUALS allocated THEN [Redeem] MUST answer redeemed.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Redeem] | token digest names nothing, or the token is malformed or over the cap | `invalid(not-known)` | none (Operation 23, Operation 75) |
@@ -425,15 +355,11 @@ The case space, and the rule that owns each case:
 | [Redeem] | stored [Allocated], window open, counter above one | `redeemed(scope, allocator_ref)` | the counter falls by one; status unchanged; the capability's other recorded fields stand (Operation 69, Operation 71, Invariant 1.1, Invariant 8.1) |
 | [Redeem] | stored [Allocated], window open, counter at one | `redeemed(scope, allocator_ref)` | the counter reaches zero and the status moves to [Redeemed]; the capability's other recorded fields stand (Operation 69, Operation 32, Operation 33, Invariant 1.1, Invariant 8.1) |
 
-`redeem(cap_tok_forged)` → `invalid(not-known)`. No record carries the token's digest — and after a composed retention purge, the same answer covers a capability that once existed (Invariant 12.4).
 
-`redeem(cap_tok_b81c)` whose write the database refuses → storage-failure, and the counter is not lowered (Execution Contract Read 4).
 
 ### Revoke
 
 #### Revoke
-
-The behavior invoked to cancel a still-live capability, with attribution. Permitted only while stored [Status] = [Allocated] and the capability is not lapsed ([Now] PRECEDES [Expiry Instant], or no [Expiry Instant] carried); it transitions the record to [Revoked] and stamps [Revocation Instant], [Revoked By Reference], and [Revocation Reason]. On a stored terminal or a lapsed window it returns [Already Terminal].
 
 Kind: Operation
 
@@ -458,8 +384,6 @@ Operation 44: [Revoke] MUST record the reason as the revocation reason.
 Operation 46: [Revoke] MUST NOT lower remaining redemptions.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Revoke] | token names a revocable capability, attribution present | revoked | [Allocated] → [Revoked], three fields stamped, counter untouched; the capability's other recorded fields stand (Operation 41 through 44, Operation 46, Invariant 1.1, Invariant 8.1) |
@@ -468,19 +392,14 @@ The case space, and the rule that owns each case:
 | [Revoke] | stored [Allocated] at or past its expiry instant | [Already Terminal] | none — derived, nothing written (Operation 38) |
 | [Revoke] | revocable, blank or over-long attribution | [Invalid Request] | none (Operation 39, Operation 40, String 9, String 10) |
 
-`revoke(cap_tok_7f3a, revoked_by_ref: admin_a01, reason: "incident")` against the exhausted reset token → already-terminal (Operation 36). The same call against a capability whose window has merely closed answers the same way, by derivation, writing nothing (Operation 38) — the one place this atom and a session atom part company on identical mechanics, since a session atom's revoke accepts a lapsed session and records its revocation.
 
 #### Reason
-
-The caller-supplied reason string [Revoke] and [Revoke Capabilities For Scope] consume, written into [Revocation Reason]. Required (not blank); not stored under this name.
 
 Kind:         Parameter
 Parameter of: Revoke and Revoke Capabilities For Scope
 Projection:   reason
 
 #### Already Terminal
-
-The refusal [Revoke] returns when the capability is not revocable — a stored terminal ([Redeemed] or [Revoked]) *or* a still-[Allocated] record whose window has lapsed (which reads [Expired]). A pure derivation that writes nothing.
 
 Kind:       Member
 Member of:  the Revoke rejection
@@ -490,8 +409,6 @@ Projection: already-terminal
 ### Revoke Capabilities For Scope
 
 #### Revoke Capabilities For Scope
-
-The behavior invoked to cancel at once every live capability allocated under one allocator reference for one scope, with attribution, by a caller that keeps no [Capability Token]: a new password-reset link ends the one mailed before it. It compares the [Allocator Reference] and the [Scope] byte for byte and reads neither (Execution Contract Logic confinement 26). A capability whose window has lapsed is left as it is.
 
 Kind: Operation
 
@@ -513,8 +430,6 @@ Operation 89: IF no revocable capability carries the allocator reference AND the
 Operation 90: IF allocator reference EQUALS blank OR scope EQUALS blank OR revoked by reference EQUALS blank OR reason EQUALS blank THEN [Revoke Capabilities For Scope] MUST answer invalid-request.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Revoke Capabilities For Scope] | a revocable capability carries the allocator reference and the scope, attribution present, the database accepts the write | ok | each such capability moves [Allocated] → [Revoked], three fields stamped, its counter untouched; every other capability is left as it is (Operation 82 through 88) |
@@ -522,13 +437,10 @@ The case space, and the rule that owns each case:
 | [Revoke Capabilities For Scope] | a blank or over-long input | [Invalid Request] | none (Operation 90, String 11) |
 | [Revoke Capabilities For Scope] | a revocable capability carries both, the database refuses the write | [Storage Failure] | none, each such capability stays [Allocated] (Execution Contract Read 4, Execution Contract Database 1) |
 
-`revoke_capabilities_for_scope(allocator_ref: recovery_svc_r01, scope: "reset-password::acct_a9931", revoked_by_ref: recovery_svc_r01, reason: "replaced")` → ok, before a second reset link is allocated for the account. A click on the first link then answers `invalid(revoked)` (Operation 25), and a link the service allocated for another account is untouched (Operation 86).
 
 ### Read
 
 #### Read
-
-The render-time behavior that returns the matching capability records, each carrying its derived [Effective Status]. It only reads; no record changes. It is the surface every liveness query applies, since a raw [Allocated] with [Expiry Instant] in the past reads [Expired], not live.
 
 Kind: Operation
 
@@ -547,16 +459,12 @@ Operation 77: IF a filter names a field other than capability id, capability tok
 Operation 78: IF a filter names two values for one field THEN [Read] MUST answer no capability.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Read] | a filter naming capability id, capability token, allocator reference, any combination or none | the matching capabilities, each carrying its effective status and capability id | none (Execution Contract Read 6, Operation 51, Operation 74, Term filter) |
 | [Read] | a filter naming a blank value or a value over the cap, a field other than capability id, capability token and allocator reference, or two values for one field | no capability: the empty answer, since [Read] declares no refusal | none (Execution Contract Read 6, Operation 68, Operation 77, Operation 78) |
 
 #### Filter
-
-The selection a caller passes to [Read] to scope which capability records are returned: a [Capability Id], a [Capability Token] (matched by its token digest), an [Allocator Reference], any combination of them or none. A capability matches when it carries every value the filter names, and a filter naming no field matches every capability; a filter naming a blank value, a value over the cap, two values for one field, or any other field, matches none (Operation 68, Operation 77, Operation 78). Consumed per call; never stored.
 
 Kind:         Parameter
 Parameter of: Read
@@ -641,11 +549,7 @@ Projection:   filter
   Invariant 13.4: The effective status MUST rest on the stored status, the expiry instant and now.
   ```
 
-Invariants 1 and 3 together give the *authorization envelope* property — a capability's full authorization is readable from one immutable record, and no identity check contaminates the bearer semantics. Invariants 2 and 4, with Operation 71, give *redemption integrity* — the counter falls exactly once per redemption. Invariants 5, 6 and 13 give *audit clarity* — the record always answers who allocated and what was authorized, never who redeemed; the two stored terminals are unambiguous; and the derived [Expired] is reproducible from the deadline and the read-time clock. Invariant 12 gives *lookup determinism* — [Redeem] resolves to one capability or none.
-
-Two properties are entailed rather than stated, and the formal model ([`capability.als`](./models/capability.als), this spec's sibling) confirms both. A remaining redemptions of zero is reachable only through the exhausting move, which stands the capability in [Redeemed] — [Revoke] does not lower the counter and a lapse never writes — so a zero counter outside [Redeemed] is unreachable (Operation 71, Operation 32, Operation 46, Expiry 3). And a [Revoked] capability always carries a counter above zero, because [Revoke] requires a revocable capability and preserves the counter, and the stored terminals are absorbing (Invariant 7.1, Invariant 7.2, Operation 46).
-
-An [Allocate] is undone by a [Revoke] or a [Revoke Capabilities For Scope] while the capability is revocable, which stands it in revoked for good. A [Redeem] is not undone by this atom: the counter never rises (Invariant 2.1) and a redeemed capability stays redeemed (Invariant 7.1). A [Revoke] and a [Revoke Capabilities For Scope] are not undone either: a revoked capability stays revoked (Invariant 7.2), and the allocator allocates a fresh capability (Execution Contract Undo 4).
+An [Allocate] is undone by a [Revoke] or a [Revoke Capabilities For Scope] while the capability is revocable; a [Redeem], a [Revoke] and a [Revoke Capabilities For Scope] are not undone, and the allocator allocates a fresh capability (Invariant 2.1, Invariant 7.1, Invariant 7.2, Execution Contract Undo 4).
 
 ---
 
@@ -696,8 +600,6 @@ Term token entropy: 128 bits of cryptographically secure random material (Execut
 
 #### Now
 
-The current clock reading every action consumes — the pipeline's `clock_t`, injected at the input and output seam, never read inside a transition and never a signature parameter. It stamps the immutable write timestamps ([Allocation Instant], [Redemption Instant], [Revocation Instant]) and drives the pure expiry derivation in guards and [Read] (no write).
-
 Kind:         Parameter
 Parameter of: Allocate, Redeem, Revoke, Revoke Capabilities For Scope and Read
 Projection:   now
@@ -726,13 +628,9 @@ Term zero: the count of nothing — the floor a max redemptions must exceed, and
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice.
-
 Term need key: key actor id; pairs capabilities.
 
 ## Offers
-
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
 Term offer key: key capability id; carried by capabilities; calls Read.
 
@@ -740,7 +638,7 @@ Term offer key: key capability id; carried by capabilities; calls Read.
 
 ```
 Non-goal 1: The atom MUST NOT confirm an allocator reference's authority.
-Deleted: Non-goal 2. Non-goal 1 owns it: the atom gates no allocation; the app's permission does.
+Deleted: Non-goal 2. Non-goal 1 owns it.
 Non-goal 3: The atom MUST NOT evaluate a scope.
 Non-goal 5: The atom MUST NOT record a redeemer's identity.
 Non-goal 6: A deployment needing redemption attribution MUST record the attribution outside the atom.
@@ -751,20 +649,20 @@ Non-goal 10: A bearer delegating a narrowed authorization MUST call [Allocate].
 Non-goal 11: The atom MUST NOT notify a bearer of a revocation.
 Non-goal 12: The atom MUST NOT notify an allocator reference of a revocation.
 Non-goal 13: The atom MUST NOT gate a redemption on an identity.
-Deleted: Non-goal 14. Non-goal 13 owns it: the atom keys no authorization by identity; the app's permission does.
+Deleted: Non-goal 14. Non-goal 13 owns it.
 Non-goal 15: The atom MUST NOT bind an identity at redemption.
-Deleted: Non-goal 16. Non-goal 15 owns it: the atom binds no identity at redemption, and which pattern does is the app's choice.
+Deleted: Non-goal 16. Non-goal 15 owns it.
 Non-goal 17: The atom MUST NOT record a bearer's act beyond the redemption.
-Deleted: Non-goal 18. Non-goal 17 owns it: the atom records nothing after a redemption, and which pattern does is the app's choice.
+Deleted: Non-goal 18. Non-goal 17 owns it.
 Non-goal 19: The atom MUST NOT seal a capability against modification.
-Deleted: Non-goal 20. Non-goal 19 owns it: the atom seals no record, and which pattern makes the records tamper-evident is the app's choice.
+Deleted: Non-goal 20. Non-goal 19 owns it.
 Non-goal 21: The atom MUST NOT purge a terminal capability.
 Non-goal 22: The atom MUST NOT forbid a deployment purging a terminal capability.
 Non-goal 23: The atom MUST NOT distinguish a purged capability token from a capability token never allocated.
 Non-goal 24: The atom MUST NOT guarantee a replay bound beyond max redemptions and expiry instant.
 Non-goal 25: The atom MUST NOT attest an allocator reference.
 Non-goal 26: The atom MUST NOT attest a revoked by reference.
-Deleted: Non-goal 27. Non-goal 25 owns it: the atom attests no actor, and which pattern does is the app's choice.
+Deleted: Non-goal 27. Non-goal 25 owns it.
 Non-goal 28: The atom MUST NOT reconcile two readers disagreeing across the deadline.
 Non-goal 29: A deployment re-scoping an authorization MUST call [Allocate].
 ```
@@ -782,51 +680,237 @@ Composition note 8: A composing pattern MUST NOT record a redeemer's identity on
 
 ## Example
 
-### Single-use password-reset link
+A run is one call on the capabilities of Before (`none` where there are none), each written as its name in the first table below, then `with` and the fields that differ, joined by `, `. `now` is the clock reading of the call, `2026-12-16T12:00:00Z`; an instant is `now`, `now + <n> seconds` or `now - <n> seconds`; a field that carries nothing is `none`; an input the call leaves out is `omitted`. The host supplies, for an Allocate, the token material, its digest and the capability id, written `the new capability token`, `the digest of the new capability token` and `the new capability id`, and for any other call the digest of the token the call carries, written `the digest of <the token>`.
 
-An account-recovery service allocates a reset capability: `allocate(allocator_ref: recovery_svc_r01, scope: "reset-password::acct_a9931", max_redemptions: 1, lifespan: 3600)` → `allocated(cap_tok_7f3a, cap_01)`, with the host injecting `now: 2026-09-01T09:00:00Z`, the token material and its digest at the seam. The record lands in [Allocated] with `remaining_redemptions: 1` and `expires_at: 10:00:00Z`. The service emails the link.
+The capabilities the runs name, each field by its words:
 
-The user clicks it twelve minutes later. `redeem(cap_tok_7f3a)` → `redeemed(scope: "reset-password::acct_a9931", allocator_ref: recovery_svc_r01)`. The counter reaches zero and the status moves to [Redeemed] with `redeemed_at: 09:12:00Z`. The reset page opens. **No redeemer identity is recorded** — the database cannot say whether the account owner clicked the link or somebody who intercepted the email did, and that is the model working as designed (Invariant 3.4).
+| Name | capability id | token digest | allocator reference | scope | max redemptions | remaining redemptions | allocation instant | expiry instant | status | redemption instant | revocation instant | revoked by reference | revocation reason |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cap_01 | cap_01 | the digest of cap_tok_7f3a | recovery_svc_r01 | reset-password::acct_a9931 | 1 | 1 | now - 720 seconds | now + 2880 seconds | allocated | none | none | none | none |
+| cap_02 | cap_02 | the digest of cap_tok_b81c | share_svc_s02 | read::document::doc_d448 | 5 | 5 | now - 259200 seconds | now + 345600 seconds | allocated | none | none | none | none |
+| cap_03 | cap_03 | the digest of cap_tok_c9d2 | a1 | all | 3 | 3 | now - 3600 seconds | none | allocated | none | none | none | none |
+| cap_new | the new capability id | the digest of the new capability token | recovery_svc_r01 | reset-password::acct_a9931 | 1 | 1 | now | now + 3600 seconds | allocated | none | none | none | none |
+| cap_taken | cap_09 | the digest of the new capability token | a1 | s | 1 | 1 | now - 60 seconds | now + 3600 seconds | allocated | none | none | none | none |
 
-A second click on the same link → `invalid(exhausted)` (Operation 24).
+The runs of allocate, with no setting:
 
-### Multi-use pre-signed read token
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("recovery_svc_r01", "reset-password::acct_a9931", 1, 3600)` | allocated(the new capability token, the new capability id) | cap_new |
+| none | `allocate("a1", "challenge-1", omitted, omitted)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope challenge-1, expiry instant now + 86400 seconds |
+| none | `allocate("a1", "challenge-1", omitted, 3600)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope challenge-1 |
+| none | `allocate("a1", "challenge-1", 5, omitted)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope challenge-1, max redemptions 5, remaining redemptions 5, expiry instant now + 86400 seconds |
+| none | `allocate("a1", "all", omitted, "no-expiry")` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope all, expiry instant none |
+| none | `allocate("share_svc_s02", "read::document::doc_d448", 5, 604800)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference share_svc_s02, scope read::document::doc_d448, max redemptions 5, remaining redemptions 5, expiry instant now + 604800 seconds |
+| cap_01 | `allocate("recovery_svc_r01", "reset-password::acct_a9931", 1, 3600)` | allocated(the new capability token, the new capability id) | cap_01; cap_new |
+| none | `allocate(" recovery_svc_r01", "Café", omitted, omitted)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference  recovery_svc_r01, scope Café, expiry instant now + 86400 seconds |
+| none | `allocate(a string at the cap, a string at the cap, 5, 604800)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a string at the cap, scope a string at the cap, max redemptions 5, remaining redemptions 5, expiry instant now + 604800 seconds |
+| none | `allocate("a1", "s", 1, 31536000)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope s, expiry instant now + 31536000 seconds |
+| none | `allocate("a1", "s", 1, 31536001)` | invalid-request | unchanged |
+| none | `allocate("", "s", omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate("  ", "s", omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate("a1", "", omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate("a1", "  ", omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate(a string one over the cap, "s", omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate("a1", a string one over the cap, omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate(not a string, "s", omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate("a1", omitted, omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate(an ill-formed string, "s", omitted, omitted)` | invalid-request | unchanged |
+| none | `allocate("share_svc_s02", "read::document::doc_d448", 0, 3600)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", -1, omitted)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", 1.5, omitted)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", "2", omitted)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", 1, 0)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", 1, -60)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", 1, 1.5)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", 1, "3600")` | invalid-request | unchanged |
+| none | `allocate("a1", "s", 1, "never")` | invalid-request | unchanged |
+| cap_taken | `allocate("a1", "", omitted, omitted)` | invalid-request | unchanged |
+| cap_taken | `allocate("a1", "s", 0, omitted)` | invalid-request | unchanged |
+| cap_taken | `allocate("a1", "s", omitted, omitted)` | storage-failure | unchanged |
 
-A document service allocates a five-use read token: `allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 5, lifespan: 604800)` → `allocated(cap_tok_b81c, cap_02)`. Three fetches over the week each answer `redeemed(...)` and leave the counter at 2, with the status still [Allocated] (Operation 71).
+The runs of allocate, with default capability lifespan 600:
 
-The window closes with two redemptions unspent. **Nothing is called and nothing is written.** A [Read] now reports `effective_status: expired`; the counter still reads 2, because a lapse forfeits the remaining redemptions by derivation rather than by spending them (Expiry 3). A fourth fetch answers `invalid(expired)`.
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "c", omitted, omitted)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope c, expiry instant now + 600 seconds |
+| none | `allocate("a1", "c", omitted, 3600)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope c |
+| none | `allocate("a1", "c", omitted, "no-expiry")` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope c, expiry instant none |
 
-### Regulated adversarial scenarios
+The runs of allocate, with default capability lifespan 1:
 
-- **Regulator audit — who authorized a disclosure.** An auditor asks under what authority a document was released. The capability records yield the capability, read as Generation acceptance reads them and not through [Read], which cannot select by scope (Operation 77): the capability token digest, `allocator_ref: share_svc_s02`, `scope: "read::document::doc_d448"`, `max_redemptions: 5`, allocation instant, expiry instant. Invariant 1.1 is the answer — the envelope is immutable and readable from one record. What the database *cannot* answer is who fetched the document, and the auditor must be told that up front: attribution for the redemption side lives in the composing audit pattern, never here (Invariant 3.4, Composition note 4).
-- **Disputed reset — the account owner denies resetting.** The database shows the capability carrying the digest of `cap_tok_7f3a` allocated to `recovery_svc_r01` at `09:00`, redeemed at `09:12`, exhausted. It does not show who redeemed it, and no amount of reading will make it. That is the structural finding, not a gap: the capability is evidence that *someone holding the link* reset the password within the window, which is exactly what a bearer credential attests (Invariant 3.4, Invariant 5.3).
-- **Breach triage — which capabilities are still redeemable.** Tokens appear in an exposed log. The investigator reads each record's effective status against the read-time clock: which are live, which lapsed, which exhausted or revoked. Every live one is revoked with attribution. The lapsed ones **cannot** be revoked — they answer [Already Terminal] — so the attributed closure a session atom's breach response can record is not available here, and the triage record has to lean on the composing audit pattern instead (Operation 38).
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", omitted, omitted)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope s, expiry instant now + 1 second |
+
+The runs of allocate, with cap on the window length 100:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", 1, 100)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope s, expiry instant now + 100 seconds |
+| none | `allocate("a1", "s", 1, 101)` | invalid-request | unchanged |
+| none | `allocate("a1", "s", 1, "no-expiry")` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope s, expiry instant none |
+
+The runs of allocate, with default capability lifespan 0:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", 1, 600)` | the instance does not start | unchanged |
+
+The runs of allocate, with default capability lifespan -60:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", 1, 600)` | the instance does not start | unchanged |
+
+The runs of allocate, with default capability lifespan 1.5:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", 1, 600)` | the instance does not start | unchanged |
+
+The runs of allocate, with default capability lifespan "3600":
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", 1, 600)` | the instance does not start | unchanged |
+
+The runs of allocate, with default capability lifespan "no-expiry":
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", 1, 600)` | the instance does not start | unchanged |
+
+The runs of allocate, with default capability lifespan 31,536,001:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `allocate("a1", "s", 1, 600)` | the instance does not start | unchanged |
+
+The runs of redeem, with no setting:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01 | `redeem("cap_tok_7f3a")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) | cap_01 with remaining redemptions 0, status redeemed, redemption instant now |
+| cap_01 with remaining redemptions 0, status redeemed, redemption instant now - 600 seconds | `redeem("cap_tok_7f3a")` | invalid(exhausted) | unchanged |
+| cap_02 with remaining redemptions 3 | `redeem("cap_tok_b81c")` | redeemed(read::document::doc_d448, share_svc_s02) | cap_02 with remaining redemptions 2 |
+| cap_02 with remaining redemptions 2 | `redeem("cap_tok_b81c")` | redeemed(read::document::doc_d448, share_svc_s02) | cap_02 with remaining redemptions 1 |
+| cap_02 with remaining redemptions 1 | `redeem("cap_tok_b81c")` | redeemed(read::document::doc_d448, share_svc_s02) | cap_02 with remaining redemptions 0, status redeemed, redemption instant now |
+| cap_01 with expiry instant now + 1 second | `redeem("cap_tok_7f3a")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) | cap_01 with expiry instant now + 1 second, remaining redemptions 0, status redeemed, redemption instant now |
+| cap_01 with expiry instant now | `redeem("cap_tok_7f3a")` | invalid(expired) | unchanged |
+| cap_01 with expiry instant now - 86400 seconds | `redeem("cap_tok_7f3a")` | invalid(expired) | unchanged |
+| cap_02 with expiry instant now - 1 second, remaining redemptions 2 | `redeem("cap_tok_b81c")` | invalid(expired) | unchanged |
+| cap_03 with allocation instant now - 3153600000 seconds | `redeem("cap_tok_c9d2")` | redeemed(all, a1) | cap_03 with allocation instant now - 3153600000 seconds, remaining redemptions 2 |
+| cap_01 with status revoked, revocation instant now - 60 seconds, revoked by reference admin_a01, revocation reason incident | `redeem("cap_tok_7f3a")` | invalid(revoked) | unchanged |
+| cap_01 | `redeem("cap_tok_forged")` | invalid(not-known) | unchanged |
+| none | `redeem("cap_tok_forged")` | invalid(not-known) | unchanged |
+| cap_01 with token digest the digest of not a string | `redeem(not a string)` | invalid(not-known) | unchanged |
+| cap_01 with token digest the digest of a string one over the cap | `redeem(a string one over the cap)` | invalid(not-known) | unchanged |
+
+The runs of redeem, with default capability lifespan 0:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01 | `redeem("cap_tok_7f3a")` | the instance does not start | unchanged |
+
+The runs of redeem, with default capability lifespan "no-expiry":
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01 | `redeem("cap_tok_7f3a")` | the instance does not start | unchanged |
+
+The runs of read, with no setting:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01 with expiry instant now - 60 seconds; cap_02 with allocator reference other, status redeemed, remaining redemptions 0, redemption instant now - 100000 seconds; cap_03 with allocator reference recovery_svc_r01 | `read(a filter naming no field)` | cap_02 reads redeemed; cap_03 reads allocated; cap_01 reads expired | unchanged |
+| cap_01 with expiry instant now - 60 seconds; cap_02 with allocator reference other, status redeemed, remaining redemptions 0, redemption instant now - 100000 seconds; cap_03 with allocator reference recovery_svc_r01 | `read(a filter naming allocator reference "recovery_svc_r01")` | cap_03 reads allocated; cap_01 reads expired | unchanged |
+| cap_01 with expiry instant now - 60 seconds; cap_02 with allocator reference other, status redeemed, remaining redemptions 0, redemption instant now - 100000 seconds; cap_03 with allocator reference recovery_svc_r01 | `read(a filter naming capability id "cap_02")` | cap_02 reads redeemed | unchanged |
+| cap_01 with expiry instant now - 60 seconds; cap_02 with allocator reference other, status redeemed, remaining redemptions 0, redemption instant now - 100000 seconds; cap_03 with allocator reference recovery_svc_r01 | `read(a filter naming capability token "cap_tok_c9d2")` | cap_03 reads allocated | unchanged |
+| cap_01 with expiry instant now - 60 seconds; cap_02 with allocator reference other, status redeemed, remaining redemptions 0, redemption instant now - 100000 seconds; cap_03 with allocator reference recovery_svc_r01 | `read(a filter naming capability token "cap_tok_c9d2", capability id "cap_01")` | an empty list | unchanged |
+| cap_01; cap_03 | `read(a filter naming capability token "cap_tok_c9d2", allocator reference "a1", capability id "cap_03")` | cap_03 reads allocated | unchanged |
+| cap_01; cap_03 | `read(a filter naming capability token "cap_tok_forged")` | an empty list | unchanged |
+| cap_02 with allocation instant now - 60 seconds; cap_01 with allocation instant now - 60 seconds; cap_03 with allocation instant now - 120 seconds | `read(a filter naming no field)` | cap_03 reads allocated; cap_01 reads allocated; cap_02 reads allocated | unchanged |
+| cap_03 with allocation instant now - 3153600000 seconds | `read(a filter naming no field)` | cap_03 reads allocated | unchanged |
+| none | `read(a filter naming no field)` | an empty list | unchanged |
+| cap_01 | `read(a filter naming capability id "")` | an empty list | unchanged |
+| cap_01 | `read(a filter naming allocator reference a string one over the cap)` | an empty list | unchanged |
+| cap_01 | `read(a filter naming scope "reset-password::acct_a9931")` | an empty list | unchanged |
+| cap_01 | `read(a filter naming capability id "cap_01" and "cap_02")` | an empty list | unchanged |
+| cap_01 | `read(a filter naming capability id "CAP_01")` | an empty list | unchanged |
+| cap_01 | `read(a filter naming capability id " cap_01")` | an empty list | unchanged |
+| cap_01 | `read(a filter naming capability id "cap_01 ")` | an empty list | unchanged |
+| cap_01 | `read("cap_01")` | an empty list | unchanged |
+| cap_01 | `read(omitted)` | an empty list | unchanged |
+
+The runs of read, with default capability lifespan 0:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01 | `read(a filter naming no field)` | the instance does not start | unchanged |
+
+The runs of read, with default capability lifespan "no-expiry":
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01 | `read(a filter naming no field)` | the instance does not start | unchanged |
+
+The runs of revoke, with no setting:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01 | `revoke("cap_tok_7f3a", "admin_a01", "incident")` | revoked | cap_01 with status revoked, revocation instant now, revoked by reference admin_a01, revocation reason incident |
+| cap_02 with remaining redemptions 3 | `revoke("cap_tok_b81c", "admin_a01", "incident")` | revoked | cap_02 with remaining redemptions 3, status revoked, revocation instant now, revoked by reference admin_a01, revocation reason incident |
+| cap_01 | `revoke("cap_tok_forged", "admin_a01", "incident")` | not-known | unchanged |
+| cap_01 with token digest the digest of not a string | `revoke(not a string, "admin_a01", "incident")` | not-known | unchanged |
+| cap_01 with token digest the digest of a string one over the cap | `revoke(a string one over the cap, "admin_a01", "incident")` | not-known | unchanged |
+| cap_01 with remaining redemptions 0, status redeemed, redemption instant now - 600 seconds | `revoke("cap_tok_7f3a", "admin_a01", "incident")` | already-terminal | unchanged |
+| cap_01 with status revoked, revocation instant now - 60 seconds, revoked by reference admin_a01, revocation reason incident | `revoke("cap_tok_7f3a", "admin_a01", "incident")` | already-terminal | unchanged |
+| cap_01 with expiry instant now | `revoke("cap_tok_7f3a", "admin_a01", "incident")` | already-terminal | unchanged |
+| cap_01 with remaining redemptions 0, status redeemed, redemption instant now - 600 seconds | `revoke("cap_tok_7f3a", "", "")` | already-terminal | unchanged |
+| cap_01 | `revoke("cap_tok_7f3a", "", "incident")` | invalid-request | unchanged |
+| cap_01 | `revoke("cap_tok_7f3a", "admin_a01", "  ")` | invalid-request | unchanged |
+| cap_01 | `revoke("cap_tok_7f3a", a string one over the cap, "incident")` | invalid-request | unchanged |
+| cap_01 | `revoke("cap_tok_7f3a", "admin_a01", a string one over the cap)` | invalid-request | unchanged |
+
+The runs of revoke capabilities for scope, with no setting:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| cap_01; cap_02; cap_03 with allocator reference recovery_svc_r01, scope reset-password::acct_a9931 | `revoke_capabilities_for_scope("recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced")` | ok | cap_01 with status revoked, revocation instant now, revoked by reference recovery_svc_r01, revocation reason replaced; cap_02; cap_03 with allocator reference recovery_svc_r01, scope reset-password::acct_a9931, status revoked, revocation instant now, revoked by reference recovery_svc_r01, revocation reason replaced |
+| cap_01 | `revoke_capabilities_for_scope("recovery_svc_r01", "reset-password::acct_a9932", "recovery_svc_r01", "replaced")` | ok | unchanged |
+| cap_01 with remaining redemptions 0, status redeemed, redemption instant now - 600 seconds | `revoke_capabilities_for_scope("recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced")` | ok | unchanged |
+| cap_01 with expiry instant now | `revoke_capabilities_for_scope("recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced")` | ok | unchanged |
+| none | `revoke_capabilities_for_scope("recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "replaced")` | ok | unchanged |
+| cap_01 | `revoke_capabilities_for_scope("", "reset-password::acct_a9931", "recovery_svc_r01", "replaced")` | invalid-request | unchanged |
+| cap_01 | `revoke_capabilities_for_scope("recovery_svc_r01", "", "recovery_svc_r01", "replaced")` | invalid-request | unchanged |
+| cap_01 | `revoke_capabilities_for_scope("recovery_svc_r01", "reset-password::acct_a9931", "  ", "replaced")` | invalid-request | unchanged |
+| cap_01 | `revoke_capabilities_for_scope("recovery_svc_r01", "reset-password::acct_a9931", "recovery_svc_r01", "")` | invalid-request | unchanged |
+| cap_01 | `revoke_capabilities_for_scope(a string one over the cap, "reset-password::acct_a9931", "recovery_svc_r01", "replaced")` | invalid-request | unchanged |
 
 ---
 
 ## Source
 
-- **Daniel Jackson, *Software Abstractions*** — `Capability [Resource]` is a concept in Jackson's concept catalog. The atom's scope field (what the capability authorizes), allocate and redeem actions, and the bearer-key semantics correspond directly to Jackson's formulation. Grace Commons expresses this concept in the atom format; the structural decisions are inherited from the concept catalog.
-- **Mark Miller and the object-capability literature** — the formal theoretical grounding for bearer-key authorization. The principle *"an unforgeable reference to an object carries the authority to use that object"* is the foundation. Miller's work on capability-based security, including the E language and the Waterken server, establishes the invariants this atom formalizes.
-- **Levy, H.M. (1984), *Capability-Based Computer Systems*** — the canonical reference for capability-based security systems. Levy establishes the three properties of capabilities: unforgeability, transferability, and access control by possession. The atom satisfies unforgeability (the capability token — cryptographically random, opaque, system-generated) and access-control-by-possession (the bearer semantics of redeem); transferability and attenuation are deliberately outside the atom's surface — the atom neither prohibits, tracks, nor models token sharing or scope-narrowing delegation (see Non-goal 9 and Non-goal 10), so its claim on the object-capability literature is the bearer/unforgeability subset, not full conformance.
-- **Birgisson, A., Politz, J.G., Erlingsson, Ú., Taly, A., Vrable, M., Lentczner, M. (2014), *Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud*** — Macaroons are a constrained Capability variant: a capability token that can be attenuated (scope narrowed) by adding caveats before being passed to a third party. The atom models the base Capability concept without macaroon-style attenuation; composing patterns that need contextual caveats may build on this atom.
-- **Auth0, *Change Users' Passwords*; Liferay, *Deadline in case of multiple password reset URLs*; Laravel, `DatabaseTokenRepository`** — a new password-reset link ends the one before it for the same person. Keycloak leaves the earlier one live. [Revoke Capabilities For Scope] is what the first three do, and a composing pattern calls it before [Allocate] where one live link is wanted.
-- **RFC (Request for Comments — the Internet's numbered standards series) 6749 section 1.4 (OAuth 2.0 — Access Tokens)** — OAuth 2.0 (the open authorization framework, version 2.0) access tokens are a widely deployed capability-adjacent pattern: a bearer token scoped to specific resources, with limited lifetime, that grants access without per-request identity verification. Cited with explicit caveats: OAuth 2.0 conflates bearer-token authorization with identity-bound flows (the authorization server authenticates the client; the token is identity-linked in practice even if the resource server checks only the token). This atom defines the pure object-capability surface — the token IS the authorization, with no identity linkage — which is a stricter and simpler model than OAuth 2.0 in full. Composing patterns that implement OAuth 2.0-compatible flows will compose this atom with identity-aware patterns.
-- **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 32 (Security of Processing)** — capability tokens are an access-control mechanism for regulated data disclosures. The allocator reference and scope fields, immutably recorded and provable from the capability records, contribute toward the "appropriate technical measures" requirement by demonstrating that disclosures were authorized.
-- **HIPAA (Health Insurance Portability and Accountability Act) section 164.514(d) (Minimum Necessary Standard)** — the HIPAA requirement that disclosures be limited to the minimum necessary information. A capability's scope is the mechanism for encoding the minimum necessary field set; the app that composes this atom is where the minimum-necessary constraint is enforced against the disclosure.
+- Daniel Jackson, *Software Abstractions*, its concept `Capability [Resource]`
+- Mark Miller, the object-capability literature (the E language and the Waterken server)
+- H. M. Levy, *Capability-Based Computer Systems* (1984)
+- Birgisson, Politz, Erlingsson, Taly, Vrable and Lentczner, *Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud* (2014)
+- Auth0, *Change Users' Passwords*; Liferay, *Deadline in case of multiple password reset URLs*; Laravel, `DatabaseTokenRepository`
+- RFC 6749 section 1.4, OAuth 2.0 access tokens
+- GDPR Article 32, Security of Processing
+- HIPAA section 164.514(d), the Minimum Necessary Standard
 
 Inherited from:
 
-- **Daniel Jackson, *The Essence of Software*** — the freestanding-atom posture; the discipline of separating bearer-key authorization (Capability) from identity-keyed authorization (Permissions) and from identity-binding onboarding (Invitation).
-- **Eiffel's design-by-contract** — named rejection reasons; preconditions on allocate and revoke; first-class redeem outcomes.
+- Daniel Jackson, *The Essence of Software*
+- Eiffel's design-by-contract
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-This atom's acceptance is provable: an external auditor clears it from the capability records, with their committed versions (Execution Contract Generation acceptance 1), and the read-time clock.
 
 #### Conformance checks
 
@@ -851,8 +935,6 @@ Check 7.1: An auditor MUST find no two capabilities sharing a capability id (Ide
 Check 7.2: An auditor MUST find no two capabilities sharing a capability token digest (Identity 6, Invariant 12.1).
 ```
 
-NOTE: EVERY check names the rule the check tests.
-
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 
 #### External checks
@@ -867,8 +949,6 @@ External check 7: An auditor needing whether a [Redeem] that lowered remaining r
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern); a business caller; a caller; a guard; a bearer; a redeemer; an allocator; an auditor; the database; a capability; a status; a lapse; a liveness query; a write; an action; a string input; an opaque reference; the capability count; the token material.
 
@@ -960,7 +1040,7 @@ Deleted: Expiry 9. Operation 38 owns it.
 Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
 Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
-Deleted: Capability requirement 7. Capability requirement 6 and Term default capability lifespan own it: the atom states the default, 24 hours, and the deployment may configure another above the zero duration.
+Deleted: Capability requirement 7. Capability requirement 6 and Term default capability lifespan own it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
@@ -982,8 +1062,8 @@ Deleted: Operation 57. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 61. Execution Contract Input 1 owns it.
 Deleted: Operation 62. Execution Contract Read 1 owns it.
 Deleted: Operation 63. Execution Contract Read 4 owns it.
-Deleted: Operation 64. Execution Contract Read 1 owns it: after the read, every refusal rule of [Allocate] answers invalid-request.
-Deleted: Operation 65. Operation 24, Operation 25 and Operation 26 own it: each holds in one status, so no two apply to one call and nothing is left to order.
+Deleted: Operation 64. Execution Contract Read 1 owns it.
+Deleted: Operation 65. Operation 24, Operation 25 and Operation 26 own it.
 Deleted: Operation 66. Execution Contract Refusal 1 owns it.
 Deleted: Operation 67. Execution Contract Input 1 owns it.
   Deleted: Invariant 2.2. Operation 17 owns it.
@@ -1002,11 +1082,11 @@ Deleted: External check 3. Check 1.2 owns it.
 Deleted: Non-goal 4. Composition note 2 owns it.
 Deleted: Concurrency 1. Execution Contract Database 2 owns it.
 Deleted: Concurrency 2. Execution Contract Database 1 and Execution Contract Database 2 own it.
-Deleted: Concurrency 3. Execution Contract Database 2 owns it: the counter's read and write are one transaction, and the atom names no rule left for a compare-and-set to discharge.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
 Deleted: String 8. Execution Contract Logic confinement 13 owns it.
 Deleted: Composition note 1. Capability requirement 9 owns it.
 Deleted: Composition note 7. Execution Contract Atom interface 1 owns it.
-Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 5. GRACE-lang Term blank owns it.
 ```
 
 </details>
