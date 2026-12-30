@@ -1697,7 +1697,7 @@ import assert from "node:assert/strict";
 import {{ act, ATOMS, TABLES }} from "../app.js";
 import {{ type Deps }} from "../../store/runner.js";
 import {{ type Store }} from "../../store/store.js";
-import {{ end, fresh }} from "../../store/fixtures.js";
+import {{ end, shared }} from "../../store/fixtures.js";
 
 after(end);
 const DAY = 86_400_000;
@@ -1717,8 +1717,7 @@ class Stand {{
   invs = new Map<string, {{ token: string; id: string }}>();
   deps = (): Deps => ({{ clock: () => new Date(this.clock).toISOString(), id: () => `id${{++this.n}}` }});
   static async make(): Promise<Stand> {{
-    const w = new Stand(); w.s = fresh();
-    for (const t of TABLES) await w.s.declare(t);
+    const w = new Stand(); w.s = await shared(TABLES);   // one set of tables for the process, emptied before each run (store/fixtures.ts)
     return w;
   }}
   ok(o: any): any {{ assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; }}
