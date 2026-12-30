@@ -1624,14 +1624,14 @@ test("given ana has the list home, when ana calls invite on home with \"dee@exam
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["dee@example.org"]);
 });
 
-test("given ana has the list home and bo is signed in, when ana calls invite on home with \" Bo@Example.ORG \", then it answers ok and ana's invitations to home read: bo@example.org", async () => {
+test("given ana has the list home and bo is signed in, when ana calls invite on home with \" Bo@Example.Org \", then it answers ok and ana's invitations to home read: bo@example.org", async () => {
   // rules: Bonds Key 22, Key 24
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.person("bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: " Bo@Example.ORG " });
+  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: " Bo@Example.Org " });
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["bo@example.org"]);

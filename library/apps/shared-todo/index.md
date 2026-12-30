@@ -681,7 +681,7 @@ The runs of invite, made as the runs of add task are; a person's email is `<name
 |---|---|---|---|
 | ana has the list home; bo is signed in | ana: invite(home, "bo@example.org") | ok | ana's invitations to home read: bo@example.org |
 | ana has the list home | ana: invite(home, "dee@example.org") | ok | ana's invitations to home read: dee@example.org |
-| ana has the list home; bo is signed in | ana: invite(home, " Bo@Example.ORG ") | ok | ana's invitations to home read: bo@example.org |
+| ana has the list home; bo is signed in | ana: invite(home, " Bo@Example.Org ") | ok | ana's invitations to home read: bo@example.org |
 | ana has the list home; bo is signed in; cy is signed in; bo is invited to home | ana: invite(home, "cy@example.org") | ok | ana's invitations to home read: bo@example.org, cy@example.org |
 | ana has the list home; bo is on home | ana: invite(home, "bo@example.org") | ok | ana's invitations to home read: none |
 | ana has the list home | ana: invite(home, "not an email") | invalid-email | unchanged |
