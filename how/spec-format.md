@@ -246,7 +246,7 @@ An atom's `## Example` holds the same, for each action that has runs, under the 
 | Setting | the name of a Term the page's Capability requirements say a deployment MAY declare, and its value, a whole number (commas allowed) or a list of words | `person cap 2`, `reaction set like, love, angry` |
 | Before | `none`, or records joined by `; `, each its field values between brackets, in the order of the fields' entries, the fields' own words: a string, an instant (`now`, the clock reading of the call, or a date, that day's midnight, UTC) and a member of a value set | `(ana, post-41, like, 2026-12-01, held); (bo, post-41, angry, now, held)` |
 | Run | `<action>(<inputs>)`, in the order of the action's signature: a quoted string, `not a string`, or `a string one over the cap` | `react("ana", "post-41", "like")` |
-| Answer | `ok`, a refusal's tag, `an empty list`, or the elements of a list answer joined by `, `, the fields of an element joined by a space | `already-reacted`, `angry 1, like 2` |
+| Answer | `ok`, a refusal's tag, `an empty list`, or the elements of a list answer: an element of one field a word, the elements joined by `, `; an element of more than one field written as a record is, its values between brackets, the elements joined by `; ` | `already-reacted`, `angry, love`, `(angry, 1); (like, 2)` |
 | After | `unchanged` (the records as they were, and no commit made by the call) or the records the store holds then, as in Before | `(ana, post-41, like, now, held)` |
 
 ### Rule families

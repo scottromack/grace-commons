@@ -447,6 +447,9 @@ The runs of react, with reaction set like, love, angry; item cap 1:
 | (ana, post-41, like, 2026-12-01, held) | `react("ana", "post-41", "like")` | ok | unchanged |
 | (bo, post-41, like, 2026-12-01, held) | `react("ana", "", "like")` | invalid-item-reference | unchanged |
 | (bo, post-41, like, 2026-12-01, held) | `react("", "post-41", "like")` | invalid-person-reference | unchanged |
+| (ana, post-41, angry, 2026-12-01, held) | `react("ana", "post-41", "like")` | ok | (ana, post-41, angry, 2026-12-01, withdrawn); (ana, post-41, like, now, held) |
+| (bo, post-41, like, 2026-12-01, held) | `react("ana", "post-41", "wow")` | invalid-reaction-name | unchanged |
+| (bo, post-41, like, 2026-12-01, held) | `react("ana", "post-41", "")` | invalid-reaction-name | unchanged |
 
 The runs of react, with reaction set like, love, angry; item cap 3:
 
@@ -502,7 +505,7 @@ The runs of count, with reaction set like, love, angry:
 
 | Before | Run | Answer | After |
 |---|---|---|---|
-| (ana, post-41, like, 2026-12-01, held); (ana, post-9, love, 2026-12-01, held); (bo, post-41, like, 2026-12-01, held); (cy, post-41, angry, 2026-12-01, held); (di, post-41, love, 2026-12-01, withdrawn) | `count("post-41")` | angry 1, like 2 | unchanged |
+| (ana, post-41, like, 2026-12-01, held); (ana, post-9, love, 2026-12-01, held); (bo, post-41, like, 2026-12-01, held); (cy, post-41, angry, 2026-12-01, held); (di, post-41, love, 2026-12-01, withdrawn) | `count("post-41")` | (angry, 1); (like, 2) | unchanged |
 | (ana, post-41, like, 2026-12-01, withdrawn) | `count("post-41")` | an empty list | unchanged |
 | (ana, post-41, like, 2026-12-01, held) | `count("")` | an empty list | unchanged |
 | (ana, post-41, like, 2026-12-01, held) | `count(not a string)` | an empty list | unchanged |

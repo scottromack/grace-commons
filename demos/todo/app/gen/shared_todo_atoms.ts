@@ -86,7 +86,7 @@ export const SETTINGS: Record<string, Record<string, unknown>> = {
    "thumbs-down",
    "eyes"
   ],
-  "person cap": 1
+  "person cap": 1000000
  },
  "Delegation": {
   "scope set": [

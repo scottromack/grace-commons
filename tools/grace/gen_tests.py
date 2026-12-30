@@ -2333,17 +2333,25 @@ def atom_test(action: str, lead: str, before: str, run_: str, answer: str, after
         body.append('  assert.equal(out.tag, "right");')
         body.append("  assert.deepEqual(out.value.answer, []);")
     elif answers != "ok" and ans:
+        # one form for a record and for an element of a list: an element of one field is a word, the elements joined by
+        # `, `; an element of more than one field is written as a record is, its values between brackets, the elements
+        # joined by `; ` (`(angry, 1); (like, 2)`)
         items = []
-        for it in [x.strip() for x in ans.split(", ")]:
-            vals = it.split(" ")
-            if len(vals) != max(len(element), 1):
-                raise Stop(f"an element of the answer in no form: `{it}` ({max(len(element), 1)} values)")
-            vs = [v if not re.fullmatch(r"\d+", v) else v for v in vals]
-            if len(element) <= 1:
-                items.append(js(vs[0]))
-            else:
+        if len(element) <= 1:
+            for it in [x.strip() for x in ans.split(", ")]:
+                if not it or re.search(r"[ ()]", it):
+                    raise Stop(f"an element of the answer in no form: `{it}` (a word, the elements joined by `, `)")
+                items.append(js(it))
+        else:
+            found = re.findall(r"\([^()]*\)", ans)
+            if "; ".join(found) != ans:
+                raise Stop(f"an Answer in no form: `{ans}` (the elements between brackets, joined by `; `)")
+            for it in found:
+                vals = [v.strip() for v in it[1:-1].split(", ")]
+                if len(vals) != len(element):
+                    raise Stop(f"an element of the answer in no form: `{it}` ({len(element)} values)")
                 items.append("{ " + ", ".join(f"{snake_camel(f)}: {v if re.fullmatch(r'\d+', v) else js(v)}"
-                                              for f, v in zip(element, vs)) + " }")
+                                              for f, v in zip(element, vals)) + " }")
         body.append('  assert.equal(out.tag, "right");')
         body.append(f"  assert.deepEqual(out.value.answer, [{', '.join(items)}]);")
     else:

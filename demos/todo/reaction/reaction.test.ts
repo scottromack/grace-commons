@@ -373,6 +373,36 @@ test("given (bo, post-41, like, 2026-12-01, held), with reaction set like, love,
   assert.deepEqual(await w.state(), before);
 });
 
+test("given (ana, post-41, angry, 2026-12-01, held), with reaction set like, love, angry; item cap 1, when react(\"ana\", \"post-41\", \"like\"), then it answers ok and (ana, post-41, angry, 2026-12-01, withdrawn); (ana, post-41, like, now, held)", async () => {
+  const w = await World.make({ reactionSet: ["like", "love", "angry"], itemCap: 1 });
+  await w.seed([{ personReference: "ana", itemReference: "post-41", reactionName: "angry", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }]);
+  const before = await w.state();
+  const out = await w.call("react", ["ana", "post-41", "like"]);
+  assert.equal(out.tag, "right");
+  assert.equal(out.value.answer, "ok");
+  assert.deepEqual((await w.state()).records, inKeyOrder([{ personReference: "ana", itemReference: "post-41", reactionName: "angry", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "withdrawn" } }, { personReference: "ana", itemReference: "post-41", reactionName: "like", firstReactedInstant: NOW, status: { tag: "held" } }]));
+});
+
+test("given (bo, post-41, like, 2026-12-01, held), with reaction set like, love, angry; item cap 1, when react(\"ana\", \"post-41\", \"wow\"), then it answers invalid-reaction-name and nothing changes", async () => {
+  const w = await World.make({ reactionSet: ["like", "love", "angry"], itemCap: 1 });
+  await w.seed([{ personReference: "bo", itemReference: "post-41", reactionName: "like", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }]);
+  const before = await w.state();
+  const out = await w.call("react", ["ana", "post-41", "wow"]);
+  assert.equal(out.tag, "left");
+  assert.equal(out.value.tag, "invalidReactionName");
+  assert.deepEqual(await w.state(), before);
+});
+
+test("given (bo, post-41, like, 2026-12-01, held), with reaction set like, love, angry; item cap 1, when react(\"ana\", \"post-41\", \"\"), then it answers invalid-reaction-name and nothing changes", async () => {
+  const w = await World.make({ reactionSet: ["like", "love", "angry"], itemCap: 1 });
+  await w.seed([{ personReference: "bo", itemReference: "post-41", reactionName: "like", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }]);
+  const before = await w.state();
+  const out = await w.call("react", ["ana", "post-41", ""]);
+  assert.equal(out.tag, "left");
+  assert.equal(out.value.tag, "invalidReactionName");
+  assert.deepEqual(await w.state(), before);
+});
+
 test("given (bo, post-41, like, 2026-12-01, held); (cy, post-41, like, 2026-12-01, held), with reaction set like, love, angry; item cap 3, when react(\"ana\", \"post-41\", \"like\"), then it answers ok and (ana, post-41, like, now, held); (bo, post-41, like, 2026-12-01, held); (cy, post-41, like, 2026-12-01, held)", async () => {
   const w = await World.make({ reactionSet: ["like", "love", "angry"], itemCap: 3 });
   await w.seed([{ personReference: "bo", itemReference: "post-41", reactionName: "like", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }, { personReference: "cy", itemReference: "post-41", reactionName: "like", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }]);
@@ -612,7 +642,7 @@ test("given (ana, post-41, like, 2026-12-01, held), with reaction set like, love
   assert.deepEqual(await w.state(), before);
 });
 
-test("given (ana, post-41, like, 2026-12-01, held); (ana, post-9, love, 2026-12-01, held); (bo, post-41, like, 2026-12-01, held); (cy, post-41, angry, 2026-12-01, held); (di, post-41, love, 2026-12-01, withdrawn), with reaction set like, love, angry, when count(\"post-41\"), then it answers angry 1, like 2 and nothing changes", async () => {
+test("given (ana, post-41, like, 2026-12-01, held); (ana, post-9, love, 2026-12-01, held); (bo, post-41, like, 2026-12-01, held); (cy, post-41, angry, 2026-12-01, held); (di, post-41, love, 2026-12-01, withdrawn), with reaction set like, love, angry, when count(\"post-41\"), then it answers (angry, 1); (like, 2) and nothing changes", async () => {
   const w = await World.make({ reactionSet: ["like", "love", "angry"] });
   await w.seed([{ personReference: "ana", itemReference: "post-41", reactionName: "like", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }, { personReference: "ana", itemReference: "post-9", reactionName: "love", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }, { personReference: "bo", itemReference: "post-41", reactionName: "like", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }, { personReference: "cy", itemReference: "post-41", reactionName: "angry", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "held" } }, { personReference: "di", itemReference: "post-41", reactionName: "love", firstReactedInstant: "2026-12-01T00:00:00Z", status: { tag: "withdrawn" } }]);
   const before = await w.state();
