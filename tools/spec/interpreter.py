@@ -282,9 +282,14 @@ def decl_defs() -> list[dict]:
              "the field each record is identified by (a rule The atom MUST identify a record by a field)")
     bnds = F("boundsOf", [("ls", L(TT("Line")))], L(S),
              let([("bs", prim("lists.bind", V("ls"), lam("l", TT("Line"),
-                                                          tcases("Line", V("l"), [("LBounds", "x", TT("LBoundsArgs"), lst(V("x")))], default=lst()))))],
+                                                          tcases("Line", V("l"), [("LBounds", "x", TT("LBoundsArgs"), lst(lit(""))),
+                                                                        ("LBounds1", "x", TT("Nm"), lst(lit(""))),
+                                                                        ("LBoundsN", "x", TT("LBoundsNArgs"),
+                                                                         prim("lists.concat2", lst(lit("")),
+                                                                              prim("lists.map", lam("q", TT("Bq"), lit("")), tget("LBoundsNArgs", "bq", V("x")))))],
+                                                          default=lst()))))],
                  prim("lists.map", lam("n", I32, prim("strings.concat2", lit("bnd_"), prim("literals.printInt32", V("n")))), indices(prim("lists.length", V("bs"))))),
-             "the bounds the page declares: the n-th Term bounds line is `bnd_n`")
+             "the bounds the page declares: the n-th bound of the Term bounds lines, one line's several bounds in turn, is `bnd_n`")
     decls = F("declsOf", [("sp", TY("Spec"))], TY("Decls"),
               rec("Decls", acts=call("actsOf", get("Spec", "entries", V("sp"))), recs=call("recsOf", get("Spec", "lines", V("sp"))),
                   mems=call("memsOf", get("Spec", "entries", V("sp"))), keys=call("keysOf", get("Spec", "rules", V("sp"))),

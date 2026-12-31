@@ -51,11 +51,13 @@ PLACES = OrderedDict([
 # the fifth list (step-1.md, *The fifth list*): the families of rules that stand outside the 31
 LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note")
 
-PUNCT = set("(),:;|_—¶")
+PUNCT = set("(),:;|_—¶.=")
 OK = "ok"          # the one word the tool holds: the Execution Contract says it for every specification
 MARKER = re.compile(r"\[[^\]\n]+\]")
 SIG_CALL = re.compile(r"^[a-z][a-z0-9_]*\(.*\)$")
-LINE_FORMS = re.compile(r"^(Kind|Field of|Member of|Role|Projection):\s+\S")
+LINE_FORMS = re.compile(r"^(Kind|Field of|Member of|Parameter of|Role|Projection|Wire):\s+\S")
+JOINED_FORMS = ("Member of", "Parameter of")      # the lines that name several things joined by a comma and `and`
+AND = "AND"                                         # `and` on those lines, a connective and no word of a name
 TERM_FORMS = re.compile(r"^Term (need|offer) \S+:|^Term (actors|records|record verbs|value sets|bounds|cited):")
 
 
@@ -66,9 +68,11 @@ def decl_tokens(line: str) -> list[str]:
     line = line.strip()
     if line.endswith("."):
         line = line[:-1]
+    joined = line.startswith(JOINED_FORMS)
     out = []
     for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
-        out.append(m.group(0).replace(" ", "_") if m.group(0).startswith("`") else m.group(0))
+        t = m.group(0).replace(" ", "_") if m.group(0).startswith("`") else m.group(0)
+        out.append(AND if joined and t == "and" and out and out[-1] != ":" else t)
     return out
 
 
@@ -282,7 +286,7 @@ def lines_pass(page_text: str, out: Path) -> dict:
     toks = {d["no"]: decl_tokens(d["text"]) for d in dl}
     etoks = {e: entry_tokens(ds) for e, ds in by_entry.items()}
     words = sorted({t for ts in list(toks.values()) + list(etoks.values()) for t in ts
-                    if t not in PUNCT and not re.fullmatch(r"#{3,4}", t)})
+                    if t not in PUNCT and t != AND and not re.fullmatch(r"#{3,4}", t)})
     copy_core(out)
     (out / "GraceTypedWords.gf").write_text(
         "abstract GraceTypedWords = GraceTyped ** {\n  fun\n" +
@@ -386,13 +390,35 @@ class Lexicon:
         return name
 
 
+def bound_names(t: Tree) -> list[Tree]:
+    """The names of the bounds a Term bounds line declares: one bound, or each of several (a bound with a bracket or none)."""
+    if t.name in ("LBounds", "LBounds1"):
+        return [t.args[0]]
+    if t.name == "LBoundsN":
+        return [t.args[0].args[0]] + [bq.args[0].args[0] for bq in elems(t.args[1])]
+    return []
+
+
+def cited_names(t: Tree, word_of: dict[str, str]) -> list[Tree]:
+    """The names a Term cited line cites from Shared vocabulary: the names before the owner `Shared vocabulary`, where a
+    line has several owners the other owners' names are those their own pages declare."""
+    if t.name == "LCited":
+        return list(elems(t.args[0]))
+    out = []
+    if t.name == "LCitedMany":
+        for c in elems(t.args[0]):
+            if c.name == "CiNames" and words_of(c.args[1], word_of) == ["Shared", "vocabulary"]:
+                out += [n.args[0] for n in elems(c.args[0]) if n.name == "NcOf"]
+    return out
+
+
 def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str]) -> None:
     """The constants the lines and the entries of no action make: the records and their fields, the actors, the bounds,
     the names cited from Shared vocabulary, and the members a Member entry's Projection lines declare."""
     by_form: dict[str, list[tuple[dict, Tree]]] = {}
     for d, t in trees["lines"]:
         by_form.setdefault(d["form"], []).append((d, t))
-    for ri, (r, t) in enumerate(by_form.get("Term records", []), 1):
+    for ri, (r, t) in enumerate([x for x in by_form.get("Term records", []) if x[1].name == "LRecords"], 1):
         rec_words = words_of(t.args[0], word_of)
         rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), r["no"])
         for fi, fe in enumerate(elems(t.args[2], base=2), 1):
@@ -404,18 +430,20 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
     ai = 0
     for r, t in by_form.get("Term actors", []):
         for a in elems(t.args[0]):
-            names = [a.args[0]] if a.name == "ActrOf" else list(a.args)
+            names = ([a.args[0]] if a.name == "ActrOf" else [a.args[0], a.args[1]] + (elems(a.args[2]) if a.name == "ActrAlsoMany" else []))
             for n in names:
                 w = words_of(n, word_of)
                 ai += 1
                 lx.add(f"actor_{ai}", "Actor", lin_words(w), r["no"])
-    for bi, (r, t) in enumerate(by_form.get("Term bounds", []), 1):
-        w = words_of(t.args[0], word_of)
-        lx.add(f"bnd_{bi}", "Bnd", lin_words(w), r["no"])
+    bi = 0
+    for r, t in by_form.get("Term bounds", []):
+        for n in bound_names(t):
+            bi += 1
+            lx.add(f"bnd_{bi}", "Bnd", lin_words(words_of(n, word_of)), r["no"])
     sv = ROOT / "library" / "shared-vocabulary.md"
     sv_lines = sv.read_text(encoding="utf-8").split("\n") if sv.exists() else []
     for r, t in by_form.get("Term cited", []):
-        for n in elems(t.args[0]):
+        for n in cited_names(t, word_of):
             w = " ".join(words_of(n, word_of))
             at = next((i for i, ln in enumerate(sv_lines, 1) if ln.startswith(f"Term {w}:")), 0)
             if at:

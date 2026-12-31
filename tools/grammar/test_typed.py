@@ -431,5 +431,162 @@ class Forms(unittest.TestCase):
         self.assertEqual(self.list_rep["decided"], [])
 
 
+@unittest.skipUnless(gf_found(), "gf not found")
+class ManyParts(unittest.TestCase):
+    """The lines of several parts (the unit `the typed grammar reads the declaration lines the atoms have`, step 3,
+    bullets 4 to 7): value sets, bounds, cited names, the need and offer fields of Bonds' table, and the entry lines
+    that join names. Each form reads to one tree that prints back, on List's page with one line changed and on a copy
+    of it in other words; a line that cannot be read stops itself and not the page."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.list_text = LIST.read_text(encoding="utf-8")
+
+    @staticmethod
+    def build(text, label):
+        return Forms.build(text, label)
+
+    def swap(self, start, line):
+        out, hit = [], 0
+        for ln in self.list_text.split("\n"):
+            if ln.startswith(start):
+                ln, hit = line, hit + 1
+            out.append(ln)
+        self.assertEqual(hit, 1, start)
+        return "\n".join(out)
+
+    def both(self, text, label, rules=30):
+        """The page with the change, and the same page in other words: both read whole, and their rules are typed."""
+        reps = []
+        for t, name in ((text, label), (others(text), label + "-others")):
+            rep = self.build(t, name)
+            ln = rep["lines"]
+            self.assertEqual(ln["failed"], [], name)
+            self.assertEqual((ln["one tree"], ln["print back"]), (ln["count"], ln["count"]), name)
+            if rules:
+                self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (rules, 30), rep["rules"]["failed"])
+            reps.append(rep)
+        return reps
+
+    def tree(self, rep, start):
+        return next(r["tree"] for r in rep["lines"]["rows"] if r["text"].startswith(start) and "tree" in r)
+
+    def test_several_value_sets_with_a_mark_or_a_dash_and_a_period_or_a_semicolon(self):
+        line = ("Term value sets: action rejection = invalid-request | invalid-id | invalid-name | invalid-author | unknown-list | "
+                "storage-failure. status = pending | a closed one | done; the Read List answer \u2014 found | none. "
+                "kind and mark are declared above and cited here (GRACE-lang Closed vocabulary 15).")
+        for rep in self.both(self.swap("Term value sets:", line), "sets"):
+            tree = self.tree(rep, "Term value sets:")
+            self.assertTrue(tree.startswith("LSetsN "), tree)
+            self.assertIn("QpDot", tree)
+            self.assertIn("QpSemi", tree)
+            self.assertIn("MbMany", tree)                       # a member of several words
+            self.assertIn("PwOf", tree)                         # a part that lists nothing, read as words
+
+    def test_two_value_sets_and_words_first_and_words_alone(self):
+        for line, head in (("Term value sets: state = open | shut. other state = free | taken.", "LSets2 "),
+                           ("Term value sets: the sets are declared above (Closed vocabulary 15); state = open | shut.", "LSetsW2 "),
+                           ("Term value sets: empty.", "LSetsW1 ")):
+            for rep in self.both(self.swap("Term value sets:", line), "sets2"):
+                self.assertTrue(self.tree(rep, "Term value sets:").startswith(head), line)
+
+    def test_a_value_set_with_a_mark_is_the_dash_form_s_tree_counted_apart(self):
+        dash = self.swap("Term value sets:", "Term value sets: action rejection \u2014 invalid-id | invalid-name.")
+        mark = self.swap("Term value sets:", "Term value sets: action rejection = invalid-id | invalid-name.")
+        a, b = self.both(dash, "dash")[0], self.both(mark, "mark")[0]
+        self.assertEqual(self.tree(a, "Term value sets:"), self.tree(b, "Term value sets:"))
+        self.assertEqual(b["lines"]["older spelling"], a["lines"]["older spelling"] + 1)      # the mark is counted apart
+
+    def test_the_one_set_of_list_keeps_its_form(self):
+        rep = typed.typed(LIST, None)
+        self.assertTrue(self.tree(rep, "Term value sets:").startswith("LValueSetsNote "))
+
+    def test_several_bounds_with_a_bracket_or_none(self):
+        line = ("Term bounds: string cap (the bound on a list id's length, 1,024 where a deployment declares none); "
+                "date range (from 0001-01-01; to 00:00:00); default validity, length bound; the clock allowance.")
+        for rep in self.both(self.swap("Term bounds:", line), "bounds"):
+            tree = self.tree(rep, "Term bounds:")
+            self.assertTrue(tree.startswith("LBoundsN "), tree)
+            self.assertIn("BdBare", tree)
+            self.assertIn("BdNote", tree)
+            self.assertIn("BqComma", tree)
+            self.assertIn("BqSemi", tree)
+
+    def test_one_bound_with_no_bracket_and_empty(self):
+        for line in ("Term bounds: string cap.", "Term bounds: empty."):
+            for rep in self.both(self.swap("Term bounds:", line), "bound1", rules=28 if "empty" in line else 30):
+                self.assertTrue(self.tree(rep, "Term bounds:").startswith("LBounds1 "))
+
+    def test_the_one_bound_of_list_keeps_its_form(self):
+        self.assertTrue(self.tree(typed.typed(LIST, None), "Term bounds:").startswith("LBounds "))
+
+    def test_cited_names_of_several_owners_and_a_citation_and_none(self):
+        line = ("Term cited: list id, actor id: Shared vocabulary. acquire, try_acquire, time left: Bonds. "
+                "`execution-contract.md` Logic confinement \u2014 the seam and the transition.")
+        for rep in self.both(self.swap("Term cited:", line), "cited"):
+            tree = self.tree(rep, "Term cited:")
+            self.assertTrue(tree.startswith("LCitedMany "), tree)
+            self.assertIn("NcSn", tree)
+            self.assertIn("CiWords", tree)
+        # the names a second owner has are not looked for in Shared vocabulary, and a name it has is still found
+        rep = self.both(self.swap("Term cited:", "Term cited: none."), "none")[0]
+        self.assertTrue(self.tree(rep, "Term cited:").startswith("LCitedW1 "))
+        self.assertEqual(rep["lexicon"]["cited"], {})
+
+    def test_every_field_of_the_bonds_table_has_a_form_of_its_kind(self):
+        lines = [
+            "Term need lock: key lock key; holder lock holder; span duration; calls acquire, release; arms expires_at, none; writes closing record.",
+            "Term offer lock: key opaque; holder opaque; span duration; calls acquire, release; arms acquire: expires_at, none / release: released, not-held.",
+            "Term need journal: records list events; calls append, read; arms event_id, events; keep duration; tamper sealed; stream invocation journal.",
+            "Term offer journal: calls append; arms append: event_id, invalid-stream; keep duration; tamper opaque; order sequence number.",
+            "Term need permission: subject actor id; scope opaque; calls permitted; arms permitted, denied.",
+            "Term need follow-up: runs Grant; takes actor id, action scope.",
+            "Term offer follow-up: after Verify; answering verified; carries actor id, credential id.",
+            "Term need outcome: case no answer; calls action, read; places beside the control, top of the main region; row no answer row.",
+            "Term offer outcome: case no answer; calls action; places beside the control; controls check again.",
+            "Term need seal: calls Seal, Reaches; arms reach place, none; reach sequence number; stream invocation journal.",
+            "Term need key: key item; pairs lists; on end Delete Lists.",
+        ]
+        text = self.list_text.rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
+        for rep in self.both(text, "fields"):
+            self.assertEqual(sum(1 for r in rep["lines"]["rows"] if r["form"].startswith(("Term need", "Term offer")) and r.get("trees") == 1),
+                             len(lines) + 2)
+        tree = self.tree(self.both(text, "fields2")[0], "Term need lock: key lock key; holder")
+        for c in ("ClTyped FtHolder", "ClTyped FtSpan", "ClList FlWrites", "ClArms"):
+            self.assertIn(c, tree)
+
+    def test_a_field_the_table_does_not_name_stops_its_line_and_not_the_page(self):
+        text = self.list_text.rstrip("\n") + "\n\nTerm need journal: records list events; colour red.\n"
+        rep = self.build(text, "nofield")
+        self.assertEqual([r["text"] for r in rep["lines"]["failed"]], ["Term need journal: records list events; colour red."])
+        self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (30, 30), rep["rules"]["failed"])
+
+    def test_a_record_line_with_a_clause_no_form_has_stops_itself(self):
+        line = ("Term records: list \u2014 one name with its author under one list id, carrying list id, name and, where supplied or set, author.")
+        rep = self.build(self.swap("Term records:", line), "clause")
+        self.assertIn(line, [r["text"] for r in rep["lines"]["failed"]])        # the line has no tree, and is named
+        self.assertEqual(rep["lines"]["failed"][0]["error"] is not None, True)
+        rows = {r["form"]: r for r in rep["lines"]["rows"] if r["form"].startswith("Term") and r["form"] != "Term records"}
+        self.assertTrue(all(r.get("trees") == 1 for r in rows.values()))       # the lines beside it are read
+
+    def test_entry_lines_that_join_names_and_a_pinned_wire(self):
+        entries = ("\n#### Place\n\nKind: Parameter\nParameter of: Make List\n"
+                   "\n#### Both\n\nKind: Parameter\nParameter of: Make List and Read List\n"
+                   "\n#### Several\n\nKind: Parameter\nParameter of: Make List, Rename List and Delete List\n"
+                   "\n#### Two Sets\n\nKind: Member\nMember of: the action rejection and the Read List answer\nProjection: two-sets\nWire: pinned\n")
+        for rep in self.both(self.list_text.rstrip("\n") + "\n" + entries, "joined"):
+            rows = {r["text"]: r for r in rep["lines"]["rows"]}
+            self.assertIn("EParamOf ", rows["Parameter of: Make List"]["tree"])
+            self.assertIn("EParamOfMany (BaseNj", rows["Parameter of: Make List and Read List"]["tree"])
+            self.assertIn("EParamOfMany (ConsNj", rows["Parameter of: Make List, Rename List and Delete List"]["tree"])
+            self.assertIn("EMemberOfMany", rows["Member of: the action rejection and the Read List answer"]["tree"])
+            self.assertIn("EWirePinned", rows["Wire: pinned"]["tree"])
+
+    def test_actors_with_several_other_names(self):
+        line = "Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern (also: a pattern, a writer, a third); the database; an auditor; the business caller."
+        rep = self.both(self.swap("Term actors:", line), "actors")[0]
+        self.assertIn("ActrAlsoMany", self.tree(rep, "Term actors:"))
+
+
 if __name__ == "__main__":
     unittest.main()

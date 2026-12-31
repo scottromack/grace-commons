@@ -28,6 +28,10 @@ abstract GraceTyped = {
     -- the lines of a fixed form
     Line ; KindV ; RoleV ; Sw ; [Sw]{1} ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
     Cl ; [Cl]{1} ; FldE ; [FldE]{2} ; Sx ; [Sx]{2} ;
+    -- value sets, bounds, cited names and need/offer fields, as lines of several parts
+    Gi ; [Gi]{1} ; Gp ; [Gp]{1} ; Gd ; [Gd]{1} ; Mb ; [Mb]{1} ; Ps ; Pw ; Pp ; Qp ; [Qp]{2} ; Qs ;
+    Bd ; Bq ; [Bq]{1} ; Nc ; [Nc]{1} ; Ci ; [Ci]{2} ;
+    Nj ; [Nj]{2} ; Ft ; Fy ; Fl ; Fo ; Fw ; Na ; [Na]{1} ; ArC ; [ArC]{1} ;
     -- the entry: its heading, its form lines, an action's signature, a member's name
     Entry ; Hd ; ELn ; [ELn]{1} ; Sig ; SigC ; SigA ; SigR ; Mem ;
     -- the rule, in the four places of step-1.md item 5
@@ -80,6 +84,7 @@ abstract GraceTyped = {
     LActors : [Actr] -> Line ;                           -- Term actors: the atom; the host; ...
     ActrOf : Nm -> Actr ;
     ActrAlso : Nm -> Nm -> Actr ;                        -- the deployment (also: a deployment)
+    ActrAlsoMany : Nm -> Nm -> [Nm] -> Actr ;            -- a pattern (also: a pattern, a writer, a third)
     LRecords : Nm -> [Gw] -> [FldE] -> Line ;            -- Term records: list — one name ..., carrying list id, name and author.
     FldOf : Nm -> FldE ;
     LVerbs : [Nm] -> Line ;                              -- Term record verbs: identify, carry, ...
@@ -87,6 +92,65 @@ abstract GraceTyped = {
     LValueSetsNote : Nm -> [Rf] -> [Gw] -> Line ;        --   ; the set is what ...
     LBounds : Nm -> [Gw] -> Line ;
     LCited : [Nm] -> Nm -> Line ;                        -- Term cited: list id, actor id: Shared vocabulary.                       -- Term bounds: string cap (the bound on ...)
+
+    -- ---------------------------------------------------------------- several parts on one line (the Bonds table, the value sets)
+    -- A field of a need or an offer line, one constructor for each kind of value the table (library/bonds.md) gives
+    -- it; the field's name is a constant of its kind. A field the table gives no kind has no tree: its line has none.
+    FtHolder, FtSpan, FtKeep, FtTamper, FtSubject, FtScope : Ft ;       -- typed fields (key is ClKey above)
+    FyTakes, FyCarries : Fy ;                                           -- typed list fields
+    FlWrites, FlRecords, FlAnswering, FlPlaces, FlControls : Fl ;       -- list fields (pairs, carried by, ends, calls are above)
+    FoOnEnd, FoRuns, FoAfter : Fo ;                                     -- one-action fields
+    FwCase, FwRow, FwReach, FwStream, FwOrder : Fw ;                    -- fields the table gives no kind: words
+    ClTyped : Ft -> Nm -> Cl ;                           -- holder lock holder
+    ClTypedList : Fy -> [Na] -> Cl ;                     -- takes actor id, action scope
+    ClList : Fl -> [Na] -> Cl ;                          -- records assignment events
+    ClOneAction : Fo -> Nm -> Cl ;                       -- on end Recall For Task
+    ClWords : Fw -> Nm -> Cl ;                           -- stream invocation journal
+    NaOf : Nm -> Na ;                                    -- a name of a call's arm: event id ...
+    NaSn : [Sx] -> Na ;                                  -- ... or said as an input is: event_id
+    ClArms : [Na] -> Cl ;                                -- arms event_id, events        (a need's list)
+    ArCall : Na -> [Na] -> ArC ;                         -- append: event_id, invalid-stream
+    ClArmsPer : [ArC] -> Cl ;                            -- arms append: a, b / read: c  (an offer's per-call field)
+
+    -- Words inside a bracket, and the parts of a line of several: a part is a set, a bound or a group of cited names, or words
+    GiWord : Wd -> Gi ;
+    GiComma, GiSemi, GiColon, GiDash : Gi ;
+    GpWord : Wd -> Gp ;
+    GpComma : Gp ;
+    GpGroup : [Gi] -> Gp ;                               -- (GRACE-lang Closed vocabulary 15)
+    GdWord : Wd -> Gd ;
+    GdComma, GdDash : Gd ;
+    MbOne : Wd -> Mb ;                                   -- a member of one word
+    MbMany : Wd -> [Wd] -> Mb ;                          -- a member of two or more words
+    MbSn : [Sx] -> Mb ;                                  -- a member said with an underscore: consent_records
+    PsOf : Nm -> [Mb] -> Ps ;                            -- state = pending | done
+    PsNoted : Nm -> [Mb] -> [Gp] -> Ps ;                 -- action rejection = invalid-request — the codes every action carries
+    PwOf : [Gp] -> Pw ;                                  -- a part that lists nothing: words
+    PpS : Ps -> Pp ;
+    PpW : Pw -> Pp ;
+    QpSemi, QpDot : Pp -> Qp ;                           -- a part with the mark that stands before it
+    QsSemi, QsDot : Ps -> Qs ;
+    LSets2 : Ps -> Qs -> Line ;                          -- Term value sets: two sets
+    LSetsW2 : Pw -> Qp -> Line ;                         -- Term value sets: words, then a part
+    LSetsN : Pp -> [Qp] -> Line ;                        -- Term value sets: three parts or more
+    LSetsW1 : Pw -> Line ;                               -- Term value sets: empty.
+    BdBare : Nm -> Bd ;                                  -- string cap
+    BdNote : Nm -> [Gi] -> Bd ;                          -- string cap (the bound on ...)
+    BqSemi, BqComma : Bd -> Bq ;
+    LBounds1 : Nm -> Line ;                              -- Term bounds: string cap.
+    LBoundsN : Bd -> [Bq] -> Line ;                      -- Term bounds: two bounds or more
+    NcOf : Nm -> Nc ;
+    NcSn : [Sx] -> Nc ;                                  -- try_acquire
+    CiNames : [Nc] -> Nm -> Ci ;                         -- actor id, credential id: Shared vocabulary
+    CiWords : [Gd] -> Ci ;                               -- Execution Contract Logic confinement 14 — the seam
+    LCitedMany : [Ci] -> Line ;                          -- Term cited: two groups, or words and a group
+    LCitedW1 : [Gd] -> Line ;                            -- Term cited: none.
+    LRecordsNone : Nm -> Line ;                          -- Term records: none.
+    EWirePinned : ELn ;                                  -- Wire: pinned
+    EParamOf : Nm -> ELn ;                               -- Parameter of: Read
+    NjOf : Nm -> Nj ;                                    -- one of several names an entry line joins with a comma and `and`
+    EParamOfMany : [Nj] -> ELn ;                         -- Parameter of: Suspend, Reinstate and Close
+    EMemberOfMany : [Nj] -> ELn ;                        -- Member of: the Attest rejection and the Mint Actor Id rejection
 
     -- ---------------------------------------------------------------- the rule, in four places
     PRun : Run -> Rule ;                                 -- run by the interpreter
