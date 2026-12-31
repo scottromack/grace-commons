@@ -22,8 +22,9 @@ step 4; assets/design/spec-first/step-1.md, item 8).
                         the one answer rule of an action, two answer rules, two rules replacing one field, a take out and a replace
   takeout-and-replace   a take out and a replace of one record in one action can both hold
   replace-not-text      a field is replaced with blank or with a bound: the interpreter leaves it unwritten and no meaning is made for it
-  no-invalid-request    an action has an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, and
-                        its refuses line does not list invalid-request (Execution Contract Input 3, 8, 10)
+  no-invalid-request    an action has an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, or an
+                        input that no answer rule of it looks up (EXISTS or no EXISTS), and its refuses line does not list invalid-request
+                        (Execution Contract Input 3, 8, 10)
   carry-broken          an action gives a record a field that is neither the key the host allocates nor one of the action's inputs, where a
                         rule says EVERY record MUST carry the field
   take-from-caller      an input of an action is spelled as the field a rule says the action MUST NOT take from the business caller
@@ -33,6 +34,10 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   host-gives-nonkey     a rule has the host give a field of a record other than the one the record is identified by
   give-and-name         one action gives a record and a rule of it names a record of the same kind: `the list` would mean two lists
   read-uncarried        an answer arm reads a field no rule says EVERY record of its kind carries
+  input-unrecorded      an action replaces a field of a record, and an input of it is spelled as another field of that record (the key apart) that no
+                        replace rule of the action writes: the input would be dropped (Execution Contract Input 4, Term kept input)
+  answer-of-taken-out   an answer arm of an action reads a field of a record the action takes out: a record taken out is not left, and an answer is read
+                        of the records as the call leaves them (the execution pipeline, Step 4)
 
 A condition is put in one canonical form: a conjunction of literals, a literal being an atom and its sign: `a list EXISTS for the
 input` (the literal carries its input: EXISTS for one input is no denial of EXISTS for another, and only the input the record's key is
@@ -348,13 +353,22 @@ def point_defs() -> list[dict]:
                                                                                     or_(or_(or_(eqs(cget("RInfo", "kind", V("r")), lit("replace")), eqs(cget("RInfo", "kind", V("r")), lit("give"))),
                                                                                             eqs(cget("RInfo", "kind", V("r")), lit("takeout"))),
                                                                                         behind_refusal(V("r"))))), infos)
-    out.append(CF("effectPoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
-                  match(prim("lists.head", names_record(V("act"), V("infos"))), lst(), "r", TYC("RInfo"),
-                        match(ccall("actOf", V("ds"), V("act")), lst(), "d", TYI("ActDecl"),
-                              ite(any_of(prim("lists.map", lam("w", S, eqs(V("w"), lit("invalid-request"))), I.get("ActDecl", "refuses", V("d")))), lst(),
+    looked_ref = lambda c_: tcases("Cond", c_, [("CExists", "x", TT("CExistsArgs"), icall("refName", tget("CExistsArgs", "ref", V("x")))),
+                                                ("CNoExists", "x", TT("CNoExistsArgs"), icall("refName", tget("CNoExistsArgs", "ref", V("x"))))], default=lit(""))
+    # the constants of the inputs an answer rule of the action looks up: EXISTS or no EXISTS for the input
+    looked = lambda d_: prim("lists.bind", V("rs"), lam("r", TT("Rule"), tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [
+        ("RAnswerIf", "x", TT("RAnswerIfArgs"), ite(eqs(tget("RAnswerIfArgs", "a", V("x")), V("act")), lst(looked_ref(tget("RAnswerIfArgs", "cond", V("x")))), lst()))],
+        default=lst()))], default=lst())))
+    unlooked = lambda d_: any_of(prim("lists.map", lam("j", I32, not_(any_of(prim("lists.map", lam("w", S, eqs(V("w"), cat(lit("inp_"), I.get("ActDecl", "no", d_), lit("_"), prim("literals.printInt32", V("j"))))),
+                                                                                  looked(d_))))), I.indices(prim("lists.length", I.get("ActDecl", "ins", d_)))))
+    out.append(CF("effectPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule"))), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
+                  match(ccall("actOf", V("ds"), V("act")), lst(), "d", TYI("ActDecl"),
+                        ite(any_of(prim("lists.map", lam("w", S, eqs(V("w"), lit("invalid-request"))), I.get("ActDecl", "refuses", V("d")))), lst(),
+                            match(prim("lists.head", names_record(V("act"), V("infos"))),
+                                  ite(unlooked(V("d")), lst(p("no-invalid-request", V("act"))), lst()), "r", TYC("RInfo"),
                                   lst(p("no-invalid-request", V("act"), at(V("r"))))))),
-                  "point 8: an action with an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, lists invalid-request on its "
-                  "refuses line (Execution Contract Input 3, 8, 10): else a bad input names no record, no refusal is decided and the call is answered"))
+                  "point 8: an action with an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, or an input that no answer rule "
+                  "looks up, lists invalid-request on its refuses line (Execution Contract Input 3, 8, 10): else a bad input names no record, no refusal is decided and the call is answered"))
     return out
 
 
@@ -445,6 +459,33 @@ def chk_defs() -> list[dict]:
                         ite(and_(icall("gtZ", prim("lists.length", I.get("Decls", "bounds", ds)), num(1)), unnamed),
                             lst(crec("Problem", point=lit("bound-unnamed"), action=act, at=lst())), lst())),
                   "point 12: where the page declares more than one bound, a rule of the action names an answer for each input over its cap"))
+    # an input an action takes is recorded as the field it is spelled as (Input 4): a replacing action writes every field of the record an input is spelled as
+    reps = lambda: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act), eqs(cget("RInfo", "kind", V("r")), lit("replace")))), V("infos"))
+    out.append(CF("unrecordedPoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
+                  match(ccall("actOf", ds, act), lst(), "d", TYI("ActDecl"),
+                        prim("lists.bind", reps(), lam("r", TYC("RInfo"),
+                             ite(any_of(prim("lists.map", lam("r2", TYC("RInfo"), and_(eqs(cget("RInfo", "rec", V("r2")), cget("RInfo", "rec", V("r"))),
+                                                                                        ltZ(cget("RInfo", "at", V("r2")), cget("RInfo", "at", V("r"))))), reps())), lst(),
+                                 match(prim("lists.find", lam("e", TYI("RecDecl"), eqs(I.get("RecDecl", "name", V("e")), cget("RInfo", "rec", V("r")))), I.get("Decls", "recs", ds)), lst(), "e", TYI("RecDecl"),
+                                       prim("lists.bind", I.get("RecDecl", "fields", V("e")), lam("g", TYI("FldDecl"),
+                                            ite(and_(and_(not_(eqs(I.get("FldDecl", "name", V("g")), match(ccall("keyFld", ds, cget("RInfo", "rec", V("r"))), lit(""), "k", S, V("k")))),
+                                                          ccall("spelled", V("d"), I.get("FldDecl", "words", V("g")))),
+                                                      not_(any_of(prim("lists.map", lam("r3", TYC("RInfo"), and_(eqs(cget("RInfo", "rec", V("r3")), cget("RInfo", "rec", V("r"))),
+                                                                                                                  eqs(cget("RInfo", "fld", V("r3")), I.get("FldDecl", "name", V("g"))))), reps())))),
+                                                lst(crec("Problem", point=lit("input-unrecorded"), action=act, at=lst(cget("RInfo", "at", V("r"))))), lst())))))))),
+                  "point 17: an input spelled as a field of a record the action replaces, the key apart, is written by a replace rule of the action (Input 4)"))
+    # an answer reads the records as the call leaves them: a record the action takes out is not left (the execution pipeline, Step 4)
+    takes = lambda: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act), eqs(cget("RInfo", "kind", V("r")), lit("takeout")))), V("infos"))
+    taken = lambda n, a_, pay: ite(eqs(a_, act),
+        prim("lists.bind", ccall("armReads", ds, act, pay), lam("rec", S,
+             ite(any_of(prim("lists.map", lam("t", TYC("RInfo"), eqs(cget("RInfo", "rec", V("t")), V("rec"))), takes())),
+                 lst(crec("Problem", point=lit("answer-of-taken-out"), action=act, at=lst(n))), lst()))), lst())
+    out.append(CF("takenOutPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule"))), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
+                  over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [
+                      ("RAnswer", "x", TT("RAnswerArgs"), taken(V("n"), tget("RAnswerArgs", "a", V("x")), tget("RAnswerArgs", "pay", V("x")))),
+                      ("RAnswerIf", "x", TT("RAnswerIfArgs"), taken(V("n"), tget("RAnswerIfArgs", "a", V("x")), tget("RAnswerIfArgs", "pay", V("x"))))],
+                                                                    default=lst()))], default=lst())),
+                  "point 18: an answer arm of an action reads no field of a record the action takes out"))
     return out
 
 
@@ -477,9 +518,10 @@ def action_defs() -> list[dict]:
                   "point 6: every refusal on a refuses line is a rule's or the contract's"))
     nm = I.get("ActDecl", "name", act)
     cs = [ccall("answerPoints", nm, V("infos")), ccall("writePoints", nm, V("infos")), ccall("readPoints", V("ds"), nm, V("infos")),
-          ccall("refusalPoints", act, V("infos")), ccall("keyPoints", V("ds"), act, V("infos")), ccall("effectPoints", V("ds"), nm, V("infos")),
+          ccall("refusalPoints", act, V("infos")), ccall("keyPoints", V("ds"), act, V("infos")), ccall("effectPoints", V("ds"), nm, V("rs"), V("infos")),
           ccall("takePoints", V("ds"), nm, V("rs")), ccall("carryPoints", V("ds"), nm, V("rs"), V("infos")), ccall("boundPoints", V("ds"), nm, V("infos")),
-          ccall("identityPoints", V("ds"), nm, V("infos")), ccall("uncarriedPoints", V("ds"), nm, V("rs"))]
+          ccall("identityPoints", V("ds"), nm, V("infos")), ccall("uncarriedPoints", V("ds"), nm, V("rs")),
+          ccall("unrecordedPoints", V("ds"), nm, V("infos")), ccall("takenOutPoints", V("ds"), nm, V("rs"), V("infos"))]
     body = cs[-1]
     for c in reversed(cs[:-1]):
         body = concat2(c, body)

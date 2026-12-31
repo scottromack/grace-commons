@@ -318,14 +318,18 @@ export function checkAction (
           $mod_core_lib_lists.concat2 (
             keyPoints (ds, a, infos),
             $mod_core_lib_lists.concat2 (
-              effectPoints (ds, a.name, infos),
+              effectPoints (ds, a.name, rs, infos),
               $mod_core_lib_lists.concat2 (
                 takePoints (ds, a.name, rs),
                 $mod_core_lib_lists.concat2 (
                   carryPoints (ds, a.name, rs, infos),
                   $mod_core_lib_lists.concat2 (
                     boundPoints (ds, a.name, infos),
-                    $mod_core_lib_lists.concat2 (identityPoints (ds, a.name, infos), uncarriedPoints (ds, a.name, rs)))))))))));
+                    $mod_core_lib_lists.concat2 (
+                      identityPoints (ds, a.name, infos),
+                      $mod_core_lib_lists.concat2 (
+                        uncarriedPoints (ds, a.name, rs),
+                        $mod_core_lib_lists.concat2 (unrecordedPoints (ds, a.name, infos), takenOutPoints (ds, a.name, rs, infos)))))))))))));
 }
 
 /**
@@ -479,57 +483,105 @@ export function condReads (c: $type_spec_tree.Cond) : any {
 }
 
 /**
- * point 8: an action with an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, lists invalid-request on its refuses line (Execution Contract Input 3, 8, 10): else a bad input names no record, no refusal is decided and the call is answered
+ * point 8: an action with an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, or an input that no answer rule looks up, lists invalid-request on its refuses line (Execution Contract Input 3, 8, 10): else a bad input names no record, no refusal is decided and the call is answered
  */
-export function effectPoints (ds: $type_spec_interp.Decls, act: string, infos: ReadonlyArray<RInfo>) : any {
+export function effectPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>, infos: ReadonlyArray<RInfo>) : any {
+  function _hoist_grace_spec_check_effectPoints_1 (v1: $type_spec_tree.Cond) : string {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CExists" :
+        return ((x2: any) => $mod_spec_interp.refName (x2.ref)) ((u as any).value);
+        case "CNoExists" :
+        return ((x2: any) => $mod_spec_interp.refName (x2.ref)) ((u as any).value);
+        default:
+        return "";
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_effectPoints_2 (act: string, v1: $type_spec_tree.Run) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "RAnswerIf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse ($mod_spec_interp.eqStr (x.a, act), () => [_hoist_grace_spec_check_effectPoints_1 (x.cond)], () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_effectPoints_3 (act: string, v1: $type_spec_tree.Rule) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PRun" :
+        return ((u: any) => _hoist_grace_spec_check_effectPoints_2 (act, u)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
   return $mod_core_lib_optionals.match (
-    $mod_core_lib_lists.head ($mod_core_lib_lists.filter (
-      (r: any) => $mod_core_lib_logic.and (
-        $mod_spec_interp.eqStr (r.action, act),
-        $mod_core_lib_logic.or (
-          $mod_core_lib_logic.or (
-            $mod_core_lib_logic.or ($mod_spec_interp.eqStr (r.kind, "replace"), $mod_spec_interp.eqStr (r.kind, "give")),
-            $mod_spec_interp.eqStr (r.kind, "takeout")),
+    actOf (ds, act),
+    () => ([] as any),
+    (d: any) => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map ((w: any) => $mod_spec_interp.eqStr (w, "invalid-request"), d.refuses)),
+      () => ([] as any),
+      () => $mod_core_lib_optionals.match (
+        $mod_core_lib_lists.head ($mod_core_lib_lists.filter (
+          (r: any) => $mod_core_lib_logic.and (
+            $mod_spec_interp.eqStr (r.action, act),
+            $mod_core_lib_logic.or (
+              $mod_core_lib_logic.or (
+                $mod_core_lib_logic.or ($mod_spec_interp.eqStr (r.kind, "replace"), $mod_spec_interp.eqStr (r.kind, "give")),
+                $mod_spec_interp.eqStr (r.kind, "takeout")),
+              $mod_core_lib_lists.foldl (
+                (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                false,
+                $mod_core_lib_lists.map (
+                  (rec: any) => $mod_core_lib_logic.and (
+                    $mod_core_lib_logic.not ($mod_spec_interp.eqStr (keyOf (ds, act, rec), "")),
+                    $mod_core_lib_lists.foldl (
+                      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                      false,
+                      $mod_core_lib_lists.map (
+                        (g: any) => $mod_core_lib_logic.and (
+                          $mod_core_lib_logic.and ($mod_spec_interp.eqStr (g.action, act), $mod_spec_interp.eqStr (g.kind, "refuse")),
+                          $mod_core_lib_logic.and (
+                            $mod_core_lib_lists.foldl (
+                              (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                              false,
+                              $mod_core_lib_lists.map (
+                                (l: any) => $mod_core_lib_logic.and (
+                                  $mod_spec_interp.eqStr (l.atom, $mod_core_lib_strings.concat (["E ", rec, " ", keyOf (ds, act, rec)])),
+                                  $mod_core_lib_logic.not (l.positive)),
+                                g.lits)),
+                            $mod_core_lib_logic.or (
+                              $mod_core_lib_logic.not ($mod_spec_interp.eqStr (r.kind, "refuse")),
+                              $mod_core_lib_logic.and (
+                                $mod_spec_interp.gtZ (rfsPos (ds, act, g.rfs), 0),
+                                $mod_spec_interp.gtZ (rfsPos (ds, act, r.rfs), rfsPos (ds, act, g.rfs)))))),
+                        infos))),
+                  r.reads)))),
+          infos)),
+        () => $mod_core_lib_logic.ifElse (
           $mod_core_lib_lists.foldl (
             (a: any, b: any) => $mod_core_lib_logic.or (a, b),
             false,
             $mod_core_lib_lists.map (
-              (rec: any) => $mod_core_lib_logic.and (
-                $mod_core_lib_logic.not ($mod_spec_interp.eqStr (keyOf (ds, act, rec), "")),
-                $mod_core_lib_lists.foldl (
-                  (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-                  false,
-                  $mod_core_lib_lists.map (
-                    (g: any) => $mod_core_lib_logic.and (
-                      $mod_core_lib_logic.and ($mod_spec_interp.eqStr (g.action, act), $mod_spec_interp.eqStr (g.kind, "refuse")),
-                      $mod_core_lib_logic.and (
-                        $mod_core_lib_lists.foldl (
-                          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-                          false,
-                          $mod_core_lib_lists.map (
-                            (l: any) => $mod_core_lib_logic.and (
-                              $mod_spec_interp.eqStr (l.atom, $mod_core_lib_strings.concat (["E ", rec, " ", keyOf (ds, act, rec)])),
-                              $mod_core_lib_logic.not (l.positive)),
-                            g.lits)),
-                        $mod_core_lib_logic.or (
-                          $mod_core_lib_logic.not ($mod_spec_interp.eqStr (r.kind, "refuse")),
-                          $mod_core_lib_logic.and (
-                            $mod_spec_interp.gtZ (rfsPos (ds, act, g.rfs), 0),
-                            $mod_spec_interp.gtZ (rfsPos (ds, act, r.rfs), rfsPos (ds, act, g.rfs)))))),
-                    infos))),
-              r.reads)))),
-      infos)),
-    () => ([] as any),
-    (r: any) => $mod_core_lib_optionals.match (
-      actOf (ds, act),
-      () => ([] as any),
-      (d: any) => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_lists.foldl (
-          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-          false,
-          $mod_core_lib_lists.map ((w: any) => $mod_spec_interp.eqStr (w, "invalid-request"), d.refuses)),
-        () => ([] as any),
-        () => [{
+              (j: any) => $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
+                (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                false,
+                $mod_core_lib_lists.map (
+                  (w: any) => $mod_spec_interp.eqStr (w, $mod_core_lib_strings.concat (["inp_", d.no, "_", $mod_core_lib_literals.printInt32 (j)])),
+                  $mod_core_lib_lists.bind (rs, (r: any) => _hoist_grace_spec_check_effectPoints_3 (act, r))))),
+              $mod_spec_interp.indices ($mod_core_lib_lists.length (d.ins)))),
+          () => [{
+            point : "no-invalid-request",
+            action : act,
+            at : ([] as any)}],
+          () => ([] as any)),
+        (r: any) => [{
           point : "no-invalid-request",
           action : act,
           at : [r.at]}])));
@@ -1188,6 +1240,76 @@ export function takePoints (ds: $type_spec_interp.Decls, act: string, rs: Readon
 }
 
 /**
+ * point 18: an answer arm of an action reads no field of a record the action takes out
+ */
+export function takenOutPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>, infos: ReadonlyArray<RInfo>) : any {
+  function _hoist_grace_spec_check_takenOutPoints_1 (act: string, ds: $type_spec_interp.Decls, infos: ReadonlyArray<RInfo>, n: number, v1: $type_spec_tree.Run) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "RAnswer" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_spec_interp.eqStr (x.a, act),
+          () => $mod_core_lib_lists.bind (
+            armReads (ds, act, x.pay),
+            (rec: any) => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_lists.foldl (
+                (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                false,
+                $mod_core_lib_lists.map (
+                  (t: any) => $mod_spec_interp.eqStr (t.rec, rec),
+                  $mod_core_lib_lists.filter (
+                    (r2: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r2.action, act), $mod_spec_interp.eqStr (r2.kind, "takeout")),
+                    infos))),
+              () => [{
+                point : "answer-of-taken-out",
+                action : act,
+                at : [n]}],
+              () => ([] as any))),
+          () => ([] as any))) ((u as any).value);
+        case "RAnswerIf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_spec_interp.eqStr (x.a, act),
+          () => $mod_core_lib_lists.bind (
+            armReads (ds, act, x.pay),
+            (rec: any) => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_lists.foldl (
+                (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                false,
+                $mod_core_lib_lists.map (
+                  (t: any) => $mod_spec_interp.eqStr (t.rec, rec),
+                  $mod_core_lib_lists.filter (
+                    (r2: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r2.action, act), $mod_spec_interp.eqStr (r2.kind, "takeout")),
+                    infos))),
+              () => [{
+                point : "answer-of-taken-out",
+                action : act,
+                at : [n]}],
+              () => ([] as any))),
+          () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_takenOutPoints_2 (act: string, ds: $type_spec_interp.Decls, infos: ReadonlyArray<RInfo>, n: number, v1: $type_spec_tree.Rule) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PRun" :
+        return ((u: any) => _hoist_grace_spec_check_takenOutPoints_1 (act, ds, infos, n, u)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (
+    $mod_core_lib_lists.zipWith (
+      (n: any, r: any) => _hoist_grace_spec_check_takenOutPoints_2 (act, ds, infos, n, r),
+      $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
+      rs),
+    (x: any) => x);
+}
+
+/**
  * point 16: an answer arm reads only fields a rule says EVERY record of its kind carries
  */
 export function uncarriedPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>) : any {
@@ -1407,6 +1529,52 @@ export function uncarriedPoints (ds: $type_spec_interp.Decls, act: string, rs: R
         $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
         rs),
       (x: any) => x));
+}
+
+/**
+ * point 17: an input spelled as a field of a record the action replaces, the key apart, is written by a replace rule of the action (Input 4)
+ */
+export function unrecordedPoints (ds: $type_spec_interp.Decls, act: string, infos: ReadonlyArray<RInfo>) : any {
+  return $mod_core_lib_optionals.match (
+    actOf (ds, act),
+    () => ([] as any),
+    (d: any) => $mod_core_lib_lists.bind (
+      $mod_core_lib_lists.filter (
+        (r: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r.action, act), $mod_spec_interp.eqStr (r.kind, "replace")),
+        infos),
+      (r: any) => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map (
+            (r2: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r2.rec, r.rec), $mod_spec_interp.gtZ (r.at, r2.at)),
+            $mod_core_lib_lists.filter (
+              (r2: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r2.action, act), $mod_spec_interp.eqStr (r2.kind, "replace")),
+              infos))),
+        () => ([] as any),
+        () => $mod_core_lib_optionals.match (
+          $mod_core_lib_lists.find ((e: any) => $mod_spec_interp.eqStr (e.name, r.rec), ds.recs),
+          () => ([] as any),
+          (e: any) => $mod_core_lib_lists.bind (
+            e.fields,
+            (g: any) => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_logic.and (
+                $mod_core_lib_logic.and (
+                  $mod_core_lib_logic.not ($mod_spec_interp.eqStr (g.name, $mod_core_lib_optionals.match (keyFld (ds, r.rec), () => "", (k: any) => k))),
+                  spelled (d, g.words)),
+                $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
+                  (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                  false,
+                  $mod_core_lib_lists.map (
+                    (r3: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r3.rec, r.rec), $mod_spec_interp.eqStr (r3.fld, g.name)),
+                    $mod_core_lib_lists.filter (
+                      (r2: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r2.action, act), $mod_spec_interp.eqStr (r2.kind, "replace")),
+                      infos))))),
+              () => [{
+                point : "input-unrecorded",
+                action : act,
+                at : [r.at]}],
+              () => ([] as any)))))));
 }
 
 /**

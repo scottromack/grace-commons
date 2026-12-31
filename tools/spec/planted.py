@@ -262,7 +262,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         ops(v)[1]["sig"]["value"]["siga"]["value"][0] = V("Arm", "ArmFld", R("ArmFldArgs", r="rec_1", fld="fld_1_1"))
         sigc_of(ops(v)[1])["snake2"].append(snake("author"))
         del rs(v)[17]
-    make_("one action gives a record and names another of its kind", give_and_name, [("give-and-name", "act_2")])
+    make_("one action gives a record and names another of its kind", give_and_name, [("give-and-name", "act_2"), ("input-unrecorded", "act_2")])
 
     def host_gives_name(v):   # T: the host gives the name, and the list id is left to no one
         rs(v)[5]["value"]["value"]["hv"]["value"]["fld"] = "fld_1_2"
@@ -276,6 +276,18 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         del rs(v)[13]
         ops(v)[0]["sig"]["value"]["sigr"]["value"][:] = [V("Rf", "RfOf", w) for w in ("invalid-request", "invalid-name", "storage-failure")]
     make_("an answer reads a field no rule says a record carries", uncarried, [("read-uncarried", "act_4")])
+
+    def unrecorded(v):   # Y: Rename takes an author too, and no rule says what becomes of it (Input 4: a kept input is recorded)
+        sigc_of(ops(v)[1])["snake2"].append(snake("author"))
+    make_("an action replaces a record and takes an input no rule writes", unrecorded, [("input-unrecorded", "act_2")])
+
+    def invalid_unsaid(v):   # Z: Read takes a name too, and no rule looks it up (Input 8, 10)
+        sigc_of(ops(v)[3])["snake2"].append(snake("name"))
+    make_("an action with an input no answer rule looks up lists no invalid-request", invalid_unsaid, [("no-invalid-request", "act_4")])
+
+    def taken_out(v):   # AB: Delete answers the list's name, and the list is taken out
+        ops(v)[2]["sig"]["value"]["siga"]["value"][0] = V("Arm", "ArmFld", R("ArmFldArgs", r="rec_1", fld="fld_1_2"))
+    make_("an answer reads a field of a record the action takes out", taken_out, [("answer-of-taken-out", "act_3"), ("read-unguarded", "act_3")])
     return out
 
 
@@ -350,6 +362,12 @@ def answers(term: dict) -> list[dict]:
          store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_3", "u"]]}])
     # P, U: an answer of a field the record does not have is no outcome
     case("an answer that carries a field the record lacks", lambda v: None, [(READ, ["L1"], "unreadable"), (READ, ["L2"], "answered member none []")],
+         store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "a"]]}])
+    # AA: Rename answers the list's author: the check passes, and a stored list that has none gives no outcome
+    def rename_answers_author(v):
+        ops_of(v)[1]["sig"]["value"]["siga"]["value"][0] = V("Arm", "ArmFld", R("ArmFldArgs", r="rec_1", fld="fld_1_3"))
+    case("a rename that answers the list's author", rename_answers_author, [(RENAME, ["L1", "b"], f"answered value u [{put('L1', 'b', 'u')}]")])
+    case("a rename that answers the author of a list that has none", rename_answers_author, [(RENAME, ["L1", "b"], "unreadable")],
          store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "a"]]}])
     # O: the page has one Term bounds line and the host hands over two values
     case("a page's bounds are counted by the page", lambda v: None, [(DELETE, ["LLLL"], "refused invalid-request"), (DELETE, ["L1"], "answered member ok [remove rec_1 L1]")], bounds=(3, 5))
