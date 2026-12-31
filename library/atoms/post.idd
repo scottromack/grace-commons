@@ -25,6 +25,7 @@ Term post: one titled piece of writing by one author, a draft or published — a
 #### Post
 
 Kind: Type
+Projection: post
 
 ```
 Identity 1: The atom MUST identify a post by the post's post id.
@@ -447,13 +448,13 @@ Term version: a record as it stood at the commit that wrote it, which Execution 
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a post; a text action; a post action; a reading action; an auditor.
 
-Term records: post — one titled piece of writing by one author, carrying post id, author reference, title, body, written instant, status and, once published, published instant.
+Term records: post — one titled piece of writing by one author.
 
 Term record verbs: identify, assign, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, replace, change, write, share, find, read, tell, publish, file, hold, give, draw, own, offer, hide, compose.
 
-Term value sets: text action, post action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — draft | published; action rejection — invalid-author-reference | invalid-title | invalid-body | unknown-post | storage-failure.
+Term value sets: status = draft | published; action rejection = invalid-author-reference | invalid-title | invalid-body | unknown-post | storage-failure.
 
-Term bounds: string cap (the bound on an author reference's length and on a title's length in Unicode code points, 1,024 where a deployment declares none); body cap (the bound on a body's length in Unicode code points, 100,000 where a deployment declares none).
+Term bounds: string cap, body cap.
 
 Term cadences: empty.
 

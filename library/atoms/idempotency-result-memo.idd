@@ -32,6 +32,7 @@ Term memo: one result kept against one idempotency key, under one memo id — a 
 #### Memo
 
 Kind: Type
+Projection: memo
 
 #### Memo Id
 
@@ -408,13 +409,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the caller.
 
-Term records: memo — one result kept against one idempotency key, under one memo id, carrying memo id, key, request digest, result, kept instant and memo end.
+Term records: memo — one result kept against one idempotency key, under one memo id.
 
 Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, mint, compute, run, decide, read, erase, tell, keep, call, share, land.
 
-Term value sets: action rejection — invalid-request | already-settled | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-request | already-settled | storage-failure.
 
-Term bounds: zero duration (the floor a memo window exceeds); memo window (24 hours where a deployment declares none); string cap (the bound on a key's, a request digest's, a result's and a memo id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: zero duration, memo window, string cap.
 
 Term cadences: empty.
 

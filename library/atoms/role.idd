@@ -56,6 +56,7 @@ Term revoked instant: the instant of the [Revoke] call that stood the holding in
 #### Holding
 
 Kind: Type
+Projection: holding
 
 #### Decision
 
@@ -489,13 +490,13 @@ External check 1: An auditor needing Invariant 1.1 cleared MUST replay [Ask] ove
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a holding; a holding action; a reading action; an auditor.
 
-Term records: holding — one person in one role, carrying holding id, person reference, role name, granter reference, granted instant, status and, once revoked, revoker reference and revoked instant.
+Term records: holding — one person in one role.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, change, write, read, share, find, tell, allow, end, choose, name, hold, own, call, replay.
 
-Term value sets: holding action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | revoked; decision — allow | deny; action rejection — invalid-person-reference | invalid-role | not-authorized | not-known | storage-failure.
+Term value sets: status = held | revoked; decision = allow | deny; action rejection = invalid-person-reference | invalid-role | not-authorized | not-known | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 

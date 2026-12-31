@@ -34,6 +34,7 @@ Term profile: one person's email and optional user name under the person's actor
 #### Profile Record
 
 Kind: Type
+Projection: profile
 
 ```
 Identity 1: The atom MUST identify a profile by the profile's owner.
@@ -442,11 +443,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller; the person.
 
-Term records: profile — one person's email and optional user name under the person's actor id, carrying owner, email, user name and creation instant.
+Term records: profile — one person's email and optional user name under the person's actor id.
 
 Term record verbs: identify, carry, hold, keep, tell, give, make, share, set, change, clear, read, find, destroy, erase, answer, write, replace, record, stamp, supply, declare, normalize, measure, compare, decide, follow, name, prove, send.
 
-Term value sets: action rejection — invalid-request | invalid-actor | invalid-email | invalid-user-name | profile-exists | email-taken | unknown-profile | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member; the Read Profile answer — found | none; the Find By Email answer — found | none; the Destroy answer — destroyed | none.
+Term value sets: action rejection = invalid-request | invalid-actor | invalid-email | invalid-user-name | profile-exists | email-taken | unknown-profile | storage-failure; the Read Profile answer = found | none; the Find By Email answer = found | none; the Destroy answer = destroyed | none.
 
 Term bounds: email cap, user name cap.
 

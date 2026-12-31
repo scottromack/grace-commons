@@ -51,7 +51,7 @@ State 4: The host MUST hold the line of waiters on a key, EVERY waiter with the 
 State 4a: The host MUST NOT hold on the line a waiter that stood across a host restart.
 ```
 
-Term lease state: free | held — held by one holder until one instant.
+Term lease state: free, or held by one holder until one instant.
 
 Term passed instant: an expires_at the host's reading does not precede; the key is free at the reading that equals expires_at.
 
@@ -144,7 +144,7 @@ Term live: a lease whose remaining term EXCEEDS the write margin, unanswered bei
 
 Term expired: a reading the holder acts on, never a transition the host makes (Invariant 2.2): a [Time Left] that answered none, a [Time Left] whose answer leaves the lease not live (Term live), or a call that answered no answer.
 
-Term unanswered: yes | no — yes for a lease under which an [Acquire], a [Try Acquire], a [Time Left] or a [Release] answered no answer, and for the rest of that lease.
+Term unanswered: yes for a lease under which an [Acquire], a [Try Acquire], a [Time Left] or a [Release] answered no answer, and for the rest of that lease; no for any other.
 
 Term no answer: a call that returns neither its answers nor a failure within the call timeout, or, for a blocking [Acquire], within `(longest_duration + call_timeout)`, the longest duration being the longest an acquire on the key asks for, as the composing pattern declares it (Composition note 5d). Capability requirement 7 is the premise, holding every call to its effect or its failure inside the bound; a no answer stays reachable under the premise, since a call that took effect may still return nothing to the holder, and Sizing 7 and Sizing 8 are the holder's fallback for that call.
 
@@ -506,9 +506,9 @@ Term records: empty — the atom writes nothing.
 
 Term record verbs: identify, compare, normalize, hold, derive, store, wait, succeed, answer, extend, compute, end, reach, treat, return, pass, refuse, judge, mint, apply, stand, report, equal, take, acquire, offer, admit, carry, make, roll, isolate, write, record, choose, state, check, name, supply, share, own, invent, confirm, fail, declare, set, read, issue, start, include, release, deliver, bound, cap, land, measure.
 
-Term value sets: lease state = free | held. lease terminus = release | instant. unanswered = yes | no.
+Term value sets: lease state = free | held; lease terminus = release | instant; unanswered = yes | no.
 
-Term bounds: duration (the term an acquire asks for); the clock allowance; the fence ceiling; the call timeout.
+Term bounds: duration, the clock allowance, the fence ceiling, the call timeout.
 
 Term cadences: empty.
 

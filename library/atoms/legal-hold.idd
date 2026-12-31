@@ -43,7 +43,7 @@ State 5: An active hold MUST NOT carry a release field.
 State 8: The atom MUST NOT hold an aggregate for a record.
 ```
 
-Term hold state: active | released — a hold's [State], the obligation in effect or documented as ended.
+Term hold state: a hold's [State], the obligation in effect or documented as ended.
 
 Term placing actor: the opaque reference naming who placed the hold — a [Placing Actor]; the attribution anchor for the preservation decision.
 
@@ -66,6 +66,7 @@ Term release field: releasing actor | release reason | release instant — every
 #### Hold
 
 Kind: Type
+Projection: hold
 
 #### Hold Id
 
@@ -606,13 +607,13 @@ External check 6: An auditor MUST read the evidentiary weight of a back-dated su
 
 Term actors: the atom; the host; the transition; the deployment; a composing pattern (also: a pattern); a business caller; a caller; an auditor; the database; a hold; a release; a placement; a query.
 
-Term records: hold — one preservation obligation, carrying hold id, record reference, placing actor, hold reason, placement instant, entry instant, a hold state and, where they exist, case reference, releasing actor, release reason and release instant.
+Term records: hold — one preservation obligation.
 
 Term record verbs: supply, judge, purge, retry, raise, match, share, hold, reach, route, identify, allocate, reuse, reassign, carry, stand, offer, delete, record, answer, accept, read, order, write, change, rest, shrink, stamp, commit, pass, find, block, refuse, deduplicate, gate, release, detect, place, import, own, check, declare, precede, fall.
 
 Term value sets: hold state = active | released.
 
-Term bounds: string cap (the bound on a string input's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
