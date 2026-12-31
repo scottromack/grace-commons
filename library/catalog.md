@@ -34,15 +34,15 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
-**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1244 lines). Capacity Constraint Enforcement holds one number against another.
+**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1249 lines). Capacity Constraint Enforcement holds one number against another.
 
 - Mints pool id. Needs journal pool events. Offers key pool id.
 
-**[Cart](./atoms/cart.idd)** (626 lines). Cart is a shopping cart, a basket or an open tab: it holds what a person means to buy, one line per item with how many of it and the price it had when it was added, and adds the lines up to a total.
+**[Cart](./atoms/cart.idd)** (628 lines). Cart is a shopping cart, a basket or an open tab: it holds what a person means to buy, one line per item with how many of it and the price it had when it was added, and adds the lines up to a total.
 
 - Mints cart id, line id. Offers key cart id; key line id.
 
-**[Category](./atoms/category.idd)** (691 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category, as a forum files its posts under boards, a shop its products under departments and a help center its articles under sections.
+**[Category](./atoms/category.idd)** (693 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category, as a forum files its posts under boards, a shop its products under departments and a help center its articles under sections.
 
 - Mints category id. Needs key item. Offers key category id.
 
@@ -58,7 +58,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints saga id. Offers key saga id.
 
-**[Condition Register](./atoms/condition-register.idd)** (733 lines). Condition Register keeps the permanent record of what a background run observed.
+**[Condition Register](./atoms/condition-register.idd)** (768 lines). Condition Register keeps the permanent record of what a background run observed.
 
 - Mints standing id. Offers key standing id.
 
@@ -74,7 +74,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify; follow-up Verify.
 
-**[Delegation](./atoms/delegation.idd)** *(also known as an access delegation, an assistant's permission, an on-behalf-of grant)* (771 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it: an assistant or a connected app, known by the credential it signs in with, holds one scope the app offers, and the person sees the clients they have connected and takes any of them back.
+**[Delegation](./atoms/delegation.idd)** *(also known as an access delegation, an assistant's permission, an on-behalf-of grant)* (773 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it: an assistant or a connected app, known by the credential it signs in with, holds one scope the app offers, and the person sees the clients they have connected and takes any of them back.
 
 - Mints delegation id. Needs key actor id; key credential id; key capability id. Offers key delegation id.
 
@@ -150,7 +150,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints delivery id. Offers key delivery id.
 
-**[Moderation](./atoms/moderation.idd)** (573 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
+**[Moderation](./atoms/moderation.idd)** (575 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
 
 - No bond lines yet.
 
@@ -186,7 +186,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item.
 
-**[Party Identity](./atoms/party-identity.idd)** (1027 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
+**[Party Identity](./atoms/party-identity.idd)** (1034 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
@@ -218,7 +218,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Quorum](./atoms/quorum.idd)** (502 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
+**[Quorum](./atoms/quorum.idd)** (511 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
 
 - Mints quorum id. Needs key actor id. Offers key quorum id.
 
@@ -234,7 +234,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints series id. Offers key series id.
 
-**[Registered Client](./atoms/registered-client.idd)** *(also known as a client registration, a registered client record, a connected app, a client id)* (470 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
+**[Registered Client](./atoms/registered-client.idd)** *(also known as a client registration, a registered client record, a connected app, a client id)* (471 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
 
 - Mints client id. Needs key actor id. Offers key client id.
 
@@ -262,7 +262,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
-**[Shipping Option](./atoms/shipping-option.idd)** (639 lines). Shipping Option keeps a shop's ways of shipping and where each may go: a shipping zone is a named set of shipping regions, each a country or a part of one, such as a state or a province, a shipping option is a named way of shipping, such as Standard or Express, that serves one zone, and an option is listed for a destination only when the option's zone holds one of the destination's shipping regions.
+**[Shipping Option](./atoms/shipping-option.idd)** (656 lines). Shipping Option keeps a shop's ways of shipping and where each may go: a shipping zone is a named set of shipping regions, each a country or a part of one, such as a state or a province, a shipping option is a named way of shipping, such as Standard or Express, that serves one zone, and an option is listed for a destination only when the option's zone holds one of the destination's shipping regions.
 
 - Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
@@ -290,7 +290,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock lock key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
 
-**[Tag](./atoms/tag.idd)** (487 lines). Tag lets a business keep a flat list of named tags (clay, cover-crops, beginners) and put several on one item, so the item is found through any of them.
+**[Tag](./atoms/tag.idd)** (489 lines). Tag lets a business keep a flat list of named tags (clay, cover-crops, beginners) and put several on one item, so the item is found through any of them.
 
 - Mints tag id. Needs key item. Offers key tag id.
 
@@ -310,7 +310,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints tenure id. Offers key tenure id.
 
-**[Waitlist](./atoms/waitlist.idd)** (704 lines). Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns.
+**[Waitlist](./atoms/waitlist.idd)** (706 lines). Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns.
 
 - Mints spot id, waitlist id. Offers key waitlist id; key spot id.
 

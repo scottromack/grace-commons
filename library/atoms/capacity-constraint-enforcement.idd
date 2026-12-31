@@ -120,6 +120,7 @@ Term acting actor reference: the actor reference a state-change event keeps — 
 One bounded resource with a declared capacity and a running total, carrying the declaration fields; its [Audit Event]s stand in the journal.
 
 Kind: Type
+Projection: pool
 
 #### Pool Snapshot
 
@@ -132,7 +133,7 @@ Kind: Type
 The opaque, immutable identity of a pool, deployment-allocated at the I/O (input and output) seam on [Declare Pool] and never reused. The [Declaration Instant], [Declaring Actor Reference], [Declaration Reason], [Capacity], [Allocated], and [State] are properties of the pool, not its identity.
 
 Kind:       Field
-Field of:   Pool
+Field of:   Pool and Audit Event
 Projection: pool_id
 
 #### Capacity
@@ -1058,13 +1059,17 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the transition; the deployment; a composing pattern (also: a pattern); a business caller; a caller; a guard; an operator; an auditor; a reader; the database; a pool; a pool state; an audit event; the journal; a write; an action; a rejection; a string field; the count of pools.
 
-Term records: pool — one bounded resource, carrying pool id, capacity, allocated, a pool state and the declaration fields. The audit events are pool events records in the journal, each carrying the pool id, an event class, a recording instant and the fields the event's class names (State 14 through 18).
+Term records: pool — one bounded resource.
 
 Term record verbs: identify, offer, share, re-order, retain, allocate, change, match, normalize, order, write, refuse, draw, reuse, hold, record, stand, set, stamp, answer, append, raise, lower, admit, release, fit, interpret, leave, insert, remove, carry, read, supply, rest, fall, scrub, reconstruct, replay, bound, find, equal, purge, evict, expire, attest, move, merge, split, notify, seal, compose, gate, distinguish, compute, own, declare, call, name, store, case-fold, exceed.
 
 Term value sets: pool state and event class are declared above and cited here (Closed vocabulary 15).
 
-Term bounds: reason cap (1,024 code points where a deployment declares none); actor reference cap (4,096 code points where a deployment declares none); maximum length (the cap a string field is measured against: the reason cap for a reason, the actor reference cap for an actor reference); whole count and positive count (the integer floors); integer width (the deployment's ceiling on capacity, new capacity, count and the requested total); capacity (the pool's own declared bound).
+Term bounds: reason cap, actor reference cap, maximum length, whole count and positive count, integer width, capacity.
+
+Term maximum length: the cap a string field is measured against: the reason cap for a reason, the actor reference cap for an actor reference.
+
+Term whole count and positive count: the integer floors.
 
 Term cadences: empty.
 
