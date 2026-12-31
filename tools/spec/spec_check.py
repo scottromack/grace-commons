@@ -357,10 +357,11 @@ def point_defs() -> list[dict]:
                   or_(not_(eqs(cget("RInfo", "kind", r), lit("refuse"))),
                       and_(icall("gtZ", ccall("rfsPos", V("ds"), V("act"), cget("RInfo", "rfs", V("g"))), num(0)),
                            icall("gtZ", ccall("rfsPos", V("ds"), V("act"), cget("RInfo", "rfs", r)), ccall("rfsPos", V("ds"), V("act"), cget("RInfo", "rfs", V("g"))))))))), V("infos")))
-    # an answer reads the record its own action gives
+    # an answer reads the record its own action gives; a give that stands for the record holds on every call (it has no condition of its own: no literal, and a form the check decides)
+    uncond = lambda g: and_(icall("eqZ", prim("lists.length", cget("RInfo", "lits", g)), num(0)), cget("RInfo", "canon", g))
     given_here = lambda r, rec: and_(eqs(cget("RInfo", "kind", r), lit("answer")),
-                                     any_of(prim("lists.map", lam("g", TYC("RInfo"), and_(and_(eqs(cget("RInfo", "action", V("g")), V("act")), eqs(cget("RInfo", "kind", V("g")), lit("give"))),
-                                                                                           eqs(cget("RInfo", "rec", V("g")), rec))), V("infos"))))
+                                     any_of(prim("lists.map", lam("g", TYC("RInfo"), and_(and_(and_(eqs(cget("RInfo", "action", V("g")), V("act")), eqs(cget("RInfo", "kind", V("g")), lit("give"))),
+                                                                                           eqs(cget("RInfo", "rec", V("g")), rec)), uncond(V("g")))), V("infos"))))
     unguarded = lambda: ite(or_(eqs(ccall("keyOf", V("ds"), V("act"), V("rec")), lit("")),      # no input is spelled as the key: no-key-input says it
                                 or_(own_says(V("r"), V("rec")), or_(guard_ahead(V("r"), V("rec")), given_here(V("r"), V("rec"))))), lst(),
                             lst(p("read-unguarded", V("act"), at(V("r")))))
@@ -582,8 +583,9 @@ def action_defs() -> list[dict]:
                   prim("lists.bind", prim("lists.filter", lam("r", TYC("RInfo"), eqs(cget("RInfo", "action", V("r")), I.get("ActDecl", "name", act))), V("infos")),
                        lam("r", TYC("RInfo"), prim("lists.bind", cget("RInfo", "addr", V("r")), lam("rec", S,
                            ite(or_(ccall("hasKeyInput", V("ds"), act, V("rec")),
-                                   any_of(prim("lists.map", lam("g", TYC("RInfo"), and_(and_(eqs(cget("RInfo", "action", V("g")), I.get("ActDecl", "name", act)), eqs(cget("RInfo", "kind", V("g")), lit("give"))),
-                                                                                         eqs(cget("RInfo", "rec", V("g")), V("rec")))), V("infos")))), lst(),
+                                   any_of(prim("lists.map", lam("g", TYC("RInfo"), and_(and_(and_(eqs(cget("RInfo", "action", V("g")), I.get("ActDecl", "name", act)), eqs(cget("RInfo", "kind", V("g")), lit("give"))),
+                                                                                         eqs(cget("RInfo", "rec", V("g")), V("rec"))),
+                                                                                         and_(icall("eqZ", prim("lists.length", cget("RInfo", "lits", V("g"))), num(0)), cget("RInfo", "canon", V("g"))))), V("infos")))), lst(),
                                lst(crec("Problem", point=lit("no-key-input"), action=I.get("ActDecl", "name", act), at=lst(cget("RInfo", "at", V("r")))))))))),
                   "point 7: a rule that addresses a record the action does not give names it by an input spelled as the record's key"))
     contract = lambda w: prim("logic.or", eqs(w, lit("invalid-request")), eqs(w, lit("storage-failure")))

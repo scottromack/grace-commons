@@ -270,6 +270,42 @@ Proof.
   rewrite <- (fold_lst _ st Hs Hw). exact (HistLStep lst st steps h c ans ws Hl Hk (proj2 (host_law_lst _ c Hlg) Hid)).
 Qed.
 
+(* ================================================================================================ the latest version of a record the store holds, for every spec *)
+(* a write names the place of a record of the store: a put takes the place of the record at its place, a removal names the record it takes out *)
+Definition names_w (ds : Decls) (s : Stored) (w : Write) : bool :=
+  match w with Write_Put p => same_place_sp ds s p | Write_Remove r => hits_sp ds r s end.
+
+Lemma fold_names : forall ds ws st s, In s (List.fold_left (apply_write_sp ds) ws st) ->
+  In (Write_Put s) ws \/ (In s st /\ forall w, In w ws -> names_w ds s w = false).
+Proof.
+  intros ds. induction ws as [|w ws IH]; intros st s H; simpl in H.
+  - right. split; [exact H|]. intros w [].
+  - destruct (IH _ _ H) as [Hp|[Hin Hn]]; [left; right; exact Hp|].
+    destruct w as [p|r]; simpl in Hin.
+    + destruct Hin as [<-|Hin]; [left; left; reflexivity|]. apply filter_In in Hin. destruct Hin as [Hin Hf]. apply negb_true_iff in Hf. right. split; [exact Hin|].
+      intros w' [<-|Hw']; [exact Hf|exact (Hn w' Hw')].
+    + apply filter_In in Hin. destruct Hin as [Hin Hf]. apply negb_true_iff in Hf. right. split; [exact Hin|].
+      intros w' [<-|Hw']; [exact Hf|exact (Hn w' Hw')].
+Qed.
+
+(* Of a record a store of a history holds, no later commit names its id: the step that committed it, and no commit of a step after it names its place, a put at it or a removal
+   of it. It ties two successive versions, which the history's meaning reads from the store (`of_one_record`: the record a step found and the record it put in its place), to
+   the versions an auditor reads (the commits of the log): the record a step found is the latest version of its id. *)
+Theorem store_latest : forall sp st steps, HistL sp st steps -> forall s, In s st ->
+  exists pre stp0 post, steps = (pre ++ stp0 :: post)%list /\ In (Write_Put s) (swrites stp0) /\
+    forall stp cm, In stp pre -> In cm (step_commits stp) -> names_w (declsOf sp) s (wrote cm) = false.
+Proof.
+  intros sp st steps H. induction H as [|st steps h c ans ws Hh IH Hk Hl]; intros s Hs; [destruct Hs|].
+  destruct (fold_names _ _ _ _ Hs) as [Hp|[Hin Hn]].
+  - exists [], (mk_step st (call_action c) (commit_writes_sp sp h st c ws)), steps. split; [reflexivity|]. split; [exact Hp|]. intros stp cm [].
+  - destruct (IH s Hin) as [pre [stp0 [post [E [Hw Hpre]]]]]. exists (mk_step st (call_action c) (commit_writes_sp sp h st c ws) :: pre), stp0, post.
+    split; [rewrite E; reflexivity|]. split; [exact Hw|].
+    intros stp cm [<-|Hstp] Hcm.
+    + unfold step_commits in Hcm. simpl in Hcm. apply in_map_iff in Hcm. destruct Hcm as [w [<- Hw']]. simpl. exact (Hn w Hw').
+    + exact (Hpre stp cm Hstp Hcm).
+Qed.
+Print Assumptions store_latest.
+
 (* ================================================================================================ what each step of a history of List is *)
 (* every step of a history was taken on a store of its own history, is a call of one of List's four actions with the shape a kept call of it commits, and the host
    gave its call an id no commit held *)
@@ -532,8 +568,59 @@ Proof.
   - revert E. vm_compute. discriminate.
 Qed.
 
+(* Invariant 1.1 said of two places: a store that holds one row twice holds two records of one id *)
+Theorem plant_one_row_twice : ~ no_two_share [pv1; pv1] "rec_1" "fld_1_1".
+Proof.
+  intros H. assert (E : 0%nat = 1%nat) by (apply (H 0%nat 1%nat pv1 pv1); [reflexivity|reflexivity|reflexivity|reflexivity|exists "N1"; vm_compute; split; reflexivity]). discriminate E.
+Qed.
+
+(* An action makes a record where a rule gives the record the field the atom identifies it by. List's term with a second rule that gives a field of a list that stands (a Rename
+   that gives the author): a Make and then a Rename is allowed by Invariant 1.1, and stays allowed, for the Rename makes no record. Read as *a rule that gives any field*, the
+   same history is false of it. *)
+Definition give_extra : Rule := Rule_PRun (Run_RDo (Build_RDoArgs "act_2" (Cnd_CNone tt)
+  (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_3" (Src_SVal (Val_VRef (Ref_RCarried "inp_2_2"))))))).
+Definition lst2 : Spec := Build_Spec (spec_lines lst) (spec_entries lst) (give_extra :: spec_rules lst).
+Lemma dl2 : declsOf lst2 = dl.
+Proof. vm_compute. reflexivity. Qed.
+Lemma gives_lst2 : forall a, gives_kind lst2 a "rec_1" <-> a = "act_1".
+Proof.
+  intros a. rewrite <- gives_lst. unfold gives_kind. rewrite dl2. change (declsOf lst) with dl. change (spec_rules lst2) with (give_extra :: spec_rules lst). split.
+  - intros [x [y [Hin [Ha [He [Hv [Hr Hk]]]]]]]. destruct Hin as [E|Hin].
+    + exfalso. unfold give_extra in E. injection E as E. subst x. simpl in He. injection He as He. subst y. simpl in Hk. rewrite keyFld_lst in Hk. discriminate Hk.
+    + exists x, y. repeat split; assumption.
+  - intros [x [y [Hin [Ha [He [Hv [Hr Hk]]]]]]]. exists x, y. split; [right; exact Hin|]. repeat split; assumption.
+Qed.
+Theorem plant_give_of_a_field : mean_hist lst2 (Hist_HRule (Stm_SNoTwo (Build_SNoTwoArgs "rec_1" "fld_1_1"))) [pv2] steps2.
+Proof.
+  cbv beta iota zeta delta [mean_hist mean_stm]. split.
+  - intros i j s t Hi Hj _ _ _. destruct i as [|i]; destruct j as [|j]; simpl in Hi, Hj; try reflexivity; try (destruct j; discriminate); try (destruct i; discriminate).
+  - intros Hk stp q s k Hstp Hg Hq Hs Hqr Hsr Hqk Hsk. apply gives_lst2 in Hg. unfold steps2, steps1 in Hstp. simpl in Hstp. destruct Hstp as [<-|[<-|[]]]; simpl in Hg, Hs.
+    + discriminate Hg.
+    + destruct Hs.
+Qed.
+Definition gives_any (sp : Spec) (a r : string) : Prop :=
+  exists x y, In (Rule_PRun (Run_RDo x)) (spec_rules sp) /\ rDoArgs_a x = a /\ rDoArgs_eff x = Eff_ESet y /\ eSetArgs_verb y = Verb_VGive tt /\ eSetArgs_r y = r.
+Theorem plant_give_of_a_field_read_any : ~ (forall stp q s k, In stp steps2 -> gives_any lst2 (sact stp) "rec_1" -> In (Write_Put q) (swrites stp) -> In s (sbefore stp) ->
+  stored_rec q = "rec_1" -> stored_rec s = "rec_1" -> cellOf q "fld_1_1" = Some k -> cellOf s "fld_1_1" <> Some k).
+Proof.
+  intros H. refine (H (mk_step [pv1] "act_2" [Write_Put pv2]) pv2 pv1 "N1" _ _ _ _ _ _ _ _).
+  - left. reflexivity.
+  - exists (Build_RDoArgs "act_2" (Cnd_CNone tt) (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_3" (Src_SVal (Val_VRef (Ref_RCarried "inp_2_2")))))),
+           (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_3" (Src_SVal (Val_VRef (Ref_RCarried "inp_2_2")))).
+    split; [left; reflexivity|]. repeat split.
+  - left. reflexivity.
+  - left. reflexivity.
+  - reflexivity.
+  - reflexivity.
+  - reflexivity.
+  - reflexivity.
+Qed.
+
 Print Assumptions histl_hist.
 Print Assumptions hist_histl.
+Print Assumptions plant_one_row_twice.
+Print Assumptions plant_give_of_a_field.
+Print Assumptions plant_give_of_a_field_read_any.
 Print Assumptions plant_2_1_of_the_name.
 Print Assumptions plant_1_1_of_the_author.
 Print Assumptions plant_1_4_with_the_name_staying.
