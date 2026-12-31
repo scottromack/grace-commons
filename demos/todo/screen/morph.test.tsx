@@ -1104,7 +1104,7 @@ test("(ad) Sharing fits its width: long names wrap, the panel is as wide as what
 });
 
 // ---- the author's controls drawn from the grants (unit `app: a list an agent makes gives its keeper the author's controls, drawn from the grants`).
-test("(ae) a keeper on a list an agent made sees the author's controls (Delete list, the name edited in place, Sharing's invite and Add AI, the add field, the task's X and Due?) and a member one line of who can be asked, at 390 and 1280 px", { skip }, async () => {
+test("(ae) a keeper on a list an agent made sees the author's controls (Delete list, the name edited in place, Sharing's invite and Add AI, the task's X and Due?, and the add field every card shows) and a member one line of who can be asked, at 390 and 1280 px", { skip }, async () => {
   const { srv, session, store } = await page();
   try {
     const signUp = async (email: string, name: string) => {
@@ -1134,7 +1134,7 @@ test("(ae) a keeper on a list an agent made sees the author's controls (Delete l
         await settled();
         // the card: the author's controls where the reader is the author, which the keeper of an agent's list is
         assert.equal(await has(`#name-${A}[contenteditable]`), who === "keeper", `${who} at ${w}: the name edited in place`);
-        assert.equal(await has(`#add-${A}`), who === "keeper", `${who} at ${w}: the add field`);
+        assert.equal(await has(`#add-${A}`), true, `${who} at ${w}: the add field (add task is a member's)`);
         assert.equal(await has(`#list-${A} [id^=delete-]`), who === "keeper", `${who} at ${w}: the task's X`);
         assert.equal(await has(`#by-${A}`), who === "member", `${who} at ${w}: Shared by`);
         if (dir) writeFileSync(join(dir, `ae-${who}-${w}-card-dark.png`), await b.shot());

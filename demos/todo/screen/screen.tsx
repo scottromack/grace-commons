@@ -600,15 +600,14 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}
         <Said id={`said-${l.listId}`} text={message} />
         {rows}
-        {own ? (
-          <form id={`add-form-${l.listId}`} class="grid px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
-                fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
-            <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="New task…" autocomplete="off"
-                   aria-label={`New task in ${l.name}`} autofocus={show.focus === `add-${l.listId}`}
-                   aria-invalid={addSaid ? "true" : undefined} aria-describedby={addSaid ? `add-said-${l.listId}` : undefined} />
-            {addSaid ? <p id={`add-said-${l.listId}`} role="status" class={ui.errorBar}>{addSaid}</p> : ""}
-          </form>
-        ) : <p class="pb-2" />}
+        {/* add task is a member's (Term need permission): every card has its add field */}
+        <form id={`add-form-${l.listId}`} class="grid px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
+              fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
+          <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="New task…" autocomplete="off"
+                 aria-label={`New task in ${l.name}`} autofocus={show.focus === `add-${l.listId}`}
+                 aria-invalid={addSaid ? "true" : undefined} aria-describedby={addSaid ? `add-said-${l.listId}` : undefined} />
+          {addSaid ? <p id={`add-said-${l.listId}`} role="status" class={ui.errorBar}>{addSaid}</p> : ""}
+        </form>
       </details>
       {removed ? <Toast id={`removed-${removed.taskId}`} words="Task removed." undo={{ taskId: removed.taskId, listId: l.listId }} /> : ""}
       {show.moved && mine ? <Toast id={`moved-${show.moved}`} words={`Moved to ${lists?.find((x) => x.listId === show.moved)?.name ?? "the other list"}.`} /> : ""}

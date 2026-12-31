@@ -20,6 +20,25 @@ export const tools = [
   "description": "Read a list you are on: its tasks, who is on it, and who holds each task."
  },
  {
+  "name": "add_task",
+  "action": "add task",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "description",
+    "optional": false
+   },
+   {
+    "name": "note",
+    "optional": true
+   }
+  ],
+  "description": "Add a task to a list you are on, with its words and, if you like, a note."
+ },
+ {
   "name": "take",
   "action": "take",
   "inputs": [
@@ -172,6 +191,17 @@ export const tools = [
    }
   ],
   "description": "Make a new list you author; the person you act for is its author too."
+ },
+ {
+  "name": "delete_list",
+  "action": "delete list",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   }
+  ],
+  "description": "Delete a list you made, with its tasks. A deleted list is not brought back."
  },
  {
   "name": "who_I_act_for",

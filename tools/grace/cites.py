@@ -140,6 +140,9 @@ CONTRACT = "execution-contract.md"
 # where the two method documents the tools read sit (unit `library: the files match the tree`)
 CONTRACT_PATH = "library/execution-contract.md"
 GRAMMAR_PATH = "how/GRACE-lang.md"
+# the bonds spec: a root page that cites as a spec does and carries no `migrated` line (its kind pages are read with it, spec_pages.py)
+BONDS = "bonds.md"
+BONDS_PATH = "library/bonds.md"
 # the contract's rules are bold labelled paragraphs, `**Logic confinement 7: Title.** Text`,
 # or bold labelled list items, `- **Conformance 1:** Text`
 CONTRACT_RULE = re.compile(
@@ -577,7 +580,7 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
         candidates = paths
     else:
         import layout  # a contract page in a pattern's form is read as a spec, beside the atoms (Contact Layer)
-        candidates = [root / GRAMMAR_PATH, root / CONTRACT_PATH] + sorted([*root.glob("library/atoms/*.md"), *root.glob("library/atoms/*.idd")]) + \
+        candidates = [root / GRAMMAR_PATH, root / CONTRACT_PATH, root / BONDS_PATH] + sorted([*root.glob("library/atoms/*.md"), *root.glob("library/atoms/*.idd")]) + \
                      [root / c for c in layout.RULE_CONTRACTS] + \
                      sorted([*root.glob("library/compositions/*.md"), *root.glob("library/compositions/*.idd")])
     out = []
@@ -587,7 +590,7 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
         text = p.read_text(encoding="utf-8")
         # every atom's page is read, as check.py's gate reads it (an atom drafted `new` carries no `migrated`
         # qualifier); a `.md` page says it is migrated, and the tools never guess it from a fence
-        if p.name not in ("GRACE-lang.md", CONTRACT) and not (p.suffix == ".idd" or MIGRATED.search(text)):
+        if p.name not in ("GRACE-lang.md", CONTRACT, BONDS) and not (p.suffix == ".idd" or MIGRATED.search(text)):
             continue
         spec = parse(p)
         if spec.rules:
