@@ -56,6 +56,8 @@ markdown: kramdown
 keywords:
   pages:
     - library/atoms/*.idd
+    - library/bonds.md
+    - library/bonds/*.md
 
 # Derived pattern cards: library/atoms/ pages get the theme's `pattern` layout
 # (which injects its pattern-card.html from _data/patterns.json) via defaults,
@@ -86,6 +88,10 @@ defaults:
       path: "library/atoms/index.md"
     values:
       parent: "The Library"
+  - scope:
+      path: "library/bonds/"
+    values:
+      parent: "Bonds"
   - scope:
       path: "how/"
     values:

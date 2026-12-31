@@ -169,6 +169,9 @@ def root_pages(root: Path) -> list[Path]:
     out = sorted([*root.glob("*.md"), *root.glob("*.idd")])
     for d in SECTION_DIRS:
         out += sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")])
+        # a spec of several pages (a page and the folder of its own beside it, tools/grace/spec_pages.py) is a root page by each page
+        out += sorted(p for x in (sorted((root / d).iterdir()) if (root / d).is_dir() else [])
+                      if x.is_dir() and x.with_suffix(".md").is_file() for p in x.glob("*.md"))
     return out
 # a pattern's formal models (the model, its twins, their configurations) sit in
 # its folder's models folder, `atoms/models/` or `compositions/models/`, and
@@ -3668,7 +3671,11 @@ _LIQUID = re.compile(r"\{\{.*?\}\}|\{%.*?%\}")
 
 def _count_labels(root: Path) -> re.Pattern:
     """A label and the numbers a run of it names (`Invariant 2.1, 3.1 and 4.1`, `Standard label 4 through 8`)."""
-    fams = label_families(root) | families_of([root / "library" / "bonds.md",
+    grace = str(Path(__file__).resolve().parents[1] / "grace")
+    if grace not in sys.path:
+        sys.path.insert(0, grace)
+    import spec_pages
+    fams = label_families(root) | families_of([*spec_pages.pages(root / "library" / "bonds.md"),
                                                *sorted((root / "library" / "apps").glob("*/index.md"))])
     fams |= {lab.rsplit(" ", 1)[0] for lab in (contract_label_set(root) or ())}
     heads = "|".join(sorted((re.escape(f) for f in fams), key=len, reverse=True)) or "(?!)"
