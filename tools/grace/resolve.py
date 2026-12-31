@@ -142,7 +142,12 @@ class Lexicon:
     members: dict[str, str] = field(default_factory=dict)       # projection -> kind of set
     terms: dict[str, str] = field(default_factory=dict)         # name -> definition
     bounds: set[str] = field(default_factory=set)
-    bound_text: dict[str, str] = field(default_factory=dict)   # a bound's parenthesis in Term bounds
+    bound_text: dict[str, str] = field(default_factory=dict)   # a bound's parenthesis in Term bounds (the older form: a page whose Term line has none)
+
+    def bound_words(self, name: str) -> str:
+        """A bound's words: its own Term line's (a declaration is said once: unit `spec-first: a declaration is said once, first on List,
+        Credential and Task`), or, where the page has no such line, the parenthesis the Term bounds line gives it."""
+        return self.terms.get(name, "") or self.bound_text.get(name, "")
     allocated: set[str] = field(default_factory=set)          # what the page's Identity rules have the host allocate
     declared: dict[str, str] = field(default_factory=dict)      # Shared vocabulary: word -> type
     effect_verbs: set[str] = field(default_factory=set)
@@ -345,8 +350,11 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     st = f"{lx.record} state"
     if st in lx.terms:
         lx.fields.setdefault(st, "state")
-        for mem in lx.terms[st].split("—")[0].split("|"):
-            lx.members.setdefault(mem.strip(), st)
+        # the members are the Term line's where it lists them (`pending | done — ...`); a Term line that does not (`recorded and
+        # unfinished, or finished — a [Task State]`) leaves them to the value set (a declaration is said once)
+        if "|" in lx.terms[st].split("—")[0]:
+            for mem in lx.terms[st].split("—")[0].split("|"):
+                lx.members.setdefault(mem.strip(), st)
     lx.state = st
     # or `status`, a value set of the page with a Field entry (Permissions, Assignment, Session, Credential, Invitation:
     # `Term value sets: status = active | revoked`, the entry #### Status)
@@ -833,7 +841,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # `the maximum length of principal reference` (Session Operation 61; String 6: the cap of that field's string input)
     if "of" in core and " ".join(core[:core.index("of")]) in lx.bounds and " ".join(core[core.index("of") + 1:]) in lx.fields:
         b, f = " ".join(core[:core.index("of")]), " ".join(core[core.index("of") + 1:])
-        return Res("constant", phrase, {"bound": b, "of field": f, "term": lx.bound_text.get(b, "")})
+        return Res("constant", phrase, {"bound": b, "of field": f, "term": lx.bound_words(b)})
     # `the sessions in issuance instant order , earliest first , then by session id ascending` (Session Operation 64):
     # the records the action answers, in the order the page names (Execution Contract Read 5)
     if (m := re.fullmatch(rf"{re.escape(lx.records)} in ([a-z ]+?) order , earliest first , then by ([a-z ]+?) ascending", s)) \
@@ -921,7 +929,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # a bound or a default: Term bounds, or a Term whose definition sets a value where none is declared
     if s in lx.bounds or (s in lx.terms and re.search(r"where a deployment declares none|\d", lx.terms[s] or "")
                           and ("cap" in s or "default" in s)):
-        return Res("constant", phrase, {"bound": s, "term": lx.terms.get(s, "") or lx.bound_text.get(s, "")})
+        return Res("constant", phrase, {"bound": s, "term": lx.bound_words(s)})
     # `the pair's subject reference` (Permissions String 7): a member of a Term the page defines as `one <field> with
     # one <field>` (Term pair), the value the call carries for it: the input that is the field's name, or whose name is
     # the field's Projection (Subject Reference projects subject_ref, the signature's input; Earned vocabulary 27)
@@ -2227,7 +2235,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                                                                      lx.terms.get(b, "") + lx.bound_text.get(b, ""))), None)
                 if not b:
                     raise Stop(phrase_of(o), f"over-length: no bound of the page names the {f}'s length")
-                right = Res("constant", b, {"bound": b, "term": lx.terms.get(b, "") or lx.bound_text.get(b, "")})
+                right = Res("constant", b, {"bound": b, "term": lx.bound_words(b)})
                 implied.append({"cmp": "Exceeds", "left": x.__dict__, "right": right.__dict__})
             shapes.extend([x, right])
             shapes.append(Res("effect", "answer", {"modal": modal, "verb": "answer", "read as": "matching nothing"}))

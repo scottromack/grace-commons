@@ -262,7 +262,7 @@ class OverList(unittest.TestCase):
         self.assertIn("Operation 10", {f["label"] for f in rep["rules"]["failed"]})
 
     def test_an_answer_arm_two_entries_declare_has_no_tree(self):
-        text = LIST.read_text(encoding="utf-8").replace("  answers list id\n", "  answers name\n")
+        text = LIST.read_text(encoding="utf-8").replace("  answers list_id\n", "  answers name\n")
         text = text.replace("#### Unknown List\n", "#### Name\n\nKind:       Member\nMember of:  the action answer\n"
                             "Role:       Outcome\nProjection: name\n\n#### Unknown List\n")
         rep = self.build(text, "twice")
@@ -340,14 +340,18 @@ class Forms(unittest.TestCase):
 
     # --- ok
     def test_ok_is_an_arm_with_no_entry_behind_it(self):
-        gone = self.list_text.replace("#### Ok\n\nKind:       Member\nMember of:  the action answer\nRole:       Outcome\n"
-                                       "Projection: ok\n\n", "")
-        self.assertNotEqual(gone, self.list_text)
-        rep = self.build(gone, "ok")
+        self.assertNotIn("#### Ok\n", self.list_text)                       # the page declares no `ok`: the contract says it
+        self.assertIn("mem_ok", self.entry_tree(self.list_rep, "### Rename List"))
+        self.assertEqual((self.list_rep["rules"]["typed"], self.list_rep["rules"]["of"]), (30, 30), self.list_rep["rules"]["failed"])
+
+    def test_an_ok_entry_the_page_still_has_is_not_a_second_one(self):
+        withok = self.list_text.replace("#### Unknown List\n", "#### Ok\n\nKind:       Member\nMember of:  the action answer\n"
+                                        "Role:       Outcome\nProjection: ok\n\n#### Unknown List\n", 1)
+        self.assertNotEqual(withok, self.list_text)
+        rep = self.build(withok, "ok")
         self.whole(rep)
         self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (30, 30), rep["rules"]["failed"])
-        self.assertIn("mem_ok", self.entry_tree(rep, "### Rename List"))
-        self.assertNotIn("mem_ok", self.entry_tree(self.list_rep, "### Rename List"))      # the page's own entry, not a second
+        self.assertNotIn("mem_ok", self.entry_tree(rep, "### Rename List"))      # the page's own entry, not a second
 
     def test_an_ok_entry_that_stands_gives_no_second_tree(self):
         rows = [r for r in self.list_rep["lines"]["rows"] if r["text"] in ("answers ok", "### Rename List")]
@@ -379,15 +383,15 @@ class Forms(unittest.TestCase):
         self.assertIn("SigCall0", self.entry_tree(rep, "### Read List"))
 
     def test_an_arm_said_as_an_input_is_the_older_spelling_s_tree(self):
-        said = self.build(self.list_text.replace("  answers list id\n", "  answers list_id\n"), "armsn")
+        said = self.build(self.list_text.replace("  answers list_id\n", "  answers list id\n"), "armsn")
         self.whole(said)
         self.assertEqual(self.entry_tree(said, "### Make List"), self.entry_tree(self.list_rep, "### Make List"))
-        self.assertEqual(self.list_rep["lines"]["older spelling"], 1)      # List's `answers list id`, counted apart
-        self.assertEqual(said["lines"]["older spelling"], 0)
+        self.assertEqual(self.list_rep["lines"]["older spelling"], 0)      # List's `answers list_id` is the first spelling
+        self.assertEqual(said["lines"]["older spelling"], 1)               # `answers list id`, counted apart
         self.assertEqual((said["rules"]["typed"], said["rules"]["of"]), (30, 30), said["rules"]["failed"])
 
     def test_an_arm_said_as_an_input_in_other_words(self):
-        rep = self.build(others(self.list_text).replace("  answers list id\n", "  answers list_id\n"), "armx")
+        rep = self.build(others(self.list_text).replace("  answers list_id\n", "  answers list_id\n"), "armx")
         self.whole(rep)
 
     def test_the_fields_of_an_arm_said_as_inputs_are_the_older_spellings_tree(self):
@@ -471,6 +475,25 @@ class ManyParts(unittest.TestCase):
     def tree(self, rep, start):
         return next(r["tree"] for r in rep["lines"]["rows"] if r["text"].startswith(start) and "tree" in r)
 
+    def test_a_record_line_of_a_name_and_a_gloss_alone_and_the_older_carrying_clause_are_each_one_tree(self):
+        old = self.swap("Term records:", "Term records: list \u2014 one name with its author under one list id, carrying list id, name and author.")
+        many = self.swap("Term records:", "Term records: list \u2014 one name with its author; memo \u2014 a note under a list.")
+        carry = self.swap("Term records:", "Term records: list \u2014 one name with its author; memo \u2014 a note under a list, carrying list id and text.")
+        gloss = self.build(self.list_text, "recgloss")
+        self.assertTrue(self.tree(gloss, "Term records:").startswith("LRecordsGloss "), self.tree(gloss, "Term records:"))
+        self.assertTrue(self.tree(self.build(old, "reccarry"), "Term records:").startswith("LRecords "))
+        self.assertTrue(self.tree(self.build(many, "recmany"), "Term records:").startswith("LRecordsMany "))
+        self.assertIn("RcCarry", self.tree(self.build(carry, "reccarry2"), "Term records:"))
+        # the carrying clause is no part of a gloss: a record the gloss names is read the one way
+        for rep in (gloss, self.build(old, "reccarry")):
+            self.assertEqual([r for r in rep["lines"]["rows"] if r["text"].startswith("Term records:") and r["trees"] != 1], [])
+
+    def test_a_second_record_with_no_type_entry_is_named_in_the_lexicon(self):
+        many = self.swap("Term records:", "Term records: list \u2014 one name with its author; memo \u2014 a note under a list.")
+        rep = self.build(many, "recmany2")
+        self.assertTrue(any("memo" in x for x in rep["lexicon"]["problems"]), rep["lexicon"]["problems"])
+        self.assertEqual(rep["lines"]["failed"], [])
+
     def test_several_value_sets_with_a_mark_or_a_dash_and_a_period_or_a_semicolon(self):
         line = ("Term value sets: action rejection = invalid-request | invalid-id | invalid-name | invalid-author | unknown-list | "
                 "storage-failure. status = pending | a closed one | done; the Read List answer \u2014 found | none. "
@@ -490,16 +513,18 @@ class ManyParts(unittest.TestCase):
             for rep in self.both(self.swap("Term value sets:", line), "sets2"):
                 self.assertTrue(self.tree(rep, "Term value sets:").startswith(head), line)
 
-    def test_a_value_set_with_a_mark_is_the_dash_form_s_tree_counted_apart(self):
+    def test_a_value_set_with_a_dash_is_the_older_spelling_of_the_marks_tree_counted_apart(self):
         dash = self.swap("Term value sets:", "Term value sets: action rejection \u2014 invalid-id | invalid-name.")
         mark = self.swap("Term value sets:", "Term value sets: action rejection = invalid-id | invalid-name.")
-        a, b = self.both(dash, "dash")[0], self.both(mark, "mark")[0]
+        a, b = self.both(mark, "mark")[0], self.both(dash, "dash")[0]
         self.assertEqual(self.tree(a, "Term value sets:"), self.tree(b, "Term value sets:"))
-        self.assertEqual(b["lines"]["older spelling"], a["lines"]["older spelling"] + 1)      # the mark is counted apart
+        self.assertEqual(b["lines"]["older spelling"], a["lines"]["older spelling"] + 1)      # the dash is counted apart
 
     def test_the_one_set_of_list_keeps_its_form(self):
         rep = typed.typed(LIST, None)
-        self.assertTrue(self.tree(rep, "Term value sets:").startswith("LValueSetsNote "))
+        self.assertTrue(self.tree(rep, "Term value sets:").startswith("LValueSets "))
+        old = self.swap("Term value sets:", "Term value sets: action rejection \u2014 invalid-id | invalid-name; the set is what the refuses lines carry.")
+        self.assertTrue(self.tree(self.both(old, "setnote")[0], "Term value sets:").startswith("LValueSetsNote "))
 
     def test_several_bounds_with_a_bracket_or_none(self):
         line = ("Term bounds: string cap (the bound on a list id's length, 1,024 where a deployment declares none); "
@@ -518,7 +543,7 @@ class ManyParts(unittest.TestCase):
                 self.assertTrue(self.tree(rep, "Term bounds:").startswith("LBounds1 "))
 
     def test_the_one_bound_of_list_keeps_its_form(self):
-        self.assertTrue(self.tree(typed.typed(LIST, None), "Term bounds:").startswith("LBounds "))
+        self.assertTrue(self.tree(typed.typed(LIST, None), "Term bounds:").startswith("LBounds1 "))
 
     def test_cited_names_of_several_owners_and_a_citation_and_none(self):
         line = ("Term cited: list id, actor id: Shared vocabulary. acquire, try_acquire, time left: Bonds. "
@@ -667,8 +692,8 @@ class Plants(unittest.TestCase):
         base = self.rep["lexicon"]["constants"]
         self.assertEqual(self.rep["lexicon"]["problems"], [])
         for what, text in (
-                ("a field", self.list_text.replace("carrying list id, name and author.", "carrying list id, name, name and author.", 1)),
-                ("a record", self.after("Term records:", "Term records: list \u2014 one name with its author, carrying list id, name and author.")),
+                ("a field", self.list_text.replace("#### List Id\n", "#### Name\n\nKind:       Field\nField of:   List Record\nProjection: name\n\n#### List Id\n", 1)),
+                ("a record", self.after("Term records:", "Term records: list \u2014 one name with its author.")),
                 ("a bound", self.list_text.replace("Term cadences:", "Term bounds: string cap.\n\nTerm cadences:", 1)),
                 ("an actor", self.list_text.replace("the host; the deployment", "the host; the host; the deployment", 1)),
                 ("an action", self.list_text.replace("### Delete List", "### Rename List", 1))):

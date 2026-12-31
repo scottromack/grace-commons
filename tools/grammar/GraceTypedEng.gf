@@ -5,7 +5,7 @@ concrete GraceTypedEng of GraceTyped = {
   lincat
     Wd, Gw, Nm = Str ;
     [Wd], [Gw], [Nm] = Str ;
-    Sx, [Sx] = Str ;
+    Sx, [Sx], Rc, [Rc] = Str ;
     Line, KindV, RoleV, Sw, [Sw], Snake, [Snake], Arm, [Arm], Rf, [Rf], Actr, [Actr], Cl, [Cl], FldE, [FldE] = Str ;
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
@@ -101,13 +101,19 @@ concrete GraceTypedEng of GraceTyped = {
     ActrAlsoMany n m ms = n ++ "(" ++ "also" ++ ":" ++ m ++ "," ++ ms ++ ")" ;
     BaseActr a = a ;
     ConsActr a as = a ++ ";" ++ as ;
-    LRecords n g fs = "Term" ++ "records" ++ ":" ++ n ++ "—" ++ g ++ "," ++ "carrying" ++ fs ;
+    LRecords n g fs = "Term" ++ "records" ++ ":" ++ n ++ "—" ++ g ++ "CARRYING" ++ fs ;
+    LRecordsGloss n g = "Term" ++ "records" ++ ":" ++ n ++ "—" ++ g ;
+    RcGloss n g = n ++ "—" ++ g ;
+    RcCarry n g fs = n ++ "—" ++ g ++ "CARRYING" ++ fs ;
+    BaseRc a b = a ++ ";" ++ b ;
+    ConsRc a as = a ++ ";" ++ as ;
+    LRecordsMany rs = "Term" ++ "records" ++ ":" ++ rs ;
     FldOf n = n ;
     BaseFldE a b = a ++ "and" ++ b ;
     ConsFldE a as = a ++ "," ++ as ;
     LVerbs ns = "Term" ++ "record" ++ "verbs" ++ ":" ++ ns ;
-    LValueSets n rs = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "—" ; "=" } ++ rs ;
-    LValueSetsNote n rs g = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "—" ; "=" } ++ rs ++ ";" ++ g ;
+    LValueSets n rs = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "=" ; "—" } ++ rs ;
+    LValueSetsNote n rs g = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "=" ; "—" } ++ rs ++ ";" ++ g ;
     LBounds n g = "Term" ++ "bounds" ++ ":" ++ n ++ "(" ++ g ++ ")" ;
     LCited ns src = "Term" ++ "cited" ++ ":" ++ ns ++ ":" ++ src ;
 
@@ -143,8 +149,8 @@ concrete GraceTypedEng of GraceTyped = {
     MbSn ss = ss ;
     BaseMb m = m ;
     ConsMb m ms = m ++ "|" ++ ms ;
-    PsOf n ms = n ++ variants { "—" ; "=" } ++ ms ;
-    PsNoted n ms gs = n ++ variants { "—" ; "=" } ++ ms ++ "—" ++ gs ;
+    PsOf n ms = n ++ variants { "=" ; "—" } ++ ms ;
+    PsNoted n ms gs = n ++ variants { "=" ; "—" } ++ ms ++ "—" ++ gs ;
     PwOf gs = gs ;
     PpS p = p ;
     PpW p = p ;

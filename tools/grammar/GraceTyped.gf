@@ -27,7 +27,7 @@ abstract GraceTyped = {
     [Wd]{1} ; [Gw]{1} ; [Nm]{1} ;
     -- the lines of a fixed form
     Line ; KindV ; RoleV ; Sw ; [Sw]{1} ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
-    Cl ; [Cl]{1} ; FldE ; [FldE]{2} ; Sx ; [Sx]{2} ;
+    Cl ; [Cl]{1} ; FldE ; [FldE]{2} ; Sx ; [Sx]{2} ; Rc ; [Rc]{2} ;
     -- value sets, bounds, cited names and need/offer fields, as lines of several parts
     Gi ; [Gi]{1} ; Gp ; [Gp]{1} ; Gd ; [Gd]{1} ; Mb ; [Mb]{1} ; Ps ; Pw ; Pp ; Qp ; [Qp]{2} ; Qs ;
     Bd ; Bq ; [Bq]{1} ; Nc ; [Nc]{1} ; Ci ; [Ci]{2} ;
@@ -87,6 +87,10 @@ abstract GraceTyped = {
     ActrAlsoMany : Nm -> Nm -> [Nm] -> Actr ;            -- a pattern (also: a pattern, a writer, a third)
     LRecords : Nm -> [Gw] -> [FldE] -> Line ;            -- Term records: list — one name ..., carrying list id, name and author.
     FldOf : Nm -> FldE ;
+    LRecordsGloss : Nm -> [Gw] -> Line ;                 -- Term records: list — one name with its author under one list id.   (the fields are the Field entries of the Type entry whose Projection is the name)
+    RcGloss : Nm -> [Gw] -> Rc ;                         -- one record of several on one line
+    RcCarry : Nm -> [Gw] -> [FldE] -> Rc ;               -- ... or one with the older carrying clause
+    LRecordsMany : [Rc] -> Line ;                        -- Term records: cart — ...; line — ...   (two records or more, `;` between them)
     LVerbs : [Nm] -> Line ;                              -- Term record verbs: identify, carry, ...
     LValueSets : Nm -> [Rf] -> Line ;                    -- Term value sets: action rejection — invalid-request | ...
     LValueSetsNote : Nm -> [Rf] -> [Gw] -> Line ;        --   ; the set is what ...

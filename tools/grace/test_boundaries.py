@@ -4,6 +4,7 @@ plants its sin (tools/grace/fixtures/evil-atom/), and quiet on the real library 
 queued as its atom's delta round."""
 import os
 import sys
+import re
 import unittest
 from pathlib import Path
 
@@ -31,6 +32,12 @@ class RecordsAndPartsTest(unittest.TestCase):
         self.assertEqual(B.records_of(text), {"list": ["list id", "name", "author"]})
         self.assertEqual(sorted(B.records_of("Term records: tag — one tag, carrying tag id; tagging — one tag on an "
                                              "item, carrying item reference.")), ["tag", "tagging"])
+
+    def test_a_record_said_by_its_name_alone_has_the_fields_of_its_field_entries(self):
+        text = (ROOT / "library" / "atoms" / "list.idd").read_text(encoding="utf-8")
+        self.assertNotIn("carrying", re.search(r"^Term records: .+$", text, re.M).group(0))      # List says its record by name and gloss
+        self.assertEqual(B.records_of(text), {"list": ["list id", "name", "author"]})              # its Field entries, in the order they stand
+        self.assertEqual(B.field_entries_of(text, "no such record"), [])
 
     def test_two_purposes_split_the_graph(self):
         base, copies = evil.base_text(), {c["name"]: c["text"] for c in evil.sin_copies()}

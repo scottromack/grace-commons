@@ -240,7 +240,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("EXISTS for an input that is not the record's key guards a read of it", n, [("read-unguarded", "act_2")])
 
     def bounds(v):
-        i = next(i for i, l in enumerate(v["lines"]) if l["tag"] == "LBounds")
+        i = next(i for i, l in enumerate(v["lines"]) if l["tag"] in ("LBounds", "LBounds1"))
         v["lines"].insert(i + 1, copy.deepcopy(v["lines"][i]))
     make_("a page of two bounds, inputs no rule names an answer over the cap of", bounds, [("bound-unnamed", "act_2"), ("bound-unnamed", "act_3"), ("bound-unnamed", "act_4")])
     make_("an answer reads a field of a record the rule says is not there", lambda v: rs(v)[21]["value"]["value"].__setitem__("pay", "pay_4_1"), [("read-unguarded", "act_4")])
@@ -321,6 +321,27 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def bound_undeclared(v):   # AG: a refusal rule names an answer for Rename's name over a bound the page does not declare: it never holds, and a name over the page's cap is bad with no refusal given
         rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OExc", V("Val", "VBound", "bnd_9"))), rfs="rfs_2_4"))
     make_("a refusal rule names an answer over a bound the page does not declare", bound_undeclared, [("bound-undeclared", "act_2")])
+
+    # unit `spec-first: a declaration is said once, first on List, Credential and Task`: a line or an entry the interpreter has no reading of
+    def untied(v):   # AH: the Term records line says two records, and no Type entry's Projection is the second's name: its fields are nowhere
+        i = next(i for i, l in enumerate(v["lines"]) if l["tag"] == "LRecordsGloss")
+        g = v["lines"][i]["value"]
+        memo = V("Nm", "MkNm", ["memo"])
+        v["lines"][i] = V("Line", "LRecordsMany", [V("Rc", "RcGloss", R("RcGlossArgs", nm=g["nm"], gw=g["gw"])), V("Rc", "RcGloss", R("RcGlossArgs", nm=memo, gw=g["gw"]))])
+    make_("a Term records line says a record no Type entry's Projection names", untied, [("unread-form", "term-records-untied")])
+
+    def parameter(v):   # AI: an entry of Kind: Parameter, which the interpreter does not read
+        v["entries"].append(V("Entry", "EntryKind", R("EntryKindArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KParameter"))))
+    make_("an entry of Kind: Parameter", parameter, [("unread-form", "kind-parameter")])
+
+    def member_several(v):   # AJ: a Member entry whose Projection is of several words, which the interpreter's members leave out
+        v["entries"].append(V("Entry", "EntryOf", R("EntryOfArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KMember"),
+                                                    eln=[V("ELn", "EProjSn", [V("Sx", "SxOf", "two"), V("Sx", "SxOf", "words")])])))
+    make_("a Member entry whose Projection is of several words", member_several, [("unread-form", "member-projection-several")])
+
+    def field_bare(v):   # AK: a Field entry that no Projection spells
+        v["entries"].append(V("Entry", "EntryKind", R("EntryKindArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KField"))))
+    make_("a Field entry with no Projection", field_bare, [("unread-form", "field-no-projection")])
     return out
 
 

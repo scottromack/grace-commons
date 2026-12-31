@@ -36,6 +36,12 @@ Identity 3: [Make List] MUST NOT take a list id from the business caller.
 Identity 4: The host MUST NOT reuse a list id.
 ```
 
+#### List Id
+
+Kind:       Field
+Field of:   List Record
+Projection: list_id
+
 Term name: the text a list is called by — a [Name].
 
 #### Name
@@ -51,12 +57,6 @@ Term author: the actor id of the party who made the list — an [Author].
 Kind:       Field
 Field of:   List Record
 Projection: author
-
-#### List Id
-
-Kind:       Field
-Field of:   List Record
-Projection: list_id
 
 ```
 State 1: EVERY list MUST carry list id, name and author.

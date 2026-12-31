@@ -119,7 +119,7 @@ Projection: list_id
 
 Kind:       Field
 Field of:   Task Record
-Projection: task_state
+Projection: state
 
 Term removed: of a task, carrying a removal instant.
 

@@ -58,6 +58,7 @@ SIG_CALL = re.compile(r"^[a-z][a-z0-9_]*\(.*\)$")
 LINE_FORMS = re.compile(r"^(Kind|Field of|Member of|Parameter of|Role|Projection|Wire):\s+\S")
 JOINED_FORMS = ("Member of", "Parameter of")      # the lines that name several things joined by a comma and `and`
 AND = "AND"                                         # `and` on those lines, a connective and no word of a name
+CARRYING = "CARRYING"                               # `, carrying` on a Term records line: the older form's clause, no word of a gloss
 TERM_FORMS = re.compile(r"^Term (need|offer) \S+:|^Term (actors|records|record verbs|value sets|bounds|cited):")
 
 
@@ -69,9 +70,13 @@ def decl_tokens(line: str) -> list[str]:
     if line.endswith("."):
         line = line[:-1]
     joined = line.startswith(JOINED_FORMS)
+    records = line.startswith("Term records:")
     out = []
     for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
         t = m.group(0).replace(" ", "_") if m.group(0).startswith("`") else m.group(0)
+        if records and t == "carrying" and out and out[-1] == ",":
+            out[-1] = CARRYING
+            continue
         out.append(AND if joined and t == "and" and out and out[-1] != ":" else t)
     return out
 
@@ -286,7 +291,7 @@ def lines_pass(page_text: str, out: Path) -> dict:
     toks = {d["no"]: decl_tokens(d["text"]) for d in dl}
     etoks = {e: entry_tokens(ds) for e, ds in by_entry.items()}
     words = sorted({t for ts in list(toks.values()) + list(etoks.values()) for t in ts
-                    if t not in PUNCT and t != AND and not re.fullmatch(r"#{3,4}", t)})
+                    if t not in PUNCT and t not in (AND, CARRYING) and not re.fullmatch(r"#{3,4}", t)})
     copy_core(out)
     (out / "GraceTypedWords.gf").write_text(
         "abstract GraceTypedWords = GraceTyped ** {\n  fun\n" +
@@ -412,19 +417,74 @@ def cited_names(t: Tree, word_of: dict[str, str]) -> list[Tree]:
     return out
 
 
+def record_items(by_form: dict) -> list[tuple[int, Tree, list | None]]:
+    """The records the Term records lines declare, in the order of the page: the line's number, the record's name and its
+    carrying clause's fields (the older form), or None where the line says the record and its gloss only."""
+    out = []
+    for r, t in by_form.get("Term records", []):
+        if t.name == "LRecords":
+            out.append((r["no"], t.args[0], elems(t.args[2], base=2)))
+        elif t.name == "LRecordsGloss":
+            out.append((r["no"], t.args[0], None))
+        elif t.name == "LRecordsMany":
+            for rc in elems(t.args[0], base=2):
+                out.append((r["no"], rc.args[0], elems(rc.args[2], base=2) if rc.name == "RcCarry" else None))
+    return out
+
+
+def projection_words(lines: list[Tree], word_of: dict[str, str]) -> list[str] | None:
+    """The words of an entry's Projection line: a word, or a name of several said as a signature's input is."""
+    for ln in lines:
+        if ln.name == "EProj":
+            return [word_of[ln.args[0].name]]
+        if ln.name == "EProjSn":
+            return [word_of[x.args[0].name] for x in elems(ln.args[0], base=2)]
+    return None
+
+
+def field_entries(trees: dict, rec_words: list[str], word_of: dict[str, str], lx: "Lexicon", line: int) -> list[tuple[list[str], list[str] | None]]:
+    """The fields of a record whose line says its gloss only: the Field entries whose `Field of:` is the heading of the Type
+    entry that has the record's name as its Projection, in the order they stand on the page. The Type entry is tied to the
+    record by its Projection and by no likeness of names; a field is said by its heading's words, as the rules say it, and
+    as a signature's input by its Projection."""
+    type_head = None
+    for e, t in trees["entries"]:
+        if t.name == "EntryOf" and t.args[1].name == "KType" and projection_words(elems(t.args[2]), word_of) == rec_words:
+            type_head = words_of(t.args[0].args[0], word_of)
+            break
+    if type_head is None:
+        lx.problems.append(f"line {line}: no Type entry has `{' '.join(rec_words)}` as its Projection, so the record has no fields")
+        return []
+    out = []
+    for e, t in trees["entries"]:
+        if t.name != "EntryOf" or t.args[1].name != "KField":
+            continue
+        lines = elems(t.args[2])
+        if any(ln.name == "EFieldOf" and words_of(ln.args[0], word_of) == type_head for ln in lines):
+            proj = projection_words(lines, word_of)
+            if proj is None:
+                lx.problems.append(f"line {line}: the Field entry {' '.join(words_of(t.args[0].args[0], word_of))} has no Projection, so no signature spells it")
+                continue
+            out.append(([w.lower() for w in words_of(t.args[0].args[0], word_of)], proj))
+    return out
+
+
 def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str]) -> None:
     """The constants the lines and the entries of no action make: the records and their fields, the actors, the bounds,
     the names cited from Shared vocabulary, and the members a Member entry's Projection lines declare."""
     by_form: dict[str, list[tuple[dict, Tree]]] = {}
     for d, t in trees["lines"]:
         by_form.setdefault(d["form"], []).append((d, t))
-    for ri, (r, t) in enumerate([x for x in by_form.get("Term records", []) if x[1].name == "LRecords"], 1):
-        rec_words = words_of(t.args[0], word_of)
-        rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), r["no"])
-        for fi, fe in enumerate(elems(t.args[2], base=2), 1):
-            fw = words_of(fe.args[0], word_of)
-            snake = " ++ \"_\" ++ ".join(gf_str(w) for w in fw)      # the field said as a signature's input is
-            fc = lx.add(f"fld_{ri}_{fi}", f"Fld {rc}", f"mkFld ({lin_words(fw[:-1])}) {gf_str(fw[-1])} ({snake})", r["no"])
+    for ri, (lno, nm, clause) in enumerate(record_items(by_form), 1):
+        rec_words = words_of(nm, word_of)
+        rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), lno)
+        if clause is not None:                      # the older form: the fields are the carrying clause's
+            flds = [(words_of(fe.args[0], word_of), None) for fe in clause]
+        else:                                       # a record and its gloss: the fields are the Field entries of its Type entry
+            flds = field_entries(trees, rec_words, word_of, lx, lno)
+        for fi, (fw, proj) in enumerate(flds, 1):
+            snake = " ++ \"_\" ++ ".join(gf_str(w) for w in (proj or fw))      # the field said as a signature's input is
+            fc = lx.add(f"fld_{ri}_{fi}", f"Fld {rc}", f"mkFld ({lin_words(fw[:-1])}) {gf_str(fw[-1])} ({snake})", lno)
             lx.fields[tuple(fw)] = (rc, rec_words, fc)
             lx.fld_info[fc] = (rc, rec_words, fw)
     ai = 0
