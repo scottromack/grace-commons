@@ -617,7 +617,7 @@ class Printer:
 
     def log_type(self, record: str) -> str | None:
         """A type other than the record's whose fields the rules name as `The <its last word> MUST ...` (Event Log:
-        `The log MUST carry log name`): the log the records are kept in, with fields of its own."""
+        `The log MUST carry the next sequence number ...`): the log the records are kept in, with fields of its own."""
         for owner in dict.fromkeys(self.field_owners().values()):
             if owner.lower() in (record, f"{record} record"):
                 continue

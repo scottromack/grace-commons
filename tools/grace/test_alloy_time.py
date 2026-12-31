@@ -9,7 +9,7 @@ The printer reads Task's page and prints its time model: the three Identity rule
 stated, every action that writes is a step, nothing is reported unstated, and each planted fault changes only the line
 of the rule it breaks. It reads List's page and states its eight rules over time, reports the rules it has no form
 for, and prints [Make List], [Rename List] and [Delete List] as steps. It reads Event Log's page and states its
-seventeen rules over time, with the log's own fields (log name, a next sequence number per stream) and [Append] as the
+sixteen rules over time, with the log's own field (a next sequence number per stream) and [Append] as the
 one step, and each plant breaks its own rule. It reads Ordering's page, whose entry is keyed by two fields and kept in
 a run, and states its six rules over time (State 1, Ordering 1, Operation 13, Invariant 1.1, 2.1, 2.2) with its five
 writing actions as steps that renumber the run. It reads Permissions' page, whose grant stands in active or revoked,
@@ -194,7 +194,7 @@ class EventLogTimeModel(unittest.TestCase):
 
     def test_states_every_rule_over_time(self):
         stated = [s.split(":")[0] for s in self.p.report["stated"]]
-        self.assertEqual(stated, ["Identity 2", "Identity 5", "Identity 6", "Identity 9", "State 2", "State 3", "State 4",
+        self.assertEqual(stated, ["Identity 2", "Identity 5", "Identity 6", "Identity 9", "State 2", "State 4",
                                   "State 5", "Invariant 3.1", "Invariant 4.1", "Invariant 6.1", "Invariant 1.1",
                                   "Invariant 1.2", "Invariant 2.1", "Erasure 1", "Non-goal 1", "Non-goal 15"])
         self.assertEqual(self.p.report["unstated"], [])
@@ -211,9 +211,8 @@ class EventLogTimeModel(unittest.TestCase):
         self.assertIn("one sig EventLog {", self.model)
         self.assertIn("var next_sequence_number: Stream -> lone Int", self.model)
         self.assertIn("var sequence_number: lone Int", self.model)
-        # a fresh log carries the name the deployment supplies (Capability requirement 5) and no row; a stream with
-        # no row begins at one (State 5)
-        self.assertIn("fact init { no Events and no Allocated and some EventLog.log_name and no EventLog.next_sequence_number }", self.model)
+        # a fresh log carries no row; a stream with no row begins at one (State 5)
+        self.assertIn("fact init { no Events and no Allocated and no EventLog.next_sequence_number }", self.model)
         self.assertIn("else 1 }", self.model)
 
     def test_append_is_the_one_step(self):
@@ -231,7 +230,6 @@ class EventLogTimeModel(unittest.TestCase):
         for line in (
             "assert Identity2 { always all r: Events' - Events | r.event_id' in Allocated' - Allocated }",
             "assert Identity6 { always all r: Events & Events' | r.event_id' = r.event_id }",
-            "assert State3 { always some EventLog.log_name }",
             "assert State4 { always all r: Events | some EventLog.next_sequence_number[r.stream] }",
             "assert Invariant31 { always all a, b: Events | (a != b and a.stream = b.stream) implies a.sequence_number != b.sequence_number }",
             "assert Invariant61 { always all a, b: Events | a != b implies a.event_id != b.event_id }",
@@ -246,14 +244,13 @@ class EventLogTimeModel(unittest.TestCase):
     def test_each_plant_breaks_its_rule(self):
         self.assertEqual(self.against, {
             "identify-by-description": "Identity 9", "reuse-freed-key": "Identity 5", "rewrite-key": "Identity 6",
-            "mint-key": "Identity 2", "unstamped": "State 2", "drop-log-field": "State 3", "drop-per-row": "State 4",
+            "mint-key": "Identity 2", "unstamped": "State 2", "drop-per-row": "State 4",
             "begin-at-zero": "State 5", "not-raised": "Invariant 3.1", "falls": "Invariant 4.1",
             "reset-per-row": "Invariant 4.1", "forget-allocation": "Identity 5", "remove-record": "Invariant 1.1",
             "edit-field": "Invariant 2.1", "two-per-call": "Non-goal 15"})
         expect = {
             "mint-key": "(some i: EventId | r.event_id' = i) and Allocated' = Allocated",
             "unstamped": "no r.recording_instant'",
-            "drop-log-field": "no EventLog.log_name'",
             "drop-per-row": "EventLog.next_sequence_number - (in_supplied_stream -> Int)",
             "begin-at-zero": "else 0 }",
             "not-raised": "++ in_supplied_stream -> next_sequence_number_of[in_supplied_stream] and",
