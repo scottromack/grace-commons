@@ -151,7 +151,7 @@ Kind:       Member
 Member of:  the actor type
 Projection: human
 
-Term ai: the actor type of an artificial intelligence, a program that acts as a party of its own — [Artificial Intelligence].
+Term ai: the actor type of a program that acts as a party of its own, an artificial intelligence among them — [Artificial Intelligence].
 
 #### Artificial Intelligence
 
@@ -704,9 +704,8 @@ Actor Identity is a foundational compliance primitive with deep regulatory ancho
 - **GDPR (European Union General Data Protection Regulation) Article 32 (Security of Processing)** — names "ensuring the ongoing confidentiality, integrity, availability and resilience of processing systems and services"; non-repudiation is a recognized security property under Article 32's scope.
 - **Sarbanes-Oxley section 302 and section 404** — officer certifications and internal control over financial reporting. Authenticated attestations on financial-system changes are section 302 / section 404 evidence.
 - **PCI DSS (Payment Card Industry Data Security Standard — the card networks' mandatory security rules for handling cardholder data) Requirement 8 (Identify and Authenticate Access)** — for payment systems handling cardholder data.
-- **The World Wide Web Consortium's Activity Streams 2.0 vocabulary, its Actor Types** — names an actor as an object "capable of performing activities" and gives five types, for a person, a group, an organization, a software program and a service. It says nothing of whether an actor's type can change and gives no default. This atom keeps two types, human and ai, since a composing app asks one yes-or-no question of an actor; the vocabulary's person is the human, its software program and service are what the app calls an artificial intelligence, and its group and organization name collectives, which this atom does not mint as one actor. The type is fixed when the actor is minted (Invariant 11.1), and the ruling's default is human (Operation 54), where the vocabulary gives none.
+- **The World Wide Web Consortium's Activity Streams 2.0 vocabulary, its Actor Types** — names an actor as an object "capable of performing activities" and gives five types, for a person, a group, an organization, a software program and a service. It says nothing of whether an actor's type can change and gives no default. This atom keeps two types, human and ai, since a composing app asks one yes-or-no question of an actor; the vocabulary's person is the human, its software program and service are what this atom calls ai, and its group and organization name collectives, which this atom does not mint as one actor. The type is fixed when the actor is minted (Invariant 11.1), and human is the default (Operation 54), where the vocabulary gives none.
 - **Slack's user object** — one object for people and bots alike, told apart by the field `is_bot`, which "indicates whether the user is actually a bot user", Slackbot being the one exception, and a second field, `is_app_user`, saying whether the user is an authorized user of the calling app. It is the same shape this atom takes: one kind of record for every party, and one field that says what kind of party it is.
-- **GitHub's interface for a user** — the pages read (the users page, the apps page and the event types page of its reference) list a user's `type` as a required string and name no values, and say nothing of how a bot is marked; so this atom takes nothing from GitHub's interface, and the summary says so.
 
 It inherits from:
 
