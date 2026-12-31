@@ -612,3 +612,60 @@ Proof.
     rewrite (not_bad cx sp Hwf Hn Hcr Hd (hbound_of_check sp h st c cx Hc Hr) _ _ Ei). reflexivity. }
   exact (held_refuses cx x Hwf Hx Ha Hheld Hn).
 Qed.
+
+(* ------------------------------------------------------------------------------------------------ no-invalid-request: an answer read behind a refusal lists it *)
+Lemma any_exists : forall {A} (f : A -> bool) (xs : list A) x, In x xs -> f x = true -> hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map f xs) = true.
+Proof.
+  intros A f xs x Hx Hf. change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b. unfold hydra.core.lib.lists.map. rewrite any_b_map.
+  apply existsb_exists. exists x. split; assumption.
+Qed.
+
+Lemma behind_in_names : forall ds act infos g rec g' l,
+  In g infos -> rInfo_action g = act -> rInfo_kind g = "answer" -> In rec (rInfo_reads g) -> keyOf ds act rec <> "" ->
+  In g' infos -> rInfo_action g' = act -> rInfo_kind g' = "refuse" -> In l (rInfo_lits g') -> lit_says rec (keyOf ds act rec) false l ->
+  In g (hydra.core.lib.lists.filter (fun r : RInfo =>
+     hydra.core.lib.logic.and (eqStr (rInfo_action r) act)
+       (hydra.core.lib.logic.or (hydra.core.lib.logic.or (hydra.core.lib.logic.or (eqStr (rInfo_kind r) "replace") (eqStr (rInfo_kind r) "give")) (eqStr (rInfo_kind r) "takeout"))
+          (hydra.core.lib.lists.foldl (fun a b : bool => hydra.core.lib.logic.or a b) false
+             (hydra.core.lib.lists.map (fun rec0 : string =>
+                hydra.core.lib.logic.and (hydra.core.lib.logic.not (eqStr (keyOf ds act rec0) ""))
+                  (hydra.core.lib.lists.foldl (fun a b : bool => hydra.core.lib.logic.or a b) false
+                     (hydra.core.lib.lists.map (fun g0 : RInfo =>
+                        hydra.core.lib.logic.and (hydra.core.lib.logic.and (eqStr (rInfo_action g0) act) (eqStr (rInfo_kind g0) "refuse"))
+                          (hydra.core.lib.logic.and
+                             (hydra.core.lib.lists.foldl (fun a b : bool => hydra.core.lib.logic.or a b) false
+                                (hydra.core.lib.lists.map (fun l0 : Lit => hydra.core.lib.logic.and (eqWords (lit_atom l0) ["E"; rec0; keyOf ds act rec0]) (hydra.core.lib.logic.not (lit_positive l0))) (rInfo_lits g0)))
+                             (hydra.core.lib.logic.or (hydra.core.lib.logic.not (eqStr (rInfo_kind r) "refuse"))
+                                (hydra.core.lib.logic.and (gtZ (rfsPos ds act (rInfo_rfs g0)) 0) (gtZ (rfsPos ds act (rInfo_rfs r)) (rfsPos ds act (rInfo_rfs g0)))))))
+                        infos)))
+                (rInfo_reads r)))))
+     infos).
+Proof.
+  intros ds act infos g rec g' l Hg Ha Hk Hrec Hkey Hg' Ha' Hk' Hl Hls. unfold hydra.core.lib.lists.filter. apply filter_In. split; [exact Hg|].
+  unfold hydra.core.lib.logic.and. rewrite eqStr_spec, Ha, eqb_reflx_str. simpl. unfold hydra.core.lib.logic.or. apply orb_true_iff. right.
+  apply (any_exists _ _ rec Hrec). unfold hydra.core.lib.logic.and, hydra.core.lib.logic.not. apply andb_true_iff. split.
+  - rewrite eqStr_spec. apply negb_true_iff. apply String.eqb_neq. exact Hkey.
+  - apply (any_exists _ _ g' Hg'). unfold hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not. apply andb_true_iff. split.
+    + apply andb_true_iff. split; rewrite eqStr_spec; apply String.eqb_eq; assumption.
+    + apply andb_true_iff. split.
+      * apply (any_exists _ _ l Hl). destruct Hls as [E1 E2]. unfold hydra.core.lib.logic.and, hydra.core.lib.logic.not. apply andb_true_iff. split; [exact E1|]. rewrite E2. reflexivity.
+      * rewrite eqStr_spec, Hk. simpl. reflexivity.
+Qed.
+
+Lemma behind_lists_invalid : forall ds act rs infos d g rec g' l, actOf ds act = Some d -> effectPoints ds act rs infos = [] ->
+  In g infos -> rInfo_action g = act -> rInfo_kind g = "answer" -> In rec (rInfo_reads g) -> keyOf ds act rec <> "" ->
+  In g' infos -> rInfo_action g' = act -> rInfo_kind g' = "refuse" -> In l (rInfo_lits g') -> lit_says rec (keyOf ds act rec) false l ->
+  In "invalid-request" (actDecl_refuses d).
+Proof.
+  intros ds act rs infos d g rec g' l Hd Hp Hg Ha Hk Hrec Hkey Hg' Ha' Hk' Hl Hls.
+  unfold effectPoints in Hp. rewrite Hd in Hp. cbv beta iota in Hp. unfold hydra.core.lib.optionals.match_ at 1 in Hp. cbv iota in Hp.
+  unfold hydra.core.lib.logic.ifElse at 1 in Hp.
+  destruct (hydra.core.lib.lists.foldl _ _ _) eqn:Eb; [|exfalso].
+  - change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b in Eb.
+    unfold hydra.core.lib.lists.map in Eb. rewrite any_b_map in Eb. apply existsb_exists in Eb. destruct Eb as [w [Hw He]].
+    rewrite eqStr_spec in He. apply String.eqb_eq in He. subst w. exact Hw.
+  - match type of Hp with context [hydra.core.lib.lists.head ?F] =>
+      assert (HF : In g F) by exact (behind_in_names ds act infos g rec g' l Hg Ha Hk Hrec Hkey Hg' Ha' Hk' Hl Hls);
+      destruct F as [|x t]; [contradiction|] end.
+    cbv [hydra.core.lib.lists.head hydra.core.lib.optionals.match_] in Hp. simpl in Hp. discriminate Hp.
+Qed.
