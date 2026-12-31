@@ -57,6 +57,36 @@ test("Database 2: a set check refuses the commit once a record joins or a member
   await assert.rejects(s.commit([put(thing("x", "l3"))], [check]), Conflict);
 });
 
+test("Database 2: a set check of 1,000 members holds, and each change of the set, in the first member's place and in the last, is a Conflict", async () => {
+  const s = fresh(); await s.declare(T);
+  const ids = Array.from({ length: 1000 }, (_, i) => `m${String(i).padStart(4, "0")}`);
+  for (let i = 0; i < ids.length; i += 100) await s.commit(ids.slice(i, i + 100).map((id) => put(thing(id, "big"))), []);
+  const where = [{ field: "list", value: "big" }];
+  const members = async () => (await s.readSet(await s.snapshot(), T, where)).map((f) => ({ key: keyOf(T, f.record), version: f.version }));
+  const check = async () => ({ kind: "set" as const, table: T, where, members: await members() });
+  const other = (id: string) => put(thing(id, "elsewhere"));
+  assert.equal((await members()).length, 1000);
+  await s.commit([other("o0")], [await check()]);                              // the set as read holds
+  for (const [place, id] of [["first", ids[0]], ["last", ids[999]]] as const) {
+    const c = await check();
+    await s.commit([put(thing("j", "big"))], []);                                      // a record joins the set
+    await assert.rejects(s.commit([other(`o-join-${place}`)], [c]), Conflict, `a record joins, ${place}`);
+    await s.commit([{ kind: "remove", table: T, key: "j" }], []);
+    const c2 = await check();
+    await s.commit([put(thing(id, "big", "shut"))], []);                        // a member rewritten in place
+    await assert.rejects(s.commit([other(`o-rewrite-${place}`)], [c2]), Conflict, `a member rewritten, ${place}`);
+    const c3 = await check();
+    await s.commit([{ kind: "remove", table: T, key: id }], []);                // a member leaves
+    await assert.rejects(s.commit([other(`o-leave-${place}`)], [c3]), Conflict, `a member leaves, ${place}`);
+    await s.commit([put(thing(id, "big"))], []);                                // and returns, as a new version
+    const c4 = await check();
+    await s.commit([{ kind: "remove", table: T, key: id }, put(thing("j2", "big"))], []);   // one leaves while another joins: as many rows
+    await assert.rejects(s.commit([other(`o-swap-${place}`)], [c4]), Conflict, `a member leaves and another joins, ${place}`);
+    await s.commit([{ kind: "remove", table: T, key: "j2" }, put(thing(id, "big"))], []);
+  }
+  await s.commit([other("o1")], [await check()]);                              // restored, the set holds again
+});
+
 test("Database 3: an acknowledged commit is read by every later snapshot and by another handle on the instance", async () => {
   const s = fresh(); await s.declare(T);
   await s.commit([put(thing("a"))], []);
