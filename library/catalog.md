@@ -70,7 +70,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs outcome.
 
-**[Credential](./atoms/credential.idd)** *(also known as a login, a password record, a sign-in credential, an access key)* (1158 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
+**[Credential](./atoms/credential.idd)** *(also known as a login, a password record, a sign-in credential, an access key)* (1156 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify; follow-up Verify.
 
@@ -138,7 +138,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints hold id. Needs key actor id. Offers key hold id.
 
-**[List](./atoms/list.idd)** *(also known as a to-do list, a task list, a checklist, a project list)* (397 lines). List holds a name, an author and an id for each list an app makes, such as a shopping list or a reading list: make a list, rename it, delete it, read it.
+**[List](./atoms/list.idd)** *(also known as a to-do list, a task list, a checklist, a project list)* (395 lines). List holds a name, an author and an id for each list an app makes, such as a shopping list or a reading list: make a list, rename it, delete it, read it.
 
 - Mints list id. Needs key actor id. Offers key list id.
 
@@ -302,7 +302,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item.
 
-**[Task](./atoms/task.idd)** *(also known as a to-do, a to-do item, a work item, an action item)* (1003 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
+**[Task](./atoms/task.idd)** *(also known as a to-do, a to-do item, a work item, an action item)* (1024 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
 
 - Mints task id. Needs key list id; key actor id; journal task events. Offers key task id.
 

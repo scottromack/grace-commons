@@ -42,6 +42,9 @@ step 4; assets/design/spec-first/step-1.md, item 8).
                         of the records as the call leaves them (the execution pipeline, Step 4)
   arm-missing           an answer rule of an action names an arm the action's signature does not have: no answer is read, the call has no outcome
   member-undeclared     an answer arm names a member no entry of Kind: Member declares: its word is nowhere, the call has no outcome
+  unread-form           a line or an entry of a form the interpreter has no reading of, named by its form: a Term records line of a record no Type
+                        entry's Projection names, an entry of Kind: Parameter, a Member entry whose Projection is of several words, a Field entry with
+                        no Projection (the interpreter passed them over in silence; unit `spec-first: a declaration is said once, first on List, Credential and Task`)
   bound-undeclared      a refusal rule names an answer for an input over a bound the page does not declare: the bound has no value, the rule never holds,
                         and an input over the page's one cap is bad with no refusal given (unit `spec-first: every call of a spec the check passes is refused or answered`)
 
@@ -574,6 +577,9 @@ def action_defs() -> list[dict]:
     body = cs[-1]
     for c in reversed(cs[:-1]):
         body = concat2(c, body)
+    out.append(CF("unreadPoints", [("sp", TYI("Spec"))], L(TYC("Problem")),
+                  prim("lists.map", lam("f", S, crec("Problem", point=lit("unread-form"), action=V("f"), at=lst())), icall("unreadForms", V("sp"))),
+                  "point 27: every line and entry of the spec is a form the interpreter has a reading of"))
     out.append(CF("checkAction", [("ds", TYI("Decls")), ("rs", L(TT("Rule"))), ("a", TYI("ActDecl")), ("infos", L(TYC("RInfo")))], L(TYC("Problem")), body,
                   "every point of one action"))
     out.append(CF("check", [("sp", TYI("Spec"))], L(TYC("Problem")),
@@ -581,7 +587,7 @@ def action_defs() -> list[dict]:
                       let([("infos", ccall("infosOf", V("ds"), I.get("Spec", "rules", V("sp"))))],
                           concat2(prim("lists.bind", I.get("Decls", "acts", V("ds")), lam("a", TYI("ActDecl"),
                                                                                            ccall("checkAction", V("ds"), I.get("Spec", "rules", V("sp")), V("a"), V("infos")))),
-                                  ccall("specPoints", I.get("Spec", "rules", V("sp")))))),
+                                  concat2(ccall("specPoints", I.get("Spec", "rules", V("sp"))), ccall("unreadPoints", V("sp")))))),
                   "the problems of a spec: none where it is well formed"))
     return out
 

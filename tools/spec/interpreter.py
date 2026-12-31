@@ -147,6 +147,8 @@ def types() -> list[dict]:
              "an action's declaration: its constant, its place, the words of each input, its answers, its refuses line"),
         tdef("FldDecl", {"record": [fld("name", S), fld("words", Words)]}, "a field's declaration: its constant and its words"),
         tdef("RecDecl", {"record": [fld("name", S), fld("fields", L(TY("FldDecl")))]}, "a record's declaration"),
+        tdef("RecSrc", {"record": [fld("name", Words), fld("clause", L(TT("FldE"))), fld("carried", B)]},
+             "a record as a Term records line says it: its name, and the fields of its carrying clause where it has one (the older form)"),
         tdef("MemDecl", {"record": [fld("name", S), fld("word", S)]}, "a member's declaration: its constant and its word"),
         tdef("Decls", {"record": [fld("acts", L(TY("ActDecl"))), fld("recs", L(TY("RecDecl"))), fld("mems", L(TY("MemDecl"))),
                                   fld("keys", L(TY("Keyed"))), fld("bounds", L(S))]},
@@ -249,20 +251,65 @@ def decl_defs() -> list[dict]:
                          arms=call("sigArms", V("sg")), refuses=call("sigRefuses", V("sg")))))),
                      indices(prim("lists.length", V("os"))), V("os"))),
              "the actions of a spec: the n-th action entry is `act_n`")
-    recs = F("recsOf", [("ls", L(TT("Line")))], L(TY("RecDecl")),
-             let([("rs", prim("lists.bind", V("ls"), lam("l", TT("Line"),
-                                                         tcases("Line", V("l"), [("LRecords", "x", TT("LRecordsArgs"), lst(V("x")))], default=lst()))))],
-                 prim("lists.zipWith", lam("n", I32, lam("x", TT("LRecordsArgs"), let(
+    proj_of = F("projOf", [("ls", L(TT("ELn")))], L(L(S)),
+                prim("lists.bind", V("ls"), lam("l", TT("ELn"), tcases("ELn", V("l"), [
+                    ("EProj", "p", S, lst(lst(V("p")))),
+                    ("EProjSn", "p", L(TT("Sx")), lst(prim("lists.map", lam("x", TT("Sx"), tcases("Sx", V("x"), [("SxOf", "t", S, V("t"))])), V("p"))))],
+                    default=lst()))),
+                "the words of each Projection line of an entry: a word, or the words of a name said as a signature's input is")
+    hd_words = F("hdWords", [("h", TT("Hd"))], L(S),
+                 tcases("Hd", V("h"), [("H3", "n", TT("Nm"), call("nmWords", V("n"))), ("H4", "n", TT("Nm"), call("nmWords", V("n")))]),
+                 "the words of an entry's heading")
+    is_type = F("isType", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KType", "u", UNIT, TRUE)], default=FALSE), "Kind: Type")
+    is_field = F("isField", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KField", "u", UNIT, TRUE)], default=FALSE), "Kind: Field")
+    type_heads = F("typeHeads", [("es", L(TT("Entry"))), ("name", L(S))], L(L(S)),
+                   prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
+                       ("EntryOf", "x", TT("EntryOfArgs"),
+                        ite(and_(call("isType", tget("EntryOfArgs", "kindv", V("x"))),
+                                 match(prim("lists.head", call("projOf", tget("EntryOfArgs", "eln", V("x")))), FALSE, "p", L(S), call("eqWords", V("p"), V("name")))),
+                            lst(call("hdWords", tget("EntryOfArgs", "hd", V("x")))), lst()))], default=lst()))),
+                   "the headings of the Type entries whose Projection is the record's name: the tie of a record to its entry, by the Projection and by no likeness of names")
+    field_words = F("entryFieldWords", [("es", L(TT("Entry"))), ("name", L(S))], L(L(S)),
+                    match(prim("lists.head", call("typeHeads", V("es"), V("name"))), lst(), "hh", L(S),
+                          prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
+                              ("EntryOf", "x", TT("EntryOfArgs"),
+                               ite(and_(call("isField", tget("EntryOfArgs", "kindv", V("x"))),
+                                        any_of(prim("lists.map", lam("l", TT("ELn"), tcases("ELn", V("l"), [
+                                            ("EFieldOf", "n", TT("Nm"), call("eqWords", call("nmWords", V("n")), V("hh")))], default=FALSE)),
+                                            tget("EntryOfArgs", "eln", V("x"))))),
+                                   match(prim("lists.head", call("projOf", tget("EntryOfArgs", "eln", V("x")))), lst(), "p", L(S), lst(V("p"))),
+                                   lst()))], default=lst())))),
+                    "the fields of a record whose line says its gloss only: the Field entries of its Type entry, in the order of the page, each by the words a signature spells it with")
+    rec_srcs = F("recSrcs", [("ls", L(TT("Line")))], L(TY("RecSrc")),
+                 prim("lists.bind", V("ls"), lam("l", TT("Line"), tcases("Line", V("l"), [
+                     ("LRecords", "x", TT("LRecordsArgs"), lst(rec("RecSrc", name=call("nmWords", tget("LRecordsArgs", "nm", V("x"))),
+                                                                   clause=tget("LRecordsArgs", "flde", V("x")), carried=TRUE))),
+                     ("LRecordsGloss", "x", TT("LRecordsGlossArgs"), lst(rec("RecSrc", name=call("nmWords", tget("LRecordsGlossArgs", "nm", V("x"))), clause=lst(), carried=FALSE))),
+                     ("LRecordsMany", "x", L(TT("Rc")), prim("lists.map", lam("c", TT("Rc"), tcases("Rc", V("c"), [
+                         ("RcGloss", "y", TT("RcGlossArgs"), rec("RecSrc", name=call("nmWords", tget("RcGlossArgs", "nm", V("y"))), clause=lst(), carried=FALSE)),
+                         ("RcCarry", "y", TT("RcCarryArgs"), rec("RecSrc", name=call("nmWords", tget("RcCarryArgs", "nm", V("y"))),
+                                                                  clause=tget("RcCarryArgs", "flde", V("y")), carried=TRUE))])), V("x")))],
+                     default=lst()))),
+                 "the records the Term records lines declare, in the order of the page")
+    recs = F("recsOf", [("ls", L(TT("Line"))), ("es", L(TT("Entry")))], L(TY("RecDecl")),
+             let([("rs", call("recSrcs", V("ls")))],
+                 prim("lists.zipWith", lam("n", I32, lam("x", TY("RecSrc"), let(
                      [("ns", prim("literals.printInt32", V("n")))],
                      rec("RecDecl", name=prim("strings.concat2", lit("rec_"), V("ns")),
-                         fields=prim("lists.zipWith", lam("k", I32, lam("f", TT("FldE"),
-                                                                        rec("FldDecl",
-                                                                            name=prim("strings.concat", lst(lit("fld_"), V("ns"), lit("_"), prim("literals.printInt32", V("k")))),
-                                                                            words=tcases("FldE", V("f"), [("FldOf", "m", TT("Nm"), call("nmWords", V("m")))])))),
-                                     indices(prim("lists.length", tget("LRecordsArgs", "flde", V("x")))),
-                                     tget("LRecordsArgs", "flde", V("x"))))))),
+                         fields=ite(get("RecSrc", "carried", V("x")),
+                                    prim("lists.zipWith", lam("k", I32, lam("f", TT("FldE"),
+                                                                            rec("FldDecl",
+                                                                                name=prim("strings.concat", lst(lit("fld_"), V("ns"), lit("_"), prim("literals.printInt32", V("k")))),
+                                                                                words=tcases("FldE", V("f"), [("FldOf", "m", TT("Nm"), call("nmWords", V("m")))])))),
+                                         indices(prim("lists.length", get("RecSrc", "clause", V("x")))), get("RecSrc", "clause", V("x"))),
+                                    let([("ws", call("entryFieldWords", V("es"), get("RecSrc", "name", V("x"))))],
+                                        prim("lists.zipWith", lam("k", I32, lam("w", L(S),
+                                                                                rec("FldDecl",
+                                                                                    name=prim("strings.concat", lst(lit("fld_"), V("ns"), lit("_"), prim("literals.printInt32", V("k")))),
+                                                                                    words=V("w")))),
+                                             indices(prim("lists.length", V("ws"))), V("ws")))))))),
                      indices(prim("lists.length", V("rs"))), V("rs"))),
-             "the records of a spec: the n-th Term records line is `rec_n`, its k-th field `fld_n_k`")
+             "the records of a spec: the n-th record a Term records line says is `rec_n`, its k-th field `fld_n_k`: of its carrying clause (the older form), or of the Field entries of its Type entry")
     is_member = F("isMember", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KMember", "u", UNIT, TRUE)], default=FALSE), "Kind: Member")
     mems = F("memsOf", [("es", L(TT("Entry")))], L(TY("MemDecl")),
              let([("ws", prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
@@ -271,9 +318,13 @@ def decl_defs() -> list[dict]:
                       prim("lists.bind", tget("EntryOfArgs", "eln", V("x")),
                            lam("l", TT("ELn"), tcases("ELn", V("l"), [("EProj", "p", S, lst(V("p")))], default=lst()))),
                       lst()))], default=lst()))))],
-                 prim("lists.zipWith", lam("n", I32, lam("p", S, rec("MemDecl", name=prim("strings.concat2", lit("mem_"), prim("literals.printInt32", V("n"))), word=V("p")))),
-                      indices(prim("lists.length", V("ws"))), V("ws"))),
-             "the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`")
+                 prim("lists.concat2",
+                      prim("lists.zipWith", lam("n", I32, lam("p", S, rec("MemDecl", name=prim("strings.concat2", lit("mem_"), prim("literals.printInt32", V("n"))), word=V("p")))),
+                           indices(prim("lists.length", V("ws"))), V("ws")),
+                      # `ok` is the one member no page declares: the Execution Contract says it for every specification (the paragraph on return values), and a page
+                      # whose own entry declares it has the constant already
+                      ite(any_of(prim("lists.map", lam("p", S, eqs(V("p"), lit("ok"))), V("ws"))), lst(), lst(rec("MemDecl", name=lit("mem_ok"), word=lit("ok")))))),
+             "the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`, and `ok`, which the contract says, is `mem_ok` where no entry declares it")
     keys = F("keysOf", [("rs", L(TT("Rule")))], L(TY("Keyed")),
              prim("lists.bind", V("rs"), lam("r", TT("Rule"), tcases("Rule", V("r"), [
                  ("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [
@@ -290,12 +341,36 @@ def decl_defs() -> list[dict]:
                                                           default=lst()))))],
                  prim("lists.map", lam("n", I32, prim("strings.concat2", lit("bnd_"), prim("literals.printInt32", V("n")))), indices(prim("lists.length", V("bs"))))),
              "the bounds the page declares: the n-th bound of the Term bounds lines, one line's several bounds in turn, is `bnd_n`")
+    is_param = F("isParameter", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KParameter", "u", UNIT, TRUE)], default=FALSE), "Kind: Parameter")
+    several = F("severalWords", [("ls", L(TT("ELn")))], B,
+                any_of(prim("lists.map", lam("l", TT("ELn"), tcases("ELn", V("l"), [("EProjSn", "p", L(TT("Sx")), TRUE)], default=FALSE)), V("ls"))),
+                "a Projection line of several words, said as a signature's input is")
+    unread = F("unreadForms", [("sp", TY("Spec"))], L(S),
+               let([("es", get("Spec", "entries", V("sp")))],
+                   prim("lists.concat2",
+                        prim("lists.map", lam("r", TY("RecSrc"), lit("term-records-untied")),
+                             prim("lists.filter", lam("r", TY("RecSrc"), and_(not_(get("RecSrc", "carried", V("r"))),
+                                                                              prim("logic.not", match(prim("lists.head", call("typeHeads", V("es"), get("RecSrc", "name", V("r")))), FALSE, "h", L(S), TRUE)))),
+                                       call("recSrcs", get("Spec", "lines", V("sp"))))),
+                        prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
+                            ("EntryOf", "x", TT("EntryOfArgs"),
+                             ite(call("isParameter", tget("EntryOfArgs", "kindv", V("x"))), lst(lit("kind-parameter")),
+                                 ite(and_(call("isMember", tget("EntryOfArgs", "kindv", V("x"))), call("severalWords", tget("EntryOfArgs", "eln", V("x")))),
+                                     lst(lit("member-projection-several")),
+                                     ite(and_(call("isField", tget("EntryOfArgs", "kindv", V("x"))),
+                                              match(prim("lists.head", call("projOf", tget("EntryOfArgs", "eln", V("x")))), TRUE, "p", L(S), FALSE)),
+                                         lst(lit("field-no-projection")), lst())))),
+                            ("EntryKind", "x", TT("EntryKindArgs"),
+                             ite(call("isParameter", tget("EntryKindArgs", "kindv", V("x"))), lst(lit("kind-parameter")),
+                                 ite(call("isField", tget("EntryKindArgs", "kindv", V("x"))), lst(lit("field-no-projection")), lst())))],
+                            default=lst()))))),
+               "the forms of a spec's lines and entries that the interpreter has no reading of, each named by its form (none for a spec it reads whole)")
     decls = F("declsOf", [("sp", TY("Spec"))], TY("Decls"),
-              rec("Decls", acts=call("actsOf", get("Spec", "entries", V("sp"))), recs=call("recsOf", get("Spec", "lines", V("sp"))),
+              rec("Decls", acts=call("actsOf", get("Spec", "entries", V("sp"))), recs=call("recsOf", get("Spec", "lines", V("sp")), get("Spec", "entries", V("sp"))),
                   mems=call("memsOf", get("Spec", "entries", V("sp"))), keys=call("keysOf", get("Spec", "rules", V("sp"))),
                   bounds=call("boundsOf", get("Spec", "lines", V("sp")))),
               "every declaration of a spec, counted")
-    return [snake_words, nm_words, sig_call, sig_arms, sig_refuses, ops, acts, recs, is_member, mems, keys, bnds, decls]
+    return [snake_words, nm_words, sig_call, sig_arms, sig_refuses, ops, acts, proj_of, hd_words, is_type, is_field, type_heads, field_words, rec_srcs, recs, is_member, is_param, several, mems, keys, bnds, decls, unread]
 
 
 # ------------------------------------------------------------------------------------------------ reading the call

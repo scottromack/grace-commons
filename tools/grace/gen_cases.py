@@ -1804,6 +1804,10 @@ def read_case(c: Case, s: str) -> list[list]:
     """The Case cell as groups of alternatives: a world takes one maker from each group."""
     forms = clause_forms(c)
     groups: list[list] = []
+    # a field or an input said as a link to its own term entry (`[Task Id] names nothing`: a page that declares the field in a Field entry has
+    # the entry's marker where it is said) is read as its words (unit `spec-first: a declaration is said once, first on List, Credential and Task`)
+    named = set(c.lx.fields) | set(c.act.inputs)
+    s = re.sub(r"\[([A-Za-z ]+)\]", lambda m: m[1].lower() if m[1].lower() in named else m[0], s)
     rest, first = strip_cites(s), True
     while rest:
         sep = re.match(r"(, or |, and |, | and | or )", rest) if not first else None

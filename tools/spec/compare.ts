@@ -32,9 +32,8 @@ const entryOps = spec.entries.filter((e: any) => e.tag === "EntryOp").map((e: an
 const snakeWords = (sn: any) => sn.value.map((w: any) => w.value);
 const callOf = (op: any) => (op.sig.value.sigc as any).value;
 const actionNo = (id: string) => 1 + entryOps.findIndex((op: any) => snakeWords(callOf(op).snake).join("_") === id);
-const records = spec.lines.filter((l: any) => l.tag === "LRecords").map((l: any) => l.value);
-const fieldNames: string[] = records[0].flde.map((f: any) => {
-  const w: string[] = words(f.value);
+const fieldNames: string[] = ((I as any).declsOf(spec).recs[0].fields as any[]).map((f: any) => {   // the interpreter's own reading of the first record's fields
+  const w: string[] = f.words;
   return w.map((x, i) => (i ? x[0].toUpperCase() + x.slice(1) : x)).join("");   // list id -> listId
 });
 const ACT = { make: `act_${actionNo("make_list")}`, rename: `act_${actionNo("rename_list")}`, del: `act_${actionNo("delete_list")}`, read: `act_${actionNo("read_list")}` };

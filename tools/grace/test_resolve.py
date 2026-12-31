@@ -441,6 +441,22 @@ def main() -> int:
           and slx.bound_text["maximum length"] == "the cap per string input"
           and "1,024 code points where a deployment declares none" in slx.terms["maximum length"],
           (sorted(slx.bounds), slx.bound_text.get("maximum length"), slx.terms.get("maximum length")))
+    # a declaration is said once (unit `spec-first: a declaration is said once, first on List, Credential and Task`): a bound's words are its
+    # own Term line's, and a page whose Term bounds line puts them in a parenthesis and has no such line has them from there
+    check("a bound's words are its Term line's, and the parenthesis where the page has no such line",
+          slx.bound_words("maximum length") == slx.terms["maximum length"]
+          and R.Lexicon(bounds={"a"}, bound_text={"a": "the cap"}).bound_words("a") == "the cap"
+          and R.Lexicon(bounds={"a"}, bound_text={"a": "the cap"}, terms={"a": "the floor"}).bound_words("a") == "the floor",
+          (slx.bound_words("maximum length"),))
+    llx = R.build_lexicon(ROOT / "library" / "atoms" / "list.idd")
+    check("List's one bound has its words from its own Term line, the Term bounds line naming it alone",
+          llx.bounds == {"string cap"} and not llx.bound_text and llx.bound_words("string cap").startswith("the bound on a list id's length"),
+          (llx.bounds, llx.bound_text))
+    tlx = R.build_lexicon(ROOT / "library" / "atoms" / "task.idd")
+    check("Task's state set is the value set's, its Term line saying what the state is and no member",
+          tlx.fields["task state"] == "state" and tlx.members.get("pending") == "task state" and tlx.members.get("done") == "task state"
+          and "recorded and unfinished, or finished" not in tlx.members,
+          (tlx.fields.get("task state"), sorted(tlx.members)[:6]))
     # the split at the top level, on a page of the test's own: a comma or a semicolon inside a parenthesis splits nothing
     import tempfile
     with tempfile.TemporaryDirectory() as d:

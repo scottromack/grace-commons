@@ -66,8 +66,20 @@ def atom_pages(root: Path) -> list[Path]:
                   if not p.name.startswith("_") and p.name != "index.md")  # index.md is the folder's page
 
 
+def field_entries_of(text: str, record: str) -> list[str]:
+    """The fields of a record the page says in its Field entries (a declaration is said once: unit `spec-first: a declaration is said once,
+    first on List, Credential and Task`): the headings, lower-cased, of the entries of Kind: Field whose `Field of:` is the heading of the
+    entry of Kind: Type whose Projection is the record's name, in the order they stand."""
+    entries = re.findall(r"^#### (.+)\n\n((?:[A-Za-z][A-Za-z ]*:[ \t]*.+\n?)+)", text, re.M)
+    kinds = [(h.strip(), dict((k.strip(), v.strip()) for k, v in re.findall(r"^([A-Za-z][A-Za-z ]*):[ \t]*(.+)$", body, re.M))) for h, body in entries]
+    want = record.replace(" ", "_")
+    heads = [h for h, k in kinds if k.get("Kind") == "Type" and k.get("Projection") == want]
+    return [h.lower() for h, k in kinds if k.get("Kind") == "Field" and heads and k.get("Field of") == heads[0]]
+
+
 def records_of(text: str) -> dict[str, list[str]]:
-    """The atom's records from its `Term records:` line: each record before its dash, with the fields it carries."""
+    """The atom's records from its `Term records:` line: each record before its dash, with the fields it carries (the carrying clause's, or,
+    for a record said by its name and gloss alone, the page's Field entries)."""
     m = re.search(r"^Term records: (.+)$", text, re.M)
     out: dict[str, list[str]] = {}
     if not m:
@@ -77,7 +89,7 @@ def records_of(text: str) -> dict[str, list[str]]:
             continue
         name, rest = part.split(" — ", 1)
         c = re.search(r"carrying (.+)$", rest)
-        fields = [w.strip(" .") for w in re.split(r",| and ", c.group(1)) if w.strip(" .")] if c else []
+        fields = [w.strip(" .") for w in re.split(r",| and ", c.group(1)) if w.strip(" .")] if c else field_entries_of(text, name.strip().strip("`"))
         out[name.strip().strip("`")] = [f for f in fields if len(f) > 2]
     return out
 

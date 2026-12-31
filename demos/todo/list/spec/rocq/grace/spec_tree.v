@@ -497,6 +497,11 @@ lRecordsArgs_gw : (list) (grace.spec_tree.Gw) ;
 lRecordsArgs_flde : (list) (grace.spec_tree.FldE) ;
 }.
 
+Record LRecordsGlossArgs : Type := Build_LRecordsGlossArgs {
+lRecordsGlossArgs_nm : grace.spec_tree.Nm ;
+lRecordsGlossArgs_gw : (list) (grace.spec_tree.Gw) ;
+}.
+
 Record MbManyArgs : Type := Build_MbManyArgs {
 mbManyArgs_wd : string ;
 mbManyArgs_wd2 : (list) (string) ;
@@ -563,11 +568,28 @@ lValueSetsNoteArgs_rf : (list) (grace.spec_tree.Rf) ;
 lValueSetsNoteArgs_gw : (list) (grace.spec_tree.Gw) ;
 }.
 
+Record RcCarryArgs : Type := Build_RcCarryArgs {
+rcCarryArgs_nm : grace.spec_tree.Nm ;
+rcCarryArgs_gw : (list) (grace.spec_tree.Gw) ;
+rcCarryArgs_flde : (list) (grace.spec_tree.FldE) ;
+}.
+
+Record RcGlossArgs : Type := Build_RcGlossArgs {
+rcGlossArgs_nm : grace.spec_tree.Nm ;
+rcGlossArgs_gw : (list) (grace.spec_tree.Gw) ;
+}.
+
+Inductive Rc : Type :=
+| Rc_RcGloss : forall (_ : grace.spec_tree.RcGlossArgs) , Rc
+| Rc_RcCarry : forall (_ : grace.spec_tree.RcCarryArgs) , Rc.
+
 Inductive Line : Type :=
 | Line_LNeed : forall (_ : grace.spec_tree.LNeedArgs) , Line
 | Line_LOffer : forall (_ : grace.spec_tree.LOfferArgs) , Line
 | Line_LActors : forall (_ : (list) (grace.spec_tree.Actr)) , Line
 | Line_LRecords : forall (_ : grace.spec_tree.LRecordsArgs) , Line
+| Line_LRecordsGloss : forall (_ : grace.spec_tree.LRecordsGlossArgs) , Line
+| Line_LRecordsMany : forall (_ : (list) (grace.spec_tree.Rc)) , Line
 | Line_LVerbs : forall (_ : (list) (grace.spec_tree.Nm)) , Line
 | Line_LValueSets : forall (_ : grace.spec_tree.LValueSetsArgs) , Line
 | Line_LValueSetsNote : forall (_ : grace.spec_tree.LValueSetsNoteArgs) , Line
