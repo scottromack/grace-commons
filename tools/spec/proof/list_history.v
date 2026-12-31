@@ -9,11 +9,13 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
    (`cellOf`, as meaning.v's `stored_same` does). The host's law is one named hypothesis, `identity_4`: the list id the host allocates for a Make is the key of
    no commit already in the log (Identity 4; Execution Contract Logic confinement 16). Identity 2 is the shape of `Call` (one allocated id to a call), so it needs
    no hypothesis. Nothing else is assumed of the host or of the build. What a kept call commits is found from the second theorem (it is the interpreter's outcome
-   by the rules) and List's rules computed (`shape_of_interpret`). *)
+   by the rules) and List's rules computed (`shape_of_interpret`).
+   Since unit `spec-first: what a call leaves keeps every record whole, for every spec the check passes`, `commit_writes` is stores_kept.v's `commit_writes_sp` at List, a
+   history `Hist` is a case of stores_kept.v's `HistS` (`hist_is_hists`), and State 1 (`list_state_1`) is that file's `stores_kept` and `kinds_kept` of List. *)
 From Stdlib Require Import micromega.Lia.
 Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems.
 Require meaning bridge the_two_theorems.
-Require Import wf_link.
+Require Import wf_link stores_kept answered_total.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.
@@ -483,15 +485,8 @@ Proof. reflexivity. Qed.
 Lemma key_sameE : forall a b, meaning.key_same a b = key_same a b.
 Proof. reflexivity. Qed.
 
-Definition same_key_w (cx : Ctx) (w w' : Write) : bool :=
-  match meaning.wkey cx w, meaning.wkey cx w' with Some a, Some b => meaning.key_same a b | _, _ => false end.
-Fixpoint last_writes (cx : Ctx) (ws : list Write) : list Write :=
-  match ws with
-  | [] => []
-  | w :: rest => if existsb (same_key_w cx w) rest then last_writes cx rest else w :: last_writes cx rest
-  end.
-Definition commit_writes (h : Host) (st : list Stored) (c : Call) (ws : list Write) : list Write :=
-  match meaning.read_call lst h st c with Some cx => last_writes cx ws | None => [] end.
+(* same_key_w, last_writes and commit_writes_sp are stores_kept.v's, said of any spec; what List's call commits is theirs at `lst` *)
+Definition commit_writes (h : Host) (st : list Stored) (c : Call) (ws : list Write) : list Write := commit_writes_sp lst h st c ws.
 
 Lemma last_writes_nil : forall cx, last_writes cx [] = [].
 Proof. reflexivity. Qed.
@@ -574,7 +569,7 @@ Proof. intros p p0 H. apply stored_same_iff. exact H. Qed.
 Theorem kshape_of_kept : forall h st c ans ws, meaning.kept lst h st c (Outcome_Answered (Build_Answered ans ws)) = true -> kshape c st (commit_writes h st c ws).
 Proof.
   intros h st c ans ws Hk. destruct (kept_facts h st c ans ws Hk) as [cx [aI [wI [Er [Ei Hsw]]]]].
-  assert (Hcw : commit_writes h st c ws = last_writes cx ws) by (unfold commit_writes; rewrite (bridge.read_call_is lst h st c); rewrite Er; reflexivity).
+  assert (Hcw : commit_writes h st c ws = last_writes cx ws) by (unfold commit_writes, commit_writes_sp; rewrite (bridge.read_call_is lst h st c); rewrite Er; reflexivity).
   rewrite Hcw. destruct (read_facts h st c cx Er) as [_ [Hd _]].
   pose proof (shape_of_interpret h st c aI wI Ei) as Sh.
   assert (Kf : keyField cx "rec_1" = Some "fld_1_1") by exact (keyField_lst cx Hd).
@@ -622,6 +617,22 @@ Inductive Hist : list Stored -> list Commit -> Prop :=
       identity_4 lg c ->
       Hist (List.fold_left apply_write (commit_writes h st c ws) st) (commits c (commit_writes h st c ws) ++ lg)%list.
 
+(* List's history is a case of the history of any spec (stores_kept.v): it leaves a store whose every record was in the store before or is a record the call commits *)
+Lemma fold_apply_sub : forall ws st s, In s (List.fold_left apply_write ws st) -> In s st \/ In (Write_Put s) ws.
+Proof.
+  induction ws as [|w ws IH]; intros st s H; simpl in H; [left; exact H|].
+  destruct (IH _ _ H) as [H1|H1]; [|right; right; exact H1].
+  destruct w as [q|r].
+  - apply in_apply_put in H1. destruct H1 as [->|[H1 _]]; [right; left; reflexivity|left; exact H1].
+  - apply in_apply_remove in H1. left. exact (proj1 H1).
+Qed.
+
+Theorem hist_is_hists : forall st lg, Hist st lg -> HistS lst st.
+Proof.
+  intros st lg H. induction H as [|st lg h c ans ws Hh IH Hk Hid4]; [exact (HistS0 lst)|].
+  refine (HistSStep lst st h c ans ws _ IH Hk _). intros s Hs. exact (fold_apply_sub _ _ s Hs).
+Qed.
+
 Theorem hist_inv : forall st lg, Hist st lg -> Inv st lg.
 Proof.
   intros st lg H. induction H as [|st lg h c ans ws Hh IH Hk Hid4].
@@ -643,9 +654,38 @@ Qed.
 (* ============================================================================================ the statements *)
 (* Each is said of the history of any build whose outcomes keep List's rules (`Hist`): the interpreter's histories are among them. *)
 
+(* what List's one record kind and its one carry rule say, computed *)
+Lemma recs_lst : List.map recDecl_name (decls_recs (declsOf lst)) = ["rec_1"].
+Proof. vm_compute. reflexivity. Qed.
+Lemma carry_lst : forall f, In f ["fld_1_1"; "fld_1_2"; "fld_1_3"] ->
+  exists x, In (Rule_PChk (Chk_BCarry x)) (spec_rules lst) /\ bCarryArgs_r x = "rec_1" /\ exists y, In (FaE_FaOf y) (bCarryArgs_fae x) /\ faOfArgs_fld y = f.
+Proof.
+  intros f Hf.
+  assert (Hcr : List.flat_map (fun r => match r with Rule_PChk (Chk_BCarry x) => [(bCarryArgs_r x, List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae x))] | _ => [] end) rules
+                = [("rec_1", ["fld_1_1"; "fld_1_2"; "fld_1_3"])]) by (vm_compute; reflexivity).
+  assert (H : In ("rec_1", ["fld_1_1"; "fld_1_2"; "fld_1_3"])
+               (List.flat_map (fun r => match r with Rule_PChk (Chk_BCarry x) => [(bCarryArgs_r x, List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae x))] | _ => [] end) rules))
+    by (rewrite Hcr; left; reflexivity).
+  apply in_flat_map in H. destruct H as [ru [Hru Hin]].
+  destruct ru as [a|a|a|a]; simpl in Hin; try contradiction. destruct a; simpl in Hin; try contradiction.
+  destruct Hin as [E|[]]. injection E as E1 E2. exists b. split; [exact Hru|]. split; [exact E1|].
+  assert (Hm : In f (List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae b))) by (rewrite E2; exact Hf).
+  apply in_map_iff in Hm. destruct Hm as [e [He Hine]]. destruct e as [y]. exists y. split; [exact Hine|exact He].
+Qed.
+
 (* State 1, Check 1.1: every list in the store carries list id, name and author. *)
 Theorem list_state_1 : forall st lg, Hist st lg -> forall s, In s st -> has3 s.
-Proof. intros st lg H s Hs. exact (inv_has3 _ _ (hist_inv _ _ H) s Hs). Qed.
+Proof.
+  intros st lg H s Hs. pose proof (hist_is_hists st lg H) as Hh. pose proof (stores_kept lst list_passes_the_check st Hh) as Sk.
+  destruct (kinds_kept lst list_passes_the_check st Hh s Hs) as [d [Hd Hn]].
+  assert (Hr : stored_rec s = "rec_1").
+  { assert (Hin : In (recDecl_name d) (List.map recDecl_name (decls_recs (declsOf lst)))) by (apply in_map; exact Hd).
+    rewrite recs_lst in Hin. destruct Hin as [E|[]]. rewrite <- Hn. symmetry. exact E. }
+  unfold has3. split; [exact Hr|].
+  assert (Hf : forall f, In f ["fld_1_1"; "fld_1_2"; "fld_1_3"] -> exists v, cellOf s f = Some v).
+  { intros f Hf. destruct (carry_lst f Hf) as [x [Hx [Hxr Hy]]]. apply (Sk s f Hs). exists x. split; [exact Hx|]. rewrite Hr. auto. }
+  split; [apply Hf; simpl; auto|]. split; [apply Hf; simpl; auto|]. apply Hf; simpl; auto.
+Qed.
 
 (* Invariant 1.1, Check 1.2: no two list records of the store share a list id. *)
 Theorem list_invariant_1_1_store : forall st lg, Hist st lg -> forall s t, In s st -> In t st -> id_of s = id_of t -> s = t.
