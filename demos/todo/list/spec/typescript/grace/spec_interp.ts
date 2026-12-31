@@ -58,6 +58,16 @@ export interface Stored {
 
 
 /**
+ * a field of a record a rule replaces: the record, the field, the text it becomes
+ */
+export interface Repl {
+  readonly rec: string;
+  readonly fld: string;
+  readonly value: string;
+}
+
+
+/**
  * a record taken out: its constant and its key
  */
 export interface Removal {
@@ -159,6 +169,7 @@ export interface Decls {
   readonly recs: ReadonlyArray<RecDecl>;
   readonly mems: ReadonlyArray<MemDecl>;
   readonly keys: ReadonlyArray<Keyed>;
+  readonly bounds: ReadonlyArray<string>;
 }
 
 
@@ -282,6 +293,28 @@ export function answerPay (cx: Ctx) : any {
 }
 
 /**
+ * the bounds the page declares: the n-th Term bounds line is `bnd_n`
+ */
+export function boundsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  const bs = (() => {
+    function _hoist_bs_1 (v1: $type_spec_tree.Line) : any {
+      return ((u) => {
+        switch ((u as any).tag) {
+          case "LBounds" :
+          return ((x: any) => [x]) ((u as any).value);
+          default:
+          return ([] as any);
+        }
+      }) (v1);
+    }
+    return $mod_core_lib_lists.bind (ls, (l: any) => _hoist_bs_1 (l));
+  }) ();
+  return $mod_core_lib_lists.map (
+    (n: any) => $mod_core_lib_strings.concat2 ("bnd_", $mod_core_lib_literals.printInt32 (n)),
+    indices ($mod_core_lib_lists.length (bs)));
+}
+
+/**
  * a cell of a stored record
  */
 export function cellOf (s: Stored, f: string) : any {
@@ -382,6 +415,60 @@ export function cmpSays (c: $type_spec_tree.Cmp, n: string, blank: boolean) : an
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (c);
+}
+
+/**
+ * a condition is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)
+ */
+export function condBad (cx: Ctx, c: $type_spec_tree.Cond) : any {
+  function _hoist_grace_spec_interp_condBad_1 (cx: Ctx, v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => keyBad (cx, x2.r)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_condBad_2 (cx: Ctx, v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => keyBad (cx, x2.r)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_condBad_3 (cx: Ctx, v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x: any) => $mod_core_lib_logic.or (_hoist_grace_spec_interp_condBad_1 (cx, x.val), _hoist_grace_spec_interp_condBad_2 (cx, x.val2))) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_condBad_4 (cx: Ctx, v1: $type_spec_tree.Cond) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CExists" :
+        return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
+        case "CNoExists" :
+        return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_logic.or (
+    $mod_core_lib_lists.foldl (
+      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+      false,
+      $mod_core_lib_lists.map ((m: any) => _hoist_grace_spec_interp_condBad_3 (cx, m), condCmps (c))),
+    _hoist_grace_spec_interp_condBad_4 (cx, c));
 }
 
 /**
@@ -517,7 +604,8 @@ export function declsOf (sp: Spec) : Decls {
     acts : actsOf (sp.entries),
     recs : recsOf (sp.lines),
     mems : memsOf (sp.entries),
-    keys : keysOf (sp.rules)};
+    keys : keysOf (sp.rules),
+    bounds : boundsOf (sp.lines)};
 }
 
 /**
@@ -652,10 +740,17 @@ export function gtZ (a: number, b: number) : any {
 }
 
 /**
- * the refuses line lists this word
+ * the refusal at the j-th place of the refuses line holds: a rule gives it, or it is invalid-request and the contract refuses (Refusal 1, Input 8)
  */
-export function hasRefusal (cx: Ctx, w: string) : any {
-  return $mod_core_lib_optionals.match ($mod_core_lib_lists.find ((x: any) => eqStr (x, w), cx.act.refuses), () => false, (x: any) => true);
+export function holdsAt (cx: Ctx, j: number) : boolean {
+  return $mod_core_lib_logic.or (
+    refusalHolds (cx, $mod_core_lib_strings.concat (["rfs_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (j)])),
+    $mod_core_lib_logic.and (
+      $mod_core_lib_optionals.match (
+        $mod_core_lib_lists.at ($mod_core_lib_math.sub (j, 1), cx.act.refuses),
+        () => false,
+        (w: any) => eqStr (w, "invalid-request")),
+      contractRefuses (cx)));
 }
 
 /**
@@ -663,6 +758,22 @@ export function hasRefusal (cx: Ctx, w: string) : any {
  */
 export function indices (n: number) : any {
   return $mod_core_lib_lists.filter ((i: any) => $mod_core_lib_logic.not (gtZ (i, n)), $mod_core_lib_math.range (1, $mod_core_lib_math.add (n, 1)));
+}
+
+/**
+ * an input is no string, is malformed, or is over its cap (Execution Contract Input 3, Input 10)
+ */
+export function inputBad (cx: Ctx, n: string, i: Input) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "notText" :
+      return ((u: any) => true) ((u as any).value);
+      case "text" :
+      return ((t: any) => $mod_core_lib_logic.or (cx.host.isMalformed (t), overCap (cx, n, t))) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (i);
 }
 
 /**
@@ -694,7 +805,7 @@ export function inputOf (cx: Ctx, c: string) : any {
 }
 
 /**
- * one call of one action of a spec: the contract's refusals, the refuses line in order, the effect rules that hold, the answer rule that holds
+ * one call of one action of a spec: the refuses line in order (each refusal at its own place), the effect rules that hold, the answer rule that holds
  */
 export function interpret (sp: Spec, host: Host, call: Call, store: ReadonlyArray<Stored>) : any {
   const ds = declsOf (sp);
@@ -711,28 +822,23 @@ export function interpret (sp: Spec, host: Host, call: Call, store: ReadonlyArra
         inputs : call.inputs,
         store : store,
         allocated : call.allocated};
-      return $mod_core_lib_logic.ifElse (
-        $mod_core_lib_logic.and (hasRefusal (cx, "invalid-request"), contractRefuses (cx)),
-        () => ({
+      return $mod_core_lib_optionals.match (
+        refusalOf (cx),
+        () => (() => {
+          const ws = writesOf (cx);
+          return $mod_core_lib_optionals.match (
+            answerOf (cx, ws),
+            () => ({
+              tag : "unreadable"} as any),
+            (ans: any) => ({
+              tag : "answered",
+              value : {
+                answer : ans,
+                writes : ws}} as any));
+        }) (),
+        (w: any) => ({
           tag : "refused",
-          value : "invalid-request"} as any),
-        () => $mod_core_lib_optionals.match (
-          refusalOf (cx),
-          () => (() => {
-            const ws = writesOf (cx);
-            return $mod_core_lib_optionals.match (
-              answerOf (cx, ws),
-              () => ({
-                tag : "unreadable"} as any),
-              (ans: any) => ({
-                tag : "answered",
-                value : {
-                  answer : ans,
-                  writes : ws}} as any));
-          }) (),
-          (w: any) => ({
-            tag : "refused",
-            value : w} as any)));
+          value : w} as any));
     }) ());
 }
 
@@ -774,6 +880,19 @@ export function isZero (d: number) : boolean {
 }
 
 /**
+ * the input that names the record r by its key is bad: no string, malformed or over its cap
+ */
+export function keyBad (cx: Ctx, r: string) : any {
+  return $mod_core_lib_optionals.match (
+    keyIndex (cx, r),
+    () => false,
+    (k: any) => $mod_core_lib_optionals.match (
+      $mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.inputs),
+      () => false,
+      (i: any) => inputBad (cx, $mod_core_lib_strings.concat (["inp_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (k)]), i)));
+}
+
+/**
  * the field a record is identified by
  */
 export function keyField (cx: Ctx, n: string) : any {
@@ -784,6 +903,23 @@ export function keyField (cx: Ctx, n: string) : any {
     (k: any) => ({
       tag : "given",
       value : k.fld} as any));
+}
+
+/**
+ * the place of the input that names the record r by its key
+ */
+export function keyIndex (cx: Ctx, r: string) : any {
+  return $mod_core_lib_optionals.match (
+    keyField (cx, r),
+    () => ({
+      tag : "none"} as any),
+    (kf: any) => $mod_core_lib_optionals.match (
+      fieldWords (cx, r, kf),
+      () => ({
+        tag : "none"} as any),
+      (w: any) => $mod_core_lib_lists.find (
+        (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.ins), () => false, (x: any) => eqWords (x, w)),
+        indices ($mod_core_lib_lists.length (cx.act.ins)))));
 }
 
 /**
@@ -941,10 +1077,10 @@ export function nmWords (n: $type_spec_tree.Nm) : ReadonlyArray<string> {
 }
 
 /**
- * the page declares exactly one bound: the cap an input is held to where no rule says (a page of more is not guessed at)
+ * the page declares exactly one bound, by its own Term bounds lines (not by how many the host hands over): the cap an input is held to where no rule says (a page of more is not guessed at)
  */
 export function oneBound (cx: Ctx) : boolean {
-  return eqZ ($mod_core_lib_lists.length (cx.host.bounds), 1);
+  return eqZ ($mod_core_lib_lists.length (cx.decls.bounds), 1);
 }
 
 /**
@@ -1045,6 +1181,22 @@ export function operandText (o: Operand) : any {
         tag : "none"} as any);
     }
   }) (o);
+}
+
+/**
+ * a text is over the cap of the input n: over the page's one bound, or a refusal rule of the action says the input exceeds a bound and does
+ */
+export function overCap (cx: Ctx, n: string, t: string) : boolean {
+  return $mod_core_lib_logic.or (
+    $mod_core_lib_logic.and (
+      oneBound (cx),
+      $mod_core_lib_optionals.match ($mod_core_lib_lists.head (cx.host.bounds), () => false, (cap: any) => gtZ (cx.host.length (t), cap))),
+    $mod_core_lib_lists.foldl (
+      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+      false,
+      $mod_core_lib_lists.map (
+        (c: any) => $mod_core_lib_logic.and (cmpSays (c, n, false), cmpHolds (cx, c)),
+        $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => condCmps (x.cond)))));
 }
 
 /**
@@ -1154,6 +1306,13 @@ export function recsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
 }
 
 /**
+ * the input a reference names is bad
+ */
+export function refBad (cx: Ctx, r: $type_spec_tree.Ref) : any {
+  return $mod_core_lib_optionals.match (inputOf (cx, refName (r)), () => false, (i: any) => inputBad (cx, refName (r), i));
+}
+
+/**
  * the input constant a reference names
  */
 export function refName (r: $type_spec_tree.Ref) : string {
@@ -1177,23 +1336,25 @@ export function refOperand (cx: Ctx, r: $type_spec_tree.Ref) : Operand {
 }
 
 /**
- * a rule of the action gives this refusal and its condition holds
+ * a rule of the action gives this refusal, its condition holds, and it is not decided on a record by an input that is bad (Refusal 2)
  */
 export function refusalHolds (cx: Ctx, n: string) : any {
   return $mod_core_lib_lists.foldl (
     (a: any, b: any) => $mod_core_lib_logic.or (a, b),
     false,
-    $mod_core_lib_lists.map ((x: any) => $mod_core_lib_logic.and (eqStr (x.rfs, n), condHolds (cx, x.cond)), refusalRules (cx)));
+    $mod_core_lib_lists.map (
+      (x: any) => $mod_core_lib_logic.and (
+        eqStr (x.rfs, n),
+        $mod_core_lib_logic.and (condHolds (cx, x.cond), $mod_core_lib_logic.not (condBad (cx, x.cond)))),
+      refusalRules (cx)));
 }
 
 /**
- * the first refusal on the refuses line that a rule gives and whose condition holds
+ * the first refusal on the refuses line that holds, each at its own place
  */
 export function refusalOf (cx: Ctx) : any {
   return $mod_core_lib_optionals.match (
-    $mod_core_lib_lists.find (
-      (j: any) => refusalHolds (cx, $mod_core_lib_strings.concat (["rfs_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (j)])),
-      indices ($mod_core_lib_lists.length (cx.act.refuses))),
+    $mod_core_lib_lists.find ((j: any) => holdsAt (cx, j), indices ($mod_core_lib_lists.length (cx.act.refuses))),
     () => ({
       tag : "none"} as any),
     (j: any) => $mod_core_lib_lists.at ($mod_core_lib_math.sub (j, 1), cx.act.refuses));
@@ -1227,6 +1388,75 @@ export function refusalRules (cx: Ctx) : any {
 }
 
 /**
+ * the records a rule of the action replaces a field of, each once, in the order the rules say them
+ */
+export function replRecs (cx: Ctx) : any {
+  return $mod_core_lib_lists.foldl (
+    (acc: any, p: any) => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map ((y: any) => eqStr (y, p.rec), acc)),
+      () => acc,
+      () => $mod_core_lib_lists.concat2 (acc, [p.rec])),
+    ([] as any),
+    replSteps (cx));
+}
+
+/**
+ * each field a rule of the action replaces whose condition holds, with the text it becomes: every value and condition read from the record as the call found it
+ */
+export function replSteps (cx: Ctx) : any {
+  function _hoist_grace_spec_interp_replSteps_1 (cx: Ctx, v1: $type_spec_tree.Run) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "RReplace" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          eqStr (x.a, cx.act.name),
+          () => $mod_core_lib_optionals.match (
+            operandText (operandOf (cx, x.val)),
+            () => ([] as any),
+            (t: any) => $mod_core_lib_optionals.match (
+              addressed (cx, x.r),
+              () => ([] as any),
+              (s: any) => [{
+                rec : x.r,
+                fld : x.f,
+                value : t}])),
+          () => ([] as any))) ((u as any).value);
+        case "RReplaceIf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (eqStr (x.a, cx.act.name), condHolds (cx, x.cond)),
+          () => $mod_core_lib_optionals.match (
+            operandText (operandOf (cx, x.val)),
+            () => ([] as any),
+            (t: any) => $mod_core_lib_optionals.match (
+              addressed (cx, x.r),
+              () => ([] as any),
+              (s: any) => [{
+                rec : x.r,
+                fld : x.f,
+                value : t}])),
+          () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_replSteps_2 (cx: Ctx, v1: $type_spec_tree.Rule) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PRun" :
+        return ((u: any) => _hoist_grace_spec_interp_replSteps_1 (cx, u)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_replSteps_2 (cx, r));
+}
+
+/**
  * a cell replaced
  */
 export function replaceCell (cs: ReadonlyArray<Cell>, f: string, v: string) : any {
@@ -1241,20 +1471,20 @@ export function replaceCell (cs: ReadonlyArray<Cell>, f: string, v: string) : an
 }
 
 /**
- * a field replaced in the record the call names, if the call names one and the value is a text
+ * the one put of a record whose fields rules replace: the record as the call found it, each field replaced
  */
-export function replacement (cx: Ctx, r: string, f: string, v: $type_spec_tree.Val) : any {
+export function replacedPut (cx: Ctx, r: string) : any {
   return $mod_core_lib_optionals.match (
-    operandText (operandOf (cx, v)),
+    addressed (cx, r),
     () => ([] as any),
-    (t: any) => $mod_core_lib_optionals.match (
-      addressed (cx, r),
-      () => ([] as any),
-      (s: any) => [({
-        tag : "put",
-        value : {
-          rec : r,
-          cells : replaceCell (s.cells, f, t)}} as any)]));
+    (s: any) => [({
+      tag : "put",
+      value : {
+        rec : r,
+        cells : $mod_core_lib_lists.foldl (
+          (cs: any, p: any) => $mod_core_lib_logic.ifElse (eqStr (p.rec, r), () => replaceCell (cs, p.fld, p.value), () => cs),
+          s.cells,
+          replSteps (cx))}} as any)]);
 }
 
 /**
@@ -1421,7 +1651,7 @@ export function storedFor (cx: Ctx, r: string, k: string) : any {
 }
 
 /**
- * every effect rule of the action whose condition holds, as a write
+ * every effect rule of the action whose condition holds, as a write: a record given or taken out as the rule says, a record replaced in is put once
  */
 export function writesOf (cx: Ctx) : any {
   function _hoist_grace_spec_interp_writesOf_1 (v1: $type_spec_tree.Hv) : string {
@@ -1445,13 +1675,6 @@ export function writesOf (cx: Ctx) : any {
             value : {
               rec : x.r,
               cells : givenCells (cx, x.r, _hoist_grace_spec_interp_writesOf_1 (x.hv), cx.allocated)}} as any)],
-          () => ([] as any))) ((u as any).value);
-        case "RReplace" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (eqStr (x.a, cx.act.name), () => replacement (cx, x.r, x.f, x.val), () => ([] as any))) ((u as any).value);
-        case "RReplaceIf" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_logic.and (eqStr (x.a, cx.act.name), condHolds (cx, x.cond)),
-          () => replacement (cx, x.r, x.f, x.val),
           () => ([] as any))) ((u as any).value);
         case "RTakeOut" :
         return ((x: any) => $mod_core_lib_logic.ifElse (
@@ -1483,5 +1706,7 @@ export function writesOf (cx: Ctx) : any {
       }
     }) (v1);
   }
-  return $mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_writesOf_3 (cx, r));
+  return $mod_core_lib_lists.concat2 (
+    $mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_writesOf_3 (cx, r)),
+    $mod_core_lib_lists.bind (replRecs (cx), (r: any) => replacedPut (cx, r)));
 }

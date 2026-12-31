@@ -66,7 +66,7 @@ def in_run_folder(run: Path, script: str, files: dict[str, str], env: dict[str, 
                 (lib / f"{n}.ts").write_text(f'export * from "hydra-kernel/dist/hydra/core/overlay/typescript/lib/{n}.js";\n')
             shutil.copytree(ROOT / "demos" / "todo" / "list" / "gen", work / "list", ignore=shutil.ignore_patterns("*.test.ts", "list-test-runtime.ts"))
             shutil.copy(ROOT / "demos" / "todo" / "runtime" / "runtime.ts", work / "runtime.ts")
-            for f in ("compare.ts", "check.ts", "decode.ts"):
+            for f in ("compare.ts", "check.ts", "calls.ts", "decode.ts", "rows.json"):
                 shutil.copy(HERE / f, work / f)
             for name, text in files.items():
                 (work / name).write_text(text, encoding="utf-8")
@@ -84,19 +84,31 @@ def compare(run: Path, depth: int = 3, bench: bool = False) -> dict:
 
 
 def checks(run: Path) -> dict:
-    """The check's TypeScript print on List and on each plant: {name: [problem]}, and what each plant must be refused for."""
+    """The check's TypeScript print on List, on each plant and on each spec planted.answers gives: {name: [problem]}, what each plant must be
+    refused for (what the answer specs must be refused for is nothing), and the interpreter's answers to the calls on the answer specs, with what
+    each must be."""
     term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "list.idd")
     ps = planted.plants(term)
-    specs = {"List": term, **{name: t for name, t, _ in ps}}
-    got = in_run_folder(run, "check.ts", {"plants.json": json.dumps(specs)})
-    expect = {name: sorted(e) for name, _, e in ps}
-    return {"problems": got["problems"], "expect": expect, "ms": got["ms"]}
+    cases = planted.answers(term)
+    specs = {"List": term, **{name: t for name, t, _ in ps}, **{f"answers: {c['name']}": c["term"] for c in cases}}
+    got = in_run_folder(run, "check.ts", {"plants.json": json.dumps(specs), "answers.json": json.dumps(cases)})
+    expect = {**{name: sorted(e) for name, _, e in ps}, **{f"answers: {c['name']}": [] for c in cases}}
+    return {"problems": got["problems"], "expect": expect, "ms": got["ms"], "answers": got["answers"],
+            "answers expect": {c["name"]: [k["expect"] for k in c["calls"]] for c in cases}}
+
+
+def calls(run: Path) -> dict:
+    """What calls.ts writes: every run up to two deep over List's four actions, the eleven runs of the table, each outcome in words, the host's
+    judgments of each string."""
+    term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "list.idd")
+    return in_run_folder(run, "calls.ts", {"spec.json": json.dumps(term)})
 
 
 def main(argv: list[str]) -> int:
     if len(argv) > 1 and argv[1] == "check":
         out = checks(Path(argv[0]))
-        bad = [n for n, e in out["expect"].items() if sorted((p["point"], p["action"]) for p in out["problems"][n]) != sorted(set(map(tuple, e)))]
+        bad = [n for n, e in out["expect"].items() if sorted(set((p["point"], p["action"]) for p in out["problems"][n])) != sorted(set(map(tuple, e)))]
+        bad += [n for n, e in out["answers expect"].items() if out["answers"][n] != e]
         print(json.dumps({**out, "wrong": bad, "List": out["problems"]["List"]}, indent=1))
         return 0 if not bad and not out["problems"]["List"] else 1
     out = compare(Path(argv[0]), int(argv[1]) if len(argv) > 1 else 3, bench=len(argv) > 2 and argv[2] == "bench")
