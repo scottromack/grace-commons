@@ -16,6 +16,8 @@ audience: common
 
 Due Date keeps the day something is due: a library book, an invoice, a thing to do. Each item has one due day or none, and a due day is a date on the calendar with no time of day and no place, such as December 9, 2026. Setting a due day again moves it, and clearing it leaves the item with none. The atom is given the item by a reference it reads nothing in, so the same due date serves a task, a loan and a bill alike. Whether a due day is today, or has already passed, depends on where the person reading it is, since December 9 starts at a different moment in Chicago and in Berlin, so the atom answers the date and leaves that question to the pattern that knows the reader's place. It reminds no one, repeats nothing, and holds no time of day.
 
+*Also known as: a deadline, a due day, a target date, a cutoff date.*
+
 <details markdown="block">
 <summary>WHY</summary>
 
@@ -32,7 +34,7 @@ Term due date: the record of the day one item is due, carrying the item's refere
 #### Due Date Record
 
 Kind: Type
-Projection: due date
+Projection: due_date
 
 ```
 Identity 1: The atom MUST identify a due date by the item reference.
@@ -324,13 +326,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment; a composing pattern; the database; a due date; an auditor; a person; a caller.
 
-Term records: due date — the record of the day one item is due, carrying item reference and due day.
+Term records: due date — the record of the day one item is due.
 
 Term record verbs: identify, normalize, compare, carry, record, replace, take, answer, write, hold, change, share, supply, declare, remind, repeat, check, tell, set, own, read, find.
 
-Term value sets: read answer — found | none; action rejection — invalid-item-reference | invalid-date | storage-failure.
+Term value sets: read answer = found | none; action rejection = invalid-item-reference | invalid-date | storage-failure.
 
-Term bounds: string cap (the bound on an item reference's length in Unicode code points, 1,024 where a deployment declares none); date range (the calendar dates from 0001-01-01 through 9999-12-31).
+Term bounds: string cap, date range.
 
 Term cadences: empty.
 

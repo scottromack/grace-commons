@@ -50,6 +50,7 @@ Term retracted: the status of a comment the author took back — [Retracted]; th
 #### Comment
 
 Kind: Type
+Projection: comment
 
 #### Parent
 
@@ -473,13 +474,13 @@ External check 1: An auditor needing a target reference confirmed as naming a re
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a comment; a reply; a writing action; a recording action; a wording action; a comment action; an auditor.
 
-Term records: comment — one person's words on one item, carrying comment id, target reference, author reference, text, added instant, status and, for a reply, the parent's comment id.
+Term records: comment — one person's words on one item.
 
 Term record verbs: identify, assign, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, replace, change, write, share, find, read, tell, check, hide, hold, notify, draw, own, differ.
 
-Term value sets: writing action, recording action, wording action and comment action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — shown | retracted; action rejection — invalid-target-reference | invalid-author-reference | invalid-text | unknown-comment | not-author | comment-retracted | storage-failure.
+Term value sets: status = shown | retracted; action rejection = invalid-target-reference | invalid-author-reference | invalid-text | unknown-comment | not-author | comment-retracted | storage-failure.
 
-Term bounds: string cap (the bound on a target reference's length and on an author reference's length in Unicode code points, 1,024 where a deployment declares none); text cap (the bound on a text's length in Unicode code points, 10,000 where a deployment declares none).
+Term bounds: string cap, text cap.
 
 Term cadences: empty.
 

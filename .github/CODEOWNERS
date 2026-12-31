@@ -2,6 +2,7 @@
 # a pull request that touches one of these paths asks for the owner's review.
 /library/execution-contract.md @scottromack
 /library/bonds.md @scottromack
+/library/bonds/ @scottromack
 /library/shared-vocabulary.md @scottromack
 /library/contracts.md @scottromack
 /how/GRACE-lang.md @scottromack

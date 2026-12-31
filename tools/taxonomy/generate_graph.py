@@ -20,7 +20,7 @@ Two artifacts, both DERIVED from the corpus (never hand-edited — regenerate):
                       the harness has checked, from tools/harness/states.tsv), written with
                       patterns.json from the same cards, so a site page states a
                       count as {{ site.data.stats.patterns }} and cannot drift from
-                      the library (unit `site: live numbers`, Scott 2026-11-06).
+                      the library (unit `site: live numbers`).
                       The done counts are `done`, `done_atoms` and
                       `done_compositions`, which Start Here prints (the keys said
                       `grounded` until unit `site: one done count`, 2026-11-23); a
@@ -99,7 +99,7 @@ def is_done(token):
 
 
 # A pattern's formal models sit in its folder's models folder (`atoms/models/`,
-# `compositions/models/`; Scott, 2026-11-13, ruling 6).
+# `compositions/models/`).
 MODEL_HOMES = ("models",)
 
 
@@ -127,8 +127,8 @@ def states_ledger_stats(root):
     the newest date among the lines counted, the date the totals stand at (unit `site: the
     front and the docs split, Home first`: Proof prints it beside them), or "" when none is.
     `states_models_millions` is the models' own total alone, to one decimal the same way, and
-    `states_counted_from` the oldest date among the lines counted (unit `site: the front's
-    preview takes Scott's notes`: Proof's first line reads the models' own count, and its date
+    `states_counted_from` the oldest date among the lines counted (the unit that gave the front's
+    preview its notes: Proof's first line reads the models' own count, and its date
     the span of the counted lines, from `states_counted_from` to `states_counted`)."""
     latest = {}
     path = pathlib.Path(root) / "tools" / "harness" / "states.tsv"
@@ -205,7 +205,7 @@ def corpus_stats(root, cards):
     # page takes the done form`)
     apps = [is_done(status_token(p.read_text(encoding="utf-8")))
             for p in sorted(pathlib.Path(root).glob("library/apps/*/index.md"))]
-    # unit `tooling: compositions are frozen until they dissolve` (Scott 2026-11-29 10:19 AM Central): the
+    # unit `tooling: compositions are frozen until they dissolve`: the
     # compositions take no more rounds, so `patterns` and `done` count the atoms and the app pages, and
     # `frozen` counts the compositions, outside the done count's denominator
     return {
@@ -254,8 +254,7 @@ def main():
         encoding="utf-8")
 
     # ---- graph.md ----------------------------------------------------------
-    # the bond graph alone, out of the menu (unit `library: the compositions retire`, Scott 2026-12-22 11:08 AM
-    # Central: the menu loses "Composition Graph"); the Catalog links to it
+    # the bond graph alone, out of the menu (unit `library: the compositions retire`); the Catalog links to it
     L = []
     P = L.append
     P("---")

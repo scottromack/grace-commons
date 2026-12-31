@@ -3,7 +3,7 @@
   "audience": "common",
   "domain": null,
   "done": true,
-  "invariants": 10,
+  "invariants": 11,
   "kind": "atom",
   "models": {
    "als": true,
@@ -11,7 +11,7 @@
    "twins": 36
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-06",
+  "status": "done \u2014 2026-12-31",
   "title": "Actor Identity"
  },
  "approval-step": {
@@ -221,7 +221,7 @@
    "twins": 19
   },
   "recordless": false,
-  "status": "done \u2014 2026-12-07",
+  "status": "done \u2014 2026-12-31",
   "title": "Credential"
  },
  "delegation": {
@@ -542,7 +542,7 @@
  "notification": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 8,
   "kind": "atom",
   "models": {
@@ -551,7 +551,7 @@
    "twins": 35
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-30",
   "title": "Notification"
  },
  "notification-preference": {
@@ -993,7 +993,7 @@
   "audience": "common",
   "domain": null,
   "done": true,
-  "invariants": 9,
+  "invariants": 8,
   "kind": "atom",
   "models": {
    "als": true,

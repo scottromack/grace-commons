@@ -39,8 +39,7 @@ term's definition chain walked to its end), and the rules that cite a changed
 rule or term of another spec by the cross-spec form or by the possessive
 (`Tamper Evidence's seam`) or a [Marker] link. It prints `nothing` and exits 1
 when the change reaches none of the spec: a change that reaches no rule of a
-composition reopens nothing of it (Scott, 2026-11-03 16:40Z: "A change reopens
-what it reaches, not the page").
+composition reopens nothing of it.
 
 `--standard` exists because the standard set's membership went wrong three
 times in two days, in two readers, after two corrections: a promoted family is
@@ -61,6 +60,19 @@ from pathlib import Path
 # layout.py sits beside this file; `python3 -I cites.py` (pin-count.py runs it so) leaves this folder off sys.path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+import spec_pages  # noqa: E402  (a spec of several pages is read as its pages joined)
+
+def _site(spec: "Spec", line: int) -> str:
+    """`<page>:<line>` of a line of the spec's joined text, on the page it stands on (a spec of one page: its own line)."""
+    page, at = spec_pages.where(spec.path, line)
+    return f"{page.name}:{at}"
+
+
+def _place(spec: "Spec", line: int) -> tuple[int, int]:
+    """Where a line of the joined text stands in the spec's order of pages: (the page's place among them, its line)."""
+    page, at = spec_pages.where(spec.path, line)
+    return spec_pages.pages(spec.path).index(page), at
+
 
 LABEL = re.compile(
     r"^((?:[A-Za-z_][\w'’-]*)(?: [A-Za-z_][\w'’-]*){0,4} [\d½]+(?:\.\d+)?[a-z]?):\s*(.*)$")
@@ -128,6 +140,9 @@ CONTRACT = "execution-contract.md"
 # where the two method documents the tools read sit (unit `library: the files match the tree`)
 CONTRACT_PATH = "library/execution-contract.md"
 GRAMMAR_PATH = "how/GRACE-lang.md"
+# the bonds spec: a root page that cites as a spec does and carries no `migrated` line (its kind pages are read with it, spec_pages.py)
+BONDS = "bonds.md"
+BONDS_PATH = "library/bonds.md"
 # the contract's rules are bold labelled paragraphs, `**Logic confinement 7: Title.** Text`,
 # or bold labelled list items, `- **Conformance 1:** Text`
 CONTRACT_RULE = re.compile(
@@ -163,8 +178,10 @@ def parse_contract(path: Path) -> Spec:
         tm = TOMBSTONE.match(raw.strip()) if in_fence else None
         if tm:
             spec.tombstones.setdefault(tm.group(1), (path, i, raw.strip()[len("Deleted: " + tm.group(1) + ". "):]))
-        m = None if in_fence else CONTRACT_RULE.match(raw.strip())
-        if m:
+        # a rule stands on the page as a bold labelled sentence, or, once it is in controlled English, as a rule
+        # line in a bare fence, as a rule of any other page does
+        m = LABEL.match(raw.strip()) if in_fence else CONTRACT_RULE.match(raw.strip())
+        if m and not tm and not raw.strip().startswith(("NOTE:", "WHY:", "UX:", "PROVISIONAL:")):
             spec.rules[m.group(1)] = i
             spec.text_of[m.group(1)] = m.group(2).replace("**", "")
     return spec
@@ -174,7 +191,7 @@ def parse(path: Path) -> Spec:
     if path.name == CONTRACT:
         return parse_contract(path)
     spec = Spec(path)
-    lines = path.read_text(encoding="utf-8").split("\n")
+    lines = spec_pages.text(path).split("\n")
     in_fence = normative = False
     for i, raw in enumerate(lines, start=1):
         fm = FENCE.match(raw)
@@ -356,13 +373,13 @@ def across(specs: list[Spec], seeds: dict[Path, set[str]]) -> dict[str, list[str
         for label, text in spec.text_of.items():
             for ref in hits(text, spec.path.name):
                 out.setdefault(ref, []).append(
-                    f"{spec.path.name}:{spec.rules[label]}: {label}")
+                    f"{_site(spec, spec.rules[label])}: {label}")
         # a citation in prose carries no obligation and still sends a reader
-        for i, raw in enumerate(spec.path.read_text(encoding="utf-8").split("\n"), start=1):
+        for i, raw in enumerate(spec_pages.text(spec.path).split("\n"), start=1):
             if i in rule_lines:
                 continue
             for ref in hits(raw, spec.path.name):
-                out.setdefault(ref, []).append(f"{spec.path.name}:{i}: (prose)")
+                out.setdefault(ref, []).append(f"{_site(spec, i)}: (prose)")
     return out
 
 
@@ -548,13 +565,13 @@ def into(specs: list[Spec], target: str) -> dict[str, list[str]]:
         for label, text in spec.text_of.items():
             for ref in cited(text, own):
                 out.setdefault(ref, []).append(
-                    f"{spec.path.name}:{spec.rules[label]}: {label}")
+                    f"{_site(spec, spec.rules[label])}: {label}")
         # a citation in prose carries no obligation and still sends a reader
-        for i, raw in enumerate(spec.path.read_text(encoding="utf-8").split("\n"), start=1):
+        for i, raw in enumerate(spec_pages.text(spec.path).split("\n"), start=1):
             if i in rule_lines:
                 continue
             for ref in cited(raw, own):
-                out.setdefault(ref, []).append(f"{spec.path.name}:{i}: (prose)")
+                out.setdefault(ref, []).append(f"{_site(spec, i)}: (prose)")
     return out
 
 
@@ -563,7 +580,7 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
         candidates = paths
     else:
         import layout  # a contract page in a pattern's form is read as a spec, beside the atoms (Contact Layer)
-        candidates = [root / GRAMMAR_PATH, root / CONTRACT_PATH] + sorted([*root.glob("library/atoms/*.md"), *root.glob("library/atoms/*.idd")]) + \
+        candidates = [root / GRAMMAR_PATH, root / CONTRACT_PATH, root / BONDS_PATH] + sorted([*root.glob("library/atoms/*.md"), *root.glob("library/atoms/*.idd")]) + \
                      [root / c for c in layout.RULE_CONTRACTS] + \
                      sorted([*root.glob("library/compositions/*.md"), *root.glob("library/compositions/*.idd")])
     out = []
@@ -573,7 +590,7 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
         text = p.read_text(encoding="utf-8")
         # every atom's page is read, as check.py's gate reads it (an atom drafted `new` carries no `migrated`
         # qualifier); a `.md` page says it is migrated, and the tools never guess it from a fence
-        if p.name not in ("GRACE-lang.md", CONTRACT) and not (p.suffix == ".idd" or MIGRATED.search(text)):
+        if p.name not in ("GRACE-lang.md", CONTRACT, BONDS) and not (p.suffix == ".idd" or MIGRATED.search(text)):
             continue
         spec = parse(p)
         if spec.rules:
@@ -635,7 +652,9 @@ def changed_seeds(root: Path, rev: str, spec: Spec) -> set[str]:
     import layout
     rel = spec.path.relative_to(root).as_posix()
     before, at = layout.found_at(root, rev, rel)
-    now = spec.path.read_text(encoding="utf-8")
+    if spec_pages.parts(spec.path):      # a spec of several pages is read at the commit as its pages joined
+        before, at = spec_pages.text_at(root, rev, rel), rel
+    now = spec_pages.text(spec.path)
     if before is None:
         lines = ["+" + ln for ln in now.split("\n")]
     else:
@@ -646,7 +665,7 @@ def changed_seeds(root: Path, rev: str, spec: Spec) -> set[str]:
         if not line or line[0] not in "+-" or line.startswith(("+++", "---")):
             continue
         body = line[1:].strip()
-        lm = CONTRACT_RULE.match(body) if spec.path.name == CONTRACT else LABEL.match(body)
+        lm = (CONTRACT_RULE.match(body) or LABEL.match(body)) if spec.path.name == CONTRACT else LABEL.match(body)
         if lm and lm.group(1) in spec.rules:
             seeds.add(lm.group(1))
         dm = TERM_DECL.match(body)
@@ -673,23 +692,23 @@ def reach(root: Path, rev: str, target: Path) -> list[str] | None:
         return None
     seeds_by_path = {s.path: expanded(s, changed_seeds(root, rev, s)) for s in corpus}
     mine = seeds_by_path[spec.path]
-    held: dict[str, int] = {}
+    held: dict[str, tuple[int, int]] = {}
     for seed in mine:
         if seed.startswith("`"):
             if seed.strip("`") in spec.terms and seed.strip("`") not in CATEGORY_NAMES:
-                held[f"Term {seed.strip('`')}"] = spec.terms[seed.strip("`")][0]
+                held[f"Term {seed.strip('`')}"] = _place(spec, spec.terms[seed.strip("`")][0])
         else:
-            held[seed] = spec.rules[seed]
+            held[seed] = _place(spec, spec.rules[seed])
     for holder in reopened_by(spec, mine):
-        held[holder] = spec.rules.get(holder) or spec.terms[holder.strip("`")][0]
+        held[holder] = _place(spec, spec.rules.get(holder) or spec.terms[holder.strip("`")][0])
         if holder.startswith("`"):
             held[f"Term {holder.strip('`')}"] = held.pop(holder)
-    prefix = f"{spec.path.name}:"
+    names = {p.name: i for i, p in enumerate(spec_pages.pages(spec.path))}
     for sites in across(corpus, seeds_by_path).values():
         for site in sites:
-            if site.startswith(prefix) and not site.endswith(": (prose)"):
-                _, line, label = site.split(":", 2)
-                held[label.strip()] = int(line)
+            name, line, label = site.split(":", 2) if not site.endswith(": (prose)") else (None, None, None)
+            if name in names:
+                held[label.strip()] = (names[name], int(line))
     return [label for label, _ in sorted(held.items(), key=lambda kv: (kv[1], kv[0]))]
 
 
@@ -705,7 +724,7 @@ def report(spec: Spec, seeds: set[str]) -> int:
     for holder in sorted(reopened):
         where = spec.rules.get(holder) or spec.terms.get(holder.strip("`"), (0, ""))[0]
         via = ", ".join(sorted(reopened[holder]))
-        print(f"  {rel}:{where}: {holder} rests on {via}")
+        print(f"  {_site(spec, where) if where else rel + ':0'}: {holder} rests on {via}")
     return len(reopened)
 
 
@@ -865,7 +884,7 @@ def run(root: Path, argv: list[str]) -> int:
         migrated = {spec_name(s.path) for s in corpus}
         counts: dict[str, int] = {}
         for spec in corpus:
-            for i, raw in enumerate(spec.path.read_text(encoding="utf-8").split("\n"), start=1):
+            for i, raw in enumerate(spec_pages.text(spec.path).split("\n"), start=1):
                 for m in CROSS_REF.finditer(raw):
                     target = m.group(1)
                     if f"{m.group(1)} {m.group(2)}" in spec.rules:

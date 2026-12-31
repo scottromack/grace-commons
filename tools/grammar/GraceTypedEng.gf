@@ -1,0 +1,294 @@
+-- The English of GraceTyped: each tree prints as the line or the rule it parses from, token by token
+-- (tools/grammar/grammar.py's tokenizer reads both sides). The page's own names are not here: they are
+-- the constants of GraceTypedLex, written from the page's declarations by tools/grammar/typed.py.
+concrete GraceTypedEng of GraceTyped = {
+  param
+    Alone = Said | NotSaid ;
+    Says = Both | RuleOnly | FindOnly ;     -- the ways a page says a statement over a history: as a rule, as what an auditor finds, or either
+    Kind = Gives | Replaces ;     -- how a verb of a set says its record: `give the list ...`, `replace the list's name with ...`      -- whether a field may be said with no record beside it (see mkRefFld)
+
+  lincat
+    Wd, Gw, Nm = Str ;
+    [Wd], [Gw], [Nm] = Str ;
+    Sx, [Sx], Rc, [Rc] = Str ;
+    Line, KindV, RoleV, Sw, [Sw], Snake, [Snake], Arm, [Arm], Rf, [Rf], Actr, [Actr], Cl, [Cl], FldE, [FldE] = Str ;
+    Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
+    Rule, Run, Chk, Hst, Hist = Str ;
+    Stm = { rule : Str ; find : Str ; says : Says } ;
+    Act, Rec, Actor, Bnd = Str ;
+    Rsn, Vs, Cit, [Cit], Trm = Str ;
+    Fld = { sg : Str ; pl : Str ; sn : Str ; alone : Alone } ;
+    Inp, Rfs, Pay, Mode, Ref, Val, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
+    Cnd, Eff, Src = Str ;
+    Verb = { s : Str ; k : Kind } ;
+    FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
+    Gi, [Gi], Gp, [Gp], Gd, [Gd], Mb, [Mb], Ps, Pw, Pp, Qp, [Qp], Qs, Bd, Bq, [Bq], Nc, [Nc], Ci, [Ci] = Str ;
+    Nj, [Nj], Ft, Fy, Fl, Fo, Fw, Na, [Na], ArC, [ArC] = Str ;
+
+  oper
+    -- a field's two numbers: the plural is the last word with an s ("whose names differ"), and it is said here once
+    -- sn is the same field said as a signature's input is (list_id)
+    -- A field may be said with no record beside it (a signature's answer, a rule that takes, allocates or reuses one) only where it
+    -- is the field of the record that an Identity line identifies by it alone. A record that holds it as a reference says it
+    -- with its owner and nowhere else (mkRefFld), so the phrase that says it bare has no tree for that field and one for the other's.
+    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said } ;
+    mkRefFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid } ;
+    bareOnly : { sg : Str ; pl : Str ; sn : Str ; alone : Alone } -> Str -> Str = \f, s -> case f.alone of { Said => s ; NotSaid => variants {} } ;
+    -- a stored field said with its owner, and the list of the fields an answer carries
+    owned : Str -> Str -> Str = \r, f -> "the" ++ r ++ "'s" ++ f ;
+    and2 : Str -> Str -> Str = \x, y -> x ++ "AND" ++ y ;
+    and3 : Str -> Str -> Str -> Str = \x, y, z -> x ++ "," ++ y ++ "AND" ++ z ;
+    and4 : Str -> Str -> Str -> Str -> Str = \w, x, y, z -> w ++ "," ++ x ++ "," ++ y ++ "AND" ++ z ;
+
+  lin
+    -- ---------------------------------------------------------------- words and names
+    GwWord w = w ;
+    GwComma = "," ;
+    MkNm ws = ws ;
+    BaseWd w = w ;
+    ConsWd w ws = w ++ ws ;
+    BaseGw w = w ;
+    ConsGw w ws = w ++ ws ;
+    BaseNm n = n ;
+    ConsNm n ns = n ++ "," ++ ns ;
+
+    -- ---------------------------------------------------------------- the lines of a fixed form
+    -- the entry: the lines of one entry are told apart by the token ¶
+    EntryOf h k es = h ++ "¶" ++ "Kind" ++ ":" ++ k ++ "¶" ++ es ;
+    EntryKind h k = h ++ "¶" ++ "Kind" ++ ":" ++ k ;
+    EntryOp h s = h ++ "¶" ++ "Kind" ++ ":" ++ "Operation" ++ "¶" ++ s ;
+    H3 n = "###" ++ n ;
+    H4 n = "####" ++ n ;
+    KType = "Type" ;
+    KField = "Field" ;
+    KMember = "Member" ;
+    KParameter = "Parameter" ;
+    EFieldOf n = "Field" ++ "of" ++ ":" ++ n ;
+    EMemberOf n = "Member" ++ "of" ++ ":" ++ n ;
+    ERole r = "Role" ++ ":" ++ r ;
+    ROutcome = "Outcome" ;
+    RRejection = "Rejection" ;
+    RScope = "Scope" ;
+    EProj w = "Projection" ++ ":" ++ w ;
+    SxOf w = w ;
+    BaseSx a b = a ++ "_" ++ b ;
+    ConsSx a as = a ++ "_" ++ as ;
+    EProjSn ws = "Projection" ++ ":" ++ ws ;
+    BaseELn e = e ;
+    ConsELn e es = e ++ "¶" ++ es ;
+    SwOf w = w ;
+    BaseSw w = w ;
+    ConsSw w ws = w ++ "_" ++ ws ;
+    MkSnake ws = ws ;
+    BaseSnake s = s ;
+    ConsSnake s ss = s ++ "," ++ ss ;
+    SigOf c a r = c ++ "¶" ++ a ++ "¶" ++ r ;
+    SigNoRefuses c a = c ++ "¶" ++ a ;
+    SigCall s ss = s ++ "(" ++ ss ++ ")" ;
+    SigCall0 s = s ++ "(" ++ ")" ;
+    MkSnakeOpt ws = "optional" ++ ws ;
+    SigAnswers as = "answers" ++ as ;
+    ArmMem m = m ;
+    ArmFld r f = bareOnly f (variants { f.sn ; f.sg }) ;           -- list_id, and the older spelling: list id
+    ArmCall m r fl = m ++ "(" ++ fl ++ ")" ;
+    ArmSet m v = m ++ "(" ++ v ++ ")" ;
+    ArmRec r s = s ;
+    ArmRecCall r s fl = s ++ "(" ++ fl ++ ")" ;
+    ArmEveryRec r s = "every" ++ s ;
+    ArmEveryFld r f = bareOnly f ("every" ++ variants { f.sn ; f.sg }) ;
+    ArmEveryCall r s fl = "every" ++ s ++ "(" ++ fl ++ ")" ;
+    ArmCite c = c ;
+    ArmCiteCall m cs = m ++ "(" ++ cs ++ ")" ;
+    ArmTrm t = t ;
+    BaseCit c = c ;
+    ConsCit c cs = c ++ "," ++ cs ;
+    FlOf r f = variants { f.sn ; f.sg } ;             -- user_name, and the older spelling: user name
+    BaseFlE r a = a ;
+    ConsFlE r a as = a ++ "," ++ as ;
+    BaseArm a = a ;
+    ConsArm a as = a ++ "|" ++ as ;
+    SigRefuses rs = "refuses" ++ rs ;
+    RfOf w = w ;
+    BaseRf r = r ;
+    ConsRf r rs = r ++ "|" ++ rs ;
+    LNeed k cs = "Term" ++ "need" ++ k ++ ":" ++ cs ;
+    LOffer k cs = "Term" ++ "offer" ++ k ++ ":" ++ cs ;
+    ClKey ns = "key" ++ ns ;
+    ClPairs ns = "pairs" ++ ns ;
+    ClCarried ns = "carried" ++ "by" ++ ns ;
+    ClEnds ns = "ends" ++ ns ;
+    ClCalls ns = "calls" ++ ns ;
+    BaseCl c = c ;
+    ConsCl c cs = c ++ ";" ++ cs ;
+    LActors as = "Term" ++ "actors" ++ ":" ++ as ;
+    ActrOf n = n ;
+    ActrAlso n m = n ++ "(" ++ "also" ++ ":" ++ m ++ ")" ;
+    ActrAlsoMany n m ms = n ++ "(" ++ "also" ++ ":" ++ m ++ "," ++ ms ++ ")" ;
+    BaseActr a = a ;
+    ConsActr a as = a ++ ";" ++ as ;
+    LRecords n g fs = "Term" ++ "records" ++ ":" ++ n ++ "—" ++ g ++ "CARRYING" ++ fs ;
+    LRecordsGloss n g = "Term" ++ "records" ++ ":" ++ n ++ "—" ++ g ;
+    RcGloss n g = n ++ "—" ++ g ;
+    RcCarry n g fs = n ++ "—" ++ g ++ "CARRYING" ++ fs ;
+    BaseRc a b = a ++ ";" ++ b ;
+    ConsRc a as = a ++ ";" ++ as ;
+    LRecordsMany rs = "Term" ++ "records" ++ ":" ++ rs ;
+    FldOf n = n ;
+    BaseFldE a b = a ++ "and" ++ b ;
+    ConsFldE a as = a ++ "," ++ as ;
+    LVerbs ns = "Term" ++ "record" ++ "verbs" ++ ":" ++ ns ;
+    LValueSets n rs = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "=" ; "—" } ++ rs ;
+    LValueSetsNote n rs g = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "=" ; "—" } ++ rs ++ ";" ++ g ;
+    LBounds n g = "Term" ++ "bounds" ++ ":" ++ n ++ "(" ++ g ++ ")" ;
+    LCited ns src = "Term" ++ "cited" ++ ":" ++ ns ++ ":" ++ src ;
+
+    -- ---------------------------------------------------------------- several parts on one line
+    FtHolder = "holder" ; FtSpan = "span" ; FtKeep = "keep" ; FtTamper = "tamper" ; FtSubject = "subject" ; FtScope = "scope" ;
+    FyTakes = "takes" ; FyCarries = "carries" ;
+    FlWrites = "writes" ; FlRecords = "records" ; FlAnswering = "answering" ; FlPlaces = "places" ; FlControls = "controls" ;
+    FoOnEnd = "on" ++ "end" ; FoRuns = "runs" ; FoAfter = "after" ;
+    FwCase = "case" ; FwRow = "row" ; FwReach = "reach" ; FwStream = "stream" ; FwOrder = "order" ;
+    ClTyped f n = f ++ n ;
+    ClTypedList f ns = f ++ ns ;
+    ClList f ns = f ++ ns ;
+    ClOneAction f n = f ++ n ;
+    ClWords f n = f ++ n ;
+    NaOf n = n ;
+    NaSn ss = ss ;
+    BaseNa a = a ;
+    ConsNa a as = a ++ "," ++ as ;
+    ClArms as = "arms" ++ as ;
+    ArCall a as = a ++ ":" ++ as ;
+    BaseArC c = c ;
+    ConsArC c cs = c ++ "/" ++ cs ;
+    ClArmsPer cs = "arms" ++ cs ;
+
+    GiWord w = w ; GiComma = "," ; GiSemi = ";" ; GiColon = ":" ; GiDash = "—" ;
+    BaseGi g = g ; ConsGi g gs = g ++ gs ;
+    GpWord w = w ; GpComma = "," ; GpGroup gs = "(" ++ gs ++ ")" ;
+    BaseGp g = g ; ConsGp g gs = g ++ gs ;
+    GdWord w = w ; GdComma = "," ; GdDash = "—" ;
+    BaseGd g = g ; ConsGd g gs = g ++ gs ;
+    MbOne w = w ;
+    MbMany w ws = w ++ ws ;
+    MbSn ss = ss ;
+    BaseMb m = m ;
+    ConsMb m ms = m ++ "|" ++ ms ;
+    PsOf n ms = n ++ variants { "=" ; "—" } ++ ms ;
+    PsNoted n ms gs = n ++ variants { "=" ; "—" } ++ ms ++ "—" ++ gs ;
+    PwOf gs = gs ;
+    PpS p = p ;
+    PpW p = p ;
+    QpSemi p = ";" ++ p ;
+    QpDot p = "." ++ p ;
+    QsSemi p = ";" ++ p ;
+    QsDot p = "." ++ p ;
+    BaseQp a b = a ++ b ;
+    ConsQp a as = a ++ as ;
+    LSets2 a b = "Term" ++ "value" ++ "sets" ++ ":" ++ a ++ b ;
+    LSetsW2 a b = "Term" ++ "value" ++ "sets" ++ ":" ++ a ++ b ;
+    LSetsN a bs = "Term" ++ "value" ++ "sets" ++ ":" ++ a ++ bs ;
+    LSetsW1 a = "Term" ++ "value" ++ "sets" ++ ":" ++ a ;
+    BdBare n = n ;
+    BdNote n gs = n ++ "(" ++ gs ++ ")" ;
+    BqSemi b = ";" ++ b ;
+    BqComma b = "," ++ b ;
+    BaseBq b = b ; ConsBq b bs = b ++ bs ;
+    LBounds1 n = "Term" ++ "bounds" ++ ":" ++ n ;
+    LBoundsN b bs = "Term" ++ "bounds" ++ ":" ++ b ++ bs ;
+    NcOf n = n ;
+    NcSn ss = ss ;
+    BaseNc n = n ; ConsNc n ns = n ++ "," ++ ns ;
+    CiNames ns o = ns ++ ":" ++ o ;
+    CiWords gs = gs ;
+    BaseCi a b = a ++ "." ++ b ;
+    ConsCi a as = a ++ "." ++ as ;
+    LCitedMany cs = "Term" ++ "cited" ++ ":" ++ cs ;
+    LCitedW1 gs = "Term" ++ "cited" ++ ":" ++ gs ;
+    LRecordsNone n = "Term" ++ "records" ++ ":" ++ n ;
+    EWirePinned = "Wire" ++ ":" ++ "pinned" ;
+    EParamOf n = "Parameter" ++ "of" ++ ":" ++ n ;
+    NjOf n = n ;
+    BaseNj a b = a ++ "AND" ++ b ;
+    ConsNj a as = a ++ "," ++ as ;
+    EParamOfMany ns = "Parameter" ++ "of" ++ ":" ++ ns ;
+    EMemberOfMany ns = "Member" ++ "of" ++ ":" ++ ns ;
+
+    -- ---------------------------------------------------------------- the rule, in four places
+    PRun x = x ;
+    PChk x = x ;
+    PHst x = x ;
+    PHist x = x ;
+
+    RDo a m c e = c ++ a ++ "MUST" ++ e ;
+    CNone m a = "" ;
+    CIf m a c = "IF" ++ c ++ "THEN" ;
+    ERefuse m a r = "answer" ++ r ;
+    EAnswer m a p = "answer" ++ p ;
+    ESet m a v r f s = case v.k of { Gives => v.s ++ "the" ++ r ++ "the" ++ f.sg ++ s ; Replaces => v.s ++ owned r f.sg ++ "with" ++ s } ;
+    ETakeOut m a r = "take" ++ "out" ++ "the" ++ r ;
+    ENoWrite m a = "NOT" ++ "write" ;
+    VGive = { s = "give" ; k = Gives } ;
+    VReplace = { s = "replace" ; k = Replaces } ;
+    SHost m a r = "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
+    SVal m a r v = v ;
+
+    BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ "a" ++ r ++ "by" ++ variants { owned r f.sg ; "the" ++ f.sg } ;    -- the record's own field, or the field with no owner said
+    BCarry r fa = "EVERY" ++ r ++ "MUST" ++ "carry" ++ fa ;
+    BNoTake a r f ac = bareOnly f (a ++ "MUST" ++ "NOT" ++ "take" ++ "a" ++ f.sg ++ "from" ++ ac) ;
+
+    HAllocate ac r f a = bareOnly f (ac ++ "MUST" ++ "allocate" ++ "the" ++ f.sg ++ "for" ++ a ++ "at" ++ "the" ++ "atom" ++ "'s" ++ "seam") ;
+    HNoReuse ac r f = bareOnly f (ac ++ "MUST" ++ "NOT" ++ "reuse" ++ "a" ++ f.sg) ;
+
+    HRule x = case x.says of { FindOnly => variants {} ; _ => x.rule } ;
+    HFind ac x = case x.says of { RuleOnly => variants {} ; _ => ac ++ "MUST" ++ "find" ++ x.find } ;
+    SNoTwo r f = { rule = "a" ++ f.sg ++ "MUST" ++ "NOT" ++ "name" ++ "two" ++ r ++ "records" ;
+                   find = "no" ++ "two" ++ r ++ "records" ++ "sharing" ++ "a" ++ f.sg ++ "across" ++ "the" ++ "committed" ++ "versions" ; says = Both } ;
+    SSame r f = { rule = "a" ++ r ++ "'s" ++ f.sg ++ "MUST" ++ "NOT" ++ "change" ++ "between" ++ "two" ++ "versions" ++ "of" ++ "the" ++ r ;
+                  find = "every" ++ r ++ "'s" ++ f.sg ++ "the" ++ "same" ++ "in" ++ "every" ++ "version" ++ "of" ++ "the" ++ r ; says = Both } ;
+    SNoChange r f = { rule = "an" ++ "action" ++ "MUST" ++ "NOT" ++ "change" ++ "a" ++ r ++ "'s" ++ f.sg ; find = "" ; says = RuleOnly } ;
+    SStays r f = { rule = "a" ++ f.sg ++ "a" ++ "deleted" ++ r ++ "carried" ++ "MUST" ++ "NOT" ++ "name" ++ "a" ++ r ++ "again" ; find = "" ; says = RuleOnly } ;
+    SKeep r d f g = { rule = "" ; says = FindOnly ;
+                      find = "across" ++ "two" ++ "successive" ++ "versions" ++ "of" ++ "a" ++ r ++ "whose" ++ d.pl ++ "differ" ++ "," ++ "the" ++ f.sg ++ "and" ++ "the" ++ g.sg ++ "unchanged" } ;
+    SAfter r = { rule = "" ; says = FindOnly ;
+                 find = "no" ++ r ++ "record" ++ "in" ++ "a" ++ "version" ++ "that" ++ "follows" ++ "a" ++ "version" ++ "that" ++ "deleted" ++ "the" ++ r } ;
+    SRepeat r f = { rule = "" ; says = FindOnly ;
+                    find = "no" ++ "two" ++ "successive" ++ "versions" ++ "of" ++ "a" ++ r ++ "that" ++ "carry" ++ "one" ++ f.sg ++ "," ++ "neither" ++ "of" ++ "which" ++ "deleted" ++ "the" ++ r } ;
+    SCarries r fs = { rule = "" ; says = FindOnly ; find = "EVERY" ++ r ++ "carrying" ++ fs } ;
+
+    -- ---------------------------------------------------------------- the references
+    Bare = "" ;
+    Carried = "" ;
+    RBare a i = "the" ++ i ;
+    RCarried a i = "the" ++ i ++ "the" ++ "call" ++ "carries" ;
+    VRef m a x = x ;
+    VStored m a r f = owned r f.sg ;
+    VBlank m a = "blank" ;
+    VBound m a b = "the" ++ b ;
+
+    -- ---------------------------------------------------------------- the condition
+    OEq = "EQUALS" ;
+    ONeq = "DOES" ++ "NOT" ++ "EQUAL" ;
+    OExc = "EXCEEDS" ;
+    ONexc = "DOES" ++ "NOT" ++ "EXCEED" ;
+    CmpOf m a x o y = x ++ o ++ y ;
+    CCmp m a c = c ;
+    CAnd m a c t = c ++ "AND" ++ t ;
+    ConjOf m a c = c ;
+    BaseConj m a x = x ;
+    ConsConj m a x xs = x ++ "AND" ++ xs ;
+    COr m a c t = c ++ "OR" ++ t ;
+    DisjOf m a c = c ;
+    BaseDisj m a x = x ;
+    ConsDisj m a x xs = x ++ "OR" ++ xs ;
+    CExists m a r x = "a" ++ r ++ "EXISTS" ++ "for" ++ x ;
+    CNoExists m a r x = "no" ++ r ++ "EXISTS" ++ "for" ++ x ;
+
+    -- ---------------------------------------------------------------- lists of fields
+    FaOf r f = f.sg ;
+    BaseFaE r a b = a ++ "and" ++ b ;
+    ConsFaE r a as = a ++ "," ++ as ;
+    FaaOf r f = f.sg ;
+    BaseFaaE r a b = a ++ "AND" ++ b ;
+    ConsFaaE r a as = a ++ "," ++ as ;
+}

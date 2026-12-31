@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The time-model printer: from an atom's resolved rules, an Alloy 6 model of its records over time, with the rules
 that compare states across time stated as temporal assertions (unit `proof: generated Alloy 6 time models catch Task's
-three missed twins`, Scott 2026-12-06 11:55 to 11:56 PM Central: "yes"). Nothing in the model is written by hand: every
+three missed twins`). Nothing in the model is written by hand: every
 signature, step and assertion is printed from the page's own lines, and a rule or phrase the printer has no form for is
 reported, never filled in.
 
@@ -493,6 +493,18 @@ def supplied_fields(shapes) -> list[str]:
     return out
 
 
+def value_set_members(terms: dict[str, str]) -> dict[str, str]:
+    """The members the `Term value sets` line gives a name: `{name: "a | b | c"}` (a set's note after its members is no member). A declaration
+    is said once (unit `spec-first: a declaration is said once, first on List, Credential and Task`): a set's members stand there, and its own
+    Term line says what it is; `Printer.listed` gives the readers that take a set's members from the front of its Term line the line they read."""
+    out: dict[str, str] = {}
+    for part in re.split(r"(?:;|\.)\s+(?=[a-z][A-Za-z ]+ (?:=|\u2014) )", terms.get("value sets", "").rstrip(".")):
+        m = re.match(r"\s*([a-z][a-z ]*?) (?:=|\u2014) (.*)", part)
+        if m and "|" in m.group(2).split(" \u2014 ")[0].split(";")[0]:
+            out[m.group(1)] = m.group(2).split(" \u2014 ")[0].split(";")[0].strip().rstrip(".")
+    return out
+
+
 class Printer:
     def __init__(self, page: Path):
         self.page = page
@@ -507,6 +519,7 @@ class Printer:
             m = re.match(r"^Term ([^:]+): (.*)$", line)
             if m:
                 self.terms[m.group(1).strip()] = m.group(2)
+        self.vsets = value_set_members(self.terms)
         self.group = json.loads(self._run("group.py", "--json"))
         resolved = json.loads(self._run("resolve.py", "--json"))
         self.shapes = {r["label"]: r for r in resolved}
@@ -515,6 +528,14 @@ class Printer:
                        "fields left free": []}
 
     _cache: dict = {}
+
+    def listed(self, name: str) -> str:
+        """A name's Term line with its members in front (`active | rotated | revoked \u2014 the value a credential stores.`): the line as it stands where it
+        lists them, else the `Term value sets` line's members put in front of what the Term line says (or alone, where the page has no such line)."""
+        text = self.terms.get(name, "")
+        if "|" not in re.split(r" \u2014 ", text)[0] and name in self.vsets:
+            return self.vsets[name] + (" \u2014 " + text if text else ".")
+        return text
 
     def _run(self, tool: str, *args: str) -> str:
         # group.py and resolve.py read the page alone, so one page is read once per process (the plants reprint it)
@@ -2761,7 +2782,7 @@ class Printer:
                 for x in self.shapes.get(e["label"], {}).get("shapes", []):
                     if x["shape"] == "member" and (x.get("detail") or {}).get("sets"):
                         mfield = x["detail"]["sets"]
-        members = [m.strip() for m in re.split(r" — ", self.terms.get(mfield or "", ""))[0].split("|")] if mfield else []
+        members = [m.strip() for m in re.split(r" — ", self.listed(mfield or ""))[0].split("|")] if mfield else []
         if not members or not all(re.fullmatch(r"[a-z]+", m) for m in members):
             return None
         return act, mfield, members
@@ -2863,7 +2884,7 @@ class Printer:
         mems = members + no_stored
 
         def list_term(t: str) -> list[str]:
-            return [x.strip() for x in re.split(r" — ", self.terms.get(t, ""))[0].split("|")]
+            return [x.strip() for x in re.split(r" — ", self.listed(t))[0].split("|")]
 
         props = list_term("property")
         terminals = list_term("terminal field")
@@ -3313,7 +3334,7 @@ class Printer:
                         mfield = x["detail"]["sets"]
         if not mfield:
             return None
-        members = [m.strip() for m in re.split(r" — ", self.terms.get(mfield, ""))[0].split("|")]
+        members = [m.strip() for m in re.split(r" — ", self.listed(mfield))[0].split("|")]
         terminals = [m.strip() for m in re.split(r" — ", term)[0].split("|")]
         stamps = [m.strip() for m in re.split(r" — ", stamp)[0].split("|")]
         if not all(re.fullmatch(r"[a-z]+", m) for m in members) or not set(terminals) < set(members):
@@ -3647,7 +3668,7 @@ class Printer:
         L.append("fact transitions { always (" + "\n  or ".join(trans) + ") }")
         L.append("")
         checks = []
-        term_of = lambda t: [x.strip() for x in re.split(r" — ", self.terms.get(t, ""))[0].split("|")]  # noqa: E731
+        term_of = lambda t: [x.strip() for x in re.split(r" — ", self.listed(t))[0].split("|")]  # noqa: E731
         for kind, lab, arg, t in over_time:
             L.append(f"-- {lab}: {t}")
             a = None
@@ -3846,7 +3867,7 @@ class Printer:
         if not act or not mfield:
             return None
         # `Term status: active | recalled | transferred, in force, withdrawn ...`: the members, before the gloss
-        members = [m.strip().split(",")[0].strip() for m in re.split(r" — ", self.terms.get(mfield, ""))[0].split("|")]
+        members = [m.strip().split(",")[0].strip() for m in re.split(r" — ", self.listed(mfield))[0].split("|")]
         terminals = self.term_members(f"terminal {mfield}")
         if not all(re.fullmatch(r"[a-z]+", m) for m in members) or not terminals or not set(terminals) < set(members):
             return None
@@ -3854,7 +3875,7 @@ class Printer:
 
     def term_members(self, term: str) -> list[str]:
         """A Term listing members, `a | b` or `a or b`, before its gloss."""
-        t = re.split(r" — ", self.terms.get(term, ""))[0]
+        t = re.split(r" — ", self.listed(term))[0]
         return [x.strip() for x in re.split(r"\s*\|\s*|\s+or\s+", t) if x.strip()]
 
     def handoff_forms(self, record: str, key: str, mfield: str, members: list[str]) -> list:
@@ -4453,7 +4474,7 @@ class Printer:
         [Revoke]`, `Term stored terminal: accepted | declined | revoked`, `Term resolution field: ...`): (the member
         field, every member, the stored terminals, the resolving actions, the resolution fields), else None. No
         earlier page has Term resolving write, so they print as before."""
-        rw, st, rf = (self.terms.get(x, "") for x in ("resolving write", "stored terminal", "resolution field"))
+        rw, st, rf = (self.listed(x) for x in ("resolving write", "stored terminal", "resolution field"))
         acts = re.findall(r"\[([^\]]+)\]", re.split(r" — ", rw)[0])
         if not acts or not st or not rf or any(a not in self.group for a in acts):
             return None

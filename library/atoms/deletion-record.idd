@@ -16,6 +16,8 @@ audience: common
 
 Deletion Record keeps the permanent record that one record was destroyed, and under what authority. When a pattern purges a record at the end of its retention, or erases it on a person's request, it records a deletion record in the same transaction: which record (its id and the pattern it belonged to), when it was destroyed, under what authority (the kind — a retention purge, an erasure request or a kind the deployment declares — and a reference to the deciding record), who carried it out, and the key values the call supplies (each the word of a key the destroyed record carried, such as an attestation id, and its value). The deletion record keeps none of the destroyed record's content, so it can be kept forever. A key the destroyed record carried is a reference to another pattern's record, not content of its own, so a reader who follows that reference from the deletion record, by the bond that pairs its key word with the other pattern ([Bonds](../bonds.md), Term foreign key), still reaches the record it named, or, where that record was destroyed too, its deletion record. Anything that still names the destroyed id — an index entry, a seal (a tamper-evidence pattern's permanent record of a record set's fingerprint), a composing pattern's own records — finds, by [Read Deletion Record], *destroyed at this instant under this authority* instead of *not found*. The atom does not delete anything itself, does not decide whether a destruction is lawful and does not weigh an erasure request against a retention obligation; those belong to the patterns that compose it.
 
+*Also known as: an erasure record, a deletion receipt, a right-to-erasure record, a data destruction log.*
+
 <details markdown="block">
 <summary>WHY</summary>
 
@@ -64,11 +66,12 @@ State 3: The atom MUST NOT remove a deletion record from the database.
 State 4: A deletion record MUST NOT carry a field beside destroyed pattern, destroyed id, destruction instant, authority kind, authority reference, actor reference and key values.
 ```
 
-Term authority kind: retention-purge | erasure-request | a deployment kind — the ground on which the record was destroyed: a [Retention Purge] where its retention ended, an [Erasure Request] where a person asked to erase it, or a deployment kind; an [Authority Kind].
+Term authority kind: the ground on which the record was destroyed: a [Retention Purge] where its retention ended, an [Erasure Request] where a person asked to erase it, or a deployment kind; an [Authority Kind].
 
 #### Deletion Record
 
 Kind: Type
+Projection: deletion_record
 
 #### Destroyed Id
 
@@ -246,7 +249,7 @@ Kind: Operation
 
 ```
 read_deletion_record(destroyed_pattern, destroyed_id)
-  answers the deletion record | none
+  answers deletion_record | none
   refuses invalid-request
 ```
 
@@ -516,13 +519,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment; a composing pattern; a caller; a guard; an auditor; the database; a deletion record; a write; an action; a call; a string input; an opaque reference; an override; a bound.
 
-Term records: deletion record — the record that one record was destroyed, carrying destroyed pattern, destroyed id, destruction instant, authority kind, authority reference, actor reference and key values.
+Term records: deletion record — the record that one record was destroyed.
 
 Term record verbs: name, commit, gate, identify, share, interpret, carry, offer, remove, supply, declare, override, record, stamp, answer, read, write, order, fall, change, refuse, accept, stand, call, own, confirm, judge, compose, weigh, delete, attest, seal, purge, compare, trim, normalize, case-fold, find, hold, list.
 
 Term value sets: authority kind = retention-purge | erasure-request | a deployment kind.
 
-Term bounds: reference cap (the longest reference, key word or key value's value an action accepts); pattern name cap (the longest destroyed pattern an action accepts); key value cap (the most key values [Record Destruction] accepts in one call).
+Term bounds: reference cap, pattern name cap, key value cap.
 
 Term cadences: empty.
 

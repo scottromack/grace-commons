@@ -26,5 +26,5 @@ Buttons   Primary px-6 py-3 text-base font-medium rounded-lg; secondary px-4 py-
 Forms     Label above field, one column, max-w-md.
 Rules     Prefer whitespace over borders. Consistency beats precision.
 
-Source: Scott's Cognatix type and spacing system (demos/multi-party-approval/VisualDesignSystem.md)
-and the .raised surface of inkset.css, as the Next render of Beacon uses them. Scott, 2026-11-19.
+Source: the Cognatix type and spacing system (demos/multi-party-approval/VisualDesignSystem.md)
+and the .raised surface of inkset.css, as the Next render of Beacon uses them. 2026-11-19.

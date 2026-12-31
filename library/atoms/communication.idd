@@ -86,6 +86,7 @@ Term withdrawn: the status of a communication taken back as logged by mistake �
 One exchange between the business and people outside the business: recorded by [Record], changed by [Change], stood in [Withdrawn] by [Withdraw]; never removed by the atom.
 
 Kind: Type
+Projection: communication
 
 #### Communication Id
 
@@ -709,13 +710,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); the implementation; the business caller; a composing pattern; the database; a communication; a detail action; a keyed action; a writing action; a history action; an auditor.
 
-Term records: communication — one exchange between the business and people outside the business, carrying communication id, medium, occurred instant, outside participants, inside participants, item references and status, and where the call gave them, direction, summary and outcome.
+Term records: communication — one exchange between the business and people outside the business.
 
 Term record verbs: identify, allocate, take, reuse, own, normalize, compare, carry, stand, remove, supply, declare, record, answer, set, change, write, find, read, send, hold, detect, link, tell, check, bound, destroy, seal, keep.
 
-Term value sets: detail action, keyed action and writing action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — active | withdrawn; direction — inbound | outbound; action rejection — invalid-medium | invalid-occurred-instant | invalid-outside-participants | invalid-inside-participants | invalid-direction | invalid-summary | invalid-item-references | invalid-outcome | not-known | not-active | storage-failure.
+Term value sets: status = active | withdrawn; direction = inbound | outbound; action rejection = invalid-medium | invalid-occurred-instant | invalid-outside-participants | invalid-inside-participants | invalid-direction | invalid-summary | invalid-item-references | invalid-outcome | not-known | not-active | storage-failure.
 
-Term bounds: string cap (the bound on the length of a communication id, a person reference, an item reference, a medium, an outcome and a summary in Unicode code points, 1,024 where a deployment declares none); clock allowance (the margin a deployment declares between a caller's clock and the seam's, 1 second where a deployment declares none).
+Term bounds: string cap, clock allowance.
 
 Term cadences: empty.
 

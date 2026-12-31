@@ -111,8 +111,8 @@ def other_records(lx) -> dict[str, tuple[str, list[str]]]:
     actor, `Field of: Actor`, identified by the actor id, Identity 10), none of whose fields is kept one per <noun>."""
     rows = {f for fs in per_rows(lx).values() for f in fs}
     out: dict[str, tuple[str, list[str]]] = {}
-    for owner in sorted(set(lx.field_of.values())):
-        fs = [f for f, o in lx.field_of.items() if o == owner]
+    for owner in sorted({o for os_ in lx.fields_of.values() for o in os_}):
+        fs = [f for f, os_ in lx.fields_of.items() if owner in os_]
         key = lx.identities.get(owner.lower())
         if key in fs and not set(fs) & rows:
             out[owner] = (key, fs)

@@ -583,7 +583,7 @@ def check_r_synthetic(problems: list[str]) -> None:
         elif want is not None and want not in codes:
             problems.append(f"R-ledger: {name} should fire {want}; got {sorted(codes) or 'nothing'}")
 # ── The models folder: a pattern's models, found where they sit ───────────── #
-# Scott, 2026-11-13, ruling 6: the models (the model, its twins, their
+# The models (the model, its twins, their
 # configurations) sit in one models folder inside atoms/ and one inside
 # compositions/. C-model-missing, C-twin-missing, M-model-name, M-model-unnamed
 # and M-model-misplaced read a spec's models there, and M-stray-directory lets
@@ -703,7 +703,7 @@ def check_pattern_ids_synthetic(problems: list[str]) -> int:
 
 
 # ── Y-pattern-not-page, pinned synthetically ──────────────────────────────── #
-# A pattern is not a page (unit `library: a pattern is not a page`, Scott 2026-11-15): the
+# A pattern is not a page (unit `library: a pattern is not a page`): the
 # check reports `page` said of a pattern in its prose, and passes a root page, a page of the
 # site or of results, GitHub Pages, a screen in an example, the verb, and every dated entry.
 def check_pattern_not_page_synthetic(problems: list[str]) -> int:
@@ -815,7 +815,7 @@ def check_typed_counts_synthetic(problems: list[str]) -> int:
 
 
 # ── P-part-order, pinned synthetically ───────────────────────────────────── #
-# The order of a sentence's parts (unit `format: the order of a sentence's parts`, Scott 2026-11-22): a sentence that opens
+# The order of a sentence's parts (unit `format: the order of a sentence's parts`): a sentence that opens
 # with its reason fires, and so does a parenthesis naming a person and a date that stands mid-sentence; the same words in
 # the fixed order, and a rule inside a fence, stay silent.
 def check_part_order_synthetic(problems: list[str]) -> int:
@@ -845,7 +845,7 @@ def check_part_order_synthetic(problems: list[str]) -> int:
 
 
 # ── The standard sentences, pinned synthetically ──────────────────────────── #
-# Unit `method: the forms of the tree reorganisation and the standard sentences` (Scott 2026-11-19): a key, a key within an
+# Unit `method: the forms of the tree reorganisation and the standard sentences`: a key, a key within an
 # owner, a link and a range each have one sentence in GRACE-lang, and every record is a declared Type. Each advisory is
 # pinned from both sides: the standard sentence is silent, and the variant the CQL trial found (or one of its kind) fires
 # its own code once and no other.
@@ -1530,6 +1530,24 @@ def check_tombstone_places_synthetic(problems: list[str]) -> int:
     return n
 
 
+def check_contract_rule_lines_synthetic(problems: list[str]) -> int:
+    """X-contract-label, unit `spec-first: the contract's rules List leans on are rule lines, and every reader reads them`:
+    a label the contract carries as a bold sentence or as a rule line in a bare fence resolves a citation; a tombstone reserves
+    its label as before, and a NOTE in a fence names none."""
+    import tempfile
+    from lint import contract_label_set
+    page = ("# Execution Contract\n\n**Read 4: Admitted.** A refused call writes nothing.\n\n```\n"
+            "Read 9: IF the database refuses the write THEN the action MUST answer storage-failure.\n"
+            "Deleted: Read 5. Read 4 owns it.\nNOTE: Read 7 is a sentence about Read 9, and a NOTE is no rule.\n```\n")
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _w(root / "library" / "execution-contract.md").write_text(page, encoding="utf-8")
+        labels = contract_label_set(root)
+    if labels != {"Read 4", "Read 5", "Read 9"}:
+        problems.append(f"X-contract-label: a bold rule, a rule line and a tombstone should give Read 4, Read 5 and Read 9, gave {sorted(labels or [])}")
+    return 1
+
+
 def check_range_form_synthetic(problems: list[str]) -> int:
     """F-range-form, the range resolvers — landed with `Family N through M` at
     council read 88. The form, a quoted retired form, a label-shaped phrase from
@@ -1789,7 +1807,7 @@ def check_notation_synthetic(problems: list[str]) -> int:
             if len(got) != len(want):
                 problems.append(f"O-term-kind: {name} read as {got}, wanted {want}")
         n += 9
-        # O-term-prose (unit `method: a term entry carries no prose paragraph`, Scott 2026-12-06): a term
+        # O-term-prose (unit `method: a term entry carries no prose paragraph`): a term
         # entry is its heading, its fields and its rules; a prose paragraph fails a page off the pending
         # list, is listed once on a page on it, and a pending page that reads clean fails
         def prose(text, rel="library/atoms/p.idd"):
@@ -4702,6 +4720,13 @@ def main(argv: list[str]) -> int:
     if not ge_problems:
         print(f"W-ge-disjunction: {n_ge} synthetic fixtures hold (DOES NOT EXCEED and a "
               "two-proposition OR silent; the two-arm disjunction fires, gating) \u2713")
+
+    rule_line_problems: list[str] = []
+    n_rule_line = check_contract_rule_lines_synthetic(rule_line_problems)
+    failures.extend(rule_line_problems)
+    if not rule_line_problems:
+        print(f"X-contract-label: {n_rule_line} synthetic fixture holds (a bold rule, a rule line in a bare fence and a "
+              "tombstone resolve; a NOTE in a fence names none) \u2713")
 
     range_problems: list[str] = []
     n_range = check_range_form_synthetic(range_problems)

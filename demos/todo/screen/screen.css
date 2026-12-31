@@ -1,7 +1,7 @@
 /* The look of the thin list page: shadcn/ui's theme (new-york, Tailwind v4, neutral; its Vega values, and its secondary
    colour for the soft buttons of the design round's component picks), with its ThemeProvider's job
    done by the system setting alone: the dark values sit under prefers-color-scheme, which is also Tailwind v4's own
-   `dark:` variant. No class toggle, no script (Scott, 2026-11-28: "NO TOGGLES"). */
+   `dark:` variant. No class toggle, no script. */
 @import "tailwindcss";
 @source "./screen.tsx";
 @source "./guard.js";
@@ -74,7 +74,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
-/* every icon one stroke, set once (global rule 20g; Scott, 2026-12-18 9:53 PM Central: 1px) */
+/* every icon one stroke, set once (global rule 20g) */
 @layer base { svg { stroke-width: 1; } }
 @layer base {
   * { border-color: var(--border); outline-color: color-mix(in oklab, var(--ring) 50%, transparent); }
@@ -95,15 +95,15 @@
 [data-toast] { animation: toast-in 400ms ease; transition: opacity 400ms ease, translate 400ms ease; }
 [data-toast][data-fading] { opacity: 0; translate: 0 100%; }
 @keyframes toast-in { from { opacity: 0; translate: 0 100%; } }
-/* the list header's ⋯ (Scott, 2026-12-18 5:51 PM Central): the open list's, in the flow after its summary, floated right and
+/* the list header's ⋯: the open list's, in the flow after its summary, floated right and
    pulled up into the header row by the header's own height (--list-head: py-3 around the 2rem circle), centred in it; the
    summary keeps a constant padding-right of its own, so no script and no absolute position lays it out */
 :root { --list-head: 3.5rem; }
 .list-more { float: right; margin: calc(var(--list-head) * -1 + (var(--list-head) - 2.5rem) / 2) 0.5rem 0 0; }
 details:not([open]) > .list-more { display: none; }
 /* the popovers (the date picker, the emoji, Sharing, a list's ⋯, the you menu), the browser's own `popover`, placed by
-   the browser and by no script (the design round's pass 3; Scott, 2026-12-18 9:32 AM Central: the popover's lift is
-   built into shadcn): CSS anchor positioning, the native form of Base UI's collision-aware positioning (Floating UI's
+   the browser and by no script (the design round's pass 3): CSS anchor positioning, the native form of Base UI's
+   collision-aware positioning (Floating UI's
    flip, shift and size). Each button names its anchor (`anchor-name`, scoped to its row or its card's top row by
    `anchor-scope`) and its popover takes it (`position-anchor`). It stands under its button, 4px below, its right edge
    on the button's; the browser takes the first of these that fits the window whole: its left edge on the button's
@@ -153,7 +153,7 @@ details:not([open]) > .list-more { display: none; }
   dialog[data-confirm][open] { opacity: 0; scale: 0.95; }
   dialog[data-confirm][open]::backdrop { opacity: 0; }
 }
-/* a person's circle (Scott, 2026-12-18 10:14 AM Central: "way too much shit in it"): `.who` holds the circle, `.avatar`,
+/* a person's circle: `.who` holds the circle, `.avatar`,
    and its words, `.tip`, which show on hover alone in shadcn/ui's Tooltip as Vega ships it (bg-foreground,
    text-background, rounded-md, px-3 py-1.5, text-xs, its arrow; above, 4px off; in from 95% and 0.5rem below with a
    fade, no delay). The words stay in the page for a screen reader, never hidden from it; nothing takes focus. The tip
@@ -184,7 +184,7 @@ details:not([open]) > .list-more { display: none; }
   @media (prefers-color-scheme: dark) { [data-words]:focus-visible:not([data-pointer]) { box-shadow: 0 0 0 3px var(--ring); } }
 }
 
-/* the task rows are one grid (Scott, 2026-12-18 9:34 PM Central: "switch the layout to grid and gap 1"): the list's ol holds the
+/* the task rows are one grid: the list's ol holds the
    columns, each li is a subgrid across them, its parts direct children placed by name; a part not rendered leaves its cell
    empty, so the columns never shift from row to row. */
 @layer components {

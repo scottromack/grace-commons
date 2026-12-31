@@ -368,6 +368,10 @@ class World:
             if k == "derive":
                 self.seam_sets[t] = "derived"
         self.check_answer = "match"
+        self.page_text = text
+        self.check_named = True      # the deployment declares a check function for the call's credential type
+        self.renewal = False         # the renewal test answers current: nothing is outdated
+        self.takes = True            # the derivation function takes the presented material
         self.seam_names = {f: None for f in seam_names(lx, text).values()}
         # a field's value the deployment supplies at the seam, said in a rule (`the proof the deployment supplies at
         # the seam`): well-formed text
@@ -523,8 +527,13 @@ class World:
                     for n, v in sorted(self.seam_names.items())) + \
             "".join(f", {T.lower_camel(self.lx.fields[f])}: {json.dumps(v)}" for f, v in sorted(self.seam_text.items())) + \
             "".join(f', {T.lower_camel("derived " + f)}: "a derived {f}"' if k == "derive" else
+                    f', {T.lower_camel(t)}: (_v: unknown) => {"true" if self.renewal else "false"}' if k == "renew" else
                     f', {T.lower_camel(t)}: (_v: unknown) => ({{ tag: {json.dumps(T.lower_camel(self.check_answer))} }})'
-                    for t, (k, f) in sorted(getattr(self, "fns", {}).items()))
+                    f', {T.lower_camel(t + " named")}: {"true" if self.check_named else "false"}'
+                    for t, (k, f) in sorted(getattr(self, "fns", {}).items())) + \
+            "".join(f', {T.lower_camel(f"derived {f} from {inp}")}: (_m: unknown) => ' + (
+                        f'({{ tag: "given", value: "a derived {f}" }})' if self.takes else '({ tag: "none" })')
+                    for f, inp in sorted(derived_from(self.page_text, self.lx)))
         for o, (k, fs) in sorted(T.other_records(self.lx).items()):
             kc = T.lower_camel(self.lx.fields[k])
             extra += f", {T.lower_camel(o)}s: [" + ", ".join(
@@ -589,8 +598,12 @@ def seam_value_sets(lx: R.Lexicon, text: str) -> dict[str, list[str]]:
     """The Terms a rule compares with their own members, each defined as a value set and no field (as
     lower_actions.seam_sets reads them): read at the seam, by Term."""
     out = {}
-    for t, d in lx.terms.items():
-        m = re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", d)
+    inputs = {i for a in lx.actions.values() for i in a.inputs}
+    for t in dict.fromkeys([*lx.terms, *lx.vsets]):
+        # the Term line as it stands where it lists its members; else (a declaration said once) the set the `Term value sets` line gives it,
+        # unless the call supplies it (Moderation's `move`: an input, whose Term line never listed its members)
+        m = re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", lx.terms.get(t, "")) \
+            or (None if t in inputs else re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", lx.listed(t)))
         if m and t not in lx.fields and re.search(rf"\b{re.escape(t)} EQUALS ", text):
             out[t] = [x.strip() for x in m.group(1).split("|")]
     return out
@@ -607,6 +620,9 @@ def seam_fns(lx: R.Lexicon) -> dict[str, tuple[str, str]]:
         elif (m := re.search(r"answering whether [a-z ]+ matches an? (?:recorded )?([a-z ]+?)(?:\.|,|;|$)", d)) \
                 and m.group(1) in lx.fields:
             out[t] = ("check", m.group(1))
+        elif (m := re.search(r"answering from an? recorded ([a-z ]+?) alone whether [a-z ]+ is ([a-z]+)", d)) \
+                and m.group(1) in lx.fields:
+            out[t] = ("renew", m.group(1))   # the renewal test: a function of the recorded field alone (lower_actions)
     return out
 
 
@@ -871,7 +887,8 @@ def form(a: dict) -> str:
         return "class-other"    # `a credential beside the credential id is effective-active for the pair` (Operation 65)
     if "pred" in a and a["pred"]["detail"].get("setting") and a["pred"]["detail"].get("predicate") == "declares":
         return "setting"        # `the credential type names no default validity` (Credential Operation 87, 88)
-    if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in ("declares", "refuses", "answers"):
+    if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in (
+            "declares", "refuses", "answers", "takes"):
         return "seam-fn"        # the derivation or check function's answer at the seam (Credential Operation 4, 66)
     if "cmp" in a and a["cmp"] == "IsIn" and a["right"]["shape"] == "derived" and a["right"]["detail"].get("set") \
             and side_input(a["left"]):
@@ -932,7 +949,7 @@ def range_default(bound: str | None, lx=None) -> tuple[int, int] | None:
 def state_set(term: str | None, lx=None) -> list[str] | None:
     """A Term whose value set is members of the status (Invitation's Term stored terminal)."""
     lx = lx or _LX
-    m = re.match(r"([a-z-]+(?: \| [a-z-]+)+)\.?$", (lx.terms.get(term or "", "") if lx else "").split(" — ")[0].strip())
+    m = re.match(r"([a-z-]+(?: \| [a-z-]+)+)\.?$", (lx.listed(term or "") if lx else "").split(" — ")[0].strip())
     vs = [x.strip() for x in m.group(1).split("|")] if m else []
     return vs if vs and all(lx.members.get(v) == lx.state for v in vs) else None
 
@@ -1091,6 +1108,12 @@ def truth(w: World, a: dict) -> bool:
     if f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
+        if d["predicate"] == "takes":
+            return w.takes != bool(d.get("negated"))
+        if k == "renew":
+            return (w.renewal == (d["answer"] == "outdated")) != bool(d.get("negated"))
+        if k == "check" and d["predicate"] == "declares":
+            return w.check_named != bool(d.get("negated"))
         if k == "derive":
             return w.seam_sets[d["function"]] == seam_fn_member(d)
         return w.check_answer == seam_fn_member(d)
@@ -1161,6 +1184,13 @@ def truth(w: World, a: dict) -> bool:
             return False
         return (NOW < v) == (a["cmp"] == "Precedes")
     raise AssertionError(f)
+
+
+def derived_from(text: str, lx: R.Lexicon) -> set[tuple[str, str]]:
+    """(field, input) of each `the <field> derived from the <input> as the <record>'s <field>` the page says (Credential
+    Operation 89): the Read carries the derivation of the input as a function (lower_actions.derives_from)."""
+    return {(m.group(1), m.group(2)) for m in re.finditer(
+        rf"the ([a-z ]+?) derived from the ([a-z ]+?) as the {re.escape(lx.record)}'s \1", text) if m.group(1) in lx.fields}
 
 
 def seam_fn_member(d: dict) -> str:
@@ -1390,6 +1420,15 @@ def make(w: World, a: dict, want: bool):
     elif f == "seam-fn":
         d = a["pred"]["detail"]
         k, _ = w.fns[d["function"]]
+        if d["predicate"] == "takes":
+            w.takes = want != bool(d.get("negated"))
+            return
+        if k == "renew":
+            w.renewal = (d["answer"] == "outdated") == (want != bool(d.get("negated")))
+            return
+        if k == "check" and d["predicate"] == "declares":
+            w.check_named = want != bool(d.get("negated"))
+            return
         mem = seam_fn_member(d)
         alts = ["no function", "refused", "derived"] if k == "derive" else ["match", "no match", "refused"]
         val = mem if want else next(x for x in alts[::-1] if x != mem)
@@ -1694,10 +1733,10 @@ APP_HEAD = '''// Note: this is an automatically generated file. Do not edit.
 // and what stands after. The rules a row rests on are in the comment under its name.
 import {{ after, test }} from "node:test";
 import assert from "node:assert/strict";
-import {{ act, ATOMS, TABLES }} from "../app.js";
-import {{ type Deps }} from "../../store/runner.js";
+import {{ act, ATOMS, TABLES, openAgentSession }} from "../app.js";
+import {{ type Deps, runApp }} from "../../store/runner.js";
 import {{ type Store }} from "../../store/store.js";
-import {{ end, fresh }} from "../../store/fixtures.js";
+import {{ end, shared }} from "../../store/fixtures.js";
 
 after(end);
 const DAY = 86_400_000;
@@ -1710,21 +1749,27 @@ class Stand {{
   s!: Store;
   clock = Date.parse("2026-11-30T12:00:00Z");
   n = 0;
-  people = new Map<string, {{ email: string; password: string; actor: string }}>();
+  people = new Map<string, {{ email: string; password: string; first: string; actor: string }}>();
   sessions = new Map<string, {{ token: string; at: number }}>();
   lists = new Map<string, {{ id: string; author: string }}>();
   tasks = new Map<string, {{ list: string; id: string }}>();
   invs = new Map<string, {{ token: string; id: string }}>();
-  mails: any[] = [];
+  agents = new Map<string, {{ keeper: string; actor: string; keys: string[] }}>();
+  named_ = new Map<string, string>();
+  links = new Map<string, {{ token: string; actorId: string }}>();   // a person's mailed link, by `<name>|<kind>`
+  held = new Map<string, string[]>();      // every session token the stand has had issued to a person, earliest first
+  answered = new Map<string, string>();    // the session a call's own answer carried, by the person it signed in
+  deleted = new Set<string>();
+  mails: any[] = [];   // the mail a story's call of invite handed the transport: the link it carried is kept by `keeps`
   deps = (): Deps => ({{ clock: () => new Date(this.clock).toISOString(), id: () => `id${{++this.n}}` }});
   static async make(): Promise<Stand> {{
-    const w = new Stand(); w.s = fresh();
-    for (const t of TABLES) await w.s.declare(t);
+    const w = new Stand(); w.s = await shared(TABLES);   // one set of tables for the process, emptied before each run (store/fixtures.ts)
     return w;
   }}
   ok(o: any): any {{ assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; }}
   refused(o: any): string {{ assert.equal(o.tag, "left", JSON.stringify(o)); return o.value.tag; }}
   async person(name: string): Promise<void> {{
+    if (this.agents.has(name)) {{ await this.session(name); return; }}
     if (this.people.has(name)) return;
     const email = `${{name}}@example.org`, password = `${{name}} pass phrase long`;
     const sent: any[] = [];
@@ -1732,17 +1777,28 @@ class Stand {{
     const link = sent.pop();
     const issued = this.ok(await act(this.s, this.deps(), "finish sign up", null,
       {{ "actor id": link.actorId, "link token": link.token, email, password, "user name": name }}));
-    this.people.set(name, {{ email, password, actor: link.actorId }});
+    this.people.set(name, {{ email, password, first: password, actor: link.actorId }});
+    this.links.set(`${{name}}|sign-up link`, link);
     this.sessions.set(name, {{ token: issued.value.sessionTokenDigest, at: this.clock }});
+    this.held.set(name, [issued.value.sessionTokenDigest]);
   }}
   /** a session of the person: the one held, from sign up on, while the clock stands where it was issued; once the clock has
    *  moved it may have ended, and the person signs in again. A sign in is a password's slow hash, so none is made twice */
   async session(name: string): Promise<string> {{
     const held = this.sessions.get(name);
     if (held?.at === this.clock) return held.token;
-    const p = this.people.get(name)!;
-    const token: string = this.ok(await act(this.s, this.deps(), "sign in", null, {{ email: p.email, password: p.password }})).value.sessionTokenDigest;
+    let token: string;
+    if (this.agents.has(name)) {{
+      // an agent's session is opened by its latest key, as the connector opens it (App permission 49)
+      token = (await openAgentSession(this.s, this.deps(), this.agents.get(name)!.keys.at(-1)!)) as string;
+      assert.equal(typeof token, "string", `${{name}}'s key opens no session`);
+    }} else {{
+      const p = this.people.get(name)!;
+      token = this.ok(await act(this.s, this.deps(), "sign in", null, {{ email: p.email, password: p.password }})).value.sessionTokenDigest;
+    }}
     this.sessions.set(name, {{ token, at: this.clock }});
+    if (!this.held.has(name)) this.held.set(name, []);
+    this.held.get(name)!.push(token);
     return token;
   }}
   async has(name: string, list: string): Promise<void> {{
@@ -1772,20 +1828,21 @@ class Stand {{
       {{ "list id": this.lists.get(t.list)!.id, "task id": t.id }}));
   }}
   async joins(name: string, list: string): Promise<void> {{
+    if (this.agents.has(name)) return this.addsAgent(name, list);
     await this.person(name);
     await this.invites(name, list);
     this.ok(await act(this.s, this.deps(), "accept", await this.session(name), {{ "invitation token": this.inv(name, list).token }}));
   }}
   /** the author invites the person, whose email is `<name>@example.org`: the link the mail carries and the invitation's id are kept */
-  async invites(name: string, list: string): Promise<void> {{
-    await this.person(name);
-    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
+  async invites(name: string, list: string, account = true): Promise<void> {{
+    if (account) await this.person(name);
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)?.email ?? `${{name}}@example.org`;
     this.ok(await act(this.s, this.deps(), "invite", author, {{ "list id": l.id, email }}, (m) => this.mails.push(m)));
     await this.keeps(name, list);
   }}
   /** the link the mail of an invitation just made carries, and the invitation's id: kept for the person, as `invites` keeps them */
   async keeps(name: string, list: string): Promise<void> {{
-    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)?.email ?? `${{name}}@example.org`;
     const pending = this.ok(await act(this.s, this.deps(), "read invitations", author, {{ "list id": l.id }}));
     this.invs.set(`${{name}}|${{list}}`, {{ token: this.mails.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" }});
     this.clock += 1000;   // a second between two invitations: read invitations answers them in the order they were made
@@ -1816,6 +1873,118 @@ class Stand {{
     this.ok(await act(this.s, this.deps(), "move to list", await this.session(l.author), {{ "list id": l.id, "task id": t.id, "new list id": this.list(list) }}));
     t.list = list;
   }}
+  /** the person asked for a link of the kind, `sign-up link` (an email no person holds) or `reset link`; a link asked for again
+   *  leaves the first as `first <kind>` */
+  async asks(name: string, kind: "sign-up link" | "reset link"): Promise<void> {{
+    if (kind === "reset link") await this.person(name);
+    const sent: any[] = [], key = `${{name}}|${{kind}}`;
+    this.ok(await act(this.s, this.deps(), kind === "reset link" ? "request reset" : "request sign up", null, {{ email: `${{name}}@example.org` }}, (m) => sent.push(m)));
+    if (this.links.has(key)) this.links.set(`${{name}}|first ${{kind}}`, this.links.get(key)!);
+    this.links.set(key, sent.pop());
+  }}
+  link(name: string, kind: string): {{ token: string; actorId: string }} {{ return this.links.get(`${{name}}|${{kind}}`)!; }}
+  /** the person reset the password by a mailed link: the old sessions are ended with it */
+  async resetsTo(name: string, password: string): Promise<void> {{
+    await this.asks(name, "reset link");
+    this.ok(await act(this.s, this.deps(), "finish reset", null, {{ "link token": this.link(name, "reset link").token, email: `${{name}}@example.org`, "new password": password }}));
+    this.people.get(name)!.password = password;
+    this.sessions.delete(name);
+  }}
+  async deletes(name: string): Promise<void> {{
+    this.ok(await act(this.s, this.deps(), "delete account", await this.session(name), {{}}));
+    this.deleted.add(name);
+  }}
+  /** a person who has no password: the provider signed the person up, by the person's email `<name>@example.org` */
+  async providerPerson(name: string, provider: string, id: string): Promise<void> {{
+    const email = `${{name}}@example.org`;
+    await this.took(name, email, null, this.ok(await act(this.s, this.deps(), "sign in with a provider", null,
+      {{ provider, email, "provider id": id, "provider name": name }})));
+  }}
+  /** a call answered a session for the person: the person is known to the stand from then on, by the email and the password it was given */
+  async took(name: string, email: string | null, password: string | null, issued: any): Promise<void> {{
+    assert.equal(issued.tag, "issued");
+    const token: string = issued.value.sessionTokenDigest;
+    const me = this.ok(await act(this.s, this.deps(), "who am I", token, {{}}));
+    name = [...this.people].find(([, q]) => q.actor === me.actorId)?.[0] ?? name;   // a person found by the id the provider holds is the one already known
+    let p = this.people.get(name);
+    if (!p) {{ p = {{ email: email!, password: password ?? "", first: password ?? "", actor: me.actorId }}; this.people.set(name, p); }}
+    else if (password !== null) p.password = password;
+    this.sessions.set(name, {{ token, at: this.clock }});
+    this.answered.set(name, token);
+    if (!this.held.has(name)) this.held.set(name, []);
+  }}
+  async canSignIn(name: string, password: string): Promise<void> {{
+    const out = await act(this.s, this.deps(), "sign in", null, {{ email: this.people.get(name)!.email, password }});
+    assert.equal(this.ok(out).tag, "issued");
+  }}
+  async cannotSignIn(name: string, password: string): Promise<void> {{
+    assert.equal(this.refused(await act(this.s, this.deps(), "sign in", null, {{ email: this.people.get(name)!.email, password }})), "failedVerification");
+  }}
+  /** every session the stand had issued to the person, before the call, answers invalid now */
+  async ended(name: string): Promise<void> {{
+    for (const t of this.held.get(name) ?? []) assert.equal(this.refused(await act(this.s, this.deps(), "read my email", t, {{}})), "invalid");
+  }}
+  /** the sessions the stand had issued to the person, before the call, stand */
+  async stands(name: string): Promise<void> {{
+    for (const t of this.held.get(name) ?? []) this.ok(await act(this.s, this.deps(), "read my email", t, {{}}));
+  }}
+  async holdsSession(name: string): Promise<void> {{ this.ok(await act(this.s, this.deps(), "read my email", this.answered.get(name)!, {{}})); }}
+  async emailReads(name: string, email: string): Promise<void> {{
+    assert.equal(this.ok(await act(this.s, this.deps(), "read my email", await this.session(name), {{}})), email);
+  }}
+  /** the account is gone: its sessions end, its password signs in no more, and its email asks to sign up again */
+  async accountGone(name: string): Promise<void> {{
+    await this.ended(name);
+    await this.cannotSignIn(name, this.people.get(name)!.password);
+    const sent: any[] = [];
+    this.ok(await act(this.s, this.deps(), "request sign up", null, {{ email: this.people.get(name)!.email }}, (m) => sent.push(m)));
+    assert.equal(sent.length, 1);
+  }}
+  /** Deletion Record's own read of the profile the person's id names answers a record, not none */
+  async deletionRecordStands(name: string): Promise<void> {{
+    const actor = this.people.get(name)!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Deletion Record"], "readDeletionRecord", ["profile", actor]), []);
+    assert.equal(out.tag, "right");
+    assert.equal(out.value.answer.tag, "deletionRecord", `${{name}}'s deletion record does not stand`);
+    assert.equal(out.value.answer.value.destroyedId, actor);
+  }}
+  async credentials(name: string, provider: string): Promise<number> {{
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS.Credential, "read", [{{ principalRef: this.people.get(name)!.actor, credentialType: provider }}]), []);
+    return out.value.answer.length;
+  }}
+  async makesAgent(person: string, name: string): Promise<void> {{
+    await this.person(person);
+    const actor = this.ok(await act(this.s, this.deps(), "make agent", await this.session(person), {{ "user name": name }}));
+    this.agents.set(name, {{ keeper: person, actor, keys: [] }});
+  }}
+  async keys(name: string): Promise<void> {{
+    const a = this.agents.get(name)!;
+    a.keys.push(this.ok(await act(this.s, this.deps(), "issue agent key", await this.session(a.keeper), {{ agent: a.actor }})));
+    this.sessions.delete(name);
+  }}
+  async addsAgent(name: string, list: string): Promise<void> {{
+    const l = this.lists.get(list)!;
+    this.ok(await act(this.s, this.deps(), "add agent", await this.session(l.author), {{ "list id": l.id, agent: this.agents.get(name)!.actor }}));
+  }}
+  /** the person or agent a name stands for, as an action takes it */
+  actorOf(name: string): string {{ return (this.agents.get(name) ?? this.people.get(name)!).actor; }}
+  /** an agent's key, the latest or an earlier one; the connector's sign in by it answers a session or none */
+  async opens(name: string, key: string): Promise<boolean> {{
+    return typeof (await openAgentSession(this.s, this.deps(), key)) === "string";
+  }}
+  /** the agents a person reads from read my lists: each by its name, whether it holds a key, and the lists it is on */
+  async agentsOf(person: string): Promise<string[]> {{
+    const out = this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}}));
+    const name = (id: string) => [...this.lists].find(([, l]) => l.id === id)?.[0] ?? id;
+    return out.agents.map((a: any) => `${{a.displayName}} (${{a.keyActive ? "key" : "no key"}}, ${{a.listIds.length ? a.listIds.map(name).join(", ") : "no lists"}})`);
+  }}
+  /** the actor type Actor Identity's Read Actor answers for a person or an agent of the run (Actor Identity Invariant 11.1) */
+  async actorTypeOf(name: string): Promise<string> {{
+    const actor = (this.agents.get(name) ?? this.people.get(name))!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Actor Identity"], "readActor", [actor]), []);
+    assert.equal(out.tag, "right");
+    return out.value.answer.actorType;
+  }}
   /** the clock reads the instant, in UTC */
   at(instant: string): void {{ this.clock = Date.parse(instant); }}
   async done(words: string, by?: string): Promise<void> {{
@@ -1828,13 +1997,28 @@ class Stand {{
     this.ok(await act(this.s, this.deps(), "delete list", await this.session(l.author), {{ "list id": l.id }}));
   }}
   /** the week a done task stays on the list, and a second */
-  passes(): void {{ this.clock += 7 * DAY + 1000; }}
+  passes(ms = 7 * DAY): void {{ this.clock += ms + 1000; }}
   list(name: string): string {{ return this.lists.get(name)!.id; }}
   task(words: string): string {{ return this.tasks.get(words)!.id; }}
   async everything(): Promise<unknown> {{
     const snap = await this.s.snapshot(); return Promise.all(TABLES.map((t) => this.s.readSet(snap, t, [])));
   }}
-  who(actor: string): string {{ return [...this.people].find(([, p]) => p.actor === actor)![0]; }}
+  /** a list's author as read my lists shows the name: an agent's name, for its keeper's */
+  shown(actor: string): string {{
+    const agent = [...this.agents].find(([, a]) => a.actor === actor);
+    return agent ? `${{agent[0]}}, for ${{agent[1].keeper}}` : this.who(actor);
+  }}
+  who(actor: string): string {{
+    const agent = [...this.agents].find(([, a]) => a.actor === actor);
+    if (agent) return agent[0];
+    const name = [...this.people].find(([, p]) => p.actor === actor)![0];
+    return this.deleted.has(name) ? "a former member" : this.named_.get(name) ?? name;
+  }}
+  /** a person's user name set to the words, which may hold a comma and `for` (Term shown name: the words are the name) */
+  async named(name: string, words: string): Promise<void> {{
+    this.ok(await act(this.s, this.deps(), "set user name", await this.session(name), {{ "user name": words }}));
+    this.named_.set(name, words);
+  }}
   /** the tasks of a read list's answer: each with its place, its words, its note and who checked it off, whose shown name
    *  is the person's own, and a pending task carries none */
   shape(out: any): Read[] {{
@@ -1862,7 +2046,7 @@ class Stand {{
    *  the author's own, and the count of its pending tasks */
   shapeLists(out: any): string[] {{
     return out.map((l: any) => {{
-      assert.equal(l.authorShownName, this.who(l.author));
+      assert.equal(l.authorShownName, this.shown(l.author));
       const known = this.lists.get(l.name);   // a list read by a name the stand knows is the list made under it (a renamed one is read by its new name)
       if (known) assert.equal(l.listId, known.id);
       return `${{l.name}} (by ${{this.who(l.author)}}, ${{l.pendingTaskCount}} pending)`;
@@ -1886,15 +2070,30 @@ class Stand {{
   async peopleOf(list: string): Promise<string[]> {{
     const l = this.lists.get(list)!;
     const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }}));
-    return out.persons.map((p: any) => {{ assert.equal(p.shownName, this.who(p.actorId)); return p.shownName; }});
+    return out.persons.map((p: any) => {{
+      // a person has no agent's parts beside the shown name, and an agent its own name and its keeper's (Term shown name)
+      const agent = [...this.agents].find(([, a]) => a.actor === p.actorId);
+      assert.equal(p.shownName, this.shown(p.actorId));
+      assert.equal(p.agentName, agent ? agent[0] : undefined);
+      assert.equal(p.keeperShownName, agent ? this.who(this.people.get(agent[1].keeper)!.actor) : undefined);
+      return agent ? agent[0] : p.shownName;
+    }});
   }}
   async listsOf(person: string): Promise<string[]> {{
     return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}})));
   }}
+  /** the mark `author` read my lists carries on a list for the person who reads it: true where the person is its author */
+  async marked(person: string, list: string): Promise<boolean> {{
+    const mine = this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}}));
+    const l = mine.find((x: any) => x.listId === this.list(list));
+    assert.ok(l, `${{person}} reads no list ${{list}}`);
+    assert.equal(typeof l.authorMark, "boolean");
+    return l.authorMark;
+  }}
   /** nothing of the list stands: read list does not know it, and no record of the tasks, their order or the list names it */
   async gone(list: string): Promise<void> {{
     const l = this.lists.get(list)!;
-    assert.equal(this.refused(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }})), "notKnown");
+    if (!this.deleted.has(l.author)) assert.equal(this.refused(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }})), "notKnown");
     const ids = [l.id, ...[...this.tasks.values()].filter((t) => t.list === list).map((t) => t.id)];
     const text = JSON.stringify(await this.everything());
     for (const id of ids) assert.ok(!text.includes(`"${{id}}"`), `${{id}} still stands`);
@@ -1902,7 +2101,8 @@ class Stand {{
   /** the person holds the list's two scopes, author and member, from two grants */
   async authors(person: string, list: string): Promise<void> {{
     const rows = (await this.s.readSet(await this.s.snapshot(), ATOMS.Permissions.table, [])).map((g: any) => g.record);
-    const mine = rows.filter((g: any) => g.subjectRef === this.people.get(person)!.actor && g.actionScope.startsWith(`${{this.list(list)}}:`))
+    const actor = (this.people.get(person) ?? this.agents.get(person))!.actor;
+    const mine = rows.filter((g: any) => g.subjectRef === actor && g.actionScope.startsWith(`${{this.list(list)}}:`))
       .map((g: any) => g.actionScope).sort();
     assert.deepEqual(mine, [`${{this.list(list)}}:author`, `${{this.list(list)}}:member`]);
   }}
@@ -1945,6 +2145,8 @@ def runs_of(text: str) -> list[tuple[str, str, list[list[str]]]]:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) == 4 and cells[0] != "Before" and not set(cells[0]) <= set("-: "):
                 rows.append(cells)
+            elif len(cells) == 2 and cells[0] != "Run" and not set(cells[0]) <= set("-: "):
+                rows.append(["none", cells[0], cells[1], "unchanged"])   # form 8: a call that reads and writes no record
     if action:
         out.append((action, lead, rows))
     return out
@@ -1995,6 +2197,8 @@ def gen_app(page: Path) -> tuple[str, list[str]]:
     caps = page_caps(R.build_lexicon(ROOT / "library" / "atoms" / "task.idd"))
     caps["nameCap"] = page_caps(R.build_lexicon(ROOT / "library" / "atoms" / "list.idd"))["stringCap"]
     tests, stops = [], []
+    inputs["agent sign in"], calls["agent sign in"] = ["bearer key"], "(App permission 49, App permission 50)"   # the connector's, no Actions row
+    caps.update(profile_caps())
     for action, table in app_runs(text):
         if action not in inputs:
             stops.append(f"the runs of {action}: no such action in the Actions table")
@@ -2013,6 +2217,24 @@ def gen_app(page: Path) -> tuple[str, list[str]]:
     return head + "\n" + "\n\n".join(tests) + "\n", stops
 
 
+def profile_caps() -> dict[str, int]:
+    """The email cap and the user name cap Profile declares, by the runtime's name for each."""
+    t = (ROOT / "library" / "atoms" / "profile.idd").read_text(encoding="utf-8")
+    return {n: int(re.search(rf"^Term {w} cap: .*?; (\d+) where a deployment declares none", t, re.M)[1])
+            for n, w in (("emailCap", "email"), ("userNameCap", "user name"))}
+
+
+def password_expr(a: str) -> str | None:
+    """A password as a cell writes it: `"words"`, `<person>'s password`, `a password of <n> emoji` or `not a string`."""
+    if m := re.fullmatch(r'"([^"]*)"', a):
+        return js(m[1])
+    if m := re.fullmatch(r"(\w+)'s password", a):
+        return js(f"{m[1]} pass phrase long")
+    if m := re.fullmatch(r"a password of (\d+) emoji", a):
+        return f'"\\u{{1F600}}".repeat({m[1]})'
+    return "7" if a == "not a string" else None
+
+
 def story_test(job: int, title: str, table: list[list[str]], inputs: dict[str, list[str]], caps: dict[str, int]) -> str:
     """One test for a job's story: its rows one after another on one store, the first row's Before made first, each row's call
     made by its person, its answer and what stands after read as a row of the actions' runs reads them (`app_step`); the
@@ -2022,14 +2244,17 @@ def story_test(job: int, title: str, table: list[list[str]], inputs: dict[str, l
     body = ["  const w = await Stand.make();"]
     facts, given = app_before(table[0][0])
     body += facts
-    said = []
+    said: list[str] = []
+    signed: list[str] = []
     for n, (before, run, answer, after) in enumerate(table, 1):
         if n > 1 and before:
             raise Stop(f"row {n} has a Before: only the first row's stands, the rest leave it empty")
         m = re.fullmatch(r"(?:no session|\w+): ([a-z ]+)\(.*\)", run)
         if not m or m[1].strip() not in inputs:
             raise Stop(f"row {n}: a Run of an action the Actions table does not name (`{run}`)")
-        step, _, _, ans = app_step(m[1].strip(), given, run, answer, after, inputs[m[1].strip()], caps, story=True)
+        step, _, _, ans = app_step(m[1].strip(), given, run, answer, after, inputs[m[1].strip()], caps, story=True, known=tuple(signed))
+        if m[1].strip() == "accept and sign up" and (ms := re.search(r"\((\w+)'s link to \w+", run)):
+            signed.append(ms[1])      # a person who signs up on the way stands for the rows below
         body += [f"  {{ // row {n}: {run}"] + step + ["  }"]
         said.append(f"{run} answers {ans}")
     plain = ["a week and a second have passed" if f == "a week and a second pass" else f for f in given]
@@ -2054,8 +2279,8 @@ def read_item(item: str) -> str:
     f: dict[str, str | None] = {"note": None, "doneBy": None, "heldBy": None, "due": None, "mark": None, "reaction": None}
     for part in re.findall(r" \(([^()]*)\)", mi[3]):
         if m := re.fullmatch(r"note: (.+)", part): f["note"] = m[1]
-        elif m := re.fullmatch(r"done by (\w+)", part): f["doneBy"] = m[1]
-        elif m := re.fullmatch(r"held by (\w+)", part): f["heldBy"] = m[1]
+        elif m := re.fullmatch(r"done by (a former member|\w+)", part): f["doneBy"] = m[1]
+        elif m := re.fullmatch(r"held by (a former member|\w+)", part): f["heldBy"] = m[1]
         elif m := re.fullmatch(r"due (\d{4}-\d\d-\d\d)(?:, (overdue|due today))?", part): f["due"], f["mark"] = m[1], m[2]
         elif m := re.fullmatch(r"([a-z-]+) by (\w+)", part): f["reaction"] = part
         else: raise Stop(f"a mark of a task of After in no form: `({part})`")
@@ -2076,6 +2301,8 @@ def app_before(before: str) -> tuple[list[str], list[str]]:
             body.append(f"  await w.joins({js(m[1])}, {js(m[2])});")
         elif m := re.fullmatch(r"(\w+) is signed in", fact):
             body.append(f"  await w.person({js(m[1])});")
+        elif m := re.fullmatch(r'(\w+) is named ("[^"]*")', fact):
+            body.append(f"  await w.named({js(m[1])}, {js(json.loads(m[2]))});")
         elif m := re.fullmatch(r"(\w+) is done(?: by (\w+))?", fact):
             body.append(f"  await w.done({js(m[1])}{', ' + js(m[2]) if m[2] else ''});")
         elif m := re.fullmatch(r"(\w+) is deleted", fact):
@@ -2102,18 +2329,39 @@ def app_before(before: str) -> tuple[list[str], list[str]]:
             body.append(f"  w.at({js(m[1])});")
         elif fact == "a week and a second pass":
             body.append("  w.passes();")
+        elif fact == "no one has an account":
+            body.append("  // no person stands")
+        elif fact == "an hour and a second pass":
+            body.append("  w.passes(3_600_000);")
+        elif m := re.fullmatch(r"(\w+) asked to sign up", fact):
+            body.append(f'  await w.asks({js(m[1])}, "sign-up link");')
+        elif m := re.fullmatch(r"(\w+) asked to reset(?: again)?", fact):
+            body.append(f'  await w.asks({js(m[1])}, "reset link");')
+        elif m := re.fullmatch(r"(\w+) is invited to (\w+) without an account", fact):
+            body.append(f"  await w.invites({js(m[1])}, {js(m[2])}, false);")
+        elif m := re.fullmatch(r'(\w+) reset the password to ("[^"]*")', fact):
+            body.append(f"  await w.resetsTo({js(m[1])}, {js(json.loads(m[2]))});")
+        elif m := re.fullmatch(r"(\w+) deleted the account", fact):
+            body.append(f"  await w.deletes({js(m[1])});")
+        elif m := re.fullmatch(r"(\w+) signed in with (\w+) as ([\w-]+)", fact):
+            body.append(f"  await w.providerPerson({js(m[1])}, {js(m[2])}, {js(m[3])});")
+        elif m := re.fullmatch(r"(\w+) made the agent (\w+)", fact):
+            body.append(f"  await w.makesAgent({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) has a key", fact):
+            body.append(f"  await w.keys({js(m[1])});")
         else:
             raise Stop(f"a fact of Before in no form: `{fact}`")
     return body, given
 
 
 def app_step(action: str, given: list[str], run: str, answer: str, after: str, names: list[str],
-             caps: dict[str, int], story: bool = False) -> tuple[list[str], str, list[str], str]:
+             caps: dict[str, int], story: bool = False, known: tuple[str, ...] = ()) -> tuple[list[str], str, list[str], str]:
     """One call of a run, from its Run, Answer and After cells: the lines of the test that make it and check its answer and what
     stands after, who makes it, what it says of its inputs and the answer. In a job's story (`story`) the call of invite hands
-    its mail to the stand, and a successful one keeps the link for the person it names."""
+    its mail to the stand, and a successful one keeps the link for the person it names; `known` are the people an earlier row
+    of the story signed up."""
     body: list[str] = []
-    m = re.fullmatch(r"(no session|\w+): ([a-z ]+)\((.*)\)", run)
+    m = re.fullmatch(r"(no session|the connector|\w+): ([a-z ]+)\((.*)\)", run)
     if not m or m[2].strip() != action:
         raise Stop("a Run in no form (`<who>: <action>(<inputs>)`)")
     who, args = m[1], (split_top(m[3]) if m[3].strip() else [])
@@ -2138,6 +2386,41 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
             else:
                 raise Stop(f"an invitation id in no form: `{a}`")
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif a == "omitted":
+            said.append(f"{'and' if len(said) > 1 else 'with'} no {name}")
+        elif name == "link token":
+            if a == "a link no one sent":
+                ins.append('"link token": "no-such-link-token-at-all-xx"')
+            elif m4 := re.fullmatch(r"(\w+)'s (sign-up|reset|first reset) link", a):
+                ins.append(f'"link token": w.link({js(m4[1])}, {js(m4[2] + " link")}).token')
+            else:
+                raise Stop(f"a link token in no form: `{a}`")
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "email" and a == "an email one over the cap":
+            ins.append(f'email: "a".repeat({caps["emailCap"]}) + "@example.org"')
+            said.append(f"with {a}")
+        elif name in ("password", "current password", "new password") and (pe := password_expr(a)):
+            ins.append(f'{js(name) if " " in name else name}: {pe}')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name in ("user name", "provider name") and a == "a user name one over the cap":
+            ins.append(f'{js(name) if " " in name else name}: "x".repeat({caps["userNameCap"] + 1})')
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "agent":
+            ins.append("agent: " + ('"no-such-agent"' if a == "an agent no one made" else f"w.actorOf({js(a)})"))
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "bearer key":
+            keys = "w.agents.get({0})!.keys"
+            if m4 := re.fullmatch(r"(\w+)'s key", a):
+                ins.append("key: " + (keys + ".at(-1)!").format(js(m4[1])))
+            elif m4 := re.fullmatch(r"(\w+)'s first key", a):
+                ins.append("key: " + (keys + "[0]").format(js(m4[1])))
+            elif m4 := re.fullmatch(r"a wrong key for (\w+)", a):
+                ins.append(f'key: `${{w.agents.get({js(m4[1])})!.actor}}.not-the-key-at-all-xx`')
+            elif a == "a key with no dot":
+                ins.append('key: "nodots"')
+            else:
+                raise Stop(f"a key in no form: `{a}`")
+            said.append(f"with {a}")
         elif name == "new assignee":
             ins.append(f'"new assignee": w.people.get({js(a)})!.actor')
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
@@ -2159,16 +2442,54 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
         else:
             raise Stop(f"an input of the call in no form: `{a}`")
-    if who != "no session" and not any(re.search(rf"\b{who}\b", f) for f in given):
+    if who not in ("no session", "the connector") and who not in known and not any(re.search(rf"\b{who}\b", f) for f in given):
         raise Stop(f"{who} stands nowhere in Before")
-    sess = "null" if who == "no session" else "await w.session(" + js(who) + ")"
-    body.append(f"  const session = {sess};")
+    if (who == "the connector") != (action == "agent sign in"):
+        raise Stop("only the connector signs an agent in, and it does nothing else")
+    connector = who == "the connector"
+    sess = "null" if who in ("no session", "the connector") else "await w.session(" + js(who) + ")"
+    if not connector:
+        body.append(f"  const session = {sess};")
     body.append("  const before = await w.everything();")
-    mail = ", (m) => w.mails.push(m)" if story and action == "invite" else ""
-    body.append(f"  const out = await act(w.s, w.deps(), {js(action)}, session, {{ {', '.join(ins)} }}{mail});")
+    if connector:
+        body.append(f"  const opened = await openAgentSession(w.s, w.deps(), {ins[0].split(': ', 1)[1]});")
+    else:
+        body.append(f"  const input: any = {{ {', '.join(ins)} }};")
+        body.append("  const sent: any[] = [];")
+        mail = "(m) => { sent.push(m); w.mails.push(m); }" if story and action == "invite" else "(m) => sent.push(m)"
+        body.append(f"  const out = await act(w.s, w.deps(), {js(action)}, session, input, {mail});")
     # the answer
     ans = answer.strip()
-    if ans == "the new task's id":
+    if connector:
+        if ans not in ("a session", "no session"):
+            raise Stop(f"an Answer of the connector in no form (`a session` or `no session`): `{ans}`")
+        body.append(f"  assert.equal(typeof opened, {js('string' if ans == 'a session' else 'undefined')});")
+    elif ans == "a session":
+        body.append("  const issued = w.ok(out);")
+        if action in ("sign in", "finish sign up", "sign in with a provider"):
+            person = 'String(input.email).trim().toLowerCase().split("@")[0]'
+            email, pw = 'String(input.email).trim().toLowerCase()', ("null" if action != "finish sign up" else "input.password")
+        elif action == "accept and sign up":
+            m5 = re.fullmatch(r"(\w+)'s link to \w+", args[0])
+            person, email, pw = js(m5[1]), js(m5[1] + "@example.org"), "input.password"
+        elif action == "change password":
+            person, email, pw = js(who), "null", 'input["new password"]'
+        else:
+            raise Stop(f"`a session` answered by {action}, which signs no one in")
+        body.append(f"  await w.took({person}, {email}, {pw}, issued);")
+    elif ans == "the bearer key":
+        body.append("  const key = w.ok(out);")
+        body.append(f"  const agent = w.agents.get({js(args[0])})!;")
+        body.append("  assert.equal(key.slice(0, agent.actor.length + 1), `${agent.actor}.`);")
+        body.append("  assert.equal(key.length, agent.actor.length + 1 + 22);")
+        body.append("  assert.ok(!agent.keys.includes(key));")
+        body.append("  agent.keys.push(key);")
+        body.append(f"  w.sessions.delete({js(args[0])});")
+    elif ans == "the new agent's id":
+        body.append("  const id = w.ok(out);")
+        body.append("  assert.equal(typeof id, \"string\");")
+        body.append(f"  w.agents.set({js(json.loads(args[0]).strip())}, {{ keeper: {js(who)}, actor: id, keys: [] }});")
+    elif ans == "the new task's id":
         body.append("  const id = w.ok(out);")
         body.append("  assert.equal(typeof id, \"string\");")
         words = re.search(r'\(\w+, "([^"]*)"', run)[1].strip()
@@ -2202,6 +2523,8 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
             if not mi:
                 raise Stop(f"an invite of a story to an email no person's (`<person>@example.org`): `{run}`")
             body.append(f"  await w.keeps({js(mi[1])}, {js(args[0])});")
+        if action == "delete account":
+            body.append(f"  w.deleted.add({js(who)});")   # the person has left: a task the person held or checked off is read as a former member's
     elif ans in ("accepted", "declined"):
         body.append("  const answer = w.ok(out);")
         body.append(f'  assert.equal(answer?.tag ?? answer, {js(ans)});')
@@ -2211,6 +2534,9 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
         body.append("  assert.deepEqual(w.shapeInvitations(w.ok(out)), []);")
     elif m2 := re.fullmatch(r"the invitations: (.+)", ans):
         body.append(f"  assert.deepEqual(w.shapeInvitations(w.ok(out)), {js(split_top(m2[1]))});")
+    elif m2 := re.fullmatch(r"([a-z]+(?:-[a-z]+)*) \(([a-z]+(?:-[a-z]+)*)\)", ans):
+        body.append(f"  assert.equal(w.refused(out), {js(T.lower_camel(m2[1]))});")
+        body.append(f"  assert.equal(out.value.value?.tag, {js(T.lower_camel(m2[2]))});")
     elif re.fullmatch(r"[a-z]+(?:-[a-z]+)*", ans):
         body.append(f"  assert.equal(w.refused(out), {js(T.lower_camel(ans))});")
     else:
@@ -2233,11 +2559,42 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
         elif m3 := re.fullmatch(r"(\w+)'s (\w+) claims read: (.+)", fact):
             body.append(f"  assert.deepEqual(await w.claimsOf({js(m3[1])}, {js(m3[2])}), {js([] if m3[3] == 'none' else split_top(m3[3]))});")
         elif m3 := re.fullmatch(r"(\w+)'s people read: (.+)", fact):
-            body.append(f"  assert.deepEqual(await w.peopleOf({js(m3[1])}), {js(split_top(m3[2]))});")
+            body.append(f"  assert.deepEqual(await w.peopleOf({js(m3[1])}), {js([x[1:-1] if len(x) > 1 and x[0] == x[-1] == '"' else x for x in split_top(m3[2])])});")
+        elif m3 := re.fullmatch(r"a (sign-up link|reset link) was mailed to ([\w.@-]+)", fact):
+            body.append(f"  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [[{js(m3[1])}, {js(m3[2])}]]);")
+        elif fact == "no mail was sent":
+            body.append("  assert.equal(sent.length, 0);")
+        elif m3 := re.fullmatch(r"(\w+) (can|cannot) sign in with (.+)", fact):
+            if not (pe := password_expr(m3[3])):
+                raise Stop(f"a password of After in no form: `{m3[3]}`")
+            body.append(f"  await w.{'canSignIn' if m3[2] == 'can' else 'cannotSignIn'}({js(m3[1])}, {pe});")
+        elif m3 := re.fullmatch(r"(\w+)'s sessions ended", fact):
+            body.append(f"  await w.ended({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+)'s sessions stand", fact):
+            body.append(f"  await w.stands({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+) holds the session the call answered", fact):
+            body.append(f"  await w.holdsSession({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+)'s email reads (\S+)", fact):
+            body.append(f"  await w.emailReads({js(m3[1])}, {js(m3[2])});")
+        elif m3 := re.fullmatch(r"(\w+)'s account is gone", fact):
+            body.append(f"  await w.accountGone({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+)'s deletion record stands", fact):
+            body.append(f"  await w.deletionRecordStands({js(m3[1])});")
+        elif m3 := re.fullmatch(r"(\w+) holds (\d+) (\w+) credentials?", fact):
+            body.append(f"  assert.equal(await w.credentials({js(m3[1])}, {js(m3[3])}), {m3[2]});")
+        elif m3 := re.fullmatch(r"(\w+)'s actor type reads (human|ai)", fact):
+            body.append(f"  assert.equal(await w.actorTypeOf({js(m3[1])}), {js(m3[2])});")
+        elif m3 := re.fullmatch(r"(\w+)'s agents read: (.+)", fact):
+            body.append(f"  assert.deepEqual(await w.agentsOf({js(m3[1])}), {js([] if m3[2] == 'none' else split_top(m3[2]))});")
+        elif m3 := re.fullmatch(r"(\w+)'s (key|first key) opens (a session|no session)", fact):
+            k = "keys.at(-1)!" if m3[2] == "key" else "keys[0]"
+            body.append(f"  assert.equal(await w.opens({js(m3[1])}, w.agents.get({js(m3[1])})!.{k}), {'true' if m3[3] == 'a session' else 'false'});")
         elif m3 := re.fullmatch(r"(\w+) is gone", fact):
             body.append(f"  await w.gone({js(m3[1])});")
         elif m3 := re.fullmatch(r"(\w+) is author and member of (\w+)", fact):
             body.append(f"  await w.authors({js(m3[1])}, {js(m3[2])});")
+        elif m3 := re.fullmatch(r"(\w+)'s lists mark (\w+) as (not )?authored", fact):
+            body.append(f"  assert.equal(await w.marked({js(m3[1])}, {js(m3[2])}), {'false' if m3[3] else 'true'});")
         else:
             raise Stop(f"an After in no form: `{after}`")
     return body, who, said, ans
@@ -2325,9 +2682,28 @@ def atom_shape(text: str) -> dict:
     members: dict[str, list[str]] = {}
     for m in re.finditer(r"^Kind:\s+Member\nMember of:\s+the ([a-z ]+)\nProjection: ([\w-]+)$", text, re.M):
         members.setdefault(m[1].replace(" ", "_"), []).append(m[2])
-    settings = sorted(set(re.findall(r"MAY declare the ([a-z ]+?) PER", text)), key=len, reverse=True)
-    cap = re.search(r"^Term string cap: .*?(\d[\d,]*) code points where a deployment declares none", text, re.M)
-    return {"fields": fields, "members": members, "settings": settings, "cap": int(cap[1].replace(",", "")) if cap else 1024}
+    settings = sorted(set(re.findall(r"MAY (?:declare|configure) (?:the |a )?([a-z ]+?) (?:PER|ONLY IF)", text)), key=len, reverse=True)
+    cap = re.search(r"^Term (?:string cap|maximum length): .*?(\d[\d,]*) code points where a deployment declares none", text, re.M)
+    # a page whose records have more fields than a row can carry names them once above its tables, each field by its
+    # words (a table headed `Name`); a field's key is its entry's projection, or its words where no entry names it
+    keys = {m[1].lower(): snake_camel(m[2]) for m in re.finditer(r"^#### ([^\n]+)\n\nKind:\s+Field\nField of:\s+[^\n]+\nProjection: (\w+)$", text, re.M)}
+    header, named, in_table = [], {}, False
+    ex = re.search(r"^## Example\n((?:(?!^## ).*\n)*)", text, re.M)
+    for line in (ex.group(1) if ex else "").splitlines():
+        if not line.startswith("|"):
+            in_table = False
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[0] == "Name":
+            header, in_table = cells[1:], True
+        elif in_table and not set(cells[0]) <= set("-: "):
+            named[cells[0]] = dict(zip(header, cells[1:]))
+    # the fields of each type, in the order of their entries (`Field of: Place`): a record a call answers or a store keeps
+    types: dict[str, list[str]] = {}
+    for m in re.finditer(r"^Kind:\s+Field\nField of:\s+([^\n]+)\nProjection: (\w+)$", text, re.M):
+        types.setdefault(m[1].strip().lower(), []).append(snake_camel(m[2]))
+    return {"fields": fields, "members": members, "settings": settings, "cap": int(cap[1].replace(",", "")) if cap else 1024,
+            "keys": keys, "header": header, "named": named, "types": types}
 
 
 def atom_signature(text: str, sig: str) -> tuple[list[str], str, list[str]]:
@@ -2342,10 +2718,22 @@ def atom_setting(seg: str, shape: dict) -> tuple[str, str]:
     for name in shape["settings"]:
         if seg.startswith(name + " "):
             v = seg[len(name) + 1:].strip()
-            if re.fullmatch(r"\d[\d,]*", v):
+            if re.fullmatch(r"-?\d[\d,]*", v):
                 return snake_camel(name), str(int(v.replace(",", "")))
+            if re.fullmatch(r"-?\d+\.\d+", v):
+                return snake_camel(name), v
+            if re.fullmatch(r'"[^"]*"', v):
+                return snake_camel(name), js(json.loads(v))
             if not v:
                 break
+            if m := re.fullmatch(r"\((.*)\)", v):   # a record: its fields' words, each with its value (`time zone UTC, week start sunday`)
+                pairs = []
+                for part in split_top(m[1]):
+                    words, _, val = part.rpartition(" ")
+                    if not words or not val:
+                        raise Stop(f"a setting's field in no form: `{part}` (the field's words, then its value)")
+                    pairs.append(f"{snake_camel(words)}: {js(json.loads(val)) if val.startswith(chr(34)) else val if re.fullmatch(r'-?\d+', val) else js(val)}")
+                return snake_camel(name), "{ " + ", ".join(pairs) + " }"
             return snake_camel(name), js(re.split(r", | and ", v))
     raise Stop(f"a setting in no form: `{seg}` (a Term the page's Capability requirements say a deployment MAY declare, and its value)")
 
@@ -2422,17 +2810,25 @@ def atom_test(action: str, lead: str, before: str, run_: str, answer: str, after
         body.append('  assert.equal(out.tag, "right");')
         body.append("  assert.deepEqual(out.value.answer, []);")
     elif answers != "ok" and ans:
+        # one form for a record and for an element of a list: an element of one field is a word, the elements joined by
+        # `, `; an element of more than one field is written as a record is, its values between brackets, the elements
+        # joined by `; ` (`(angry, 1); (like, 2)`)
         items = []
-        for it in [x.strip() for x in ans.split(", ")]:
-            vals = it.split(" ")
-            if len(vals) != max(len(element), 1):
-                raise Stop(f"an element of the answer in no form: `{it}` ({max(len(element), 1)} values)")
-            vs = [v if not re.fullmatch(r"\d+", v) else v for v in vals]
-            if len(element) <= 1:
-                items.append(js(vs[0]))
-            else:
+        if len(element) <= 1:
+            for it in [x.strip() for x in ans.split(", ")]:
+                if not it or re.search(r"[ ()]", it):
+                    raise Stop(f"an element of the answer in no form: `{it}` (a word, the elements joined by `, `)")
+                items.append(js(it))
+        else:
+            found = re.findall(r"\([^()]*\)", ans)
+            if "; ".join(found) != ans:
+                raise Stop(f"an Answer in no form: `{ans}` (the elements between brackets, joined by `; `)")
+            for it in found:
+                vals = [v.strip() for v in it[1:-1].split(", ")]
+                if len(vals) != len(element):
+                    raise Stop(f"an element of the answer in no form: `{it}` ({len(element)} values)")
                 items.append("{ " + ", ".join(f"{snake_camel(f)}: {v if re.fullmatch(r'\d+', v) else js(v)}"
-                                              for f, v in zip(element, vs)) + " }")
+                                              for f, v in zip(element, vals)) + " }")
         body.append('  assert.equal(out.tag, "right");')
         body.append(f"  assert.deepEqual(out.value.answer, [{', '.join(items)}]);")
     else:
@@ -2448,17 +2844,420 @@ def atom_test(action: str, lead: str, before: str, run_: str, answer: str, after
     return f"test({js(name)}, async () => {{\n" + "\n".join(body) + "\n});"
 
 
-def gen_atom_runs(page: Path) -> tuple[str, list[str]]:
+# ---- an atom whose records have more fields than a row can carry ---------------------------------------------
+# The page names its records once, above the tables, each field by its words (a table headed `Name`); a row of Before and
+# After says `cap_01`, or `cap_01 with status redeemed, remaining redemptions 0`. A host that supplies an id, a token and
+# its digest at the seam (a page with a Term token digest) is played by the world below: the token material of an
+# Allocate is `the new <its words>`, a digest is `the digest of <the token>`. Unit `atom: Capability, near zero prose by
+# the template, and its tests printed from its table of runs`.
+
+HOST_HEAD = """// Generated by tools/grace/gen_tests.py from library/atoms/@STEM@.idd, its table of runs: one test for each row. Never edited.
+@NOT_BUILT@import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import * as service from "./@STEM@.service.js";
+import { plans, table } from "./@STEM@.store.js";
+import { rt as runtime } from "../runtime/runtime.js";
+import { runApp, type Atom } from "../store/runner.js";
+import { keyOf, type Store } from "../store/store.js";
+import { end, fresh } from "../store/fixtures.js";
+
+after(end);
+const NOW = "2026-12-16T12:00:00Z";
+const at = (seconds: number) => new Date(Date.parse(NOW) + seconds * 1000).toISOString();
+const inKeyOrder = (rs: any[]) => [...rs].sort((a, b) => (keyOf(table, a) < keyOf(table, b) ? -1 : 1));
+const words = (camel: string) => camel.replace(/([A-Z])/g, " $1").toLowerCase().trim();
+const digestOf = (token: unknown) => `the digest of ${token}`;
+
+/** The store a run starts from: the records of Before, each committed as it stands, then the call through the runner,
+ *  the host supplying at the seam what the page says it supplies. */
+class World {
+  s: Store = fresh();
+  atom: Atom;
+  n = 0;
+  constructor(settings: Record<string, unknown>) {
+    this.atom = { service: service as any, table, plans, rt: { ...runtime, ...settings } };
+  }
+  static async make(settings: Record<string, unknown> = {}): Promise<World> {
+    const w = new World(settings);
+    await w.s.declare(table);
+    return w;
+  }
+  /** a record as the table holds it, from its fields' values: `null` for a field that carries nothing */
+  rec(plain: Record<string, string | number | null>): any {
+    const out: any = {};
+    for (const c of (table as any).columns) {
+      const v = plain[c.field];
+      out[c.field] = c.kind === "optional" ? (v === null ? { tag: "none" } : { tag: "given", value: v })
+        : c.kind === "member" ? { tag: v } : c.kind === "int" ? Number(v) : v;
+    }
+    return out;
+  }
+  async seed(rs: any[]): Promise<void> {
+    for (const record of rs) await this.s.commit([{ kind: "put", table, record }], []);
+  }
+  /** every record the store holds, in key order, and every commit it has made */
+  async state(): Promise<{ records: any[]; positions: number[] }> {
+    const snap = await this.s.snapshot();
+    return { records: inKeyOrder((await this.s.readSet(snap, table, [])).map((f) => f.record)), positions: await this.s.positions() };
+  }
+  /** what the host supplies at the seam for a call: for an action that allocates, the token material, its digest and the
+   *  id, each `the new <its words>`; for an action that reads by the token the call carries, the digest of that token */
+  seam(action: string, args: unknown[]): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    const plan = JSON.stringify((plans as any)[action]);
+    const keys: string[] = [(table as any).read.allocated, ...((table as any).read.allocatedMore ?? [])].filter(Boolean);
+    if (plan.includes('"allocated')) {
+      for (const k of keys.filter((k) => !k.endsWith("Digest"))) out[k] = `the new ${words(k.slice("allocated".length))}`;
+      for (const k of keys.filter((k) => k.endsWith("Digest"))) out[k] = digestOf(out[keys.find((x) => x.endsWith("Token"))!]);
+    }
+    if (plan.includes('"tokenDigest"')) {
+      const first: any = args[0];
+      const token = first && typeof first === "object" ? Object.entries(first).find(([k]) => /token$/i.test(k))?.[1] : first;
+      if (token !== undefined) out.tokenDigest = digestOf(token);
+    }
+    return out;
+  }
+  call(action: string, args: unknown[]): Promise<any> {
+    return runApp(this.s, { clock: () => NOW, id: () => `id${++this.n}` },
+                  async (call) => call(this.atom, action, args, { seam: this.seam(action, args) }), []);
+  }
+}
+"""
+
+
+# ---- an atom that keeps two kinds of record -----------------------------------------------------------------
+# A page that keeps two kinds of record (Delegation's delegations and tokens; the store exports `tables` beside `table`)
+# writes each record as its kind and its values between brackets, in the order of the store's columns:
+# `delegation (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none)`, `token (cap_07, dlg_01)`; the records
+# of a cell are joined by `; `. A host that allocates the id of a record at the seam (the delegation id of a Grant) is
+# played by the world below, `the new <its words>`. Unit `atom: Delegation, near zero prose by the template, and its tests
+# printed from its table of runs`.
+
+KINDED_HEAD = """// Generated by tools/grace/gen_tests.py from library/atoms/@STEM@.idd, its table of runs: one test for each row. Never edited.
+@NOT_BUILT@import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import * as service from "./@STEM@.service.js";
+import { plans, table, tables } from "./@STEM@.store.js";
+import { rt as runtime } from "../runtime/runtime.js";
+import { runApp, type Atom } from "../store/runner.js";
+import { keyOf, type Store } from "../store/store.js";
+import { end, fresh } from "../store/fixtures.js";
+
+after(end);
+const NOW = "2026-12-16T12:00:00Z";
+const at = (seconds: number) => new Date(Date.parse(NOW) + seconds * 1000).toISOString();
+const kinds: Record<string, any> = Object.fromEntries([table as any, ...Object.values(tables)].map((t: any) => [t.record, t]));
+const inKeyOrder = (kind: string, rs: any[]) => [...rs].sort((a, b) => (keyOf(kinds[kind], a) < keyOf(kinds[kind], b) ? -1 : 1));
+const words = (camel: string) => camel.replace(/([A-Z])/g, " $1").toLowerCase().trim();
+
+/** The store a run starts from: the records of Before, each committed as it stands, then the call through the runner,
+ *  the host supplying at the seam the id the page says it supplies. */
+class World {
+  s: Store = fresh();
+  atom: Atom;
+  n = 0;
+  constructor(settings: Record<string, unknown>) {
+    this.atom = { service: service as any, table, tables, plans, rt: { ...runtime, ...settings } };
+  }
+  static async make(settings: Record<string, unknown> = {}): Promise<World> {
+    const w = new World(settings);
+    for (const t of Object.values(kinds)) await w.s.declare(t);
+    return w;
+  }
+  /** a record of a kind, from its values in the order of the kind's columns: `null` for a field that carries nothing */
+  rec(kind: string, vals: (string | null)[]): { kind: string; record: any } {
+    const t = kinds[kind];
+    assert.equal(vals.length, t.columns.length, `${kind} takes ${t.columns.length} values`);
+    const record: any = {};
+    t.columns.forEach((c: any, i: number) => {
+      const v = vals[i];
+      record[c.field] = c.kind === "optional" ? (v === null ? { tag: "none" } : { tag: "given", value: v })
+        : c.kind === "member" ? { tag: v } : c.kind === "int" ? Number(v) : v;
+    });
+    return { kind, record };
+  }
+  async seed(rs: { kind: string; record: any }[]): Promise<void> {
+    for (const { kind, record } of rs) await this.s.commit([{ kind: "put", table: kinds[kind], record }], []);
+  }
+  /** the records of each kind, in key order */
+  group(rs: { kind: string; record: any }[]): Record<string, any[]> {
+    return Object.fromEntries(Object.keys(kinds).map((k) => [k, inKeyOrder(k, rs.filter((r) => r.kind === k).map((r) => r.record))]));
+  }
+  /** every record the store holds, and every commit it has made */
+  async state(): Promise<{ records: Record<string, any[]>; positions: number[] }> {
+    const snap = await this.s.snapshot();
+    const all: { kind: string; record: any }[] = [];
+    for (const [kind, t] of Object.entries(kinds)) for (const f of await this.s.readSet(snap, t, [])) all.push({ kind, record: f.record });
+    return { records: this.group(all), positions: await this.s.positions() };
+  }
+  /** what the host supplies at the seam: the id a Grant records, `the new <its words>` */
+  seam(): Record<string, unknown> {
+    const k = (table as any).read.allocated;
+    return k ? { [k]: `the new ${words(k.slice("allocated".length))}` } : {};
+  }
+  call(action: string, args: unknown[]): Promise<any> {
+    return runApp(this.s, { clock: () => NOW, id: () => `id${++this.n}` },
+                  async (call) => call(this.atom, action, args, { seam: this.seam() }), []);
+  }
+}
+"""
+
+
+def kinded_value(v: str, cap: int, shape: dict) -> str:
+    """One value of a record of a page with kinds: as a field of a Capability's record, an instant written whole in UTC
+    (`2026-03-08T06:00Z`) read to the second."""
+    if re.fullmatch(r"\d{4,}-\d\d-\d\dT\d\d:\d\dZ", v):
+        return js(v[:-1] + ":00Z")
+    if re.fullmatch(r"\d{4,}-\d\d-\d\dT\d\d:\d\d:\d\dZ", v):
+        return js(v)
+    return host_value(v, cap, shape)
+
+
+def kinded_records(cell: str, shape: dict, cap: int) -> list[tuple[dict[str, str], str]]:
+    """The records of a cell: each a kind and its values between brackets (a page of one kind writes the brackets alone),
+    and the JS that builds it. The values stand in the order of the page's entries for the kind where they name the store's
+    columns whole, else in the order of the store's columns."""
+    if cell.strip() == "none":
+        return []
+    kinds = shape["kinds"]
+    out = []
+    for one in cell.split("; "):
+        m = re.fullmatch(r"(?:(\w+) )?\((.*)\)", one.strip(), re.S)
+        kind = m[1] or (next(iter(kinds)) if len(kinds) == 1 else None) if m else None
+        if not m or kind not in kinds:
+            raise Stop(f"a record in no form: `{one}` (its kind, one of {', '.join(sorted(kinds))}, then its values between brackets)")
+        vals = split_top(m[2])
+        cols, order = kinds[kind], shape["types"].get(kind, [])
+        if len(vals) != len(cols):
+            raise Stop(f"{len(vals)} values where `{kind}` has {len(cols)} columns in `{one}`")
+        if sorted(order) == sorted(cols):
+            by = dict(zip(order, vals))
+            vals = [by[c] for c in cols]
+        out.append(({"kind": kind}, f"w.rec({js(kind)}, [{', '.join(kinded_value(v, cap, shape) for v in vals)}])"))
+    return out
+
+
+def host_signature(text: str, sig: str) -> tuple[list[str], dict[str, list[str]]]:
+    """An action's inputs and the alternatives of its answers line, each with its fields."""
+    m = re.search(rf"^{sig}\(([^)]*)\)\n  answers (.+)$", text, re.M)
+    if not m:
+        raise Stop(f"no signature of {sig} on the page")
+    alts = {}
+    for a in m[2].split(" | "):
+        am = re.fullmatch(r"(\w+)(?:\(([^)]*)\))?", a.strip())
+        if am:
+            alts[am[1]] = [x.strip() for x in (am[2] or "").split(",") if x.strip()]
+        else:   # `the matching capabilities`: the answer is a list, its elements written by their ids
+            alts[a.strip()] = []
+    return [x.strip() for x in m[1].split(",") if x.strip()], alts
+
+
+def host_input(a: str, cap: int, shape: dict) -> str:
+    """One input of a call, or one value of a field, as the test writes it."""
+    a = a.strip()
+    if a == "omitted":
+        return "undefined"
+    if a == "not a string":
+        return "42"
+    if a == "a string one over the cap":
+        return f'"x".repeat({cap + 1})'
+    if a == "a string at the cap":
+        return f'"x".repeat({cap})'
+    if a == "an ill-formed string":
+        return '"x\\udc00"'
+    if re.fullmatch(r'"[^"]*"', a):
+        return js(json.loads(a))
+    if re.fullmatch(r"-?\d+(\.\d+)?", a):
+        return a
+    if a == "a filter naming no field":
+        return "{}"
+    if m := re.fullmatch(r"a filter naming (.+)", a):
+        parts = []
+        for seg in split_top(m[1]):
+            sm = re.fullmatch(r'(.+?) ("[^"]*"(?: and "[^"]*")?|a string one over the cap)', seg)
+            if not sm:
+                raise Stop(f"a filter in no form: `{a}` (`a filter naming <field> <value>[, <field> <value>]`)")
+            key = shape["keys"].get(sm[1], snake_camel(sm[1]))
+            vals = re.findall(r'"([^"]*)"', sm[2])
+            val = host_input(sm[2], cap, shape) if not vals else (js(vals[0]) if len(vals) == 1 else js(vals))
+            parts.append(f"{key}: {val}")
+        return "{ " + ", ".join(parts) + " }"
+    raise Stop(f"an input of the call in no form: `{a}`")
+
+
+def host_value(v: str, cap: int, shape: dict) -> str:
+    """One field of a record: `none`, an instant, a digest of an input, or text (as written, a space inside it kept)."""
+    if v == "none":
+        return "null"
+    if v == "now":
+        return "NOW"
+    if m := re.fullmatch(r"now ([+-]) (\d+) seconds?", v):
+        return f"at({m[1]}{m[2]})"
+    if m := re.fullmatch(r"the digest of (.+)", v):
+        try:
+            return f"digestOf({host_input(m[1], cap, shape)})"
+        except Stop:
+            return js(v)
+    if v in ("a string one over the cap", "a string at the cap", "an ill-formed string"):
+        return host_input(v, cap, shape)
+    return js(v)
+
+
+def host_records(cell: str, shape: dict, cap: int) -> list[tuple[dict[str, str], str]]:
+    """The records of a cell: each as its fields' keys and values, and the JS that builds it."""
+    if cell.strip() == "none":
+        return []
+    names = sorted(shape["header"], key=len, reverse=True)
+    out = []
+    for one in cell.split("; "):
+        m = re.fullmatch(r"(\w+)(?: with (.*))?", one.strip(), re.S)
+        if not m or m[1] not in shape["named"]:
+            raise Stop(f"a record in no form: `{one}` (a name of the table of capabilities, then `with` and fields)")
+        row = dict(shape["named"][m[1]])
+        for seg in [s for s in (m[2] or "").split(", ") if s]:
+            name = next((n for n in names if seg.startswith(n + " ")), None)
+            if name is None:
+                raise Stop(f"a field of `{one}` in no form: `{seg}` (its words from the table of capabilities, then its value)")
+            row[name] = seg[len(name) + 1:]
+        vals = {shape["keys"].get(h, snake_camel(h)): row[h] for h in shape["header"]}
+        js_ = "w.rec({ " + ", ".join(f"{k}: {host_value(v, cap, shape)}" for k, v in vals.items()) + " })"
+        out.append((vals, js_))
+    return out
+
+
+def atom_hosted_test(action: str, lead: str, before: str, run_: str, answer: str, after: str, text: str, shape: dict) -> str:
+    sig = action.replace(" ", "_")
+    names, alts = host_signature(text, sig)
+    m = re.fullmatch(rf"`{sig}\((.*)\)`", run_.strip())
+    if not m:
+        raise Stop(f"a Run in no form (`{sig}(<inputs>)`)")
+    args = split_top(m[1]) if m[1].strip() else []
+    # a filter naming several fields is one input: its fields' commas are not the inputs'
+    for i, a in enumerate(args):
+        if a.startswith("a filter naming ") and len(args) > len(names):
+            k = len(args) - len(names)
+            args[i:i + k + 1] = [", ".join(args[i:i + k + 1])]
+            break
+    if len(args) != len(names):
+        raise Stop(f"{len(args)} inputs where the action's signature has {len(names)}")
+    h = re.fullmatch(r"The runs of [a-z ]+?, with (no setting|.+?):", lead)
+    if not h:
+        raise Stop("a lead-in in no form (`The runs of <action>, with <setting>[; <setting>]:` or `with no setting:`)")
+    sets = {} if h[1] == "no setting" else dict(atom_setting(s.strip(), shape) for s in h[1].split(";"))
+    cap = int(sets["stringCap"]) if "stringCap" in sets else shape["cap"]
+    ins = [host_input(a, cap, shape) for a in args]
+    body = [f"  const w = await World.make({{ {', '.join(f'{k}: {v}' for k, v in sets.items())} }});".replace("{  }", "{}")]
+    records = kinded_records if shape.get("kinds") else host_records
+    seeded = records(before, shape, cap)
+    if seeded:
+        body.append(f"  await w.seed([{', '.join(j for _, j in seeded)}]);")
+    body.append("  const before = await w.state();")
+    act = snake_camel(sig)
+    call = f"w.call({js(act)}, [{', '.join(ins)}])"
+    ans = answer.strip()
+    if ans == "the instance does not start":
+        body.append(f"  await assert.rejects(() => {call}, /{'does not start|Capability requirement' if shape.get('kinds') else 'does not start'}/);")
+    else:
+        body.append(f"  const out = await {call};")
+        if shape.get("kinds") and ans.startswith("the new "):
+            # an id the host supplies at the seam, written as the seam supplies it
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.equal(out.value.answer, {js(ans)});")
+        elif shape.get("kinds") and re.fullmatch(r"\(.*\)", ans) and len(alts) == 1:
+            # the one record the signature answers: its type's fields in the order of the entries, the values between brackets
+            name = next(iter(alts))
+            fields, vals = shape["types"].get(name.replace("_", " "), []), split_top(ans[1:-1])
+            if len(vals) != len(fields):
+                raise Stop(f"{len(vals)} values where `{name}` has {len(fields)} fields in `{ans}`")
+            body.append('  assert.equal(out.tag, "right");')
+            body.append("  assert.deepEqual(out.value.answer, { " + ", ".join(f"{f}: {kinded_value(v, cap, shape)}" for f, v in zip(fields, vals)) + " });")
+        elif re.fullmatch(r"[a-z]+(?:-[a-z]+)+", ans):
+            body.append('  assert.equal(out.tag, "left");')
+            body.append(f"  assert.equal(out.value.tag, {js(snake_camel(ans))});")
+        elif ans == "an empty list":
+            body.append('  assert.equal(out.tag, "right");')
+            body.append("  assert.deepEqual(out.value.answer, []);")
+        elif am := re.fullmatch(r"(\w+)\((.*)\)", ans):
+            if am[1] not in alts:
+                raise Stop(f"an Answer `{ans}` the signature's answers line does not give")
+            fields, vals = alts[am[1]], split_top(am[2])
+            if len(vals) != len(fields):
+                raise Stop(f"{len(vals)} values where `{am[1]}` of the signature has {len(fields)}")
+            if len(fields) == 1 and " " in fields[0]:
+                tm = re.search(rf"^Term {re.escape(fields[0])}: (.+?) —", text, re.M)
+                members = [x.strip() for x in tm[1].split(" | ")] if tm else []
+                if vals[0] not in members and _LX is not None and fields[0] in _LX.vsets:
+                    members = _LX.vsets[fields[0]].split(" | ")  # a declaration said once: the set's members are the vocabulary line's
+                if vals[0] not in members:
+                    raise Stop(f"`{vals[0]}` is no member of {fields[0]} in `{ans}`")
+                value = f"{{ tag: {js(snake_camel(vals[0]))} }}"
+            else:
+                value = "{ " + ", ".join(f"{snake_camel(f)}: {js(v)}" for f, v in zip(fields, vals)) + " }"
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.deepEqual(out.value.answer, {{ tag: {js(am[1])}, value: {value} }});")
+        elif ans in alts and not alts[ans]:
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.equal(out.value.answer, {js(ans)});")
+        elif re.fullmatch(r"\w+ reads \w+(?:; \w+ reads \w+)*", ans):
+            items = []
+            for el in ans.split("; "):
+                ident, status = el.split(" reads ")
+                rec = next((j for vals_, j in seeded if vals_[shape["keys"].get(shape["header"][0], snake_camel(shape["header"][0]))] == ident), None)
+                if rec is None:
+                    raise Stop(f"`{ident}` of an Answer is no capability of Before")
+                items.append(f"{{ ...{rec}, effectiveStatus: {js(status)} }}")
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.deepEqual(out.value.answer, [{', '.join(items)}]);")
+        else:
+            raise Stop(f"an Answer in no form: `{answer}`")
+    if after.strip() == "unchanged":
+        body.append("  assert.deepEqual(await w.state(), before);")
+    else:
+        if shape.get("kinds"):
+            body.append(f"  assert.deepEqual((await w.state()).records, w.group([{', '.join(j for _, j in records(after, shape, cap))}]));")
+        else:
+            body.append(f"  assert.deepEqual((await w.state()).records, inKeyOrder([{', '.join(j for _, j in records(after, shape, cap))}]));")
+    shown = "no setting" if not sets else h[1]
+    then = "nothing changes" if after.strip() == "unchanged" else after.strip()
+    name = f"given {before.strip()}, with {shown}, when {m[0].strip('`')}, then it answers {ans} and {then}"
+    return f"test({js(name)}, async () => {{\n" + "\n".join(body) + "\n});"
+
+
+def gen_atom_runs(page: Path, out: Path | None = None) -> tuple[str, list[str]]:
     text = page.read_text(encoding="utf-8")
     shape = atom_shape(text)
-    tests, stops = [], []
+    # a store that exports `tables` beside `table` keeps two kinds of record: each cell's records say their kind
+    store = out / f"{page.stem}.store.ts" if out else None
+    store_text = store.read_text(encoding="utf-8") if store and store.exists() else ""
+    # (or a store whose host allocates the id of its record, on a page that names no record by a name)
+    if re.search(r"^export const tables\b", store_text, re.M) or (not shape["named"] and re.search(r'allocated: "', store_text)):
+        shape["kinds"] = {m[1]: re.findall(r'field: "(\w+)"', m[2])
+                          for m in re.finditer(r'record: "(\w+)"[^\[]*columns:\s*\[(.*?)\]\s*,\s*read', store_text, re.S)}
+    hosted = bool(shape["named"]) or bool(shape.get("kinds"))
+    # an action the service does not hold is not printed: its tables stand on the page, and the file names them at its head
+    service = out / f"{page.stem}.service.ts" if out else None
+    built = service.read_text(encoding="utf-8") if hosted and service and service.exists() else None
+    tests, stops, unbuilt = [], [], {}
     for action, lead, table in runs_of(text):
+        if built is not None and not re.search(rf"export function {snake_camel(action)}\b", built):
+            unbuilt[action] = unbuilt.get(action, 0) + len(table)
+            continue
         for before, run_, answer, after in table:
             try:
-                tests.append(atom_test(action, lead, before, run_, answer, after, text, shape))
+                make = atom_hosted_test if hosted else atom_test
+                tests.append(make(action, lead, before, run_, answer, after, text, shape))
             except Stop as e:
                 stops.append(f"the runs of {action}, `{run_}`: {e}")
-    return ATOM_HEAD.replace("@STEM@", page.stem) + "\n" + "\n\n".join(tests) + "\n", stops
+    if hosted:
+        note = ("// Not built, so not printed: " + "; ".join(f"{a} ({n} runs)" for a, n in unbuilt.items()) + ". Their tables stand on the page.\n"
+                if unbuilt else "")
+        head = (KINDED_HEAD if shape.get("kinds") else HOST_HEAD).replace("@STEM@", page.stem).replace("@NOT_BUILT@", note)
+        if shape.get("kinds") and not re.search(r"^export const tables\b", store_text, re.M):   # one table: `tables` holds none beside it
+            head = head.replace("import { plans, table, tables }", "import { plans, table }").replace(
+                "\nafter(end);", "\nconst tables: Record<string, any> = {};\nafter(end);", 1)
+    else:
+        head = ATOM_HEAD.replace("@STEM@", page.stem)
+    return head + "\n" + "\n\n".join(tests) + "\n", stops
 
 
 # The atoms whose tests are named in plain words, given, when, then, with no label and no number in a name (unit `tests: two
@@ -2556,7 +3355,7 @@ def main(argv: list[str]) -> int:
         return 1 if stops else 0
     if runs_of(page.read_text(encoding="utf-8")):
         # an atom page with tables of runs: its tests are its rows, run through its own service, table and read plans
-        src, stops = gen_atom_runs(page)
+        src, stops = gen_atom_runs(page, out)
         out.mkdir(parents=True, exist_ok=True)
         (out / f"{page.stem}.test.ts").write_text(src, encoding="utf-8")
         print(f"{out / (page.stem + '.test.ts')}: {src.count(chr(10) + 'test(')} tests")

@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns. A waitlist is started for one offering and holds one spot per person waiting; a person joins at the back and may leave, and when an opening comes up the person at the front is called and comes off the line. Each spot carries a join number the atom sets, one more than the waitlist's highest, so the order never rests on a clock and no one is called ahead of anyone who joined earlier. A closed waitlist takes no one new, and every spot still waiting on it ends. The waitlist decides nothing about how many openings an offering has, what is offered to the person called or for how long, how that person is told, or who may do what: each of those belongs to another pattern, which is why one waitlist can serve a class, a clinic and a shop alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Wherever demand outruns room, people line up: a class that has filled, a clinic with no earlier appointment, a product sold out until returns come back. The shape is constant — a line for one thing, people in the order they joined, the one at the front taken when an opening comes up, and anyone free to step out — and this atom is that and nothing more. It does not count openings, hold one for the person called, set how long an offer lasts, tell anyone they are up, or decide who may join or call; each belongs to a composing pattern, and declining them is what lets one waitlist serve a class, a clinic and a shop alike. Three decisions carry the weight. The order is a join number the atom sets, one more than the waitlist's highest, so two joins at one instant, or a clock that steps back, cannot reorder the line. A called spot comes off the line for good, so the line is only ever the people still waiting; a person whose offer falls through joins again at the back. And closing a waitlist ends every spot still waiting on it, so no one is left recorded as waiting on an offering that has started.
-
-</details>
+Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns. A person joins at the back and may leave, and when an opening comes up the person at the front is called and comes off the line. A closed waitlist takes no one new, and everyone still waiting on it is let go; people also call it a queue, a standby list or a wait list. How many openings an offering has, what is offered to the person called and how that person is told belong to other patterns.
 
 ## What it keeps
 
@@ -31,16 +24,9 @@ Wherever demand outruns room, people line up: a class that has filled, a clinic 
 Identity 1: The atom MUST identify a waitlist by the waitlist id.
 Identity 2: The atom MUST identify a spot by the spot id.
 Identity 3: The atom MUST NOT reuse a waitlist id.
-Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
 Identity 5: The atom MUST NOT identify a spot by the spot's person reference.
-Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 8. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 9. Execution Contract Logic confinement 13 owns it.
 Identity 10: The deployment MUST draw a spot id from a cryptographically secure random source.
 Identity 11: The deployment MUST NOT derive a spot id from the spot's other fields.
-Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 13. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term waitlist: a line of spots for one offering, open to new spots or closed — a [Waitlist].
@@ -62,9 +48,9 @@ State 5: The atom MUST NOT remove a waitlist.
 State 6: The atom MUST NOT remove a spot.
 ```
 
-Term waitlist state: open | closed — whether a waitlist takes new spots — a [Waitlist State]; open from [Start], closed from [Close] on.
+Term waitlist state: whether a waitlist takes new spots — a [Waitlist State]; open from [Start], closed from [Close] on.
 
-Term spot state: waiting | called | left | unserved — where a spot stands — a [Spot State]; waiting from [Join], then called by [Call Next], left by [Leave] or unserved by [Close], each final.
+Term spot state: where a spot stands — a [Spot State]; waiting from [Join], then called by [Call Next], left by [Leave] or unserved by [Close], each final.
 
 Term open waitlist: a waitlist standing in open.
 
@@ -86,33 +72,24 @@ Term front spot: the waiting spot carrying the lowest join number among its wait
 
 Term ahead count: the number of waiting spots of a spot's waitlist carrying a join number below the spot's join number, counted at the commit at which [Read Spot] reads the spot — an [Ahead Count]; zero for the front spot, computed at each [Read Spot] of a waiting spot and never stored.
 
-NOTE: watch a term entry's kind — the ahead count is computed at each read and never stored, yet its term entry takes `Kind: Field`, as a stored field's does.
-
 #### Waitlist
 
-A line of spots for one offering, open to new spots or closed; started by [Start], closed by [Close], never removed by the atom.
-
 Kind: Type
+Projection: waitlist
 
 #### Waitlist Id
 
-The opaque, immutable identity of a waitlist, allocated by the host at the seam on [Start], never reused.
-
 Kind:       Field
-Field of:   Waitlist
+Field of:   Waitlist and Spot
 Projection: waitlist_id
 
 #### Offering Reference
-
-Names what a waitlist is for — a class, an earlier appointment, a sold-out item in one size — in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint; the atom reads nothing in it, and whether it names a real offering is a catalog's question.
 
 Kind:       Field
 Field of:   Waitlist
 Projection: offering_reference
 
 #### Waitlist State
-
-Whether a waitlist takes new spots: open from [Start], closed from [Close] on, and never open again.
 
 Kind:       Field
 Field of:   Waitlist
@@ -126,13 +103,10 @@ Term spot id: the opaque value naming one spot — a [Spot Id]; unique for the l
 
 #### Spot
 
-One person's place on a waitlist: the [Person Reference], the [Join Number] that orders the place, the [Join Instant] and the [Spot State]; recorded by [Join], ended by [Call Next], [Leave] or [Close], never removed by the atom.
-
 Kind: Type
+Projection: spot
 
 #### Spot Id
-
-The opaque, immutable identity of a spot, allocated by the host at the seam on [Join] from a cryptographically secure random source, never reused; a person who joins again gets a new one.
 
 Kind:       Field
 Field of:   Spot
@@ -140,15 +114,11 @@ Projection: spot_id
 
 #### Person Reference
 
-Names the person a spot is for — a member, a patient, a shopper — in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint; the atom reads nothing in it, and whether it names a real person is the deployment's question.
-
 Kind:       Field
 Field of:   Spot
 Projection: person_reference
 
 #### Join Number
-
-The place a spot took in its waitlist's order: one more than the waitlist's highest join number when the spot joined, a whole number of one or more, never changed. The waiting spot with the lowest join number is the front of the line.
 
 Kind:       Field
 Field of:   Spot
@@ -156,23 +126,17 @@ Projection: join_number
 
 #### Join Instant
 
-When a spot joined, stamped from the injected now at [Join] and never changed; a record of when, never the order, which the [Join Number] alone sets.
-
 Kind:       Field
 Field of:   Spot
 Projection: join_instant
 
 #### Spot State
 
-Where a spot stands: waiting from [Join], then called by [Call Next], left by [Leave] or unserved by [Close], each final.
-
 Kind:       Field
 Field of:   Spot
 Projection: state
 
 #### Ahead Count
-
-How many waiting spots of a spot's waitlist carry a lower [Join Number]: zero for the front spot; computed at each [Read Spot] of a waiting spot, never stored.
 
 Kind:       Field
 Field of:   Spot
@@ -193,10 +157,6 @@ Term waitlist action: [Join] | [Call Next] | [Close] | [Read Waitlist] — the a
 
 Term spot action: [Leave] | [Read Spot] — the actions that name a spot by the spot id.
 
-NOTE: the waiting spots a [Read Waitlist] answers come lowest join number first (Operation 33), the one order the atom keeps; an ended spot is read by [Read Spot].
-
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
 | a waitlist action or a spot action | the id names nothing | [Not Known] | none (Operation 7, Operation 16) |
@@ -204,24 +164,7 @@ The case space, and the rule that owns each case:
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
-A deployment exercising the rejection surface in one short sequence on waitlist `w12`, started for `"yoga-sat"`:
-
-- `start("   ")` — rejected as [Invalid Offering Reference]: the reference is blank.
-- `start("yoga-sat")` — answers `w12` again and writes nothing: an open waitlist already stands for the offering.
-- `join(w12, "")` — rejected as [Invalid Person Reference].
-- `join(w12, "mo")` — accepted, spot `s-Aq31`, join number 1. A second `join(w12, "mo")` is rejected as [Already Waiting].
-- `join(w12, "Mo")` — accepted as a different person, spot `s-hR8e`, join number 2: two person references are compared codepoint for codepoint.
-- `leave(s-Aq31)` — ok. A second `leave(s-Aq31)` is rejected as [Not Waiting].
-- `call_next(w12)` — answers `s-hR8e`. A second `call_next(w12)` is rejected as [Nobody Waiting].
-- `join(w404, "mo")`, where no waitlist `w404` exists — rejected as [Not Known]; so is `leave(s-0000)`, where no spot `s-0000` exists.
-- `close(w12)` — ok. Then `join(w12, "mo")`, `call_next(w12)` and `close(w12)` are each rejected as [Waitlist Closed].
-- `join(w12, "")` on the closed waitlist — rejected as [Invalid Person Reference]: two refusals apply, and the one listed first on [Join]'s refuses line answers (Execution Contract Refusal 1).
-
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 #### Invalid Offering Reference
-
-[Start]'s refusal of a blank [Offering Reference], or one over the string cap (Operation 1).
 
 Kind:       Member
 Member of:  the action rejection
@@ -230,16 +173,12 @@ Projection: invalid-offering-reference
 
 #### Not Known
 
-The refusal of a [Waitlist Id] naming no waitlist, on [Join], [Call Next], [Close] or [Read Waitlist], or of a [Spot Id] naming no spot, on [Leave] or [Read Spot].
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: not-known
 
 #### Invalid Person Reference
-
-[Join]'s refusal of a blank [Person Reference], or one over the string cap (Operation 8).
 
 Kind:       Member
 Member of:  the action rejection
@@ -248,16 +187,12 @@ Projection: invalid-person-reference
 
 #### Waitlist Closed
 
-The refusal of [Join], [Call Next] or [Close] on a waitlist standing in closed.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: waitlist-closed
 
 #### Already Waiting
-
-[Join]'s refusal of a [Person Reference] already holding a waiting spot on the waitlist; the person keeps the spot already held.
 
 Kind:       Member
 Member of:  the action rejection
@@ -266,8 +201,6 @@ Projection: already-waiting
 
 #### Not Waiting
 
-[Leave]'s refusal of a spot standing in called, left or unserved.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -275,16 +208,12 @@ Projection: not-waiting
 
 #### Nobody Waiting
 
-[Call Next]'s refusal on an open waitlist with no waiting spot.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: nobody-waiting
 
 #### Storage Failure
-
-The refusal [Start], [Join], [Leave], [Call Next] or [Close] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
 
 Kind:       Member
 Member of:  the action rejection
@@ -294,8 +223,6 @@ Projection: storage-failure
 ### Start
 
 #### Start
-
-Starts a waitlist for an offering: where no open waitlist stands for the [Offering Reference], records a [Waitlist] carrying the new [Waitlist Id] and the reference, open and with no spot, and answers the new id; where one stands, answers the open waitlist's id and writes nothing.
 
 Kind: Operation
 
@@ -314,8 +241,6 @@ Operation 5: IF no open waitlist EXISTS for the offering reference THEN [Start] 
 Operation 6: IF no open waitlist EXISTS for the offering reference THEN [Start] MUST answer the recorded waitlist's waitlist id.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
 | [Start] | reference valid, no open waitlist for it, database accepts | the waitlist id | one waitlist lands, open, carrying the offering reference and no spot (Operation 4, Operation 5) |
@@ -325,8 +250,6 @@ The case space, and the rule that owns each case:
 ### Join
 
 #### Join
-
-Puts a person at the back of a waitlist: records one [Spot] carrying the new [Spot Id], the call's [Waitlist Id] and [Person Reference], the next [Join Number] and the [Join Instant], waiting, and answers the new [Spot Id]. A closed waitlist, or a person already waiting on the waitlist, is refused (Operation 9, Operation 10).
 
 Kind: Operation
 
@@ -347,8 +270,6 @@ Operation 14: [Join] MUST stand the spot in waiting.
 Operation 15: [Join] MUST answer the spot id.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
 | [Join] | inputs valid, waitlist open, person not already waiting, database accepts | the spot id | one spot lands at the back, waiting, carrying the waitlist's next join number and a join instant of now (Operation 11 through 14) |
@@ -359,8 +280,6 @@ The case space, and the rule that owns each case:
 ### Leave
 
 #### Leave
-
-Takes a waiting [Spot] off its waitlist: the spot stands in left, and every spot behind has one fewer waiting spot ahead.
 
 Kind: Operation
 
@@ -376,8 +295,6 @@ Operation 18: [Leave] MUST stand the spot in left.
 Operation 19: [Leave] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
 | [Leave] | the spot is waiting | ok | the spot stands in left (Operation 18) |
@@ -386,8 +303,6 @@ The case space, and the rule that owns each case:
 ### Call Next
 
 #### Call Next
-
-Calls the front spot of a waitlist: the waiting [Spot] with the lowest [Join Number] stands in called, and its [Spot Id] and [Person Reference] are answered; no other spot changes.
 
 Kind: Operation
 
@@ -405,8 +320,6 @@ Operation 23: [Call Next] MUST answer the spot id AND person reference of the fr
 Operation 24: [Call Next] MUST NOT change a spot other than the front spot.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
 | [Call Next] | waitlist open, someone waiting | the front spot's spot id and person reference | the front spot stands in called; no other spot changes (Operation 22 through 24) |
@@ -416,8 +329,6 @@ The case space, and the rule that owns each case:
 ### Close
 
 #### Close
-
-Closes a waitlist: the [Waitlist] stands in closed and takes no new spot, and every spot still waiting on it stands in unserved.
 
 Kind: Operation
 
@@ -434,8 +345,6 @@ Operation 27: [Close] MUST stand EVERY waiting spot of the waitlist in unserved.
 Operation 28: [Close] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
 | [Close] | waitlist open | ok | the waitlist stands in closed and every waiting spot stands in unserved (Operation 26, Operation 27) |
@@ -444,8 +353,6 @@ The case space, and the rule that owns each case:
 ### Read Spot
 
 #### Read Spot
-
-Answers a spot and changes nothing: its [Spot Id], [Waitlist Id], [Person Reference], [Join Number], [Join Instant] and [Spot State], and, for a waiting spot, its [Ahead Count].
 
 Kind: Operation
 
@@ -462,8 +369,6 @@ Operation 31: [Read Spot] MUST NOT write.
 Operation 37: IF the spot state DOES NOT EQUAL waiting THEN [Read Spot] MUST NOT answer the spot's ahead count.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
 | [Read Spot] | the spot exists | the spot's fields, with the ahead count where the spot is waiting and none where it is not | none (Operation 29 through 31, Operation 37) |
@@ -471,8 +376,6 @@ The case space, and the rule that owns each case:
 ### Read Waitlist
 
 #### Read Waitlist
-
-Answers a waitlist and changes nothing: its [Waitlist Id], [Offering Reference] and [Waitlist State], and every waiting spot on it, lowest [Join Number] first, with each spot's [Spot Id], [Person Reference], [Join Number] and [Join Instant].
 
 Kind: Operation
 
@@ -489,8 +392,6 @@ Operation 34: [Read Waitlist] MUST answer a waiting spot's spot id, person refer
 Operation 35: [Read Waitlist] MUST NOT write.
 Operation 36: [Read Waitlist] MUST NOT answer a spot other than a waiting spot of the waitlist.
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the waitlists |
 |---|---|---|---|
@@ -543,28 +444,15 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-Two calls on one waitlist are serialized (Execution Contract Database 2, Execution Contract Order 2). Two [Call Next] calls at one moment: the later reads the spot the earlier called and calls the next waiting spot, so no spot is called twice and none is passed over (Invariant 1.2, Invariant 4.1). Two [Start] calls for one offering: the later reads the waitlist the earlier recorded and answers its waitlist id (Execution Contract Database 2; Operation 2, Invariant 6.1). Two [Join] calls for one person: the later reads the spot the earlier recorded and answers [Already Waiting] (Execution Contract Database 2; Operation 10, Invariant 2.1). Two [Join] calls for two people: the later reads the join number the earlier recorded and takes the next one, so the two spots never share a join number (Execution Contract Database 2, Execution Contract Order 2; Operation 12, Invariant 1.1). A [Leave] racing a [Call Next] for the front spot: whichever lands first decides — a [Leave] that lands first leaves the spot, and the [Call Next] calls the front spot then standing (Operation 22); a [Call Next] that lands first calls the spot, and the [Leave] answers [Not Waiting] (Operation 17). A [Join] racing a [Close]: a [Join] that lands first records a waiting spot, which the [Close] then stands in unserved; a [Close] that lands first leaves the [Join] answering [Waitlist Closed] (Operation 9, Invariant 5.2).
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). Where no other call changed the waitlist in between, a repeated [Start] answers the same waitlist id, since the first left an open waitlist for the offering (Operation 2); a repeated [Join] answers [Already Waiting] where the first landed, and [Read Waitlist] then shows the spot and its [Spot Id]; a repeated [Leave] answers [Not Waiting] where the first landed; a repeated [Close] answers [Waitlist Closed] where the first landed. A repeated [Call Next] is the one to watch: where the first landed, the repeat calls the next waiting spot as well, so a deployment that retries [Call Next] composes an idempotency pattern (Non-goal 13). Where another call did change the waitlist, the repeat is decided afresh on what that call left (Execution Contract Database 2).
-
-### A called person whose offer falls through
-
-[Call Next] ends the spot (Operation 22), and an ended spot stays ended (Invariant 4.1): the atom never puts a called person back in line. A person who turns an offer down, or lets one run out, joins again at the back with [Join]: a new spot, a new [Spot Id] and the next join number. A composing pattern that holds an opening for the person it calls does both in one transaction (Composition note 2), so no one comes off the line without an opening held for them.
-
 ### What undoes a write
 
-[Close] undoes [Start], standing the waitlist in closed, which takes no new spot (Operation 26) and ends every spot still waiting on it (Operation 27); [Leave] undoes [Join], standing the spot in left (Operation 18). [Leave], [Call Next] and [Close] are final (Invariant 4.1, Invariant 5.1), so no undo is owed beyond them: a person who left or was called joins again at the back (Operation 11, Operation 12), and a waitlist closed by mistake is started again as a new waitlist (Operation 4) (Execution Contract Undo 4).
+[Close] undoes [Start] and [Leave] undoes [Join], each final (Invariant 4.1, Invariant 5.1): a person who left or was called joins again at the back, and a closed waitlist is started again as a new one (Execution Contract Undo 4).
 
 ## Optional
 
 ```
 Capability requirement 1: The deployment MUST supply at the seam, for each [Start] call, a waitlist id no waitlist has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 2: The deployment MUST supply at the seam, for each [Join] call, a spot id no spot has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
-Deleted: Capability requirement 3. Execution Contract Logic confinement 11 owns it.
 Capability requirement 4: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Order 1, Execution Contract Order 2, Execution Contract Read 1 through 6 and Execution Contract Refusal 1.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
@@ -577,8 +465,6 @@ Term now: the deployment's clock reading at the call, as Execution Contract Logi
 
 ## Offers
 
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
-
 Term offer key: key waitlist id; carried by waitlists; calls Read Waitlist.
 
 Term offer key: key spot id; carried by spots; calls Read Spot.
@@ -587,74 +473,90 @@ Term offer key: key spot id; carried by spots; calls Read Spot.
 
 ```
 Non-goal 1: The atom MUST NOT hold an opening for a called person.
-Deleted: Non-goal 2. Non-goal 1 owns it: the atom holds no opening, and which pattern holds one for a called person is the app's choice.
 Non-goal 3: The atom MUST NOT count the openings an offering has.
 Non-goal 4: The atom MUST NOT limit how many spots a waitlist carries.
-Deleted: Non-goal 5. Non-goal 4 owns it: the atom limits no spots, and which pattern bounds them is the app's choice.
 Non-goal 6: The atom MUST NOT decide when to call a spot.
 Non-goal 7: The atom MUST NOT notify a called person.
-Deleted: Non-goal 8. Non-goal 7 owns it: the atom notifies no one, and which pattern does is the app's choice.
-Deleted: Non-goal 9. Bonds permission 7 owns it.
-Deleted: Non-goal 10. Bonds permission 7 owns it: the atom decides no caller's authority; the app's permission does.
 Non-goal 11: The atom MUST NOT attribute an action to an actor.
-Deleted: Non-goal 12. Non-goal 11 owns it: the atom attributes no action, and which pattern does is the app's choice.
 Non-goal 13: The atom MUST NOT distinguish a call sent again from a new call.
-Deleted: Non-goal 14. Non-goal 13 owns it: the atom tells no retry from a new call, and which pattern answers a retry once is the app's choice.
 Non-goal 15: The atom MUST NOT give a spot priority.
 Non-goal 16: The atom MUST NOT hold a party size.
 Non-goal 17: The atom MUST NOT check a person reference against the deployment's records of people.
-Deleted: Non-goal 18. Execution Contract Boundary 1 owns it.
 Non-goal 19: The atom MUST NOT expire a spot.
-Deleted: Non-goal 20. Non-goal 19 owns it: the atom expires no spot, and which pattern bounds a spot's lifetime is the app's choice.
 Non-goal 21: The atom MUST NOT move a spot between two waitlists.
 Non-goal 22: The atom MUST NOT bound how long a spot is kept.
-Deleted: Non-goal 23. Non-goal 22 owns it: the atom bounds no retention, and which pattern does is the app's choice.
-Deleted: Non-goal 24. Non-goal 3 owns it: the atom counts no openings, and which pattern does is the app's choice.
 ```
 
-NOTE: the owners — a hold pattern (Non-goal 1, 2; External check 1); a capacity constraint pattern (Non-goal 3, 4, 5, 24); Offer from Waitlist *(forthcoming)*, which offers each opening to a waitlist's front spot (Non-goal 6); a notification pattern (Non-goal 7, 8); the app's permission (Bonds permission 7, Non-goal 10); an attribution pattern (Non-goal 11, 12; External check 2); an idempotency pattern (Non-goal 13, 14); Priority Waitlist *(forthcoming)* (Non-goal 15); Group Booking *(forthcoming)* (Non-goal 16); the composing pattern that knows the person, such as one built on a session or a party pattern (Non-goal 17; External check 3); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Execution Contract Boundary 1); a lease pattern (Non-goal 19, 20); the composing pattern that moves a person, by [Leave] on one waitlist and [Join] on the other (Non-goal 21); a retention pattern (Non-goal 22, 23).
-
-Where the atom breaks down: a line ordered by anything but arrival, such as need or membership; a place that stands for several people who must be seated together.
+NOTE: the owners — a hold pattern, [Provisional Commitment](./provisional-commitment.idd) (Non-goal 1, 2; External check 1); [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) (Non-goal 3, 4, 5, 24); Offer from Waitlist *(forthcoming)* (Non-goal 6); a notification pattern (Non-goal 7, 8); the app's permission (Bonds permission 7, Non-goal 10); [Actor Identity](./actor-identity.idd) (Non-goal 11, 12; External check 2); an idempotency pattern (Non-goal 13, 14); Priority Waitlist *(forthcoming)* (Non-goal 15); Group Booking *(forthcoming)* (Non-goal 16); the composing pattern that knows the person, such as one built on [Session](./session.idd) or [Party Identity](./party-identity.idd) (Non-goal 17; External check 3); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Execution Contract Boundary 1); [Lease](./lease.idd) (Non-goal 19, 20); the composing pattern that moves a person, by [Leave] on one waitlist and [Join] on the other (Non-goal 21); [Retention Window](./retention-window.idd) (Non-goal 22, 23).
 
 ```
 Composition note 1: A composing pattern MUST own what the atom declines.
 Composition note 2: A composing pattern holding an opening for a called person MUST hold the opening in the one transaction that writes the [Call Next] call's effects (Execution Contract Database 1).
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Offer from Waitlist, which offers each opening to a waitlist's front spot through a hold pattern.
-
 ## Example
 
-The same pattern in three domains; the rejection paths stand under What people do. A spot id is drawn at random; the short ones below stand in for real ones.
+**Setting:** a deployment that declares no string cap, so 1,024 code points for an offering reference or a person reference; the host supplies the waitlist ids w1, w2, w3 and on, and the spot ids s1, s2, s3 and on, in the order records land, so a refused call uses none; `minute 0` is the first run's instant and each run that writes says its own. The runs are made one after another on one store.
 
-### Pottery class
-
-A community center's Tuesday pottery class has twelve seats, all taken, so the center starts a waitlist for the class — `start("pottery-tue")` answers [Waitlist Id] `w1`. Ana joins — `join(w1, "ana")` answers [Spot Id] `s-9fQ2`, with [Join Number] 1 — then Ben — `join(w1, "ben")` answers `s-T4mx`, join number 2 — then Cara — `join(w1, "cara")` answers `s-Lw0c`, join number 3. Cara checks her place — `read_spot(s-Lw0c)` answers waiting, with an [Ahead Count] of 2. Ben finds a seat in another class and leaves — `leave(s-T4mx)` — and Cara's ahead count drops to 1. A student drops the class, and the center calls the next person — `call_next(w1)` answers `s-9fQ2` and `"ana"`; Ana's spot stands in called, and the center offers her the seat for a day. The day runs out without an answer, but Ana still wants in, so she joins again — `join(w1, "ana")` answers `s-Pz7k`, join number 4, behind Cara: `read_waitlist(w1)` answers Cara, then Ana. The class starts, and the center closes the waitlist — `close(w1)`: Cara's and Ana's spots stand in unserved.
-
-### Clinic cancellation list
-
-A physiotherapy clinic keeps a list of patients who want an earlier appointment with one therapist — `start("physio-rao-earlier")` answers `w5`. Three patients join in one morning: `"p-2231"` with join number 1, `"p-0418"` with 2 and `"p-7760"` with 3. Two appointments are cancelled at once, and two receptionists each call the next patient — the two `call_next(w5)` calls are serialized: the first answers the spot of `"p-2231"` and the second the spot of `"p-0418"`, so no patient is called twice and none is passed over. Patient `"p-7760"` books with another clinic and leaves. At the end of the season the clinic closes the list — `close(w5)` — with no spot left waiting.
-
-### Sold-out trainers
-
-A shop's limited trainers sell out, and returns come back one pair at a time, so the shop keeps one waitlist per size — `start("runner-x-42")` answers `w8` and `start("runner-x-43")` answers `w9`, since a returned pair in one size is no opening for someone waiting on another. Sam joins the size-42 list — `join(w8, "sam")` answers join number 1. The shop's system restarts and starts the size-42 list again — `start("runner-x-42")` answers `w8` once more and writes nothing, since one open waitlist stands per offering, and Sam keeps the spot. A size-43 pair comes back with no one on `w9` — `call_next(w9)` is refused as [Nobody Waiting], and the shop puts the pair back on sale.
+| Run, in this order | Answer | The records after |
+|---|---|---|
+| `read_waitlist("w1")` | not-known: no waitlist carries the id | none |
+| `read_spot("s1")` | not-known: no spot carries the id | none |
+| `start("")`, minute 0 | invalid-offering-reference: the reference is blank | none |
+| `start("   ")`, minute 0 | invalid-offering-reference: white space only is blank | none |
+| `start(` an offering reference of 1,025 code points `)`, minute 0 | invalid-offering-reference: over the string cap, 1,024 code points where the deployment declares none | none |
+| `start("pottery-tue")`, minute 0 | w1 | waitlist w1: pottery-tue, open |
+| `start("pottery-tue")`, minute 0, again | w1: an open waitlist already stands for the offering, so the repeat answers its id | as before, no write |
+| `start("runner-x-43")`, minute 0 | w2: one waitlist stands open for each offering | waitlist w2: runner-x-43, open; w1 as before |
+| `join("w404", "ana")`, minute 1 | not-known: no waitlist carries the id | as before |
+| `join("w1", "")`, minute 1 | invalid-person-reference: the reference is blank | as before |
+| `join("w1", ` a person reference of 1,025 code points `)`, minute 1 | invalid-person-reference: over the string cap | as before |
+| `join("w1", "ana")`, minute 1 | s1 | spot s1: w1, ana, join number 1, join instant minute 1, waiting |
+| `join("w1", "ana")`, minute 2 | already-waiting: ana keeps s1 | as before |
+| `join("w1", "ben")`, minute 2 | s2 | spot s2: w1, ben, join number 2, join instant minute 2, waiting |
+| `join("w1", "cara")`, minute 3 | s3 | spot s3: w1, cara, join number 3, join instant minute 3, waiting |
+| `join("w1", "Cara")`, minute 3 | s4: "Cara" and "cara" differ in one letter's case, so they are two people; the join instant repeats, the join number does not | spot s4: w1, Cara, join number 4, join instant minute 3, waiting |
+| `read_spot("s3")` | spot(s3, w1, cara, join number 3, join instant minute 3, waiting, ahead count 2): s1 and s2 stand ahead | as before, no write |
+| `leave("s2")`, minute 4 | ok | s2: left; the rest as before |
+| `leave("s2")`, minute 4, again | not-waiting: a left spot stays left | as before |
+| `leave("s404")`, minute 4 | not-known: no spot carries the id | as before |
+| `read_spot("s3")` | spot(s3, w1, cara, join number 3, join instant minute 3, waiting, ahead count 1): only s1 stands ahead now | as before, no write |
+| `read_spot("s2")` | spot(s2, w1, ben, join number 2, join instant minute 2, left): a spot that is not waiting carries no ahead count | as before, no write |
+| `read_waitlist("w1")` | waitlist(w1, pottery-tue, open) with the waiting spots, lowest join number first: (s1, ana, 1, minute 1), (s3, cara, 3, minute 3), (s4, Cara, 4, minute 3); the left spot is not listed | as before, no write |
+| `call_next("w1")`, minute 5 | spot(s1, ana): the front spot | s1: called; the rest as before |
+| `call_next("w1")`, minute 5, again | spot(s3, cara): the atom cannot tell a repeat from a new call (Non-goal 13), so the repeat of a call whose answer was lost calls one more person | s3: called |
+| `join("w1", "ana")`, minute 6 | s5: ana's called spot is ended, so she joins again at the back, with a new spot id and the next join number, one above the highest, which the ended spots count in | spot s5: w1, ana, join number 5, join instant minute 6, waiting; s1 as before, called |
+| `read_spot("s5")` | spot(s5, w1, ana, join number 5, join instant minute 6, waiting, ahead count 1): only s4 stands ahead | as before, no write |
+| `read_waitlist("w1")` | waitlist(w1, pottery-tue, open) with the waiting spots: (s4, Cara, 4, minute 3), (s5, ana, 5, minute 6) | as before, no write |
+| `call_next("w404")`, minute 7 | not-known: no waitlist carries the id | as before |
+| `call_next("w2")`, minute 7 | nobody-waiting: w2 is open and no spot waits on it | as before |
+| `close("w404")`, minute 7 | not-known: no waitlist carries the id | as before |
+| `close("w2")`, minute 7 | ok: no spot waits on w2, so none ends | waitlist w2: closed |
+| `close("w1")`, minute 9 | ok: every waiting spot of w1 ends | w1: closed; s4 and s5: unserved; s1 and s3 as before, called; s2 as before, left |
+| `read_waitlist("w1")` | waitlist(w1, pottery-tue, closed) with no waiting spot | as before, no write |
+| `read_spot("s5")` | spot(s5, w1, ana, join number 5, join instant minute 6, unserved): no ahead count | as before, no write |
+| `join("w1", "dee")`, minute 10 | waitlist-closed | as before |
+| `call_next("w1")`, minute 10 | waitlist-closed | as before |
+| `close("w1")`, minute 10 | waitlist-closed: a waitlist closes once | as before |
+| `leave("s5")`, minute 10 | not-waiting: an unserved spot is ended | as before |
+| `join("w1", "")`, minute 10 | invalid-person-reference: two refusals apply, a blank person reference and a closed waitlist, and the one listed first on join's refuses line answers (Execution Contract Refusal 1) | as before |
+| `start("pottery-tue")`, minute 11 | w3: the offering's waitlist is closed, so none stands open for it, and a new waitlist starts | waitlist w3: pottery-tue, open; w1 as before, closed |
+| `join("w3", "ana")`, minute 11 | s6: the new waitlist's join numbers begin again | spot s6: w3, ana, join number 1, join instant minute 11, waiting |
+| `join("w3", "ben")`, minute 12, the database refuses the write | storage-failure | as before |
+| `call_next("w3")`, minute 12, the database refuses the write | storage-failure | as before |
+| `read_waitlist("w3")`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-Waitlist is a primitive with no regulatory anchor of its own. It inherits from:
+Inherited from:
 
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving openings, offers and notice to concepts of their own.
-- **First come, first served** — the queue discipline a waitlist keeps: the earliest arrival still waiting is served next.
-
-Any rule a school, a clinic or a shop must follow in running a waitlist binds the composing pattern or the deployment, not the waitlist.
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the waitlists and spots the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -686,8 +588,6 @@ Term first ended version: the earliest version of a spot standing in called, lef
 
 Term first closed version: the earliest version of a waitlist standing in closed.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -703,13 +603,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a caller; a waitlist; a spot; a waitlist action; a spot action; an auditor.
 
-Term records: waitlist — a line of spots for one offering, carrying waitlist id, offering reference and waitlist state; spot — one person's place on a waitlist, carrying spot id, waitlist id, person reference, join number, join instant and spot state.
+Term records: waitlist — a line of spots for one offering; spot — one person's place on a waitlist.
 
 Term record verbs: identify, reuse, normalize, compare, draw, derive, carry, stand, remove, supply, declare, answer, record, write, set, stamp, change, share, call, name, find, read, hold, count, limit, compose, decide, notify, gate, attribute, distinguish, give, check, expire, move, bound, own.
 
-Term value sets: waitlist state = open | closed; spot state = waiting | called | left | unserved; waitlist action and spot action are declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection = invalid-offering-reference | not-known | invalid-person-reference | waitlist-closed | already-waiting | not-waiting | nobody-waiting | storage-failure.
+Term value sets: waitlist state = open | closed; spot state = waiting | called | left | unserved; action rejection = invalid-offering-reference | not-known | invalid-person-reference | waitlist-closed | already-waiting | not-waiting | nobody-waiting | storage-failure.
 
-Term bounds: positive count (one, the floor of a join number); string cap (the bound on an offering reference's or a person reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: positive count, string cap.
 
 Term cadences: empty.
 
@@ -767,6 +667,28 @@ last gate: 2026-11-28 — Final Critique 7, a delta round, frozen at 6c301e3b �
 
 retired labels: 19
 open: none
+```
+
+```
+Deleted: Identity 4. Execution Contract Logic confinement 16 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 9. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 12. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 13. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 11 owns it.
+Deleted: Non-goal 2. Non-goal 1 owns it.
+Deleted: Non-goal 5. Non-goal 4 owns it.
+Deleted: Non-goal 8. Non-goal 7 owns it.
+Deleted: Non-goal 9. Bonds permission 7 owns it.
+Deleted: Non-goal 10. Bonds permission 7 owns it.
+Deleted: Non-goal 12. Non-goal 11 owns it.
+Deleted: Non-goal 14. Non-goal 13 owns it.
+Deleted: Non-goal 18. Execution Contract Boundary 1 owns it.
+Deleted: Non-goal 20. Non-goal 19 owns it.
+Deleted: Non-goal 23. Non-goal 22 owns it.
+Deleted: Non-goal 24. Non-goal 3 owns it.
 ```
 
 </details>

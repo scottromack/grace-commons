@@ -51,7 +51,7 @@ State 9: The atom MUST NOT offer a policy-change surface.
 State 10: The atom MUST NOT hold a storage tier.
 ```
 
-Term retention state: retained | purged — under obligation, or ended by a purge and terminal.
+Term retention state: a [Retention State]; under obligation, or ended by a purge and terminal.
 
 Term retention instant: the instant the retention was placed, stamped from the injected now — a [Retention Instant].
 
@@ -75,13 +75,14 @@ Term degenerate max purge delay: the value the host injects in place of a max pu
 
 Term max purge delay: the lag the policy allows between retention-end and purge — a [Max Purge Delay]; not negative.
 
-Term purge eligible: yes | no — a [Purge Eligible]; yes exactly when the retention state EQUALS retained AND the injected now does not precede retention deadline. Derived at the moment a question is asked, never written; the term entry's purge eligible is the projection of this answer.
+Term purge eligible: a [Purge Eligible]; yes exactly when the retention state EQUALS retained AND the injected now does not precede retention deadline, and no otherwise. Derived at the moment a question is asked, never written; the term entry's purge eligible is the projection of this answer.
 
 #### Retention Window
 
 The compliance primitive this atom defines: a record is kept under retention for a known period, then becomes eligible for purge. Each retention is its own record with an opaque [Retention Id]; it carries a [Record Reference], [Policy Reference], the derived deadlines [Retention Deadline] and [Purge Deadline], and (once purged) [Purge Instant]. It occupies one of two states — [Retained] or [Purged].
 
 Kind: Type
+Projection: retention
 
 #### Retention Id
 
@@ -162,6 +163,12 @@ The derived metric, for a still-[Retained] retention, of [Now] − [Purge Deadli
 Kind:       Field
 Field of:   Retention Window
 Projection: active_overdue
+
+#### Retention State
+
+Kind:       Field
+Field of:   Retention Window
+Projection: state
 
 #### Retained
 
@@ -340,7 +347,7 @@ Projection: registry-unavailable
 
 #### Purge
 
-The behavior the host invokes to transition a retention to [Purged], removing every version of the underlying record from the database in the same write — or, where a composing pattern owns the destruction (Record divergence 4), ending the obligation and leaving the destruction to that pattern. It destroys nothing outside the database (Non-goal 17). It is permitted only once the retention period has elapsed (the pure [Now] ≥ [Retention Deadline] guard, which writes nothing when it fails); on success it stamps [Purge Instant] from the same injected [Now] and answers [Ok]. It does not refuse a purge for lateness — the lateness is observed as [Overshoot], not rejected.
+The behavior the host invokes to transition a retention to [Purged], removing every version of the underlying record from the database in the same write — or, where a composing pattern owns the destruction (Record divergence 4), ending the obligation and leaving the destruction to that pattern. It destroys nothing outside the database (Non-goal 17). It is permitted only once the retention period has elapsed (the pure [Now] ≥ [Retention Deadline] guard, which writes nothing when it fails); on success it stamps [Purge Instant] from the same injected [Now] and answers ok. It does not refuse a purge for lateness — the lateness is observed as [Overshoot], not rejected.
 
 Kind: Operation
 
@@ -375,15 +382,6 @@ The case space, and the rule that owns each case:
 | [Purge] | eligible, past purge deadline | ok | the same — lateness is observable, never a ground for refusal (Operation 18) |
 | [Purge] | eligible, database refuses the write | [Storage Failure] | none — the retention stays [Retained] (Execution Contract Read 4, Operation 20) |
 | [Purge] | eligible, a composing pattern owns the destruction, database accepts | ok | [Retained] → [Purged]; the record stands until the pattern confirms the destruction; the retention id, record reference, policy reference and the instants set earlier stand (Record divergence 4, Record divergence 5, Invariant 4.2, Invariant 5.1, Invariant 5.2, Invariant 5.3) |
-
-#### Ok
-
-The answer [Purge] returns on success: the retention stands in [Purged] and, where no composing pattern owns the destruction, every version of the record the retention names was removed from the database in the same write (Operation 12, Operation 13b).
-
-Kind:       Member
-Member of:  the Purge answer
-Role:       Outcome
-Projection: ok
 
 #### Not Retained
 
@@ -786,13 +784,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the deployment (also: a high-assurance deployment); a composing pattern (also: a pattern, a writer); a business caller; a caller; a reader; an auditor; the policy registry; the database; the retention records; a retention; a record; a policy; a purge.
 
-Term records: retention — one obligation, carrying retention id, record reference, policy reference, retention instant, retention deadline, purge deadline, a retention state and, once purged, purge instant.
+Term records: retention — one obligation.
 
 Term record verbs: identify, allocate, supply, reuse, compare, round, carry, stand, set, store, offer, hold, record, answer, read, resolve, stamp, judge, leave, refuse, write, derive, change, delete, remove, shrink, share, admit, gate, destroy, retry, alert, coordinate, confirm, serialize, own, disagree, compose, place, define, version, retain, permit, purge, choose, suspend, renumber, add, find, compute, reconstruct, declare, precede, bound, evaluate.
 
-Term value sets: retention state = retained | purged. purge eligible = yes | no.
+Term value sets: retention state = retained | purged; purge eligible = yes | no.
 
-Term bounds: retention period (the duration the policy keeps a record); max purge delay (the lag the policy allows); retention deadline; purge deadline.
+Term bounds: retention period, max purge delay, retention deadline, purge deadline.
 
 Term cadences: empty — a purge cadence is the composing pattern's.
 
@@ -823,12 +821,12 @@ Term cited: idempotency key: Shared vocabulary.
 [Purge Eligible]: #purge-eligible
 [Overshoot]: #overshoot
 [Active Overdue]: #active-overdue
+[Retention State]: #retention-state
 [Now]: #now
 [Retention Period]: #retention-period
 [Max Purge Delay]: #max-purge-delay
 [Retained]: #retained
 [Purged]: #purged
-[Ok]: #ok
 [Invalid Request]: #invalid-request
 [Policy Not Found]: #policy-not-found
 [Invalid Policy]: #invalid-policy

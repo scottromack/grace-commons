@@ -4,7 +4,7 @@
 // words typed in an add field and not yet sent survive another row's redraw, and an add empties its field and keeps
 // focus there; (c) the X removes at once, Undo takes focus and brings the same task back in its place, done or not; (c2)
 // the Undo is gone after any other action; (d) with script off, a page shows only the notice "Javascript Required"
-// (Scott, 2026-12-06: JavaScript is required); (e) removing a task costs one round trip, timed; (f) the X shows on hover or focus where the device hovers,
+//(e) removing a task costs one round trip, timed; (f) the X shows on hover or focus where the device hovers,
 // always where it does not; (g) a list the person closed stays closed through a redraw (the card has no +, comp rule 9);
 // (h) New list's add field takes focus; (i) editing a task from its words; (j) delete list asks first, Cancel
 // keeps it; (k) the gateway with script: a refusal redraws its card alone, the eye shows the password, a sign-in goes
@@ -14,14 +14,14 @@
 // popover and rule 23's look; (z) the design round's pass 2: the confirms modal, Esc their Cancel; the due day's solid
 // fill and today's tint; the date picker within a short window; (aa) the design round's pass 3: every popover placed by
 // the browser (CSS anchor positioning), on screen from a row at the window's top or foot; (ac) Add AI asks first, its confirm modal. With SCREEN_SHOTS naming a folder, states are pictured in
-// dark mode (Scott, 2026-12-04 1:50 PM Central: "darkmode SS only please").
+// dark mode.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, ATOMS, TABLES } from "../app/app.js";
+import { act, ATOMS, openAgentSession, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, screen } from "./screen.js";
 import { Browser, hasChrome, serve, CHROME } from "./browser.js";
@@ -162,8 +162,7 @@ test("(c) the X removes at once, Undo takes focus and brings the same task back 
     await b.key(" ");
     await b.until(checked(t.bread));
     await settled();
-    // a done task's words are plain, and its completer's circle takes no focus (Scott, 2026-12-18 10:12 AM Central: no
-    // tab stop with no action): on to its emoji's ☺, then its X
+    // a done task's words are plain, and its completer's circle takes no focus: on to its emoji's ☺, then its X
     await b.key("Tab");
     assert.equal(await focused(), `emoji-${t.bread}`);
     await b.key("Tab");
@@ -483,7 +482,7 @@ test("(p) the date (comp rules 2, 3, 4): its words in the reader's day; a tap op
     const words = (id: string) => b.eval<string>(`document.getElementById('date-${id}').textContent`);
     assert.equal(await words(t.milk), "Yesterday");
     assert.equal(await words(t.bread), "Due?");
-    // the row's parts are the li's direct children at one gap (Scott, 2026-12-18 4:43 PM Central): the date beside the words
+    // the row's parts are the li's direct children at one gap: the date beside the words
     assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().left >= document.getElementById('words-${t.milk}').getBoundingClientRect().left + 12 && document.getElementById('date-${t.milk}').getBoundingClientRect().top < document.getElementById('words-${t.milk}').getBoundingClientRect().bottom`),
               "the date beside the words");
     assert.match(await words(t.coffee), /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/);
@@ -644,7 +643,7 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
     answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, () => {}));
     await b.go(`${srv.url}/lists`); await placed();
     assert.equal(await b.eval(`document.querySelector('#sharing-${L} .avatar').textContent`), "B");
-    assert.equal(await b.eval(`document.querySelector('#sharing-${L} li .truncate').textContent`), "bo@example.com");
+    assert.equal(await b.eval(`document.querySelector('#sharing-${L} li .wrap-anywhere').textContent`), "bo@example.com");
     assert.equal(await b.eval(`getComputedStyle(document.querySelector('#sharing-${L} .avatar')).borderTopStyle`), "dashed");
     // (e) ☺ hidden until its row's hover or focus where the device hovers (rule 18)
     await b.hover(true);
@@ -661,8 +660,8 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
   } finally { await b.size(); await srv.close(); }
 });
 
-// The third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i, Scott 2026-12-17
-// 11:02 AM Central): (x) at 1280 px wide and on a phone's width.
+// The third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i): (x) at 1280 px
+// wide and on a phone's width.
 test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; Sharing a popover from ⋯'s Share, kept open through its calls, closed under the confirm; the top row's hover; the Tooltip", { skip }, async () => {
   await b.size(1280);
   const { L, W, t, srv, session, store } = await page();
@@ -763,8 +762,8 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
   } finally { await b.size(); await srv.close(); }
 });
 
-// ---- the read pages (unit `app: Shared Todo's screen, third pass, the read pages`; the comp's rule 23j, Scott
-// 2026-12-17 12:29 PM and 1:04 PM Central): Your account wears the lists page's top menu and main (Today and Completed
+// ---- the read pages (unit `app: Shared Todo's screen, third pass, the read pages`; the comp's rule 23j): Your
+// account wears the lists page's top menu and main (Today and Completed
 // left with the unit `build: the live app drops Today and Completed`).
 test("(y) rule 23j at 1280 px and a phone's 390: Your account draws the lists page's top menu, its items and the main where the lists page draws them", { skip }, async () => {
   const { srv } = await page();
@@ -797,7 +796,7 @@ test("(y) rule 23j at 1280 px and a phone's 390: Your account draws the lists pa
 });
 
 // ---- the design round's pass 2 (unit `app: Shared Todo's screen, design round pass 2`; Turtleneck's findings on pass 1
-// as Scott picked them, 2026-12-18): look only.
+// as picked, 2026-12-18): look only.
 test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in them; the due day solid, today tinted; the date picker within a 390x667 window", { skip }, async () => {
   const { L, W, t, srv, session, store } = await page();
   const solid = (sel: string) => b.eval<string>(`getComputedStyle(document.querySelector(${JSON.stringify(sel)})).backgroundColor`);
@@ -856,8 +855,7 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
   } finally { await b.size(); await srv.close(); }
 });
 
-// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`; Scott, 2026-12-18 9:32 AM
-// Central: the popover's lift is built into shadcn, no hand-rolled placing): look only.
+// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`): look only.
 test("(aa) pass 3: every popover placed by the browser (CSS anchor positioning), whole on screen from a row at the window's top or foot, at 1280x800 and 390x667", { skip }, async () => {
   const { L, W, t, srv, session, store } = await page();
   await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": await today() });
@@ -900,8 +898,7 @@ test("(aa) pass 3: every popover placed by the browser (CSS anchor positioning),
   } finally { await b.size(); await srv.close(); }
 });
 
-// ---- the design round's pass 4 (unit `app: Shared Todo's screen, design round pass 4`; Scott, 2026-12-18 10:08 to
-// 10:14 AM Central, every item decided): look only.
+// ---- the design round's pass 4 (unit `app: Shared Todo's screen, design round pass 4`): look only.
 /** The contrast of two colours as the page paints them (WCAG's ratio): each read by a canvas, so oklch and a colour's
  *  alpha come out as the screen's sRGB, the first laid over the second where it is see-through. */
 const CONTRAST = `((fg, bg) => {
@@ -1034,4 +1031,124 @@ test("(ac) Add AI asks first (the Sharing bullet; Execution Contract Undo 3): an
     await b.until(`document.getElementById('confirm-ai-${W}') === null && document.getElementById('ai-key-${W}') !== null`);
     await b.until(`document.getElementById('sharing-${W}').matches(':popover-open')`);
   } finally { await srv.close(); }
+});
+
+// ---- Sharing fits its width (unit `app: the Sharing panel fits its width, so Copy and Add are always seen`).
+test("(ad) Sharing fits its width: long names wrap, the panel is as wide as what it holds up to 24rem and never wider than the window less 1rem; Copy and each Add are within it, at 390 and 1280 px, as author and as member", { skip }, async () => {
+  const { L, srv, session, store } = await page();
+  try {
+  const signUp = async (email: string, name: string) => {
+    let link: Mail | undefined;
+    answer(await act(store, deps(), "request sign up", null, { email }, (m) => { link = m; }));
+    const issued = answer(await act(store, deps(), "finish sign up", null,
+      { "actor id": link!.actorId, "link token": link!.token, email, password: "correct horse staple", "user name": name }));
+    return issued.value.sessionTokenDigest as string;
+  };
+  const bo = await signUp("bo@example.com", "Bo, whose shown name is long and has to wrap in the panel");
+  // four long-named lists the author's AIs are on; one AI kept on all four and not on Groceries, one AI on Groceries
+  const longs: string[] = [];
+  for (const n of ["The whole street party at the village hall on Saturday", "Everything for the allotment shed before the frost",
+    "Presents for the cousins, the aunts and the neighbours", "Spring cleaning of the loft, the garage and the cellar"])
+    longs.push(answer(await act(store, deps(), "make list", session, { name: n })) as string);
+  const keep = async (name: string, lists: string[]) => {
+    const agent = answer(await act(store, deps(), "make agent", session, { "user name": name })) as string;
+    answer(await act(store, deps(), "issue agent key", session, { agent }));
+    for (const l of lists) answer(await act(store, deps(), "add agent", session, { "list id": l, agent }));
+    return agent;
+  };
+  await keep("Claude, the household assistant for the shopping and more", longs);
+  await keep("A second assistant, its name long enough to need two lines", [L]);
+  await keep("Third", longs.slice(0, 1));
+  let mail: Mail | undefined;
+  answer(await act(store, deps(), "invite", session, { "list id": L, email: "a.very.long.invited.address.with.no.place.to.break@example-organisation.example.com" }, () => {}));
+  answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, (m) => { mail = m; }));
+  answer(await act(store, deps(), "accept", bo, { "invitation token": mail!.token }));
+  const dir = process.env.SCREEN_SHOTS;
+  const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+  const rect = (id: string) => b.eval<number[]>(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); })()`);
+    for (const [who, cookie] of [["author", session], ["member", bo]] as const) {
+      await b.send("Network.setCookie", { name: COOKIE, value: cookie, url: srv.url, httpOnly: true, sameSite: "Lax" });
+      for (const [w, h] of [[390, 844], [1280, 800]]) {
+        await b.size(w, h);
+        await b.go(`${srv.url}/lists`); await placed();
+        await b.eval(`document.getElementById('menu-button-${L}').click()`);
+        await b.until(open(`menu-${L}`)); await b.eval(`document.getElementById('sharing-${L}-go').click()`);
+        await b.until(open(`sharing-${L}`)); await settled();
+        if (dir) writeFileSync(join(dir, `ad-sharing-${who}-${w}-dark.png`), await b.shot());
+        const [pl, pt, pr, pb] = await rect(`sharing-${L}`);
+        assert.ok(pl >= 0 && pr <= w, `${who} at ${w}: the panel is within the window (${[pl, pr]})`);
+        assert.ok(pr - pl <= 384 && pr - pl <= w - 16, `${who} at ${w}: the panel is at most 24rem and the window less 1rem (${pr - pl})`);
+        assert.ok(await b.eval(`document.getElementById('sharing-${L}').scrollWidth <= document.getElementById('sharing-${L}').clientWidth`), `${who} at ${w}: nothing runs past the panel's edge`);
+        // every row, badge and button of the panel lies within it
+        const out = await b.eval<string[]>(`(() => { const p = document.getElementById('sharing-${L}').getBoundingClientRect();
+          return [...document.querySelectorAll('#sharing-${L} li, #sharing-${L} li *, #sharing-${L} button, #sharing-${L} input')].filter((e) => !e.closest('.tip')).filter((e) => { const r = e.getBoundingClientRect();
+            return r.width && (r.left < p.left - 0.5 || r.right > p.right + 0.5); }).map((e) => e.id || e.className || e.localName); })()`);
+        assert.deepEqual(out, [], `${who} at ${w}: nothing of the panel past its edge`);
+        // no row's text is cut: nothing is truncated or set to ellipsis
+        assert.equal(await b.eval(`[...document.querySelectorAll('#sharing-${L} *')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').length`), 0);
+        if (who === "author") {
+          for (const id of [`ai-address-copy-${L}`, ...(await b.eval<string[]>(`[...document.querySelectorAll('#sharing-${L} [id^=add-kept-ai-]')].map((e) => e.id)`))]) {
+            // reached by the panel's own scroll, as a tall panel is (the popover's max height), then within it on both axes
+            await b.eval(`document.getElementById('${id}').scrollIntoView({ block: 'nearest' })`);
+            const [bl, bt, br, bb] = await rect(id), [ql, qt, qr, qb] = await rect(`sharing-${L}`);
+            assert.ok(bl >= ql && br <= qr && bt >= qt && bb <= qb, `${who} at ${w}: ${id} is seen in the panel (${[bl, bt, br, bb]} in ${[ql, qt, qr, qb]})`);
+          }
+          assert.equal(await b.eval(`document.querySelectorAll('#sharing-${L} [id^=add-kept-ai-]').length`), 2);
+          if (dir) writeFileSync(join(dir, `ad-sharing-author-${w}-scrolled-dark.png`), await b.shot());
+        }
+        await b.key("Escape");
+        await b.until(`!(${open(`sharing-${L}`)})`);
+      }
+    }
+  } finally { await b.size(); await srv.close(); }
+});
+
+// ---- the author's controls drawn from the grants (unit `app: a list an agent makes gives its keeper the author's controls, drawn from the grants`).
+test("(ae) a keeper on a list an agent made sees the author's controls (Delete list, the name edited in place, Sharing's invite and Add AI, the task's X and Due?, and the add field every card shows) and a member one line of who can be asked, at 390 and 1280 px", { skip }, async () => {
+  const { srv, session, store } = await page();
+  try {
+    const signUp = async (email: string, name: string) => {
+      let link: Mail | undefined;
+      answer(await act(store, deps(), "request sign up", null, { email }, (m) => { link = m; }));
+      return answer(await act(store, deps(), "finish sign up", null,
+        { "actor id": link!.actorId, "link token": link!.token, email, password: "correct horse staple", "user name": name })).value.sessionTokenDigest as string;
+    };
+    const bo = await signUp("bo@example.com", "Bo");
+    const agent = answer(await act(store, deps(), "make agent", session, { "user name": "Claude" })) as string;
+    const key = answer(await act(store, deps(), "issue agent key", session, { agent })) as string;
+    const agentSession = (await openAgentSession(store, deps(), key)) as string;
+    const A = answer(await act(store, deps(), "make list", agentSession, { name: "Prove List first" })) as string;
+    answer(await act(store, deps(), "add task", session, { "list id": A, description: "Milk" }));
+    let mail: Mail | undefined;
+    answer(await act(store, deps(), "invite", session, { "list id": A, email: "bo@example.com" }, (m) => { mail = m; }));
+    answer(await act(store, deps(), "accept", bo, { "invitation token": mail!.token }));
+    const dir = process.env.SCREEN_SHOTS;
+    const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+    const has = (sel: string) => b.eval<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+    for (const [who, cookie] of [["keeper", session], ["member", bo]] as const) {
+      await b.send("Network.setCookie", { name: COOKIE, value: cookie, url: srv.url, httpOnly: true, sameSite: "Lax" });
+      for (const [w, h] of [[390, 844], [1280, 800]]) {
+        await b.size(w, h);
+        await b.go(`${srv.url}/lists`); await placed();
+        if (!(await b.eval<boolean>(`document.getElementById('open-${A}').open`))) await openCard(A);   // the open list is kept across loads
+        await settled();
+        // the card: the author's controls where the reader is the author, which the keeper of an agent's list is
+        assert.equal(await has(`#name-${A}[contenteditable]`), who === "keeper", `${who} at ${w}: the name edited in place`);
+        assert.equal(await has(`#add-${A}`), true, `${who} at ${w}: the add field (add task is a member's)`);
+        assert.equal(await has(`#list-${A} [id^=delete-]`), who === "keeper", `${who} at ${w}: the task's X`);
+        assert.equal(await has(`#by-${A}`), who === "member", `${who} at ${w}: Shared by`);
+        if (dir) writeFileSync(join(dir, `ae-${who}-${w}-card-dark.png`), await b.shot());
+        await b.eval(`document.getElementById('menu-button-${A}').click()`); await b.until(open(`menu-${A}`)); await settled();
+        assert.equal(await has(`#delete-${A}`), who === "keeper", `${who} at ${w}: Delete list in the menu`);
+        assert.equal(await has(`#only-author-${A}`), who === "member", `${who} at ${w}: the line of who can be asked`);
+        if (who === "member") assert.equal(await b.eval(`document.getElementById('only-author-${A}').textContent`), "Only Ana can rename or delete this list.");
+        if (dir) writeFileSync(join(dir, `ae-${who}-${w}-menu-dark.png`), await b.shot());
+        await b.eval(`document.getElementById('sharing-${A}-go').click()`); await b.until(open(`sharing-${A}`)); await settled();
+        assert.equal(await has(`#invite-${A}`), who === "keeper", `${who} at ${w}: Sharing's invite`);
+        assert.equal(await has(`#ai-${A}`), who === "keeper", `${who} at ${w}: Sharing's Add AI`);
+        if (dir) writeFileSync(join(dir, `ae-${who}-${w}-sharing-dark.png`), await b.shot());
+        await b.key("Escape");
+      }
+    }
+  } finally { await b.size(); await srv.close(); }
 });

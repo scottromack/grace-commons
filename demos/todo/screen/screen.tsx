@@ -1,11 +1,11 @@
 // ai-built: the to-do app's pages rendered thin, 1.0's and Shared Todo's sharing on them (screen.sdd): plain HTML from
 // Hono's own JSX on the backend, every
 // page calling the app's actions (../app/app.ts, `act`) and nothing else, each change shown only in the reply that follows
-// its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04), the list card
-// to assets/design/list-card-comp.md (Scott, 2026-12-09 10:12 PM Central), the task row, the lists and the top menu to
-// library/apps/shared-todo/index.md at 1b6778f3 and assets/design/task-row-comp.md (Scott, 2026-12-16 11:18 AM to 3:48
-// PM Central), the page standing where the two differ; its second pass to rule 22 and its third (Sharing a popover,
-// nothing opened inside a card but a refusal's words) to rule 23 (Scott, 2026-12-17 11:02 AM Central). No React.
+// its commit. Built to assets/design/design.md and sketch-todo-1.0.md, the list card
+// to assets/design/list-card-comp.md, the task row, the lists and the top menu to
+// library/apps/shared-todo/index.md at 1b6778f3 and assets/design/task-row-comp.md, the page standing where the two
+// differ; its second pass to rule 22 and its third (Sharing a popover,
+// nothing opened inside a card but a refusal's words) to rule 23. No React.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
@@ -30,8 +30,8 @@ export type Screen = { store: Store; deps: () => Deps; mail?: (m: Mail, link: st
 export const COOKIE = "todo_session";
 
 // shadcn/ui's class recipes (new-york, Tailwind v4), copied down for the static pieces these pages need, sized by the
-// design round's component picks (council assets/design/component-picks.md and task-row-comp.md rule 26; Scott,
-// 2026-12-17 3:40 PM Central: "Our buttons in particular are cramped"): every button one height, 40px, with 16px text
+// design round's component picks (council assets/design/component-picks.md and task-row-comp.md rule 26): every
+// button one height, 40px, with 16px text
 // and its side padding twice its top (16 against 8), never a small-text button; an icon button the same 40px square;
 // a field 40px too, so a field and its button line up. The primary is solid, one a screen; a row's action (Take, Drop,
 // an invitation's Cancel) is the soft secondary; outline only where a secondary sits beside a primary.
@@ -127,11 +127,11 @@ const refusalOf = (o: Outcome) => (o.tag === "left" ? o.value.tag : o.tag === "n
 const answerOf = (o: Outcome): any => (o.tag === "right" ? o.value.answer : undefined);
 const fx = (c: Context) => c.req.header("FX-Request") === "true";
 
-/** The wrapper-div rule (Scott, 2026-11-30 11:01 AM Central): a div in a template carries `why="..."`, its reason,
+/** The wrapper-div rule: a div in a template carries `why="..."`, its reason,
  *  in the source; the reason is left out of what the browser is sent. */
 export const stripWhy = (html: string) => html.replace(/(<div\b[^>]*?)\s+why="[^"]*"/g, "$1");
 
-/** A blank list name takes the next free letter: List A, then List B (design.md; Scott, 2026-12-03 4:16 PM Central). */
+/** A blank list name takes the next free letter: List A, then List B (design.md). */
 export function nextFreeName(names: string[]): string {
   const taken = new Set(names);
   for (let n = 1; ; n++) {
@@ -165,14 +165,14 @@ const Icon = {
 };
 
 /** The words a page shows where its script does not run, and nothing else (Contact Layer Term script notice, Operation
- *  90; Scott, 2026-12-06 8:21 AM Central: JavaScript is required). */
+ * 90). */
 export const SCRIPT_NOTICE = "Javascript Required";
 
 /** The meta description of every page: the app's own sentence of what it is (screen.sdd, the layout). */
 const DESCRIPTION = "Your own to-do lists: add tasks, put them in your order and check them off.";
 
-/** The layout every page and the not-found screen sit in (Scott, 2026-12-06 11:45 AM Central: the notice belongs in the
- *  root template). Where script does not run, the browser reads the `noscript` parts: one style that hides every part of
+/** The layout every page and the not-found screen sit in. Where script does not run, the browser reads the `noscript`
+ * parts: one style that hides every part of
  *  the body but the notice, and the notice, one `p`. Where script runs it reads neither. */
 function Page({ title, children }: { title: string; children: Child }) {
   return (
@@ -203,10 +203,10 @@ function Page({ title, children }: { title: string; children: Child }) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Signed out: the gateway, the two request-link pages, the two pages an emailed link opens (sketch-todo-1.0.md, the
-// sign-in pages; the gateway on the kit's auth form 2 without its social buttons, Scott 2026-12-04 1:30 PM Central)
+// sign-in pages; the gateway on the kit's auth form 2 without its social buttons)
 
 /** A signed-out page: the layout and one centred main holding one card. A reply to the card's form is the card alone,
- *  drawn in its place, never this main again (screen.sdd; Scott, 2026-12-07 8:42 AM Central). */
+ * drawn in its place, never this main again (screen.sdd). */
 function AuthPage({ title, children }: { title: string; children: Child }) {
   return (
     <Page title={title}>
@@ -216,8 +216,8 @@ function AuthPage({ title, children }: { title: string; children: Child }) {
 }
 
 /** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button; every heading and line
- *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). Its title is the page's h1; Your account draws
- *  Section instead (Scott's yes, 2026-12-18 1:07 PM, assets/design/account-comp.md). */
+ *  of text left-aligned in it. Its title is the page's h1; Your account draws
+ *  Section instead. */
 function AuthCard({ id, title, line, children, below }: { id: string; title: string; line: string; children: Child; below?: Child }) {
   return (
     <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
@@ -247,8 +247,8 @@ function Section({ id, title, line, children }: { id: string; title: string; lin
 }
 const Separator = () => <hr class="border-border" />;
 
-/** A password field with its show/hide eye (G's review, Scott 2026-12-04 12:53 PM Central: the eye replaces a confirm
- *  field), which the page script works. A refusal of the password itself (password-too-short, App answer 22, 23) is said
+/** A password field with its show/hide eye, which the page script works. A refusal of the password itself
+ * (password-too-short, App answer 22, 23) is said
  *  beside the field, under it, and the field names it as its description. */
 function PasswordField({ id, name, autocomplete, autofocus, label = "Password", message }:
   { id: string; name: string; autocomplete: string; autofocus?: boolean; label?: string; message?: string }) {
@@ -330,15 +330,14 @@ function RequestLink({ kind, email = "", message, sent }: { kind: "signup" | "re
   );
 }
 
-/** The page an emailed link opens: it stands alone, no menu (design.md). The link's actor id, token and email ride in
- *  the form as the link gave them. */
+/** The page an emailed link opens: it stands alone, no menu (design.md). The link's token and email ride in the form as
+ *  the link gave them; an address that still carries the actor id of an earlier build opens as well, the field read by no one. */
 function SetPassword({ kind, link, message, expired, short }: { kind: "signup" | "reset"; link: Link; message?: string; expired?: boolean; short?: boolean }) {
   const id = `${kind}-finish`;
   return (
     <AuthCard id={id} title={kind === "signup" ? "Set your password" : "Choose a new password"}
               line={kind === "signup" ? `For ${link.email}.` : `For ${link.email}. Every other session of yours ends.`}>
       <form {...authForm(`/${kind}/finish`, id)}>
-        <input type="hidden" name="a" value={link.actorId} />
         <input type="hidden" name="t" value={link.token} />
         <input type="hidden" name="e" value={link.email} />
         <PasswordField id="password" name="password" autocomplete="new-password" autofocus label={kind === "signup" ? "Password" : "New password"}
@@ -351,7 +350,7 @@ function SetPassword({ kind, link, message, expired, short }: { kind: "signup" |
     </AuthCard>
   );
 }
-type Link = { actorId: string; token: string; email: string };
+type Link = { token: string; email: string };
 
 /** The page the link of an invitation to an email no person holds opens (the invite minted its invitee): it stands
  *  alone, as the sign-up link's page does; one password field and Join, which is accept and sign up. */
@@ -359,7 +358,6 @@ function Join({ link, message, expired, short }: { link: Link; message?: string;
   return (
     <AuthCard id="join" title="Join a shared list" line={`Set a password to join, for ${link.email}.`}>
       <form {...authForm("/join", "join")}>
-        <input type="hidden" name="a" value={link.actorId} />
         <input type="hidden" name="t" value={link.token} />
         <input type="hidden" name="e" value={link.email} />
         <PasswordField id="password" name="password" autocomplete="new-password" autofocus message={short ? SAID.passwordTooShort : undefined} />
@@ -450,7 +448,8 @@ const query = (s: Shown) => {
   return p ? `?${p}` : "";
 };
 
-type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string };
+type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string; authorAgentName?: string;
+  authorKeeperShownName?: string; authorMark?: boolean };
 
 /** The reader: Term caller, the actor id who am I answers for the session (the page's read of the caller), none where
  *  it answers none or refuses. The card tells the reader among the persons on a list by it, and the list's author by
@@ -473,12 +472,13 @@ const colourOf = (actorId: string) => {
   return PALETTE[h % PALETTE.length];
 };
 const letterOf = (name: string) => ([...String(name ?? "").trim()][0] ?? "?").toUpperCase();
-type Person = { actorId: string; shownName: string };
-/** An AI on a list: its name before `, for ` (Term shown name of an agent) and whose it is; mine where the reader is its keeper. */
-const aiOf = (p: Person, mineIds: Set<string>) => {
-  const at = p.shownName.lastIndexOf(", for ");
-  return at < 0 ? undefined : { name: p.shownName.slice(0, at), keeper: p.shownName.slice(at + 6), mine: mineIds.has(p.actorId) };
-};
+type Person = { actorId: string; shownName: string; agentName?: string; keeperShownName?: string };
+/** An AI on a list: its own name and its keeper's shown name, which read list answers beside the shown name as items of
+ *  their own (Term shown name: no name is taken apart here); mine where the reader is its keeper. */
+const aiOf = (p: Person, mineIds: Set<string>) =>
+  p.keeperShownName === undefined ? undefined : { name: p.agentName ?? p.shownName, keeper: p.keeperShownName, mine: mineIds.has(p.actorId) };
+/** Who can be asked of a list's author's controls: the author's shown name, and where the author is an agent its keeper's shown name, a person's. */
+const askedOf = (l: { authorShownName?: string; authorKeeperShownName?: string }) => l.authorKeeperShownName ?? l.authorShownName;
 type Pending = { invitationId: string; invitedEmail: string };
 /** An assistant the reader keeps whose agent key is active (read my lists, App check 44, App check 45), with the lists of
  *  the reader's it is on, the list ids read my lists answers with it (App check 46), in the reader's order of lists. */
@@ -487,7 +487,7 @@ function keptOf(lists: ListMeta[]): Kept[] {
   return ((lists as any)?.agents ?? []).filter((a: any) => a.keyActive)
     .map((a: any) => ({ ...a, lists: lists.filter((l) => (a.listIds ?? []).includes(l.listId)) }));
 }
-type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string };
+type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; authorAgentName?: string; authorKeeperShownName?: string };
 
 /** A person's circle, the letter alone (`.avatar`, screen.css): a person on the list in the person's colour from the
  *  render's palette, or a pending invitation, `invited`, with the same dashed border as New list's card (the task row
@@ -495,7 +495,7 @@ type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownN
 const Avatar = ({ letter, colour, dashed, bot }: { letter: string; colour?: string; dashed?: boolean; bot?: boolean }) =>
   <span class={`avatar ${dashed ? "invited" : colour}`} aria-hidden="true">{bot ? Icon.bot() : letter}</span>;
 
-/** A person's circle with its words (Scott, 2026-12-18 10:14 AM Central, the person circle cut down): `.who` holds the
+/** A person's circle with its words: `.who` holds the
  *  circle and its words, `.tip`, shadcn/ui's Tooltip on hover alone, and read by a screen reader from the text itself;
  *  no tab stop, no role, no label. Every circle that stands for a person and has no name printed beside it: the person
  *  on a task or its completer, the people and invitations on a list's top row. */
@@ -513,7 +513,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const confirming = lists.find((l) => l.listId === show.confirm);
   const reader = await readerOf(s, session);
   const kept = keptOf(lists);
-  const asking = lists.find((l) => l.listId === show.ai && l.author === reader);
+  const asking = lists.find((l) => l.listId === show.ai && l.authorMark);
   const askName = asking && (show.name ?? kept.find((k) => k.actorId === show.agent)?.displayName);
   const open = openList(lists, show);
   const cards = [];
@@ -542,7 +542,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
  *  open, the tasks, New task…. */
 async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string, lists?: ListMeta[], kept?: Kept[]) {
   reader ??= await readerOf(s, session);
-  const own = l.author !== undefined && l.author === reader;
+  const own = l.authorMark === true;   // the mark `author` read my lists carries (Term author of the list): the screen compares no actor id
   const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
   const read: ListRead = answerOf(out) ?? { tasks: [], persons: [] };
   const tasks: any[] = read.tasks ?? [];
@@ -557,7 +557,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   const done = tasks.filter((t) => t.state.tag === "done").length;
   const sharing = show.sharing === l.listId;
   // everyone on the list but the reader, then, to the author, each pending invitation: Sharing's people (the circles are gone
-  // from the header: Scott, 2026-12-18 5:51 PM Central)
+  // from the header)
   const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
   const pending: Pending[] = own ? answerOf(await act(s.store, s.deps(), "read invitations", session, { "list id": l.listId })) ?? [] : [];
   const mineIds = new Set<string>(((lists as any)?.agents ?? []).map((a: any) => a.actorId));   // the AIs the reader is the keeper of (App check 44)
@@ -572,7 +572,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   );
   const isOpen = show.open === l.listId;
   return (
-    <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
+    <section id={id} data-list={l.listId} aria-label={l.name} inert={inert}
              class="relative [anchor-scope:--menu] rounded-xl border bg-card text-card-foreground">
       <details id={`open-${l.listId}`} name="lists" open={isOpen} class="group/list">
         <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring [&::-webkit-details-marker]:hidden pr-14">
@@ -580,7 +580,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           {own ? (
             <form id={`rename-${l.listId}`} method="post" action={`/lists/${l.listId}/rename`} class="contents"
                   fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
-              <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox"
+              <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox" aria-label="List name"
                   data-words={`name-value-${l.listId}`} data-was={l.name} spellcheck="false"
                   class="-mx-3 -my-2 min-w-0 cursor-text truncate px-3 py-2 outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
               <input type="hidden" id={`name-value-${l.listId}`} name="name" value={l.name} />
@@ -593,21 +593,21 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
         <menu id={`menu-${l.listId}`} popover="auto" class={`${ui.menu} [position-anchor:--menu]`}>
           <li><button type="button" id={`sharing-${l.listId}-go`} class={ui.menuItem} popovertarget={`sharing-${l.listId}`}>Share</button></li>
           {own ? <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
-                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li> : ""}
+                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li>
+               : <li><p id={`only-author-${l.listId}`} class="px-4 py-2 text-base text-muted-foreground">Only {askedOf(l)} can rename or delete this list.</p></li>}
         </menu>
         <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} connected={connected} connector={show.connector ?? `${s.origin ?? ''}/mcp`} />
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}
         <Said id={`said-${l.listId}`} text={message} />
         {rows}
-        {own ? (
-          <form id={`add-form-${l.listId}`} class="grid px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
-                fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
-            <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="New task…" autocomplete="off"
-                   aria-label={`New task in ${l.name}`} autofocus={show.focus === `add-${l.listId}`}
-                   aria-invalid={addSaid ? "true" : undefined} aria-describedby={addSaid ? `add-said-${l.listId}` : undefined} />
-            {addSaid ? <p id={`add-said-${l.listId}`} role="status" class={ui.errorBar}>{addSaid}</p> : ""}
-          </form>
-        ) : <p class="pb-2" />}
+        {/* add task is a member's (Term need permission): every card has its add field */}
+        <form id={`add-form-${l.listId}`} class="grid px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
+              fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
+          <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="New task…" autocomplete="off"
+                 aria-label={`New task in ${l.name}`} autofocus={show.focus === `add-${l.listId}`}
+                 aria-invalid={addSaid ? "true" : undefined} aria-describedby={addSaid ? `add-said-${l.listId}` : undefined} />
+          {addSaid ? <p id={`add-said-${l.listId}`} role="status" class={ui.errorBar}>{addSaid}</p> : ""}
+        </form>
       </details>
       {removed ? <Toast id={`removed-${removed.taskId}`} words="Task removed." undo={{ taskId: removed.taskId, listId: l.listId }} /> : ""}
       {show.moved && mine ? <Toast id={`moved-${show.moved}`} words={`Moved to ${lists?.find((x) => x.listId === show.moved)?.name ?? "the other list"}.`} /> : ""}
@@ -630,7 +630,7 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
     <section id={`sharing-${l.listId}`} popover="auto" aria-labelledby={`sharing-title-${l.listId}`} data-sharing="" data-show={open ? "" : undefined}
-             class={`${ui.popover} pop-center flex-col gap-4 p-4 w-96 max-w-[calc(100vw-1rem)] [position-anchor:--menu] [&:popover-open]:flex`}>
+             class={`${ui.popover} pop-center flex-col gap-4 p-4 w-max max-w-[min(24rem,calc(100vw-1rem))] [position-anchor:--menu] [&:popover-open]:flex`}>
       <h3 id={`sharing-title-${l.listId}`}>Sharing</h3>
       {others.length || pending.length ? (
         <ul class="grid gap-2">
@@ -639,8 +639,8 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
             return ai ? (
               <li id={`person-${l.listId}-${p.actorId}`} data-ai="" class="flex items-center gap-2 text-base">
                 <span class="group/tip who p-0"><Avatar letter="" colour={colourOf(p.actorId)} bot /><span class="tip">{`${ai.name} · ${ai.keeper}'s AI`}</span></span>
-                <span class="min-w-0 truncate">{ai.name}</span>
-                <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">AI · {ai.mine ? "yours" : `${ai.keeper}'s`}</span>
+                <span class="min-w-0 wrap-anywhere">{ai.name}</span>
+                <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">AI · {ai.mine ? "yours" : `${ai.keeper}'s`}</span>
                 {own && ai.mine ? (
                   <form class="ml-auto" method="post" action={`/lists/${l.listId}/ai/${p.actorId}/remove`}
                         fx-action={`/lists/${l.listId}/ai/${p.actorId}/remove`} fx-method="post" fx-target={card} fx-swap="morph">
@@ -651,16 +651,16 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
             ) : (
               <li id={`person-${l.listId}-${p.actorId}`} class="flex items-center gap-2 text-base">
                 <Avatar letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} />
-                <span class="min-w-0 truncate">{p.shownName}</span>
+                <span class="min-w-0 wrap-anywhere">{p.shownName}</span>
               </li>
             );
           })}
           {pending.map((x) => (
             <li id={`invitation-${x.invitationId}`} class="flex items-center gap-2 text-base">
               <Avatar letter={letterOf(x.invitedEmail)} dashed />
-              <span class="min-w-0 truncate">{x.invitedEmail}</span>
+              <span class="min-w-0 wrap-anywhere">{x.invitedEmail}</span>
               {/* invited: the picks' badge, a soft background, fully rounded */}
-              <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">invited</span>
+              <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">invited</span>
               <form class="ml-auto" method="post" action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`}
                     fx-action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`} fx-method="post" fx-target={card} fx-swap="morph">
                 <button id={`cancel-${x.invitationId}`} class={`${ui.button} ${ui.secondary}`}>Cancel</button>
@@ -695,9 +695,9 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
               {connected.map((k) => (
                 <li id={`kept-ai-${l.listId}-${k.actorId}`} data-ai="" class="flex items-center gap-2">
                   <Avatar letter="" colour={colourOf(k.actorId)} bot />
-                  <span class="min-w-0 truncate">{k.displayName}</span>
-                  <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">key active</span>
-                  {k.lists.length ? <span class="min-w-0 truncate text-sm text-muted-foreground">on {k.lists.map((x) => x.name).join(", ")}</span> : ""}
+                  <span class="min-w-0 wrap-anywhere">{k.displayName}</span>
+                  <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">key active</span>
+                  {k.lists.length ? <span class="min-w-16 flex-1 wrap-anywhere text-muted-foreground">on {k.lists.map((x) => x.name).join(", ")}</span> : ""}
                   {/* Add asks first, the warning Add AI carries (Execution Contract Undo 3), as Delete list's does */}
                   <form class="ml-auto" method="get" action="/lists" fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">
                     <input type="hidden" name="ai" value={l.listId} />
@@ -812,7 +812,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
       {editable ? (
         <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} data-col="name" class="min-w-0"
               fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox"
+          <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox" aria-label="Task"
                 data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
                 class="block cursor-text break-words px-3 py-2 outline-none">{t.description}</span>
           <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
@@ -1082,14 +1082,14 @@ const YouMenu = ({ email }: { email?: string }) => (
  *  across the whole width of the window with a line under it, drawn as gracecommons.dev's header is (_layouts/front.html:
  *  the bar spans the window, its items keep to the page's width, `max-w-5xl px-6`), not a card, and without the site's
  *  moving background. On the left the title, TOTO 🐕, with its tagline beside it on a wide screen; on the right the
- *  person's menu alone; on a phone its items wrap (no Today and no Completed: Scott deleted both pages, 2026-12-17).
+ * person's menu alone; on a phone its items wrap (no Today and no Completed).
  *  Below it the lists, at the page's width and the bar's items' edges (rule 22b), not a phone's column. The bar's
  *  items and the lists each keep a padding of 12 (`p-12`) on a wide screen, so their edges still meet (rule 23 a, b);
  *  a phone keeps the second pass's tighter padding. Your account wears the same top menu over the same main (the comp's
  *  rule 23j): one shell for every signed-in page. */
 function TopBar({ email, home }: { email?: string; home?: boolean }) {
   // the title is the main page's one h1; on a read page its own heading is the h1, and the title a line of text
-  // the title is a link to the root (Scott, 2026-12-18 2:30 PM Central: "logo should link to root")
+  // the title is a link to the root
   const title = <a id="home" href="/" class="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring">TOTO 🐕</a>, titleClass = "text-2xl font-semibold";
   return (
     <header id="top" class="border-b bg-background">
@@ -1252,7 +1252,7 @@ export function screen(s: Screen) {
       if (out.tag === "right") { signIn(c, answerOf(out)); return go(c, next); }
       message = refusalOf(out) === "failedVerification" ? "Wrong email or password." : said(refusalOf(out));
     }
-    // after a refusal the email stays and the password blanks (Scott, 2026-12-04)
+    // after a refusal the email stays and the password blanks
     return piece(c, <Gateway offered={offered} email={email} message={message} next={next} />);
   });
 
@@ -1276,17 +1276,17 @@ export function screen(s: Screen) {
     });
     const finishTitle = kind === "signup" ? "Set your password · Todo" : "Choose a new password · Todo";
     app.get(`/${kind}/finish`, (c) => {
-      const link = { actorId: c.req.query("a") ?? "", token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
+      const link = { token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
       return html(c, <AuthPage title={finishTitle}><SetPassword kind={kind} link={link} /></AuthPage>);
     });
     app.post(`/${kind}/finish`, async (c) => {
       const f = await formOf(c);
-      const link = { actorId: str(f, "a"), token: str(f, "t"), email: str(f, "e") };
+      const link = { token: str(f, "t"), email: str(f, "e") };
       const password = str(f, "password");
       let card;
       if (!password) card = <SetPassword kind={kind} link={link} message="Enter a password." />;
       else {
-        const base = { "actor id": link.actorId, "link token": link.token, email: link.email };
+        const base = { "link token": link.token, email: link.email };
         const out = kind === "signup"
           ? await act(s.store, s.deps(), "finish sign up", null, { ...base, password })
           : await act(s.store, s.deps(), "finish reset", null, { ...base, "new password": password });
@@ -1300,7 +1300,7 @@ export function screen(s: Screen) {
         }
         // a password under the minimum is said beside its field (App answer 22, 23), ahead of the link's own answer
         card = refusalOf(out) === "passwordTooShort" ? <SetPassword kind={kind} link={link} short />
-          : refusalOf(out) === "failedVerification" || refusalOf(out) === "notKnown"
+          : refusalOf(out) === "invalid" || refusalOf(out) === "notKnown"
           ? <SetPassword kind={kind} link={link} expired /> : <SetPassword kind={kind} link={link} message={said(refusalOf(out))} />;
       }
       return piece(c, card);
@@ -1457,7 +1457,7 @@ export function screen(s: Screen) {
   // (the words bullet; edit task's row: a blank note would leave the task with none)
   change("/tasks/:taskId/edit", "edit task", (c, f) => ({ ...task(c), "new description": str(f, "description"), "new note": str(f, "note") }),
          (c) => c.req.query("list") ?? "", () => ({}));
-  // take and drop (named claim and unclaim until the task row; Scott, 2026-12-16 12:13 PM Central: "(Take - Drop)")
+  // take and drop (named claim and unclaim until the task row)
   change("/tasks/:taskId/take", "take", task, (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/drop", "drop", task, (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/unassign", "unassign", task, (c) => c.req.query("list") ?? "");
@@ -1589,8 +1589,7 @@ export function screen(s: Screen) {
     let word = tag && SAID[`leave${tag[0].toUpperCase()}${tag.slice(1)}`] ? `leave${tag[0].toUpperCase()}${tag.slice(1)}` : tag;
     if (tag === "denied") {
       const mine: ListMeta[] = answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [];
-      const reader = await readerOf(s, session);
-      if (mine.some((l) => l.listId === listId && l.author === reader)) word = "leaveAuthor";
+      if (mine.some((l) => l.listId === listId && l.authorMark)) word = "leaveAuthor";
     }
     const lists = await listsPiece(s, session, { ...(word ? { said: word, on: "lists" } : {}), open: openOf(c) });
     return lists ? piece(c, lists) : signedOut(c);
@@ -1630,20 +1629,20 @@ export function screen(s: Screen) {
   // ---- the links of an invitation (Shared Todo's invite row): to an email no person holds, accept and sign up; to a
   // person who holds an account, accept or decline, signed in
   app.get("/join", (c) => {
-    const link = { actorId: c.req.query("a") ?? "", token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
+    const link = { token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
     return html(c, <AuthPage title="Join a shared list · Todo"><Join link={link} /></AuthPage>);
   });
   app.post("/join", async (c) => {
     const f = await formOf(c);
-    const link = { actorId: str(f, "a"), token: str(f, "t"), email: str(f, "e") };
+    const link = { token: str(f, "t"), email: str(f, "e") };
     const password = str(f, "password");
     if (!password) return piece(c, <Join link={link} message="Enter a password." />);
     const out = await act(s.store, s.deps(), "accept and sign up", null,
-      { "actor id": link.actorId, "invitation token": link.token, email: link.email, password });
+      { "invitation token": link.token, password });
     if (out.tag === "right") { signIn(c, answerOf(out)); return go(c, "/lists"); }
     const tag = refusalOf(out);
     return piece(c, tag === "passwordTooShort" ? <Join link={link} short />
-      : tag === "failedVerification" || tag === "notKnown" || tag === "expired" || tag === "alreadyResolved"
+      : tag === "invalid" || tag === "failedVerification" || tag === "notKnown" || tag === "expired" || tag === "alreadyResolved"
       ? <Join link={link} expired /> : <Join link={link} message={said(tag)} />);
   });
   app.get("/invite", (c) => {
@@ -1679,7 +1678,7 @@ export function screen(s: Screen) {
   app.route("/", signInRouter({ store: s.store, deps: s.deps, origin, sessionOf,
     askToPick: async (c, { name, session, person, request }) => {
       const out = await act(s.store, s.deps(), "read my lists", session, {});
-      const mine = (answerOf(out) ?? []).filter((l: ListMeta) => l.author === person);   // the lists of which the person holds author
+      const mine = (answerOf(out) ?? []).filter((l: ListMeta) => l.authorMark);   // the lists of which the person holds author
       return html(c, <AuthPage title="Add an AI · Todo"><Consent name={name} hidden={request} lists={mine} /></AuthPage>) as Promise<Response>;
     } }));
 
@@ -1688,14 +1687,13 @@ export function screen(s: Screen) {
   return app;
 }
 
-/** The address an emailed link opens: the link's actor id, token and email (Term link material), on the page's own
- *  origin. */
+/** The address an emailed link opens: the link's token and email (Term link material), on the page's own origin. */
 export const linkOf = (c: Context, m: Mail) => {
   const origin = new URL(c.req.url).origin;
   // an invitation's link: accept and sign up where the invite minted the invitee, accept or decline where not
   if (m.kind === "list invitation")
-    return m.minted ? `${origin}/join?${new URLSearchParams({ a: m.actorId, t: m.token, e: m.email })}`
+    return m.minted ? `${origin}/join?${new URLSearchParams({ t: m.token, e: m.email })}`
       : `${origin}/invite?${new URLSearchParams({ t: m.token })}`;
   const kind = m.kind === "sign-up link" ? "signup" : "reset";
-  return `${origin}/${kind}/finish?${new URLSearchParams({ a: m.actorId, t: m.token, e: m.email })}`;
+  return `${origin}/${kind}/finish?${new URLSearchParams({ t: m.token, e: m.email })}`;
 };

@@ -16,6 +16,8 @@ audience: common
 
 Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry. Choosing a reaction holds it, taking it back leaves the counts as if the person had never reacted, and the same request twice changes nothing the second time. The business sets the list, how many reactions a person holds on one item (one in all, as on Facebook, or every one of the list, as on Slack and GitHub) and how many one item holds in all. A reaction says the item drew a person's attention, an angry one included, so it is no vote, no saved item and no comment; who may react, what the item is, telling its author and any score built from the counts belong to other patterns. Also known as a like, an upvote or an emoji.
 
+*Also known as: an emoji reaction, a like, a thumbs-up.*
+
 ## What it keeps
 
 ### The record
@@ -25,6 +27,7 @@ Term reaction: one person's answer to one item in one reaction name, kept from t
 #### Reaction
 
 Kind: Type
+Projection: reaction
 
 ```
 Identity 1: The atom MUST identify a reaction by the reaction's triple.
@@ -100,7 +103,7 @@ State 3: The atom MUST NOT remove a reaction.
 
 ### Every action
 
-Term writing action: [React] | [Withdraw] — the actions that take a triple, each answering [Ok] once admitted.
+Term writing action: [React] | [Withdraw] — the actions that take a triple, each answering ok once admitted.
 
 ```
 Operation 1: IF the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN a writing action MUST answer invalid-person-reference.
@@ -154,13 +157,6 @@ Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
 
 ### React
 
@@ -447,6 +443,9 @@ The runs of react, with reaction set like, love, angry; item cap 1:
 | (ana, post-41, like, 2026-12-01, held) | `react("ana", "post-41", "like")` | ok | unchanged |
 | (bo, post-41, like, 2026-12-01, held) | `react("ana", "", "like")` | invalid-item-reference | unchanged |
 | (bo, post-41, like, 2026-12-01, held) | `react("", "post-41", "like")` | invalid-person-reference | unchanged |
+| (ana, post-41, angry, 2026-12-01, held) | `react("ana", "post-41", "like")` | ok | (ana, post-41, angry, 2026-12-01, withdrawn); (ana, post-41, like, now, held) |
+| (bo, post-41, like, 2026-12-01, held) | `react("ana", "post-41", "wow")` | invalid-reaction-name | unchanged |
+| (bo, post-41, like, 2026-12-01, held) | `react("ana", "post-41", "")` | invalid-reaction-name | unchanged |
 
 The runs of react, with reaction set like, love, angry; item cap 3:
 
@@ -502,7 +501,7 @@ The runs of count, with reaction set like, love, angry:
 
 | Before | Run | Answer | After |
 |---|---|---|---|
-| (ana, post-41, like, 2026-12-01, held); (ana, post-9, love, 2026-12-01, held); (bo, post-41, like, 2026-12-01, held); (cy, post-41, angry, 2026-12-01, held); (di, post-41, love, 2026-12-01, withdrawn) | `count("post-41")` | angry 1, like 2 | unchanged |
+| (ana, post-41, like, 2026-12-01, held); (ana, post-9, love, 2026-12-01, held); (bo, post-41, like, 2026-12-01, held); (cy, post-41, angry, 2026-12-01, held); (di, post-41, love, 2026-12-01, withdrawn) | `count("post-41")` | (angry, 1); (like, 2) | unchanged |
 | (ana, post-41, like, 2026-12-01, withdrawn) | `count("post-41")` | an empty list | unchanged |
 | (ana, post-41, like, 2026-12-01, held) | `count("")` | an empty list | unchanged |
 | (ana, post-41, like, 2026-12-01, held) | `count(not a string)` | an empty list | unchanged |
@@ -541,13 +540,13 @@ External check 1: An auditor needing an item reference confirmed as naming a rea
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a reaction; a writing action; an auditor.
 
-Term records: reaction — one person's answer to one item in one reaction name, carrying person reference, item reference, reaction name, first reacted instant and status.
+Term records: reaction — one person's answer to one item in one reaction name.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, write, change, share, find, read, tell, check, notify, score, decide, hold, draw, list, own, refuse.
 
-Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; action rejection — invalid-person-reference | invalid-item-reference | invalid-reaction-name | already-reacted | storage-failure.
+Term value sets: status = held | withdrawn; action rejection = invalid-person-reference | invalid-item-reference | invalid-reaction-name | already-reacted | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none); person cap (the most held reactions one person carries on one item reference, a whole number of one or more and no more than 1,000,000; 1 where a deployment declares none); item cap (the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none).
+Term bounds: string cap, person cap, item cap.
 
 Term cadences: empty.
 
@@ -576,7 +575,6 @@ Term cited: malformed, actor id: Shared vocabulary.
 [Person Cap]: #person-cap
 [Item Cap]: #item-cap
 [Tally]: #tally
-[Ok]: #ok
 [Invalid Person Reference]: #invalid-person-reference
 [Invalid Item Reference]: #invalid-item-reference
 [Already Reacted]: #already-reacted

@@ -16,6 +16,8 @@ audience: common
 
 Permissions answers one question: "is this actor allowed to do this thing right now?" It answers from grants — records that each tie a subject (the actor wanting access, named by the actor id) to an action scope (the name of what the grant covers, matched exactly) — and the answer is "permitted" when a grant still in force matches the pair, and "denied" otherwise, so a pair no grant matches is always denied. A subject holds a permission once: at most one grant in force matches a pair, and granting a pair that is already held answers the grant in force and records nothing. A grant stays in force until it is revoked: once a revocation is recorded, that grant no longer counts toward any answer and can never count again, while a revocation the database fails to record leaves the grant in force and tells the caller so, to retry. Grants are never deleted, and each keeps when it was granted and, once revoked, when it was revoked, so an auditor re-running a check against the same records gets the same answer, and the records show who could do what, from when to when. Each grant carries an identifier that means nothing by itself, supplied, like the clock reading, by the system running Permissions from outside Permissions' own logic. Roles, attribute-based policies (rules that decide by properties of the actor or of the thing), scope hierarchies, delegation and time-limited grants are left to separate patterns (other patterns of the library), and so are recording who issued or revoked a grant, logging attempts to act, and tying a signed-in user to the subject a grant names.
 
+*Also known as: an access grant, access rights, access control, an authorization.*
+
 <details markdown="block">
 <summary>WHY</summary>
 
@@ -27,7 +29,7 @@ Permissions answers one question: "is this actor allowed to do this thing right 
 
 ### The grants
 
-Term grant record: one recorded binding of a subject to a scope.
+Term grant record: one recorded binding of a subject to a scope — a [Grant Record].
 
 NOTE: [Grant] names the operation that writes a grant record; the two are not the same concept (council read 15).
 
@@ -42,16 +44,21 @@ Identity 8: [Revoke] MUST leave EVERY grant other than the grant the grant id id
 
 Term subject reference: the actor id naming who holds the grant — a [Subject Reference].
 
+#### Grant Record
+
+Kind: Type
+Projection: grant
+
 #### Subject Reference
 
 Kind:       Field
-Field of:   Permissions
+Field of:   Grant Record
 Projection: subject_ref
 
 #### Action Scope
 
 Kind:       Field
-Field of:   Permissions
+Field of:   Grant Record
 Projection: action_scope
 
 Term grant instant: the instant the grant was recorded — a [Grant Instant].
@@ -59,7 +66,7 @@ Term grant instant: the instant the grant was recorded — a [Grant Instant].
 #### Grant Instant
 
 Kind:       Field
-Field of:   Permissions
+Field of:   Grant Record
 Projection: granted_at
 
 Term revocation instant: the instant the grant was withdrawn — a [Revocation Instant].
@@ -67,16 +74,22 @@ Term revocation instant: the instant the grant was withdrawn — a [Revocation I
 #### Revocation Instant
 
 Kind:       Field
-Field of:   Permissions
+Field of:   Grant Record
 Projection: revoked_at
 
-Term status: active | revoked — in force, or withdrawn.
+Term status: in force, or withdrawn.
 
 #### Status
 
 Kind:       Field
-Field of:   Permissions
+Field of:   Grant Record
 Projection: status
+
+#### Grant Id
+
+Kind:       Field
+Field of:   Grant Record
+Projection: grant_id
 
 #### Active
 
@@ -191,7 +204,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the grant records |
 |---|---|---|---|
-| [Revoke] | id names an active grant | ok | [Active] → [Revoked], revocation instant stamped; the grant id, subject reference, action scope and grant instant stand (Operation 11, State 5, Invariant 1.1, Invariant 4.2) |
+| [Revoke] | id names an active grant | ok | [Active] → [Revoked], revocation instant stamped; the [Grant Id], subject reference, action scope and grant instant stand (Operation 11, State 5, Invariant 1.1, Invariant 4.2) |
 | [Revoke] | id names a revoked grant | [Not Active] | none — and the answer a retry of a landed revoke gets (Operation 10) |
 | [Revoke] | id names nothing, an id over the string cap or not a string included | [Not Known] | none (Operation 9, String 8) |
 | [Revoke] | database refuses the write | [Storage Failure] | none — **the subject keeps the access** (Execution Contract Read 4, Operation 15) |
@@ -264,7 +277,7 @@ Kind: Operation
 
 ```
 read(filter)
-  answers the matching grants
+  answers every grant
 ```
 
 ```
@@ -598,11 +611,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the deployment (also: a high-assurance deployment); a composing pattern (also: a pattern); a business caller; a caller; a subject; a grantor; an auditor; the database; a grant; a status.
 
-Term records: grant record — one binding, carrying grant id, subject reference (an actor id), action scope, grant instant, status and, once withdrawn, revocation instant.
+Term records: grant — one binding.
 
 Term record verbs: identify, allocate, supply, reuse, hold, reach, leave, compare, trim, normalize, case-fold, read, stand, carry, stamp, offer, delete, record, answer, refuse, take, write, match, rest, consult, change, move, set, share, shrink, count, evaluate, expand, model, expire, authenticate, bind, revoke, retry, raise, enumerate, call, guard, compose, resolve, attest, own, declare, find, reconstruct, cover, return, issue, attempt, wire, vouch.
 
-Term value sets: status = active | revoked; the Grant rejection — invalid-request | storage-failure; the Revoke rejection — not-known | not-active | storage-failure; the action rejection — storage-failure.
+Term value sets: status = active | revoked; the Grant rejection = invalid-request | storage-failure; the Revoke rejection = not-known | not-active | storage-failure; the action rejection = storage-failure.
 
 Term bounds: string cap.
 
@@ -627,6 +640,7 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 [Action Scope]: #action-scope
 [Grant Instant]: #grant-instant
 [Status]: #status
+[Grant Id]: #grant-id
 [Revocation Instant]: #revocation-instant
 [Now]: #now
 [Filter]: #filter
@@ -639,6 +653,7 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 [Not Known]: #not-known
 [Not Active]: #not-active
 [Storage Failure]: #storage-failure
+[Grant Record]: #grant-record
 
 ## Status
 

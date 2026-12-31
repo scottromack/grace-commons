@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cites  # noqa: E402
 import layout  # noqa: E402
+import spec_pages  # noqa: E402
 
 
 def atom_form(path: Path) -> bool:
@@ -130,13 +131,12 @@ def reserved_capitals(grammar_path=None):
 RESERVED_CAPITALS, GRAMMAR_SHAPED = reserved_capitals()
 CAPITAL_WORD = re.compile(r"\b[A-Z][A-Z0-9]+\b")
 
-# Abbreviations (spec-format, *Abbreviations only for named standards*; Scott 2026-11-28 8:12 AM
-# Central: "They save a few bytes on a page but cost untold lookup costs"): an all-capitals token
+# Abbreviations (spec-format, *Abbreviations only for named standards*): an all-capitals token
 # of 2 to 7 letters in an atom or an app page is the name of a published standard, law or
 # regulation, a dictionary word on the whitelist, a keyword, or a finding. GRACE is the
 # language's own name, not an abbreviation.
 ABBREVIATION_WHITELIST = {"SMS", "GPS", "URL", "HTML", "US", "USA", "ID", "PDF", "FAQ", "AM", "PM",
-                          "GLM"}  # AM and PM are dictionary words; GLM a model's name (Scott, 2026-11-29 8:08 AM Central)
+                          "GLM"}  # AM and PM are dictionary words; GLM a model's name
 NAMED_STANDARDS = {
     # privacy, health, finance and records law and regulation
     "HIPAA", "GDPR", "CCPA", "CPRA", "COPPA", "TCPA", "CASL", "CAN", "SPAM", "SOX", "BSA",
@@ -359,7 +359,7 @@ PRONOUN = re.compile(r"\b(it|its|itself|they|their|them|he|she|his|her)\b")
 # that are almost always pronominal are detected, advisory, pending a smarter
 # rule (council read 24).
 DEMONSTRATIVE = re.compile(r"\b(these|those)\b")
-# Two detectors ported from Kimi's sweep parser (council read 24). A comparison
+# Two detectors ported from a sweep parser (council read 24). A comparison
 # written in English rather than through EXCEEDS, EQUALS, DOES NOT EQUAL, EXISTS or IS IN is
 # one the normalizer cannot read; most route through an admitted operator, and
 # the ones that cannot are the pressure the watch list counts.
@@ -516,9 +516,9 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "L-known-held", "L-known-stale",
             }
 # T-text-five gates since the stated defaults (Execution Contract Input 5) and the caps landed (units `execution
-# contract: a silent text input takes the stated defaults` and `library: every text input has a cap`, Scott 2026-11-30)
+# contract: a silent text input takes the stated defaults` and `library: every text input has a cap`)
 # A-abbreviation gates since the abbreviations left were cured (unit `library: the abbreviations left are cured, and
-# the check is a gate`, Scott 2026-11-29 8:08 AM Central)
+# the check is a gate`)
 # D-tombstone-form gates: a tombstone in any other shape reserves nothing
 # A declaration may carry arithmetic and comparison where a rule carries no
 # arithmetic (Closed vocabulary 9, Closed vocabulary 11) — which is where
@@ -915,7 +915,7 @@ def abbreviation_findings(path: Path, lines: list[str]) -> list[Finding]:
 
 
 def scan(path: Path) -> list[Finding]:
-    text = path.read_text(encoding="utf-8")
+    text = spec_pages.text(path)
     blank_guarded = set(BLANK_GUARD.findall(text))
     lines = text.split("\n")
     findings: list[Finding] = []
@@ -926,7 +926,8 @@ def scan(path: Path) -> list[Finding]:
     signatures: list[tuple[int, str]] = []
 
     def add(line: int, code: str, msg: str) -> None:
-        findings.append(Finding(path, line, code, msg))
+        page, at = spec_pages.where(path, line)
+        findings.append(Finding(page, at, code, msg))
 
     # D-code-token: a code span quotes literal text (Term code span, Force 30),
     # so a span carrying a space beside an underscore is a token that broke —
@@ -1642,7 +1643,7 @@ def scan(path: Path) -> list[Finding]:
         if uses < 1:
             add(k, "W-term-unused", f"`Term {name}` is declared and used nowhere")
 
-    # a knob with no default (a gate since 2026-11-29; spec-format *Defaults, not decisions*, Scott 2026-11-28): every
+    # a knob with no default (a gate since 2026-11-29; spec-format *Defaults, not decisions*): every
     # parameter an atom exposes carries a sensible overridable default; the Ledger below Status is history
     if atom_form(path):
         status_at = next((j for j, x in enumerate(lines, start=1) if x.startswith("## Status")), len(lines) + 1)
@@ -1652,7 +1653,7 @@ def scan(path: Path) -> list[Finding]:
                     "(spec-format, *Defaults, not decisions*)")
 
     # an abbreviation that names no published standard (advisory until the atoms and the app pages
-    # are at 0, then a gate; spec-format *Abbreviations only for named standards*, Scott 2026-11-28)
+    # are at 0, then a gate; spec-format *Abbreviations only for named standards*)
     if atom_form(path):
         findings += abbreviation_findings(path, lines)
     return findings
@@ -1730,7 +1731,7 @@ def pattern_id_findings(root: Path) -> list[Finding]:
     return findings
 
 
-# the map of Grace's parts (unit `docs: the map of Grace's parts`, Scott 2026-11-23): one block at the top of
+# the map of Grace's parts (unit `docs: the map of Grace's parts`): one block at the top of
 # AGENTS.md and the same block on Start Here (readme.md), between these two markers. It cannot drift: both
 # copies read the same, every file it links to exists, and a part marked planned that names the file it will
 # live at (`Not yet: `path``) stops being planned the day that file exists.
@@ -1772,26 +1773,26 @@ def map_findings(root: Path) -> list[Finding]:
     return findings
 
 
-# the bonds (unit `bonds: the fifty`, Scott 2026-11-23 5:17 PM Central): a bond kind is stated once on bonds.md,
+# the bonds (unit `bonds: the fifty`): a bond kind is stated once on bonds.md,
 # an atom states what it needs and offers on `Term need <kind>:` and `Term offer <kind>:` lines, and the
 # fields are typed by the words of shared-vocabulary.md. A line naming a kind bonds.md does not state, a field the
 # kind does not carry, a typed value that is neither a declared word nor a declared type, or an atom's name
 # gates; a need that meets no offer, or more than one, by its declared types alone is reported, never forced.
-# Unit `bonds: five rulings` (Scott 2026-11-23 10:56 PM Central, "as recommended"): an offer names its arms per
+# Unit `bonds: five rulings`: an offer names its arms per
 # call (`arms take: a, b / remaining: c`), a need meets an offer only if each of its arms is given by a call it
 # lists (Bond 3; the pairs test that ruling added was dropped by the unit `bonds: the fixes`, 2026-11-25), and a need of an app's atoms that meets no offer
 # of the app's atoms fails the app (Bond 10, B-app-unmet, gating); on an atom alone B-bond-unmet stays advisory.
-# Unit `bonds: journal` (Scott 2026-11-24 7:36 to 7:54 AM Central): the kind journal adds the typed field keep, and
+# Unit `bonds: journal`: the kind journal adds the typed field keep, and
 # needs reach down: a cycle in an app's graph of needs met by offers fails the app as an unmet need does
 # (bonds.md Direction 2, B-app-cycle, gating).
 BOND_LINE = re.compile(r"^Term (need|offer) ([a-z][\w -]*?):\s*(.*?)\.?$", re.M)
 BOND_FIELDS = re.compile(r"^Term ([a-z][\w -]*?) (need|offer) fields:\s*(.*)$", re.M)
-# Unit `bonds: journal, finished` (Scott 2026-11-24 9:47 AM Central, "AR", with GLM's review): tamper is a typed field
+# Unit `bonds: journal, finished`: tamper is a typed field
 # a need and an offer meet as keep does (bonds.md journal 7 to 9, Direction 3, 5 and 6); a need whose keep exceeds the
 # offer's keep, both given as lengths, meets nothing (journal 9); an atom's layer is computed from its needs of the
 # layered kinds, and a layered need served from the same layer or a higher one fails the app (B-app-layer, gating).
 BOND_TYPED = ("key", "holder", "span", "keep", "tamper", "subject", "scope")
-# unit `composition: Login dissolved, the first dissolve` (Scott 2026-11-27 6:43 PM Central, "agree"): a follow-up's
+# unit `composition: Login dissolved, the first dissolve`: a follow-up's
 # takes and carries are typed list fields, their order counting (bonds.md Term typed list field, Bond 3, Follow-up 2)
 BOND_TYPED_LISTS = ("takes", "carries")
 LAYERED = {"lock", "journal", "permission"}
@@ -1807,11 +1808,11 @@ def length_seconds(value: object) -> float | None:
 
 def bond_kinds(root: Path) -> dict[str, dict[str, list[str]]]:
     """kind -> {"need": [field names], "offer": [field names]}, read from bonds.md."""
-    path = root / "library" / "bonds.md"
+    path = spec_pages.find(root / "library", "bonds")
     kinds: dict[str, dict[str, list[str]]] = {}
     if not path.exists():
         return kinds
-    for m in BOND_FIELDS.finditer(path.read_text(encoding="utf-8")):
+    for m in BOND_FIELDS.finditer(spec_pages.text(path)):
         names = [part.split(",")[0].strip() for part in m.group(3).rstrip(".").split(";") if part.strip()]
         kinds.setdefault(m.group(1), {})[m.group(2)] = names
     return kinds
@@ -1819,7 +1820,7 @@ def bond_kinds(root: Path) -> dict[str, dict[str, list[str]]]:
 
 class DeclarationTypes(set):
     """The declaration types shared-vocabulary.md names, with the kind types each narrowing opaque (`narrows`: kind ->
-    opaque; unit `vocabulary: every reference gets a kind — item and party`, Scott 2026-12-08 10:16 AM Central)."""
+    opaque; unit `vocabulary: every reference gets a kind — item and party`)."""
     narrows: dict[str, str]
 
     def __init__(self, names=(), narrows: dict[str, str] | None = None):
@@ -1977,7 +1978,7 @@ def bond_meets(need: dict, offer: dict, words: dict[str, str], types: set[str]) 
             return False
         if any(not any(a in given.get(c, set()) for c in calls) for a in need["fields"]["arms"]):
             return False
-    # Unit `bonds: the fixes` (Scott 2026-11-25 10:48 AM Central): Bond 3 no longer reads a key need's pairs against
+    # Unit `bonds: the fixes`: Bond 3 no longer reads a key need's pairs against
     # the offer's carried by, which names only the offering atom's own records (an offering atom never learns which
     # atom needs it, bonds.md Direction); Key 1 still binds the needing atom's records, so no pairs test is made here.
     return True
@@ -2035,7 +2036,7 @@ def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, s
     an ambiguous need (bonds.md Bond 4, Term ambiguous need) and an offer of the app's atoms the need meets (Term bond
     instance). Where the app lists an atom more than once, the line names the need's atom instance by its instance
     name, and no two lines settle one need of one instance (Term bond instance and its form NOTE; unit `app: lists
-    keep the person's order, a new list at the bottom`, Scott 2026-12-08 3:48 PM Central, shape A)."""
+    keep the person's order, a new list at the bottom`)."""
     out: list[Finding] = []
     slug = {t.strip("*"): s for t, s in APP_ATOM_TITLE.findall(text)}
     listed = app_instances(text)
@@ -2107,7 +2108,7 @@ def state_refusals(text: str) -> dict[str, list[tuple[str, str, str, str]]]:
 
 def forbids_findings(app: Path, text: str, atoms: dict[str, str]) -> list[Finding]:
     """B-app-forbids, Execution Contract App conflict 1 (unit `execution contract: an app never requires what its
-    atom forbids`, Scott 2026-11-28 1:04 PM Central): a glue line or an App check that requires an atom's action
+    atom forbids`): a glue line or an App check that requires an atom's action
     in a state the atom's own rule refuses it in. `atoms` maps each atom title the app page names to the atom's
     text. Only the half a form reader decides is read: a clause the modal MUST governs (never MUST NOT, never a
     MUST answer, which is the app's own refusal) naming `<atom>'s <action>` and the refused state as a phrase,
@@ -2152,8 +2153,8 @@ def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, st
             if not any(o["side"] == "offer" and bond_meets(need, o, words, types) for o in mine):
                 findings.append(Finding(app, 1, "B-app-unmet",
                                         f"{need['path'].name}:{need['line']}: the {need['kind']} need meets no offer of the app's atoms (bonds.md Bond 10)"))
-        # Unit `bonds: a key is checked on write` (Scott 2026-11-25 11:10 PM Central, "Foreign keys are checked on write
-        # and acted on at delete"): the app checks a foreign key value through the offering atom's existence check (bonds.md
+        # Unit `bonds: a key is checked on write`: the app checks a foreign key value through the offering atom's existence
+        # check (bonds.md
         # Key 21 to 26), so a key need served by an offer that names no read under calls cannot be checked. Advisory
         # until every key offer carries its read: each atom's read rides in its own next unit.
         for need in (b for b in mine if b["side"] == "need" and b["kind"] == "key"):
@@ -2179,7 +2180,7 @@ def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, st
         for needer, server in bad:
             findings.append(Finding(app, 1, "B-app-layer",
                                     f"{needer} needs a layered kind of {server}, which sits at layer "
-                                    f"{layers.get(server, '?')} and not below it (bonds.md Direction 5 and 6)"))
+                                    f"{layers.get(server, '?')} and not below it (bonds.md Direction 2 and Term layer)"))
     return findings
 
 
@@ -2261,8 +2262,8 @@ def irreversible_actions(text: str) -> set[str]:
     return out
 
 
-# L-value-fits, Execution Contract Input 7 (unit `contract: the standards named once, and one limit rule`, Scott
-# 2026-12-22 8:33 AM Central): every value fits the limit of the place it is stored, checked from the declared caps and
+# L-value-fits, Execution Contract Input 7 (unit `contract: the standards named once, and one limit rule`): every value
+# fits the limit of the place it is stored, checked from the declared caps and
 # the bond lines. For each key need of an app's atom that meets exactly one offer (Bonds Bond 8, derive_bonds.derive),
 # the cap the offering atom holds its key to (the most an id the host allocates may run to, Input 2) must not exceed
 # the cap the needing atom holds the key to, each at the default its page states. A cap is a `Term <name> cap:`,
@@ -2294,6 +2295,58 @@ def key_cap(path: Path, word: str) -> tuple[str, int] | None:
             v = int((n.group(1) or n.group(2)).replace(",", ""))
             best = (name, v) if best is None or v < best[1] else best
     return best
+
+
+# An atom may carry other words a reader from outside would search by (unit `atoms: Shared Todo's atoms say what a reader
+# from outside would call them`; Scott, 2026-12-30 8:57 PM Central: "AKA is fine as a external facing helper yes, never does
+# Grace anti alias"). The line is `*Also known as: a, b, c.*` under the purpose sentence of What it is. It helps a reader find
+# the atom and says nothing else: no rule, declaration, bond line or tool resolves an other name, so the check refuses an
+# other name that is another atom's name, and two atoms that claim one.
+ALSO_KNOWN = re.compile(r"^\*Also known as: (.+?)\.\*\s*$")
+
+
+def also_known(text: str) -> tuple[int, list[str]] | None:
+    """(the line's number, the other names, each as written) of the page's `*Also known as: a, b, c.*` line, or None."""
+    for i, ln in enumerate(text.split("\n"), 1):
+        m = ALSO_KNOWN.match(ln)
+        if m:
+            return i, [n.strip() for n in m.group(1).split(", ") if n.strip()]
+    return None
+
+
+def name_key(name: str) -> str:
+    """A name as two names are compared: lower case, no leading article, one space between words."""
+    return re.sub(r"^(?:an?|the)\s+", "", " ".join(name.lower().split()))
+
+
+def also_known_findings(root: Path) -> list[Finding]:
+    """An other name that is another atom's name, and an other name two atoms claim."""
+    atoms = [p for p in pattern_files(root) if p.parent.name == "atoms"]
+    titles: dict[str, Path] = {}
+    for p in atoms:
+        fm = _FRONT_MATTER.match(p.read_text(encoding="utf-8"))
+        t = re.search(r"^title:[ \t]*(.+)$", fm.group(1), re.M) if fm else None
+        titles[name_key(t.group(1).strip().strip('"') if t else p.stem.replace("-", " "))] = p
+    findings: list[Finding] = []
+    claimed: dict[str, list[tuple[Path, int, str]]] = {}
+    for p in atoms:
+        got = also_known(p.read_text(encoding="utf-8"))
+        if not got:
+            continue
+        line, names = got
+        for n in names:
+            k = name_key(n)
+            if k in titles and titles[k] != p:
+                findings.append(Finding(p, line, "A-aka-atom-name",
+                                        f"`{n}` is the name of {titles[k].name}, another atom: an other name is never another atom's name"))
+            claimed.setdefault(k, []).append((p, line, n))
+    for k, who in claimed.items():
+        homes = {p for p, _, _ in who}
+        if len(homes) > 1:
+            for p, line, n in who:
+                others = ", ".join(sorted(q.name for q in homes if q != p))
+                findings.append(Finding(p, line, "A-aka-claimed-twice", f"`{n}` is also claimed by {others}: an other name has one atom"))
+    return findings
 
 
 def limit_findings(root: Path) -> list[Finding]:
@@ -2381,7 +2434,7 @@ def bond_findings(root: Path) -> list[Finding]:
             elif f == "arms" and b["side"] == "offer" and (v is None or not set(v) <= b["fields"].get("calls", set())):
                 findings.append(Finding(b["path"], b["line"], "B-bond-arms",
                                         "an offer names its arms per call (`call: arms / call: arms`), each call one of its calls (bonds.md Term per-call field)"))
-        # unit `bonds: no follow-up after an action that cannot be undone` (Scott 2026-11-29): a follow-up offer
+        # unit `bonds: no follow-up after an action that cannot be undone`: a follow-up offer
         # never names under after an action Execution Contract Undo 1 makes irreversible (bonds.md Follow-up 9)
         if b["kind"] == "follow-up" and b["side"] == "offer" and "after" in b["fields"]:
             after = b["fields"]["after"]
@@ -2390,7 +2443,7 @@ def bond_findings(root: Path) -> list[Finding]:
                 findings.append(Finding(b["path"], b["line"], "B-bond-follow-up",
                                         f"the follow-up offer follows [{after}], an action Execution Contract Undo 1 "
                                         "makes irreversible (bonds.md Follow-up 9)"))
-        # unit `bonds: on end` (Scott 2026-11-25 10:48 AM Central): a key need's on end names one action the needing atom
+        # unit `bonds: on end`: a key need's on end names one action the needing atom
         # declares, taking one input, the deleted parent key; a key offer's ends names actions the offering atom declares
         # (bonds.md Key, Bond 6)
         if b["kind"] == "key" and ("on end" in b["fields"] or "ends" in b["fields"]):
@@ -2406,13 +2459,13 @@ def bond_findings(root: Path) -> list[Finding]:
                 if name not in own:
                     findings.append(Finding(b["path"], b["line"], "B-bond-ends",
                                             f"ends names `{name}`, no action the offering atom declares (bonds.md Key)"))
-        # unit `bonds: the follow-up bond kind, accept grants first` (Scott 2026-11-27 11:17 AM Central): a follow-up
+        # unit `bonds: the follow-up bond kind, accept grants first`: a follow-up
         # need's runs names one action of the needing atom; an offer's after names one action of the offering atom,
         # and answering names only answers that action gives (bonds.md Follow-up 7). Unit `composition: Login
-        # dissolved, the first dissolve` (Scott 2026-11-27 6:43 PM Central): the runs action takes at least one input
+        # dissolved, the first dissolve`: the runs action takes at least one input
         # per value the need takes, the app supplying the rest (Follow-up 2, Follow-up 8), and every answer the offer
         # follows carries one value per word of carries and no other (Follow-up 7)
-        # unit `atoms: every key offer names its existence check` (Scott 2026-11-27 8:02 to 8:06 AM Central): a key
+        # unit `atoms: every key offer names its existence check`: a key
         # offer names under calls one read the offering atom declares, its existence check; a gate finding, so the
         # app's referential integrity check always has a read to make (bonds.md Key 26; B-app-key-read gates with it)
         if b["kind"] == "key" and b["side"] == "offer" and "calls" in kinds.get("key", {}).get("offer", []):
@@ -2488,8 +2541,8 @@ def bond_findings(root: Path) -> list[Finding]:
 
 
 def copy_findings(path: Path, text: str) -> list[Finding]:
-    """C-copy-message, Contact Layer Copy 4 (unit `atom: Contact Layer, named layouts and the copy check`, Scott
-    2026-11-29 9:13 AM Central, "yes"): a copy of Contact Layer whose message table drops what happened or what to
+    """C-copy-message, Contact Layer Copy 4 (unit `atom: Contact Layer, named layouts and the copy check`): a copy
+    of Contact Layer whose message table drops what happened or what to
     do. The message table is the table whose first column is Refusal; it must carry a What happened and a What to
     do column, and every row must fill both. A copy holding no message table has dropped both."""
     out: list[Finding] = []
@@ -2591,8 +2644,8 @@ def app_actions(app: Path) -> list[str]:
 
 
 def showing_findings(root: Path, path: Path, text: str) -> list[Finding]:
-    """C-copy-showing, Contact Layer Copy 18 (unit `atom: Contact Layer lists every way a page is shown`, Scott
-    2026-12-05 9:55 AM Central, "yes, after"): a copy whose showing table leaves an event with no outcome, misses the
+    """C-copy-showing, Contact Layer Copy 18 (unit `atom: Contact Layer lists every way a page is shown`): a copy
+    whose showing table leaves an event with no outcome, misses the
     row a success or a message answer falls under, or under which an action of the app's Actions table falls under no
     row for its success. An action falls under a row by where the copy's page map stands it: the read a page shows, an
     action on a page that shows a read, an action on a page of its own (the three own-page rows), or the header
@@ -2646,8 +2699,8 @@ def showing_findings(root: Path, path: Path, text: str) -> list[Finding]:
     return out
 
 
-# The five questions of a text input (unit `tooling: every text input answers the five questions`, 2026-11-29, at
-# Scott's question of 10:30 PM Central, "is there any way to catch more at once?"): Profile's rounds found four
+# The five questions of a text input (unit `tooling: every text input answers the five questions`, 2026-11-29):
+# Profile's rounds found four
 # defects of one family one a round, each a text input that left a question open. A text input a call carries into
 # state answers, in the rules or Term lines of its page: is it trimmed; what normal form it takes; what its cap is;
 # what the cap measures; how two values compare. "As supplied" (or "unchanged", "verbatim") answers the first two.
@@ -2666,7 +2719,7 @@ TEXT_FIVE = (
 
 
 # The questions Execution Contract Input 5 answers for a page that says nothing (unit `execution contract: a silent
-# text input takes the stated defaults`, Scott 2026-11-30 "YY"): held as the call carries it, so neither trimmed nor
+# text input takes the stated defaults`): held as the call carries it, so neither trimmed nor
 # put in a normal form; the cap counts code points; two values compare code point for code point. A cap has no
 # default length (Input 2: "A cap is never left unstated"), so the cap stays the page's to state.
 TEXT_DEFAULTED = frozenset({"trimmed", "normal form", "what the cap measures", "how two compare"})
@@ -2734,6 +2787,9 @@ TEXT_NOT_KEPT = {
                                       "record is written under it (resolve 21); no record keeps it",
     ("contact-layer.idd", "action"): "one of the callable actions of the page (Operation 5), never text a person "
                                       "types; the render keeps no value of it",
+    ("cart.idd", "currency"): "Operation 1 refuses a currency outside the accepted currencies, so every currency a cart "
+                              "keeps is one of that set (the rule reads `IF the currency EQUALS blank OR the currency "
+                              "IS NOT IN ...`, which text_value_set's form does not yet)",
 }
 TEXT_NOT_NAME = re.compile(r"\b(?:duration|date|instant|count|number|quantity|amount|interval)s?$")
 
@@ -2849,7 +2905,7 @@ def main(argv: list[str]) -> int:
         paths = [Path(a) for a in args]
     else:
         # the bonds page and the shared vocabulary are read as a pattern is (unit `bonds: the fifty`)
-        paths = [root / "how" / "GRACE-lang.md", root / "library" / "bonds.md", root / "library" / "shared-vocabulary.md",
+        paths = [root / "how" / "GRACE-lang.md", spec_pages.find(root / "library", "bonds"), root / "library" / "shared-vocabulary.md",
                  root / "library" / "contracts.md"]
         # a contract page in an atom's form (Contact Layer) is read as an atom's page is
         paths += [root / c for c in layout.RULE_CONTRACTS]
@@ -2871,6 +2927,7 @@ def main(argv: list[str]) -> int:
         findings += map_findings(root)
         findings += bond_findings(root)
         findings += limit_findings(root)
+        findings += also_known_findings(root)
         # an atom stays inside its own boundary (unit `gate: close the evil atom's four holes`, 2026-12-09)
         import boundaries
         findings += boundaries.findings(root)

@@ -1804,6 +1804,10 @@ def read_case(c: Case, s: str) -> list[list]:
     """The Case cell as groups of alternatives: a world takes one maker from each group."""
     forms = clause_forms(c)
     groups: list[list] = []
+    # a field or an input said as a link to its own term entry (`[Task Id] names nothing`: a page that declares the field in a Field entry has
+    # the entry's marker where it is said) is read as its words (unit `spec-first: a declaration is said once, first on List, Credential and Task`)
+    named = set(c.lx.fields) | set(c.act.inputs)
+    s = re.sub(r"\[([A-Za-z ]+)\]", lambda m: m[1].lower() if m[1].lower() in named else m[0], s)
     rest, first = strip_cites(s), True
     while rest:
         sep = re.match(r"(, or |, and |, | and | or )", rest) if not first else None
@@ -1893,7 +1897,7 @@ def session_answer(k, s: str):
     if len(act.answers) == 2 and (m2 := re.match(r"^([a-z]+)\(([a-z ]+)\)$", act.answers[1])) \
             and m2[2] in lx.terms and (m1 := re.match(r"^([a-z]+)\(([a-z_, ]+)\)$", act.answers[0])):
         union = (m1[1], [x.strip() for x in m1[2].split(",")], m2[1],
-                 [x.strip() for x in lx.terms[m2[2]].split(" — ")[0].split("|")])
+                 [x.strip() for x in lx.listed(m2[2]).split(" — ")[0].split("|")])
     if union and (m := re.fullmatch(r"\[([^\]]+)\], carrying ((?:\[[A-Za-z ]+\])(?: and \[[A-Za-z ]+\])*)", s)):
         if projection_of(w, m[1]) != union[0] or w.addressed() is None:
             raise Stop(f"[{m[1]}] carrying, not the union's carrying arm or no addressed record")
@@ -1988,7 +1992,7 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         for a in k.act.answers:
             ca = re.fullmatch(r"([a-z][a-z-]*)\(([a-z ]+)\)", a)
             vs = GT.seam_value_sets(lx, w.text).get(ca[2]) if ca else None
-            if ca and member not in k.act.refuses and (vs := [x.strip() for x in lx.terms.get(ca[2], "").split(" — ")[0]
+            if ca and member not in k.act.refuses and (vs := [x.strip() for x in lx.listed(ca[2]).split(" — ")[0]
                                                             .split("|")]) and member in vs:
                 return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(ca[1]))}, "
                                  f"value: {{ tag: {json.dumps(T.lower_camel(member))} }} }});"]

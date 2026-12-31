@@ -1,10 +1,10 @@
 # The root spec of the to-do render: the target (Execution Contract Conformance 10).
 # It carries what TARGET.md carried: the output stack, the UX and the existing systems.
-# Sources: assets/design/todo-app.md "The rendered app" (Scott, 2026-11-25 11:07 AM Central), each line's ruling beside it.
+# Sources: assets/design/todo-app.md "The rendered app", each line's ruling beside it.
 
 Spec: To-do list
 
-# Hono on Bun (Scott, 2026-11-16); XTDB the default store, one store (2026-10-12, 2026-10-14).
+# Hono on Bun; XTDB the default store, one store (2026-10-12, 2026-10-14).
 # SpecDD 1.6 inherits Platform in child specs natively, so the platform line needs no extension of ours.
 Platform: Hono on Bun, XTDB
 
@@ -46,26 +46,24 @@ References:
 Must:
   # Output stack.
   The code is lowered from the grammar tree through Hydra by form; a piece whose form has no lowering yet is AI-built under its contract and counted in CORNERS.md; the tests are generated from the trees.
-  # Scott, 2026-11-20; the 1.0 path of 2026-11-25.
   The app is hosted on Fly in `dfw` as two apps: `grace-todo`, the pages on Bun, holding no state, which may stop when idle and start on a request; and `grace-todo-xtdb`, XTDB on one machine always on, its data on a Fly volume, reached only on Fly's private network at `grace-todo-xtdb.internal`.
-  # Scott, 2026-10-20; Unikraft after 1.0 (2026-11-23); 2026-12-04 8:40 PM and 2026-12-05 12:24 PM Central ("hosting is fly"); assets/design/stack.md.
+  # Unikraft after 1.0 (2026-11-23); assets/design/stack.md.
   A build goes to staging first and is checked live by its links there before `grace-todo` takes it: `grace-todo-staging`, the same image on Bun with its own origin, and `grace-todo-staging-xtdb`, XTDB on a volume of its own, reached only on Fly's private network by Flycast at `grace-todo-staging-xtdb.flycast`, both stopping when idle and starting on a request. A build goes live after the browser stories (`npm run test:e2e`, demos/todo/e2e/) have passed on staging (`npm run test:e2e:staging`).
-  # Scott, 2026-12-08 3:09 PM Central ("So far these have been the only real bugs we have had, integration bugs. I say yes"); unit `build: sharing reaches staging`; Scott, 2026-12-29 8:45 PM Central ("E2E tests catch stuff like this"), unit `tests: the to-do app's screens are walked in a browser, from an old account and a new one`.
+  # unit `build: sharing reaches staging`; unit `tests: the to-do app's screens are walked in a browser, from an old account and a new one`.
+  The used space of each XTDB volume is read once a day, and a volume 70% full is told before it is full; XTDB 2.2.1's own log, which no setting trims, adds about 25 MB a day with no call made.
+  A volume that has filled leaves a log XTDB 2.2.1 cannot start from: the write that met the end of the disk is cut short, the next start throws `Failed to read log file`, and making the volume larger is not enough; each log is first cut back to the end of its last whole record, with what is taken off kept beside it (unit `build: a full disk of the to-do app's database is filled, made larger and started again on the Mac, before the live one is`).
+  # Planning, 2026-12-30, from the live volume's 1 GB filling in three weeks; unit `build: what fills the to-do app's database is measured, and a full disk is said before it is full`.
   Keep every secret out of the files: `SMTP_PASS` is a Fly secret.
   # UX.
   The user interface is built on shadcn/ui and its documented theme setup (ThemeProvider, defaultTheme system); dark mode follows the system preference.
-  # Scott, 2026-11-25 9:25 AM Central; 2026-11-28 10:14 AM Central (shadcn/ui's own dark mode, INKs not required in this render) and 10:22 AM Central (its ThemeProvider setup).
+  # shadcn/ui's own dark mode, INKs not required in this render; its ThemeProvider setup.
   The client is thin and a PWA, pulling only what it needs from a generated API that carries the store's validations.
-  # Scott, 2026-11-19.
   The real app records usage events and runs A/B tests.
-  # Scott, 2026-11-19.
   # Existing systems: none; the to-do app is new.
 
   Every build generates the ghost table, in which every invariant of the app and its atoms names the place in the built code that enforces it (a guard, a store constraint or a transaction), and fails where one names none; and replays the order explorer's seeded plays of the previous build against it, naming each difference of the final states it intends and failing on any other.
-  # Scott, 2026-12-08 3:06 PM Central (the ghost check); Kimi, forwarded by Scott 2026-12-08 8:52 PM Central (the replay check, "save and continue play").
+  # the ghost check; the replay check.
 
 Must not:
   Hand-edit generated code or a contract: change the pattern and rebuild.
-  # Scott, 2026-11-16: "We don't hack code ever".
   Offer a light or dark toggle.
-  # Scott, 2026-11-28 10:18 AM Central: "NO TOGGLES".

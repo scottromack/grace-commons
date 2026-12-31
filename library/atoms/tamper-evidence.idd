@@ -61,8 +61,6 @@ Term mechanism credential: the material the mechanism consumes to produce the pr
 
 Term unkeyed mechanism: a mechanism that computes the proof from no keying material, such as a hash chain no key signs; a mechanism that is not unkeyed is keyed.
 
-Term evidence field: evidence id | record set reference | proof | sealing instant | anchoring instant.
-
 Term deletion surface: an action that removes an evidence from the seal records.
 
 Term revocation surface: an action that marks an evidence as no longer to be relied on.
@@ -72,6 +70,7 @@ Term revocation surface: an action that marks an evidence as no longer to be rel
 The record this atom defines: a permanent, verifiable commitment over a record set — cryptographic evidence of whether the set has been altered since it was sealed. It is produced by [Seal] and carries its [Evidence Id], [Record Set Reference], [Proof], [Sealing Instant], and optional [Anchoring Instant]; nothing about it changes once recorded, and the atom offers no surface to revoke, modify, or re-anchor it.
 
 Kind: Type
+Projection: evidence
 
 #### Evidence Id
 
@@ -507,9 +506,9 @@ Term now: the deployment's clock reading at the call, as Execution Contract Logi
 
 Term string cap: the bound on a string input's length in Unicode code points; 4,096 code points where a deployment declares none; the string inputs are the record set reference, the mechanism credential and the evidence id of [Verify].
 
-Term record set match: yes | no — the host's answer, injected at the seam, to whether the presented original record set is the record set the evidence's record set reference names. A record set that is not the named record set answers no; the named record set answers yes even where its content differs from the sealed record set, and the content difference is for seal check to decide. The atom cannot judge it: record set reference is opaque and Identity rules forbid interpreting it, so the party that resolved the reference at seal time is the party that answers here (council read 13).
+Term record set match: the host's answer, injected at the seam, to whether the presented original record set is the record set the evidence's record set reference names. A record set that is not the named record set answers no; the named record set answers yes even where its content differs from the sealed record set, and the content difference is for seal check to decide. The atom cannot judge it: record set reference is opaque and Identity rules forbid interpreting it, so the party that resolved the reference at seal time is the party that answers here (council read 13).
 
-Term seal check: held | failed | unavailable | faulted — the result the deployment's mechanism supplies at the seam from running the mechanism's verification function over the presented original record set against the recorded proof; faulted where that function cannot run to a result at the seam for a cause other than an unavailable anchor, the counterpart at [Verify] of the mechanism failure reasons unreadable-records, keying-precondition and mechanism-fault at [Seal], as unavailable is of anchor-unreachable. Named for the seal because an attestation pattern declares its own proof check over an attestation, and an audit pattern may wire both: one name for two judgments is a collision a composition cannot resolve (council read 13).
+Term seal check: the result the deployment's mechanism supplies at the seam from running the mechanism's verification function over the presented original record set against the recorded proof; faulted where that function cannot run to a result at the seam for a cause other than an unavailable anchor, the counterpart at [Verify] of the mechanism failure reasons unreadable-records, keying-precondition and mechanism-fault at [Seal], as unavailable is of anchor-unreachable. Named for the seal because an attestation pattern declares its own proof check over an attestation, and an audit pattern may wire both: one name for two judgments is a collision a composition cannot resolve (council read 13).
 
 Term original record set: the record set a verifier presents at [Verify] — an [Original Record Set]; the proof commits to content, so the verifier holds the content; two original record sets are equal where their content is.
 
@@ -704,11 +703,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern, a writer); a business caller; a verifier; an auditor; an adversary; the mechanism; the seal records; an evidence; a verification.
 
-Term records: evidence — one commitment, carrying evidence id, record set reference, proof, sealing instant and, where the mechanism anchors, anchoring instant.
+Term records: evidence — one commitment.
 
 Term record verbs: judge, identify, allocate, supply, reuse, carry, stand, order, offer, store, compute, record, stamp, consume, accept, answer, discard, alter, take, read, own, write, change, verify, consult, set, share, hold, delete, shrink, leave, reconstruct, need, confirm, bound, prevent, compose, anchor, choose, bind, vouch, purge, define, present, deduplicate, rest, re-seal, cache, declare, renumber, add, refuse, evaluate.
 
-Term value sets: record set match = yes | no. seal check = held | failed | unavailable | faulted. evidence field = evidence id | record set reference | proof | sealing instant | anchoring instant. evidence state = settled.
+Term value sets: record set match = yes | no; seal check = held | failed | unavailable | faulted; evidence field = evidence id | record set reference | proof | sealing instant | anchoring instant; evidence state = settled.
 
 Term bounds: string cap.
 

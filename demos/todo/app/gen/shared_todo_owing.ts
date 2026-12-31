@@ -184,7 +184,7 @@ export function owedAfterCredentialVerify (rt: $type_shared_todo_seam.Runtime, a
                 answersRefusal : false,
                 seam : rt.nothing}}],
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_equality.equal (appAction, "finish reset"),
+              $mod_core_lib_equality.equal (appAction, "change password"),
               () => [{
                 tag : ({
                   tag : "check"} as any),
@@ -211,7 +211,7 @@ export function owedAfterCredentialVerify (rt: $type_shared_todo_seam.Runtime, a
                   answersRefusal : false,
                   seam : rt.nothing}}],
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_equality.equal (appAction, "change password"),
+                $mod_core_lib_equality.equal (appAction, "App permission 49 (a deployment action)"),
                 () => [{
                   tag : ({
                     tag : "check"} as any),
@@ -237,34 +237,7 @@ export function owedAfterCredentialVerify (rt: $type_shared_todo_seam.Runtime, a
                     args : [rt.field ("principalRef", rt.valueOf (answer)), rt.field ("credentialId", rt.valueOf (answer)), rt.text ("shared todo"), rt.nothing],
                     answersRefusal : false,
                     seam : rt.nothing}}],
-                () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_equality.equal (appAction, "App permission 49 (a deployment action)"),
-                  () => [{
-                    tag : ({
-                      tag : "check"} as any),
-                    ask : {
-                      atom : "Actor Identity",
-                      action : "Read Actor",
-                      args : [rt.field ("principalRef", rt.valueOf (answer))],
-                      answersRefusal : false,
-                      seam : rt.nothing}}, {
-                    tag : ({
-                      tag : "check"} as any),
-                    ask : {
-                      atom : "Credential",
-                      action : "Read",
-                      args : [rt.record (["credentialId"], [rt.field ("credentialId", rt.valueOf (answer))])],
-                      answersRefusal : false,
-                      seam : rt.nothing}}, {
-                    tag : ({
-                      tag : "followUp"} as any),
-                    ask : {
-                      atom : "Session",
-                      action : "Issue",
-                      args : [rt.field ("principalRef", rt.valueOf (answer)), rt.field ("credentialId", rt.valueOf (answer)), rt.text ("shared todo"), rt.nothing],
-                      answersRefusal : false,
-                      seam : rt.nothing}}],
-                  () => ([] as any)))))))),
+                () => ([] as any))))))),
     () => ([] as any));
 }
 
@@ -429,13 +402,11 @@ export function owedUnnamed (
           $mod_core_lib_logic.or (
             $mod_core_lib_equality.equal (appAction, "change password"),
             $mod_core_lib_logic.or (
-              $mod_core_lib_equality.equal (appAction, "finish reset"),
+              $mod_core_lib_equality.equal (appAction, "accept and sign up"),
               $mod_core_lib_logic.or (
-                $mod_core_lib_equality.equal (appAction, "accept and sign up"),
+                $mod_core_lib_equality.equal (appAction, "finish sign up"),
                 $mod_core_lib_logic.or (
-                  $mod_core_lib_equality.equal (appAction, "finish sign up"),
-                  $mod_core_lib_logic.or (
-                    $mod_core_lib_equality.equal (appAction, "sign in with a provider"),
-                    $mod_core_lib_equality.equal (appAction, "sign in"))))))))),
+                  $mod_core_lib_equality.equal (appAction, "sign in with a provider"),
+                  $mod_core_lib_equality.equal (appAction, "sign in")))))))),
       () => false));
 }

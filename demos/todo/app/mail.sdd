@@ -1,5 +1,4 @@
-# The to-do app's mail transport (unit `build: the to-do app goes live on Fly`; Scott, 2026-12-04 8:40 PM and 2026-12-05
-# 12:24 PM Central: the email reuses Beacon's mailer contract, ../../clinical-trial-portal/lib/mailer.ts). AI-built and
+# The to-do app's mail transport (unit `build: the to-do app goes live on Fly`). AI-built and
 # counted in ../CORNERS.md; nodemailer is a stand-in.
 
 Spec: Mail transport (adapter)

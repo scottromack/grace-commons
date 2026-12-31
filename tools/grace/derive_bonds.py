@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """tools/grace/derive_bonds.py — an app's or a composition's bonds, derived from its atoms alone.
 
-Unit `proof: Shared Todo's bonds derived from its atoms alone` (Scott, 2026-12-07 10:05 PM Central, on "small
-pieces self joined": "It has to work though. otherwise we just have a nice spec lang."). The test of the claim
+Unit `proof: Shared Todo's bonds derived from its atoms alone`. The test of the claim
 that atoms join themselves: read only the atoms a page names, their need and offer lines and the shared
 vocabulary, pair each need with the offers it meets, and print the bonds found.
 
@@ -17,8 +16,7 @@ Each need is sorted: exact (it meets one offer: Bonds Bond 8), ambiguous (it mee
 decide it is printed, the declared words that, in place of the need's declaration type, meet one offer alone),
 or unmet (it meets none; a follow-up or an outcome need that meets none is allowed, Bonds Follow-up 6 and
 Outcome 3). The derived bonds are drawn as a graph from offer to need, and its cycles are named (Bonds
-Direction 1, Scott 2026-12-07 11:17 PM Central: "one beautiful flat wide tree of root level atoms in a one way
-data flow"), once for the exact bonds and once with every offer an ambiguous need meets.
+Direction 1), once for the exact bonds and once with every offer an ambiguous need meets.
 
 `--compare`, after the derivation and apart from it, reads the page's bond lines: its `Bond instance` lines and,
 where the page has one, its connector page's Edges table (connections.md beside it, which lists the bonds that
@@ -58,8 +56,7 @@ def atom_list(page: Path, seen: set | None = None) -> list[tuple[str, Path]] | N
     """The atoms a page names in its `## Atoms` or `## Composes` section, as (name, path), in the page's order.
     A composition named there is read for its own list, each page once. An atom the page lists twice is kept twice,
     once for each atom instance, its name the link text, the instance name (bonds.md Term atom instance, Term instance
-    name; unit `app: lists keep the person's order, a new list at the bottom`, Scott 2026-12-08 3:48 PM Central, shape
-    A: the to-do apps list Ordering twice, as task Ordering and list Ordering). None where the page has no such
+    name; unit `app: lists keep the person's order, a new list at the bottom`). None where the page has no such
     section."""
     seen = set() if seen is None else seen
     seen.add(page.resolve())

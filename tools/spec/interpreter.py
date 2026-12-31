@@ -1,0 +1,795 @@
+#!/usr/bin/env python3
+"""The interpreter, as one Hydra module (unit `spec-first: the tree's type, the check and the interpreter are Hydra modules,
+printed to Rocq and to TypeScript`, step 3).
+
+    python3 tools/spec/interpreter.py <out dir>      writes <out dir>/grace/spec_interp.json
+
+`interpret(spec, host, call, store)` runs one call of one action of one spec, over the tree tools/spec/tree.py types:
+
+  1. the refuses line, in order: the first refusal on it that holds. A refusal holds where a rule of the action gives it and the
+     rule's condition holds, and `invalid-request` holds, at its own place on the line, also where the contract refuses (Execution
+     Contract Input 3, Input 8, Input 10: Refusal 1). A refusal a rule gives on the record the call names (no record EXISTS for an
+     input, or a field of it is read) is not decided where the input that names that record is no string, is malformed or is over
+     its cap (Refusal 2): where that input is blank it is. Of a rule with OR only the sides decided on that record are put aside, and a
+     side that reads the inputs alone still holds the rule. A comparison under AND names no answer for a blank or an over-long input
+     (Input 8, Input 10), so the contract refuses that input where no other rule says it;
+  2. every effect rule of the action whose condition holds, one write for each record: a record that rules replace two fields of is
+     put once, with each field replaced, every value and condition read from the record as the call found it;
+  3. the answer rule whose condition holds. An answer that carries a field the record does not have is no answer: the call has no outcome
+     (`unreadable`), as a call that names no action does.
+
+A call has the inputs its action's signature has: an input the call does not carry is an input that is no string (Execution Contract Input 3),
+and one the signature does not have is no input of the action.
+
+The interpreter is handed the spec's own term and nothing else. It holds no table of frames and no table of names:
+a constant of the tree is the place of a declaration (`act_2`: the second action entry; `inp_2_1`: its first input; `rfs_2_3`;
+`pay_2_1`; `rec_1`; `fld_1_2`; `mem_4`; `bnd_1`; tools/grammar/typed.py), and a declaration is found by counting the
+declarations of the same term. A record's key is the field a rule says the atom identifies the record by; the input that
+names it is the one the signature spells as the key spells (Execution Contract Input 4: an input and a field sharing a name).
+
+No partial operation and no `hydra_fix`: every lookup answers given or none, no function calls itself (a tree is read to its
+leaves by one case each, a list by map, bind, find and fold), and equality is by structure and a function of this module:
+`hydra.lib.equality` and `hydra.lib.ordering` are axioms in Hydra's Rocq library, so a string is equal to another where
+their code points are, whole numbers by `math.sub`, and nothing else is asked of the library that Hydra's Rocq library does
+not define (tools/spec/test_interpreter.py reads the printed Rocq for an axiom).
+
+A call is `{action: "act_2", inputs: [text | notText], allocated}` and a store a list of records, each a record constant
+and its cells by field constant. The host's own judgments (a text blank, a text malformed, a text's length, the value of
+each bound) are the arguments of `host`: they are the host rules of Execution Contract Input 1, Input 2 and GRACE-lang
+Term blank, taken as given and named in the report.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[0] / "grace"))
+import lower_actions as LA  # noqa: E402
+import tree as T  # noqa: E402
+
+V, app, prim, lam, let, fn = LA.V, LA.app, LA.prim, LA.lam, LA.let, LA.fn
+S, B, I32 = LA.S, LA.B, LA.I32
+NS = "grace.spec_interp"
+TR = T.MODULE
+UNIT = "unit"
+TRUE, FALSE = {"literal": {"boolean": True}}, {"literal": {"boolean": False}}
+
+
+# ------------------------------------------------------------------------------------------------ small forms
+def L(t): return {"list": t}
+def O(t): return {"optional": t}
+def TY(n): return {"variable": f"{NS}.{n}"}
+def TT(n): return {"variable": f"{TR}.{n}"}
+def lit(s): return {"literal": {"string": s}}
+def num(n): return LA.i32(n) if hasattr(LA, "i32") else {"literal": {"integer": {"int32": n}}}
+def lst(*xs): return {"list": list(xs)}
+def NONE(): return {"optional": None}
+def SOME(x): return {"optional": x}
+def ite(c, t, e): return LA.if_else(c, t, e)
+def and_(a, b): return prim("logic.and", a, b)
+def or_(a, b): return prim("logic.or", a, b)
+def not_(a): return prim("logic.not", a)
+def call(name, *args): return app(V(f"{NS}.{name}"), *args)
+def rec(_t, /, **fields): return LA.record(f"{NS}.{_t}", list(fields.items()))
+def get(name, f, of): return LA.project(f"{NS}.{name}", f, of)
+def tget(name, f, of): return LA.project(f"{TR}.{name}", f, of)
+def inj(name, f, term=UNIT): return LA.inject(f"{NS}.{name}", f, term)
+
+
+def lams(params, body):
+    for p, t in reversed(params):
+        body = lam(p, t, body)
+    return body
+
+
+def cases(type_name, scrutinee, alts, default=None):
+    """A union taken apart: each alternative is (variant, parameter, parameter type, body)."""
+    return app({"cases": {"typeName": type_name, "default": default,
+                          "cases": [{"name": n, "handler": lam(p, t, b)} for n, p, t, b in alts]}}, scrutinee)
+
+
+def tcases(name, scrutinee, alts, default=None):
+    return cases(f"{TR}.{name}", scrutinee, alts, default)
+
+
+def match(opt, none, p, pt, body):
+    return prim("optionals.match", opt, none, lam(p, pt, body))
+
+
+def F(name, params, result, body, desc):
+    return LA.term_def(f"{NS}.{name}", params, result, body, desc)
+
+
+def tdef(name, body, desc):
+    return {"type": {"name": f"{NS}.{name}", "body": {"variables": [], "body": LA.annotated(body, desc), "constraints": []}}}
+
+
+def fld(n, t, d=None):
+    return {"name": n, "type": t}
+
+
+def all_of(xs):
+    return prim("lists.foldl", lam("a", B, lam("b", B, and_(V("a"), V("b")))), TRUE, xs)
+
+
+def any_of(xs):
+    return prim("lists.foldl", lam("a", B, lam("b", B, or_(V("a"), V("b")))), FALSE, xs)
+
+
+# ------------------------------------------------------------------------------------------------ the types
+def types() -> list[dict]:
+    Words = L(S)
+    return [
+        tdef("Input", {"union": [fld("text", S), fld("notText", UNIT)]}, "one input of a call: a string, or a value that is none"),
+        tdef("Host", {"record": [fld("isBlank", fn(S, B)), fld("isMalformed", fn(S, B)), fld("length", fn(S, I32)),
+                                 fld("bounds", L(I32))]},
+             "what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, "
+             "a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines"),
+        tdef("Call", {"record": [fld("action", S), fld("inputs", L(TY("Input"))), fld("allocated", S)]},
+             "a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it"),
+        tdef("Cell", {"record": [fld("name", S), fld("value", S)]}, "a field of a stored record: the field's constant and its value"),
+        tdef("Stored", {"record": [fld("rec", S), fld("cells", L(TY("Cell")))]}, "a record in the store: the record's constant and its cells"),
+        tdef("Repl", {"record": [fld("rec", S), fld("fld", S), fld("value", S)]}, "a field of a record a rule replaces: the record, the field, the text it becomes"),
+        tdef("Removal", {"record": [fld("rec", S), fld("key", S)]}, "a record taken out: its constant and its key"),
+        tdef("Write", {"union": [fld("put", TY("Stored")), fld("remove", TY("Removal"))]}, "what a call writes: put a record, take one out"),
+        tdef("Found", {"record": [fld("member", S), fld("values", L(S))]}, "an answer that carries fields: the member and the values, in the signature's order"),
+        tdef("Answer", {"union": [fld("member", S), fld("value", S), fld("found", TY("Found"))]},
+             "what a call answers: a member's word, a field's value, or a member with fields"),
+        tdef("Answered", {"record": [fld("answer", TY("Answer")), fld("writes", L(TY("Write")))]}, "an admitted call's answer and its writes"),
+        tdef("Outcome", {"union": [fld("refused", S), fld("answered", TY("Answered")), fld("unreadable", UNIT)]},
+             "a call's end: refused with a word, answered, or no outcome (a call that names no action of the spec, an answer no rule holds)"),
+        tdef("Spec", {"record": [fld("lines", L(TT("Line"))), fld("entries", L(TT("Entry"))), fld("rules", L(TT("Rule")))]},
+             "a spec: the trees of its lines, of its entries and of its rules, each in the order of the page"),
+        tdef("ActDecl", {"record": [fld("name", S), fld("no", S), fld("ins", L(Words)), fld("arms", L(TT("Arm"))), fld("refuses", Words)]},
+             "an action's declaration: its constant, its place, the words of each input, its answers, its refuses line"),
+        tdef("FldDecl", {"record": [fld("name", S), fld("words", Words)]}, "a field's declaration: its constant and its words"),
+        tdef("RecDecl", {"record": [fld("name", S), fld("fields", L(TY("FldDecl")))]}, "a record's declaration"),
+        tdef("RecSrc", {"record": [fld("name", Words), fld("clause", L(TT("FldE"))), fld("carried", B)]},
+             "a record as a Term records line says it: its name, and the fields of its carrying clause where it has one (the older form)"),
+        tdef("MemDecl", {"record": [fld("name", S), fld("word", S)]}, "a member's declaration: its constant and its word"),
+        tdef("Decls", {"record": [fld("acts", L(TY("ActDecl"))), fld("recs", L(TY("RecDecl"))), fld("mems", L(TY("MemDecl"))),
+                                  fld("keys", L(TY("Keyed"))), fld("bounds", L(S))]},
+             "the declarations of a spec, found by counting"),
+        tdef("Keyed", {"record": [fld("rec", S), fld("fld", S)]}, "a record and the field the atom identifies it by"),
+        tdef("Operand", {"union": [fld("text", S), fld("blank", UNIT), fld("bound", I32), fld("absent", UNIT)]},
+             "what a place of a rule comes to: a text, blank, a bound's value, or nothing"),
+        tdef("Ctx", {"record": [fld("host", TY("Host")), fld("decls", TY("Decls")), fld("rules", L(TT("Rule"))), fld("act", TY("ActDecl")),
+                                fld("inputs", L(TY("Input"))), fld("store", L(TY("Stored"))), fld("allocated", S)]},
+             "what one call is read in"),
+    ]
+
+
+# ------------------------------------------------------------------------------------------------ the equality of the module
+def equality_defs() -> list[dict]:
+    a, b, x, y = V("a"), V("b"), V("x"), V("y")
+    z = lambda t, u: call("eqZ", t, u)
+    return [
+        F("eqZ", [("a", I32), ("b", I32)], B, call("isZero", prim("math.sub", a, b)),
+          "whole numbers are equal where their difference is zero (Hydra's Rocq library defines equality.equal as an axiom, and so is not used)"),
+        F("isZero", [("d", I32)], B, prim("optionals.isNone", prim("math.div", num(1), V("d"))),
+          "a whole number is zero where dividing by it answers none (the TypeScript library has no math.signum or math.even, the Rocq library has)"),
+        F("gtZ", [("a", I32), ("b", I32)], B,
+          let([("d", prim("math.sub", a, b))], and_(not_(call("isZero", V("d"))), call("isZero", prim("math.sub", prim("math.abs", V("d")), V("d"))))),
+          "a is greater than b: their difference is not zero and is its own absolute value"),
+        F("indices", [("n", I32)], L(I32),
+          prim("lists.filter", lam("i", I32, not_(call("gtZ", V("i"), V("n")))), prim("math.range", num(1), prim("math.add", V("n"), num(1)))),
+          "the numbers from one to n: Hydra's TypeScript math.range stops before its second argument and Rocq's stops at it, so the one past n it may give is filtered out"),
+        F("eqStr", [("a", S), ("b", S)], B,
+          and_(z(prim("strings.length", a), prim("strings.length", b)),
+               all_of(prim("lists.zipWith", lam("x", I32, lam("y", I32, z(x, y))), prim("strings.toList", a), prim("strings.toList", b)))),
+          "two strings are equal where their code points are, one for one"),
+        F("eqWords", [("a", L(S)), ("b", L(S))], B,
+          and_(z(prim("lists.length", a), prim("lists.length", b)),
+               all_of(prim("lists.zipWith", lam("x", S, lam("y", S, call("eqStr", x, y))), a, b))),
+          "two lists of words are equal where their words are, one for one"),
+    ]
+
+
+def eqs(a, b): return call("eqStr", a, b)
+
+
+def indices(n):
+    return call("indices", n)
+
+
+def nth(xs, i):
+    """The i-th item (from one) of a list, given or none."""
+    return prim("lists.at", prim("math.sub", i, num(1)), xs)
+
+
+def named(prefix, xs, name, xt):
+    """The item of a list that a constant `<prefix><i>` names, i counting from one, given or none."""
+    i = V("i")
+    return match(prim("lists.find", lam("i", I32, eqs(prim("strings.concat2", prefix, prim("literals.printInt32", i)), name)),
+                      indices(prim("lists.length", xs))),
+                 NONE(), "i", I32, nth(xs, i))
+
+
+# ------------------------------------------------------------------------------------------------ the declarations
+def decl_defs() -> list[dict]:
+    e, a, s, w = V("e"), V("a"), V("s"), V("w")
+    snake_words = F("snakeWords", [("s", TT("Snake"))], L(S),
+                    tcases("Snake", s, [(k, "ws", L(TT("Sw")),
+                                         prim("lists.map", lam("w", TT("Sw"), tcases("Sw", w, [("SwOf", "t", S, V("t"))])), V("ws")))
+                                        for k in ("MkSnake", "MkSnakeOpt")]),
+                    "the words of an identifier")
+    nm_words = F("nmWords", [("n", TT("Nm"))], L(S), tcases("Nm", V("n"), [("MkNm", "ws", L(S), V("ws"))]), "the words of a name")
+    sig_call = F("sigCall", [("g", TT("Sig"))], TT("SigC"),
+                 tcases("Sig", V("g"), [("SigOf", "x", TT("SigOfArgs"), tget("SigOfArgs", "sigc", V("x"))),
+                                        ("SigNoRefuses", "x", TT("SigNoRefusesArgs"), tget("SigNoRefusesArgs", "sigc", V("x")))]),
+                 "an action's call line")
+    sig_arms = F("sigArms", [("g", TT("Sig"))], L(TT("Arm")),
+                 tcases("Sig", V("g"), [
+                     ("SigOf", "x", TT("SigOfArgs"), tcases("SigA", tget("SigOfArgs", "siga", V("x")), [("SigAnswers", "r", L(TT("Arm")), V("r"))])),
+                     ("SigNoRefuses", "x", TT("SigNoRefusesArgs"),
+                      tcases("SigA", tget("SigNoRefusesArgs", "siga", V("x")), [("SigAnswers", "r", L(TT("Arm")), V("r"))]))]),
+                 "an action's answers")
+    sig_refuses = F("sigRefuses", [("g", TT("Sig"))], L(S),
+                    tcases("Sig", V("g"), [("SigOf", "x", TT("SigOfArgs"),
+                                            tcases("SigR", tget("SigOfArgs", "sigr", V("x")), [
+                                                ("SigRefuses", "r", L(TT("Rf")),
+                                                 prim("lists.map", lam("f", TT("Rf"), tcases("Rf", V("f"), [("RfOf", "t", S, V("t"))])), V("r")))]))],
+                           default=lst()),
+                    "an action's refuses line, in order (none where the signature has no refuses line)")
+    ops = F("opEntries", [("es", L(TT("Entry")))], L(TT("EntryOpArgs")),
+            prim("lists.bind", V("es"), lam("e", TT("Entry"),
+                                            tcases("Entry", e, [("EntryOp", "x", TT("EntryOpArgs"), lst(V("x")))], default=lst()))),
+            "the action entries, in the order of the page")
+    acts = F("actsOf", [("es", L(TT("Entry")))], L(TY("ActDecl")),
+             let([("os", call("opEntries", V("es")))],
+                 prim("lists.zipWith", lam("n", I32, lam("x", TT("EntryOpArgs"), let(
+                     [("sg", tget("EntryOpArgs", "sig", V("x"))), ("c", call("sigCall", tget("EntryOpArgs", "sig", V("x"))))],
+                     rec("ActDecl",
+                         name=prim("strings.concat2", lit("act_"), prim("literals.printInt32", V("n"))),
+                         no=prim("literals.printInt32", V("n")),
+                         ins=prim("lists.map", lam("sn", TT("Snake"), call("snakeWords", V("sn"))),
+                                  tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k"))),
+                                                 ("SigCall0", "k", TT("Snake"), lst())])),
+                         arms=call("sigArms", V("sg")), refuses=call("sigRefuses", V("sg")))))),
+                     indices(prim("lists.length", V("os"))), V("os"))),
+             "the actions of a spec: the n-th action entry is `act_n`")
+    proj_of = F("projOf", [("ls", L(TT("ELn")))], L(L(S)),
+                prim("lists.bind", V("ls"), lam("l", TT("ELn"), tcases("ELn", V("l"), [
+                    ("EProj", "p", S, lst(lst(V("p")))),
+                    ("EProjSn", "p", L(TT("Sx")), lst(prim("lists.map", lam("x", TT("Sx"), tcases("Sx", V("x"), [("SxOf", "t", S, V("t"))])), V("p"))))],
+                    default=lst()))),
+                "the words of each Projection line of an entry: a word, or the words of a name said as a signature's input is")
+    hd_words = F("hdWords", [("h", TT("Hd"))], L(S),
+                 tcases("Hd", V("h"), [("H3", "n", TT("Nm"), call("nmWords", V("n"))), ("H4", "n", TT("Nm"), call("nmWords", V("n")))]),
+                 "the words of an entry's heading")
+    is_type = F("isType", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KType", "u", UNIT, TRUE)], default=FALSE), "Kind: Type")
+    is_field = F("isField", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KField", "u", UNIT, TRUE)], default=FALSE), "Kind: Field")
+    type_heads = F("typeHeads", [("es", L(TT("Entry"))), ("name", L(S))], L(L(S)),
+                   prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
+                       ("EntryOf", "x", TT("EntryOfArgs"),
+                        ite(and_(call("isType", tget("EntryOfArgs", "kindv", V("x"))),
+                                 match(prim("lists.head", call("projOf", tget("EntryOfArgs", "eln", V("x")))), FALSE, "p", L(S), call("eqWords", V("p"), V("name")))),
+                            lst(call("hdWords", tget("EntryOfArgs", "hd", V("x")))), lst()))], default=lst()))),
+                   "the headings of the Type entries whose Projection is the record's name: the tie of a record to its entry, by the Projection and by no likeness of names")
+    field_words = F("entryFieldWords", [("es", L(TT("Entry"))), ("name", L(S))], L(L(S)),
+                    match(prim("lists.head", call("typeHeads", V("es"), V("name"))), lst(), "hh", L(S),
+                          prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
+                              ("EntryOf", "x", TT("EntryOfArgs"),
+                               ite(and_(call("isField", tget("EntryOfArgs", "kindv", V("x"))),
+                                        any_of(prim("lists.map", lam("l", TT("ELn"), tcases("ELn", V("l"), [
+                                            ("EFieldOf", "n", TT("Nm"), call("eqWords", call("nmWords", V("n")), V("hh")))], default=FALSE)),
+                                            tget("EntryOfArgs", "eln", V("x"))))),
+                                   match(prim("lists.head", call("projOf", tget("EntryOfArgs", "eln", V("x")))), lst(), "p", L(S), lst(V("p"))),
+                                   lst()))], default=lst())))),
+                    "the fields of a record whose line says its gloss only: the Field entries of its Type entry, in the order of the page, each by the words a signature spells it with")
+    rec_srcs = F("recSrcs", [("ls", L(TT("Line")))], L(TY("RecSrc")),
+                 prim("lists.bind", V("ls"), lam("l", TT("Line"), tcases("Line", V("l"), [
+                     ("LRecords", "x", TT("LRecordsArgs"), lst(rec("RecSrc", name=call("nmWords", tget("LRecordsArgs", "nm", V("x"))),
+                                                                   clause=tget("LRecordsArgs", "flde", V("x")), carried=TRUE))),
+                     ("LRecordsGloss", "x", TT("LRecordsGlossArgs"), lst(rec("RecSrc", name=call("nmWords", tget("LRecordsGlossArgs", "nm", V("x"))), clause=lst(), carried=FALSE))),
+                     ("LRecordsMany", "x", L(TT("Rc")), prim("lists.map", lam("c", TT("Rc"), tcases("Rc", V("c"), [
+                         ("RcGloss", "y", TT("RcGlossArgs"), rec("RecSrc", name=call("nmWords", tget("RcGlossArgs", "nm", V("y"))), clause=lst(), carried=FALSE)),
+                         ("RcCarry", "y", TT("RcCarryArgs"), rec("RecSrc", name=call("nmWords", tget("RcCarryArgs", "nm", V("y"))),
+                                                                  clause=tget("RcCarryArgs", "flde", V("y")), carried=TRUE))])), V("x")))],
+                     default=lst()))),
+                 "the records the Term records lines declare, in the order of the page")
+    recs = F("recsOf", [("ls", L(TT("Line"))), ("es", L(TT("Entry")))], L(TY("RecDecl")),
+             let([("rs", call("recSrcs", V("ls")))],
+                 prim("lists.zipWith", lam("n", I32, lam("x", TY("RecSrc"), let(
+                     [("ns", prim("literals.printInt32", V("n")))],
+                     rec("RecDecl", name=prim("strings.concat2", lit("rec_"), V("ns")),
+                         fields=ite(get("RecSrc", "carried", V("x")),
+                                    prim("lists.zipWith", lam("k", I32, lam("f", TT("FldE"),
+                                                                            rec("FldDecl",
+                                                                                name=prim("strings.concat", lst(lit("fld_"), V("ns"), lit("_"), prim("literals.printInt32", V("k")))),
+                                                                                words=tcases("FldE", V("f"), [("FldOf", "m", TT("Nm"), call("nmWords", V("m")))])))),
+                                         indices(prim("lists.length", get("RecSrc", "clause", V("x")))), get("RecSrc", "clause", V("x"))),
+                                    let([("ws", call("entryFieldWords", V("es"), get("RecSrc", "name", V("x"))))],
+                                        prim("lists.zipWith", lam("k", I32, lam("w", L(S),
+                                                                                rec("FldDecl",
+                                                                                    name=prim("strings.concat", lst(lit("fld_"), V("ns"), lit("_"), prim("literals.printInt32", V("k")))),
+                                                                                    words=V("w")))),
+                                             indices(prim("lists.length", V("ws"))), V("ws")))))))),
+                     indices(prim("lists.length", V("rs"))), V("rs"))),
+             "the records of a spec: the n-th record a Term records line says is `rec_n`, its k-th field `fld_n_k`: of its carrying clause (the older form), or of the Field entries of its Type entry")
+    is_member = F("isMember", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KMember", "u", UNIT, TRUE)], default=FALSE), "Kind: Member")
+    mems = F("memsOf", [("es", L(TT("Entry")))], L(TY("MemDecl")),
+             let([("ws", prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
+                 ("EntryOf", "x", TT("EntryOfArgs"),
+                  ite(call("isMember", tget("EntryOfArgs", "kindv", V("x"))),
+                      prim("lists.bind", tget("EntryOfArgs", "eln", V("x")),
+                           lam("l", TT("ELn"), tcases("ELn", V("l"), [("EProj", "p", S, lst(V("p")))], default=lst()))),
+                      lst()))], default=lst()))))],
+                 prim("lists.concat2",
+                      prim("lists.zipWith", lam("n", I32, lam("p", S, rec("MemDecl", name=prim("strings.concat2", lit("mem_"), prim("literals.printInt32", V("n"))), word=V("p")))),
+                           indices(prim("lists.length", V("ws"))), V("ws")),
+                      # `ok` is the one member no page declares: the Execution Contract says it for every specification (the paragraph on return values), and a page
+                      # whose own entry declares it has the constant already
+                      ite(any_of(prim("lists.map", lam("p", S, eqs(V("p"), lit("ok"))), V("ws"))), lst(), lst(rec("MemDecl", name=lit("mem_ok"), word=lit("ok")))))),
+             "the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`, and `ok`, which the contract says, is `mem_ok` where no entry declares it")
+    keys = F("keysOf", [("rs", L(TT("Rule")))], L(TY("Keyed")),
+             prim("lists.bind", V("rs"), lam("r", TT("Rule"), tcases("Rule", V("r"), [
+                 ("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [
+                     ("BIdentify", "x", TT("BIdentifyArgs"), lst(rec("Keyed", rec=tget("BIdentifyArgs", "r", V("x")), fld=tget("BIdentifyArgs", "fld", V("x")))))],
+                                               default=lst()))], default=lst()))),
+             "the field each record is identified by (a rule The atom MUST identify a record by a field)")
+    bnds = F("boundsOf", [("ls", L(TT("Line")))], L(S),
+             let([("bs", prim("lists.bind", V("ls"), lam("l", TT("Line"),
+                                                          tcases("Line", V("l"), [("LBounds", "x", TT("LBoundsArgs"), lst(lit(""))),
+                                                                        ("LBounds1", "x", TT("Nm"), lst(lit(""))),
+                                                                        ("LBoundsN", "x", TT("LBoundsNArgs"),
+                                                                         prim("lists.concat2", lst(lit("")),
+                                                                              prim("lists.map", lam("q", TT("Bq"), lit("")), tget("LBoundsNArgs", "bq", V("x")))))],
+                                                          default=lst()))))],
+                 prim("lists.map", lam("n", I32, prim("strings.concat2", lit("bnd_"), prim("literals.printInt32", V("n")))), indices(prim("lists.length", V("bs"))))),
+             "the bounds the page declares: the n-th bound of the Term bounds lines, one line's several bounds in turn, is `bnd_n`")
+    is_param = F("isParameter", [("k", TT("KindV"))], B, tcases("KindV", V("k"), [("KParameter", "u", UNIT, TRUE)], default=FALSE), "Kind: Parameter")
+    several = F("severalWords", [("ls", L(TT("ELn")))], B,
+                any_of(prim("lists.map", lam("l", TT("ELn"), tcases("ELn", V("l"), [("EProjSn", "p", L(TT("Sx")), TRUE)], default=FALSE)), V("ls"))),
+                "a Projection line of several words, said as a signature's input is")
+    unread = F("unreadForms", [("sp", TY("Spec"))], L(S),
+               let([("es", get("Spec", "entries", V("sp")))],
+                   prim("lists.concat2",
+                        prim("lists.map", lam("r", TY("RecSrc"), lit("term-records-untied")),
+                             prim("lists.filter", lam("r", TY("RecSrc"), and_(not_(get("RecSrc", "carried", V("r"))),
+                                                                              prim("logic.not", match(prim("lists.head", call("typeHeads", V("es"), get("RecSrc", "name", V("r")))), FALSE, "h", L(S), TRUE)))),
+                                       call("recSrcs", get("Spec", "lines", V("sp"))))),
+                        prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
+                            ("EntryOf", "x", TT("EntryOfArgs"),
+                             ite(call("isParameter", tget("EntryOfArgs", "kindv", V("x"))), lst(lit("kind-parameter")),
+                                 ite(and_(call("isMember", tget("EntryOfArgs", "kindv", V("x"))), call("severalWords", tget("EntryOfArgs", "eln", V("x")))),
+                                     lst(lit("member-projection-several")),
+                                     ite(and_(call("isField", tget("EntryOfArgs", "kindv", V("x"))),
+                                              match(prim("lists.head", call("projOf", tget("EntryOfArgs", "eln", V("x")))), TRUE, "p", L(S), FALSE)),
+                                         lst(lit("field-no-projection")), lst())))),
+                            ("EntryKind", "x", TT("EntryKindArgs"),
+                             ite(call("isParameter", tget("EntryKindArgs", "kindv", V("x"))), lst(lit("kind-parameter")),
+                                 ite(call("isField", tget("EntryKindArgs", "kindv", V("x"))), lst(lit("field-no-projection")), lst())))],
+                            default=lst()))))),
+               "the forms of a spec's lines and entries that the interpreter has no reading of, each named by its form (none for a spec it reads whole)")
+    decls = F("declsOf", [("sp", TY("Spec"))], TY("Decls"),
+              rec("Decls", acts=call("actsOf", get("Spec", "entries", V("sp"))), recs=call("recsOf", get("Spec", "lines", V("sp")), get("Spec", "entries", V("sp"))),
+                  mems=call("memsOf", get("Spec", "entries", V("sp"))), keys=call("keysOf", get("Spec", "rules", V("sp"))),
+                  bounds=call("boundsOf", get("Spec", "lines", V("sp")))),
+              "every declaration of a spec, counted")
+    return [snake_words, nm_words, sig_call, sig_arms, sig_refuses, ops, acts, proj_of, hd_words, is_type, is_field, type_heads, field_words, rec_srcs, recs, is_member, is_param, several, mems, keys, bnds, decls, unread]
+
+
+# ------------------------------------------------------------------------------------------------ reading the call
+def read_defs() -> list[dict]:
+    cx = V("cx")
+    host = lambda: get("Ctx", "host", cx)
+    act = lambda: get("Ctx", "act", cx)
+    decls = lambda: get("Ctx", "decls", cx)
+    prefix_of = lambda p: prim("strings.concat", lst(lit(p), get("ActDecl", "no", act()), lit("_")))
+    out = []
+    out.append(F("inputOf", [("cx", TY("Ctx")), ("c", S)], O(TY("Input")),
+                 named(prefix_of("inp_"), get("Ctx", "inputs", cx), V("c"), TY("Input")), "the input a constant `inp_n_k` names: the k-th of the call"))
+    out.append(F("operandOfInput", [("i", O(TY("Input")))], TY("Operand"),
+                 match(V("i"), inj("Operand", "absent"), "x", TY("Input"),
+                       cases(f"{NS}.Input", V("x"), [("text", "t", S, inj("Operand", "text", V("t"))), ("notText", "u", UNIT, inj("Operand", "absent"))])),
+                 "an input as an operand: a text, or nothing"))
+    out.append(F("refName", [("r", TT("Ref"))], S,
+                 tcases("Ref", V("r"), [("RBare", "s", S, V("s")), ("RCarried", "s", S, V("s"))]), "the input constant a reference names"))
+    out.append(F("refOperand", [("cx", TY("Ctx")), ("r", TT("Ref"))], TY("Operand"),
+                 call("operandOfInput", call("inputOf", cx, call("refName", V("r")))), "what a reference comes to"))
+    out.append(F("recDecl", [("cx", TY("Ctx")), ("n", S)], O(TY("RecDecl")),
+                 prim("lists.find", lam("d", TY("RecDecl"), eqs(get("RecDecl", "name", V("d")), V("n"))), get("Decls", "recs", decls())),
+                 "a record's declaration"))
+    out.append(F("keyField", [("cx", TY("Ctx")), ("n", S)], O(S),
+                 match(prim("lists.find", lam("k", TY("Keyed"), eqs(get("Keyed", "rec", V("k")), V("n"))), get("Decls", "keys", decls())),
+                       NONE(), "k", TY("Keyed"), SOME(get("Keyed", "fld", V("k")))),
+                 "the field a record is identified by"))
+    out.append(F("fieldWords", [("cx", TY("Ctx")), ("r", S), ("f", S)], O(L(S)),
+                 match(call("recDecl", cx, V("r")), NONE(), "d", TY("RecDecl"),
+                       match(prim("lists.find", lam("g", TY("FldDecl"), eqs(get("FldDecl", "name", V("g")), V("f"))), get("RecDecl", "fields", V("d"))),
+                             NONE(), "g", TY("FldDecl"), SOME(get("FldDecl", "words", V("g"))))),
+                 "a field's words"))
+    # the input that names the key: the one whose words are the key field's words
+    out.append(F("inputByWords", [("cx", TY("Ctx")), ("w", L(S))], O(TY("Input")),
+                 match(prim("lists.find", lam("k", I32, match(nth(get("ActDecl", "ins", act()), V("k")), FALSE, "x", L(S), call("eqWords", V("x"), V("w")))),
+                            indices(prim("lists.length", get("ActDecl", "ins", act())))),
+                       NONE(), "k", I32, nth(get("Ctx", "inputs", cx), V("k"))),
+                 "the input of the call whose words are these (Execution Contract Input 4: an input and a field sharing a name)"))
+    out.append(F("keyText", [("cx", TY("Ctx")), ("r", S)], O(S),
+                 match(call("keyField", cx, V("r")), NONE(), "kf", S,
+                       match(call("fieldWords", cx, V("r"), V("kf")), NONE(), "w", L(S),
+                             match(call("inputByWords", cx, V("w")), NONE(), "i", TY("Input"),
+                                   cases(f"{NS}.Input", V("i"), [("text", "t", S, SOME(V("t"))), ("notText", "u", UNIT, NONE())])))),
+                 "the key the call names the record of r by"))
+    out.append(F("cellOf", [("s", TY("Stored")), ("f", S)], O(S),
+                 match(prim("lists.find", lam("c", TY("Cell"), eqs(get("Cell", "name", V("c")), V("f"))), get("Stored", "cells", V("s"))),
+                       NONE(), "c", TY("Cell"), SOME(get("Cell", "value", V("c")))), "a cell of a stored record"))
+    out.append(F("storedFor", [("cx", TY("Ctx")), ("r", S), ("k", S)], O(TY("Stored")),
+                 match(call("keyField", cx, V("r")), NONE(), "kf", S,
+                       prim("lists.find", lam("s", TY("Stored"),
+                                              and_(eqs(get("Stored", "rec", V("s")), V("r")),
+                                                   match(call("cellOf", V("s"), V("kf")), FALSE, "v", S, eqs(V("v"), V("k"))))),
+                            get("Ctx", "store", cx))),
+                 "the stored record of r whose key is k"))
+    out.append(F("addressed", [("cx", TY("Ctx")), ("r", S)], O(TY("Stored")),
+                 match(call("keyText", cx, V("r")), NONE(), "k", S, call("storedFor", cx, V("r"), V("k"))),
+                 "the record of r the call names by its key"))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ conditions
+def cond_defs() -> list[dict]:
+    cx = V("cx")
+    out = []
+    out.append(F("operandOf", [("cx", TY("Ctx")), ("v", TT("Val"))], TY("Operand"),
+                 tcases("Val", V("v"), [
+                     ("VRef", "r", TT("Ref"), call("refOperand", cx, V("r"))),
+                     ("VStored", "x", TT("VStoredArgs"),
+                      match(call("addressed", cx, tget("VStoredArgs", "r", V("x"))), inj("Operand", "absent"), "s", TY("Stored"),
+                            match(call("cellOf", V("s"), tget("VStoredArgs", "fld", V("x"))), inj("Operand", "absent"), "t", S, inj("Operand", "text", V("t"))))),
+                     ("VBlank", "u", UNIT, inj("Operand", "blank")),
+                     ("VBound", "b", S,
+                      match(named(lit("bnd_"), get("Host", "bounds", get("Ctx", "host", cx)), V("b"), I32), inj("Operand", "absent"), "n", I32,
+                            inj("Operand", "bound", V("n"))))]),
+                 "what a value of a rule comes to in this call"))
+    out.append(F("isBlankOp", [("cx", TY("Ctx")), ("o", TY("Operand"))], B,
+                 cases(f"{NS}.Operand", V("o"), [("text", "t", S, app(get("Host", "isBlank", get("Ctx", "host", cx)), V("t"))),
+                                                  ("blank", "u", UNIT, TRUE)], default=FALSE), "an operand is blank"))
+    out.append(F("sameOp", [("cx", TY("Ctx")), ("l", TY("Operand")), ("r", TY("Operand"))], B,
+                 cases(f"{NS}.Operand", V("r"), [
+                     ("blank", "u", UNIT, call("isBlankOp", cx, V("l"))),
+                     ("text", "t", S, cases(f"{NS}.Operand", V("l"), [("text", "s", S, eqs(V("s"), V("t"))),
+                                                                       ("blank", "u", UNIT, app(get("Host", "isBlank", get("Ctx", "host", cx)), V("t")))], default=FALSE)),
+                     ("bound", "n", I32, cases(f"{NS}.Operand", V("l"), [("bound", "m", I32, call("eqZ", V("m"), V("n")))], default=FALSE))],
+                       default=FALSE), "EQUALS: both sides are one text, or one side is blank and the other blank; a blank is a blank text"))
+    out.append(F("exceedsOp", [("cx", TY("Ctx")), ("l", TY("Operand")), ("r", TY("Operand"))], B,
+                 cases(f"{NS}.Operand", V("l"), [("text", "s", S, cases(f"{NS}.Operand", V("r"), [
+                     ("bound", "n", I32, call("gtZ", app(get("Host", "length", get("Ctx", "host", cx)), V("s")), V("n")))], default=FALSE))], default=FALSE),
+                 "EXCEEDS: a text's length is over a bound"))
+    out.append(F("cmpHolds", [("cx", TY("Ctx")), ("c", TT("Cmp"))], B,
+                 tcases("Cmp", V("c"), [("CmpOf", "x", TT("CmpOfArgs"), let(
+                     [("l", call("operandOf", cx, tget("CmpOfArgs", "val", V("x")))), ("r", call("operandOf", cx, tget("CmpOfArgs", "val2", V("x"))))],
+                     tcases("Op", tget("CmpOfArgs", "op", V("x")), [
+                         ("OEq", "u", UNIT, call("sameOp", cx, V("l"), V("r"))),
+                         ("ONeq", "u", UNIT, not_(call("sameOp", cx, V("l"), V("r")))),
+                         ("OExc", "u", UNIT, call("exceedsOp", cx, V("l"), V("r"))),
+                         ("ONexc", "u", UNIT, not_(call("exceedsOp", cx, V("l"), V("r"))))])))]),
+                 "a comparison of a rule holds"))
+    out.append(F("existsFor", [("cx", TY("Ctx")), ("r", S), ("ref", TT("Ref"))], B,
+                 cases(f"{NS}.Operand", call("refOperand", cx, V("ref")), [
+                     ("text", "t", S, match(call("storedFor", cx, V("r"), V("t")), FALSE, "s", TY("Stored"), TRUE))], default=FALSE),
+                 "a record of r exists for the key the reference names"))
+    conj_cmp = lambda: lam("x", TT("Conj"), tcases("Conj", V("x"), [("ConjOf", "m", TT("Cmp"), call("cmpHolds", cx, V("m")))]))
+    disj_cmp = lambda: lam("x", TT("Disj"), tcases("Disj", V("x"), [("DisjOf", "m", TT("Cmp"), call("cmpHolds", cx, V("m")))]))
+    out.append(F("condHolds", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
+                 tcases("Cond", V("c"), [
+                     ("CCmp", "m", TT("Cmp"), call("cmpHolds", cx, V("m"))),
+                     ("CAnd", "x", TT("CAndArgs"), and_(call("cmpHolds", cx, tget("CAndArgs", "cmp", V("x"))),
+                                                         all_of(prim("lists.map", conj_cmp(), tget("CAndArgs", "conj", V("x")))))),
+                     ("COr", "x", TT("COrArgs"), or_(call("cmpHolds", cx, tget("COrArgs", "cmp", V("x"))),
+                                                      any_of(prim("lists.map", disj_cmp(), tget("COrArgs", "disj", V("x")))))),
+                     ("CExists", "x", TT("CExistsArgs"), call("existsFor", cx, tget("CExistsArgs", "r", V("x")), tget("CExistsArgs", "ref", V("x")))),
+                     ("CNoExists", "x", TT("CNoExistsArgs"), not_(call("existsFor", cx, tget("CNoExistsArgs", "r", V("x")), tget("CNoExistsArgs", "ref", V("x")))))]),
+                 "a condition of a rule holds"))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ the call
+def run_defs() -> list[dict]:
+    cx = V("cx")
+    act = lambda: get("Ctx", "act", cx)
+    out = []
+    # the rules of one call the action has, each with its condition (or none) and its one effect
+    out.append(F("actionRules", [("cx", TY("Ctx"))], L(TT("RDoArgs")),
+                 prim("lists.bind", get("Ctx", "rules", cx), lam("r", TT("Rule"), tcases("Rule", V("r"), [
+                     ("PRun", "u", TT("Run"), tcases("Run", V("u"), [
+                         ("RDo", "x", TT("RDoArgs"), ite(eqs(tget("RDoArgs", "a", V("x")), get("ActDecl", "name", act())), lst(V("x")), lst()))],
+                                                 default=lst()))], default=lst()))),
+                 "the rules of one call the action has"))
+    # the refusal a rule gives, where its effect is a refusal
+    out.append(F("refusalWord", [("x", TT("RDoArgs"))], O(S),
+                 tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ERefuse", "w", S, SOME(V("w")))], default=NONE()),
+                 "the refusal a rule of one call gives, where its effect is one"))
+    out.append(F("refusalWordOf", [("x", TT("RDoArgs"))], S,
+                 match(call("refusalWord", V("x")), lit(""), "w", S, V("w")),
+                 "the refusal a refusal rule gives (a rule that gives none says none)"))
+    out.append(F("refusalRules", [("cx", TY("Ctx"))], L(TT("RDoArgs")),
+                 prim("lists.filter", lam("x", TT("RDoArgs"), not_(prim("optionals.isNone", call("refusalWord", V("x"))))), call("actionRules", cx)),
+                 "the refusal rules of the action"))
+    # the comparisons the refusal rules of the action make
+    out.append(F("condCmps", [("c", TT("Cond"))], L(TT("Cmp")),
+                 tcases("Cond", V("c"), [
+                     ("CCmp", "m", TT("Cmp"), lst(V("m"))),
+                     ("CAnd", "x", TT("CAndArgs"), prim("lists.concat2", lst(tget("CAndArgs", "cmp", V("x"))),
+                                                         prim("lists.map", lam("y", TT("Conj"), tcases("Conj", V("y"), [("ConjOf", "m", TT("Cmp"), V("m"))])), tget("CAndArgs", "conj", V("x"))))),
+                     ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "cmp", V("x"))),
+                                                       prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), V("m"))])), tget("COrArgs", "disj", V("x")))))],
+                       default=lst()), "the comparisons a condition is made of"))
+    # the comparisons of a condition that name an answer: the one a rule is, and each side of an OR (where it holds the rule does); a comparison
+    # under AND names nothing, for the rule holds only where a second thing does too (Input 8, Input 10)
+    out.append(F("nameCmps", [("c", TT("Cond"))], L(TT("Cmp")),
+                 tcases("Cond", V("c"), [
+                     ("CCmp", "m", TT("Cmp"), lst(V("m"))),
+                     ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "cmp", V("x"))),
+                                                       prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), V("m"))])), tget("COrArgs", "disj", V("x")))))],
+                       default=lst()), "the comparisons a condition names an answer by: the one comparison of a rule, each side of an OR; none under AND"))
+    out.append(F("cndNameCmps", [("k", TT("Cnd"))], L(TT("Cmp")),
+                 tcases("Cnd", V("k"), [("CNone", "u", UNIT, lst()), ("CIf", "c", TT("Cond"), call("nameCmps", V("c")))]),
+                 "the comparisons a rule's condition names an answer by: none where it has none"))
+    out.append(F("cndHolds", [("cx", TY("Ctx")), ("k", TT("Cnd"))], B,
+                 tcases("Cnd", V("k"), [("CNone", "u", UNIT, TRUE), ("CIf", "c", TT("Cond"), call("condHolds", cx, V("c")))]),
+                 "a rule's condition holds: it has none, or the one it has holds"))
+    # does a comparison say of the input `n`: (blank) it equals blank, (cap) it exceeds a bound
+    out.append(F("cmpSays", [("c", TT("Cmp")), ("n", S), ("blank", B)], B,
+                 tcases("Cmp", V("c"), [("CmpOf", "x", TT("CmpOfArgs"),
+                                         and_(tcases("Val", tget("CmpOfArgs", "val", V("x")), [
+                                             ("VRef", "r", TT("Ref"), eqs(call("refName", V("r")), V("n")))], default=FALSE),
+                                              tcases("Op", tget("CmpOfArgs", "op", V("x")), [
+                                                  ("OEq", "u", UNIT, and_(V("blank"), tcases("Val", tget("CmpOfArgs", "val2", V("x")), [("VBlank", "w", UNIT, TRUE)], default=FALSE))),
+                                                  ("OExc", "u", UNIT, and_(not_(V("blank")), tcases("Val", tget("CmpOfArgs", "val2", V("x")), [("VBound", "w", S, TRUE)], default=FALSE)))],
+                                                    default=FALSE)))]),
+                 "a comparison says of the input `n` that it equals blank (blank), or that it exceeds a bound"))
+    out.append(F("named", [("cx", TY("Ctx")), ("n", S), ("blank", B)], B,
+                 any_of(prim("lists.map", lam("c", TT("Cmp"), call("cmpSays", V("c"), V("n"), V("blank"))),
+                             prim("lists.bind", call("refusalRules", cx), lam("x", TT("RDoArgs"), call("cndNameCmps", tget("RDoArgs", "cnd", V("x"))))))),
+                 "a refusal rule of the action names an answer for the input `n` blank (blank), or over its bound (Input 8, Input 10)"))
+    # the contract's refusals
+    nm = lambda: prim("strings.concat", lst(lit("inp_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("k"))))
+    per_input = lambda body: any_of(prim("lists.zipWith", lam("k", I32, lam("i", TY("Input"), body)),
+                                         indices(prim("lists.length", get("Ctx", "inputs", cx))), get("Ctx", "inputs", cx)))
+    host = lambda: get("Ctx", "host", cx)
+    out.append(F("contractRefuses", [("cx", TY("Ctx"))], B,
+                 per_input(cases(f"{NS}.Input", V("i"), [
+                     ("notText", "u", UNIT, TRUE),
+                     ("text", "t", S, or_(or_(app(get("Host", "isMalformed", host()), V("t")),
+                                              and_(and_(call("oneBound", cx), not_(call("named", cx, nm(), FALSE))),
+                                                   match(prim("lists.head", get("Host", "bounds", host())), FALSE, "cap", I32,
+                                                         call("gtZ", app(get("Host", "length", host()), V("t")), V("cap"))))),
+                                          and_(app(get("Host", "isBlank", host()), V("t")), not_(call("named", cx, nm(), TRUE)))))])),
+                 "Input 3 and Input 10: an input is no string or is malformed, or over the page's one bound with no rule naming an answer for it; "
+                 "Input 8: an input is blank with no rule naming an answer for it"))
+    return out
+
+
+def run2_defs() -> list[dict]:
+    cx = V("cx")
+    act = lambda: get("Ctx", "act", cx)
+    host = lambda: get("Ctx", "host", cx)
+    out = []
+    out.append(F("oneBound", [("cx", TY("Ctx"))], B, call("eqZ", prim("lists.length", get("Decls", "bounds", get("Ctx", "decls", cx))), num(1)),
+                 "the page declares exactly one bound, by its own Term bounds lines (not by how many the host hands over): the cap an input is held to where no rule says (a page of more is not guessed at)"))
+    inp_name = lambda k: prim("strings.concat", lst(lit("inp_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", k)))
+    inputs = lambda: get("Ctx", "inputs", cx)
+    out.append(F("overCap", [("cx", TY("Ctx")), ("n", S), ("t", S)], B,
+                 or_(and_(call("oneBound", cx), match(prim("lists.head", get("Host", "bounds", host())), FALSE, "cap", I32,
+                                                       call("gtZ", app(get("Host", "length", host()), V("t")), V("cap")))),
+                     any_of(prim("lists.map", lam("c", TT("Cmp"), and_(call("cmpSays", V("c"), V("n"), FALSE), call("cmpHolds", cx, V("c")))),
+                                 prim("lists.bind", call("refusalRules", cx), lam("x", TT("RDoArgs"), call("cndNameCmps", tget("RDoArgs", "cnd", V("x")))))))),
+                 "a text is over the cap of the input n: over the page's one bound, or a refusal rule of the action says the input exceeds a bound and does"))
+    out.append(F("inputBad", [("cx", TY("Ctx")), ("n", S), ("i", TY("Input"))], B,
+                 cases(f"{NS}.Input", V("i"), [("notText", "u", UNIT, TRUE),
+                                               ("text", "t", S, or_(app(get("Host", "isMalformed", host()), V("t")), call("overCap", cx, V("n"), V("t"))))]),
+                 "an input is no string, is malformed, or is over its cap (Execution Contract Input 3, Input 10)"))
+    out.append(F("refBad", [("cx", TY("Ctx")), ("r", TT("Ref"))], B,
+                 match(call("inputOf", cx, call("refName", V("r"))), FALSE, "i", TY("Input"), call("inputBad", cx, call("refName", V("r")), V("i"))),
+                 "the input a reference names is bad"))
+    out.append(F("keyIndex", [("cx", TY("Ctx")), ("r", S)], O(I32),
+                 match(call("keyField", cx, V("r")), NONE(), "kf", S,
+                       match(call("fieldWords", cx, V("r"), V("kf")), NONE(), "w", L(S),
+                             prim("lists.find", lam("k", I32, match(nth(get("ActDecl", "ins", act()), V("k")), FALSE, "x", L(S), call("eqWords", V("x"), V("w")))),
+                                  indices(prim("lists.length", get("ActDecl", "ins", act())))))),
+                 "the place of the input that names the record r by its key"))
+    out.append(F("keyBad", [("cx", TY("Ctx")), ("r", S)], B,
+                 match(call("keyIndex", cx, V("r")), FALSE, "k", I32,
+                       match(nth(inputs(), V("k")), FALSE, "i", TY("Input"), call("inputBad", cx, inp_name(V("k")), V("i")))),
+                 "the input that names the record r by its key is bad: no string, malformed or over its cap"))
+    val_bad = lambda v: tcases("Val", v, [("VStored", "x", TT("VStoredArgs"), call("keyBad", cx, tget("VStoredArgs", "r", V("x"))))], default=FALSE)
+    out.append(F("cmpBad", [("cx", TY("Ctx")), ("m", TT("Cmp"))], B,
+                 tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), or_(val_bad(tget("CmpOfArgs", "val", V("x"))), val_bad(tget("CmpOfArgs", "val2", V("x")))))]),
+                 "a comparison reads a field of the record the call names, by an input that is bad"))
+    out.append(F("condBad", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
+                 or_(any_of(prim("lists.map", lam("m", TT("Cmp"), call("cmpBad", cx, V("m"))), call("condCmps", V("c")))),
+                     tcases("Cond", V("c"), [("CExists", "x", TT("CExistsArgs"), call("refBad", cx, tget("CExistsArgs", "ref", V("x")))),
+                                             ("CNoExists", "x", TT("CNoExistsArgs"), call("refBad", cx, tget("CNoExistsArgs", "ref", V("x"))))], default=FALSE)),
+                 "a condition is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)"))
+    # a condition holds and is decided: a side of an OR that is decided on the record by a bad input is put aside, and the others still count (Refusal 2)
+    out.append(F("condHeld", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
+                 tcases("Cond", V("c"), [
+                     ("COr", "x", TT("COrArgs"),
+                      or_(and_(call("cmpHolds", cx, tget("COrArgs", "cmp", V("x"))), not_(call("cmpBad", cx, tget("COrArgs", "cmp", V("x"))))),
+                          any_of(prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"),
+                                                                                                and_(call("cmpHolds", cx, V("m")), not_(call("cmpBad", cx, V("m")))))])),
+                                      tget("COrArgs", "disj", V("x")))))) ],
+                       default=and_(call("condHolds", cx, V("c")), not_(call("condBad", cx, V("c"))))),
+                 "a condition holds, and is decided: a side of an OR on the record, by an input that is bad, is put aside, and a side that is not still counts (Refusal 2)"))
+    out.append(F("cndHeld", [("cx", TY("Ctx")), ("k", TT("Cnd"))], B,
+                 tcases("Cnd", V("k"), [("CNone", "u", UNIT, TRUE), ("CIf", "c", TT("Cond"), call("condHeld", cx, V("c")))]),
+                 "a rule's condition holds and is decided: it has none, or the one it has does (Refusal 2)"))
+    # the refuses line, in order
+    out.append(F("refusalHolds", [("cx", TY("Ctx")), ("n", S)], B,
+                 any_of(prim("lists.map", lam("x", TT("RDoArgs"),
+                                              and_(eqs(call("refusalWordOf", V("x")), V("n")),
+                                                   call("cndHeld", cx, tget("RDoArgs", "cnd", V("x"))))),
+                             call("refusalRules", cx))),
+                 "a rule of the action gives this refusal and its condition holds and is decided (Refusal 2)"))
+    out.append(F("holdsAt", [("cx", TY("Ctx")), ("j", I32)], B,
+                 or_(call("refusalHolds", cx, prim("strings.concat", lst(lit("rfs_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("j"))))),
+                     and_(match(nth(get("ActDecl", "refuses", act()), V("j")), FALSE, "w", S, eqs(V("w"), lit("invalid-request"))), call("contractRefuses", cx))),
+                 "the refusal at the j-th place of the refuses line holds: a rule gives it, or it is invalid-request and the contract refuses (Refusal 1, Input 8)"))
+    out.append(F("refusalOf", [("cx", TY("Ctx"))], O(S),
+                 match(prim("lists.find", lam("j", I32, call("holdsAt", cx, V("j"))), indices(prim("lists.length", get("ActDecl", "refuses", act())))),
+                       NONE(), "j", I32, nth(get("ActDecl", "refuses", act()), V("j"))),
+                 "the first refusal on the refuses line that holds, each at its own place"))
+    # the effects
+    out.append(F("givenCells", [("cx", TY("Ctx")), ("r", S), ("kf", S), ("k", S)], L(TY("Cell")),
+                 match(call("recDecl", cx, V("r")), lst(), "d", TY("RecDecl"),
+                       prim("lists.concat2", lst(rec("Cell", name=V("kf"), value=V("k"))),
+                            prim("optionals.givens", prim("lists.map", lam("g", TY("FldDecl"),
+                                                                           match(call("inputByWords", cx, get("FldDecl", "words", V("g"))), NONE(), "i", TY("Input"),
+                                                                                 cases(f"{NS}.Input", V("i"), [
+                                                                                     ("text", "t", S, SOME(rec("Cell", name=get("FldDecl", "name", V("g")), value=V("t")))),
+                                                                                     ("notText", "u", UNIT, NONE())]))),
+                                                      prim("lists.filter", lam("g", TY("FldDecl"), not_(eqs(get("FldDecl", "name", V("g")), V("kf")))),
+                                                           get("RecDecl", "fields", V("d"))))))),
+                 "the cells a new record carries: the key the host allocated and each input the signature spells as a field spells"))
+    out.append(F("operandText", [("o", TY("Operand"))], O(S),
+                 cases(f"{NS}.Operand", V("o"), [("text", "t", S, SOME(V("t")))], default=NONE()), "an operand that is a text"))
+    out.append(F("replaceCell", [("cs", L(TY("Cell"))), ("f", S), ("v", S)], L(TY("Cell")),
+                 ite(any_of(prim("lists.map", lam("c", TY("Cell"), eqs(get("Cell", "name", V("c")), V("f"))), V("cs"))),
+                     prim("lists.map", lam("c", TY("Cell"), ite(eqs(get("Cell", "name", V("c")), V("f")), rec("Cell", name=V("f"), value=V("v")), V("c"))), V("cs")),
+                     prim("lists.concat2", V("cs"), lst(rec("Cell", name=V("f"), value=V("v"))))),
+                 "a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none"))
+    step = lambda r_, f_, v_: match(call("operandText", call("operandOf", cx, v_)), lst(), "t", S,
+                                    match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=V("t")))))
+    out.append(F("replSteps", [("cx", TY("Ctx"))], L(TY("Repl")),
+                 prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
+                     ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
+                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [
+                             ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
+                                 ("VReplace", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
+                                     ("SVal", "v", TT("Val"), step(tget("ESetArgs", "r", V("y")), tget("ESetArgs", "fld", V("y")), V("v")))],
+                                                              default=lst()))],
+                                                                  default=lst()))],
+                                default=lst()),
+                         lst()))),
+                 "each field a rule of the action replaces whose condition holds, with the text it becomes: every value and condition read from the record as the call found it"))
+    out.append(F("replRecs", [("cx", TY("Ctx"))], L(S),
+                 prim("lists.foldl", lam("acc", L(S), lam("p", TY("Repl"),
+                                                          ite(any_of(prim("lists.map", lam("y", S, eqs(V("y"), get("Repl", "rec", V("p")))), V("acc"))), V("acc"),
+                                                              prim("lists.concat2", V("acc"), lst(get("Repl", "rec", V("p"))))))), lst(), call("replSteps", cx)),
+                 "the records a rule of the action replaces a field of, each once, in the order the rules say them"))
+    out.append(F("replacedPut", [("cx", TY("Ctx")), ("r", S)], L(TY("Write")),
+                 match(call("addressed", cx, V("r")), lst(), "s", TY("Stored"),
+                       lst(inj("Write", "put", rec("Stored", rec=V("r"), cells=prim("lists.foldl", lam("cs", L(TY("Cell")), lam("p", TY("Repl"),
+                           ite(eqs(get("Repl", "rec", V("p")), V("r")), call("replaceCell", V("cs"), get("Repl", "fld", V("p")), get("Repl", "value", V("p"))), V("cs")))),
+                                                                            get("Stored", "cells", V("s")), call("replSteps", cx)))))),
+                 "the one put of a record whose fields rules replace: the record as the call found it, each field replaced"))
+    out.append(F("writesOf", [("cx", TY("Ctx"))], L(TY("Write")),
+                 prim("lists.concat2", prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
+                     ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
+                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [
+                             ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
+                                 ("VGive", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
+                                     ("SHost", "h", UNIT,
+                                      lst(inj("Write", "put", rec("Stored", rec=tget("ESetArgs", "r", V("y")),
+                                                                   cells=call("givenCells", cx, tget("ESetArgs", "r", V("y")), tget("ESetArgs", "fld", V("y")),
+                                                                              get("Ctx", "allocated", cx))))))],
+                                                              default=lst()))],
+                                                                  default=lst())),
+                             ("ETakeOut", "rc", S,
+                              match(call("keyText", cx, V("rc")), lst(), "k", S,
+                                    match(call("storedFor", cx, V("rc"), V("k")), lst(), "s", TY("Stored"),
+                                          lst(inj("Write", "remove", rec("Removal", rec=V("rc"), key=V("k")))))))],
+                                default=lst()),
+                         lst()))),
+                                  prim("lists.bind", call("replRecs", cx), lam("r", S, call("replacedPut", cx, V("r"))))),
+                 "every effect rule of the action whose condition holds, as a write: a record given or taken out as the rule says, a record replaced in is put once"))
+    return out
+
+
+
+
+# The arms of an answers line that no run gives a meaning yet (unit `spec-first: what an action answers has one form for each thing`): the
+# grammar reads them and the interpreter does not run them. A clause that matches on an arm has no `_`, so each of these says what it takes
+# (nothing, false, no answer), and the check refuses a spec that has one (point `form-without-a-meaning`).
+NEW_ARMS = [("ArmSet", "ArmSetArgs"), ("ArmRec", "ArmRecArgs"), ("ArmRecCall", "ArmRecCallArgs"), ("ArmEveryRec", "ArmEveryRecArgs"),
+            ("ArmEveryFld", "ArmEveryFldArgs"), ("ArmEveryCall", "ArmEveryCallArgs"), ("ArmCite", None), ("ArmCiteCall", "ArmCiteCallArgs"),
+            ("ArmTrm", None)]
+
+
+def new_arm_cases(value) -> list[tuple]:
+    """The cases of a match on an arm for the arms no run gives a meaning yet, each with the one value."""
+    return [(c, "x", TT(a) if a else S, value) for c, a in NEW_ARMS]
+
+
+def run3_defs() -> list[dict]:
+    cx = V("cx")
+    act = lambda: get("Ctx", "act", cx)
+    out = []
+    out.append(F("memWord", [("cx", TY("Ctx")), ("m", S)], O(S),
+                 match(prim("lists.find", lam("d", TY("MemDecl"), eqs(get("MemDecl", "name", V("d")), V("m"))), get("Decls", "mems", get("Ctx", "decls", cx))),
+                       NONE(), "d", TY("MemDecl"), SOME(get("MemDecl", "word", V("d")))), "a member's word"))
+    out.append(F("leftRecord", [("cx", TY("Ctx")), ("ws", L(TY("Write"))), ("r", S)], O(TY("Stored")),
+                 match(prim("lists.head", prim("lists.bind", V("ws"), lam("w", TY("Write"), cases(f"{NS}.Write", V("w"), [
+                     ("put", "s", TY("Stored"), ite(eqs(get("Stored", "rec", V("s")), V("r")), lst(V("s")), lst()))], default=lst())))),
+                       call("addressed", cx, V("r")), "s", TY("Stored"), SOME(V("s"))),
+                 "the record of r as the call leaves it: the one it puts, else the one it names"))
+    cell_of = lambda r_, f_: match(call("leftRecord", cx, V("ws"), r_), NONE(), "s", TY("Stored"), call("cellOf", V("s"), f_))
+    def arm_call():
+        field_value = lam("e", TT("FlE"), tcases("FlE", V("e"), [
+            ("FlOf", "y", TT("FlOfArgs"), cell_of(tget("ArmCallArgs", "r", V("x")), tget("FlOfArgs", "fld", V("y"))))]))
+        vs = prim("lists.map", field_value, tget("ArmCallArgs", "fle", V("x")))
+        found = inj("Answer", "found", rec("Found", member=V("w"), values=prim("optionals.givens", vs)))
+        # a field the record does not have is no answer: the call has no outcome
+        return ite(any_of(prim("lists.map", lam("o", O(S), prim("optionals.isNone", V("o"))), vs)), NONE(),
+                   match(call("memWord", cx, tget("ArmCallArgs", "mem", V("x"))), NONE(), "w", S, SOME(found)))
+    out.append(F("payAnswer", [("cx", TY("Ctx")), ("ws", L(TY("Write"))), ("arm", TT("Arm"))], O(TY("Answer")),
+                 tcases("Arm", V("arm"), [
+                     ("ArmMem", "m", S, match(call("memWord", cx, V("m")), NONE(), "w", S, SOME(inj("Answer", "member", V("w"))))),
+                     ("ArmFld", "x", TT("ArmFldArgs"),
+                      match(cell_of(tget("ArmFldArgs", "r", V("x")), tget("ArmFldArgs", "fld", V("x"))), NONE(), "v", S, SOME(inj("Answer", "value", V("v"))))),
+                     ("ArmCall", "x", TT("ArmCallArgs"), arm_call())] + new_arm_cases(NONE())),
+                 "what an answer arm says in this call: a member's word, a field of the record the call leaves, or a member and fields"))
+    out.append(F("answerPay", [("cx", TY("Ctx"))], O(S),
+                 prim("lists.head", prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
+                     ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
+                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [("EAnswer", "p", S, lst(V("p")))], default=lst()),
+                         lst())))),
+                 "the answer rule of the action whose condition holds: the arm it names"))
+    out.append(F("answerOf", [("cx", TY("Ctx")), ("ws", L(TY("Write")))], O(TY("Answer")),
+                 match(call("answerPay", cx), NONE(), "p", S,
+                       match(named(prim("strings.concat", lst(lit("pay_"), get("ActDecl", "no", act()), lit("_"))), get("ActDecl", "arms", act()), V("p"), TT("Arm")),
+                             NONE(), "arm", TT("Arm"), call("payAnswer", cx, V("ws"), V("arm")))),
+                 "the answer of the call"))
+    out.append(F("callInputs", [("a", TY("ActDecl")), ("is", L(TY("Input")))], L(TY("Input")),
+                 prim("lists.map", lam("k", I32, match(nth(V("is"), V("k")), inj("Input", "notText"), "i", TY("Input"), V("i"))),
+                      indices(prim("lists.length", get("ActDecl", "ins", V("a"))))),
+                 "the inputs of a call, as the action's signature has them: an input the call does not carry is an input that is no string (Execution Contract Input 3), and one the signature does not have is not an input of the action"))
+    out.append(F("interpret", [("sp", TY("Spec")), ("host", TY("Host")), ("call", TY("Call")), ("store", L(TY("Stored")))], TY("Outcome"),
+                 let([("ds", call("declsOf", V("sp")))],
+                     match(prim("lists.find", lam("a", TY("ActDecl"), eqs(get("ActDecl", "name", V("a")), get("Call", "action", V("call")))), get("Decls", "acts", V("ds"))),
+                           inj("Outcome", "unreadable"), "a", TY("ActDecl"),
+                           let([("cx", rec("Ctx", host=V("host"), decls=V("ds"), rules=get("Spec", "rules", V("sp")), act=V("a"),
+                                           inputs=call("callInputs", V("a"), get("Call", "inputs", V("call"))), store=V("store"), allocated=get("Call", "allocated", V("call"))))],
+                               match(call("refusalOf", cx),
+                                     let([("ws", call("writesOf", cx))],
+                                         match(call("answerOf", cx, V("ws")), inj("Outcome", "unreadable"), "ans", TY("Answer"),
+                                               inj("Outcome", "answered", rec("Answered", answer=V("ans"), writes=V("ws"))))),
+                                     "w", S, inj("Outcome", "refused", V("w")))))),
+                 "one call of one action of a spec: the refuses line in order (each refusal at its own place), the effect rules that hold, the answer rule that holds"))
+    return out
+
+
+def module() -> dict:
+    defs = types() + equality_defs() + decl_defs() + read_defs() + cond_defs() + run_defs() + run2_defs() + run3_defs()
+    return {"name": NS,
+            "metadata": {"description": "Generated by tools/spec/interpreter.py; never edited", "comments": [], "seeAlso": [], "provisions": []},
+            "dependencies": [{"module": TR}], "definitions": defs}
+
+
+def main(argv: list[str]) -> int:
+    out = Path(argv[0]) / "grace"
+    out.mkdir(parents=True, exist_ok=True)
+    m = module()
+    (out / "spec_interp.json").write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
+    nt = sum(1 for d in m["definitions"] if "type" in d)
+    print(f"{NS}: {nt} types, {len(m['definitions']) - nt} terms -> {out / 'spec_interp.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

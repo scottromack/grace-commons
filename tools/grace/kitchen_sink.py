@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """tools/grace/kitchen_sink.py — every grounded atom joined at once, and an evil atom that tries to break the join.
 
-Unit `proof: the kitchen sink — every atom joined at once` (Scott, 2026-12-08 11:43 AM Central: "we need a kitchen
-sink app. Simply dump every atom into a page and test?!"). The fixture tools/grace/fixtures/kitchen-sink.md is not an
+Unit `proof: the kitchen sink — every atom joined at once`. The fixture tools/grace/fixtures/kitchen-sink.md is not
+an
 app and not a library page: its `## Atoms` section lists every atom in library/atoms whose Ledger reads `status: done`,
 and it has no purpose of its own. This script writes it from the library (so it follows the library), then reads it:
 
@@ -15,14 +15,14 @@ and it has no purpose of its own. This script writes it from the library (so it 
     which the vocabulary does not declare at all;
   - the evil atom (evil.py): its seven planted sins, each alone, and the mutating variants, each judged by the gate,
     the lint, derive_bonds and its cycle check;
-  - the order (unit `proof: the kitchen sink prints every order, on every new atom`, Scott 2026-12-22): what
+  - the order (unit `proof: the kitchen sink prints every order, on every new atom`): what
     derive_bonds already met, printed from the atoms' follow-up and key lines alone in the three parts of the council's
     hand print (assets/design/order-hand-test.md): A follow-up, B on end, C key. Each need is marked by its producing
     atoms (an atom's offers merged): forced (one), several (named), dormant (a follow-up need no offer meets, Bonds
     Follow-up 6) or unmet; an offer no need meets is idle. A cycle among the forced edges fails the run, naming the
     edge that closes it. The last print is stored in fixtures/kitchen-sink-order.txt.
   - the chains (unit `tooling: the chain of owed calls is printed`; the council's assets/plan.md, *Chains of owed
-    calls*, Scott 2026-12-24 9:52 AM Central): for each action of an app, the chain of calls it sets off, derived
+    calls*): for each action of an app, the chain of calls it sets off, derived
     from the bond lines (chains below): each call, its place in the order, and the bond line that owes it. Where one
     call owes two calls of one atom instance and no line orders them (Bonds Follow-up 11), the print fails and names
     the two. Nothing caps a chain; measure.py prints each action's length and the longest.

@@ -14,24 +14,7 @@ audience: common
 
 ## What it is
 
-Subscription records who wants to be told about what. It answers the question "who should be notified about this?" whenever a composing system asks, by keeping a lasting list of named interests that can be queried at any time.
-
-When someone subscribes, the pattern records the link between that subscriber and an event scope (the topic or category of events they care about), gives it an identifier, and keeps it in force until the subscription is explicitly cancelled.
-
-Two queries do the real work: one asks whether a given subscriber is currently subscribed to a given scope, and the other returns everyone currently subscribed to a scope — the list a system needs when an event fires and has to reach the right people.
-
-The pattern deliberately does no delivering: it does not know when events happen, what they contain, or how to reach anyone — that is a separate delivery pattern's job, which keeps the subscription list a clean, auditable administrative record on its own.
-
-At most one active subscription can exist per subscriber-and-scope pair, which keeps a double subscription from listing one subscriber twice in a scope's audience, and a scope holds at most an audience cap's many active subscriptions (a limit a deployment may set on how many one scope's list holds), which bounds the list a fanout (the sending of one event to everyone on the list) reads; cancellation is immediate and permanent while the full history (including cancelled subscriptions) stays in the subscription records, which an auditor reads directly.
-
-The most common uses are: notifying users of events relevant to them (task assignments, escalations, alerts), broadcasting policy or system changes to a declared audience, and building any system where actors must opt in to event categories with the ability to opt out. This atom is an atomic concept: a freestanding pattern whose specification names no other pattern.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-A subscription is a standing answer to *who wants to hear about this?* — recorded once, read on every event, withdrawn once. Systems that skip the concept end up deriving the audience from whatever is nearby: a role table, a config file, a query over past activity. Each of those answers a different question, and each drifts. The atom holds the interest itself: one actor, one class of events, in force or withdrawn, with a history of both. It fires nothing, delivers nothing, and knows nothing about events — it answers *who should hear about this scope now*, and the composing pattern does the rest. The one structural rule is at most one active subscription per actor and scope (Invariant 6.1, Operation 6), because a second would make a composing pattern notify one actor twice for one event.
-
-</details>
+Subscription records who wants to be told about what. It answers "who should be notified about this?" for a composing system, from a lasting list of named interests that each stay in force until the subscriber cancels, a cancelled one kept for audit. Notifying people of the events they care about, broadcasting a change to a declared audience and letting people opt in to a category and out again are its common uses; follow list and watch list are other names for it. It records only the interest: it fires no event, delivers nothing and knows no way to reach anyone.
 
 ## What it keeps
 
@@ -46,11 +29,9 @@ Identity 6: The deployment MUST draw a subscription id from a cryptographically 
 Identity 7: The deployment MUST NOT draw a subscription id from the subscriber reference, the event scope or the subscription instant.
 ```
 
-Term subscription: one actor's standing interest in one class of events — the record this atom holds.
+Term subscription: one actor's standing interest in one class of events — a [Subscription]; the record this atom holds.
 
 Term subscriber reference: the opaque string naming who holds the subscription — a [Subscriber Reference]; malformed where it is no string.
-
-NOTE: watch the seam citation (Term seam, Term transition, Term business caller).
 
 ```
 State 1: EVERY subscription MUST stand in EXACTLY ONE OF active, cancelled.
@@ -63,7 +44,7 @@ State 8: The atom MUST NOT hold an event.
 State 9: The atom MUST NOT hold a delivery.
 ```
 
-Term status: active | cancelled — in force, or withdrawn and terminal.
+Term status: in force, or withdrawn and terminal; the [Status].
 
 Term subscription instant: the instant the subscription was recorded — a [Subscription Instant].
 
@@ -73,9 +54,12 @@ Term active set: the subscriptions whose status EQUALS active — what [Subscrib
 
 Term active at an instant: subscription instant at or before the instant, and cancellation instant either absent or after the instant — the reconstruction an auditor runs over stored fields, never over status, which carries the present rather than the past.
 
-#### Subscription Id
+#### Subscription
 
-The opaque, immutable string identity of a subscription — host-allocated at the I/O seam from ≥128-bit cryptographically-secure random material (see the id entropy declaration), produced by [Subscribe], never reused (Invariant 5). It is the subscription's identity and names the subscription to [Cancel] and [Read Subscription]; it is a name and no bearer token (Logic confinement 21): it grants nothing, since the atom gates no [Cancel] (Non-goal 15), and who may cancel is the app's permission (Cancel capability 3).
+Kind: Type
+Projection: subscription
+
+#### Subscription Id
 
 Kind:       Field
 Field of:   the subscription
@@ -83,15 +67,11 @@ Projection: subscription_id
 
 #### Subscriber Reference
 
-The opaque string reference to the subscribing actor. Set on [Subscribe], immutable (Invariant 1); the actor registry is a separate concept. Equality is exact and the atom normalizes nothing; the at-most-one-active rule (Invariant 6) ranges over it (Execution Contract Logic confinement 13).
-
 Kind:       Field
 Field of:   the subscription
 Projection: subscriber_ref
 
 #### Event Scope
-
-The opaque string reference to the class of events the subscription covers. Set on [Subscribe], immutable; matched by exact value ([Subscribers For] and [Subscribed] compare on it) — scope hierarchy and wildcards belong to composing patterns. The atom normalizes nothing; the at-most-one-active rule (Invariant 6) ranges over it (Execution Contract Logic confinement 13).
 
 Kind:       Field
 Field of:   the subscription
@@ -99,15 +79,11 @@ Projection: event_scope
 
 #### Subscription Instant
 
-The wall-time the subscription was recorded, injected at the seam on [Subscribe], immutable (Invariant 1). Its lower-bound relation to [Cancellation Instant] holds (Invariant 9.1, Execution Contract Logic confinement 7).
-
 Kind:       Field
 Field of:   the subscription
 Projection: subscribed_at
 
 #### Status
-
-The subscription's lifecycle state — active or cancelled (i.e., [Active] or [Cancelled]). Set to active on [Subscribe]; transitions once to cancelled on [Cancel] (State 1, Invariant 2).
 
 Kind:       Field
 Field of:   the subscription
@@ -115,23 +91,17 @@ Projection: status
 
 #### Cancellation Instant
 
-The wall-time the subscription was cancelled, injected at the seam on [Cancel]. Absent while [Active]; set once and immutable thereafter; ≥ [Subscription Instant] (Invariant 9.1, Execution Contract Logic confinement 7).
-
 Kind:       Field
 Field of:   the subscription
 Projection: cancelled_at
 
 #### Active
 
-The in-force state of a subscription: the subscriber appears in [Subscribers For] results for its [Event Scope]. The entry state on [Subscribe]. At most one [Active] subscription per ([Subscriber Reference], [Event Scope]) pair (Invariant 6).
-
 Kind:      Member
 Member of: the subscription status
 Role:      Outcome
 
 #### Cancelled
-
-The terminal, withdrawn state of a subscription (Invariant 2.2): the subscription no longer puts its subscriber in [Subscribers For] results (Operation 20). Reached once, via [Cancel]; the record stays queryable for audit.
 
 Kind:      Member
 Member of: the subscription status
@@ -150,12 +120,6 @@ Operation 7: The atom MUST NOT interpret subscriber reference beyond Operation 4
 Operation 8: The atom MUST NOT interpret event scope beyond Operation 5, Execution Contract Input 2 and Operation 30, and beyond comparing two event scopes for equality (Operation 6, Operation 17, Operation 19, Operation 20, Operation 22, Operation 33).
 ```
 
-NOTE: watch the cap's refusal (Execution Contract Input 2).
-
-NOTE: watch the untyped input (Operation 30, Operation 31, Term subscriber reference, Term event scope, Term subscription id).
-
-NOTE: watch the cap's measure (Term string cap, Term bounds).
-
 Term string input: a subscriber reference or an event scope a [Subscribe] call supplies — every caller-supplied string this atom records; a subscription id and the inputs of [Subscribed] and [Subscribers For] are compared with the records and bound by no cap, so Query 5 has no cap to hold them to and one too long matches no subscription.
 
 Term pair: one subscriber reference with one event scope — what at-most-one ranges over.
@@ -168,8 +132,6 @@ The case space, and the rule that owns each case:
 
 #### Storage Failure
 
-The rejection [Subscribe] or [Cancel] returns when the database write fails.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -178,8 +140,6 @@ Projection: storage-failure
 ### Subscribe
 
 #### Subscribe
-
-The behavior that records a named actor's interest — creating a new [Active] subscription for a ([Subscriber Reference], [Event Scope]) pair with a fresh [Subscription Id] and stamping [Subscription Instant]. Returns the [Subscription Id], or a rejection ([Invalid Request], [Already Subscribed], [Scope Full], [Storage Failure]).
 
 Kind: Operation
 
@@ -197,8 +157,6 @@ Operation 4: IF subscriber reference EQUALS blank THEN [Subscribe] MUST answer i
 Operation 5: IF event scope EQUALS blank THEN [Subscribe] MUST answer invalid-request.
 Operation 6: IF an active subscription EXISTS for the pair THEN [Subscribe] MUST answer already-subscribed.
 Operation 33: IF the audience cap DOES NOT EXCEED the audience size of the event scope THEN [Subscribe] MUST answer scope-full.
-Deleted: Operation 13. Execution Contract Read 4 owns it.
-Deleted: Operation 29. Execution Contract Input 2 owns it.
 Operation 30: IF a subscriber reference is malformed OR an event scope is malformed THEN [Subscribe] MUST answer invalid-request (Execution Contract Input 1).
 ```
 
@@ -213,8 +171,6 @@ The case space, and the rule that owns each case:
 
 #### Invalid Request
 
-The rejection [Subscribe] returns when [Subscriber Reference] or [Event Scope] is blank: absent, empty, or carrying only whitespace (Operation 4, Operation 5), or is malformed (Operation 30), or when a string input exceeds the string cap (Execution Contract Input 2). (The read queries never return it — a bad query is a correct not-subscribed or empty answer.)
-
 Kind:       Member
 Member of:  the Subscribe rejection
 Role:       Outcome
@@ -222,16 +178,12 @@ Projection: invalid-request
 
 #### Already Subscribed
 
-The rejection [Subscribe] returns when an [Active] subscription already exists for the ([Subscriber Reference], [Event Scope]) pair (Invariant 6) — the mechanism that keeps a scope's audience from listing one subscriber twice.
-
 Kind:       Member
 Member of:  the Subscribe rejection
 Role:       Outcome
 Projection: already-subscribed
 
 #### Scope Full
-
-The rejection [Subscribe] returns when the event scope already holds as many [Active] subscriptions as the audience cap allows (Operation 33) — the bound that keeps the list [Subscribers For] answers within the cap; the caller cancels an active subscription of the scope, or the deployment declares a higher cap.
 
 Kind:       Member
 Member of:  the Subscribe rejection
@@ -241,8 +193,6 @@ Projection: scope-full
 ### Cancel
 
 #### Cancel
-
-The behavior that withdraws a subscription, moving it [Active] → [Cancelled] (terminal) and stamping [Cancellation Instant]. The [Subscription Id] names the subscription and authorizes nothing; who may cancel is the app's permission. Returns ok, or a rejection ([Not Known], [Not Active], [Storage Failure]).
 
 Kind: Operation
 
@@ -256,8 +206,6 @@ cancel(subscription_id)
 Operation 9: IF no subscription EXISTS for the subscription id THEN [Cancel] MUST answer not-known.
 Operation 10: IF the subscription's status EQUALS cancelled THEN [Cancel] MUST answer not-active.
 Operation 11: [Cancel] MUST stand the subscription in cancelled.
-Deleted: Operation 12. Bonds Key 19 owns it: an id names and never authorizes, and who may cancel is the app's permission (Non-goal 15).
-Deleted: Operation 14. Execution Contract Read 4 owns it.
 Operation 31: IF a subscription id is malformed THEN [Cancel] MUST answer not-known (Execution Contract Input 1).
 Operation 32: [Cancel] MUST answer ok.
 ```
@@ -272,16 +220,12 @@ The case space, and the rule that owns each case:
 
 #### Not Known
 
-The rejection [Cancel] or [Read Subscription] returns when the [Subscription Id] references no subscription or is malformed (Operation 9, Operation 31, Operation 35).
-
 Kind:       Member
 Member of:  the Cancel rejection
 Role:       Outcome
 Projection: not-known
 
 #### Not Active
-
-The rejection [Cancel] returns when the referenced subscription is already [Cancelled] — cancellation is terminal (Operation 10, Invariant 2.2).
 
 Kind:       Member
 Member of:  the Cancel rejection
@@ -291,8 +235,6 @@ Projection: not-active
 ### Subscribed
 
 #### Subscribed
-
-The read-only point query — returns subscribed if any [Active] subscription matches the ([Subscriber Reference], [Event Scope]) pair, else not-subscribed. Both are first-class outcomes; no rejection is defined (Invariant 8).
 
 Kind: Operation
 
@@ -319,8 +261,6 @@ The case space, and the rule that owns each case:
 
 #### Subscribers For
 
-The read-only fanout query — returns the [Subscriber Reference] values of all [Active] subscriptions for an [Event Scope] (in the order Execution Contract Read 5 states; empty if none; never more than the audience cap, Operation 33). The list a composing pattern needs when an event fires.
-
 Kind: Operation
 
 ```
@@ -332,11 +272,8 @@ subscribers_for(event_scope)
 Operation 19: [Subscribers For] MUST answer the subscriber reference of EVERY active subscription matching the event scope.
 Operation 20: [Subscribers For] MUST answer a subscriber reference ONLY IF an active subscription matching the event scope carries the subscriber reference.
 Operation 22: [Subscribers For] MUST answer an empty list for an event scope no active subscription matches.
-Deleted: Operation 23. Execution Contract Read 5 owns it.
 Operation 25: [Subscribers For] MUST NOT write.
 ```
-
-NOTE: watch the order an atom forbids (Execution Contract Read 5 owns the order).
 
 The case space, and the rule that owns each case:
 
@@ -348,8 +285,6 @@ The case space, and the rule that owns each case:
 ### Read Subscription
 
 #### Read Subscription
-
-Answers one subscription by its [Subscription Id] and changes nothing: its subscription id, subscriber reference, event scope, subscription instant, status and, once withdrawn, cancellation instant. It is the read an app's referential integrity check makes on a subscription id (Bonds Key 26).
 
 Kind: Operation
 
@@ -382,7 +317,6 @@ The case space, and the rule that owns each case:
   ```
   Invariant 2.2: A status MUST NOT move from cancelled to active.
   ```
-- **Invariant 3 — Cancellation is terminal.**
 - **Invariant 4 — New subscribe after cancel produces a new id.**
   ```
   Invariant 4.1: A subscription recorded for a pair whose earlier subscription's status EQUALS cancelled MUST carry a fresh subscription id.
@@ -415,7 +349,6 @@ The case space, and the rule that owns each case:
 ### Cancel as a capability
 
 ```
-Deleted: Cancel capability 1. Non-goal 15 owns it: the atom gates no [Cancel].
 Cancel capability 2: The atom MUST NOT enumerate subscription ids.
 Cancel capability 3: A deployment gating [Cancel] MUST compose a permission pattern.
 ```
@@ -432,11 +365,9 @@ Lost ledger 4: A deployment needing recovery from a lost subscription id MUST su
 ## Optional
 
 ```
-Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 5: The deployment MUST supply the subscription records PER Execution Contract Database 1 through 8 and Execution Contract Read 1 through 5.
 Capability requirement 6: The id entropy MUST NOT EXCEED the subscription id's random material.
 Capability requirement 7: The deployment MAY declare the string cap PER Execution Contract Input 2.
-Deleted: Capability requirement 8. Execution Contract Conformance 9 owns it.
 Capability requirement 9: The deployment MAY declare the audience cap ONLY IF the audience cap EXCEEDS 0 PER Execution Contract Input 2, the audience size of an event scope counting as a value a record of the atom holds.
 ```
 
@@ -458,8 +389,6 @@ Term now: the deployment's clock reading at the call, as Execution Contract Logi
 
 ## Offers
 
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
-
 Term offer key: key subscription id; carried by subscriptions; calls Read Subscription.
 
 ## Left to others
@@ -468,7 +397,6 @@ Term offer key: key subscription id; carried by subscriptions; calls Read Subscr
 Non-goal 1: The atom MUST NOT fire an event.
 Non-goal 2: The atom MUST NOT match an event to a subscription.
 Non-goal 3: The atom MUST NOT create a notification.
-Deleted: Non-goal 4. Non-goal 3 owns it: the atom fans out to no one, and which pattern does is the app's choice.
 Non-goal 5: The atom MUST NOT deliver a notification.
 Non-goal 6: The atom MUST NOT expand a scope hierarchy.
 Non-goal 7: The atom MUST NOT match a scope pattern.
@@ -478,16 +406,12 @@ Non-goal 10: A deployment needing a time-bounded subscription MUST compose a tem
 Non-goal 11: The atom MUST NOT hold a subscriber's life cycle.
 Non-goal 12: A deployment removing an actor MUST cancel, one by one, each of the actor's active subscriptions whose subscription id the composing pattern recorded, an active subscription whose id is lost staying active (Lost ledger 2, Lost ledger 3).
 Non-goal 13: The atom MUST NOT record who called [Subscribe].
-Deleted: Non-goal 14. Non-goal 13 owns it: the atom attributes no subscription to an actor, and which pattern attests one is the app's choice.
 Non-goal 15: The atom MUST NOT gate [Cancel].
 Non-goal 16: The atom MUST NOT offer a bulk cancel.
 Non-goal 17: The atom MUST NOT record an event's firing history.
-Deleted: Non-goal 18. Non-goal 17 owns it: the atom bounds no retention, and which pattern does is the app's choice.
 ```
 
-NOTE: the owners — the composing pattern (Non-goal 1 through 5, Non-goal 8, Non-goal 9, Non-goal 16; Non-goal 12); the deployment's own operating policy (Lost ledger 4); the composing system (Non-goal 6, Non-goal 7, Composition note 5); a temporal-subscription pattern *(forthcoming)* (Non-goal 10); an Actor Registry *(forthcoming)* (Non-goal 11); an attestation pattern (Non-goal 13, Non-goal 14); the app's permission (Non-goal 15, Cancel capability 3); an event log pattern (Non-goal 17); the app's choice of a retention pattern (Non-goal 18); an event log pattern and a notification pattern (State 8, State 9).
-
-Where the atom breaks down: when the audience cannot be named in advance — a rule evaluated per event rather than a standing interest; when one actor genuinely needs two active subscriptions to one scope through two channels, which is a channel concept the composing pattern carries; and when the composing pattern loses the ids it captured — the subscriptions still active stay active, every audit sees them, and nothing in this atom can cancel them, because [Cancel] takes the id and the atom enumerates none (Lost ledger 1, Lost ledger 3, Lost ledger 4).
+NOTE: the owners — the composing pattern (Non-goal 1 through 5, Non-goal 8, Non-goal 9, Non-goal 16; Non-goal 12); the deployment's own operating policy (Lost ledger 4); the composing system (Non-goal 6, Non-goal 7, Composition note 5); a temporal-subscription pattern *(forthcoming)* (Non-goal 10); an Actor Registry *(forthcoming)* (Non-goal 11); an attestation pattern (Non-goal 13, Non-goal 14); the app's permission (Non-goal 15, Cancel capability 3); [Event Log](./event-log.idd) (Non-goal 17); the app's choice of [Retention Window](./retention-window.idd) (Non-goal 18); [Event Log](./event-log.idd) and a notification pattern (State 8, State 9).
 
 ```
 Composition note 2: A composing pattern MUST call [Subscribers For] when an event fires.
@@ -495,58 +419,71 @@ Composition note 3: A composing pattern MUST record the subscription id at subsc
 Composition note 5: A composing pattern MUST own scope semantics beyond exact match.
 ```
 
-NOTE: watch the deployment's composition note (Execution Contract Conformance 9).
-
-NOTE: composing patterns — A fanout pattern. Forthcoming: Temporal Subscription, Actor Registry.
-
 ## Example
 
-The same atom, three domains, identical mechanic.
+**Setting:** a deployment that declares an audience cap of 2 and no string cap, so 256 code points; the host supplies the subscription ids s1, s2, s3 and on, in the order the subscriptions are made; minute 0 is the first run's instant, and each run that writes says its minute.
 
-### A to-do app — assignment notification
-
-In a to-do app deployment, actors subscribe to assignment events scoped to themselves. `subscribe(dev_d, task:assigned:dev_d) → sub_42`. When manager M assigns a task to dev_d, the composition calls `subscribers_for(task:assigned:dev_d)` — dev_d's [Subscriber Reference] appears in the result; the composition then creates a notification pattern record for dev_d. When dev_d opts out of assignment emails, `cancel(sub_42)` — subsequent [Subscribers For] queries for that scope return an empty list; dev_d receives no further assignment notifications.
-
-### Support queue — escalation alerts
-
-A supervisor subscribes to escalation events for their queue: `subscribe(supervisor_s, escalation:queue-9) → sub_e1`. When a ticket in queue 9 escalates, the composition calls `subscribers_for(escalation:queue-9)` — supervisor_s appears; a notification is created. When a second supervisor takes over queue 9, the first cancels: `cancel(sub_e1)`. Subsequent escalations notify only those with Active subscriptions for that scope.
-
-### Compliance system — policy change broadcast
-
-An administrator issues subscriptions for each compliance officer: `subscribe(officer_a, policy:updated) → sub_p1`, `subscribe(officer_b, policy:updated) → sub_p2`. Each officer holds their own Active subscription. When a policy is updated, `subscribers_for(policy:updated)` returns both officers; one notification is created per officer. An officer who leaves the team has their subscription cancelled; they no longer appear in subsequent fanout queries.
-
-### Rejection path
-
-A developer attempts to subscribe twice to the same scope: `subscribe(dev_d, task:assigned:dev_d) → sub_42`. Then `subscribe(dev_d, task:assigned:dev_d)` → already-subscribed. The second call does not create a second subscription. To refresh the subscription, the developer first calls `cancel(sub_42)`, then `subscribe(dev_d, task:assigned:dev_d) → sub_97`. The cancellation of sub_42 remains in the subscription records; sub_97 is the new active record.
-
-On a deployment that declares an audience cap of 2, a scope `policy:updated` holding active subscriptions for officer_a and officer_b: `subscribe(officer_c, policy:updated)` is rejected as [Scope Full] (Operation 33); once `cancel(sub_p1)` stands officer_a's subscription in cancelled, the same call is accepted, and `subscribers_for(policy:updated)` answers two references, never more than the cap.
-
-### Regulated adversarial scenarios
-
-Three scenarios the subscription records must survive in regulated contexts:
-
-- **Regulator audit — who was subscribed to a scope at a given time.** A compliance auditor asks *"which actors were subscribed to `policy:updated` at the time the policy was updated on 2025-03-14T10:00Z?"* The auditor queries the subscription records for subscriptions where `event_scope = policy:updated` and (`cancelled_at` is absent or `cancelled_at > 2025-03-14T10:00Z`) and `subscribed_at ≤ 2025-03-14T10:00Z`. The subscription records answer provably, from stored fields — [Subscriber Reference], [Event Scope], [Subscription Instant], [Status], [Cancellation Instant]. Invariants 1 and 9 make the timeline reconstruction exact.
-- **Disputed subscription — actor claims they were never subscribed.** Officer_a denies having subscribed to `escalation:queue-9`. The investigator queries the subscription records for subscriptions where `subscriber_ref = officer_a` and `event_scope = escalation:queue-9`. If a record exists with [Subscription Instant] and the actor's reference, Invariant 1 (subscription immutability) is the structural answer: the record was created at that time with that [Subscriber Reference]; it does not change. If no record exists, the database confirms the actor was never subscribed. The subscription records prove which subscriptions named the actor and when; who called [Subscribe] they do not record, and attribution is an attestation pattern's to compose (Non-goal 13, Non-goal 14).
-- **Breach investigation — exposure scope assessment.** A security incident requires identifying all actors who were subscribed to `data:export` at the time of the breach (2025-06-01T03:00Z). The investigator queries subscriptions where `event_scope = data:export` and `subscribed_at ≤ 2025-06-01T03:00Z` and (`cancelled_at` is absent or `cancelled_at > 2025-06-01T03:00Z`). The result set is the exposure scope — every actor who was subscribed to that scope at the instant of the breach (Term active at an instant: a subscription cancelled at exactly that instant was not subscribed at it). Invariant 6 (at-most-one-active) confirms no actor holds more than one active subscription to `data:export` at any commit (Execution Contract Database 8).
-
----
+| Run, in this order | Answer | The subscriptions after |
+|---|---|---|
+| `subscribed("ana", "alerts")` | not-subscribed | none |
+| `subscribers_for("alerts")` | an empty list | none |
+| `read_subscription("s1")` | not-known: no subscription carries the id | none |
+| `subscribe("ana", "alerts")`, minute 1 | s1 | s1: ana, alerts, subscribed minute 1, active |
+| `subscribe("ana", "alerts")`, minute 2 | already-subscribed: ana holds an active subscription to alerts | as before |
+| `subscribed("ana", "alerts")` | subscribed | as before, no write |
+| `subscribe("bo", "alerts")`, minute 3 | s2 | s2: bo, alerts, subscribed minute 3, active |
+| `subscribers_for("alerts")` | ana, bo: earliest subscription first | as before, no write |
+| `subscribe("cy", "news")`, minute 4 | s3 | s3: cy, news, subscribed minute 4, active |
+| `subscribe("bo", "news")`, minute 4 | s4 | s4: bo, news, subscribed minute 4, active |
+| `subscribers_for("news")` | cy, bo: one instant, so the lower subscription id first, and no order of the references themselves | as before, no write |
+| `subscribed("ana", "Alerts")` | not-subscribed: a scope that differs in one letter's case is another scope | as before, no write |
+| `subscribe("ana", "Alerts")`, minute 5 | s5 | s5: ana, Alerts, subscribed minute 5, active |
+| `subscribers_for("Alerts")` | ana | as before, no write |
+| `subscribe("cy", "alerts")`, minute 6 | scope-full: alerts holds ana and bo, as many as the audience cap allows | as before |
+| `subscribe("bo", "alerts")`, minute 6 | already-subscribed: the scope is full too, and the one listed first answers | as before |
+| `subscribe("", "alerts")`, minute 6 | invalid-request: the subscriber reference is blank | as before |
+| `subscribe("   ", "alerts")`, minute 6 | invalid-request: spaces alone are blank | as before |
+| `subscribe("cy", "")`, minute 6 | invalid-request: the event scope is blank | as before |
+| `subscribe(7, "alerts")`, minute 6 | invalid-request: the subscriber reference is no string | as before |
+| `subscribe("cy", 7)`, minute 6 | invalid-request: the event scope is no string | as before |
+| `subscribe(` a subscriber reference of 257 code points `, "alerts")`, minute 6 | invalid-request: over the string cap | as before |
+| `cancel("s1")`, minute 7 | ok | s1: cancelled, cancellation instant minute 7; the rest as before |
+| `subscribed("ana", "alerts")` | not-subscribed: asked right after the cancel | as before, no write |
+| `subscribers_for("alerts")` | bo | as before, no write |
+| `cancel("s1")`, minute 8 | not-active: a cancelled subscription stays cancelled | as before |
+| `subscribe("cy", "alerts")`, minute 9 | s6: alerts has room again once ana's subscription is cancelled | s6: cy, alerts, subscribed minute 9, active |
+| `cancel("s404")`, minute 9 | not-known: no subscription carries the id | as before |
+| `cancel("")`, minute 9 | not-known: the id is blank | as before |
+| `cancel(7)`, minute 9 | not-known: the id is no string | as before |
+| `cancel("s2")`, minute 11 | ok | s2: cancelled, cancellation instant minute 11; the rest as before |
+| `subscribe("ana", "alerts")`, minute 12 | s7: a subscribe after a cancel is a new subscription beside the old one, under a new id | s7: ana, alerts, subscribed minute 12, active; s1 as before |
+| `subscribers_for("alerts")` | cy, ana: earliest subscription first | as before, no write |
+| `subscribed("", "alerts")` | not-subscribed: a blank reference is answered, not refused | as before, no write |
+| `subscribed("ana", 7)` | not-subscribed: an input that is no string matches nothing | as before, no write |
+| `subscribed("ana", ` an event scope of 257 code points `)` | not-subscribed: the reads hold no cap, and one too long matches nothing | as before, no write |
+| `subscribers_for("")` | an empty list | as before, no write |
+| `subscribers_for(7)` | an empty list | as before, no write |
+| `read_subscription("s1")` | s1: ana, alerts, subscribed minute 1, cancelled, cancellation instant minute 7: ana was subscribed from minute 1 up to, not at, minute 7 | as before, no write |
+| `read_subscription("s2")` | s2: bo, alerts, subscribed minute 3, cancelled, cancellation instant minute 11: bo was subscribed to alerts at minute 8, where s1 was already cancelled; no field says who called subscribe | as before, no write |
+| `read_subscription("s7")` | s7: ana, alerts, subscribed minute 12, active, no cancellation instant | as before, no write |
+| `read_subscription("")` | not-known: the id is blank | as before, no write |
+| `read_subscription(7)` | not-known: the id is no string | as before, no write |
+| `subscribe("dee", "billing")`, minute 13, the database refuses the write | storage-failure | as before |
+| `cancel("s6")`, minute 13, the database refuses the write | storage-failure | as before |
+| `subscribed("ana", "alerts")`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-- **Observer pattern** (GoF — the Gang of Four, the four authors of *Design Patterns*) — the canonical object-oriented formulation of the subscriber/publisher relationship. Subscription is the structured-natural-language realization of the Subscriber role: an actor with a named interest in a class of events.
-- **Publish-subscribe** (Birman & Joseph, 1987; subsequently AMQP (Advanced Message Queuing Protocol — the open messaging-middleware standard), Apache Kafka, etc.) — topic-based subscription as the mechanism for decoupling event producers from consumers. Subscription records the consumer-side interest; the composing fanout pattern is the broker.
-- **WebSub** (W3C — World Wide Web Consortium, the web's standards body — Recommendation) — web-native publish-subscribe over HTTP (HyperText Transfer Protocol — the request/response protocol of the web). The subscription resource in WebSub is the web analog of this atom.
-- **XMPP PubSub** (XMPP — the Extensible Messaging and Presence Protocol; XEP-0060, an XMPP Extension Protocol, its publish-subscribe extension) — structured publish-subscribe over XMPP. Subscription nodes are the protocol-level analog.
-- **Daniel Jackson, *The Essence of Software*** — freestanding-atom posture; [Event Scope] as an opaque reference whose semantics are defined by the composing system.
-- **Eiffel's design-by-contract** — preconditions on [Subscribe] and [Cancel]; named rejection reasons.
+- The Gang of Four, *Design Patterns* (the Observer pattern)
+- Birman and Joseph, 1987 (publish-subscribe)
+- The World Wide Web Consortium, WebSub (a Recommendation)
+- XEP-0060, XMPP Publish-Subscribe
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-This atom's acceptance is provable: an external auditor clears it from the subscription records' stored fields, with their committed versions (Execution Contract Generation acceptance 1), and Check 3.2 from a [Subscribers For] call the auditor makes, which writes nothing (Operation 25). The id source's obligations (Identity 6, Identity 7, Capability requirement 6) no stored field carries, and External check 2 answers them.
 
 #### Conformance checks
 
@@ -563,8 +500,6 @@ Check 4.1: An auditor MUST find a fresh subscription id on EVERY re-subscription
 
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -573,17 +508,15 @@ External check 2: An auditor MUST clear from the deployment's own random source 
 
 ### Vocabulary
 
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
-
 Term actors: the atom; the host; the transition; the deployment; a composing pattern (also: a pattern); a business caller; a caller; an actor; a subscriber; an auditor; the database; a subscription; a status.
 
-Term records: subscription — one standing interest, carrying subscription id, subscriber reference, event scope, subscription instant, status and, once withdrawn, cancellation instant.
+Term records: subscription — one standing interest.
 
 Term record verbs: recover, identify, allocate, reuse, draw, carry, stand, stamp, offer, delete, hold, record, answer, interpret, accept, refuse, match, order, write, read, supply, change, move, rest, share, fire, create, deliver, expand, guarantee, expire, cancel, compose, gate, enumerate, reach, own, call, find, reconstruct, declare, precede, clear.
 
 Term value sets: status = active | cancelled.
 
-Term bounds: id entropy (the floor a subscription id's random material is drawn from); string cap; audience cap (the most active subscriptions one event scope holds, 10,000 where a deployment declares none).
+Term bounds: id entropy, string cap, audience cap.
 
 Term cadences: empty.
 
@@ -617,6 +550,7 @@ Term terms: now, subscription, subscription id, subscriber reference, event scop
 [Storage Failure]: #storage-failure
 [Not Known]: #not-known
 [Not Active]: #not-active
+[Subscription]: #subscription
 
 ---
 
@@ -639,6 +573,17 @@ open: none
 ```
 
 ```
+Deleted: Operation 13. Execution Contract Read 4 owns it.
+Deleted: Operation 29. Execution Contract Input 2 owns it.
+Deleted: Operation 12. Bonds Key 19 owns it.
+Deleted: Operation 14. Execution Contract Read 4 owns it.
+Deleted: Operation 23. Execution Contract Read 5 owns it.
+Deleted: Cancel capability 1. Non-goal 15 owns it.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
+Deleted: Capability requirement 8. Execution Contract Conformance 9 owns it.
+Deleted: Non-goal 4. Non-goal 3 owns it.
+Deleted: Non-goal 14. Non-goal 13 owns it.
+Deleted: Non-goal 18. Non-goal 17 owns it.
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
 Deleted: State 6. Invariant 2.2 owns it.
 Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
@@ -646,16 +591,16 @@ Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns i
 Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
 Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
-Deleted: Clock semantics 3. Execution Contract Logic confinement 11 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 11 and Execution Contract Logic confinement 7 own it.
 Deleted: Operation 15. Execution Contract Database 3 owns it.
 Deleted: Operation 21. Term event scope owns it.
 Deleted: Operation 26. Execution Contract Logic confinement 11 owns it.
 Deleted: Operation 27. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 28. Execution Contract Logic confinement 3 owns it.
-  Deleted: Invariant 2.1. State 1 owns it.
-  Deleted: Invariant 3.1. Operation 10 owns it.
-  Deleted: Invariant 3.2. Operation 20 owns it.
-  Deleted: Invariant 8.2. Operation 20 owns it.
+Deleted: Invariant 2.1. State 1 owns it.
+Deleted: Invariant 3.1. Operation 10 owns it.
+Deleted: Invariant 3.2. Operation 20 owns it.
+Deleted: Invariant 8.2. Operation 20 owns it.
 Deleted: Check 5.1. Execution Contract Conformance 9 owns it.
 Deleted: External check 1. Execution Contract Conformance 9 owns it.
 Deleted: Cancel atomicity 1. Execution Contract Database 1 owns it.
@@ -663,7 +608,7 @@ Deleted: Cancel atomicity 2. Execution Contract Database 1 and Execution Contrac
 Deleted: Cancel atomicity 3. Execution Contract Database 1 and Execution Contract Database 3 own it.
 Deleted: Pair race 1. Execution Contract Database 1 and Execution Contract Database 2 own it.
 Deleted: Pair race 2. Execution Contract Database 2 owns it.
-Deleted: Pair race 3. Execution Contract Database 2 owns it: the pair check and the write are one transaction, and the atom names no rule left for a uniqueness constraint to discharge.
+Deleted: Pair race 3. Execution Contract Database 2 owns it.
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
 Deleted: Composition note 3a. Lost ledger 2 owns it.
 Deleted: Composition note 3b. Lost ledger 3 owns it.

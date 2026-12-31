@@ -156,7 +156,7 @@ class BondTest(unittest.TestCase):
         self.write("key-needer", atom("Key Needer", "Term need key: key invocation id; pairs marker record.\n"))
         self.assertEqual(self.codes(), [])
 
-    # unit `bonds: on end` (Scott 2026-11-25 10:48 AM Central): a key offer's ends and a key need's on end name only
+    # unit `bonds: on end`: a key offer's ends and a key need's on end name only
     # their own atom's actions; the on end action takes one input, the deleted parent key
     ON_END_BONDS = BONDS.replace("Term key need fields: key, the value; pairs, the records.",
                                  "Term key need fields: key, the value; pairs, the records; on end, the action.").replace(
@@ -281,8 +281,8 @@ class BondTest(unittest.TestCase):
         self.assertNotIn("B-app-instance", check.ADVISORY)
 
     def test_a_bond_instance_names_the_atom_instance_it_settles(self):
-        # unit `app: lists keep the person's order, a new list at the bottom` (Scott 2026-12-08 3:48 PM Central, shape
-        # A): an app that lists an atom twice names each instance (bonds.md Term atom instance, Term instance name),
+        # unit `app: lists keep the person's order, a new list at the bottom`: an app that lists an atom twice names
+        # each instance (bonds.md Term atom instance, Term instance name),
         # and a bond instance names the instance whose need it settles (Term bond instance and its form NOTE)
         (self.root / "library" / "apps" / "pair").mkdir(parents=True)
         app = self.root / "library" / "apps" / "pair" / "index.md"
@@ -434,7 +434,7 @@ class BondTest(unittest.TestCase):
         self.assertFalse(check.bond_meets(need, short, words, types))
         self.assertEqual(self.codes(), [])
 
-    # unit `bonds: the follow-up bond kind, accept grants first` (Scott 2026-11-27 11:17 AM Central): one atom's action,
+    # unit `bonds: the follow-up bond kind, accept grants first`: one atom's action,
     # answering a named answer, is followed by another atom's action fed from the answer, in the app's action
     FOLLOW_BONDS = BONDS + """
 Term follow-up need fields: runs, the action; takes, the values.
@@ -520,7 +520,7 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.assertFalse(check.bond_meets(dict(need, fields=dict(need["fields"], takes=["actor id", "session duration"])),
                                           offer, words, types))
 
-    # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central): a kind type
+    # unit `vocabulary: every reference gets a kind — item and party`: a kind type
     # narrows opaque, so a key need of a kind meets a word of that kind alone, and a need of opaque still meets it
     def test_a_kind_type_narrows_opaque(self):
         (self.root / "library" / "shared-vocabulary.md").write_text(
@@ -555,7 +555,7 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.assertEqual(self.codes(), [])
 
     def test_a_key_offer_naming_no_existence_read_gates(self):
-        # unit `atoms: every key offer names its existence check` (Scott 2026-11-27): Key 26 is a gate finding where
+        # unit `atoms: every key offer names its existence check`: Key 26 is a gate finding where
         # the bonds page gives the key offer its calls field
         (self.root / "library" / "bonds.md").write_text(
             BONDS.replace("Term key offer fields: key, the value; carried by, the records.",
@@ -570,7 +570,7 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.assertNotIn("B-key-read", self.codes())
 
     def test_the_field_table_holds_every_field_term_and_the_gates_kinds(self):
-        # unit `bonds: the prose cut to what a rule cannot say` (2026-12-10, GLM's plan item 4): bonds.md gives each
+        # unit `bonds: the prose cut to what a rule cannot say` (2026-12-10): bonds.md gives each
         # field's kind in one table; every field a fields Term names stands in the table on that side, every table row
         # names a field some fields Term names, and the table's typed and typed list rows are the gate's own constants
         root = Path(HERE).parents[1]

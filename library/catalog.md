@@ -14,43 +14,43 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Atoms
 
-**[Actor Identity](./atoms/actor-identity.idd)** (795 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
+**[Actor Identity](./atoms/actor-identity.idd)** *(also known as a signed attestation, a non-repudiation record, an authorization proof, an audit attribution)* (858 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
 
 - Mints actor id, attestation id. Offers key actor id; key attestation id.
 
-**[Approval Step](./atoms/approval-step.idd)** (951 lines). Approval Step records a single authorization gate.
+**[Approval Step](./atoms/approval-step.idd)** *(also known as an approval gate, a sign-off, an authorization step, a review gate)* (952 lines). Approval Step records a single authorization gate.
 
 - Mints step id. Needs key actor id. Offers key step id.
 
-**[Assignment](./atoms/assignment.idd)** (760 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
+**[Assignment](./atoms/assignment.idd)** *(also known as a work assignment, a responsibility binding, a task owner, an owner of record)* (768 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
 
 - Mints assignment id. Needs key item; key actor id; journal assignment events. Offers key assignment id.
 
-**[Calendar Time](./atoms/calendar-time.idd)** (938 lines). Calendar Time says what a date and a time of day mean in a place.
+**[Calendar Time](./atoms/calendar-time.idd)** *(also known as a time zone, a local date, a calendar setting, a date in a place)* (941 lines). Calendar Time says what a date and a time of day mean in a place.
 
 - Mints place id. Offers key place id.
 
-**[Capability](./atoms/capability.idd)** (1024 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
+**[Capability](./atoms/capability.idd)** *(also known as a one-use link, a magic link, a bearer token, an authorization code)* (1119 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
-**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1244 lines). Capacity Constraint Enforcement holds one number against another.
+**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1249 lines). Capacity Constraint Enforcement holds one number against another.
 
 - Mints pool id. Needs journal pool events. Offers key pool id.
 
-**[Cart](./atoms/cart.idd)** (731 lines). Cart is a shopping cart: it holds what a person means to buy, one line per item, each line saying how many of the item and the price it had when it was added, and it adds the lines up to a total.
+**[Cart](./atoms/cart.idd)** (628 lines). Cart is a shopping cart, a basket or an open tab: it holds what a person means to buy, one line per item with how many of it and the price it had when it was added, and adds the lines up to a total.
 
 - Mints cart id, line id. Offers key cart id; key line id.
 
-**[Category](./atoms/category.idd)** (811 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category.
+**[Category](./atoms/category.idd)** (693 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category, as a forum files its posts under boards, a shop its products under departments and a help center its articles under sections.
 
 - Mints category id. Needs key item. Offers key category id.
 
-**[Comment](./atoms/comment.idd)** (564 lines). Comment lets people answer an item in their own words (a post, a product, a photo) and answer each other, so the comments on an item form a tree of replies.
+**[Comment](./atoms/comment.idd)** (565 lines). Comment lets people answer an item in their own words (a post, a product, a photo) and answer each other, so the comments on an item form a tree of replies.
 
 - Mints comment id. Needs key actor id; key item. Offers key comment id.
 
-**[Communication](./atoms/communication.idd)** (795 lines). Communication keeps the history of exchanges between a business and people outside the business: a phone call, an email, a meeting, a message, a letter or a visit.
+**[Communication](./atoms/communication.idd)** (796 lines). Communication keeps the history of exchanges between a business and people outside the business: a phone call, an email, a meeting, a message, a letter or a visit.
 
 - Mints communication id. Offers key communication id.
 
@@ -58,7 +58,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints saga id. Offers key saga id.
 
-**[Condition Register](./atoms/condition-register.idd)** (796 lines). Condition Register keeps the permanent record of what a background run observed.
+**[Condition Register](./atoms/condition-register.idd)** (768 lines). Condition Register keeps the permanent record of what a background run observed.
 
 - Mints standing id. Offers key standing id.
 
@@ -70,23 +70,23 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs outcome.
 
-**[Credential](./atoms/credential.idd)** (1081 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
+**[Credential](./atoms/credential.idd)** *(also known as a login, a password record, a sign-in credential, an access key)* (1176 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify; follow-up Verify.
 
-**[Delegation](./atoms/delegation.idd)** (685 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it.
+**[Delegation](./atoms/delegation.idd)** *(also known as an access delegation, an assistant's permission, an on-behalf-of grant)* (773 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it: an assistant or a connected app, known by the credential it signs in with, holds one scope the app offers, and the person sees the clients they have connected and takes any of them back.
 
 - Mints delegation id. Needs key actor id; key credential id; key capability id. Offers key delegation id.
 
-**[Deletion Record](./atoms/deletion-record.idd)** (595 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
+**[Deletion Record](./atoms/deletion-record.idd)** *(also known as an erasure record, a deletion receipt, a right-to-erasure record, a data destruction log)* (598 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
 
 - No bond lines yet.
 
-**[Dropped Connection](./atoms/dropped-connection.idd)** (231 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call (at the top of the main region of the page where the control is the header action) or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
+**[Dropped Connection](./atoms/dropped-connection.idd)** *(also known as an offline message, a lost connection, a network error notice, a retry notice)* (233 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call (at the top of the main region of the page where the control is the header action) or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
 
 - Offers outcome.
 
-**[Due Date](./atoms/due-date.idd)** (388 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
+**[Due Date](./atoms/due-date.idd)** *(also known as a deadline, a due day, a target date, a cutoff date)* (390 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
 
 - Needs key item.
 
@@ -98,7 +98,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints invocation id. Needs lock lock key; journal closing record, intent record; seal. Offers key invocation id.
 
-**[Erasable Content](./atoms/erasable-content.idd)** (422 lines). Erasable Content keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept.
+**[Erasable Content](./atoms/erasable-content.idd)** (413 lines). Erasable Content keeps the content of an event apart from the event, so the content can be erased while the event stands: once [Erase Content] commits for an event, a read of its content that finds a kept content answers erased, with the instant, and before that a read that finds one answers the content as it was kept.
 
 - Needs key event id.
 
@@ -106,27 +106,27 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock lock key; key invocation id; journal closing record.
 
-**[Event Log](./atoms/event-log.idd)** (588 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
+**[Event Log](./atoms/event-log.idd)** *(also known as an audit log, an activity log, an event stream, an append-only journal)* (592 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
 - Mints event id. Offers journal; key event id; follow-up Append.
 
-**[Event Type](./atoms/event-type.idd)** (623 lines). Event Type keeps the kinds of booking a business offers, such as a clinic's new patient visit or a salon's haircut, each with the terms a new booking of it is made under: a name, a length, a buffer before and a buffer after, a slot interval that start times fall on, a capacity of bookings one start takes, whether it stands open or retired, a minimum notice a booking must be made by, the days ahead a booking may be made, and whether a booking waits for approval.
+**[Event Type](./atoms/event-type.idd)** (627 lines). Event Type keeps the kinds of booking a business offers, such as a clinic's new patient visit or a salon's haircut, each with the terms a new booking of it is made under: a name, a length, a buffer before and a buffer after, a slot interval that start times fall on, a capacity of bookings one start takes, whether it stands open or retired, a minimum notice a booking must be made by, the days ahead a booking may be made, and whether a booking waits for approval.
 
 - Mints event type id. Offers key event type id.
 
-**[Favorite](./atoms/favorite.idd)** (487 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
+**[Favorite](./atoms/favorite.idd)** (460 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
 - Needs key actor id; key item.
 
-**[Gift Card](./atoms/gift-card.idd)** (600 lines). Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
+**[Gift Card](./atoms/gift-card.idd)** (528 lines). Gift Card is a store gift card: a card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
 
 - No bond lines yet.
 
-**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (479 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key (a code the caller sends so that a call it repeats can be told from a new one), and gives that same result to every later call on the key with the same request digest (a fingerprint of what the call asks, Capability requirement 3 naming what it covers, so that a changed call is told from a repeat), until the memo end has passed, the instant the keep set one memo window (the length of time a result is given again) after the keep.
+**[Idempotency Result Memo](./atoms/idempotency-result-memo.idd)** (480 lines). Idempotency Result Memo keeps the result an app's action gave to a call carrying an idempotency key (a code the caller sends so that a call it repeats can be told from a new one), and gives that same result to every later call on the key with the same request digest (a fingerprint of what the call asks, Capability requirement 3 naming what it covers, so that a changed call is told from a repeat), until the memo end has passed, the instant the keep set one memo window (the length of time a result is given again) after the keep.
 
 - Mints memo id. Offers key memo id.
 
-**[Invitation](./atoms/invitation.idd)** (989 lines). Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?*
+**[Invitation](./atoms/invitation.idd)** *(also known as an invite, an invitation link, a sharing invite, a membership invitation)* (989 lines). Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?*
 
 - Mints invitation id. Needs key list id; key actor id; journal invitation events. Offers key invitation id; follow-up Accept.
 
@@ -134,11 +134,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Offers lock opaque.
 
-**[Legal Hold](./atoms/legal-hold.idd)** (814 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
+**[Legal Hold](./atoms/legal-hold.idd)** (739 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
 
 - Mints hold id. Needs key actor id. Offers key hold id.
 
-**[List](./atoms/list.idd)** (395 lines). List holds a name, an author and an id for each list an app makes, such as a shopping list or a reading list: make a list, rename it, delete it, read it.
+**[List](./atoms/list.idd)** *(also known as a to-do list, a task list, a checklist, a project list)* (395 lines). List holds a name, an author and an id for each list an app makes, such as a shopping list or a reading list: make a list, rename it, delete it, read it.
 
 - Mints list id. Needs key actor id. Offers key list id.
 
@@ -146,11 +146,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints order id. Needs key actor id; journal order events. Offers key order id.
 
-**[Message Delivery](./atoms/message-delivery.idd)** (680 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
+**[Message Delivery](./atoms/message-delivery.idd)** (688 lines). Message Delivery keeps each message an app owes to a receiver until it ends, and keeps a receiver's messages in order: a delivery is put in a queue, the app's name for one ordered line (one envelope's messages to one receiver), and only the first pending delivery of a queue, its head, is ever tried.
 
 - Mints delivery id. Offers key delivery id.
 
-**[Moderation](./atoms/moderation.idd)** (632 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
+**[Moderation](./atoms/moderation.idd)** (575 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
 
 - No bond lines yet.
 
@@ -162,39 +162,39 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints preference id. Needs key actor id. Offers key preference id.
 
-**[Notification](./atoms/notification.idd)** (779 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
+**[Notification](./atoms/notification.idd)** *(also known as an alert, a mailed-link record, a sent-message record, a notice)* (778 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
 
 - Mints notification id. Needs key party. Offers key notification id.
 
-**[Observation](./atoms/observation.idd)** (909 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
+**[Observation](./atoms/observation.idd)** *(also known as a reading, a charted measurement, a result record)* (910 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
-**[Open Time](./atoms/open-time.idd)** (491 lines). Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the subject's spans standing there, the new one counted, would number more than the smallest limit among them.
+**[Open Time](./atoms/open-time.idd)** (489 lines). Open Time keeps the spans of time taken from a subject, such as a practitioner, a room or a device, and refuses a take that would crowd an instant: each span carries a limit, the most spans that may cover one instant with it, and a take is refused where, at some instant it covers, the subject's spans standing there, the new one counted, would number more than the smallest limit among them.
 
 - Mints span id. Needs key opaque. Offers key span id.
 
-**[Ordering](./atoms/ordering.idd)** (457 lines). Ordering keeps the sequence of one holder's items, named by a sequence key the app supplies, such as one list's tasks or one person's lists: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
+**[Ordering](./atoms/ordering.idd)** *(also known as a ranking, a priority order, a sort order, a sequence of items)* (461 lines). Ordering keeps the sequence of one holder's items, named by a sequence key the app supplies, such as one list's tasks or one person's lists: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
 
 - Needs key item; key opaque.
 
-**[Owed Record](./atoms/owed-record.idd)** (737 lines). Owed Record keeps the durable record that something is owed.
+**[Owed Record](./atoms/owed-record.idd)** (692 lines). Owed Record keeps the durable record that something is owed: a write still to be made, such as an audit record to land, an approval to close or a final entry to replace a provisional one.
 
 - Mints owed id. Offers key owed id.
 
-**[Parent Link](./atoms/parent-link.idd)** (370 lines). Parent Link keeps which item stands under which, such as a subtask under its task: each item has one parent or none, and no item ever stands under itself or under one of its own children, however far down.
+**[Parent Link](./atoms/parent-link.idd)** (371 lines). Parent Link keeps which item stands under which, such as a subtask under its task: each item has one parent or none, and no item ever stands under itself or under one of its own children, however far down.
 
 - Needs key item.
 
-**[Party Identity](./atoms/party-identity.idd)** (1027 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
+**[Party Identity](./atoms/party-identity.idd)** (1034 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
-**[Permissions](./atoms/permissions.idd)** (716 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
+**[Permissions](./atoms/permissions.idd)** *(also known as an access grant, access rights, access control, an authorization)* (731 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
 
 - Mints grant id. Needs key actor id; follow-up Grant. Offers permission opaque; key grant id.
 
-**[Post](./atoms/post.idd)** (531 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
+**[Post](./atoms/post.idd)** (532 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
 
 - No bond lines yet.
 
@@ -202,51 +202,51 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints product id, variant id. Offers key product id; key variant id.
 
-**[Profile](./atoms/profile.idd)** (514 lines). Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by.
+**[Profile](./atoms/profile.idd)** *(also known as a user profile, an account, a member profile, a user record)* (517 lines). Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by.
 
 - Needs key actor id.
 
-**[Provenance](./atoms/provenance.idd)** (1023 lines). Provenance answers one question: who has held this artifact, in what order, from intake to disposition.
+**[Provenance](./atoms/provenance.idd)** (1035 lines). Provenance answers one question: who has held this artifact, in what order, from intake to disposition.
 
 - Mints chain id. Needs key actor id. Offers key chain id.
 
-**[Provisional Commitment](./atoms/provisional-commitment.idd)** (870 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
+**[Provisional Commitment](./atoms/provisional-commitment.idd)** *(also known as a hold, a reservation, a tentative reservation, a two-phase reservation)* (806 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
 
 - Mints commitment id. Needs key actor id; journal commitment events. Offers key commitment id.
 
-**[Punch Card](./atoms/punch-card.idd)** (540 lines). Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item.
+**[Punch Card](./atoms/punch-card.idd)** (497 lines). Punch Card is a shop's punch card, a stamp card: it collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item.
 
 - No bond lines yet.
 
-**[Quorum](./atoms/quorum.idd)** (502 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
+**[Quorum](./atoms/quorum.idd)** (511 lines). Quorum counts how many of a named set of people agree, and answers whether enough have: a quorum is opened with its members and its threshold, the number of them who must agree, and each member then agrees or declines once.
 
 - Mints quorum id. Needs key actor id. Offers key quorum id.
 
-**[Rate Limit](./atoms/rate-limit.idd)** (373 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token, and one token comes back for each refill interval that passes, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
+**[Rate Limit](./atoms/rate-limit.idd)** (374 lines). Rate Limit keeps one token bucket for each source and answers whether a call from that source is admitted now: a full bucket admits up to the burst size of calls at once, each admitted call takes one token, and one token comes back for each refill interval that passes, and a call that finds no token is answered limited, with the instant from which a call would be admitted.
 
 - No bond lines yet.
 
-**[Reaction](./atoms/reaction.idd)** (629 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
+**[Reaction](./atoms/reaction.idd)** *(also known as an emoji reaction, a like, a thumbs-up)* (627 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
 
 - Needs key actor id; key item.
 
-**[Recurrence](./atoms/recurrence.idd)** (870 lines). Recurrence says which dates a repeating series falls on.
+**[Recurrence](./atoms/recurrence.idd)** (871 lines). Recurrence says which dates a repeating series falls on.
 
 - Mints series id. Offers key series id.
 
-**[Registered Client](./atoms/registered-client.idd)** (468 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
+**[Registered Client](./atoms/registered-client.idd)** *(also known as a client registration, a registered client record, a connected app, a client id)* (471 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
 
 - Mints client id. Needs key actor id. Offers key client id.
 
-**[Restorable Delete](./atoms/restorable-delete.idd)** (550 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
+**[Restorable Delete](./atoms/restorable-delete.idd)** (499 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
 
 - No bond lines yet.
 
-**[Retention Window](./atoms/retention-window.idd)** (924 lines). Retention Window records each obligation to keep a record for a minimum period, under the retention policy that sets it, and refuses to end that obligation before the period is up.
+**[Retention Window](./atoms/retention-window.idd)** (922 lines). Retention Window records each obligation to keep a record for a minimum period, under the retention policy that sets it, and refuses to end that obligation before the period is up.
 
 - Mints retention id. Needs follow-up Place Under Retention. Offers key retention id.
 
-**[Role](./atoms/role.idd)** (644 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
+**[Role](./atoms/role.idd)** (581 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
 
 - Mints holding id. Offers key holding id.
 
@@ -254,31 +254,31 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock opaque; journal log record; seal.
 
-**[Selective Disclosure](./atoms/selective-disclosure.idd)** (675 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
+**[Selective Disclosure](./atoms/selective-disclosure.idd)** *(also known as a disclosure log, an accounting of disclosures, a data-sharing register)* (675 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
 
 - Mints disclosure id. Offers key disclosure id.
 
-**[Session](./atoms/session.idd)** (970 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
+**[Session](./atoms/session.idd)** *(also known as a login session, an authenticated session, an access token, a session ticket)* (971 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
-**[Shipping Option](./atoms/shipping-option.idd)** (639 lines). Shipping Option keeps a shop's ways of shipping and where each may go: a shipping zone is a named set of shipping regions, each a country or a part of one, such as a state or a province, a shipping option is a named way of shipping, such as Standard or Express, that serves one zone, and an option is listed for a destination only when the option's zone holds one of the destination's shipping regions.
+**[Shipping Option](./atoms/shipping-option.idd)** (656 lines). Shipping Option keeps a shop's ways of shipping and where each may go: a shipping zone is a named set of shipping regions, each a country or a part of one, such as a state or a province, a shipping option is a named way of shipping, such as Standard or Express, that serves one zone, and an option is listed for a destination only when the option's zone holds one of the destination's shipping regions.
 
 - Mints shipping option id, shipping zone id. Offers key shipping option id; key shipping zone id.
 
-**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (494 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it, or until an [Unlock] takes its tally out.
+**[Sign-in Attempts](./atoms/sign-in-attempts.idd)** (485 lines). Sign-in Attempts counts a principal's failed sign-ins for each credential type and answers whether that pair is locked: once the count reaches the attempt limit inside one attempt span, the pair stays locked for one full attempt span from the failure that reached it, or until an [Unlock] takes its tally out.
 
 - Needs key actor id; follow-up Count Failure.
 
-**[Signing Key Ring](./atoms/signing-key-ring.idd)** (460 lines). Signing Key Ring keeps, for each ring of signing keys an app names, which key signs now and which keys that stepped back may still check what they signed.
+**[Signing Key Ring](./atoms/signing-key-ring.idd)** (461 lines). Signing Key Ring keeps, for each ring of signing keys an app names, which key signs now and which keys that stepped back may still check what they signed.
 
 - No bond lines yet.
 
-**[State Machine](./atoms/state-machine.idd)** (1017 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
+**[State Machine](./atoms/state-machine.idd)** *(also known as a workflow instance, a process instance, a declared finite state machine)* (1017 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
 
 - Mints workflow id. Needs key actor id; journal workflow events. Offers key workflow id.
 
-**[Subscription](./atoms/subscription.idd)** (685 lines). Subscription records who wants to be told about what.
+**[Subscription](./atoms/subscription.idd)** (630 lines). Subscription records who wants to be told about what.
 
 - Mints subscription id. Offers key subscription id.
 
@@ -290,27 +290,27 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock lock key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
 
-**[Tag](./atoms/tag.idd)** (487 lines). Tag lets a business keep a flat list of named tags (clay, cover-crops, beginners) and put several on one item, so the item is found through any of them.
+**[Tag](./atoms/tag.idd)** (489 lines). Tag lets a business keep a flat list of named tags (clay, cover-crops, beginners) and put several on one item, so the item is found through any of them.
 
 - Mints tag id. Needs key item. Offers key tag id.
 
-**[Tamper Evidence](./atoms/tamper-evidence.idd)** (821 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
+**[Tamper Evidence](./atoms/tamper-evidence.idd)** (820 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 
 - Mints evidence id. Offers key evidence id; seal.
 
-**[Task Relation](./atoms/task-relation.idd)** (394 lines). Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends.
+**[Task Relation](./atoms/task-relation.idd)** (395 lines). Task Relation keeps the relations between two items, such as two tasks: a relation of one kind from one item to another, such as blocking, reads from the other item as the kind's opposite, blocked by, and a kind that is its own opposite, related to, reads the same from both ends.
 
 - Needs key item.
 
-**[Task](./atoms/task.idd)** (1001 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
+**[Task](./atoms/task.idd)** *(also known as a to-do, a to-do item, a work item, an action item)* (1024 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
 
 - Mints task id. Needs key list id; key actor id; journal task events. Offers key task id.
 
-**[Tenure](./atoms/tenure.idd)** (778 lines). Tenure records who holds which role in what, and since when: a person, a role such as buyer, billing contact or account manager, the thing the role is held in — a customer, a deal, a club — a start date, and an end date once the tenure ends.
+**[Tenure](./atoms/tenure.idd)** (700 lines). Tenure records who holds which role in what, and since when: a person, a role such as buyer, billing contact or account manager, the thing the role is held in — a customer, a deal, a club — a start date, and an end date once the tenure ends.
 
 - Mints tenure id. Offers key tenure id.
 
-**[Waitlist](./atoms/waitlist.idd)** (784 lines). Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns.
+**[Waitlist](./atoms/waitlist.idd)** (706 lines). Waitlist keeps people in line, first come, first served, for something with no room left: a full class, an earlier appointment, a sold-out item waiting on returns.
 
 - Mints spot id, waitlist id. Offers key waitlist id; key spot id.
 

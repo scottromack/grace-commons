@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Every value fits the limit of the place it is stored (Execution Contract Input 7; unit `contract: the standards
-named once, and one limit rule`, Scott 2026-12-22): check.py's limit_findings reads an app's atoms, their key need and
+named once, and one limit rule`): check.py's limit_findings reads an app's atoms, their key need and
 offer lines and the caps their pages state, and finds an id the offering atom lets run longer than the needing atom
 holds it. The planted failure: the needing atom's cap below the offering atom's."""
 import os

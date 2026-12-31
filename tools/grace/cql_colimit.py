@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """tools/grace/cql_colimit.py — an app as a CQL schema colimit over its atoms and the shared vocabulary.
 
-Unit `proof: Shared Todo as a CQL colimit — the solo half` (Scott, 2026-12-08 1:24 PM Central, "Yes"). The question
+Unit `proof: Shared Todo as a CQL colimit — the solo half`. The question
 it asks of category theory: if each atom is a schema and the shared vocabulary is the schema they share, does the
 colimit of that diagram glue the atoms where the bonds say they join? derive_bonds.py is the answer key.
 
 What it prints, and nothing written by hand, written as CQL's own colimit examples write one (FinanceColim1 most
 nearly: several source schemas, one `quotient`, an entity equation per overlap; unit `proof: the colimit is written as
-CQL's own examples write it`, Scott 2026-12-22):
+CQL's own examples write it`):
   - a head comment saying what an atom is, what a bond is and what the colimit shows;
   - one schema per atom instance on CQL's built-in `sql` typeside (as PharmaColim2): its records as entities and
     their fields as attributes of their base types (lower_types.py, which reads the page through resolve.py's lexicon
@@ -71,7 +71,7 @@ import resolve  # noqa: E402
 
 CQL_DIR = HERE.parent / "cql"
 KINDS = ("item", "party", "opaque")
-# unit `tooling: no Java run takes the window focus` (Scott 2026-12-08 10:03 PM Central): no Dock icon, no focus
+# unit `tooling: no Java run takes the window focus`: no Dock icon, no focus
 JAVA_HEADLESS = ["-Djava.awt.headless=true", "-Dapple.awt.UIElement=true"]
 STATED = ("key", "journal")          # the bond kinds a schema can state: a reference, a journal of records
 BASE = {"string": "String", "binary": "Binary", "instant": "Timestamp"}   # CQL's built-in sql typeside
@@ -418,8 +418,8 @@ def vocabulary_offers(need: dict, offers: list[dict], kinds_of) -> list[dict]:
 
 
 def glue_kind_needs(page: Path, needs: list[dict], offers: list[dict], fns: list, glues: list, notes: list) -> None:
-    """Glue each kind need to the id word of the one offer that serves it, so the colimit itself states it (Scott
-    2026-12-21 8:08 AM Central, "let's get it to those 2 left"; council escalations 14:08Z and 14:27Z): the offer the page's `Bond
+    """Glue each kind need to the id word of the one offer that serves it, so the colimit itself states it: the offer the page's
+    `Bond
     instance` line names for an ambiguous need (bonds.md Bond 7), or, where the kind reaches one offer alone, that
     offer (Bond 8; an exact need takes no bond instance, Bond 4). The need's referent is glued to the offer's id word,
     never to the kind word, so no two records of the kind are identified. An ambiguous need no line settles stays
@@ -592,8 +592,8 @@ def extras(b: dict, maps: dict) -> list[str]:
             for e, os_ in by.items() if e and len({o["instance"] for o in os_}) > 1]
 
 
-# Follow-up bonds as rules over history rows (unit `proof: follow-up bonds as rules over history rows in CQL`, Scott
-# 2026-12-08 8:45 PM Central: "can't we just fast forward time and continue play?"). A follow-up is stated as an
+# Follow-up bonds as rules over history rows (unit `proof: follow-up bonds as rules over history rows in CQL`). A
+# follow-up is stated as an
 # embedded dependency over the journals: for every row of the leading act, a row of the following act exists with
 # the same carried values, recorded no earlier in the journal's order. It is stated only where the pages declare
 # what that needs; each fact a bond lacks is named. With --assume-rows the missing facts are assumed, named, and the
@@ -695,7 +695,7 @@ def follow_ups(page: Path, root: Path, derived: dict, assume: bool, out_dir: Pat
 
 
 # Follow-up bonds as two queries on the store (unit `proof: Shared Todo's follow-ups checked as front/back queries on
-# the store`, Ryan Wisnesky and Scott 2026-12-21 18:10Z): a rule "for every A there is a B" holds in a database exactly
+# the store`): a rule "for every A there is a B" holds in a database exactly
 # when two conjunctive queries agree, front = back, run as plain SQL; no chase. Both are read off the two lines: the
 # A row is a version of the offer atom's table whose state is the offer's answer, carrying the answer's fields in the
 # line's order (Bonds Follow-up 2); the B row a version of the need atom's table whose first inputs of the run action

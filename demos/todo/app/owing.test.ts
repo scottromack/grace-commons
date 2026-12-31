@@ -10,7 +10,7 @@ import { act, ATOMS, TABLES } from "./app.js";
 import { follows } from "./gen/shared_todo_owed.js";
 import { type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
-import { end, fresh } from "../store/fixtures.js";
+import { end, shared } from "../store/fixtures.js";
 
 after(end);
 let ids = 0;
@@ -41,7 +41,8 @@ const signUp = async (s: Store, email: string, name: string) => {
     { "actor id": link.actorId, "link token": link.token, email, password: `${name} pass phrase long`, "user name": name }));
   return { session: issued.value.sessionTokenDigest, actor: link.actorId, email, password: `${name} pass phrase long` };
 };
-const store = async (): Promise<Store> => { const s = fresh(); for (const t of TABLES) await s.declare(t); return s; };
+// one set of tables for the file, declared once and emptied by each test (unit `tests: the hand tests of the to-do app on XTDB share the one set of tables too`)
+const store = async (): Promise<Store> => shared(TABLES);
 
 test("the page owes checks of two follow-ups, and the adapter hands the runner each one", () => {
   // the owed table is printed from the bond lines: the test reads what it expects from it, so a page that owes more is tested

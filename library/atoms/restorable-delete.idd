@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item. An accidental delete is undone by one restore, and a final delete is always a separate act. Restorable Delete records where each item stands — present, deleted or purged — and answers which deleted items are past their window, so a nightly job can purge them. Who may delete or restore, hiding a deleted item from readers, destroying the item's stored copies, and a legal hold that forbids destruction each belong to another pattern, which is why one restorable delete serves a forum's posts, a shop's products and a team's files alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-People delete by mistake, and businesses need some deletes to be final. This atom holds both. Three decisions carry the weight. Purge is refused on an item standing present, so nothing is made final in one slip. The restore window is fixed when the item is deleted, so a reader can always tell a person how long they have, and a restore past the window is refused rather than silently honoured. And the atom keeps only where an item stands: the item's own record is another pattern's, the database's history keeps every earlier version of the item, and destroying those versions is a separate pattern's job, with Deletion Record recording that a lawful destruction happened. An item with no delete recorded on it stands present, so nothing is written for the many items never deleted. Taken in from the Massachusetts Institute of Technology's sync-engine Trashing concept (Daniel Jackson's group). Its spec names the normal state "kept" while its actions say "active"; here the one word is present.
-
-</details>
+Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item. An accidental delete is undone by one restore, and a final delete is always a separate act; other names for it are a soft delete, a trash and a recycle bin. It records where each item stands, present, deleted or purged, and answers which deleted items are past their window, so a nightly job can purge them. Who may delete or restore, hiding a deleted item from readers, destroying the item's stored copies and a legal hold belong to other patterns, so one restorable delete serves a forum's posts, a shop's products and a team's files alike.
 
 ## What it keeps
 
@@ -31,15 +24,11 @@ Term deletion: the record of where one deleted item stands, kept from the item's
 
 #### Deletion
 
-Recorded by the item's first [Delete], moved by [Restore], [Purge] and a [Delete] that stands a restored item deleted again; never removed by the atom.
-
 Kind: Type
 
 Term item reference: the string naming an item, such as a post, a product or a file, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Item Reference
-
-Stored as supplied and compared codepoint for codepoint.
 
 Kind:       Field
 Field of:   Deletion
@@ -47,15 +36,11 @@ Projection: item_reference
 
 ```
 Identity 1: The atom MUST identify a deletion by the deletion's item reference.
-Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term status: where an item stands, present, deleted or purged — the [Status].
 
 #### Status
-
-Holds [Present], [Deleted] or [Purged].
 
 Kind:       Field
 Field of:   Deletion
@@ -65,8 +50,6 @@ Term present: the status of an item readers may see — [Present]; an item with 
 
 #### Present
 
-[Restore] stands a deleted item back in it; an item never deleted stands in it without a record.
-
 Kind:       Member
 Member of:  the status
 Projection: present
@@ -74,8 +57,6 @@ Projection: present
 Term deleted: the status of an item marked deleted, restorable until its restore deadline passes — [Deleted].
 
 #### Deleted
-
-Stood by [Delete].
 
 Kind:       Member
 Member of:  the status
@@ -85,8 +66,6 @@ Term purged: the status of an item deleted for good — [Purged]; final.
 
 #### Purged
 
-Stood by [Purge]; never changed.
-
 Kind:       Member
 Member of:  the status
 Projection: purged
@@ -95,8 +74,6 @@ Term deleted instant: the instant of the latest [Delete] call that stood the ite
 
 #### Deleted Instant
 
-Stamped from the injected now.
-
 Kind:       Field
 Field of:   Deletion
 Projection: deleted_instant
@@ -104,8 +81,6 @@ Projection: deleted_instant
 Term restore deadline: `(deleted_instant + restore_window)` — the [Restore Deadline] (Execution Contract Logic confinement 9).
 
 #### Restore Deadline
-
-A [Restore] later than it is refused.
 
 Kind:       Field
 Field of:   Deletion
@@ -137,13 +112,8 @@ Term stands purged: an item stands purged where the item's deletion's status EQU
 ```
 Operation 1: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN a writing action MUST answer invalid-item-reference.
 Operation 15: A writing action MUST answer ok.
-Deleted: Operation 20. Execution Contract Primitive 1 owns it.
 Operation 21: IF the item reference is malformed THEN a writing action MUST answer invalid-item-reference (Execution Contract Input 1).
 ```
-
-NOTE: watch read-order polarity (Operation 18, Operation 19).
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
@@ -154,16 +124,12 @@ The case space, and the rule that owns each case:
 
 #### Invalid Item Reference
 
-The refusal of a blank [Item Reference], one over the string cap, or one that is not a string (Operation 1, Operation 21).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-item-reference
 
 #### Item Purged
-
-The refusal of a [Delete] or a [Restore] on a [Purged] item (Operation 2, Operation 3).
 
 Kind:       Member
 Member of:  the action rejection
@@ -172,18 +138,12 @@ Projection: item-purged
 
 #### Storage Failure
 
-The refusal a writing call answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 ### Delete
-
-Stands a present item in [Deleted], recording its [Deletion] where it has none, stamping its [Deleted Instant] and its [Restore Deadline]. An item already deleted is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -202,23 +162,13 @@ Operation 7: IF the item stands present THEN [Delete] MUST stamp restore deadlin
 Operation 8: IF the deletion's status EQUALS deleted THEN [Delete] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Delete] | the item stands present, reference valid | ok | the item stands deleted, its deleted instant now, its restore deadline one restore window on (Operation 4 through 7) |
 | [Delete] | the item stands deleted | ok | none, no write; the restore deadline stands (Operation 8) |
 | [Delete] | the item stands purged | [Item Purged] | none (Operation 2) |
 
-- `delete("")` — rejected as [Invalid Item Reference]: the reference is blank.
-
-- `delete(...)` with a reference of 1,025 code points — rejected as [Invalid Item Reference]: the reference is over the string cap.
-
-- `delete("p-9")` once purged — rejected as [Item Purged]: purged is final.
-
 ### Restore
-
-Stands a deleted item back in [Present] inside its restore window, leaving its deleted instant and restore deadline as they were. A present item is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -236,8 +186,6 @@ Operation 11: IF the item stands present THEN [Restore] MUST NOT write.
 Operation 26: A [Restore] MUST NOT change a stamp of the deletion.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Restore] | the item stands deleted, at or before its restore deadline | ok | the item stands present (Operation 10) |
@@ -247,18 +195,12 @@ The case space, and the rule that owns each case:
 
 #### Restore Window Closed
 
-The refusal of a [Restore] on a [Deleted] item past the item's [Restore Deadline] (Operation 9).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: restore-window-closed
 
-- `restore("p-5")` 31 days after `delete("p-5")` — rejected as [Restore Window Closed]: the item still stands deleted, past its deadline.
-
 ### Purge
-
-Stands a deleted item in [Purged], for good, leaving its deleted instant and restore deadline as they were. A purged item is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -276,8 +218,6 @@ Operation 25: The atom MUST declare [Purge] an irreversible action (Execution Co
 Operation 27: A [Purge] MUST NOT change a stamp of the deletion.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Purge] | the item stands deleted, inside or past the window | ok | the item stands purged, for good (Operation 13) |
@@ -286,18 +226,12 @@ The case space, and the rule that owns each case:
 
 #### Not Deleted
 
-The refusal of a [Purge] on a [Present] item: purge follows a delete, never replaces one (Operation 12).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: not-deleted
 
-- `purge("p-8")` on a post never deleted — rejected as [Not Deleted]: purge is refused on an item standing present.
-
 ### Look Up
-
-Answers where one item stands, with its restore deadline where it stands deleted, and changes nothing; present where no deletion carries it.
 
 Kind: Operation
 
@@ -314,15 +248,11 @@ Operation 23: IF the deletion's status EQUALS deleted THEN [Look Up] MUST answer
 Operation 24: IF the item stands present OR the deletion's status EQUALS purged THEN [Look Up] MUST answer a blank restore deadline.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Look Up] | any | the item's status, and the restore deadline where the item stands deleted; present where no deletion carries the reference; a blank restore deadline where the item does not stand deleted | none (Operation 16, Operation 17, Operation 22, Operation 23, Operation 24) |
 
 ### List Deleted
-
-Answers every deleted item, oldest deleted first, and changes nothing.
 
 Kind: Operation
 
@@ -335,15 +265,11 @@ list_deleted()
 Operation 18: [List Deleted] MUST answer EVERY deletion standing in deleted, in deleted instant order, oldest deleted first, then in code point order of item reference (Execution Contract Logic confinement 10).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [List Deleted] | any | every deleted item, oldest deleted first | none (Operation 18) |
 
 ### List Expired
-
-Answers every deleted item past its restore deadline, the earliest deadline first, and changes nothing; a nightly job reads it to purge.
 
 Kind: Operation
 
@@ -355,8 +281,6 @@ list_expired()
 ```
 Operation 19: [List Expired] MUST answer EVERY deletion standing in deleted whose restore deadline PRECEDES the injected now, in restore deadline order, the earliest deadline first, then in code point order of item reference (Execution Contract Logic confinement 10, Execution Contract Logic confinement 20).
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
@@ -376,17 +300,9 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-A [Restore] and a [Purge] on one deleted item are serialized (Execution Contract Database 2): where the restore lands first, the purge meets a present item and answers [Not Deleted]; where the purge lands first, the restore answers [Item Purged]. Either way the item ends in one status. A [Restore] past its window lands nothing, so a [Purge] after it purges the item. Two [Delete] calls on one item reference are serialized the same way (Execution Contract Database 2): the later meets the earlier's deletion, writes nothing and answers ok.
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Delete], [Restore] or [Purge] where the first landed and nothing has moved the item since writes nothing and answers ok; a repeated [Delete] keeps the first restore deadline.
-
 ### What undoes a write
 
-[Restore] undoes [Delete] inside the restore window, and [Delete] undoes [Restore]. A [Purge] is irreversible (Operation 25) and is never undone: that is the point of the act, and the item's history in the database stays until the pattern that keeps the item erases it.
+[Restore] undoes [Delete] inside the restore window, and [Delete] undoes [Restore]; [Purge] is irreversible (Operation 25) and is never undone (Execution Contract Undo 1, Execution Contract Undo 2).
 
 ## Optional
 
@@ -395,7 +311,6 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 7 and Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the restore window ONLY IF the restore window EXCEEDS 0 AND the restore window DOES NOT EXCEED 365 days PER Execution Contract Logic confinement 17.
-Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term string cap: the bound on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
@@ -403,10 +318,6 @@ Term string cap: the bound on an item reference's length in Unicode code points;
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, at the seam.
 
 Term restore window: how long a deleted item may be restored, a whole number of days of 86,400 seconds each, one or more; 30 days where a deployment declares none, and from 1 to 365 days where it declares one (Capability requirement 4).
-
-### A restore window that changes
-
-A restore window a deployment changes takes effect at the instance's next start (Execution Contract Logic confinement 17); an item already deleted keeps the restore deadline stamped at its delete.
 
 ## Left to others
 
@@ -417,37 +328,72 @@ Non-goal 3: The atom MUST NOT hide a deleted item from readers.
 Non-goal 4: The atom MUST NOT destroy an item's stored copies.
 Non-goal 5: The atom MUST NOT hold a legal hold.
 Non-goal 6: The atom MUST NOT purge an item on a schedule.
-Deleted: Non-goal 7. Execution Contract Boundary 1 owns it.
 ```
 
 NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); the composing pattern that shows the item, reading [Look Up] (Non-goal 3); for the item's record in the database, the pattern that keeps the item, and for a key or a copy an outside service keeps, a contract on that service, with [Deletion Record](./deletion-record.idd) recording the destruction (Non-goal 4; External check 1); [Legal Hold](./legal-hold.idd) (Non-goal 5); the composing pattern whose nightly job reads [List Expired] (Non-goal 6); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Execution Contract Boundary 1).
 
-Where the atom breaks down: a record kept for a set time by law and then destroyed, which is [Retention Window](./retention-window.idd); a person's own take-back of a comment, which is a comment's retraction *(forthcoming)*.
-
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST hide from readers EVERY item the atom answers deleted.
 Composition note 3: A composing pattern MUST hide from readers EVERY item the atom answers purged.
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Forum.
-
 ## Example
 
-A forum member deletes her own post, `p-7`: `delete("p-7")` answers ok, and `look_up("p-7")` answers deleted with a restore deadline 30 days on. The forum hides the post from readers because the post stands deleted. Two days later she changes her mind; `restore("p-7")` answers ok and the post is back. A spam post, `p-9`, is deleted by a moderator and purged at once with `purge("p-9")`; `restore("p-9")` now answers [Item Purged]. A shop that sets the restore window to seven days has a nightly job call `list_expired()` and purge every product it answers; a product deleted six days ago is not in the list and can still be restored, and a job that sends the same `delete("p-7")` twice gets ok both times and the second changes nothing.
+**Setting:** a deployment that declares no restore window, so 30 days; day 0 is the first run's instant, and each run says the day it is made, 86,400 seconds to a day.
+
+| Run, in this order | Answer | The deletions after |
+|---|---|---|
+| `look_up("p-7")` | standings(present, blank): no deletion carries the reference | none |
+| `delete("p-3")`, day 0 | ok | p-3: deleted, deleted instant day 0, restore deadline day 30 |
+| `delete("p-4")`, day 0 | ok | p-4: deleted, deleted instant day 0, restore deadline day 30 |
+| `delete("p-5")`, day 0 | ok | p-5: deleted, deleted instant day 0, restore deadline day 30 |
+| `delete("p-6")`, day 0 | ok | p-6: deleted, deleted instant day 0, restore deadline day 30 |
+| `delete("p-7")`, day 0 | ok | p-7: deleted, deleted instant day 0, restore deadline day 30 |
+| `look_up("p-7")`, day 0 | standings(deleted, day 30) | as before, no write |
+| `delete("p-7")`, day 1, the repeat of a call whose answer was lost | ok | as before, no write: the restore deadline stays day 30 |
+| `restore("p-7")`, day 2 | ok | p-7: present; its deleted instant day 0 and restore deadline day 30 stand |
+| `look_up("p-7")`, day 2 | standings(present, blank) | as before, no write |
+| `restore("p-7")`, day 2, again | ok | as before, no write |
+| `delete("p-7")`, day 5, the restored item | ok | p-7: deleted, deleted instant day 5, restore deadline day 35: a new deadline |
+| `purge("p-8")`, day 6, an item never deleted | not-deleted | as before: no deletion carries p-8 |
+| `purge("p-6")`, day 10 | ok | p-6: purged; its deleted instant day 0 and restore deadline day 30 stand |
+| `purge("p-6")`, day 10, again | ok | as before, no write |
+| `restore("p-6")`, day 10 | item-purged | as before |
+| `delete("p-6")`, day 10 | item-purged | as before |
+| `look_up("p-6")`, day 10 | standings(purged, blank) | as before, no write |
+| `list_deleted()`, day 10 | items (p-3, day 0, day 30), (p-4, day 0, day 30), (p-5, day 0, day 30), (p-7, day 5, day 35): oldest deleted first, items deleted at one instant in code point order of reference | as before, no write |
+| `list_expired()`, day 30 | items: none, since p-3's deadline is day 30 and does not precede now | as before, no write |
+| `restore("p-4")`, day 30 | ok: restoring at the deadline is inside the window | p-4: present |
+| `list_expired()`, day 31 | items (p-3, day 30), (p-5, day 30): the earliest deadline first, equal deadlines in code point order of reference; p-7, deadline day 35, is not in it | as before, no write |
+| `restore("p-5")`, day 31 | restore-window-closed | as before: p-5 stands deleted past its deadline |
+| `look_up("p-5")`, day 31 | standings(deleted, day 30) | as before, no write |
+| `purge("p-5")`, day 31 | ok: a purge is made inside or past the window | p-5: purged |
+| `list_expired()`, day 36 | items (p-3, day 30), (p-7, day 35) | as before, no write |
+| the deployment sets the restore window to 7 days, and the instance restarts, day 40 | none | p-3 and p-7 as before |
+| `delete("p-9")`, day 40 | ok | p-9: deleted, deleted instant day 40, restore deadline day 47: one new window on |
+| `look_up("p-3")`, day 40 | standings(deleted, day 30) | as before, no write: an item already deleted keeps its deadline |
+| `list_expired()`, day 46 | items (p-3, day 30), (p-7, day 35): p-9, deleted six days ago, is not in it | as before, no write |
+| `restore("p-9")`, day 46, the database refuses the write | storage-failure | as before |
+| `restore("p-9")`, day 46 | ok | p-9: present |
+| `delete("")` | invalid-item-reference: the reference is blank | as before |
+| `delete(`a reference of 1,025 code points`)` | invalid-item-reference: over the string cap, 1,024 code points where the deployment declares none | as before |
+| `restore(12)` | invalid-item-reference: the reference is not a string | as before |
+| `purge("")` | invalid-item-reference | as before |
+| `look_up("")` | standings(present, blank) | as before, no write |
+| `delete("p-10")`, the database refuses the write | storage-failure | as before |
+| `purge("p-3")`, the database refuses the write | storage-failure | as before |
+| `look_up("p-3")`, the database cannot be read | state-unavailable | as before |
+| the deployment declares a restore window of 0 days | the instance does not start | unchanged |
+| the deployment declares a restore window of 366 days | the instance does not start | unchanged |
 
 ## Source
 
-Restorable Delete is a primitive with no regulatory anchor. It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, and its Trash concept, which this atom narrows to the rules alone (the database remembers where the item was).
-- **The Massachusetts Institute of Technology's sync-engine, Trashing concept** (github.com/mit-sdg/sync-engine) — the taken-in source: a reversible removal recorded before an irreversible one. This atom adds the restore window and names the normal state once, present.
+- Daniel Jackson, *The Essence of Software*
+- The Massachusetts Institute of Technology's sync-engine, Trashing concept (github.com/mit-sdg/sync-engine)
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the deletions the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). Check 1.1 through 1.3 and Check 3.1 are checks of one state (Execution Contract Database 8). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -462,8 +408,6 @@ Check 3.1: An auditor MUST find no two deletions sharing an item reference (Inva
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -471,8 +415,6 @@ External check 1: An auditor needing a purged item's stored copies confirmed as 
 ```
 
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a deletion; a writing action; a reading action; an auditor.
 
@@ -533,6 +475,15 @@ retired labels: 6
 open: none
 ```
 
+```
+Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Operation 20. Execution Contract Primitive 1 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Non-goal 7. Execution Contract Boundary 1 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
+```
+
 </details>
 
 <details markdown="block">
@@ -540,9 +491,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — Taken in from MIT's Trashing concept, drafted through the Grace connector mirroring Reaction.** *Chose:* present, deleted and purged, a restore window fixed at delete, purge refused on an item not first deleted. *Over:* MIT's three states, whose spec names the normal one kept and whose actions say active, and a restore with no window. *Because:* a forum's tombstone has a restore window; one name for one state.
-
-- **2026-11-19 — Purge is the atom's irreversible action, named in its own rules (Operation 25).** *Chose:* [Purge] is irreversible in the sense of Execution Contract Undo 1, stated in one sentence as Operation 25 under Undo 2; the page's undo sentence cites Operation 25 in place of Undo 4's final-state arm. *Over:* a state made final that erases no record, under Undo 4. *Because:* the undo rule (undoability is declared in one sentence naming the undo, or the final-state rule that makes undo inappropriate), applied to this page: purge erases the item for a reader, and nothing restores it. Overrulable by a new direction.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/restorable-delete.idd`.
 
 </details>
 

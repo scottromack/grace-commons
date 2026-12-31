@@ -7,6 +7,7 @@ the stop (a phrase nothing on the page reads stops the build at its rule and nam
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -110,12 +111,57 @@ def main() -> int:
         check("host allocated stops on a non-key", False, "no stop")
     except R.Stop as e:
         check("host allocated stops on a non-key", "not the record's key" in e.why, e.why)
+    # `a list EXISTS for the list id` (List Operation 10) is the condition `a list carries the list id` is, and no other
+    # form of existence is read there (unit `spec-first: Operation 10 of List says existence as Operation 11 does, once
+    # the tools read it`): the absence form `no list EXISTS`, a word that is not the record, a part that is not the key, a
+    # key of two parts, an EXISTS with no `for`, and EVERY list answer as they did
+    rl = [llx.actions["Read List"]]
+    tr = lambda s: R.parse_tree(s)
+    ex = lambda head, *keys: tr("(CExistsFor " + " ".join(f"(AWords {x})" for x in (head, *keys)) + ")")
+    w = lambda *ws: " ".join(f"(ConsW w_{x} " for x in ws[:-1]) + f"(BaseW w_{ws[-1]})" + ")" * (len(ws) - 1)
+    carries = R.resolve_pred("a list carries the list id".split(), llx, rl)
+    got = R.exists_by_key(ex(w("a", "list"), w("the", "list", "id")), llx, rl)
+    check("existence said by the key is the condition the key carried", got is not None and got.shape == "predicate"
+          and got.detail == carries.detail, (got, carries))
+    check("existence by the key, said with an", R.exists_by_key(ex(w("an", "list"), w("the", "list", "id")), llx, rl) is not None, None)
+    for what, node in (("the absence form", ex(w("no", "list"), w("the", "list", "id"))),
+                       ("a word that is not the record", ex(w("a", "name"), w("the", "list", "id"))),
+                       ("every list", ex(w("EVERY", "list"), w("the", "list", "id"))),
+                       ("a part that is not the key", ex(w("a", "list"), w("the", "name"))),
+                       ("a key of two parts", ex(w("a", "list"), w("the", "list", "id"), w("the", "name"))),
+                       ("an EXISTS with no for", tr("(CExists (AWords " + w("a", "list") + "))"))):
+        check(f"existence by the key leaves out {what}", R.exists_by_key(node, llx, rl) is None, what)
+    lp = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage)],
+                        capture_output=True, text=True, check=True)
+    lres = R.run(lpage, json.loads(lp.stdout))
+    l10 = next(r for r in lres if r["label"] == "Operation 10")
+    l11 = next(r for r in lres if r["label"] == "Operation 11")
+    check("List Operation 10, said as Operation 11 says it, resolves to the carries condition",
+          l10["verdict"] == "resolved" and l10["cond"]["pred"]["detail"] == carries.detail, l10)
+    check("List Operation 11 stays the absence form", l11["verdict"] == "resolved" and "exists" in l11["cond"], l11)
+    # the same words joined to a second condition keep their reading, whose consumers read the lookup (Due Date Operation 6
+    # and 7, Actor Identity Operation 16): only a rule whose whole condition is the existence is read as the key carried
+    dpage = ROOT / "library" / "atoms" / "due-date.idd"
+    dp = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(dpage)],
+                        capture_output=True, text=True, check=True)
+    dres = R.run(dpage, json.loads(dp.stdout))
+    d6 = next(r for r in dres if r["label"] == "Operation 6")
+    check("an existence joined to a second condition keeps its lookup reading",
+          d6["verdict"] == "resolved" and "and" in d6["cond"] and "exists" in d6["cond"]["and"][0], d6["cond"])
     # Event Log's page: a value the app supplies at the seam, a field of one owner per stream, omitted and empty,
     # and an event of the supplied stream that carries an id
     epage = ROOT / "library" / "atoms" / "event-log.idd"
     elx = R.build_lexicon(epage)
     ap = [elx.actions["Append"]]
     check("a Field of another owner", elx.field_of.get("next sequence number") == "Event Log", elx.field_of)
+    # a field two records carry, `Field of: A and B`: another owner's where neither is the page's record, the page's own where one is
+    ptext = epage.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as td:
+        for owners, want, many in (("Event Log and Stream", "Event Log", ["Event Log", "Stream"]), ("Event and Event Log", None, None), ("Event Log, Stream and Extra", "Event Log", ["Event Log", "Stream", "Extra"])):
+            q = Path(td) / "event-log.idd"
+            q.write_text(re.sub(r"(Kind:\s+Field\nField of:\s+)Event Log(\nProjection: next_sequence_number)", lambda m: m.group(1) + owners + m.group(2), ptext, count=1), encoding="utf-8")
+            qlx = R.build_lexicon(q)
+            check(f"Field of: {owners}", (qlx.field_of.get("next sequence number"), qlx.fields_of.get("next sequence number")) == (want, many), (qlx.field_of, qlx.fields_of))
     sup = R.resolve("the supplied stream".split(), elx, ap)
     check("supplied at the seam", sup.shape == "constant" and sup.detail.get("constant") == "supplied"
           and sup.detail.get("field") == "stream", sup)
@@ -324,7 +370,7 @@ def main() -> int:
     check("a branch on a call's answer: `where it answers none,` puts the calls after it under the last call's answer, "
           "and `no further call` admits none",
           [c.when for c in rs] == [None, (0, "none"), (0, "none"), (0, "none")]
-          and [c.when for c in rr] == [None] + [(0, "found")] * 4
+          and [c.when for c in rr] == [None] + [(0, "found")] * 3
           and all(c.when is None for n, a in alx.actions.items()
                   if n not in ("request sign up", "request reset", "make list", "invite", "sign in with a provider",
                                "set my place", "move to list", "delete account")
@@ -337,10 +383,10 @@ def main() -> int:
     # 2026-12-25, so no standing page holds the form (report.md, *For planning: code no page reaches*)
     cov = R.gate_cover(alx, list(ares.values()))
     check("the need gates its actions on the scopes it names, every other action ungated, none gated twice",
-          alx.gates is not None and len(alx.gates) == 30
+          alx.gates is not None and len(alx.gates) == 29
           and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
           and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
-          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 16
+          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 15
           and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == [],
           (alx.gates, cov))
     c1 = ares["App check 1"]
@@ -354,7 +400,7 @@ def main() -> int:
     check("an action that writes answers its first writing call's answer, the rules' exceptions out",
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
           and "add task" in a3["but"] and "request sign up" in a3["but"]
-          and "sign in" in a3["actions"], a3)
+          and "sign in" in a3["but"] and "sign in" not in a3["actions"], a3)    # sign in's row names its answer (Session's Issue)
     # a confirm of one record's field (App check 17) and carry a count (App check 19) went with the plain Todo's page
     # (a7d4b40e): Shared Todo holds neither form (report.md)
     check("delete list answers its first writing call's answer, List's Delete List",
@@ -366,7 +412,7 @@ def main() -> int:
           and alx.actions["finish sign up"].inputs[-1] == {"name": "user name", "optional": True}
           and alx.actions["sign out"].inputs == [], (alx.actions["edit task"].inputs, alx.actions["sign out"].inputs))
     check("a row naming one atom action twice is two calls", [(c.atom, c.action) for c in alx.actions["make list"].calls]
-          == [("List", "Make List"), ("Permissions", "Permitted"), ("Permissions", "Read"), ("Permissions", "Grant"),
+          == [("List", "Make List"), ("Actor Identity", "Read Actor"), ("Permissions", "Read"), ("Permissions", "Grant"),
               ("Permissions", "Grant"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
               ("list Ordering", "Place Item")],
           alx.actions["make list"].calls)
@@ -399,13 +445,45 @@ def main() -> int:
     slx = R.build_lexicon(ROOT / "library" / "atoms" / "session.idd")
     # since `atom: Session at the final shape` (1dadd2b1) the page's maximum length carries its default in a Term
     # entry of its own, and Term bounds names it with a plain parenthesis: the resolver reads the entry first
-    check("Term bounds names Session's four bounds, maximum length's default at its own Term entry",
+    # (and since `spec-first: the tools read a set where the page says it once` Term bounds is the bare list: the bound's words are its Term line's)
+    check("Term bounds names Session's four bounds, maximum length's words at its own Term entry",
           slx.bounds == {"token entropy", "default session duration", "zero duration", "maximum length"}
-          and slx.bound_text["maximum length"] == "the cap per string input"
+          and slx.terms["maximum length"].startswith("the cap per string input")
           and "1,024 code points where a deployment declares none" in slx.terms["maximum length"],
           (sorted(slx.bounds), slx.bound_text.get("maximum length"), slx.terms.get("maximum length")))
+    # a set said where the page says it once (unit `spec-first: the tools read a set where the page says it once, and the pages the script left follow`):
+    # `listed` gives a Term line with the vocabulary line's members in front, a name with no Term line its members alone, and `terms` is as it was
+    ilx = R.build_lexicon(ROOT / "library" / "atoms" / "invitation.idd")
+    alx = R.build_lexicon(ROOT / "library" / "atoms" / "actor-identity.idd")
+    check("a set's Term line is read with its members in front, and a name the page gives no Term line has them alone",
+          alx.listed("registry answer").startswith("material | unknown-actor | unreachable \u2014 ")
+          and alx.listed("registry answer").split(" \u2014 ", 1)[1] == alx.terms["registry answer"]
+          and "attestation field" not in alx.terms and alx.listed("attestation field").startswith("attestation id | action reference |")
+          and ilx.listed("stored terminal") == "accepted | declined | revoked" and "stored terminal" not in ilx.terms
+          and alx.listed("no such set") == "",
+          (alx.listed("registry answer")[:70], alx.listed("attestation field")[:50], ilx.listed("stored terminal")))
+    # a record named for its record, answered as its signature spells it (`answers deletion_record | none`), reads `the deletion record`
+    dlx = R.build_lexicon(ROOT / "library" / "atoms" / "deletion-record.idd")
+    check("a record named for its record is answered as the page's signature spells it, and read as `the deletion record` was",
+          dlx.record == "deletion record" and dlx.actions["Read Deletion Record"].answers[0] == "the deletion record",
+          (dlx.record, dlx.actions["Read Deletion Record"].answers))
+    # a declaration is said once (unit `spec-first: a declaration is said once, first on List, Credential and Task`): a bound's words are its
+    # own Term line's, and a page whose Term bounds line puts them in a parenthesis and has no such line has them from there
+    check("a bound's words are its Term line's, and the parenthesis where the page has no such line",
+          slx.bound_words("maximum length") == slx.terms["maximum length"]
+          and R.Lexicon(bounds={"a"}, bound_text={"a": "the cap"}).bound_words("a") == "the cap"
+          and R.Lexicon(bounds={"a"}, bound_text={"a": "the cap"}, terms={"a": "the floor"}).bound_words("a") == "the floor",
+          (slx.bound_words("maximum length"),))
+    llx = R.build_lexicon(ROOT / "library" / "atoms" / "list.idd")
+    check("List's one bound has its words from its own Term line, the Term bounds line naming it alone",
+          llx.bounds == {"string cap"} and not llx.bound_text and llx.bound_words("string cap").startswith("the bound on a list id's length"),
+          (llx.bounds, llx.bound_text))
+    tlx = R.build_lexicon(ROOT / "library" / "atoms" / "task.idd")
+    check("Task's state set is the value set's, its Term line saying what the state is and no member",
+          tlx.fields["task state"] == "state" and tlx.members.get("pending") == "task state" and tlx.members.get("done") == "task state"
+          and "recorded and unfinished, or finished" not in tlx.members,
+          (tlx.fields.get("task state"), sorted(tlx.members)[:6]))
     # the split at the top level, on a page of the test's own: a comma or a semicolon inside a parenthesis splits nothing
-    import tempfile
     with tempfile.TemporaryDirectory() as d:
         tp = Path(d) / "bounds.idd"
         tp.write_text("# Bounds\n\nTerm bounds: zero duration (the floor a duration must exceed); maximum length "
@@ -538,7 +616,7 @@ def main() -> int:
           "supplied": True, "optional": True}, e5)
     m2 = R.resolve("the empty materials".split(), clx, creg)
     check("a Term's plural, its set", m2.detail.get("term") == "empty material" and m2.detail.get("set"), m2)
-    # Scott's answers (7605cb33) took `unbounded` off Term default validity, which now only EXCEEDS zero; a call that
+    # The answers of 7605cb33 took `unbounded` off Term default validity, which now only EXCEEDS zero; a call that
     # wants no deadline carries `no-expiry` (Term no expiry), so nothing on the page reads `unbounded` and it stops
     try:
         R.resolve(["unbounded"], clx, creg)
@@ -581,7 +659,7 @@ def main() -> int:
     check("a state is no role", R.role_of("the revoked credential".split(), clx, crot) is None,
           R.role_of("the revoked credential".split(), clx, crot))
     p35 = R.resolve("the prior credential 's pair".split(), clx, crot)
-    check("a role's Term of two fields together", p35.detail.get("fields") == ["principal reference", "credential type"]
+    check("a role's Term of two fields together", p35.detail.get("fields") == ["credential type", "presented id"]
           and p35.detail.get("role") == "prior", p35)
     o39 = R.resolve("the successor 's credential id as the prior credential 's successor credential id".split(), clx, crot)
     check("a role's field as another role's field", o39.detail.get("role") == "successor"
@@ -639,6 +717,42 @@ def main() -> int:
     p88 = next(x for x in cres["Operation 88"]["shapes"] if x["shape"] == "predicate")["detail"]
     check("<record>'s <field> names no <setting per value>: the addressed record's field", p88.get("setting")
           == "default validity" and p88["for"]["detail"].get("which") == "addressed", p88)
+    # Credential, found by the id it presents (unit `atom: Credential, found by the id it presents`): a connected account
+    # carries no verifier; the seam's third function, the renewal test; and the one write of Verify
+    p2 = R.resolve_pred("the credential type names a derivation function".split(), clx, creg)
+    check("<input> names a <seam function>", p2.detail.get("predicate") == "declares" and not p2.detail["negated"], p2)
+    p4c = R.resolve_pred("the credential type names no check function".split(), clx, creg)
+    check("<input> names no <check function>", p4c.detail.get("predicate") == "declares" and p4c.detail["negated"]
+          and p4c.detail["function"] == "check function", p4c)
+    check("check <input> PER the <seam function>, with no record to check against (Operation 95)",
+          cres["Operation 95"]["shapes"][1]["detail"].get("seam") and cres["Operation 95"]["shapes"][-1]["detail"]
+          .get("function") == "check function" and cres["Operation 95"]["shapes"][0]["detail"]["negated"], cres["Operation 95"])
+    p89 = [x["detail"] for x in cres["Operation 89"]["shapes"] if x["shape"] == "predicate"]
+    check("the <seam function> answers <word>, a function of the recorded field alone (Operation 89)",
+          p89[1] == {"predicate": "answers", "function": "renewal test", "answer": "outdated", "negated": False}, p89)
+    check("the <seam function> takes <input> (Operation 89)", p89[2].get("predicate") == "takes"
+          and p89[2]["function"] == "derivation function" and p89[2]["of"]["detail"]["input"] == "presented material", p89)
+    d89 = next(x["detail"] for x in cres["Operation 89"]["shapes"] if x["shape"] == "derived")
+    check("record the <field> derived from the <input> as the <record>'s <field>", d89 == {
+        "by": "derive", "field": "verifier", "function": "derivation function", "from": "presented material"}, d89)
+    check("MUST NOT record a field beside the <field>", after(cres["Operation 26"], "record").get("beside") == "verifier",
+          cres["Operation 26"])
+    check("record the prior <record>'s <field> and <field> on the successor", [
+        x["detail"].get("role") or x["detail"].get("on", {}).get("role") for x in cres["Operation 93"]["shapes"][1:]]
+          == ["prior", "successor"], cres["Operation 93"])
+    # ... and each of the five actions lowers, Verify's one write holding the chosen record with the verifier changed,
+    # the derivation asked for inside the renewal test's arm (a match on its answer, never an `and` or a binding ahead)
+    with tempfile.TemporaryDirectory() as td:
+        done = subprocess.run([sys.executable, str(ROOT / "tools/grace/lower_actions.py"), str(ROOT / "library/atoms/credential.idd"),
+                               td], capture_output=True, text=True)
+        lowered = [x.split()[1].rstrip(":") for x in done.stdout.splitlines() if x.startswith("lowered ")]
+        check("Credential's five actions lower whole", lowered == ["Register", "Verify", "Rotate", "Revoke", "Read"]
+              and "stopped" not in done.stdout, done.stdout[-400:] + done.stderr[-400:])
+        svc = json.loads((Path(td) / "grace" / "credential_service.json").read_text(encoding="utf-8"))
+        vj = json.dumps([d for d in svc["definitions"] if d["term"]["name"] == "grace.credential_service.verify"])
+        rn, dv = vj.find("renewalTest"), vj.find("derivedVerifierFromPresentedMaterial")
+        check("Verify asks the renewal test, then derives, only where it holds", 0 < rn < dv
+              and vj.count("derivedVerifierFromPresentedMaterial") == 1 and vj.count("derivationFunction") == 0, (rn, dv))
     # Notification (build: Notification lowers by form)
     nlx = R.build_lexicon(ROOT / "library" / "atoms" / "notification.idd")
     nres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "notification.idd", json.loads(subprocess.run(
@@ -847,13 +961,14 @@ def main() -> int:
     check("a branch ends at its clause's `;`; `or, where it answers ...,` opens none; `where the <x> was minted,` takes "
           "Mint Actor Id's branch",
           [(c.action, c.when) for c in iv] == [("Find By Email", None), ("Mint Actor Id", (0, "none")), ("Initiate", None),
-                                                ("Register", (0, "none")), ("Create", None), ("Place Item", None)],
+                                                ("Create", None), ("Place Item", None)],
           [(c.action, c.when) for c in iv])
     asu = [(c.atom, c.action) for c in slx.actions["accept and sign up"].calls]
     fsu = [(c.atom, c.action) for c in slx.actions["finish sign up"].calls]
     check("`<action>'s calls but its last <call> and the <call> following it` stands that row's calls in place",
-          asu[:5] == fsu[:5] and asu[5:] == [("Invitation", "Accept"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
-                                            ("Credential", "Verify"), ("Session", "Issue")], asu)
+          asu == [("Invitation", "Read"), ("Actor Identity", "Mint Actor Id"), ("Invitation", "Accept"), ("Permissions", "Grant"),
+                  ("Profile", "Create"), ("Credential", "Register"), ("list Ordering", "Place Item"), ("Credential", "Verify"),
+                  ("Session", "Issue")], asu)
     fr = [(c.atom, c.action) for c in slx.actions["finish reset"].calls]
     check("`<Atom>'s <Action> answering ...` names a call's answer, and no call",
           fr.count(("Credential", "Read")) == 1, fr)
@@ -866,7 +981,7 @@ def main() -> int:
     # App check 6 named its grants by `Permissions' active grant set`, which no one read of every grant answers since
     # Permissions' Read takes a filter (unit `tooling: the tools read Permissions' Read of a filter, and its designs
     # land`, 2026-12-25, read.md *Tools*); it retired with the rules that filter covers (unit `app: the designs' moves
-    # Scott ruled yes`, 2026-12-25), read my lists' records coming from its row, below, and the stop stays pinned on
+    # ruled yes`, 2026-12-25), read my lists' records coming from its row, below, and the stop stays pinned on
     # Todo's page's App check 6 above
     check("App check 6 retired: Permissions' Read answers the grants a filter matches; App answer 3 excludes a stopped "
           "rule's actions and the actions whose row names their answer",
@@ -878,11 +993,12 @@ def main() -> int:
     # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
     # every action outside it is ungated; the unit `app: the plain cure for the author's override` (2026-12-25, marks.md)
     # made three actions six: drop, set reaction and clear reaction on `member`, and their pairs unassign, replace
-    # reaction and clear any reaction on `author`, so the need gates 30 actions
+    # reaction and clear any reaction on `author`, so the need gates 30 actions; who I act for left it with the grant on
+    # `is-agent` (unit `app: Shared Todo reads actor type, and the is-agent grant goes`), so 29
     scov = R.gate_cover(slx, list(sres.values()))
     check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
           "ungated, and none gated twice",
-          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 30
+          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 29
           and all(slx.gates[a] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
                   for a in ("drop", "set reaction", "clear reaction"))
           and all(slx.gates[a] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
@@ -890,19 +1006,19 @@ def main() -> int:
           and slx.gates["read invitations"] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
           and scov["need"]["move to list"] == ["<list id>:author", "<new list id>:author"]
           and scov["need"]["add agent"] == ["<list id>:author", "<agent>:keeper"]
-          and scov["need"]["who I act for"] == ["<caller>:is-agent"]
+          and "who I act for" not in scov["need"]
           and slx.gates["issue agent key"] == [{"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]
-          and "make list" in scov["ungated"] and "who I act for" not in scov["ungated"]
+          and "make list" in scov["ungated"] and "who I act for" in scov["ungated"]
           and scov["none"] == [] and scov["twice"] == [] and scov["faults"] == [],
           (slx.gates, scov))
     # App permission 3 (the app MUST NOT gate ...) retired into Bonds Bond 22 (b) with the unit `app: the designs' moves
     # that need no ruling` (gate.md): an ungating rule is made here, of the form resolve.py reads
-    sp3 = {"label": "again", "verdict": "resolved", "form": "ungated", "actions": ["who I act for"]}
+    sp3 = {"label": "again", "verdict": "resolved", "form": "ungated", "actions": ["rename list"]}
     check("a rule that ungates an action the need gates names it twice; a need entry over an input its row lacks is a "
           "fault",
           "App permission 3" not in sres
           and not any(r.get("form") in ("gate", "ungated") for r in sres.values())
-          and R.gate_cover(slx, list(sres.values()) + [sp3])["twice"] == ["who I act for"]
+          and R.gate_cover(slx, list(sres.values()) + [sp3])["twice"] == ["rename list"]
           and R.gate_cover(type(slx)(**{**slx.__dict__, "gates": {**slx.gates, "take": [
               {"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]}}), list(sres.values()))["faults"]
           == ["take: <agent>:keeper names no input of the take row"], sp3)
@@ -944,10 +1060,12 @@ def main() -> int:
           and rm["every"]["where"][1]["call"] == {"atom": "List", "action": "Read List"}
           and rm["every"]["where"][1]["answers"] == {"arm": "found"}
           and rm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, rm)
-    check("over the records a rule answers: the record read's own fields, the shown name and the count the row names",
+    check("over the records a rule answers: the record read's own fields, the shown name, the mark author and the count the row names",
           [i.get("field") for i in rm["carries"]["items"][:3]] == ["list id", "name", "author"]
           and rm["carries"]["items"][3].get("term") == "shown name" and rm["carries"]["items"][3].get("of field") == "author"
-          and rm["carries"]["items"][4].get("count of") == "task" and rm["carries"]["items"][4].get("state") == "pending",
+          and rm["carries"]["items"][4].get("mark") == "author" and rm["carries"]["items"][4].get("bytes") == "<list id>:author"
+          and rm["carries"]["items"][4].get("of field") == "list id"
+          and rm["carries"]["items"][5].get("count of") == "task" and rm["carries"]["items"][5].get("state") == "pending",
           rm)
     re_ = LA.from_bonds(R, slx, "read my email", stext, {})
     check("a read of one field: the one call of the caller, the field its row names, none where it answers none",
@@ -971,7 +1089,7 @@ def main() -> int:
           and (fv["atom"], fv["action"]) == ("Session", "Issue")
           and [(k["atom"], k["action"], k["place"], k.get("filter")) for k in fv["checks"]]
           == [("Actor Identity", "Read Actor", 0, None), ("Credential", "Read", 1, "credentialId")]
-          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 7
+          and fv["supplied"]["sign in"] == ["shared todo", None] and len(fv["supplied"]) == 6
           # App permission 49's rule stands for a row (unit `build: the join is printed in join.md's order`, step 3)
           and fv["supplied"]["App permission 49 (a deployment action)"] == ["shared todo", None]
           and follows["Invitation Accept"][0]["supplied"] == {"accept": [], "accept and sign up": []} and left == [],
@@ -1011,8 +1129,10 @@ def main() -> int:
           "call made for each record a Term holds of (`of each effective-active one`)",
           ci[3] == ("Invitation", "Read", (("filter", [("invitationId", ("input", "invitation id"))]),))
           and any(m.get("rule") == "Bonds Key 33, Key 34" for m in moves["cancel invitation"])
-          and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"][1:]
-          == ["Term need permission", "Term need permission"]
+          and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"]
+          == ["Term need permission", "Term need permission"]       # App check 43's call is Actor Identity's Read Actor
+          and [(m["atom"], m["action"], m["rule"]) for m in moves["add agent"] if m["kind"] == "call"][1]
+          == ("Actor Identity", "Read Actor", "App check 43")
           and ad[7] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
           and next(m for m in moves["revoke agent key"] if m["kind"] == "call" and m["action"] == "Revoke")["each"]
           == {"over": 3, "field": "effectiveStatus", "arm": "active", "rule": "Credential Term effective-active credential"}
@@ -1021,7 +1141,7 @@ def main() -> int:
           "and an action no form prints yet is left with the rule it stops at",
           # List's Read List of the offered scope's list id, after Accept answers it (Bond instance 7, Bonds Key 22)
           [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-4:] == ["call", "followed", "call", "call"]
-          # App permission 61 retired with the app place (unit `app: the designs' moves Scott ruled yes`, settings.md
+          # App permission 61 retired with the app place (unit `app: the designs' moves ruled yes`, settings.md
           # S3); delete account's row branches on what Destroy answers (read since the unit `build: the join prints a
           # branch on what an answer holds`) and stops at the first repeat no form reads: a call made for each list id an
           # active grant of the caller on a scope names

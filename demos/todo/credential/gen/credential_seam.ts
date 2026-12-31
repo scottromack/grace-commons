@@ -104,9 +104,21 @@ export interface Read {
    */
   readonly derivedVerifier: string;
   /**
-   * Term check function: the call's credential type's function on the call's input, which the host runs at the seam for the verifier the action names
+   * Term check function: the call's credential type's function on the call's input, which the host runs at the seam for the verifier the action names, given or absent, in one application (Credential Operation 21 where the record carries it, 95 where it does not)
    */
   readonly checkFunction: ((...args: any[]) => any);
+  /**
+   * Term renewal test: the call's credential type's test of the verifier the record carries, answering true where it is outdated; an absent verifier is never outdated (Credential Operation 89, 92)
+   */
+  readonly renewalTest: ((...args: any[]) => any);
+  /**
+   * Term derivation function: the verifier the call's credential type's derivation function derives from the presented material, the host running it only where asked, or none where it refuses it or names none (Credential Operation 89)
+   */
+  readonly derivedVerifierFromPresentedMaterial: ((...args: any[]) => any);
+  /**
+   * Term check function: whether the deployment declares one for the call's credential type, which the host reads at the seam (Credential Operation 4)
+   */
+  readonly checkFunctionNamed: boolean;
 }
 
 
@@ -207,12 +219,14 @@ export interface RevokeOutcome {
 
 
 /**
- * One credential as Read answers it: credential id, principal reference, credential type, status, registration instant, expiry instant, rotation instant, successor credential id, revocation instant, revoked by reference, revocation reason, effective status
+ * One credential as Read answers it: credential id, principal reference, credential type, presented id, credential name, status, registration instant, expiry instant, rotation instant, successor credential id, revocation instant, revoked by reference, revocation reason, effective status
  */
 export interface ReadCredential {
   readonly credentialId: string;
   readonly principalRef: string;
   readonly credentialType: string;
+  readonly presentedId: string;
+  readonly credentialName: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
   readonly status: $type_credential.CredentialState;
   /**
    * instant

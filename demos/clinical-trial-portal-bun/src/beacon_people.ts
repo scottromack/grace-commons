@@ -7,7 +7,7 @@
 // A person has a name, an email and an actor reference, and one signing key made for that person when the person is created (at
 // accepting an invitation, or in the seed). Attributed Permissions Admin has every grant and every taking-away attested by the person
 // doing it, through Actor Identity, with that person's credential (Action wiring 2, 17): in Beacon that credential is this key.
-// Scott's answer (2026-11-16 10:36 PM Central, rounds/escalations.md 04:36Z, "Yes to both." "Agree with the mayor."): a key made for each
+// The answer (rounds/escalations.md 04:36Z): a key made for each
 // person at invitation acceptance, kept by the server, unlocked by that person's password at sign-in, held for the session.
 //
 // The key is an Ed25519 private key. It is kept SEALED: AES-256-GCM under a key scrypt derives from the person's password and a salt of

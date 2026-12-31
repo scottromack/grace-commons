@@ -1,7 +1,6 @@
 # QuickChick over Task's generated statements
 
-Unit `proof: QuickChick hunts broken cases in Task's generated statements` (rewrite.md; Scott, 2026-12-06 3:37 PM
-Central: "we need the good part of alloy without the hand writing part"). A trial in a scratch clone: no page
+Unit `proof: QuickChick hunts broken cases in Task's generated statements` (rewrite.md; ruled 2026-12-06, the good part of Alloy without the hand writing part). A trial in a scratch clone: no page
 changes, no round owed. Everything here is rerun by `run.sh` in this folder.
 
 ## 1. The install
@@ -154,7 +153,7 @@ The four unmatched, and why:
 - add-pending-only: not planted, since there is nothing to plant. The twin reads the active set as pending and done
   (as task.als does: "two units in the active set, pending or done"); the page's Term active set now reads "whose
   task state EQUALS pending", which is what the printed code does. Its fault is the page's rule today. None of the
-  three reasons the unit names: the twin is stale, and it is for Scott to rule no loss.
+  three reasons the unit names: the twin is stale, and the ruling of no loss is still owed.
 - add-reuses-deleted-id, add-takes-caller-id, add-reuses-freed-id: no statement covers the rule. Each gives a new
   task an id that is not the one the seam allocated: a description's old id, a value the caller sent, a removed
   task's id. The rules they break are Identity 4 ("[Add] MUST NOT take a task id from the business caller"), which
@@ -208,7 +207,7 @@ printer itself reports unstated as transitions (rocq_statements.py: Invariant 5.
 versions of the records (a transition), not about one read"; Identity 4, "the verb 'take' is no effect verb"). The
 next unit that closes the gap is a statement form for those rules, a call's read before and after; the hunt would
 then run on them through the same reading, and a rerun of this harness says whether parity is met. The one stale twin
-(add-pending-only) is for Scott to rule no loss: its fault is the page's rule today.
+(add-pending-only) awaits the ruling of no loss: its fault is the page's rule today.
 
 Two cautions for a wider run. The reach of some statements is thin (Operation 9's hypotheses met by 3 cases in
 30,000 draws): a tenfold budget gives tenfold reach at tenfold time, so a nightly run can afford what a gate cannot.

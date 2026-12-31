@@ -1,6 +1,6 @@
 """The data claims a pattern says in the standard sentences: a key, a key within an owner, a link, a range, and the record
 types its Field entries name (GRACE-lang, the section titled *Standard sentences*; a part of ir.py, unit `method: the forms of
-the tree reorganisation and the standard sentences`, Scott 2026-11-19).
+the tree reorganisation and the standard sentences`).
 
 One reader for the IR and the linter. `standard(rules, entries, terms)` reads each labelled rule against the four sentence
 forms and each Field entry against its record type, and returns what it read: the claims in a standard sentence, with the
@@ -59,14 +59,22 @@ def plural(name: str) -> str:
     return (head + " " + last).strip()
 
 
+def owners_of(e: dict) -> list[str]:
+    """The Types a Field entry's `Field of` line names, lower-cased, in the order the line says them: one, or two joined by `and` (a field two
+    records carry, as Tag's tag id is the tag's and the tagging's reference to it; the first is the one it identifies)."""
+    return [o.strip().lower() for o in re.split(r"\s*,\s*|\s+and\s+", e["kind"].get("Field of", "").strip()) if o.strip()]
+
+
 def record_types(entries: list[dict]) -> dict[str, dict]:
     """The page's declared Types, lower-cased name to `{name, line, fields}`, `fields` the Field entries whose `Field of`
     names the Type, in page order."""
     types = {e["name"].lower(): {"name": e["name"], "line": e["line"], "fields": []}
              for e in entries if e["kind"].get("Kind") == "Type"}
     for e in entries:
-        if e["kind"].get("Kind") == "Field" and e["kind"].get("Field of", "").strip().lower() in types:
-            types[e["kind"]["Field of"].strip().lower()]["fields"].append(e)
+        if e["kind"].get("Kind") == "Field":
+            for o in dict.fromkeys(owners_of(e)):
+                if o in types:
+                    types[o]["fields"].append(e)
     return types
 
 
@@ -140,7 +148,7 @@ def read_rule(rule: dict, types: dict, terms: set[str]) -> tuple[str | None, dic
         if not f:
             return "link", None, f"`{m.group('field')}` is no Field entry of {types[thing]['name']} or of {types[target]['name']}"
         return "link", {"rule": rule["label"], "line": rule["line"], "thing": thing, "names": [f["name"].lower()],
-                        "fields": [_proj(f)], "field_of": f["kind"]["Field of"].strip().lower(), "target": target}, None
+                        "fields": [_proj(f)], "field_of": next((o for o in owners_of(f) if o in (thing, target)), f["kind"]["Field of"].strip().lower()), "target": target}, None
     m = RANGE.match(text)
     if m or RANGE_CLAIM.match(text):
         if not m:
@@ -177,9 +185,18 @@ def standard(rules: list[dict], entries: list[dict], terms: set[str], known_keys
         else:
             out[kind + "s"].append(got)
     for e in entries:
-        if e["kind"].get("Kind") == "Field" and e["kind"].get("Field of", "").strip().lower() not in types:
-            out["departures"].append(("record", e["name"], e["line"],
-                                      f"`Field of: {e['kind'].get('Field of', '').strip()}` names no Type the pattern declares"))
+        if e["kind"].get("Kind") != "Field":
+            continue
+        owners = owners_of(e)
+        said = e["kind"].get("Field of", "").strip()
+        if len(owners) > 2:
+            out["departures"].append(("record", e["name"], e["line"], f"`Field of: {said}` names {len(owners)} Types, and a field belongs to one or two"))
+        elif len(set(owners)) < len(owners):
+            out["departures"].append(("record", e["name"], e["line"], f"`Field of: {said}` names a Type twice"))
+        missing = [o for o in dict.fromkeys(owners) if o not in types] if owners else [""]
+        if missing:       # one departure for the entry, the names that are no Type said in it
+            out["departures"].append(("record", e["name"], e["line"], f"`Field of: {said}` names no Type the pattern declares" if len(owners) < 2
+                                      else f"`Field of: {said}` names " + " and ".join(f"`{o}`" for o in missing) + ", no Type the pattern declares"))
     for key, t in types.items():
         if not t["fields"]:
             continue    # a Type no Field entry names is a value, not a record the pattern keeps

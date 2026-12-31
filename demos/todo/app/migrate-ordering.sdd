@@ -1,7 +1,5 @@
 # The migration of Ordering's live entries to the sequence key (unit `build: the todo render takes Ordering's sequence
-# key, Deletion Record's key values and Permissions' FC27 to FC31`; Scott, 2026-12-19 12:20 PM Central, item 5: "prepare
-# it in full", and his yes of 2026-12-21 12:16 AM Central to "Migrate the live list order to Ordering's sequence key now?
-# (take a copy first)"). AI-built and counted in ../CORNERS.md.
+# key, Deletion Record's key values and Permissions' FC27 to FC31`). AI-built and counted in ../CORNERS.md.
 
 # How it runs on Fly (once, by the operator, not by any test or build): stop `grace-todo` (the old build reads
 # `list_id`, the rebuilt one `sequence_key`); reach `grace-todo-xtdb` by `fly proxy`; run with --dry-run and a copy

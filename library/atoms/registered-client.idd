@@ -16,6 +16,8 @@ audience: common
 
 Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person. It holds nothing of how a client signs in: no code, no token, no scope and no person's yes.
 
+*Also known as: a client registration, a registered client record, a connected app, a client id.*
+
 <details markdown="block">
 <summary>WHY</summary>
 
@@ -32,6 +34,7 @@ Term client: one name with its redirect addresses under one client id — a [Cli
 #### Client Record
 
 Kind: Type
+Projection: client
 
 ```
 Identity 1: The atom MUST identify a client by the client's client id.
@@ -58,6 +61,12 @@ Kind:       Field
 Field of:   Client Record
 Projection: redirect_addresses
 
+#### Client Id
+
+Kind:       Field
+Field of:   Client Record and Pairing Record
+Projection: client_id
+
 NOTE: no rule bounds the count of redirect addresses, asks them to be distinct or gives an address a form, so a client carries as many as the call names, a repeat among them, each any string within the string cap; the sign-in standard's registration (Non-goal 1) owns what an address may be.
 
 ```
@@ -71,6 +80,7 @@ Term pairing: one person's agent under one client — a [Pairing Record].
 #### Pairing Record
 
 Kind: Type
+Projection: pairing
 
 ```
 Identity 5: The atom MUST identify a pairing by the pairing's client id AND person.
@@ -168,7 +178,7 @@ Kind: Operation
 
 ```
 register(name, redirect_addresses)
-  answers client id
+  answers client_id
   refuses invalid-request | invalid-name | invalid-redirect | storage-failure
 ```
 
@@ -203,7 +213,7 @@ Operation 7: [Read Client] MUST NOT write.
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Read Client] | the client exists | [Found], its name and redirect addresses | none (Operation 5, Operation 7) |
-| [Read Client] | no client exists for the client id, a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 6, Operation 7) |
+| [Read Client] | no client exists for the [Client Id], a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 6, Operation 7) |
 
 ### Pair
 
@@ -226,8 +236,8 @@ NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pa
 
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
-| [Pair] | the client exists and no pairing carries the client id and the person | [Ok] | one pairing lands, carrying the client id, the person and the agent (Client 3, Operation 10) |
-| [Pair] | a pairing carries the client id, the person and the agent | [Ok] | none, no write (Operation 11, Operation 10) |
+| [Pair] | the client exists and no pairing carries the client id and the person | ok | one pairing lands, carrying the client id, the person and the agent (Client 3, Operation 10) |
+| [Pair] | a pairing carries the client id, the person and the agent | ok | none, no write (Operation 11, Operation 10) |
 | [Pair] | a pairing carries the client id and the person with another agent | [Already Paired] | none (Operation 9, Invariant 2.1) |
 | [Pair] | no client exists for the client id | [Unknown Client] | none (Operation 8) |
 
@@ -250,13 +260,6 @@ Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: already-paired
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
 
 ### Agent For
 
@@ -396,13 +399,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
 
-Term records: client — one name with its redirect addresses under one client id, carrying client id, name and redirect addresses; pairing — one person's agent under one client, carrying client id, person and agent.
+Term records: client — one name with its redirect addresses under one client id; pairing — one person's agent under one client.
 
 Term record verbs: identify, carry, hold, keep, tell, give, register, read, pair, answer, write, change, supply, find, name, allocate, declare, reuse, take, take out, record, make, decide, check, sign in.
 
-Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-redirect | unknown-client | already-paired | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member; action answer — ok; read answer — found | none.
+Term value sets: action rejection = invalid-request | invalid-id | invalid-name | invalid-redirect | unknown-client | already-paired | storage-failure; action answer = ok; read answer = found | none.
 
-Term bounds: string cap (declared once at Term string cap, cited here under GRACE-lang Closed vocabulary 15).
+Term bounds: string cap.
 
 Term cadences: empty.
 
@@ -422,6 +425,7 @@ Term cited: client id, actor id: Shared vocabulary.
 [Client Record]: #client-record
 [Name]: #name
 [Redirect Addresses]: #redirect-addresses
+[Client Id]: #client-id
 [Pairing Record]: #pairing-record
 [Person]: #person
 [Agent]: #agent
@@ -432,7 +436,6 @@ Term cited: client id, actor id: Shared vocabulary.
 [Storage Failure]: #storage-failure
 [Unknown Client]: #unknown-client
 [Already Paired]: #already-paired
-[Ok]: #ok
 [Found]: #found
 [None]: #none
 

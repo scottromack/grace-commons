@@ -4,10 +4,10 @@
 // and what stands after. The rules a row rests on are in the comment under its name.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { act, ATOMS, TABLES } from "../app.js";
-import { type Deps } from "../../store/runner.js";
+import { act, ATOMS, TABLES, openAgentSession } from "../app.js";
+import { type Deps, runApp } from "../../store/runner.js";
 import { type Store } from "../../store/store.js";
-import { end, fresh } from "../../store/fixtures.js";
+import { end, shared } from "../../store/fixtures.js";
 
 after(end);
 const DAY = 86_400_000;
@@ -20,21 +20,27 @@ class Stand {
   s!: Store;
   clock = Date.parse("2026-11-30T12:00:00Z");
   n = 0;
-  people = new Map<string, { email: string; password: string; actor: string }>();
+  people = new Map<string, { email: string; password: string; first: string; actor: string }>();
   sessions = new Map<string, { token: string; at: number }>();
   lists = new Map<string, { id: string; author: string }>();
   tasks = new Map<string, { list: string; id: string }>();
   invs = new Map<string, { token: string; id: string }>();
-  mails: any[] = [];
+  agents = new Map<string, { keeper: string; actor: string; keys: string[] }>();
+  named_ = new Map<string, string>();
+  links = new Map<string, { token: string; actorId: string }>();   // a person's mailed link, by `<name>|<kind>`
+  held = new Map<string, string[]>();      // every session token the stand has had issued to a person, earliest first
+  answered = new Map<string, string>();    // the session a call's own answer carried, by the person it signed in
+  deleted = new Set<string>();
+  mails: any[] = [];   // the mail a story's call of invite handed the transport: the link it carried is kept by `keeps`
   deps = (): Deps => ({ clock: () => new Date(this.clock).toISOString(), id: () => `id${++this.n}` });
   static async make(): Promise<Stand> {
-    const w = new Stand(); w.s = fresh();
-    for (const t of TABLES) await w.s.declare(t);
+    const w = new Stand(); w.s = await shared(TABLES);   // one set of tables for the process, emptied before each run (store/fixtures.ts)
     return w;
   }
   ok(o: any): any { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; }
   refused(o: any): string { assert.equal(o.tag, "left", JSON.stringify(o)); return o.value.tag; }
   async person(name: string): Promise<void> {
+    if (this.agents.has(name)) { await this.session(name); return; }
     if (this.people.has(name)) return;
     const email = `${name}@example.org`, password = `${name} pass phrase long`;
     const sent: any[] = [];
@@ -42,17 +48,28 @@ class Stand {
     const link = sent.pop();
     const issued = this.ok(await act(this.s, this.deps(), "finish sign up", null,
       { "actor id": link.actorId, "link token": link.token, email, password, "user name": name }));
-    this.people.set(name, { email, password, actor: link.actorId });
+    this.people.set(name, { email, password, first: password, actor: link.actorId });
+    this.links.set(`${name}|sign-up link`, link);
     this.sessions.set(name, { token: issued.value.sessionTokenDigest, at: this.clock });
+    this.held.set(name, [issued.value.sessionTokenDigest]);
   }
   /** a session of the person: the one held, from sign up on, while the clock stands where it was issued; once the clock has
    *  moved it may have ended, and the person signs in again. A sign in is a password's slow hash, so none is made twice */
   async session(name: string): Promise<string> {
     const held = this.sessions.get(name);
     if (held?.at === this.clock) return held.token;
-    const p = this.people.get(name)!;
-    const token: string = this.ok(await act(this.s, this.deps(), "sign in", null, { email: p.email, password: p.password })).value.sessionTokenDigest;
+    let token: string;
+    if (this.agents.has(name)) {
+      // an agent's session is opened by its latest key, as the connector opens it (App permission 49)
+      token = (await openAgentSession(this.s, this.deps(), this.agents.get(name)!.keys.at(-1)!)) as string;
+      assert.equal(typeof token, "string", `${name}'s key opens no session`);
+    } else {
+      const p = this.people.get(name)!;
+      token = this.ok(await act(this.s, this.deps(), "sign in", null, { email: p.email, password: p.password })).value.sessionTokenDigest;
+    }
     this.sessions.set(name, { token, at: this.clock });
+    if (!this.held.has(name)) this.held.set(name, []);
+    this.held.get(name)!.push(token);
     return token;
   }
   async has(name: string, list: string): Promise<void> {
@@ -82,20 +99,21 @@ class Stand {
       { "list id": this.lists.get(t.list)!.id, "task id": t.id }));
   }
   async joins(name: string, list: string): Promise<void> {
+    if (this.agents.has(name)) return this.addsAgent(name, list);
     await this.person(name);
     await this.invites(name, list);
     this.ok(await act(this.s, this.deps(), "accept", await this.session(name), { "invitation token": this.inv(name, list).token }));
   }
   /** the author invites the person, whose email is `<name>@example.org`: the link the mail carries and the invitation's id are kept */
-  async invites(name: string, list: string): Promise<void> {
-    await this.person(name);
-    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
+  async invites(name: string, list: string, account = true): Promise<void> {
+    if (account) await this.person(name);
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)?.email ?? `${name}@example.org`;
     this.ok(await act(this.s, this.deps(), "invite", author, { "list id": l.id, email }, (m) => this.mails.push(m)));
     await this.keeps(name, list);
   }
   /** the link the mail of an invitation just made carries, and the invitation's id: kept for the person, as `invites` keeps them */
   async keeps(name: string, list: string): Promise<void> {
-    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)!.email;
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)?.email ?? `${name}@example.org`;
     const pending = this.ok(await act(this.s, this.deps(), "read invitations", author, { "list id": l.id }));
     this.invs.set(`${name}|${list}`, { token: this.mails.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" });
     this.clock += 1000;   // a second between two invitations: read invitations answers them in the order they were made
@@ -126,6 +144,118 @@ class Stand {
     this.ok(await act(this.s, this.deps(), "move to list", await this.session(l.author), { "list id": l.id, "task id": t.id, "new list id": this.list(list) }));
     t.list = list;
   }
+  /** the person asked for a link of the kind, `sign-up link` (an email no person holds) or `reset link`; a link asked for again
+   *  leaves the first as `first <kind>` */
+  async asks(name: string, kind: "sign-up link" | "reset link"): Promise<void> {
+    if (kind === "reset link") await this.person(name);
+    const sent: any[] = [], key = `${name}|${kind}`;
+    this.ok(await act(this.s, this.deps(), kind === "reset link" ? "request reset" : "request sign up", null, { email: `${name}@example.org` }, (m) => sent.push(m)));
+    if (this.links.has(key)) this.links.set(`${name}|first ${kind}`, this.links.get(key)!);
+    this.links.set(key, sent.pop());
+  }
+  link(name: string, kind: string): { token: string; actorId: string } { return this.links.get(`${name}|${kind}`)!; }
+  /** the person reset the password by a mailed link: the old sessions are ended with it */
+  async resetsTo(name: string, password: string): Promise<void> {
+    await this.asks(name, "reset link");
+    this.ok(await act(this.s, this.deps(), "finish reset", null, { "link token": this.link(name, "reset link").token, email: `${name}@example.org`, "new password": password }));
+    this.people.get(name)!.password = password;
+    this.sessions.delete(name);
+  }
+  async deletes(name: string): Promise<void> {
+    this.ok(await act(this.s, this.deps(), "delete account", await this.session(name), {}));
+    this.deleted.add(name);
+  }
+  /** a person who has no password: the provider signed the person up, by the person's email `<name>@example.org` */
+  async providerPerson(name: string, provider: string, id: string): Promise<void> {
+    const email = `${name}@example.org`;
+    await this.took(name, email, null, this.ok(await act(this.s, this.deps(), "sign in with a provider", null,
+      { provider, email, "provider id": id, "provider name": name })));
+  }
+  /** a call answered a session for the person: the person is known to the stand from then on, by the email and the password it was given */
+  async took(name: string, email: string | null, password: string | null, issued: any): Promise<void> {
+    assert.equal(issued.tag, "issued");
+    const token: string = issued.value.sessionTokenDigest;
+    const me = this.ok(await act(this.s, this.deps(), "who am I", token, {}));
+    name = [...this.people].find(([, q]) => q.actor === me.actorId)?.[0] ?? name;   // a person found by the id the provider holds is the one already known
+    let p = this.people.get(name);
+    if (!p) { p = { email: email!, password: password ?? "", first: password ?? "", actor: me.actorId }; this.people.set(name, p); }
+    else if (password !== null) p.password = password;
+    this.sessions.set(name, { token, at: this.clock });
+    this.answered.set(name, token);
+    if (!this.held.has(name)) this.held.set(name, []);
+  }
+  async canSignIn(name: string, password: string): Promise<void> {
+    const out = await act(this.s, this.deps(), "sign in", null, { email: this.people.get(name)!.email, password });
+    assert.equal(this.ok(out).tag, "issued");
+  }
+  async cannotSignIn(name: string, password: string): Promise<void> {
+    assert.equal(this.refused(await act(this.s, this.deps(), "sign in", null, { email: this.people.get(name)!.email, password })), "failedVerification");
+  }
+  /** every session the stand had issued to the person, before the call, answers invalid now */
+  async ended(name: string): Promise<void> {
+    for (const t of this.held.get(name) ?? []) assert.equal(this.refused(await act(this.s, this.deps(), "read my email", t, {})), "invalid");
+  }
+  /** the sessions the stand had issued to the person, before the call, stand */
+  async stands(name: string): Promise<void> {
+    for (const t of this.held.get(name) ?? []) this.ok(await act(this.s, this.deps(), "read my email", t, {}));
+  }
+  async holdsSession(name: string): Promise<void> { this.ok(await act(this.s, this.deps(), "read my email", this.answered.get(name)!, {})); }
+  async emailReads(name: string, email: string): Promise<void> {
+    assert.equal(this.ok(await act(this.s, this.deps(), "read my email", await this.session(name), {})), email);
+  }
+  /** the account is gone: its sessions end, its password signs in no more, and its email asks to sign up again */
+  async accountGone(name: string): Promise<void> {
+    await this.ended(name);
+    await this.cannotSignIn(name, this.people.get(name)!.password);
+    const sent: any[] = [];
+    this.ok(await act(this.s, this.deps(), "request sign up", null, { email: this.people.get(name)!.email }, (m) => sent.push(m)));
+    assert.equal(sent.length, 1);
+  }
+  /** Deletion Record's own read of the profile the person's id names answers a record, not none */
+  async deletionRecordStands(name: string): Promise<void> {
+    const actor = this.people.get(name)!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Deletion Record"], "readDeletionRecord", ["profile", actor]), []);
+    assert.equal(out.tag, "right");
+    assert.equal(out.value.answer.tag, "deletionRecord", `${name}'s deletion record does not stand`);
+    assert.equal(out.value.answer.value.destroyedId, actor);
+  }
+  async credentials(name: string, provider: string): Promise<number> {
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS.Credential, "read", [{ principalRef: this.people.get(name)!.actor, credentialType: provider }]), []);
+    return out.value.answer.length;
+  }
+  async makesAgent(person: string, name: string): Promise<void> {
+    await this.person(person);
+    const actor = this.ok(await act(this.s, this.deps(), "make agent", await this.session(person), { "user name": name }));
+    this.agents.set(name, { keeper: person, actor, keys: [] });
+  }
+  async keys(name: string): Promise<void> {
+    const a = this.agents.get(name)!;
+    a.keys.push(this.ok(await act(this.s, this.deps(), "issue agent key", await this.session(a.keeper), { agent: a.actor })));
+    this.sessions.delete(name);
+  }
+  async addsAgent(name: string, list: string): Promise<void> {
+    const l = this.lists.get(list)!;
+    this.ok(await act(this.s, this.deps(), "add agent", await this.session(l.author), { "list id": l.id, agent: this.agents.get(name)!.actor }));
+  }
+  /** the person or agent a name stands for, as an action takes it */
+  actorOf(name: string): string { return (this.agents.get(name) ?? this.people.get(name)!).actor; }
+  /** an agent's key, the latest or an earlier one; the connector's sign in by it answers a session or none */
+  async opens(name: string, key: string): Promise<boolean> {
+    return typeof (await openAgentSession(this.s, this.deps(), key)) === "string";
+  }
+  /** the agents a person reads from read my lists: each by its name, whether it holds a key, and the lists it is on */
+  async agentsOf(person: string): Promise<string[]> {
+    const out = this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {}));
+    const name = (id: string) => [...this.lists].find(([, l]) => l.id === id)?.[0] ?? id;
+    return out.agents.map((a: any) => `${a.displayName} (${a.keyActive ? "key" : "no key"}, ${a.listIds.length ? a.listIds.map(name).join(", ") : "no lists"})`);
+  }
+  /** the actor type Actor Identity's Read Actor answers for a person or an agent of the run (Actor Identity Invariant 11.1) */
+  async actorTypeOf(name: string): Promise<string> {
+    const actor = (this.agents.get(name) ?? this.people.get(name))!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Actor Identity"], "readActor", [actor]), []);
+    assert.equal(out.tag, "right");
+    return out.value.answer.actorType;
+  }
   /** the clock reads the instant, in UTC */
   at(instant: string): void { this.clock = Date.parse(instant); }
   async done(words: string, by?: string): Promise<void> {
@@ -138,13 +268,28 @@ class Stand {
     this.ok(await act(this.s, this.deps(), "delete list", await this.session(l.author), { "list id": l.id }));
   }
   /** the week a done task stays on the list, and a second */
-  passes(): void { this.clock += 7 * DAY + 1000; }
+  passes(ms = 7 * DAY): void { this.clock += ms + 1000; }
   list(name: string): string { return this.lists.get(name)!.id; }
   task(words: string): string { return this.tasks.get(words)!.id; }
   async everything(): Promise<unknown> {
     const snap = await this.s.snapshot(); return Promise.all(TABLES.map((t) => this.s.readSet(snap, t, [])));
   }
-  who(actor: string): string { return [...this.people].find(([, p]) => p.actor === actor)![0]; }
+  /** a list's author as read my lists shows the name: an agent's name, for its keeper's */
+  shown(actor: string): string {
+    const agent = [...this.agents].find(([, a]) => a.actor === actor);
+    return agent ? `${agent[0]}, for ${agent[1].keeper}` : this.who(actor);
+  }
+  who(actor: string): string {
+    const agent = [...this.agents].find(([, a]) => a.actor === actor);
+    if (agent) return agent[0];
+    const name = [...this.people].find(([, p]) => p.actor === actor)![0];
+    return this.deleted.has(name) ? "a former member" : this.named_.get(name) ?? name;
+  }
+  /** a person's user name set to the words, which may hold a comma and `for` (Term shown name: the words are the name) */
+  async named(name: string, words: string): Promise<void> {
+    this.ok(await act(this.s, this.deps(), "set user name", await this.session(name), { "user name": words }));
+    this.named_.set(name, words);
+  }
   /** the tasks of a read list's answer: each with its place, its words, its note and who checked it off, whose shown name
    *  is the person's own, and a pending task carries none */
   shape(out: any): Read[] {
@@ -172,7 +317,7 @@ class Stand {
    *  the author's own, and the count of its pending tasks */
   shapeLists(out: any): string[] {
     return out.map((l: any) => {
-      assert.equal(l.authorShownName, this.who(l.author));
+      assert.equal(l.authorShownName, this.shown(l.author));
       const known = this.lists.get(l.name);   // a list read by a name the stand knows is the list made under it (a renamed one is read by its new name)
       if (known) assert.equal(l.listId, known.id);
       return `${l.name} (by ${this.who(l.author)}, ${l.pendingTaskCount} pending)`;
@@ -196,15 +341,30 @@ class Stand {
   async peopleOf(list: string): Promise<string[]> {
     const l = this.lists.get(list)!;
     const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), { "list id": l.id }));
-    return out.persons.map((p: any) => { assert.equal(p.shownName, this.who(p.actorId)); return p.shownName; });
+    return out.persons.map((p: any) => {
+      // a person has no agent's parts beside the shown name, and an agent its own name and its keeper's (Term shown name)
+      const agent = [...this.agents].find(([, a]) => a.actor === p.actorId);
+      assert.equal(p.shownName, this.shown(p.actorId));
+      assert.equal(p.agentName, agent ? agent[0] : undefined);
+      assert.equal(p.keeperShownName, agent ? this.who(this.people.get(agent[1].keeper)!.actor) : undefined);
+      return agent ? agent[0] : p.shownName;
+    });
   }
   async listsOf(person: string): Promise<string[]> {
     return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {})));
   }
+  /** the mark `author` read my lists carries on a list for the person who reads it: true where the person is its author */
+  async marked(person: string, list: string): Promise<boolean> {
+    const mine = this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {}));
+    const l = mine.find((x: any) => x.listId === this.list(list));
+    assert.ok(l, `${person} reads no list ${list}`);
+    assert.equal(typeof l.authorMark, "boolean");
+    return l.authorMark;
+  }
   /** nothing of the list stands: read list does not know it, and no record of the tasks, their order or the list names it */
   async gone(list: string): Promise<void> {
     const l = this.lists.get(list)!;
-    assert.equal(this.refused(await act(this.s, this.deps(), "read list", await this.session(l.author), { "list id": l.id })), "notKnown");
+    if (!this.deleted.has(l.author)) assert.equal(this.refused(await act(this.s, this.deps(), "read list", await this.session(l.author), { "list id": l.id })), "notKnown");
     const ids = [l.id, ...[...this.tasks.values()].filter((t) => t.list === list).map((t) => t.id)];
     const text = JSON.stringify(await this.everything());
     for (const id of ids) assert.ok(!text.includes(`"${id}"`), `${id} still stands`);
@@ -212,7 +372,8 @@ class Stand {
   /** the person holds the list's two scopes, author and member, from two grants */
   async authors(person: string, list: string): Promise<void> {
     const rows = (await this.s.readSet(await this.s.snapshot(), ATOMS.Permissions.table, [])).map((g: any) => g.record);
-    const mine = rows.filter((g: any) => g.subjectRef === this.people.get(person)!.actor && g.actionScope.startsWith(`${this.list(list)}:`))
+    const actor = (this.people.get(person) ?? this.agents.get(person))!.actor;
+    const mine = rows.filter((g: any) => g.subjectRef === actor && g.actionScope.startsWith(`${this.list(list)}:`))
       .map((g: any) => g.actionScope).sort();
     assert.deepEqual(mine, [`${this.list(list)}:author`, `${this.list(list)}:member`]);
   }
@@ -224,7 +385,27 @@ test("given ana has the list home, when ana calls add task on home with \"milk\"
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "milk" });
+  const input: any = { "list id": w.list("home"), description: "milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("milk", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls add task on home with \"milk\", then it answers the new task's id and home reads 1 milk", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   const id = w.ok(out);
   assert.equal(typeof id, "string");
   assert.ok(![...w.tasks.values()].some((t) => t.id === id));
@@ -239,7 +420,9 @@ test("given ana has the list home and home holds milk, when ana calls add task o
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "eggs" });
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   const id = w.ok(out);
   assert.equal(typeof id, "string");
   assert.ok(![...w.tasks.values()].some((t) => t.id === id));
@@ -253,7 +436,9 @@ test("given ana has the list home, when ana calls add task on home with \"milk\"
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "milk", note: "  the oat kind " });
+  const input: any = { "list id": w.list("home"), description: "milk", note: "  the oat kind " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   const id = w.ok(out);
   assert.equal(typeof id, "string");
   assert.ok(![...w.tasks.values()].some((t) => t.id === id));
@@ -268,7 +453,9 @@ test("given ana has the list home and home holds milk, when ana calls add task o
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "milk" });
+  const input: any = { "list id": w.list("home"), description: "milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.ok(out), w.task("milk"));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
@@ -279,7 +466,9 @@ test("given ana has the list home, when ana calls add task on home with \" \", t
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: " " });
+  const input: any = { "list id": w.list("home"), description: " " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDescription");
   assert.deepEqual(await w.everything(), before);
 });
@@ -290,7 +479,9 @@ test("given ana has the list home, when ana calls add task on home with a descri
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "x".repeat(1025) });
+  const input: any = { "list id": w.list("home"), description: "x".repeat(1025) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDescription");
   assert.deepEqual(await w.everything(), before);
 });
@@ -301,19 +492,78 @@ test("given ana has the list home, when ana calls add task on home with \"milk\"
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "milk", note: "x".repeat(4097) });
+  const input: any = { "list id": w.list("home"), description: "milk", note: "x".repeat(4097) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidNote");
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home and bo is on home, when bo calls add task on home with \"eggs\", then it answers denied and nothing changes", async () => {
+test("given ana has the list home and bo is on home, when bo calls add task on home with \"eggs\", then it answers the new task's id and home reads 1 eggs", async () => {
   // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "eggs" });
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("eggs", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, home holds milk and bo is on home, when bo calls add task on home with \"eggs\", then it answers the new task's id and home reads 1 milk, 2 eggs", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.joins("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("eggs", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, ana made the agent bot, bot has a key and bot is on home, when bot calls add task on home with \"eggs\", then it answers the new task's id and home reads 1 eggs", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("eggs", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, ana made the agent bot and bot has a key, when bot calls add task on home with \"eggs\", then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -325,7 +575,9 @@ test("given ana has the list home and bo is signed in, when bo calls add task on
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "eggs" });
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -336,7 +588,9 @@ test("given ana has the list home, when no one calls add task on home with \"mil
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "milk" });
+  const input: any = { "list id": w.list("home"), description: "milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -348,7 +602,9 @@ test("given ana has the list home and home is deleted, when ana calls add task o
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "add task", session, { "list id": w.list("home"), description: "milk" });
+  const input: any = { "list id": w.list("home"), description: "milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -360,7 +616,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls c
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "ana", heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -374,7 +632,9 @@ test("given ana has the list home, home holds milk and eggs and bo is on home, w
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -389,7 +649,9 @@ test("given ana has the list home, home holds milk and eggs, bo is on home and m
   await w.done("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notPending");
   assert.deepEqual(await w.everything(), before);
 });
@@ -403,7 +665,9 @@ test("given ana has the list home, home holds milk and eggs, milk is done and a 
   w.passes();
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -415,7 +679,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls c
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -428,7 +694,9 @@ test("given ana has the list home, home holds milk and eggs and bo is signed in,
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -440,7 +708,9 @@ test("given ana has the list home and home holds milk and eggs, when no one call
   await w.holds("home", ["milk", "eggs"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -453,7 +723,9 @@ test("given ana has the list home, home holds milk and eggs and home is deleted,
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -464,7 +736,9 @@ test("given ana is signed in, when ana calls make list with \"home\", then it an
   await w.person("ana");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "make list", session, { name: "home" });
+  const input: any = { name: "home" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
   const id = w.ok(out);
   assert.equal(typeof id, "string");
   assert.ok(![...w.lists.values()].some((l) => l.id === id));
@@ -473,13 +747,35 @@ test("given ana is signed in, when ana calls make list with \"home\", then it an
   await w.authors("ana", "home");
 });
 
+test("given ana made the agent bot and bot has a key, when bot calls make list with \"home\", then it answers the new list's id and ana's lists read: home (by bot, 0 pending); bot is author and member of home; ana is author and member of home; ana's lists mark home as authored", async () => {
+  // rules: Ordering 2
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { name: "home" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.lists.values()].some((l) => l.id === id));
+  w.lists.set("home", { id, author: "bot" });
+  assert.deepEqual(await w.listsOf("ana"), ["home (by bot, 0 pending)"]);
+  await w.authors("bot", "home");
+  await w.authors("ana", "home");
+  assert.equal(await w.marked("ana", "home"), true);
+});
+
 test("given ana has the list work, when ana calls make list with \"home\", then it answers the new list's id and ana's lists read: work (by ana, 0 pending), home (by ana, 0 pending)", async () => {
   // rules: Ordering 2
   const w = await Stand.make();
   await w.has("ana", "work");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "make list", session, { name: "home" });
+  const input: any = { name: "home" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
   const id = w.ok(out);
   assert.equal(typeof id, "string");
   assert.ok(![...w.lists.values()].some((l) => l.id === id));
@@ -493,7 +789,9 @@ test("given ana is signed in, when ana calls make list with \" \", then it answe
   await w.person("ana");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "make list", session, { name: " " });
+  const input: any = { name: " " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -504,7 +802,9 @@ test("given ana is signed in, when ana calls make list with a name one over the 
   await w.person("ana");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "make list", session, { name: "x".repeat(1025) });
+  const input: any = { name: "x".repeat(1025) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -515,7 +815,9 @@ test("given ana is signed in, when ana calls make list with 7, then it answers i
   await w.person("ana");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "make list", session, { name: 7 });
+  const input: any = { name: 7 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidRequest");
   assert.deepEqual(await w.everything(), before);
 });
@@ -526,7 +828,9 @@ test("given ana is signed in, when no one calls make list with \"home\", then it
   await w.person("ana");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "make list", session, { name: "home" });
+  const input: any = { name: "home" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -537,10 +841,28 @@ test("given ana has the list home, when ana calls rename list on home with \"hou
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "house" });
+  const input: any = { "list id": w.list("home"), name: "house" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.listsOf("ana"), ["house (by ana, 0 pending)"]);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls rename list on home with \"house\", then it answers ok and ana's lists read: house (by bot, 0 pending)", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), name: "house" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("ana"), ["house (by bot, 0 pending)"]);
 });
 
 test("given ana has the list home and ana has the list work, when ana calls rename list on home with \"house\", then it answers ok and ana's lists read: house (by ana, 0 pending), work (by ana, 0 pending)", async () => {
@@ -550,7 +872,9 @@ test("given ana has the list home and ana has the list work, when ana calls rena
   await w.has("ana", "work");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "house" });
+  const input: any = { "list id": w.list("home"), name: "house" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.listsOf("ana"), ["house (by ana, 0 pending)", "work (by ana, 0 pending)"]);
@@ -562,7 +886,9 @@ test("given ana has the list home, when ana calls rename list on home with \" \"
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: " " });
+  const input: any = { "list id": w.list("home"), name: " " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -573,7 +899,9 @@ test("given ana has the list home, when ana calls rename list on home with a nam
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "x".repeat(1025) });
+  const input: any = { "list id": w.list("home"), name: "x".repeat(1025) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -585,7 +913,9 @@ test("given ana has the list home and bo is on home, when bo calls rename list o
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "mine" });
+  const input: any = { "list id": w.list("home"), name: "mine" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -597,7 +927,9 @@ test("given ana has the list home and bo is signed in, when bo calls rename list
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "mine" });
+  const input: any = { "list id": w.list("home"), name: "mine" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -608,7 +940,9 @@ test("given ana has the list home, when no one calls rename list on home with \"
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "mine" });
+  const input: any = { "list id": w.list("home"), name: "mine" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -619,7 +953,9 @@ test("given ana has the list home, when no one calls rename list on home with 7,
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: 7 });
+  const input: any = { "list id": w.list("home"), name: 7 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -631,7 +967,9 @@ test("given ana has the list home and bo is signed in, when bo calls rename list
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: 7 });
+  const input: any = { "list id": w.list("home"), name: 7 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -642,7 +980,9 @@ test("given ana has the list home, when ana calls rename list on home with 7, th
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: 7 });
+  const input: any = { "list id": w.list("home"), name: 7 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidRequest");
   assert.deepEqual(await w.everything(), before);
 });
@@ -654,7 +994,9 @@ test("given ana has the list home and home is deleted, when ana calls rename lis
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "house" });
+  const input: any = { "list id": w.list("home"), name: "house" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -666,7 +1008,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls d
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.listsOf("ana"), []);
@@ -679,7 +1023,26 @@ test("given ana has the list home, when ana calls delete list on home, then it a
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("ana"), []);
+  await w.gone("home");
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls delete list on home, then it answers ok and ana's lists read: none; home is gone", async () => {
+  // rules: List Operation 8, Operation 9
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.listsOf("ana"), []);
@@ -693,7 +1056,9 @@ test("given ana has the list home and home is deleted, when ana calls delete lis
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -706,7 +1071,41 @@ test("given ana has the list home and bo is on home, when bo calls delete list o
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when bot calls delete list on home, then it answers ok and home is gone", async () => {
+  // rules: List Operation 8, Operation 9
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.gone("home");
+});
+
+test("given ana has the list home, ana made the agent bot, bot has a key and bot is on home, when bot calls delete list on home, then it answers denied and nothing changes", async () => {
+  // rules: List Operation 8, Operation 9
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -718,7 +1117,9 @@ test("given ana has the list home and bo is signed in, when bo calls delete list
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -729,7 +1130,9 @@ test("given ana has the list home, when no one calls delete list on home, then i
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -741,7 +1144,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 2 pending)"]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -753,7 +1158,9 @@ test("given ana has the list work and ana has the list home, when ana calls read
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), ["work (by ana, 0 pending)", "home (by ana, 0 pending)"]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -765,7 +1172,9 @@ test("given ana has the list home and bo has the list work, when ana calls read 
   await w.has("bo", "work");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 0 pending)"]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -778,7 +1187,9 @@ test("given ana has the list home, bo has the list work and bo is on home, when 
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), ["work (by bo, 0 pending)", "home (by ana, 0 pending)"]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -792,7 +1203,9 @@ test("given ana has the list home, home holds milk, eggs, bread and jam, bread i
   await w.takesOut("jam");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 2 pending)"]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -803,9 +1216,68 @@ test("given ana is signed in, when ana calls read my lists, then it answers no l
   await w.person("ana");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), []);
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, when ana calls read my lists, then it answers the lists: home (by ana, 0 pending) and ana's lists mark home as authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 0 pending)"]);
+  assert.equal(await w.marked("ana", "home"), true);
+});
+
+test("given ana has the list home and bo is on home, when bo calls read my lists, then it answers the lists: home (by ana, 0 pending) and bo's lists mark home as not authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 0 pending)"]);
+  assert.equal(await w.marked("bo", "home"), false);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls read my lists, then it answers the lists: home (by bot, 0 pending) and ana's lists mark home as authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by bot, 0 pending)"]);
+  assert.equal(await w.marked("ana", "home"), true);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when bot calls read my lists, then it answers the lists: home (by bot, 0 pending) and bot's lists mark home as authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by bot, 0 pending)"]);
+  assert.equal(await w.marked("bot", "home"), true);
 });
 
 test("given ana has the list home and home is deleted, when ana calls read my lists, then it answers no lists and nothing changes", async () => {
@@ -815,7 +1287,9 @@ test("given ana has the list home and home is deleted, when ana calls read my li
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), []);
   assert.deepEqual(await w.everything(), before);
 });
@@ -826,7 +1300,9 @@ test("given ana has the list home, when no one calls read my lists, then it answ
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -838,7 +1314,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -851,7 +1329,9 @@ test("given ana has the list home, home holds milk, eggs and tea and eggs is rem
   await w.takesOut("eggs");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -864,7 +1344,9 @@ test("given ana has the list home, home holds milk and eggs and milk is done, wh
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: "ana", heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -878,7 +1360,9 @@ test("given ana has the list home, home holds milk and eggs, milk is done and a 
   w.passes();
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -890,7 +1374,9 @@ test("given ana has the list home and home holds milk (note: the oat kind) and e
   await w.holds("home", ["milk (note: the oat kind)", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: "the oat kind", doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -903,9 +1389,28 @@ test("given ana has the list home, home holds milk and eggs and bo is on home, w
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, home holds milk, ana made the agent bot, bot has a key and bot is on home, when ana calls read list on home, then it answers the tasks: 1 milk and home's people read: ana, bot", async () => {
+  // rules: Assignment Operation 25, Bonds Key 21, Due Date Operation 13, Key 24, List Operation 10, Operation 27, Ordering Operation 6, Permissions Operation 26, Permissions Operation 40, Task Operation 28
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bot"]);
 });
 
 test("given ana has the list home and bo is signed in, when bo calls read list on home, then it answers denied and nothing changes", async () => {
@@ -915,7 +1420,9 @@ test("given ana has the list home and bo is signed in, when bo calls read list o
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -926,7 +1433,9 @@ test("given ana has the list home, when no one calls read list on home, then it 
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -938,7 +1447,9 @@ test("given ana has the list home and home is deleted, when ana calls read list 
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -950,7 +1461,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls e
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "oat milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -963,7 +1476,9 @@ test("given ana has the list home and home holds milk (note: the oat kind), when
   await w.holds("home", ["milk (note: the oat kind)"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "milk", "new note": "two litres" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "milk", "new note": "two litres" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: "two litres", doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -976,7 +1491,9 @@ test("given ana has the list home and home holds milk (note: the oat kind), when
   await w.holds("home", ["milk (note: the oat kind)"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "milk", "new note": "  " });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "milk", "new note": "  " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -989,7 +1506,9 @@ test("given ana has the list home and home holds milk (note: the oat kind), when
   await w.holds("home", ["milk (note: the oat kind)"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "oat milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1002,7 +1521,9 @@ test("given ana has the list home and home holds milk, when ana calls edit task 
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": " " });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": " " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDescription");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1014,7 +1535,9 @@ test("given ana has the list home and home holds milk, when ana calls edit task 
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "x".repeat(1025) });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "x".repeat(1025) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDescription");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1026,7 +1549,9 @@ test("given ana has the list home and home holds milk, when ana calls edit task 
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "milk", "new note": "x".repeat(4097) });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "milk", "new note": "x".repeat(4097) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidNote");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1038,7 +1563,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls e
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "eggs" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "duplicateActive");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1050,7 +1577,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls e
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": "no such task", "new description": "x" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", "new description": "x" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1063,7 +1592,9 @@ test("given ana has the list home, home holds milk and bo is on home, when bo ca
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1076,7 +1607,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1088,7 +1621,9 @@ test("given ana has the list home and home holds milk, when no one calls edit ta
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1101,9 +1636,45 @@ test("given ana has the list home, home holds milk and home is deleted, when ana
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "edit task", session, { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, home holds milk, ana made the agent bot, bot has a key and bot is on home, when bot calls edit task on home with milk and \"oat milk\", then it answers denied and nothing changes", async () => {
+  // rules: Task Operation 80
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key, bot has the list home and home holds milk, when bot calls edit task on home with milk and \"oat milk\", then it answers ok and home reads 1 oat milk", async () => {
+  // rules: Task Operation 80
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  await w.holds("home", ["milk"]);
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "oat milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
 
 test("given ana has the list home and home holds milk, eggs and bread, when ana calls move task on home with bread and 1, then it answers the place 1 and home reads 1 bread, 2 milk, 3 eggs", async () => {
@@ -1113,7 +1684,9 @@ test("given ana has the list home and home holds milk, eggs and bread, when ana 
   await w.holds("home", ["milk", "eggs", "bread"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("bread"), place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("bread"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.ok(out), 1);
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
@@ -1125,7 +1698,9 @@ test("given ana has the list home and home holds milk, eggs and bread, when ana 
   await w.holds("home", ["milk", "eggs", "bread"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 3 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 3 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.ok(out), 3);
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
@@ -1138,7 +1713,9 @@ test("given ana has the list home, home holds milk, eggs and tea and eggs is rem
   await w.takesOut("eggs");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 3 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 3 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.ok(out), 3);
   assert.deepEqual(await w.reads("home"), [{ place: 2, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
@@ -1150,7 +1727,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls m
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 3 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 3 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidPlace");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1162,7 +1741,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls m
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("eggs"), place: 0 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs"), place: 0 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidPlace");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1175,7 +1756,9 @@ test("given ana has the list home, home holds milk and eggs and milk is done, wh
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1189,7 +1772,9 @@ test("given ana has the list home, home holds milk and eggs, milk is done and a 
   w.passes();
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1201,7 +1786,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls m
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": "no such task", place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1214,7 +1801,9 @@ test("given ana has the list home, home holds milk and bo is on home, when bo ca
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1227,7 +1816,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1239,7 +1830,9 @@ test("given ana has the list home and home holds milk, when no one calls move ta
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1252,9 +1845,27 @@ test("given ana has the list home, home holds milk and home is deleted, when ana
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move task", session, { "list id": w.list("home"), "task id": w.task("milk"), place: 1 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key, bot has the list home and home holds milk and eggs, when bot calls move task on home with eggs and 1, then it answers the place 1 and home reads 1 eggs, 2 milk", async () => {
+  // rules: Ordering Operation 4
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
+  assert.equal(w.ok(out), 1);
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
 
 test("given ana has the list home, home holds milk and eggs and milk is done, when ana calls reopen task on home with milk, then it answers ok and home reads 1 milk, 2 eggs", async () => {
@@ -1265,7 +1876,9 @@ test("given ana has the list home, home holds milk and eggs and milk is done, wh
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1280,7 +1893,9 @@ test("given ana has the list home, home holds milk and eggs, bo is on home and m
   await w.done("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1295,7 +1910,9 @@ test("given ana has the list home, home holds milk and eggs, bo is on home and m
   await w.done("milk");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1308,7 +1925,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notDone");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1322,7 +1941,9 @@ test("given ana has the list home, home holds milk, milk is done and another mil
   await w.again("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("the first milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("the first milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "duplicateActive");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1336,7 +1957,9 @@ test("given ana has the list home, home holds milk and eggs, milk is done and a 
   w.passes();
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1348,7 +1971,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1362,7 +1987,9 @@ test("given ana has the list home, home holds milk, milk is done and bo is signe
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1375,7 +2002,9 @@ test("given ana has the list home, home holds milk and milk is done, when no one
   await w.done("milk");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1389,7 +2018,9 @@ test("given ana has the list home, home holds milk, milk is done and home is del
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reopen task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1401,7 +2032,9 @@ test("given ana has the list home and home holds milk, eggs and tea, when ana ca
   await w.holds("home", ["milk", "eggs", "tea"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete task", session, { "list id": w.list("home"), "task id": w.task("eggs") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1415,7 +2048,9 @@ test("given ana has the list home, home holds milk and eggs and milk is done, wh
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1428,7 +2063,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls d
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete task", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1441,7 +2078,9 @@ test("given ana has the list home, home holds milk and bo is on home, when bo ca
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1454,7 +2093,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1466,7 +2107,9 @@ test("given ana has the list home and home holds milk, when no one calls delete 
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1479,9 +2122,28 @@ test("given ana has the list home, home holds milk and home is deleted, when ana
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "delete task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key, bot has the list home and home holds milk and eggs, when bot calls delete task on home with eggs, then it answers ok and home reads 1 milk", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
 
 test("given ana has the list home, home holds milk, eggs and tea and eggs is removed, when ana calls restore task on home with eggs, then it answers ok and home reads 1 milk, 2 eggs, 3 tea", async () => {
@@ -1492,7 +2154,9 @@ test("given ana has the list home, home holds milk, eggs and tea and eggs is rem
   await w.takesOut("eggs");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("eggs") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1508,7 +2172,9 @@ test("given ana has the list home, home holds milk and eggs, milk is done, milk 
   w.passes();
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -1521,7 +2187,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls r
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1533,7 +2201,9 @@ test("given ana has the list home and home holds milk, when ana calls restore ta
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notRemoved");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1547,7 +2217,9 @@ test("given ana has the list home, home holds milk, milk is removed and another 
   await w.again("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("the first milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("the first milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "duplicateActive");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1561,7 +2233,9 @@ test("given ana has the list home, home holds milk, milk is removed and bo is on
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1575,7 +2249,9 @@ test("given ana has the list home, home holds milk, milk is removed and bo is si
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1588,7 +2264,9 @@ test("given ana has the list home, home holds milk and milk is removed, when no 
   await w.takesOut("milk");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1602,7 +2280,9 @@ test("given ana has the list home, home holds milk, milk is removed and home is 
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "restore task", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1614,7 +2294,9 @@ test("given ana has the list home and bo is signed in, when ana calls invite on 
   await w.person("bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "bo@example.org" });
+  const input: any = { "list id": w.list("home"), email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["bo@example.org"]);
@@ -1626,7 +2308,9 @@ test("given ana has the list home, when ana calls invite on home with \"dee@exam
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "dee@example.org" });
+  const input: any = { "list id": w.list("home"), email: "dee@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["dee@example.org"]);
@@ -1639,7 +2323,9 @@ test("given ana has the list home and bo is signed in, when ana calls invite on 
   await w.person("bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: " Bo@Example.Org " });
+  const input: any = { "list id": w.list("home"), email: " Bo@Example.Org " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["bo@example.org"]);
@@ -1654,7 +2340,9 @@ test("given ana has the list home, bo is signed in, cy is signed in and bo is in
   await w.invites("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "cy@example.org" });
+  const input: any = { "list id": w.list("home"), email: "cy@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["bo@example.org", "cy@example.org"]);
@@ -1667,7 +2355,9 @@ test("given ana has the list home and bo is on home, when ana calls invite on ho
   await w.joins("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "bo@example.org" });
+  const input: any = { "list id": w.list("home"), email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.invitationsOf("ana", "home"), []);
@@ -1679,7 +2369,9 @@ test("given ana has the list home, when ana calls invite on home with \"not an e
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "not an email" });
+  const input: any = { "list id": w.list("home"), email: "not an email" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidEmail");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1690,7 +2382,9 @@ test("given ana has the list home, when ana calls invite on home with \"x@agent.
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "x@agent.invalid" });
+  const input: any = { "list id": w.list("home"), email: "x@agent.invalid" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidEmail");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1702,7 +2396,9 @@ test("given ana has the list home and bo is on home, when bo calls invite on hom
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "cy@example.org" });
+  const input: any = { "list id": w.list("home"), email: "cy@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1714,7 +2410,9 @@ test("given ana has the list home and bo is signed in, when bo calls invite on h
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "cy@example.org" });
+  const input: any = { "list id": w.list("home"), email: "cy@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1725,7 +2423,9 @@ test("given ana has the list home, when no one calls invite on home with \"bo@ex
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "bo@example.org" });
+  const input: any = { "list id": w.list("home"), email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1736,7 +2436,9 @@ test("given ana has the list home, when ana calls invite on a list no one made w
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": "no-such-list", email: "bo@example.org" });
+  const input: any = { "list id": "no-such-list", email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1748,8 +2450,26 @@ test("given ana has the list home and home is deleted, when ana calls invite on 
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "bo@example.org" });
+  const input: any = { "list id": w.list("home"), email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key, bot has the list home and bo is signed in, when bot calls invite on home with \"bo@example.org\", then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 22, Key 24
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  await w.person("bo");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
 
@@ -1760,12 +2480,31 @@ test("given ana has the list home and bo is invited to home, when bo calls accep
   await w.invites("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.equal(answer?.tag ?? answer, "accepted");
   assert.deepEqual(await w.listsOf("bo"), ["home (by ana, 0 pending)"]);
   assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
   assert.deepEqual(await w.invitationsOf("ana", "home"), []);
+});
+
+test("given ana has the list home, bo is signed in, bo is named \"Cake, for Ana\" and bo is invited to home, when bo calls accept with bo's link to home, then it answers accepted and home's people read: ana, \"Cake, for Ana\"", async () => {
+  // rules: Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.person("bo");
+  await w.named("bo", "Cake, for Ana");
+  await w.invites("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.equal(answer?.tag ?? answer, "accepted");
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "Cake, for Ana"]);
 });
 
 test("given ana has the list home, bo has the list work and bo is invited to home, when bo calls accept with bo's link to home, then it answers accepted and bo's lists read: work (by bo, 0 pending), home (by ana, 0 pending)", async () => {
@@ -1776,7 +2515,9 @@ test("given ana has the list home, bo has the list work and bo is invited to hom
   await w.invites("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.equal(answer?.tag ?? answer, "accepted");
   assert.deepEqual(await w.listsOf("bo"), ["work (by bo, 0 pending)", "home (by ana, 0 pending)"]);
@@ -1789,7 +2530,9 @@ test("given ana has the list home and bo is on home, when bo calls accept with b
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1802,7 +2545,9 @@ test("given ana has the list home, bo is invited to home and bo declined the inv
   await w.declines("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.listsOf("bo"), []);
 });
@@ -1815,7 +2560,9 @@ test("given ana has the list home, bo is invited to home and the invitation to b
   await w.cancels("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.listsOf("bo"), []);
 });
@@ -1827,7 +2574,9 @@ test("given ana has the list home and bo is signed in, when bo calls accept with
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": "no-such-token-at-all-xx" });
+  const input: any = { "invitation token": "no-such-token-at-all-xx" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1839,7 +2588,9 @@ test("given ana has the list home and bo is invited to home, when no one calls a
   await w.invites("bo", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1852,7 +2603,9 @@ test("given ana has the list home, bo is invited to home and cy is signed in, wh
   await w.person("cy");
   const session = await w.session("cy");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.equal(answer?.tag ?? answer, "accepted");
   assert.deepEqual(await w.listsOf("cy"), ["home (by ana, 0 pending)"]);
@@ -1865,7 +2618,9 @@ test("given ana has the list home and bo is invited to home, when bo calls decli
   await w.invites("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "decline", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "decline", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.equal(answer?.tag ?? answer, "declined");
   assert.deepEqual(await w.listsOf("bo"), []);
@@ -1880,7 +2635,9 @@ test("given ana has the list home, bo is invited to home and bo declined the inv
   await w.declines("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "decline", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "decline", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1892,7 +2649,9 @@ test("given ana has the list home and bo is on home, when bo calls decline with 
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "decline", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "decline", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.listsOf("bo"), ["home (by ana, 0 pending)"]);
 });
@@ -1905,7 +2664,9 @@ test("given ana has the list home, bo is invited to home and the invitation to b
   await w.cancels("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "decline", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "decline", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1917,7 +2678,9 @@ test("given ana has the list home and bo is signed in, when bo calls decline wit
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "decline", session, { "invitation token": "no-such-token-at-all-xx" });
+  const input: any = { "invitation token": "no-such-token-at-all-xx" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "decline", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -1929,110 +2692,128 @@ test("given ana has the list home and bo is invited to home, when no one calls d
   await w.invites("bo", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "decline", session, { "invitation token": w.inv("bo", "home").token });
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "decline", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home, bo is invited to home and cy is invited to home, when ana calls cancel invitation on home with bo's invitation to home, then it answers ok and ana's invitations to home read: cy@example.org", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("bo", "home");
   await w.invites("cy", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id });
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["cy@example.org"]);
 });
 
 test("given ana has the list home, bo is on home and cy is invited to home, when bo calls cancel invitation on home with cy's invitation to home, then it answers denied and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
   await w.invites("cy", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": w.inv("cy", "home").id });
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("cy", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home, bo is signed in and cy is invited to home, when bo calls cancel invitation on home with cy's invitation to home, then it answers denied and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.person("bo");
   await w.invites("cy", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": w.inv("cy", "home").id });
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("cy", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home and cy is invited to home, when no one calls cancel invitation on home with cy's invitation to home, then it answers invalid and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("cy", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": w.inv("cy", "home").id });
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("cy", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home, ana has the list work and bo is invited to home, when ana calls cancel invitation on work with bo's invitation to home, then it answers not-known and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.has("ana", "work");
   await w.invites("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("work"), "invitation id": w.inv("bo", "home").id });
+  const input: any = { "list id": w.list("work"), "invitation id": w.inv("bo", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home, bo is invited to home and the invitation to bo to home is cancelled, when ana calls cancel invitation on home with bo's invitation to home, then it answers already-resolved and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("bo", "home");
   await w.cancels("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id });
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home and bo is on home, when ana calls cancel invitation on home with bo's invitation to home, then it answers already-resolved and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id });
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home, bo is invited to home and bo declined the invitation to home, when ana calls cancel invitation on home with bo's invitation to home, then it answers already-resolved and nothing changes", async () => {
-  // rules: Bonds Key 21, Bonds Key 33, Credential Operation 18, Invitation Operation 16, Key 24, Key 34
+  // rules: Bonds Key 21, Bonds Key 33, Invitation Operation 16, Key 24, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.invites("bo", "home");
   await w.declines("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "cancel invitation", session, { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id });
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("bo", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyResolved");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2045,7 +2826,9 @@ test("given ana has the list home, bo is invited to home and cy is invited to ho
   await w.invites("cy", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeInvitations(w.ok(out)), ["bo@example.org", "cy@example.org"]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -2058,7 +2841,9 @@ test("given ana has the list home, bo is on home and cy is invited to home, when
   await w.invites("cy", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeInvitations(w.ok(out)), ["cy@example.org"]);
   assert.deepEqual(await w.everything(), before);
 });
@@ -2069,7 +2854,9 @@ test("given ana has the list home, when ana calls read invitations on home, then
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeInvitations(w.ok(out)), []);
   assert.deepEqual(await w.everything(), before);
 });
@@ -2081,7 +2868,9 @@ test("given ana has the list home and bo is on home, when ana calls read invitat
   await w.joins("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeInvitations(w.ok(out)), []);
   assert.deepEqual(await w.everything(), before);
 });
@@ -2094,7 +2883,9 @@ test("given ana has the list home, bo is invited to home and bo declined the inv
   await w.declines("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeInvitations(w.ok(out)), []);
   assert.deepEqual(await w.everything(), before);
 });
@@ -2107,7 +2898,9 @@ test("given ana has the list home, bo is invited to home and the invitation to b
   await w.cancels("bo", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeInvitations(w.ok(out)), []);
   assert.deepEqual(await w.everything(), before);
 });
@@ -2120,7 +2913,9 @@ test("given ana has the list home, bo is on home and cy is invited to home, when
   await w.invites("cy", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2132,7 +2927,9 @@ test("given ana has the list home and bo is signed in, when bo calls read invita
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2143,7 +2940,9 @@ test("given ana has the list home, when no one calls read invitations on home, t
   await w.has("ana", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2155,7 +2954,9 @@ test("given ana has the list home and home is deleted, when ana calls read invit
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read invitations", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2167,7 +2968,9 @@ test("given ana has the list home and bo is on home, when bo calls leave list on
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.listsOf("bo"), []);
@@ -2183,7 +2986,9 @@ test("given ana has the list home, bo is on home, home holds milk and eggs and m
   await w.takes("milk", "bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -2199,7 +3004,9 @@ test("given ana has the list home, bo is on home, home holds milk and eggs, milk
   await w.done("milk", "bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: "bo", due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -2214,7 +3021,9 @@ test("given ana has the list home, bo is on home, ana has the list work and bo i
   await w.joins("bo", "work");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.listsOf("bo"), ["work (by ana, 0 pending)"]);
@@ -2226,7 +3035,9 @@ test("given ana has the list home, when ana calls leave list on home, then it an
   await w.has("ana", "home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2238,7 +3049,9 @@ test("given ana has the list home and bo is signed in, when bo calls leave list 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2250,7 +3063,9 @@ test("given ana has the list home and bo is on home, when bo calls leave list on
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": "no-such-list" });
+  const input: any = { "list id": "no-such-list" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2262,7 +3077,9 @@ test("given ana has the list home and bo is on home, when no one calls leave lis
   await w.joins("bo", "home");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "leave list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2274,7 +3091,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls t
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(typeof w.ok(out), "string");
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.claimsOf("home", "milk"), ["ana active"]);
@@ -2288,7 +3107,9 @@ test("given ana has the list home, bo is on home and home holds milk and eggs, w
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(typeof w.ok(out), "string");
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
@@ -2302,7 +3123,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyAssigned");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2316,7 +3139,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyAssigned");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2329,7 +3154,9 @@ test("given ana has the list home, home holds milk and milk is done, when ana ca
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2342,7 +3169,9 @@ test("given ana has the list home, home holds milk and milk is removed, when ana
   await w.takesOut("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2354,7 +3183,9 @@ test("given ana has the list home and home holds milk, when ana calls take on ho
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2367,7 +3198,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2379,7 +3212,9 @@ test("given ana has the list home and home holds milk, when no one calls take on
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2392,7 +3227,9 @@ test("given ana has the list home, home holds milk and home is deleted, when ana
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2406,7 +3243,9 @@ test("given ana has the list home, bo is on home, home holds milk and eggs and m
   await w.takes("milk", "bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -2423,7 +3262,9 @@ test("given ana has the list home, bo is on home, home holds milk, cy is on home
   await w.takes("milk", "bo");
   const session = await w.session("cy");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notHeld");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2437,7 +3278,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notHeld");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2450,7 +3293,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -2464,7 +3309,9 @@ test("given ana has the list home, home holds milk and milk is done, when ana ca
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2476,7 +3323,9 @@ test("given ana has the list home and home holds milk, when ana calls drop on ho
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2489,7 +3338,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2501,7 +3352,9 @@ test("given ana has the list home and home holds milk, when no one calls drop on
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2514,7 +3367,9 @@ test("given ana has the list home, home holds milk and home is deleted, when ana
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "drop", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2528,7 +3383,9 @@ test("given ana has the list home, bo is on home, home holds milk and eggs and m
   await w.takes("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -2542,7 +3399,9 @@ test("given ana has the list home and home holds milk, when ana calls unassign o
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -2557,7 +3416,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2570,7 +3431,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2582,7 +3445,9 @@ test("given ana has the list home and home holds milk, when no one calls unassig
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2594,7 +3459,9 @@ test("given ana has the list home and home holds milk, when ana calls unassign o
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2607,7 +3474,9 @@ test("given ana has the list home, home holds milk and milk is done, when ana ca
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2620,7 +3489,9 @@ test("given ana has the list home, home holds milk and home is deleted, when ana
   await w.removes("home");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "unassign", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2635,7 +3506,9 @@ test("given ana has the list home, bo is on home, cy is on home, home holds milk
   await w.takes("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("cy")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("cy")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(typeof w.ok(out), "string");
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "cy", due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.claimsOf("home", "milk"), ["bo transferred", "cy active"]);
@@ -2650,7 +3523,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(typeof w.ok(out), "string");
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: null }]);
 });
@@ -2663,7 +3538,9 @@ test("given ana has the list home, bo is on home and home holds milk, when ana c
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("bo")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("bo")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2678,7 +3555,9 @@ test("given ana has the list home, bo is on home, cy is signed in, home holds mi
   await w.takes("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("cy")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("cy")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2692,7 +3571,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2705,7 +3586,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2719,7 +3602,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2733,7 +3618,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   await w.takes("milk", "bo");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": "no such task", "new assignee": w.people.get("ana")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", "new assignee": w.people.get("ana")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2748,7 +3635,9 @@ test("given ana has the list home, bo is on home, home holds milk, milk is held 
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "reassign", session, { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2762,7 +3651,9 @@ test("given ana has the list home, ana has the list work, home holds milk and eg
   await w.holds("work", ["invoice"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -2778,7 +3669,9 @@ test("given ana has the list home, ana has the list work, home holds milk (note:
   await w.dueOn("milk", "2026-12-12");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), []);
@@ -2797,7 +3690,9 @@ test("given ana has the list home, bo is on home, ana has the list work, bo is o
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("work"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: "heart by bo" }]);
@@ -2815,7 +3710,9 @@ test("given ana has the list home, bo is on home, ana has the list work, home ho
   await w.reacts("milk", "bo", "fire");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("work"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -2831,7 +3728,9 @@ test("given ana has the list home, ana has the list work, home holds milk and mi
   await w.moves("milk", "work");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2845,7 +3744,9 @@ test("given ana has the list home, ana has the list work, home holds milk and mi
   await w.moves("milk", "work");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("work"), "task id": w.task("milk"), "new list id": w.list("home") });
+  const input: any = { "list id": w.list("work"), "task id": w.task("milk"), "new list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -2860,7 +3761,9 @@ test("given ana has the list home, bo has the list bos and home holds milk, when
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2874,7 +3777,9 @@ test("given ana has the list home, bo has the list bos, bo is on home and home h
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2888,7 +3793,9 @@ test("given ana has the list home, bo has the list bos, ana is on bos and home h
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("bos") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2903,7 +3810,9 @@ test("given ana has the list home, bo is on home, ana has the list work, bo is o
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2917,7 +3826,9 @@ test("given ana has the list home, ana has the list work, home holds milk and wo
   await w.holds("work", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "duplicateActive");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2929,7 +3840,9 @@ test("given ana has the list home and home holds milk, when ana calls move to li
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("home") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidRequest");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2943,7 +3856,9 @@ test("given ana has the list home, ana has the list old, old is deleted and home
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("old") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("old") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2955,7 +3870,9 @@ test("given ana has the list home and home holds milk, when ana calls move to li
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": "no-such-list" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": "no-such-list" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2969,7 +3886,9 @@ test("given ana has the list home, ana has the list work, home holds milk and mi
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2982,7 +3901,9 @@ test("given ana has the list home, ana has the list work and home holds milk, wh
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": "no such task", "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -2996,7 +3917,9 @@ test("given ana has the list home, ana has the list work, home holds milk and bo
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3009,7 +3932,9 @@ test("given ana has the list home, ana has the list work and home holds milk, wh
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "move to list", session, { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3021,7 +3946,9 @@ test("given ana has the list home and home holds milk and eggs, when ana calls s
   await w.holds("home", ["milk", "eggs"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-12", mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -3035,7 +3962,9 @@ test("given ana has the list home, home holds milk and milk is due 2026-12-12, w
   await w.dueOn("milk", "2026-12-12");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-10" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-10" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-10", mark: null, reaction: null }]);
@@ -3049,7 +3978,9 @@ test("given ana has the list home, home holds milk and the clock reads 2026-12-0
   w.at("2026-12-09T15:00:00Z");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-12", mark: null, reaction: null }]);
@@ -3063,7 +3994,9 @@ test("given ana has the list home, home holds milk and the clock reads 2026-12-0
   w.at("2026-12-09T23:30:00Z");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-08" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-08" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-08", mark: "overdue", reaction: null }]);
@@ -3077,7 +4010,9 @@ test("given ana has the list home, home holds milk and the clock reads 2026-12-0
   w.at("2026-12-09T23:30:00Z");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-09" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-09" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-09", mark: "due today", reaction: null }]);
@@ -3091,7 +4026,9 @@ test("given ana has the list home, home holds milk and the clock reads 2026-12-1
   w.at("2026-12-10T00:00:00Z");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-09" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-09" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-09", mark: "overdue", reaction: null }]);
@@ -3105,7 +4042,9 @@ test("given ana has the list home, home holds milk and the clock reads 2026-12-1
   w.at("2026-12-10T00:00:00Z");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-10" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-10" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-10", mark: "due today", reaction: null }]);
@@ -3119,7 +4058,9 @@ test("given ana has the list home, home holds milk and the clock reads 2026-12-1
   w.at("2026-12-10T03:00:00Z");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-09" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-09" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-09", mark: "overdue", reaction: null }]);
@@ -3132,7 +4073,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2028-02-29" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2028-02-29" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2028-02-29", mark: null, reaction: null }]);
@@ -3145,7 +4088,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-02-29" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-02-29" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3157,7 +4102,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-13-01" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-13-01" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3169,7 +4116,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "December 9" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "December 9" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3181,7 +4130,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-00" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-00" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3193,7 +4144,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3205,7 +4158,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "  " });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "  " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3217,7 +4172,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "0000-12-31" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "0000-12-31" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3229,7 +4186,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "10000-01-01" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "10000-01-01" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3241,7 +4200,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": 20261209 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": 20261209 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidDate");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3256,7 +4217,9 @@ test("given ana has the list home, home holds milk, milk is due 2026-12-01, milk
   w.at("2026-12-03T00:00:00Z");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-13" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-13" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "ana", heldBy: null, due: "2026-12-01", mark: null, reaction: null }]);
 });
@@ -3268,7 +4231,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": "no such task", "due day": "2026-12-12" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3280,7 +4245,9 @@ test("given ana has the list home and home holds milk, when ana calls set due da
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": "no such task", "due day": "2026-02-29" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", "due day": "2026-02-29" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3293,7 +4260,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3306,7 +4275,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3318,9 +4289,45 @@ test("given ana has the list home and home holds milk, when no one calls set due
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set due date", session, { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, home holds milk, ana made the agent bot, bot has a key and bot is on home, when bot calls set due date on home with milk and \"2026-12-12\", then it answers denied and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key, bot has the list home and home holds milk, when bot calls set due date on home with milk and \"2026-12-12\", then it answers ok and home reads 1 milk (due 2026-12-12)", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  await w.holds("home", ["milk"]);
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-12" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-12-12", mark: null, reaction: null }]);
 });
 
 test("given ana has the list home, home holds milk and eggs and milk is due 2026-12-12, when ana calls clear due date on home with milk, then it answers ok and home reads 1 milk, 2 eggs", async () => {
@@ -3331,7 +4338,9 @@ test("given ana has the list home, home holds milk and eggs and milk is due 2026
   await w.dueOn("milk", "2026-12-12");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear due date", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -3344,7 +4353,9 @@ test("given ana has the list home and home holds milk, when ana calls clear due 
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear due date", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -3359,7 +4370,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is du
   await w.dueOn("milk", "2026-12-12");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear due date", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3372,7 +4385,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear due date", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3384,7 +4399,9 @@ test("given ana has the list home and home holds milk, when no one calls clear d
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear due date", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3397,7 +4414,9 @@ test("given ana has the list home, home holds milk and milk is done, when ana ca
   await w.done("milk");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear due date", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3409,7 +4428,9 @@ test("given ana has the list home and home holds milk, when ana calls clear due 
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear due date", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3422,7 +4443,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "fire by bo" }]);
@@ -3437,7 +4460,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk carri
   await w.reacts("milk", "bo", "fire");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -3453,7 +4478,9 @@ test("given ana has the list home, bo is on home, cy is on home, home holds milk
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("cy");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyReacted");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3468,7 +4495,9 @@ test("given ana has the list home, bo is on home, cy is on home, home holds milk
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("cy");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyReacted");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3482,7 +4511,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk carri
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyReacted");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3496,7 +4527,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk carri
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-down" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-down" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "alreadyReacted");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3509,7 +4542,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "heart by bo" }]);
@@ -3523,7 +4558,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "ice by bo" }]);
@@ -3537,7 +4574,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-up" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-up" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "thumbs-up by bo" }]);
@@ -3551,7 +4590,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-down" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-down" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "thumbs-down by bo" }]);
@@ -3565,7 +4606,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "eyes" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "eyes" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "eyes by bo" }]);
@@ -3580,7 +4623,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk is do
   await w.done("milk");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "eyes" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "eyes" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "ana", heldBy: null, due: null, mark: null, reaction: "eyes by bo" }]);
@@ -3594,7 +4639,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "wow" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "wow" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidReactionName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3607,7 +4654,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "Heart" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "Heart" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidReactionName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3620,7 +4669,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": 7 });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": 7 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidReactionName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3633,7 +4684,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": "no such task", "reaction name": "heart" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", "reaction name": "heart" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3646,7 +4699,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3658,7 +4713,9 @@ test("given ana has the list home and home holds milk, when no one calls set rea
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "set reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3672,7 +4729,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk carri
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-down" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "thumbs-down" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "thumbs-down by ana" }]);
@@ -3685,7 +4744,9 @@ test("given ana has the list home and home holds milk, when ana calls replace re
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "fire by ana" }]);
@@ -3699,7 +4760,9 @@ test("given ana has the list home, home holds milk and milk carries heart from a
   await w.reacts("milk", "ana", "heart");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "heart by ana" }]);
@@ -3712,7 +4775,9 @@ test("given ana has the list home and home holds milk, when ana calls replace re
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "wow" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "wow" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalidReactionName");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3724,7 +4789,9 @@ test("given ana has the list home and home holds milk, when ana calls replace re
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": "no such task", "reaction name": "fire" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task", "reaction name": "fire" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3737,7 +4804,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3750,7 +4819,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3762,7 +4833,9 @@ test("given ana has the list home and home holds milk, when no one calls replace
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "replace reaction", session, { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3776,7 +4849,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk carri
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -3792,7 +4867,9 @@ test("given ana has the list home, bo is on home, cy is on home, home holds milk
   await w.reacts("milk", "bo", "heart");
   const session = await w.session("cy");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -3806,7 +4883,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -3820,7 +4899,9 @@ test("given ana has the list home, home holds milk and milk carries heart from a
   await w.reacts("milk", "ana", "heart");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -3834,7 +4915,9 @@ test("given ana has the list home, bo is on home and home holds milk, when bo ca
   await w.holds("home", ["milk"]);
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear reaction", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3847,7 +4930,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3859,7 +4944,9 @@ test("given ana has the list home and home holds milk, when no one calls clear r
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3873,7 +4960,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk carri
   await w.reacts("milk", "bo", "eyes");
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear any reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
@@ -3886,7 +4975,9 @@ test("given ana has the list home and home holds milk, when ana calls clear any 
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear any reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.everything(), before);
@@ -3901,7 +4992,9 @@ test("given ana has the list home, bo is on home, home holds milk and milk carri
   await w.reacts("milk", "bo", "eyes");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear any reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3914,7 +5007,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
   await w.person("bo");
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear any reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3926,7 +5021,9 @@ test("given ana has the list home and home holds milk, when no one calls clear a
   await w.holds("home", ["milk"]);
   const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear any reaction", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
 });
@@ -3938,60 +5035,1916 @@ test("given ana has the list home and home holds milk, when ana calls clear any 
   await w.holds("home", ["milk"]);
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "clear any reaction", session, { "list id": w.list("home"), "task id": "no such task" });
+  const input: any = { "list id": w.list("home"), "task id": "no such task" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "notKnown");
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, home holds milk and bo is signed in, when ana: invite(home, \"bo@example.org\") answers ok, then bo: accept(bo's link to home) answers accepted, then bo: read my lists() answers the lists: home (by ana, 1 pending), then bo: read list(home) answers the tasks: 1 milk, then bo: take(home, milk) answers the assignment's id, then bo: complete(home, milk) answers ok, then bo: rename list(home, \"mine\") answers denied (the story of Job 7, Share a list)", async () => {
+test("given no one has an account, when no one calls request sign up with \"dee@example.org\", then it answers ok and a sign-up link was mailed to dee@example.org", async () => {
+  // rules: 
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "dee@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["sign-up link", "dee@example.org"]]);
+});
+
+test("given no one has an account, when no one calls request sign up with \" Dee@Example.Org \", then it answers ok and a sign-up link was mailed to dee@example.org", async () => {
+  // rules: 
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: " Dee@Example.Org " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["sign-up link", "dee@example.org"]]);
+});
+
+test("given ana is signed in, when no one calls request sign up with \"ana@example.org\", then it answers ok and no mail was sent; unchanged", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls request sign up with \" Ana@example.org \", then it answers ok and no mail was sent; unchanged", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: " Ana@example.org " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request sign up with \"not an email\", then it answers invalid-email and no mail was sent; unchanged", async () => {
+  // rules: 
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "not an email" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidEmail");
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request sign up with \" \", then it answers invalid-email and no mail was sent; unchanged", async () => {
+  // rules: 
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: " " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidEmail");
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request sign up with \"x@agent.invalid\", then it answers invalid-email and no mail was sent; unchanged", async () => {
+  // rules: 
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "x@agent.invalid" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidEmail");
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request sign up with an email one over the cap, then it answers invalid-email and no mail was sent; unchanged", async () => {
+  // rules: 
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "a".repeat(254) + "@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidEmail");
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and dee's password and \"Dee\", then it answers a session and dee holds the session the call answered; dee can sign in with dee's password; dee's email reads dee@example.org; dee's actor type reads human", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "dee pass phrase long", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), input.password, issued);
+  await w.holdsSession("dee");
+  await w.canSignIn("dee", "dee pass phrase long");
+  await w.emailReads("dee", "dee@example.org");
+  assert.equal(await w.actorTypeOf("dee"), "human");
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and dee's password and no user name, then it answers a session and dee holds the session the call answered; dee can sign in with dee's password", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "dee pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), input.password, issued);
+  await w.holdsSession("dee");
+  await w.canSignIn("dee", "dee pass phrase long");
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and \"fifteen chars!!\" and \"Dee\", then it answers a session and dee can sign in with \"fifteen chars!!\"", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "fifteen chars!!", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), input.password, issued);
+  await w.canSignIn("dee", "fifteen chars!!");
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and a password of 15 emoji and \"Dee\", then it answers a session and dee can sign in with a password of 15 emoji", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "\u{1F600}".repeat(15), "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), input.password, issued);
+  await w.canSignIn("dee", "\u{1F600}".repeat(15));
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"eve@example.org\" and dee's password and \"Dee\", then it answers invalid (not-known) and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "eve@example.org", password: "dee pass phrase long", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana asked to reset, when no one calls finish sign up with ana's reset link with \"ana@example.org\" and ana's password and \"Ana\", then it answers invalid (not-known) and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", password: "ana pass phrase long", "user name": "Ana" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee is signed in, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and dee's password and \"Dee\", then it answers invalid (exhausted) and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.person("dee");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "dee pass phrase long", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "exhausted");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee asked to sign up and a week and a second have passed, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and dee's password and \"Dee\", then it answers invalid (expired) and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  w.passes();
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "dee pass phrase long", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "expired");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls finish sign up with a link no one sent with \"dee@example.org\" and \"dee pass phrase long\" and \"Dee\", then it answers invalid (not-known) and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": "no-such-link-token-at-all-xx", email: "dee@example.org", password: "dee pass phrase long", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and \"fourteen chars\" and \"Dee\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "fourteen chars", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and a password of 14 emoji and \"Dee\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "\u{1F600}".repeat(14), "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and \"\" and \"Dee\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and not a string and \"Dee\", then it answers invalid-request and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: 7, "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given dee asked to sign up, when no one calls finish sign up with dee's sign-up link with \"dee@example.org\" and dee's password and a user name one over the cap, then it answers invalid-user-name and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24
+  const w = await Stand.make();
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", password: "dee pass phrase long", "user name": "x".repeat(65) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidUserName");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and dee is invited to home without an account, when no one calls accept and sign up with dee's link to home with dee's password and \"dee\", then it answers a session and dee holds the session the call answered; dee can sign in with dee's password; dee's lists read: home (by ana, 0 pending); home's people read: ana, dee; ana's invitations to home read: none", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("dee", "home").token, password: "dee pass phrase long", "user name": "dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("dee", "dee@example.org", input.password, issued);
+  await w.holdsSession("dee");
+  await w.canSignIn("dee", "dee pass phrase long");
+  assert.deepEqual(await w.listsOf("dee"), ["home (by ana, 0 pending)"]);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "dee"]);
+  assert.deepEqual(await w.invitationsOf("ana", "home"), []);
+});
+
+test("given ana has the list home and dee is invited to home without an account, when no one calls accept and sign up with dee's link to home with dee's password and no user name, then it answers a session and dee holds the session the call answered; dee's lists read: home (by ana, 0 pending)", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("dee", "home").token, password: "dee pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("dee", "dee@example.org", input.password, issued);
+  await w.holdsSession("dee");
+  assert.deepEqual(await w.listsOf("dee"), ["home (by ana, 0 pending)"]);
+});
+
+test("given ana has the list home and dee is invited to home without an account, when no one calls accept and sign up with dee's link to home with \"fourteen chars\" and \"Dee\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("dee", "home").token, password: "fourteen chars", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and dee is invited to home without an account, when no one calls accept and sign up with dee's link to home with not a string and \"Dee\", then it answers invalid-request and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("dee", "home").token, password: 7, "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and dee is invited to home without an account, when no one calls accept and sign up with dee's link to home with dee's password and a user name one over the cap, then it answers invalid-user-name and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("dee", "home").token, password: "dee pass phrase long", "user name": "x".repeat(65) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidUserName");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and dee is invited to home without an account, when no one calls accept and sign up with a link no one sent with dee's password and \"Dee\", then it answers not-known and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": "no-such-token-at-all-xx", password: "dee pass phrase long", "user name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, dee is invited to home without an account and the invitation to dee to home is cancelled, when no one calls accept and sign up with dee's link to home with dee's password and \"dee\", then it answers already-resolved and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  await w.cancels("dee", "home");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("dee", "home").token, password: "dee pass phrase long", "user name": "dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "alreadyResolved");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and bo is invited to home, when no one calls accept and sign up with bo's link to home with bo's password and \"Bo\", then it answers email-taken and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("bo", "home");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("bo", "home").token, password: "bo pass phrase long", "user name": "Bo" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "emailTaken");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and bo is on home, when no one calls accept and sign up with bo's link to home with bo's password and \"Bo\", then it answers already-resolved and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("bo", "home").token, password: "bo pass phrase long", "user name": "Bo" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "alreadyResolved");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, dee is invited to home without an account and a week and a second have passed, when no one calls accept and sign up with dee's link to home with dee's password and \"dee\", then it answers expired and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Invitation Operation 16, Key 24, Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("dee", "home", false);
+  w.passes();
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("dee", "home").token, password: "dee pass phrase long", "user name": "dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "expired");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls sign in with \"ana@example.org\" with ana's password, then it answers a session and ana holds the session the call answered", async () => {
+  // rules: Bonds Key 22, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org", password: "ana pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("ana");
+});
+
+test("given ana is signed in, when no one calls sign in with \" Ana@Example.Org \" with ana's password, then it answers a session and ana holds the session the call answered", async () => {
+  // rules: Bonds Key 22, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: " Ana@Example.Org ", password: "ana pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("ana");
+});
+
+test("given ana is signed in, when no one calls sign in with \"ana@example.org\" with \"battery\", then it answers failed-verification and nothing changes", async () => {
+  // rules: Bonds Key 22, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org", password: "battery" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls sign in with \"bo@example.org\" with \"battery\", then it answers failed-verification and nothing changes", async () => {
+  // rules: Bonds Key 22, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "bo@example.org", password: "battery" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls sign in with an email one over the cap with \"battery\", then it answers invalid-request and nothing changes", async () => {
+  // rules: Bonds Key 22, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "a".repeat(254) + "@example.org", password: "battery" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee's email reads dee@example.org; dee holds 1 google credential", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "dee@example.org", "provider id": "g-1", "provider name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("dee");
+  await w.emailReads("dee", "dee@example.org");
+  assert.equal(await w.credentials("dee", "google"), 1);
+});
+
+test("given dee signed in with google as g-1, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee holds 1 google credential", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  await w.providerPerson("dee", "google", "g-1");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "dee@example.org", "provider id": "g-1", "provider name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("dee");
+  assert.equal(await w.credentials("dee", "google"), 1);
+});
+
+test("given dee signed in with google as g-1, when no one calls sign in with a provider with \"google\" with \"dee.new@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee's email reads dee@example.org; dee holds 1 google credential", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  await w.providerPerson("dee", "google", "g-1");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "dee.new@example.org", "provider id": "g-1", "provider name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("dee");
+  await w.emailReads("dee", "dee@example.org");
+  assert.equal(await w.credentials("dee", "google"), 1);
+});
+
+test("given ana has the list home, when no one calls sign in with a provider with \"github\" with \"ana@example.org\" and \"gh-9\" and \"Ana\", then it answers a session and ana holds the session the call answered; ana holds 1 github credential; ana can sign in with ana's password; ana's lists read: home (by ana, 0 pending)", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "github", email: "ana@example.org", "provider id": "gh-9", "provider name": "Ana" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("ana");
+  assert.equal(await w.credentials("ana", "github"), 1);
+  await w.canSignIn("ana", "ana pass phrase long");
+  assert.deepEqual(await w.listsOf("ana"), ["home (by ana, 0 pending)"]);
+});
+
+test("given dee signed in with google as g-1, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-2\" and \"Dee\", then it answers failed-verification and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  await w.providerPerson("dee", "google", "g-1");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "dee@example.org", "provider id": "g-2", "provider name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls sign in with a provider with \"facebook\" with \"ana@example.org\" and \"fb-1\" and \"Ana\", then it answers invalid-request and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "facebook", email: "ana@example.org", "provider id": "fb-1", "provider name": "Ana" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"x@agent.invalid\" and \"g-1\" and \"X\", then it answers invalid-email and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "x@agent.invalid", "provider id": "g-1", "provider name": "X" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidEmail");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-1\" and a user name one over the cap, then it answers a session and dee holds the session the call answered; dee holds 1 google credential", async () => {
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "dee@example.org", "provider id": "g-1", "provider name": "x".repeat(65) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("dee");
+  assert.equal(await w.credentials("dee", "google"), 1);
+});
+
+test("given ana is signed in, when no one calls request reset with \"ana@example.org\", then it answers ok and a reset link was mailed to ana@example.org", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["reset link", "ana@example.org"]]);
+});
+
+test("given ana is signed in, when no one calls request reset with \" Ana@Example.Org \", then it answers ok and a reset link was mailed to ana@example.org", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: " Ana@Example.Org " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["reset link", "ana@example.org"]]);
+});
+
+test("given ana asked to reset, when no one calls request reset with \"ana@example.org\", then it answers ok and a reset link was mailed to ana@example.org", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["reset link", "ana@example.org"]]);
+});
+
+test("given no one has an account, when no one calls request reset with \"dee@example.org\", then it answers ok and no mail was sent; unchanged", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "dee@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request reset with \"not an email\", then it answers ok and no mail was sent; unchanged", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "not an email" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request reset with \"x@agent.invalid\", then it answers invalid-email and no mail was sent; unchanged", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "x@agent.invalid" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidEmail");
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given no one has an account, when no one calls request reset with an email one over the cap, then it answers invalid-request and no mail was sent; unchanged", async () => {
+  // rules: Capability Operation 82, Operation 89
+  const w = await Stand.make();
+  // no person stands
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "a".repeat(254) + "@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.equal(sent.length, 0);
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana asked to reset, when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"a new pass phrase long\", then it answers ok and ana can sign in with \"a new pass phrase long\"; ana cannot sign in with ana's password; ana's sessions ended", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "a new pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.canSignIn("ana", "a new pass phrase long");
+  await w.cannotSignIn("ana", "ana pass phrase long");
+  await w.ended("ana");
+});
+
+test("given ana is signed in and ana asked to reset, when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"fifteen chars!!\", then it answers ok and ana can sign in with \"fifteen chars!!\"", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "fifteen chars!!" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.canSignIn("ana", "fifteen chars!!");
+});
+
+test("given dee signed in with google as g-1 and dee asked to reset, when no one calls finish reset with dee's reset link with \"dee@example.org\" and dee's password, then it answers ok and dee can sign in with dee's password", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.providerPerson("dee", "google", "g-1");
+  await w.asks("dee", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "reset link").token, email: "dee@example.org", "new password": "dee pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.canSignIn("dee", "dee pass phrase long");
+});
+
+test("given ana is signed in, ana asked to reset and ana asked to reset again, when no one calls finish reset with ana's first reset link with \"ana@example.org\" and \"a new pass phrase long\", then it answers invalid (revoked) and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "first reset link").token, email: "ana@example.org", "new password": "a new pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "revoked");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana reset the password to \"a new pass phrase long\", when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"another pass phrase long\", then it answers invalid (exhausted) and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.resetsTo("ana", "a new pass phrase long");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "another pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "exhausted");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana asked to reset, when no one calls finish reset with ana's reset link with \"bo@example.org\" and \"a new pass phrase long\", then it answers invalid (not-known) and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "bo@example.org", "new password": "a new pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and dee asked to sign up, when no one calls finish reset with dee's sign-up link with \"dee@example.org\" and \"a new pass phrase long\", then it answers invalid (not-known) and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("dee", "sign-up link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("dee", "sign-up link").token, email: "dee@example.org", "new password": "a new pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, ana asked to reset and an hour and a second pass, when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"a new pass phrase long\", then it answers invalid (expired) and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  w.passes(3_600_000);
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "a new pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "expired");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, ana asked to reset and ana deleted the account, when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"a new pass phrase long\", then it answers invalid (revoked) and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  await w.deletes("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "a new pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "revoked");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls finish reset with a link no one sent with \"ana@example.org\" and \"a new pass phrase long\", then it answers invalid (not-known) and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": "no-such-link-token-at-all-xx", email: "ana@example.org", "new password": "a new pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.equal(out.value.value?.tag, "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana asked to reset, when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"short\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "short" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana asked to reset, when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"fourteen chars\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "fourteen chars" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana reset the password to \"a new pass phrase long\", when no one calls finish reset with ana's reset link with \"ana@example.org\" and \"short\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.resetsTo("ana", "a new pass phrase long");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "short" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and ana asked to reset, when no one calls finish reset with ana's reset link with \"ana@example.org\" and not a string, then it answers invalid-request and nothing changes", async () => {
+  // rules: Credential Operation 85, Credential Operation 86
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.asks("ana", "reset link");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": 7 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls change password with ana's password with \"a brand new pass phrase\", then it answers a session and ana holds the session the call answered; ana's sessions ended; ana can sign in with \"a brand new pass phrase\"; ana cannot sign in with ana's password", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "current password": "ana pass phrase long", "new password": "a brand new pass phrase" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("ana", null, input["new password"], issued);
+  await w.holdsSession("ana");
+  await w.ended("ana");
+  await w.canSignIn("ana", "a brand new pass phrase");
+  await w.cannotSignIn("ana", "ana pass phrase long");
+});
+
+test("given ana is signed in and bo is signed in, when ana calls change password with ana's password with \"a brand new pass phrase\", then it answers a session and bo's sessions stand", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.person("bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "current password": "ana pass phrase long", "new password": "a brand new pass phrase" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("ana", null, input["new password"], issued);
+  await w.stands("bo");
+});
+
+test("given ana is signed in, when ana calls change password with ana's password with \"fifteen chars!!\", then it answers a session and ana can sign in with \"fifteen chars!!\"", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "current password": "ana pass phrase long", "new password": "fifteen chars!!" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("ana", null, input["new password"], issued);
+  await w.canSignIn("ana", "fifteen chars!!");
+});
+
+test("given ana is signed in, when ana calls change password with \"nope nope nope nope\" with \"a brand new pass phrase\", then it answers failed-verification and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "current password": "nope nope nope nope", "new password": "a brand new pass phrase" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls change password with \"x\" with \"short\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "current password": "x", "new password": "short" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls change password with ana's password with \"fourteen chars\", then it answers password-too-short and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "current password": "ana pass phrase long", "new password": "fourteen chars" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls change password with ana's password with not a string, then it answers invalid-request and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "current password": "ana pass phrase long", "new password": 7 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidRequest");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls change password with ana's password with \"a brand new pass phrase\", then it answers invalid and nothing changes", async () => {
+  // rules: Bonds Key 22, Credential Operation 86, Key 24
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "current password": "ana pass phrase long", "new password": "a brand new pass phrase" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "change password", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, when ana calls delete account, then it answers ok and ana's account is gone; home is gone; ana's deletion record stands", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("ana");
+  await w.accountGone("ana");
+  await w.gone("home");
+  await w.deletionRecordStands("ana");
+});
+
+test("given ana has the list home and bo is signed in, when ana calls delete account, then it answers ok and bo's sessions stand; ana's account is gone", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.person("bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("ana");
+  await w.stands("bo");
+  await w.accountGone("ana");
+});
+
+test("given bo has the list work and ana is on work, when ana calls delete account, then it answers ok and ana's account is gone; bo's lists read: work (by bo, 0 pending); work's people read: bo", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("bo", "work");
+  await w.joins("ana", "work");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("ana");
+  await w.accountGone("ana");
+  assert.deepEqual(await w.listsOf("bo"), ["work (by bo, 0 pending)"]);
+  assert.deepEqual(await w.peopleOf("work"), ["bo"]);
+});
+
+test("given bo has the list work, work holds milk, ana is on work and milk is held by ana, when ana calls delete account, then it answers ok and work reads 1 milk", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("bo", "work");
+  await w.holds("work", ["milk"]);
+  await w.joins("ana", "work");
+  await w.takes("milk", "ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("ana");
+  assert.deepEqual(await w.reads("work"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given bo has the list work, work holds milk, ana is on work, milk is held by ana and milk is done by ana, when ana calls delete account, then it answers ok and work reads 1 milk (done by a former member) (held by a former member)", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("bo", "work");
+  await w.holds("work", ["milk"]);
+  await w.joins("ana", "work");
+  await w.takes("milk", "ana");
+  await w.done("milk", "ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("ana");
+  assert.deepEqual(await w.reads("work"), [{ place: 1, words: "milk", note: null, doneBy: "a former member", heldBy: "a former member", due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home and bo is invited to home, when ana calls delete account, then it answers ok and ana's account is gone; bo's lists read: none", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.invites("bo", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("ana");
+  await w.accountGone("ana");
+  assert.deepEqual(await w.listsOf("bo"), []);
+});
+
+test("given ana made the agent bot, bot has a key and bot is signed in, when ana calls delete account, then it answers ok and ana's account is gone; bot's sessions ended; bot's key opens no session", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.person("bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("ana");
+  await w.accountGone("ana");
+  await w.ended("bot");
+  assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), false);
+});
+
+test("given ana is signed in, when no one calls delete account, then it answers invalid and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when bot calls delete account, then it answers denied and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls make agent with \"bot\", then it answers the new agent's id and ana's agents read: bot (no key, no lists); bot's actor type reads ai; ana's actor type reads human", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "user name": "bot" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make agent", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  w.agents.set("bot", { keeper: "ana", actor: id, keys: [] });
+  assert.deepEqual(await w.agentsOf("ana"), ["bot (no key, no lists)"]);
+  assert.equal(await w.actorTypeOf("bot"), "ai");
+  assert.equal(await w.actorTypeOf("ana"), "human");
+});
+
+test("given ana is signed in and bo is signed in, when ana calls make agent with \"bot\", then it answers the new agent's id and ana's agents read: bot (no key, no lists); bo's agents read: none", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.person("bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "user name": "bot" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make agent", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  w.agents.set("bot", { keeper: "ana", actor: id, keys: [] });
+  assert.deepEqual(await w.agentsOf("ana"), ["bot (no key, no lists)"]);
+  assert.deepEqual(await w.agentsOf("bo"), []);
+});
+
+test("given ana is signed in, when ana calls make agent with \"  bot  \", then it answers the new agent's id and ana's agents read: bot (no key, no lists)", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "user name": "  bot  " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make agent", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  w.agents.set("bot", { keeper: "ana", actor: id, keys: [] });
+  assert.deepEqual(await w.agentsOf("ana"), ["bot (no key, no lists)"]);
+});
+
+test("given ana is signed in, when ana calls make agent with \"  \", then it answers invalid-user-name and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "user name": "  " };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidUserName");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls make agent with a user name one over the cap, then it answers invalid-user-name and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "user name": "x".repeat(65) };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidUserName");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when no one calls make agent with \"bot\", then it answers invalid and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "user name": "bot" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when bot calls make agent with \"claude\", then it answers denied and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "user name": "claude" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, when ana calls issue agent key with bot, then it answers the bearer key and bot's key opens a session; ana's agents read: bot (key, no lists)", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  const key = w.ok(out);
+  const agent = w.agents.get("bot")!;
+  assert.equal(key.slice(0, agent.actor.length + 1), `${agent.actor}.`);
+  assert.equal(key.length, agent.actor.length + 1 + 22);
+  assert.ok(!agent.keys.includes(key));
+  agent.keys.push(key);
+  w.sessions.delete("bot");
+  assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), true);
+  assert.deepEqual(await w.agentsOf("ana"), ["bot (key, no lists)"]);
+});
+
+test("given ana made the agent bot and bot has a key, when ana calls issue agent key with bot, then it answers the bearer key and bot's key opens a session; bot's first key opens no session", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  const key = w.ok(out);
+  const agent = w.agents.get("bot")!;
+  assert.equal(key.slice(0, agent.actor.length + 1), `${agent.actor}.`);
+  assert.equal(key.length, agent.actor.length + 1 + 22);
+  assert.ok(!agent.keys.includes(key));
+  agent.keys.push(key);
+  w.sessions.delete("bot");
+  assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), true);
+  assert.equal(await w.opens("bot", w.agents.get("bot")!.keys[0]), false);
+});
+
+test("given ana made the agent bot, bot has a key and bot is signed in, when ana calls issue agent key with bot, then it answers the bearer key and bot's sessions ended", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.person("bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  const key = w.ok(out);
+  const agent = w.agents.get("bot")!;
+  assert.equal(key.slice(0, agent.actor.length + 1), `${agent.actor}.`);
+  assert.equal(key.length, agent.actor.length + 1 + 22);
+  assert.ok(!agent.keys.includes(key));
+  agent.keys.push(key);
+  w.sessions.delete("bot");
+  await w.ended("bot");
+});
+
+test("given ana made the agent bot and bo is signed in, when bo calls issue agent key with bot, then it answers denied and nothing changes", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.person("bo");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in and bo is signed in, when ana calls issue agent key with bo, then it answers denied and nothing changes", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.person("ana");
+  await w.person("bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls issue agent key with an agent no one made, then it answers denied and nothing changes", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: "no-such-agent" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, when no one calls issue agent key with bot, then it answers invalid and nothing changes", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when bot calls issue agent key with bot, then it answers denied and nothing changes", async () => {
+  // rules: Credential Operation 85
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when ana calls revoke agent key with bot, then it answers ok and bot's key opens no session; ana's agents read: bot (no key, no lists)", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), false);
+  assert.deepEqual(await w.agentsOf("ana"), ["bot (no key, no lists)"]);
+});
+
+test("given ana made the agent bot, bot has a key and bot is signed in, when ana calls revoke agent key with bot, then it answers ok and bot's sessions ended; bot's key opens no session", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.person("bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.ended("bot");
+  assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), false);
+});
+
+test("given ana made the agent bot, when ana calls revoke agent key with bot, then it answers ok and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key and bo is signed in, when bo calls revoke agent key with bot, then it answers denied and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.person("bo");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana is signed in, when ana calls revoke agent key with an agent no one made, then it answers denied and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.person("ana");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: "no-such-agent" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when no one calls revoke agent key with bot, then it answers invalid and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when bot calls revoke agent key with bot, then it answers denied and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, ana made the agent bot and bot has a key, when ana calls add agent on home with bot, then it answers ok and ana's agents read: bot (key, home); bot's lists read: home (by ana, 0 pending)", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.agentsOf("ana"), ["bot (key, home)"]);
+  assert.deepEqual(await w.listsOf("bot"), ["home (by ana, 0 pending)"]);
+});
+
+test("given ana has the list home, ana made the agent bot and bot is on home, when ana calls add agent on home with bot, then it answers ok and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.joins("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, ana made the agent bot and bo is on home, when bo calls add agent on home with bot, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.joins("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, bo has the list work and ana made the agent bot, when bo calls add agent on work with bot, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.has("bo", "work");
+  await w.makesAgent("ana", "bot");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("work"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, ana made the agent bot and home is deleted, when ana calls add agent on home with bot, then it answers not-known and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.removes("home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notKnown");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and ana made the agent bot, when ana calls add agent on a list no one made with bot, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": "no-such-list", agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, when ana calls add agent on home with an agent no one made, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: "no-such-agent" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and bo is signed in, when ana calls add agent on home with bo, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.person("bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and ana made the agent bot, when no one calls add agent on home with bot, then it answers invalid and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Operation 34, Ordering 2, Ordering Operation 9, Permissions Operation 33
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, ana made the agent bot, bot has a key and bot is on home, when ana calls remove agent on home with bot, then it answers ok and ana's agents read: bot (key, no lists); bot's lists read: none", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.agentsOf("ana"), ["bot (key, no lists)"]);
+  assert.deepEqual(await w.listsOf("bot"), []);
+});
+
+test("given ana has the list home and ana made the agent bot, when ana calls remove agent on home with bot, then it answers ok and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, home holds milk, ana made the agent bot, bot has a key, bot is on home and milk is held by bot, when ana calls remove agent on home with bot, then it answers ok and home reads 1 milk", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  await w.takes("milk", "bot");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, ana made the agent bot, bot is on home and bo is on home, when bo calls remove agent on home with bot, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.joins("bot", "home");
+  await w.joins("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, bo has the list work, ana made the agent bot and bot is on home, when bo calls remove agent on work with bot, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.has("bo", "work");
+  await w.makesAgent("ana", "bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("work"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, ana made the agent bot and bot is on home, when no one calls remove agent on home with bot, then it answers invalid and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.joins("bot", "home");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when the connector calls agent sign in with bot's key, then it answers a session and bot's lists read: none", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const before = await w.everything();
+  const opened = await openAgentSession(w.s, w.deps(), w.agents.get("bot")!.keys.at(-1)!);
+  assert.equal(typeof opened, "string");
+  assert.deepEqual(await w.listsOf("bot"), []);
+});
+
+test("given ana made the agent bot and bot has a key, when the connector calls agent sign in with a wrong key for bot, then it answers no session and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const before = await w.everything();
+  const opened = await openAgentSession(w.s, w.deps(), `${w.agents.get("bot")!.actor}.not-the-key-at-all-xx`);
+  assert.equal(typeof opened, "undefined");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot and bot has a key, when the connector calls agent sign in with a key with no dot, then it answers no session and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const before = await w.everything();
+  const opened = await openAgentSession(w.s, w.deps(), "nodots");
+  assert.equal(typeof opened, "undefined");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key and bot has a key, when the connector calls agent sign in with bot's first key, then it answers no session and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.keys("bot");
+  const before = await w.everything();
+  const opened = await openAgentSession(w.s, w.deps(), w.agents.get("bot")!.keys[0]);
+  assert.equal(typeof opened, "undefined");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key and ana deleted the account, when the connector calls agent sign in with bot's key, then it answers no session and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.deletes("ana");
+  const before = await w.everything();
+  const opened = await openAgentSession(w.s, w.deps(), w.agents.get("bot")!.keys.at(-1)!);
+  assert.equal(typeof opened, "undefined");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and home holds milk, when ana: invite(home, \"bo@example.org\") answers ok, then no session: accept and sign up(bo's link to home, bo's password, \"bo\") answers a session, then bo: read my lists() answers the lists: home (by ana, 1 pending), then bo: read list(home) answers the tasks: 1 milk, then bo: take(home, milk) answers the assignment's id, then bo: complete(home, milk) answers ok, then bo: rename list(home, \"mine\") answers denied (the story of Job 7, Share a list)", async () => {
   // Job 7's story, the page's own table, one run after another on one store
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.holds("home", ["milk"]);
-  await w.person("bo");
   { // row 1: ana: invite(home, "bo@example.org")
   const session = await w.session("ana");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "invite", session, { "list id": w.list("home"), email: "bo@example.org" }, (m) => w.mails.push(m));
+  const input: any = { "list id": w.list("home"), email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => { sent.push(m); w.mails.push(m); });
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   await w.keeps("bo", "home");
   assert.deepEqual(await w.invitationsOf("ana", "home"), ["bo@example.org"]);
   }
-  { // row 2: bo: accept(bo's link to home)
-  const session = await w.session("bo");
+  { // row 2: no session: accept and sign up(bo's link to home, bo's password, "bo")
+  const session = null;
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "accept", session, { "invitation token": w.inv("bo", "home").token });
-  const answer = w.ok(out);
-  assert.equal(answer?.tag ?? answer, "accepted");
+  const input: any = { "invitation token": w.inv("bo", "home").token, password: "bo pass phrase long", "user name": "bo" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("bo", "bo@example.org", input.password, issued);
+  await w.holdsSession("bo");
   assert.deepEqual(await w.invitationsOf("ana", "home"), []);
   assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
   }
   { // row 3: bo: read my lists()
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read my lists", session, {  });
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 1 pending)"]);
   assert.deepEqual(await w.everything(), before);
   }
   { // row 4: bo: read list(home)
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "read list", session, { "list id": w.list("home") });
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
   }
   { // row 5: bo: take(home, milk)
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "take", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
   assert.equal(typeof w.ok(out), "string");
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
   }
   { // row 6: bo: complete(home, milk)
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "complete", session, { "list id": w.list("home"), "task id": w.task("milk") });
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: "bo", due: null, mark: null, reaction: null }]);
@@ -3999,7 +6952,9 @@ test("given ana has the list home, home holds milk and bo is signed in, when ana
   { // row 7: bo: rename list(home, "mine")
   const session = await w.session("bo");
   const before = await w.everything();
-  const out = await act(w.s, w.deps(), "rename list", session, { "list id": w.list("home"), name: "mine" });
+  const input: any = { "list id": w.list("home"), name: "mine" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
   }

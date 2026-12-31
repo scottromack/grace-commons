@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them. Asking whether a person may take an action answers allow or deny from the roles the person holds, where the read answers, and nothing else: an action no role lists is denied, always. Putting a person in a role and taking the person out are themselves actions, so only someone whose own roles allow it can do either, and doing either twice changes nothing. A business may give a role a parent role, so a moderator allows everything a member allows. Every grant and every removal is kept with who did it and when. Who the person is, what a person may do to one particular item, roles that run out on their own, and the roles a new person starts with each belong to another pattern, which is why one role list serves a forum, a shop's staff and a team's workspace alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-Giving each person each permission one by one works for a handful of people and fails for a community: a forum with a thousand members needs to say "moderators may hide posts" once. This atom is that and nothing more. Three decisions carry the weight. Deny is the default and cannot be switched off: an action listed by no role a person holds is denied under every setting, so a missing line is never a hole. An ask only reads: it answers from the holdings as they stand, reads no clock and writes nothing, and where its read answers it answers allow or deny, a failed read answering state-unavailable (Execution Contract Read 1), so every page can gate on it the same way. And granting and removing a role are actions the table itself governs, so who may hand out power is written in the same place as everything else, and the very first holders come from onboarding, outside the atom. A permission is read once, at the ask: an action already allowed finishes even if the role is taken away mid-way, and the next ask denies.
-
-</details>
+Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them. Asking whether a person may take an action answers allow or deny from the roles the person holds, and nothing else: an action no role lists is denied, always. Putting a person in a role and taking the person out are themselves actions that only someone whose own roles allow it can take, each kept with who did it and when, and a role may have a parent role, so a moderator allows everything a member allows; role-based access, groups and permission levels are other names for it. Who the person is, what a person may do to one particular item, roles that run out on their own and the roles a new person starts with belong to other patterns, so one role list serves a forum, a shop's staff and a team's workspace alike.
 
 ## What it keeps
 
@@ -29,10 +22,6 @@ Giving each person each permission one by one works for a handful of people and 
 
 ```
 Identity 1: The atom MUST identify a holding by the holding's holding id.
-Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
-Deleted: Identity 4. Execution Contract Input 5 owns it.
-Deleted: Identity 5. Execution Contract Input 5 owns it.
 ```
 
 Term holding: one person in one role, from a grant, kept after the person leaves the role — a [Holding].
@@ -66,20 +55,15 @@ Term revoked instant: the instant of the [Revoke] call that stood the holding in
 
 #### Holding
 
-One person in one role: recorded by [Grant], stood in [Revoked] by [Revoke]; never removed by the atom.
-
 Kind: Type
+Projection: holding
 
 #### Decision
-
-What [Ask] answers where its read answers: allow or deny; a failed read answers state-unavailable (Execution Contract Read 1).
 
 Kind:       Type
 Projection: decision
 
 #### Holding Id
-
-Names one holding, supplied by the host at the seam for the [Grant] that records it; never changed.
 
 Kind:       Field
 Field of:   Holding
@@ -87,15 +71,11 @@ Projection: holding_id
 
 #### Person Reference
 
-Names the person a holding belongs to, in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint.
-
 Kind:       Field
 Field of:   Holding
 Projection: person_reference
 
 #### Role Name
-
-The name of the role a holding is in or a call names, spelled as the role table spells it where the table holds the role.
 
 Kind:       Field
 Field of:   Holding
@@ -103,14 +83,10 @@ Projection: role_name
 
 #### Action Name
 
-The name of an action a call asks about or a role allows, spelled as the role table spells it where a role lists it; an action the table lists nowhere is denied.
-
 Kind:       Type
 Projection: action_name
 
 #### Granter Reference
-
-The person reference of the person whose [Grant] recorded the holding; never changed.
 
 Kind:       Field
 Field of:   Holding
@@ -118,15 +94,11 @@ Projection: granter_reference
 
 #### Granted Instant
 
-The instant of the [Grant] that recorded the holding, stamped from the injected now; never changed.
-
 Kind:       Field
 Field of:   Holding
 Projection: granted_instant
 
 #### Revoker Reference
-
-The person reference of the person whose [Revoke] stood the holding in revoked; never changed.
 
 Kind:       Field
 Field of:   Holding
@@ -134,15 +106,11 @@ Projection: revoker_reference
 
 #### Revoked Instant
 
-The instant of the [Revoke] that stood the holding in revoked, stamped from the injected now; never changed.
-
 Kind:       Field
 Field of:   Holding
 Projection: revoked_instant
 
 #### Status
-
-Where a holding stands: [Held] or [Revoked].
 
 Kind:       Field
 Field of:   Holding
@@ -150,15 +118,11 @@ Projection: status
 
 #### Held
 
-The status of a holding the person keeps; it counts in every [Ask].
-
 Kind:       Member
 Member of:  the status
 Projection: held
 
 #### Revoked
-
-The status of a holding the person left; it counts in no ask and never changes again.
 
 Kind:       Member
 Member of:  the status
@@ -180,15 +144,12 @@ Operation 2: IF the granter reference EQUALS blank OR the granter reference EXCE
 Operation 3: IF the role name is malformed OR the role table holds no role carrying the role name THEN a holding action MUST answer invalid-role.
 Operation 6: IF the granter reference EQUALS the person reference AND the holding action of the call IS NOT IN the self-grant THEN a holding action MUST answer not-authorized.
 Operation 14: A holding action MUST answer ok.
-Deleted: Operation 20. Execution Contract Primitive 1 owns it.
 Operation 22: IF the person reference OR the granter reference is malformed THEN a holding action MUST answer invalid-person-reference (Execution Contract Input 1).
 ```
 
 Term holding action: [Grant] | [Revoke] — the actions that change a holding.
 
 Term reading action: [Ask] | [Look Up] | [Look Up Role] | [Read Holding] — the actions that change nothing.
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
@@ -200,17 +161,7 @@ The case space, and the rule that owns each case:
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
-- `grant("bo", "", "member")` — rejected as [Invalid Person Reference]: the reference is blank.
-- `grant("bo", "ada", "king")` — rejected as [Invalid Role]: the role table holds no king.
-- `grant("ada", "cy", "member")` — rejected as [Not Authorized]: Ada's roles do not allow grant.
-- `grant("bo", "bo", "member")` — rejected as [Not Authorized]: the self-grant is empty, so it does not hold grant.
-- `ask("cy", "launch-rockets")` — answers deny: an action listed nowhere is denied.
-
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 #### Invalid Person Reference
-
-The refusal of a blank person or granter reference, one over the string cap, or one that is not a string (Operation 1, Operation 2, Operation 22).
 
 Kind:       Member
 Member of:  the action rejection
@@ -219,8 +170,6 @@ Projection: invalid-person-reference
 
 #### Invalid Role
 
-The refusal of a [Role Name] the role table does not hold, or that is not a string (Operation 3).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -228,16 +177,12 @@ Projection: invalid-role
 
 #### Not Authorized
 
-The refusal of a [Grant] or a [Revoke] whose granter's roles do not allow the act, or that names the granter themself where the self-grant does not hold the act (Operation 4 through 6).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: not-authorized
 
 #### Storage Failure
-
-The refusal a writing call answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
 
 Kind:       Member
 Member of:  the action rejection
@@ -247,8 +192,6 @@ Projection: storage-failure
 ### Grant
 
 #### Grant
-
-Puts a person in a role: records a [Holding] in [Held], with the [Granter Reference] and the [Granted Instant], where the person holds no such role; refused where the granter's own roles do not allow grant. A role already held is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -266,8 +209,6 @@ Operation 9: IF no held holding EXISTS for the person reference AND the role nam
 Operation 10: IF a held holding EXISTS for the person reference AND the role name THEN [Grant] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Grant] | the granter's roles allow grant, the role exists, the person holds no such role | ok | one holding lands, held, with the granter and now (Operation 7 through 9) |
@@ -277,8 +218,6 @@ The case space, and the rule that owns each case:
 ### Revoke
 
 #### Revoke
-
-Takes a person out of a role: stands the held [Holding] in [Revoked], with the [Revoker Reference] and the [Revoked Instant]; refused where the granter's own roles do not allow revoke. A role not held is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -295,8 +234,6 @@ Operation 12: IF a held holding EXISTS for the person reference AND the role nam
 Operation 13: IF no held holding EXISTS for the person reference AND the role name THEN [Revoke] MUST NOT write.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Revoke] | the granter's roles allow revoke, the person holds the role | ok | the holding stands revoked, with the revoker and now; nothing removed (Operation 11, Operation 12) |
@@ -305,8 +242,6 @@ The case space, and the rule that owns each case:
 ### Ask
 
 #### Ask
-
-Answers a [Decision], allow or deny, for one person and one [Action Name], from the held holdings and the role table alone; reads no clock and writes nothing.
 
 Kind: Operation
 
@@ -323,8 +258,6 @@ Operation 23: IF the person reference is malformed OR the person reference EQUAL
 Operation 24: IF the action name is malformed OR the action name EQUALS blank THEN [Ask] MUST answer deny (Execution Contract Query 5).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Ask] | a role the person holds allows the action, directly or through a parent role | allow | none (Operation 15) |
@@ -333,8 +266,6 @@ The case space, and the rule that owns each case:
 ### Look Up
 
 #### Look Up
-
-Answers every [Role Name] one person holds now, and changes nothing.
 
 Kind: Operation
 
@@ -348,8 +279,6 @@ Operation 17: [Look Up] MUST answer the role name of EVERY held holding carrying
 Operation 25: IF the person reference is malformed OR the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN [Look Up] MUST answer an empty list (Execution Contract Query 5).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Look Up] | any | the roles the person holds | none (Operation 17, Operation 25) |
@@ -357,8 +286,6 @@ The case space, and the rule that owns each case:
 ### Look Up Role
 
 #### Look Up Role
-
-Answers every [Action Name] one role allows, its parent role's included where the role table names one, and changes nothing.
 
 Kind: Operation
 
@@ -372,8 +299,6 @@ Operation 18: [Look Up Role] MUST answer the allowed actions of the role carryin
 Operation 19: IF the role name is malformed OR the role table holds no role carrying the role name THEN [Look Up Role] MUST answer an empty list.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Look Up Role] | any | the role's allowed actions; an empty list for no such role or a role name that is not a string | none (Operation 18, Operation 19) |
@@ -381,8 +306,6 @@ The case space, and the rule that owns each case:
 ### Read Holding
 
 #### Read Holding
-
-Answers one holding by its [Holding Id] and changes nothing: its holding id, person reference, role name, granter reference, granted instant, status and, once revoked, revoker reference and revoked instant. It is the read an app's referential integrity check makes on a holding id (Bonds Key 26).
 
 Kind: Operation
 
@@ -397,16 +320,12 @@ Operation 30: [Read Holding] MUST answer the holding's holding id, person refere
 Operation 31: IF no holding carries the holding id OR the holding id is malformed THEN [Read Holding] MUST answer not-known.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect |
 |---|---|---|---|
 | [Read Holding] | a holding carries the holding id | the holding, every field | none (Operation 30, Execution Contract Primitive 1) |
 | [Read Holding] | the holding id is malformed or names no holding | [Not Known] | none (Operation 31) |
 
 #### Not Known
-
-The refusal [Read Holding] answers where the holding id is malformed or names no holding (Operation 31). Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -437,18 +356,6 @@ Projection: not-known
 
 ## When something happens
 
-### Concurrency
-
-Two [Grant] calls for one person and one role are serialized (Execution Contract Database 2): the later meets the earlier's held holding and writes nothing, so the person holds the role once. A [Revoke] that lands while an action the person was allowed is running does not stop the action: the permission is read once, at the ask, and the next [Ask] denies. A compensable-workflow pattern reads a permission the same way; a difference between the two pages is a finding on one of them.
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Grant] or [Revoke] where the first landed writes nothing and answers ok. [Ask], [Look Up] and [Look Up Role] write nothing and may be repeated freely.
-
-### A role table that changes
-
-A deployment that removes an action from a role, or a role from the table, changes every [Ask] after the instance's next start (Execution Contract Logic confinement 17): the holdings stand, and an action no role now lists is denied. A holding of a role the table no longer holds counts in no ask and can still be revoked only by adding the role back, so a deployment retiring a role revokes its holdings first, if it wants none stranded, and gives each of its child roles another parent role or none, as Capability requirement 10 requires.
-
 ### What undoes a write
 
 [Revoke] undoes [Grant], and a new [Grant] undoes a [Revoke] with a new holding; the old holding stays as the record of what happened (Execution Contract Undo 4).
@@ -461,7 +368,6 @@ Capability requirement 2: The deployment MUST supply now at the seam PER Executi
 Capability requirement 3: The deployment MUST declare the role table PER Execution Contract Logic confinement 17.
 Capability requirement 5: The deployment MAY declare the self-grant ONLY IF EVERY member of the self-grant IS IN the holding actions AND no two members of the self-grant name the same holding action PER Execution Contract Logic confinement 17.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Deleted: Capability requirement 7. Execution Contract Logic confinement 13 owns it.
 Capability requirement 8: The deployment MUST NOT declare a role table in which a role is the role's own parent role through any chain of parent roles.
 Capability requirement 9: The deployment MUST supply at the seam a holding id no holding has carried PER Execution Contract Logic confinement 3.
 Capability requirement 10: The deployment MUST NOT declare a role table in which a role names a parent role the role table does not hold.
@@ -479,8 +385,6 @@ Term seam: the atom's input and output boundary as the section titled Logic Conf
 
 ## Offers
 
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
-
 Term offer key: key holding id; carried by holdings; calls Read Holding.
 
 ## Left to others
@@ -494,44 +398,74 @@ Non-goal 5: The atom MUST NOT name the first holders of grant.
 Non-goal 6: The atom MUST NOT hold a person's job in a thing.
 ```
 
-NOTE: the owners — an attestation pattern and a session pattern (Non-goal 1); the app's permission for one person and one item, [Capability](./capability.idd) for an outsider holding a link (Non-goal 2); [Lease](./lease.idd) (Non-goal 3); an onboarding pattern and the forthcoming Forum, which seeds the deployment (Non-goal 4, 5); [Tenure](./tenure.idd), whose "role" is a person's position in a customer, a deal or a club, not a set of allowed actions (Non-goal 6).
-
-Where the atom breaks down: a permission on one item — this post, this cart — which is the app's permission; a right that anyone holding a link may use, which is a bearer-token pattern's.
+NOTE: the owners — an attestation pattern and [Session](./session.idd) (Non-goal 1); the app's permission for one person and one item, [Capability](./capability.idd) for an outsider holding a link (Non-goal 2); [Lease](./lease.idd) (Non-goal 3); an onboarding pattern and Forum *(forthcoming)* (Non-goal 4, 5); [Tenure](./tenure.idd) (Non-goal 6).
 
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the granter reference of the caller the composing pattern authenticated.
 Composition note 3: A composing pattern MUST call [Ask] once per action, at the start of the action.
 ```
 
-NOTE: composing patterns — none yet. Forthcoming: Forum.
-
 ## Example
 
-The same pattern in two domains, then the rejection paths.
+**Setting:** a deployment that declares this role table and no self-grant, so a person may neither grant nor revoke a role for themself; minute 0 is the first run's instant, and each run that writes says its minute. The runs end with the table changing.
 
-### Forum
+The role table: member allows `post` and `comment`; moderator has the parent role member and allows `hide-post`, grant and revoke.
 
-A photo forum declares two roles: member allows post and comment; moderator has member as its parent role and adds hide-post, grant and revoke. Bo holds moderator; Ada holds member; Cy holds nothing. Bo calls `grant("bo", "ada", "moderator")`: ok, and a second identical call answers ok and writes nothing. `ask("cy", "hide-post")` answers deny: Cy holds no role. `ask("ada", "hide-post")` answers allow, and `ask("ada", "post")` answers allow through member, the parent role. Bo revokes Ada's moderator while Ada's hide is running: the hide finishes, and Ada's next `ask("ada", "hide-post")` answers deny.
+The holdings the runs start from, made outside the atom: h1, bo in moderator, granted by root at minute 0, held; h2, ada in member, granted by bo at minute 0, held. Cy and dee hold nothing.
 
-### Shop staff
-
-A shop declares cashier and manager, neither with a parent role. Only manager lists grant. A cashier tries to make a friend a manager: [Not Authorized]. The manager tries to make herself an owner the table does not hold: [Invalid Role].
+| Run, in this order | Answer | The holdings after |
+|---|---|---|
+| `ask("ada", "post")` | allow | none |
+| `ask("bo", "post")` | allow: moderator has no `post` of its own, and its parent role member lists it | none |
+| `ask("ada", "hide-post")` | deny: member lists no `hide-post` | none |
+| `ask("cy", "post")` | deny: cy holds no role | none |
+| `ask("bo", "launch-rockets")` | deny: an action no role lists is denied | none |
+| `ask("", "post")` | deny: the reference is blank | none |
+| `ask("ada", "")` | deny: the action name is blank | none |
+| `look_up("bo")` | roles(moderator) | none |
+| `look_up("cy")` | roles(), an empty list | none |
+| `look_up_role("moderator")` | actions(comment, grant, hide-post, post, revoke): its parent role's included, in ascending order | none |
+| `look_up_role("king")` | actions(), an empty list: the table holds no king | none |
+| `read_holding("h2")` | holding(h2, ada, member, bo, minute 0, held) | none |
+| `read_holding("h404")` | not-known: no holding carries the id | none |
+| `grant("cy", "dee", "member")`, minute 1 | not-authorized: cy holds no role, so no role allows grant | as before |
+| `grant("bo", "bo", "member")`, minute 1 | not-authorized: the self-grant is empty, so it does not hold grant | as before |
+| `grant("bo", "dee", "king")`, minute 1 | invalid-role: the table holds no king | as before |
+| `grant("bo", "dee", 7)`, minute 1 | invalid-role: the role name is not a string | as before |
+| `grant("bo", "", "member")`, minute 1 | invalid-person-reference: the person reference is blank | as before |
+| `grant("", "dee", "member")`, minute 1 | invalid-person-reference: the granter reference is blank | as before |
+| `grant("cy", "dee", "king")`, minute 1 | invalid-role: two refusals apply, and the one listed first answers | as before |
+| `grant("bo", "ada", "moderator")`, minute 2 | ok | h3: ada, moderator, granted by bo, minute 2, held; h2 as before |
+| `grant("bo", "ada", "moderator")`, minute 2, again | ok | as before, no write |
+| `ask("ada", "hide-post")` | allow | as before, no write |
+| `grant("ada", "cy", "member")`, minute 3 | ok: ada's moderator holding allows grant | h4: cy, member, granted by ada, minute 3, held |
+| `ask("cy", "post")` | allow | as before, no write |
+| `grant("cy", "dee", "member")`, minute 4 | not-authorized: member lists no grant | as before |
+| `revoke("cy", "ada", "moderator")`, minute 4 | not-authorized: member lists no revoke | as before |
+| `revoke("bo", "ada", "moderator")`, minute 5 | ok | h3: revoked, revoker bo, revoked instant minute 5; nothing removed |
+| `ask("ada", "hide-post")` | deny: asked right after the revoke; ada still holds member | as before, no write |
+| `revoke("bo", "ada", "moderator")`, minute 5, again | ok | as before, no write |
+| `revoke("bo", "dee", "member")`, minute 5 | ok: dee holds no member | as before, no write |
+| `grant("bo", "ada", "moderator")`, minute 6 | ok | h5: ada, moderator, granted by bo, minute 6, held, a new holding beside the revoked h3 |
+| `read_holding("h3")` | holding(h3, ada, moderator, bo, minute 2, revoked, revoker bo, minute 5) | as before, no write |
+| `look_up("ada")` | roles(member, moderator) | as before, no write |
+| `grant("bo", "dee", "member")`, minute 7, the database refuses the write | storage-failure | as before |
+| `revoke("bo", "ada", "moderator")`, minute 7, the database refuses the write | storage-failure | as before |
+| `ask("ada", "post")`, the database cannot be read | state-unavailable | as before |
+| the deployment removes `hide-post` from moderator, and the instance restarts | none | holdings as before: the holdings stand |
+| `ask("bo", "hide-post")` | deny: no role lists `hide-post` now | as before, no write |
 
 ## Source
 
-Role is a primitive with no regulatory anchor. It inherits from:
-
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design.
-- **Sandhu, Coyne, Feinstein and Youman, "Role-Based Access Control Models,"** IEEE (Institute of Electrical and Electronics Engineers) Computer, 1996, and the NIST (National Institute of Standards and Technology) standard built on it, ANSI (American National Standards Institute) INCITS (the InterNational Committee for Information Technology Standards) 359-2004 — roles as named sets of permissions, people assigned to roles, and an optional role hierarchy.
+- Daniel Jackson, *The Essence of Software*
+- Sandhu, Coyne, Feinstein and Youman, "Role-Based Access Control Models," IEEE Computer, 1996
+- ANSI INCITS 359-2004, Role Based Access Control (the standard of the National Institute of Standards and Technology built on it)
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the holdings the database holds, with their earlier versions, and the role table (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -546,8 +480,6 @@ Check 3.2: An auditor MUST find EVERY version of a holding later than a revoked 
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests. Invariant 1.1 and Operation 15 never meet: [Ask] answers allow only where a held role's allowed actions carry the action name, which no record shows, since [Ask] writes none, so External check 1 reads it by hand.
-
 #### External checks
 
 ```
@@ -556,17 +488,15 @@ External check 1: An auditor needing Invariant 1.1 cleared MUST replay [Ask] ove
 
 ### Vocabulary
 
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
-
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a holding; a holding action; a reading action; an auditor.
 
-Term records: holding — one person in one role, carrying holding id, person reference, role name, granter reference, granted instant, status and, once revoked, revoker reference and revoked instant.
+Term records: holding — one person in one role.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, change, write, read, share, find, tell, allow, end, choose, name, hold, own, call, replay.
 
-Term value sets: holding action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | revoked; decision — allow | deny; action rejection — invalid-person-reference | invalid-role | not-authorized | not-known | storage-failure.
+Term value sets: status = held | revoked; decision = allow | deny; action rejection = invalid-person-reference | invalid-role | not-authorized | not-known | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
@@ -625,8 +555,15 @@ open: none
 ```
 
 ```
-Deleted: Operation 32. Execution Contract Primitive 1 owns it: [Read Holding] is a reading action (Term reading action).
-Deleted: Capability requirement 4. Term role table owns it: a role table that names no parent role declares no hierarchy.
+Deleted: Identity 2. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 13 owns it.
+Deleted: Identity 4. Execution Contract Input 5 owns it.
+Deleted: Identity 5. Execution Contract Input 5 owns it.
+Deleted: Operation 20. Execution Contract Primitive 1 owns it.
+Deleted: Capability requirement 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
+Deleted: Operation 32. Execution Contract Primitive 1 owns it.
+Deleted: Capability requirement 4. Term role table owns it.
 ```
 
 </details>
@@ -636,7 +573,7 @@ Deleted: Capability requirement 4. Term role table owns it: a role table that na
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-- **2026-11-18 — From a rough draft, drafted through the Grace connector mirroring Reaction.** *Chose:* the draft's shape — a role table the deployment declares, holdings with who and when, an ask that only reads and answers allow or deny, deny by default under every setting, grant and revoke governed by the same table, an optional parent role and an optional self-grant. *Over:* resolving roles into Permissions grants, as the forum sketch first had it. *Because:* an atom stands alone; Permissions answers for one person on one item and Role for a whole class of action, and the composing pattern chooses which to ask. Changed from the rough draft: a cycle in parent roles is refused when the deployment declares the table, since the table is the deployment's and grant never writes it; Tenure is named so its other sense of "role" stays apart.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/role.idd`.
 
 </details>
 

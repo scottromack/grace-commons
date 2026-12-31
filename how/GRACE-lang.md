@@ -328,7 +328,7 @@ Term link: a field of every record of one record type naming a record of a recor
 
 Term range: a field of every record of one record type holding a whole number of one or more, `positive`, or of zero or more, `whole`, the bound named by a term the specification declares.
 
-Term record type: a record a specification keeps, declared in a term entry of Kind Type, each of the record's fields a term entry of Kind Field whose `Field of` line names the record type (the section titled The term entry in `spec-format.md`).
+Term record type: a record a specification keeps, declared in a term entry of Kind Type, each of the record's fields a term entry of Kind Field whose `Field of` line names the record type, or two record types joined by `and` where two records carry the field, the first the one it identifies (the section titled The term entry in `spec-format.md`).
 
 Term standard sentence: the one sentence form of a data claim, Standard sentence 1 through 4; in a form, `<Type>` and `<Owner>` are record types the specification declares, `<Type>s` the record type's regular English plural (lines, categories, boxes), `<field>` a field of the record type the sentence names (in a link, of the record type either side names, since a record carrying another record's id carries that record's field), and `<Term>` a term the specification declares whose name opens with the bound's word, as positive count and whole amount do.
 
@@ -619,15 +619,16 @@ Closed vocabulary 33: A writer MUST NOT write a division outside a definition.
 Closed vocabulary 34: A writer MUST declare a negative constant as a term.
 Closed vocabulary 35: The parser MUST read an effect verb that follows a modal in the sense Term effect verbs gives the verb.
 Closed vocabulary 36: The parser MUST read an action whose answers line carries one arm as answering that arm for every call the action admits.
+Closed vocabulary 37: The parser MUST read a rule that says what an action does, and a rule that says what an action answers other than a refusal, as a rule of the calls the action admits alone (Execution Contract Read 4).
 ```
 
 Term category: actor | record | record verb | value set | bound | cadence | term | qualifier | cited | composing pattern.
 
 Term declaration form: `Term name: definition.` on one line — the name runs from `Term ` to the first colon and carries no colon and no backtick, one space follows the colon, and the definition ends with a period.
 
-Term value-set form: member names separated by `|`.
+Term value-set form: member names separated by `|`, written `name = a | b | c`, the sets of one Term value sets line separated by `;` and the period at the end alone; a set's own Term line says what the set is and lists no member.
 
-Term signature form: three lines — `name(input, input, optional input)`; then an answers line, two spaces and answers and the arms; then, where the action refuses anything, a refuses line, two spaces and refuses and the arms, listed in the order the refusals answer (Execution Contract Refusal 1). An input is a declared name, and optional marks one the caller may omit. Arms are separated by `|`; an arm is a declared name, followed by the names it carries in parentheses where it carries any, and never holds another arm. A blank line separates two signatures.
+Term signature form: three lines — `name(input, input, optional input)`; then an answers line, two spaces and answers and the arms; then, where the action refuses anything, a refuses line, two spaces and refuses and the arms, listed in the order the refusals answer (Execution Contract Refusal 1). An input is a declared name, and optional marks one the caller may omit. Arms are separated by `|`; an arm is a declared name, alone or followed by the names it carries in parentheses where it carries any, and never holds another arm. `every` stands in front of an arm where the action answers a list, one element for each, as `optional` stands in front of an input; which elements, and in what order, are the rules' to say. A declared name is a member of the pattern, a field, a record (its own name, whole), a set of the `Term value sets` line (one, in the parentheses behind a member: its reason), a name the pattern cites from another (its `Term cited` line) or a term it defines by a `Term` line. `ok` and `none` are declared by no atom (Execution Contract, the paragraph on return values). A blank line separates two signatures.
 
 Term name: a spec's name is the spec's file stem, case preserved; this document's is `GRACE-lang` (the title spaces it for reading).
 

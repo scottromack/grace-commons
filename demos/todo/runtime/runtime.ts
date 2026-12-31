@@ -105,13 +105,13 @@ export const rt = {
   userNameCap: 64,
   // Credential's Term empty material: absent, or of size zero (code points, for material the call carries as a string)
   inEmptyMaterial: (s: string) => s == null || [...s].length === 0,
-  // Credential's Term filter: principal reference, credential type, credential id or any combination, each one value; a
+  // Credential's Term filter: principal reference, credential type, presented id, credential id or any combination, each one value; a
   // credential matches where it carries every value the filter names and the filter names no other field; a filter
   // naming a blank value or one over the length bound (1,024 code points) matches none (Operation 73, 83)
   credentialFilterMatches: (f: any, c: any) => {
     if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
     for (const [k, v] of Object.entries(f)) {
-      if (k !== "principalRef" && k !== "credentialType" && k !== "credentialId") return false;
+      if (k !== "principalRef" && k !== "credentialType" && k !== "presentedId" && k !== "credentialId") return false;
       if (typeof v !== "string" || blank(v) || [...v].length > 1024 || c[k] !== v) return false;
     }
     return true;
@@ -168,11 +168,13 @@ export const rt = {
     const a = rt.instantKey(instant), b = rt.instantKey(k.destructionInstant);
     return a > b || (a === b && id > k.destroyedId);
   },
-  invitationFilterMatches: (f: any, i: any) => {
+  // (the token digest is the one the runtime its caller holds supplies, `this.tokenDigest`: the stand-in above for an atom's
+  // own tests, the host's derivation for the app, whose declared runtime of Invitation carries it)
+  invitationFilterMatches(this: any, f: any, i: any) {
     if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
     for (const [k, v] of Object.entries(f)) {
       if (typeof v !== "string" || blank(v)) return false;
-      if (k === "invitationToken") { if (i.tokenDigest !== rt.tokenDigest(v)) return false; }
+      if (k === "invitationToken") { if (i.tokenDigest !== (this?.tokenDigest ?? rt.tokenDigest)(v)) return false; }
       else if (k === "invitationId") { if (i.invitationId !== v) return false; }
       else if (k === "context") { if (i.context !== v) return false; }
       else if (k === "status") { if (i.status?.tag !== v) return false; }
@@ -287,6 +289,8 @@ export const stepRt = {
     const d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600), m = (n % 3600) / 60;
     return `P${d ? `${d}D` : ""}${h || m ? `T${h ? `${h}H` : ""}${m ? `${m}M` : ""}` : ""}` || "PT0M";
   },
+  // a length of time as its whole number of seconds, the form Capability's lifespan takes (Term lifespan, Term window length)
+  wholeSeconds: (n: number) => n,
   // the value's text before, or after, its last such character, blank where it holds none (Term bearer key)
   beforeLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(0, i); },
   afterLast: (ch: string, v: unknown) => { const s = String(v ?? ""), i = s.lastIndexOf(ch); return i < 0 ? "" : s.slice(i + ch.length); },

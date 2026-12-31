@@ -6,7 +6,7 @@
 Each case builds a small corpus in a temporary git repository (one atom, one
 composition that rests on it, one that does not), commits it, changes the atom,
 and asks cites.py what the change reaches of each composition. A change reopens
-what it reaches, never the page (Scott, 2026-11-03 16:40Z): a composition the
+what it reaches, never the page: a composition the
 change reaches by no rule is reached by nothing, and `--reach` says `nothing`.
 The `.idd` cases copy the library's own pages into the temporary repository instead.
 """
@@ -418,6 +418,22 @@ class ReachTest(unittest.TestCase):
                     "library/compositions/gamma-comp.md", "library/atoms/alpha-atom.md"):
             self.assertEqual(self.corpus.reach(rel), (1, ["nothing"]), rel)
 
+    def test_a_change_on_a_kind_page_of_bonds_reaches_the_rules_that_rest_on_it(self) -> None:
+        # Bonds is one spec on several pages and carries no `migrated` line: a rule on a kind page, the rule of the
+        # first page that rests on it and the atom's rule that cites it are each in a reach
+        self.corpus.write("library/bonds.md", "---\nnav_order: 1\n---\n\n# Bonds\n\n```\nBond 1: An app MUST check a key as Key 1 says.\n"
+                                              "Bond 2: An app MUST name each bond.\n```\n\n## Status\n\nDraft.\n")
+        self.corpus.write("library/bonds/key.md", "---\nnav_order: 1\n---\n\n# Key\n\n```\nKey 1: An app MUST check the key once.\n```\n")
+        self.corpus.write("library/atoms/eta-atom.idd", "# Eta Atom\n\n```\nRule 1: The atom MUST take a key, as Bonds Key 1 says.\n"
+                                                        "Rule 2: The atom MUST keep a record.\n```\n")
+        git(self.corpus.root, "add", ".")
+        git(self.corpus.root, "commit", "-q", "-m", "bonds")
+        self.corpus.base = git(self.corpus.root, "rev-parse", "HEAD")
+        self.assertEqual(self.corpus.reach("library/bonds.md"), (1, ["nothing"]))
+        self.corpus.edit("library/bonds/key.md", "the key once", "the key twice")
+        self.assertEqual(self.corpus.reach("library/bonds.md"), (0, ["Bond 1", "Key 1"]))
+        self.assertEqual(self.corpus.reach("library/atoms/eta-atom.idd"), (0, ["Rule 1"]))
+
     def test_a_spec_the_tools_do_not_read_is_no_reach(self) -> None:
         self.corpus.write("library/compositions/zeta-comp.md", "# Zeta Comp\n\nno marker.\n")
         out = io.StringIO()
@@ -629,6 +645,31 @@ class RuleFamiliesTest(unittest.TestCase):
         self.assertEqual(cites.STANDARD_FAMILIES, cites.standard_families())
         with self.assertRaises(AttributeError):
             cites.NO_SUCH_NAME  # noqa: B018
+
+CONTRACT_PAGE = """# Execution Contract
+
+**Read 4: Admitted.** A refused call writes nothing.
+
+```
+Read 9: IF the database refuses the write THEN the action MUST answer storage-failure.
+Deleted: Read 5. Read 4 owns it.
+NOTE: Read 7 is a sentence about Read 9, and a NOTE is no rule.
+```
+"""
+
+
+class ContractRuleLinesTest(unittest.TestCase):
+    """Unit `spec-first: the contract's rules List leans on are rule lines, and every reader reads them`: a rule of the contract
+    stands as a bold labelled sentence or as a rule line in a bare fence; a tombstone and a NOTE in a fence are no rule."""
+
+    def test_a_rule_line_in_a_bare_fence_is_a_rule_as_a_bold_sentence_is(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "execution-contract.md"
+            path.write_text(CONTRACT_PAGE, encoding="utf-8")
+            spec = cites.parse_contract(path)
+        self.assertEqual(sorted(spec.rules), ["Read 4", "Read 9"])
+        self.assertTrue(spec.text_of["Read 9"].startswith("IF the database refuses the write"))
+        self.assertEqual(list(spec.tombstones), ["Read 5"])
 
 
 if __name__ == "__main__":

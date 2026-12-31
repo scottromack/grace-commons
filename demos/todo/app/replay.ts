@@ -1,5 +1,5 @@
-// ai-built: the replay check (app.sdd; unit `build: the live app takes sharing`, step 2: Kimi, forwarded by Scott
-// 2026-12-08 8:52 PM Central, "save and continue play"). An order explorer generates seeded plays of the app, each a
+// ai-built: the replay check (app.sdd; unit `build: the live app takes sharing`, step 2). An order explorer
+// generates seeded plays of the app, each a
 // sequence of calls and failures, as many as it gives within a minute, each run on the previous build as it is made;
 // then each play is replayed from genesis against this build. The clock and the ids are injected at the seam (Deps), and
 // the seam's random source (link tokens, password salts, journal ids) is seeded per play, so a replay is deterministic
@@ -58,13 +58,11 @@ async function load(dir: string): Promise<Build> {
   return { act: app.act, TABLES: app.TABLES, MemoryStore: mem.MemoryStore, actions: new Set(Object.keys(flow.flows ?? {})),
            openAppPlace: app.openAppPlace };
 }
-/** An action the previous build had under a name this build changed (Shared Todo's recall became unclaim, by Scott's
- *  "claim/unclaim", 2026-12-09 9:53 PM Central; claim and unclaim became take and drop, by his "(Take - Drop)",
- *  2026-12-16 12:13 PM Central): a play's step of it is replayed under this build's name. */
+/** An action the previous build had under a name this build changed (Shared Todo's recall became unclaim, then claim and
+ *  unclaim became take and drop): a play's step of it is replayed under this build's name. */
 const RENAMED: Record<string, string[]> = { recall: ["unclaim", "drop"], claim: ["take"], unclaim: ["drop"] };
 /** An action the previous build had that this build no longer has (mark important and unmark important left with
- *  Favorite, the task row's emoji in their place: Scott, 2026-12-16 12:45 PM Central; read today and read completed
- *  left with the Today and Completed pages: Scott, 2026-12-17 1:47 PM Central): a play's step of it is not replayed on
+ *  Favorite, the task row's emoji in their place): a play's step of it is not replayed on
  *  this build. */
 const DROPPED = new Set(["mark important", "unmark important", "read today", "read completed"]);
 
@@ -369,7 +367,7 @@ const INTENDED: { name: string; table: RegExp; why: string; diff?: (prev: string
   { name: "the app place", table: /^places$|^journal places_journal$/,
     why: "the deployment opens the app place before the app's first action, Calendar Time's Open of America/Chicago under the declared place id, new with the due-dates build (App permission 38, App permission 39; Term app place)" },
   { name: "Favorite's hearts", table: /^favorites$|^journal favorites_journal$/,
-    why: "Favorite leaves the app with the task row, and mark important and unmark important with it: the hearts the previous build kept are not carried over and its table is no longer declared, no migration, since the page holds no heart; set reaction's one emoji a task takes its place (Scott, 2026-12-16 12:45 PM Central: \"replace it with a default optional reaction field\"; the Atoms section, Reaction)" },
+    why: "Favorite leaves the app with the task row, and mark important and unmark important with it: the hearts the previous build kept are not carried over and its table is no longer declared, no migration, since the page holds no heart; set reaction's one emoji a task takes its place (2026-12-16: a default optional reaction field replaces it; the Atoms section, Reaction)" },
   { name: "Ordering's sequence key", table: /^entries$|^list_entries$/,
     why: "Ordering names a sequence by the sequence key the app supplies, kept in `sequence_key` where the build before kept the list id in `list_id` (Ordering Identity 1, Identity 2, State 1, Final Critique 9): each entry the same, its key under the new column, as app/migrate-ordering.ts carries the live ones",
     diff: (p, n) => p.replace(/"list_id":/, '"sequence_key":') === n },
@@ -382,7 +380,7 @@ const INTENDED: { name: string; table: RegExp; why: string; diff?: (prev: string
     why: "finish sign up and finish reset revoke a used link with the principal Verify answers as revoked_by_ref, where Todo's build passed `shared todo` (Shared Todo's rows; Credential Composition note 15)",
     diff: (p, n) => p.replace(/"revoked_by_ref":"[^"]*"/, "") === n.replace(/"revoked_by_ref":"[^"]*"/, "") },
   { name: "an invitation's record, Invitation rebuilt", table: /^invitations$/,
-    why: "invite passes the invited email as the invitation's invitee reference, never an actor id (Term invited email; Scott, 2026-12-09 9:17 PM Central), and Invitation, rebuilt at 59a16f7c, mints an invitation id for each invitation (Invitation Identity 15) and keys its table by the token digest as `_id`",
+    why: "invite passes the invited email as the invitation's invitee reference, never an actor id (Term invited email; 2026-12-09), and Invitation, rebuilt at 59a16f7c, mints an invitation id for each invitation (Invitation Identity 15) and keys its table by the token digest as `_id`",
     diff: (p, n) => invNorm(p) === invNorm(n) },
   { name: "an invitation's journal record, Invitation rebuilt", table: /^journal invitations_journal$/,
     why: "the journal record of Initiate, Accept, Decline and Revoke carries the record as above: the invited email as invitee, and the invitation id",
@@ -463,7 +461,7 @@ function answersDiffer(a: Run, b: Run, steps: Step[], map: Map<string, string>) 
     let why = "other";
     if (s.action === "read my lists") why = "read my lists answers the caller's order of lists and each author's shown name (App check 11, App check 12)";
     else if (s.action === "read list") why = "read list answers each task's emoji, its reaction name, its setter and the setter's shown name, in place of the caller's heart (App check 30; Term task's reaction), new with the task row";
-    else if (s.action === "read today" || s.action === "read completed") why = "read today and read completed left the app with the Today and Completed pages (Scott, 2026-12-17 1:47 PM Central); the step is not replayed, and a read writes nothing";
+    else if (s.action === "read today" || s.action === "read completed") why = "read today and read completed left the app with the Today and Completed pages (2026-12-17); the step is not replayed, and a read writes nothing";
     else if (DROPPED.has(s.action)) why = "mark important and unmark important left the app with Favorite; the step is not replayed (the task row, Reaction in Favorite's place)";
     else if (s.action === "recall") why = "recall is drop, gated on `member`: the person on a task drops their own claim, and anyone but the author is refused another's by App check 54 (App check 53, App check 54)";
     out[`${s.action}: ${why}`] = (out[`${s.action}: ${why}`] ?? 0) + 1;
@@ -510,7 +508,7 @@ async function main() {
     `Divergences of the final states: ${real.length}.`, "",
     "## Intended differences, each named", "",
     ...Object.entries(named).map(([k, v]) => `- ${k}: ${v} records over all plays. ${INTENDED.find((i) => i.name === k)!.why}.`),
-    ...(ownUnclaims.length ? [`- a member's unclaim of their own claim: ${ownUnclaims.length} plays (${ownUnclaims.join("; ")}), each matching the previous build's answers up to that step. The previous build's recall was the author's alone and refused it \`denied\`; this build's unclaim admits the person on a task (App check 53; Scott, 2026-12-09 9:54 and 9:58 PM Central), so from that step on the two plays hold different claims, and the play's final states are not compared further.`] : []),
+    ...(ownUnclaims.length ? [`- a member's unclaim of their own claim: ${ownUnclaims.length} plays (${ownUnclaims.join("; ")}), each matching the previous build's answers up to that step. The previous build's recall was the author's alone and refused it \`denied\`; this build's unclaim admits the person on a task (App check 53; 2026-12-09), so from that step on the two plays hold different claims, and the play's final states are not compared further.`] : []),
     ...(Object.keys(named).length || ownUnclaims.length ? [] : ["- none met"]), "",
     "## Answers that differ (the check is on the final states; these are named for review)", "",
     ...Object.entries(answers).map(([k, v]) => `- ${k}: ${v} calls`), ...(Object.keys(answers).length ? [] : ["- none"]), "",

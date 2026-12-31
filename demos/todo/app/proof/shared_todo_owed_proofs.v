@@ -132,26 +132,6 @@ Theorem owed_credentialVerify_acceptAndSignUp_supplies_holds : owed_credentialVe
 Proof. unfold owed_credentialVerify_acceptAndSignUp_supplies. owed_proof. Qed.
 Print Assumptions owed_credentialVerify_acceptAndSignUp_supplies_holds.
 
-Theorem owed_credentialVerify_finishReset_once_holds : owed_credentialVerify_finishReset_once.
-Proof. unfold owed_credentialVerify_finishReset_once. owed_proof. Qed.
-Print Assumptions owed_credentialVerify_finishReset_once_holds.
-
-Theorem owed_credentialVerify_finishReset_order_holds : owed_credentialVerify_finishReset_order.
-Proof. unfold owed_credentialVerify_finishReset_order. owed_proof. Qed.
-Print Assumptions owed_credentialVerify_finishReset_order_holds.
-
-Theorem owed_credentialVerify_finishReset_checks_holds : owed_credentialVerify_finishReset_checks.
-Proof. unfold owed_credentialVerify_finishReset_checks. owed_proof. Qed.
-Print Assumptions owed_credentialVerify_finishReset_checks_holds.
-
-Theorem owed_credentialVerify_finishReset_takes_holds : owed_credentialVerify_finishReset_takes.
-Proof. unfold owed_credentialVerify_finishReset_takes. owed_proof. Qed.
-Print Assumptions owed_credentialVerify_finishReset_takes_holds.
-
-Theorem owed_credentialVerify_finishReset_supplies_holds : owed_credentialVerify_finishReset_supplies.
-Proof. unfold owed_credentialVerify_finishReset_supplies. owed_proof. Qed.
-Print Assumptions owed_credentialVerify_finishReset_supplies_holds.
-
 Theorem owed_credentialVerify_changePassword_once_holds : owed_credentialVerify_changePassword_once.
 Proof. unfold owed_credentialVerify_changePassword_once. owed_proof. Qed.
 Print Assumptions owed_credentialVerify_changePassword_once_holds.
@@ -287,10 +267,6 @@ Print Assumptions owed_unnamed_credentialVerify_finishSignUp_holds.
 Theorem owed_unnamed_credentialVerify_acceptAndSignUp_holds : owed_unnamed_credentialVerify_acceptAndSignUp.
 Proof. unfold owed_unnamed_credentialVerify_acceptAndSignUp. owed_dispatch. Qed.
 Print Assumptions owed_unnamed_credentialVerify_acceptAndSignUp_holds.
-
-Theorem owed_unnamed_credentialVerify_finishReset_holds : owed_unnamed_credentialVerify_finishReset.
-Proof. unfold owed_unnamed_credentialVerify_finishReset. owed_dispatch. Qed.
-Print Assumptions owed_unnamed_credentialVerify_finishReset_holds.
 
 Theorem owed_unnamed_credentialVerify_changePassword_holds : owed_unnamed_credentialVerify_changePassword.
 Proof. unfold owed_unnamed_credentialVerify_changePassword. owed_dispatch. Qed.

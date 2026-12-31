@@ -108,8 +108,38 @@ def app_tests() -> list[str]:
             ('await w.claimsOf("home", "milk")', "the claims a task then has"),
             ('w.inv("bo", "home").token', "an invitation's link, as the mail carried it"),
             ('due: "2026-12-12", mark: null', "a task with a due day, its mark read"),
-            ('{ // row 2: bo: accept(bo\'s link to home)', "a job's story: one block for each row, one store"),
-            ('(m) => w.mails.push(m));', "a story's call of invite handing its mail to the stand"),
+            ('await w.asks("dee", "sign-up link");', "a person who asked to sign up"),
+            ('await w.invites("dee", "home", false);', "a person invited by email who holds no account"),
+            ('await w.resetsTo("ana", "a new pass phrase long");', "a password reset by the mailed link"),
+            ('await w.deletes("ana");', "an account deleted before the call"),
+            ('await w.providerPerson("dee", "google", "g-1");', "a person a provider signed up"),
+            ('await w.makesAgent("ana", "bot");', "an agent made before the call"),
+            ('await w.keys("bot");', "an agent that holds a key"),
+            ('w.link("dee", "sign-up link").token', "a link token, as the mail carried it"),
+            ('"\\u{1F600}".repeat(14)', "a password of emoji, counted in code points"),
+            ('"a".repeat(254) + "@example.org"', "an email one over the cap, the cap read from Profile's page"),
+            ('"x".repeat(65)', "a user name one over the cap, the cap read from Profile's page"),
+            ('await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), input.password, issued);', "a session an answer carries, kept for the person"),
+            ('assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["sign-up link", "dee@example.org"]]);', "the one mail a call handed the transport"),
+            ('assert.equal(sent.length, 0);', "no mail"),
+            ('await w.canSignIn("dee", "dee pass phrase long");', "a person who can sign in"),
+            ('await w.cannotSignIn("ana", "ana pass phrase long");', "a person who cannot sign in"),
+            ('await w.ended("ana");', "the sessions a call ended"),
+            ('await w.stands("bo");', "the sessions a call left standing"),
+            ('await w.holdsSession("dee");', "the session an answer carries"),
+            ('await w.emailReads("dee", "dee@example.org");', "the email a person then reads"),
+            ('await w.accountGone("ana");', "an account that is gone"),
+            ('assert.equal(await w.marked("ana", "home"), true);', "the mark author read my lists carries on a list, where the reader is its author"),
+            ('assert.equal(await w.marked("bo", "home"), false);', "the same mark, absent where the reader is not"),
+            ('await w.deletionRecordStands("ana");', "a deletion record that stands, read by Deletion Record's own read"),
+            ('assert.equal(await w.credentials("dee", "google"), 1);', "the credentials of a provider a person holds"),
+            ('assert.deepEqual(await w.agentsOf("ana"), ["bot (no key, no lists)"]);', "the agents a person reads, each by its name, key and lists"),
+            ('assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), true);', "a key that opens a session"),
+            ('const opened = await openAgentSession(w.s, w.deps(), w.agents.get("bot")!.keys.at(-1)!);', "the connector's sign in by a key"),
+            ('assert.equal(out.value.value?.tag, "exhausted");', "a refusal that carries its failure"),
+            ('w.deleted.add("ana");', "a person who has left"),
+            ('{ // row 2: no session: accept and sign up(bo\'s link to home, bo\'s password, "bo")', "a job's story: one block for each row, one store; a person signs up on the way"),
+            ('(m) => { sent.push(m); w.mails.push(m); }', "a story's call of invite handing its mail to the stand"),
             ('await w.keeps("bo", "home");', "the link an invite of a story leaves for a later row"),
             (' (the story of Job 7, Share a list)", async', "a story's test, named given, when and then, and the job")):
         if want not in src:
@@ -131,11 +161,23 @@ def app_tests() -> list[str]:
                 ("milk is due 2026-12-01;", "milk is due soon;", "a due day in no form"),
                 ("home's milk claims read: ana active", "home's milk claims: ana active", "a claims fact in no form"),
                 ("(held by ana), 2 eggs; home's milk", "(held ana), 2 eggs; home's milk", "a mark of a task in no form"),
+                ("| dee asked to sign up | no session: finish sign up(dee's sign-up link,", "| dee begged to sign up | no session: finish sign up(dee's sign-up link,", "a person's ask in no form"),
+                ("dee's password, \"Dee\") | a session |", "dee's password, \"Dee\") | a cookie |", "a session answer in no form"),
+                ("dee can sign in with dee's password; dee's email reads", "dee can sign in with her password; dee's email reads", "a password in no form"),
+                ("finish sign up(dee's sign-up link, \"eve@example.org\"", "finish sign up(dee's welcome link, \"eve@example.org\"", "a link token in no form"),
+                ("| ana: delete account() | ok | ana's account is gone; home is gone; ana's deletion record stands |", "| ana: delete account() | ok | ana's account is over; home is gone; ana's deletion record stands |", "an account fact in no form"),
+                ("home is gone; ana's deletion record stands |", "home is gone; ana's deletion record is kept |", "a deletion record fact in no form"),
+                ("| ana's lists mark home as authored |", "| ana's lists mark home as hers |", "a mark of authorship in no form"),
+                ("| ana made the agent bot | ana: issue agent key(bot) | the bearer key | bot's key opens a session;", "| ana made bot an agent | ana: issue agent key(bot) | the bearer key | bot's key opens a session;", "an agent's making in no form"),
+                ("bot's key opens a session; ana's agents read: bot (key, no lists)", "bot's key works; ana's agents read: bot (key, no lists)", "an agent's key fact in no form"),
+                ("a sign-up link was mailed to dee@example.org |", "a sign-up link was sent to dee@example.org |", "a mail in no form"),
+                ("| the connector: agent sign in(bot's key) |", "| the connector: agent sign in(bot's lock) |", "a key in no form"),
                 ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not"),
                 ("| | bo: read my lists() |", "| ana has the list work | bo: read my lists() |", "a story row after the first with a Before of its own"),
                 ("| | bo: take(home, milk) |", "| | bo: snatch(home, milk) |", "a story row of an action the Actions table has not"),
-                ("| ana has the list home; home holds milk; bo is signed in | ana: invite(home, \"bo@example.org\") |",
-                 "| ana has the list home; home holds milk; bo is signed in | ana: invite(home, \"bo@elsewhere.net\") |", "an invite of a story to an email no person's"),
+                ("| ana has the list home; home holds milk | ana: invite(home, \"bo@example.org\") |",
+                 "| ana has the list home; home holds milk | ana: invite(home, \"bo@elsewhere.net\") |", "an invite of a story to an email no person's"),
+                ("| | bo: read list(home) |", "| | cy: read list(home) |", "a story row by a person no row has made"),
                 ("The story of Job 7,", "The tale of Job 7,", "a story with no lead-in of its own")):
             p = Path(d) / "shared-todo" / "index.md"
             p.parent.mkdir(exist_ok=True)
@@ -189,6 +231,10 @@ def atom_runs_tests() -> list[str]:
                  "| none | `react(\"ana\", \"post-41\", \"wow\")` | a fine thing | unchanged |", "an Answer in no form"),
                 ("| (ana, post-41, like, 2026-12-01, held) | `count(\"\")` |", "| (ana, post-41, like, 2026-12-01, held) | `tally(\"\")` |", "a Run in no form"),
                 ("| none | `react(\"ana\", \"   \", \"like\")` |", "| none | `react(\"ana\", \"   \")` |", "an input short"),
+                ("| `count(\"post-41\")` | (angry, 1); (like, 2) |", "| `count(\"post-41\")` | angry 1, like 2 |", "an element of two fields in the old form, its values joined by a space"),
+                ("| `count(\"post-41\")` | (angry, 1); (like, 2) |", "| `count(\"post-41\")` | (angry, 1, 2); (like, 2) |", "an element with a value too many"),
+                ("| `count(\"post-41\")` | (angry, 1); (like, 2) |", "| `count(\"post-41\")` | (angry, 1), (like, 2) |", "elements of two fields joined by a comma"),
+                ("| `look_up(\"ana\", \"post-41\")` | angry, love |", "| `look_up(\"ana\", \"post-41\")` | angry love |", "an element of one field with a space in it"),
                 ("The runs of react, with reaction set like, love, angry; item cap 3:", "The runs of react, with colour set blue; item cap 3:", "a setting in no form")):
             p = Path(d) / "reaction.idd"
             if old not in text:
@@ -199,6 +245,184 @@ def atom_runs_tests() -> list[str]:
             if not st:
                 fails.append(f"reaction: {why} did not stop the generation")
     return fails
+
+
+def atom_hosted_runs_tests() -> list[str]:
+    """An atom whose records are named once above its tables (unit `atom: Capability, near zero prose by the template, and
+    its tests printed from its table of runs`): Capability's page prints the file the demo holds, the forms a cell takes
+    print as they should, a table of an action the service does not hold is named at the file's head and not printed, and
+    a cell in no form stops the generation at its row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "capability.idd"
+    out = ROOT / "demos" / "todo" / "capability"
+    src, stops = GT.gen_atom_runs(page, out)
+    held = (out / "capability.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"capability: stops {stops}")
+    if src != held:
+        fails.append("capability: the page prints another file than demos/todo/capability/capability.test.ts holds")
+    for want, why in (
+            ("// Not built, so not printed: revoke (", "the tables of an action the service does not hold, named at the head"),
+            ('w.call("allocate", ["recovery_svc_r01", "reset-password::acct_a9931", 1, 3600])', "an input that is a bare number"),
+            ('w.call("allocate", ["a1", "challenge-1", undefined, undefined])', "`omitted`"),
+            ("expiresAt: at(+3600)", "an instant a span from now"),
+            ("redeemedAt: null", "a field that carries nothing"),
+            ('tokenDigest: "the digest of the new capability token"', "the digest of the token the host supplies"),
+            ('tokenDigest: digestOf("x".repeat(1025))', "the digest of an input that is a string over the cap"),
+            ('{ tag: "allocated", value: { capabilityToken: "the new capability token", capabilityId: "the new capability id" } }',
+             "an answer written as the signature writes it"),
+            ('value: { tag: "exhausted" } }', "a redemption failure, a member of the value set the signature names"),
+            ('{ capabilityToken: "cap_tok_c9d2", capabilityId: "cap_01" }', "a filter naming two fields"),
+            ('{ capabilityId: ["cap_01", "cap_02"] }', "a filter naming two values for one field"),
+            ("effectiveStatus: \"expired\"", "an element that reads an effective status"),
+            ("/does not start/", "`the instance does not start`"),
+            ("defaultCapabilityLifespan: 31536001", "a setting with commas in its number"),
+            ('defaultCapabilityLifespan: "no-expiry"', "a setting that is a quoted string"),
+            ("capOnTheWindowLength: 100", "a setting a Capability requirement says a deployment MAY declare, worded `declare a`"),
+            ('"x\\udc00"', "an ill-formed string")):
+        if want not in src:
+            fails.append(f"capability: missing {why}: {want}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| none | `allocate(\"a1\", \"challenge-1\", omitted, 3600)` | allocated(the new capability token, the new capability id) | cap_new with allocator reference a1, scope challenge-1 |",
+                 "| none | `allocate(\"a1\", \"challenge-1\", omitted, 3600)` | allocated(the new capability token, the new capability id) | cap_made with allocator reference a1 |", "a record no table names"),
+                ("| cap_01 | `redeem(\"cap_tok_forged\")` |", "| cap_01 with colour red | `redeem(\"cap_tok_forged\")` |", "a field no table names"),
+                ("| cap_01 | `read(a filter naming capability id \"\")` |", "| cap_01 | `read(a filter naming nothing at all)` |", "a filter in no form"),
+                ("| none | `allocate(\"a1\", \"s\", 1, \"never\")` | invalid-request |", "| none | `allocate(\"a1\", \"s\", 1, \"never\")` | refused(the lifespan) |", "an Answer the signature does not give"),
+                ("| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931) |", "an Answer with a value short"),
+                ("| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "| cap_01 | `redeem(\"cap_tok_7f3a\")` | invalid(spent) |", "a redemption failure no value set holds"),
+                ("| cap_01 | `redeem(\"cap_tok_7f3a\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "| cap_01 | `redeem(\"cap_tok_7f3a\", \"extra\")` | redeemed(reset-password::acct_a9931, recovery_svc_r01) |", "an input too many"),
+                ("| `read(a filter naming no field)` | cap_02 reads redeemed; cap_03 reads allocated; cap_01 reads expired |",
+                 "| `read(a filter naming no field)` | cap_99 reads redeemed |", "a capability of an Answer that Before does not hold"),
+                ("The runs of allocate, with default capability lifespan 600:", "The runs of allocate, with colour set blue:", "a setting in no form")):
+            p = Path(d) / "capability.idd"
+            if old not in text:
+                fails.append(f"capability: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            _, st = GT.gen_atom_runs(p, out)
+            if not st:
+                fails.append(f"capability: {why} did not stop the generation")
+    return fails
+
+
+def atom_kinded_runs_tests() -> list[str]:
+    """An atom that keeps two kinds of record (unit `atom: Delegation, near zero prose by the template, and its tests
+    printed from its table of runs`): Delegation's page prints the file the demo holds, the forms a cell takes print as
+    they should, the tables of the actions the service does not hold are named at the file's head and not printed, and a
+    cell in no form stops the generation at its row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "delegation.idd"
+    out = ROOT / "demos" / "todo" / "delegation"
+    src, stops = GT.gen_atom_runs(page, out)
+    held = (out / "delegation.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"delegation: stops {stops}")
+    if src != held:
+        fails.append("delegation: the page prints another file than demos/todo/delegation/delegation.test.ts holds")
+    for want, why in (
+            ("// Not built, so not printed: revoke (", "the tables of an action the service does not hold, named at the head"),
+            ('w.rec("delegation", ["dlg_01", "a1", "cred_c31", "read-write", at(-7200), "granted", null])', "a record as its kind and its values"),
+            ('w.rec("token", ["cap_07", "dlg_01"])', "a record of the other kind"),
+            ('"the new delegation id"', "the id the host supplies"),
+            ('assert.equal(out.value.answer, "added");', "an answer that is a word with no fields"),
+            ('{ tag: "valid", value: { delegationId: "dlg_01"', "an answer written as the signature writes it"),
+            ('{ tag: "invalid", value: { tag: "notKnown" } }', "a token failure, a member of the value set the signature names"),
+            ('w.call("addToken", ["dlg_01", undefined])', "`omitted`"),
+            ("scopeSet: [\"read\", \"read-write\"]", "a setting that is a list of words"),
+            ('"x\\udc00"', "an ill-formed string")):
+        if want not in src:
+            fails.append(f"delegation: missing {why}: {want}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| delegation (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none) | `add_token(\"dlg_01\", \"cap_07\")` | added |",
+                 "| deleg (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none) | `add_token(\"dlg_01\", \"cap_07\")` | added |", "a record of no kind the store holds"),
+                ("| delegation (dlg_01, a1, cred_c31, read-write, now - 7200 seconds, granted, none) | `add_token(\"dlg_01\", \"cap_07\")` | added |",
+                 "| dlg_01 | `add_token(\"dlg_01\", \"cap_07\")` | added |", "a record in no form"),
+                ("| `add_token(\"dlg_01\", \"cap_07\")` | added |", "| `add_token(\"dlg_01\", \"cap_07\")` | refused |", "a word the signature does not give"),
+                ("| `validate_token(\"cap_08\")` | invalid(revoked) |", "| `validate_token(\"cap_08\")` | invalid(spent) |", "a token failure no value set holds"),
+                ("| `validate_token(\"cap_07\")` | valid(dlg_01, a1, cred_c31, read-write) |", "| `validate_token(\"cap_07\")` | valid(dlg_01, a1) |", "an Answer with a value short"),
+                ("The runs of grant, with no setting:", "The runs of grant, with colour set blue:", "a setting in no form")):
+            p = Path(d) / "delegation.idd"
+            if old not in text:
+                fails.append(f"delegation: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            _, st = GT.gen_atom_runs(p, out)
+            if not st:
+                fails.append(f"delegation: {why} did not stop the generation")
+    return fails
+
+
+def atom_one_table_runs_tests() -> list[str]:
+    """An atom whose one table has the host allocate the id of its record (unit `atom: Calendar Time, near zero prose by
+    the template, and its tests printed from its table of runs`): Calendar Time's page prints the file the demo holds, the
+    forms its cells take print as they should (an instant whole in UTC, an answer of two fields, a setting that is a
+    record, the table of two columns of a call that reads and writes no place), and a cell in no form stops the
+    generation at its row."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "calendar-time.idd"
+    out = ROOT / "demos" / "todo" / "calendar-time"
+    src, stops = GT.gen_atom_runs(page, out)
+    held = (out / "calendar-time.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"calendar time: stops {stops}")
+    if src != held:
+        fails.append("calendar time: the page prints another file than demos/todo/calendar-time/calendar-time.test.ts holds")
+    for want, why in (
+            ("// Not built, so not printed: resolve (", "the tables of an action the service does not hold, named at the head"),
+            ("const tables: Record<string, any> = {};", "no second table beside the one"),
+            ('w.rec("place", ["America/Chicago", "sunday", "p1"])', "a record of the one kind, with no kind written"),
+            ('{ dayStart: "2026-03-08T06:00:00Z", dayEnd: "2026-03-09T05:00:00Z" }', "an answer of two fields, an instant whole in UTC"),
+            ('defaultPlace: { timeZone: "Europe/Berlin", weekStart: "monday" }', "a setting that is a record"),
+            ('assert.equal(out.value.answer, "the new place id");', "the id the host supplies")):
+        if want not in src:
+            fails.append(f"calendar time: missing {why}: {want}")
+    text = page.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as d:
+        for old, new, why in (
+                ("| (p1, America/Chicago, sunday) | `read(\"p1\")` | (p1, America/Chicago, sunday) | unchanged |",
+                 "| (p1, America/Chicago, sunday) | `read(\"p1\")` | (p1, America/Chicago) | unchanged |", "an answer with a value short"),
+                ("| (p1, America/Chicago, sunday) | `day(\"p1\", \"2026-12-09\")`",
+                 "| (p1, America/Chicago, someday, x) | `day(\"p1\", \"2026-12-09\")`", "a record with a value too many")):
+            p = Path(d) / "calendar-time.idd"
+            if old not in text:
+                fails.append(f"calendar time: the page no longer holds the row the stop test plants a fault in ({why})")
+                continue
+            p.write_text(text.replace(old, new, 1), encoding="utf-8")
+            try:
+                _, st = GT.gen_atom_runs(p, out)
+            except Exception as e:   # a cell the generator stops on, raised
+                st = [str(e)]
+            if not st:
+                fails.append(f"calendar time: {why} did not stop the generation")
+    return fails
+
+
+def credential_seam_functions() -> list[str]:
+    """Credential's three functions at the seam (unit `atom: Credential, found by the id it presents`): the check function
+    taking the record's verifier given or absent, whether the deployment names one for the type, the renewal test (a
+    function of the recorded verifier, answering current unless a rule makes it outdated) and the derivation of the
+    presented material the Read carries for Verify (given, or none where the function takes none)."""
+    page = built_page.page("credential")
+    src, stops = GT.gen(page, pretest(page))
+    out = []
+    for want in ("checkFunctionNamed: true", "renewalTest: (_v: unknown) => false",
+                 "derivedVerifierFromPresentedMaterial: (_m: unknown) => ({ tag: \"given\", value: \"a derived verifier\" })",
+                 'test("Operation 4 fires: [Register] answers invalidRequest"', 'test("Operation 94 fires: [Rotate] answers invalidRequest"'):
+        if want not in src:
+            out.append(f"credential: missing {want!r}")
+    if "checkFunctionNamed: false" not in src:
+        out.append("credential: no test sets the check function undeclared (Operation 4)")
+    if any("renewal" in s or "check function" in s and "no form" in s and "Operation" in s for s in stops
+           if not s.startswith("case row")):
+        out.append(f"credential: a rule on a seam function stops: {[s for s in stops if not s.startswith('case row')][:3]}")
+    return out
 
 
 def event_log_append() -> list[str]:
@@ -385,12 +609,16 @@ def main() -> int:
     fails += list_checks()
     fails += app_tests()
     fails += atom_runs_tests()
+    fails += atom_hosted_runs_tests()
+    fails += atom_kinded_runs_tests()
+    fails += atom_one_table_runs_tests()
+    fails += credential_seam_functions()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {29 - min(29, len(fails))} of 29")
+    print(f"test_gen_tests: {31 - min(31, len(fails))} of 31")
     return 1 if fails else 0
 
 

@@ -12,8 +12,7 @@ reads only the trees.
 
 GRACE-lang.md stays the spec; the grammar is checked against it. GraceCore.gf holds the rule shape
 (section 3) and the closed vocabulary (sections 10 and 11), its constructors named for their role.
-This script builds one lexicon per page, each word from the first source that has it (Scott,
-2026-11-26 12:23 PM Central):
+This script builds one lexicon per page, each word from the first source that has it:
 
   1. the page's own Term lines (with its term-entry headings and signature blocks);
   2. library/shared-vocabulary.md;
@@ -142,7 +141,7 @@ def numberish(t: str) -> bool:
 
 
 def edge_comma(toks: list[str], i: int) -> bool:
-    """A comma is a separator (the corpus run, step 1, and GLM's comma policy): between two words of
+    """A comma is a separator (the corpus run, step 1, and its comma policy): between two words of
     one phrase it separates a list's members, and the tree keeps it; at a phrase's edge it separates
     nothing, and the tree drops it, as normalize.py does. A phrase's edges are the rule's ends, a
     keyword on either side, and the end of the act (`find, for EVERY row ...`)."""
@@ -465,7 +464,7 @@ def clause_text(c: dict) -> str:
 def canon(fields: list[str]) -> str:
     """The fields in the order they stand. Tail order stays in the tree: GRACE-lang Hard invariant 15
     reads "The parser MUST NOT infer from rule order", which speaks of the order of rules, not of a
-    rule's tails (GLM's S1, settled in the corpus run), and normalize.py keeps a rule's tails in the
+    rule's tails, and normalize.py keeps a rule's tails in the
     order they stand too (Reverse diff 4, `normalize.tails`). A loop 1 that opens on tail order alone is
     a harness fault, and `tail_order_only` names that cause."""
     return "|".join(fields)
@@ -525,7 +524,7 @@ def shape(form: dict, text: str) -> str:
 SHAPES = ["plain MUST", "plain MUST NOT", "IF … MUST", "plain MAY", "IF … MUST NOT", "WHEN", "other"]
 
 
-# GLM's S2: "ought" is an English modal outside GRACE-lang's three; a page finding, never a modal
+# S2: "ought" is an English modal outside GRACE-lang's three; a page finding, never a modal
 # could and cannot stand inside a phrase since GRACE-lang v0.76 (Earned vocabulary 25), function words above
 NOT_MODALS = {"ought", "should", "shall", "must", "may", "might", "can", "will", "would"}
 

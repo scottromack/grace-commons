@@ -32,6 +32,7 @@ Term bucket: one source's token bucket — a [Bucket].
 #### Bucket
 
 Kind: Type
+Projection: bucket
 
 Term source reference: the opaque string (Execution Contract Logic confinement 26) naming whose calls a bucket admits, which the app supplies (a client address, or the address with the route and the tenant, as the app builds it) — a [Source Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
@@ -309,13 +310,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor.
 
-Term records: bucket — one source's token bucket, carrying source reference, full instant and admitted instant.
+Term records: bucket — one source's token bucket.
 
 Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, refuse, count, read, block, give, give back, tell, run, share, exceed.
 
-Term value sets: action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-request | storage-failure.
 
-Term bounds: burst sizes (no less than 1, the bound of the burst size); zero duration (no length, the floor a refill interval exceeds); string cap (the bound on a source reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: burst sizes, zero duration, string cap.
 
 Term cadences: empty.
 

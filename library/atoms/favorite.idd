@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them. On a screen it is a heart: one tap fills it, the next tap empties it. A person's favorites are that person's own list, and an item is on the list once or not at all. Emptying a heart does not throw the favorite away: it keeps the moment it was first marked, so filling the heart again puts the item back exactly where it was in the list the atom answers, and a slip of the finger costs one tap. The same tap arriving twice changes nothing the second time. A favorite stays on the list even when the item is discontinued or taken down, because the person saved it and should see what became of it. There is no limit on how many a person may keep. Whether an item is in stock, who is signed in, sharing a list with someone else, and counting how many people like an item each belong to another pattern, which is why one favorite serves a shop, a recipe site and a library alike.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-The shape recurs wherever a business shows people more than they can use today: a heart on a product, a star on a recipe, a bookmark on an article. Two decisions carry the weight. Marking and unmarking are two requests, each safe to repeat, so a double tap or a slow connection never undoes what the person meant. And unmarking keeps the first marked moment, so the list the atom answers never reshuffles because of a slip; how a page shows that list is the page's (Non-goal 6). What the item is, whether it can still be had, and who may look are other patterns' questions, and declining them is what lets one favorite serve products, recipes and articles alike.
-
-</details>
+Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them. On a screen it is a heart: one tap fills it, the next tap empties it, and filling it again puts the item back exactly where it was. A person's favorites are that person's own list, and a favorite stays on it when the item is discontinued; people also call it a bookmark, a star or a saved item. Whether an item is in stock, who is signed in, sharing a list and counting who likes an item belong to other patterns.
 
 ## What it keeps
 
@@ -31,9 +24,8 @@ Term favorite: one person's mark on one item, kept from the first mark on — a 
 
 #### Favorite
 
-Recorded by the first [Mark], stood in [Unmarked] by [Unmark] and back in [Marked] by [Mark]; never removed by the atom.
-
 Kind: Type
+Projection: favorite
 
 ```
 Identity 1: The atom MUST identify a favorite by the favorite's pair.
@@ -46,8 +38,6 @@ Term another person reference: a person reference that does not equal the person
 Term person reference: the string naming the person a favorite belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads nothing in it — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
 #### Person Reference
-
-Stored as supplied and compared codepoint for codepoint; whether the caller is that person is the composing pattern's question.
 
 Kind:       Field
 Field of:   Favorite
@@ -62,8 +52,6 @@ Term item reference: the string naming the item a favorite is for, such as a pro
 
 #### Item Reference
 
-Stored as supplied and compared codepoint for codepoint; whether it names a real item, and whether that item can still be had, are a catalog's questions.
-
 Kind:       Field
 Field of:   Favorite
 Projection: item_reference
@@ -77,8 +65,6 @@ Term first marked instant: the instant of the first [Mark] call that recorded a 
 
 #### First Marked Instant
 
-Stamped from the injected now, so a favorite unmarked and marked again keeps it.
-
 Kind:       Field
 Field of:   Favorite
 Projection: first_marked_instant
@@ -86,8 +72,6 @@ Projection: first_marked_instant
 Term status: where a favorite stands, marked or unmarked — the [Status].
 
 #### Status
-
-Holds [Marked] or [Unmarked].
 
 Kind:       Field
 Field of:   Favorite
@@ -97,8 +81,6 @@ Term marked: the status of a favorite the person keeps — [Marked]; the heart i
 
 #### Marked
 
-[Look Up]'s answer for one.
-
 Kind:       Member
 Member of:  the status
 Projection: marked
@@ -106,8 +88,6 @@ Projection: marked
 Term unmarked: the status of a favorite the person has let go — [Unmarked]; the heart is empty, and the favorite keeps its first marked instant.
 
 #### Unmarked
-
-[Look Up]'s answer for one and for a pair with no favorite.
 
 Kind:       Member
 Member of:  the status
@@ -132,8 +112,6 @@ Operation 20: IF the person reference is malformed THEN a writing action MUST an
 Operation 21: IF the item reference is malformed THEN a writing action MUST answer invalid-item-reference (Execution Contract Input 1).
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the favorites |
 |---|---|---|---|
 | a writing action | person reference blank, over the string cap, or not a string | [Invalid Person Reference] | none (Operation 1, Operation 20) |
@@ -144,16 +122,12 @@ The case space, and the rule that owns each case:
 
 #### Invalid Person Reference
 
-The refusal of a blank [Person Reference], one over the string cap, or one that is not a string, on [Mark] or [Unmark] (Operation 1, Operation 20).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-person-reference
 
 #### Invalid Item Reference
-
-The refusal of a blank [Item Reference], one over the string cap, or one that is not a string, on [Mark] or [Unmark] (Operation 2, Operation 21).
 
 Kind:       Member
 Member of:  the action rejection
@@ -162,18 +136,12 @@ Projection: invalid-item-reference
 
 #### Storage Failure
 
-The refusal [Mark] or [Unmark] answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
-
 ### Mark
-
-Marks an item as a person's favorite: records the [Favorite] where the pair has none, stamping its [First Marked Instant], or stands an [Unmarked] favorite back in [Marked], leaving its first marked instant as it was. A favorite already marked is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -192,22 +160,14 @@ Operation 7: IF the favorite's status EQUALS marked THEN [Mark] MUST NOT write.
 Operation 8: [Mark] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the favorites |
 |---|---|---|---|
 | [Mark] | both references valid, no favorite for the pair, database accepts | ok | one favorite lands, marked, its first marked instant now (Operation 3 through 5, Invariant 1.1) |
 | [Mark] | both references valid, the favorite stands unmarked | ok | the favorite stands marked; its first marked instant, person reference and item reference stand (Operation 6, Invariant 2.1, Invariant 2.2, Invariant 2.3) |
 | [Mark] | both references valid, the favorite stands marked | ok | none, no write (Operation 7) |
 
-- `mark("", "kettle-blue")` — rejected as [Invalid Person Reference]: the reference is blank.
-- `mark("ana", "   ")` — rejected as [Invalid Item Reference]: the reference is blank.
-- `mark("", "")` — rejected as [Invalid Person Reference]: two refusals apply, and the one listed first on [Mark]'s refuses line answers (Execution Contract Refusal 1).
-- `mark(42, "kettle-blue")` — rejected as [Invalid Person Reference]: the reference is not a string (Operation 20).
 
 ### Unmark
-
-Lets a favorite go: stands a [Marked] favorite in [Unmarked] and removes nothing. A favorite already unmarked, or a pair with no favorite, is left as it is. Answers ok.
 
 Kind: Operation
 
@@ -224,18 +184,13 @@ Operation 11: IF no favorite EXISTS for the pair THEN [Unmark] MUST NOT write.
 Operation 12: [Unmark] MUST answer ok.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the favorites |
 |---|---|---|---|
 | [Unmark] | both references valid, the favorite stands marked | ok | the favorite stands unmarked; its person reference and item reference stand; nothing is removed (Operation 9, State 3, Invariant 2.2, Invariant 2.3) |
 | [Unmark] | both references valid, the favorite stands unmarked or no favorite for the pair | ok | none, no write (Operation 10, Operation 11) |
 
-- `unmark("ana", "Kettle-Blue")` — answers ok and writes nothing: two item references are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one, so `ana` holds no favorite for that one (Identity 5, Execution Contract Logic confinement 13, Operation 11).
 
 ### Look Up
-
-Answers whether one item is a person's favorite now, [Marked] or [Unmarked], and changes nothing; a pair with no favorite answers unmarked.
 
 Kind: Operation
 
@@ -254,19 +209,14 @@ Operation 23: IF the item reference is malformed OR the item reference EQUALS bl
 Operation 26: IF a marked favorite EXISTS for the pair THEN [Look Up] MUST answer marked.
 ```
 
-The case space, and the rule that owns each case:
-
 | Call | Case | Answer | Effect on the favorites |
 |---|---|---|---|
 | [Look Up] | a marked favorite for the pair | marked | none (Operation 26, Operation 15) |
 | [Look Up] | an unmarked favorite, or none, for the pair | unmarked | none (Operation 13, Operation 14, Operation 15) |
 | [Look Up] | a person reference or an item reference blank, over the string cap, or not a string | unmarked | none (Operation 22, Operation 23) |
 
-- `look_up("", "kettle-blue")` — answers unmarked: the reference is blank, and no favorite carries a blank reference (Operation 22).
 
 ### List
-
-Answers every [Marked] favorite of one person, each with its [Item Reference] and [First Marked Instant], and changes nothing; an empty list where the person keeps none.
 
 Kind: Operation
 
@@ -285,8 +235,6 @@ Operation 25: [List] MUST answer favorites by first marked instant, earliest fir
 Operation 27: [List] MUST NOT answer an unmarked favorite.
 Operation 28: [List] MUST NOT answer a favorite carrying another person reference.
 ```
-
-The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the favorites |
 |---|---|---|---|
@@ -309,18 +257,6 @@ The case space, and the rule that owns each case:
 
 ## When something happens
 
-### Concurrency
-
-Two [Mark] calls for one pair are serialized (Execution Contract Database 2): the later reads the favorite the earlier recorded and writes nothing, so a person never holds two favorites for one item (Invariant 1.1). A [Mark] and an [Unmark] for one pair are serialized the same way, and the favorite stands where the later call left it.
-
-### Indeterminate outcome
-
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Mark] where the first landed writes nothing and answers ok; a repeated [Unmark] where the first landed writes nothing and answers ok. So a caller repeats either call freely, and a caller needing the truth asks [Look Up].
-
-### An item that is no longer offered
-
-The atom keeps a favorite whatever becomes of the item (State 3, Non-goal 4). The composing pattern that shows the list reads the item's availability from the deployment's catalog and shows it beside the favorite.
-
 ### What undoes a write
 
 [Unmark] undoes [Mark] and [Mark] undoes [Unmark], and State 3 keeps the favorite either way, so no undo is owed beyond the pair (Execution Contract Undo 4).
@@ -331,8 +267,6 @@ The atom keeps a favorite whatever becomes of the item (State 3, Non-goal 4). Th
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Deleted: Capability requirement 4. Execution Contract Logic confinement 13 owns it.
-Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
 ```
 
 Term string cap: the bound on a person reference's length and on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
@@ -341,13 +275,9 @@ Term seam: the atom's I/O boundary as the section titled Logic Confinement Princ
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27). A favorite holds two references to records other atoms keep: the person reference, the actor id of the person who marks, and the item reference.
-
 Term need key: key actor id; pairs favorites.
 
 Term need key: key item; pairs favorites.
-
-No on end is needed: a favorite names its item by reference only, [Look Up] and [List] answer the reference as recorded, and an app that wants an ended item's favorites gone calls [Unmark] for each.
 
 ## Left to others
 
@@ -362,36 +292,77 @@ Non-goal 7: The atom MUST NOT count the persons marking an item.
 Non-goal 8: The atom MUST NOT hold a save-for-later list.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Non-goal 3; External check 1); Catalog *(forthcoming)* (Non-goal 4); Favorite Sharing *(forthcoming)* (Non-goal 5); the composing pattern that shows the list, in whatever order it sets (Non-goal 6); [Reaction](./reaction.idd) (Non-goal 7); Save For Later *(forthcoming)* (Non-goal 8).
-
-NOTE: watch the order an atom forbids — [List]'s answer comes in the order Operation 25 states, which stands in place of Execution Contract Read 5's default order, and any other order a page shows is the composing pattern's (Non-goal 6).
-
-Where the atom breaks down: a list an item leaves when the person is done with it, which is save for later; a mark other people are meant to see and count, which is a reaction.
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)*, or [Product Catalog](./product-catalog.idd) where the item is a thing a shop sells (Non-goal 3; External check 1); Catalog *(forthcoming)* (Non-goal 4); Favorite Sharing *(forthcoming)* (Non-goal 5); the composing pattern that shows the list (Non-goal 6); [Reaction](./reaction.idd) (Non-goal 7); Save For Later *(forthcoming)* (Non-goal 8).
 
 ```
-Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 Composition note 2: A composing pattern MUST supply the person reference of the caller the composing pattern authenticated.
 ```
 
-NOTE: composing patterns — [Product Catalog](./product-catalog.idd), where the item is a thing a shop sells. Forthcoming: Catalog, Favorite Sharing.
-
 ## Example
 
-A shopper, `ana`, taps the heart on a blue kettle: `mark("ana", "kettle-blue")` answers ok, and the favorite's first marked instant is that moment, 9:14 on Monday. She marks a teapot on Tuesday. Her favorites page asks `list("ana")` and is answered the kettle, then the teapot, each with its first marked instant, and the page, which sets its own order (Non-goal 6), shows the teapot above the kettle. On Wednesday she taps the kettle's heart by mistake: `unmark("ana", "kettle-blue")` answers ok, and the kettle leaves what `list("ana")` answers, while the shop still shows the kettle with an empty heart. She taps it again: `mark("ana", "kettle-blue")` answers ok, and the kettle is marked with the first marked instant it always had, 9:14 on Monday, so `list("ana")` answers it first again. Nothing moved. A week later the shop discontinues the kettle; `list("ana")` still answers it, and the page shows it as discontinued from the shop's own catalog.
+**Setting:** a deployment that declares no string cap, so 1,024 code points for a person reference or an item reference; `minute 0` is the first run's instant, and each run that writes says its minute. The runs are made one after another on one store.
 
-A recipe site reads the same list a heart at a time: `look_up("r7", "recipe-lentil-soup")` answers marked for a recipe the cook starred and `look_up("r7", "recipe-flatbread")` answers unmarked for one never marked, and a star sent twice answers ok the second time and writes nothing.
+| Run, in this order | Answer | The favorites after |
+|---|---|---|
+| `look_up("ana", "kettle-blue")` | unmarked: no favorite for the pair | none |
+| `list("ana")` | an empty list | none |
+| `mark("ana", "kettle-blue")`, minute 1 | ok | ana, kettle-blue, first marked minute 1, marked |
+| `mark("ana", "kettle-blue")`, minute 2 | ok: the favorite is marked already, so nothing is written | as before, no write |
+| `look_up("ana", "kettle-blue")` | marked | as before, no write |
+| `look_up("ana", "teapot")` | unmarked: ana never marked the teapot | as before, no write |
+| `mark("ana", "teapot")`, minute 3 | ok | ana, teapot, first marked minute 3, marked |
+| `list("ana")` | favorites(kettle-blue, minute 1; teapot, minute 3): earliest first marked instant first | as before, no write |
+| `unmark("ana", "kettle-blue")`, minute 4 | ok: the kettle is let go and removed from nothing | ana, kettle-blue: unmarked; first marked minute 1 stands |
+| `look_up("ana", "kettle-blue")` | unmarked | as before, no write |
+| `list("ana")` | favorites(teapot, minute 3): an unmarked favorite is not answered | as before, no write |
+| `unmark("ana", "kettle-blue")`, minute 5 | ok: the favorite is unmarked already, so nothing is written | as before, no write |
+| `mark("ana", "kettle-blue")`, minute 6 | ok: marked again, with the first marked instant it always had | ana, kettle-blue: marked; first marked minute 1 stands |
+| `list("ana")` | favorites(kettle-blue, minute 1; teapot, minute 3): the kettle is back in its old place, though it was marked again at minute 6 | as before, no write |
+| `unmark("ana", "mug")`, minute 7 | ok: ana never marked a mug, so nothing is written | as before, no write |
+| `unmark("ana", "Kettle-Blue")`, minute 7 | ok: item references are compared codepoint for codepoint, so ana holds no favorite for this one and nothing is written | as before, no write |
+| `mark("ana", "bowl")`, minute 8 | ok | ana, bowl, first marked minute 8, marked |
+| `mark("ana", "apron")`, minute 8 | ok | ana, apron, first marked minute 8, marked |
+| `list("ana")` | favorites(kettle-blue, minute 1; teapot, minute 3; apron, minute 8; bowl, minute 8): one instant, so by item reference | as before, no write |
+| `mark("bo", "kettle-blue")`, minute 9 | ok: two people may favorite one item | bo, kettle-blue, first marked minute 9, marked; ana's as before |
+| `list("bo")` | favorites(kettle-blue, minute 9): none of ana's | as before, no write |
+| `list("ana")` | favorites(kettle-blue, minute 1; teapot, minute 3; apron, minute 8; bowl, minute 8): none of bo's | as before, no write |
+| `unmark("bo", "kettle-blue")`, minute 10 | ok | bo, kettle-blue: unmarked; ana's as before |
+| `look_up("ana", "kettle-blue")` | marked: bo's unmark touched nothing of ana's | as before, no write |
+| `list("bo")` | an empty list | as before, no write |
+| `list("nobody")` | an empty list: no marked favorite carries the reference | as before, no write |
+| `mark("", "kettle-blue")`, minute 11 | invalid-person-reference: the reference is blank | as before |
+| `mark("ana", "   ")`, minute 11 | invalid-item-reference: the reference is blank | as before |
+| `mark("", "")`, minute 11 | invalid-person-reference: two refusals apply, and the one listed first on mark's refuses line answers (Execution Contract Refusal 1) | as before |
+| `mark(42, "kettle-blue")`, minute 11 | invalid-person-reference: the reference is not a string | as before |
+| `mark("ana", 42)`, minute 11 | invalid-item-reference: the reference is not a string | as before |
+| `mark(` a person reference of 1,025 code points `, "kettle-blue")`, minute 11 | invalid-person-reference: over the string cap | as before |
+| `mark("ana", ` an item reference of 1,025 code points `)`, minute 11 | invalid-item-reference: over the string cap | as before |
+| `unmark("", "kettle-blue")`, minute 11 | invalid-person-reference: the reference is blank | as before |
+| `unmark("ana", 42)`, minute 11 | invalid-item-reference: the reference is not a string | as before |
+| `unmark(` a person reference of 1,025 code points `, "kettle-blue")`, minute 11 | invalid-person-reference: over the string cap | as before |
+| `unmark("ana", ` an item reference of 1,025 code points `)`, minute 11 | invalid-item-reference: over the string cap | as before |
+| `look_up("", "kettle-blue")` | unmarked: the reference is blank, and no favorite carries a blank reference | as before, no write |
+| `look_up("ana", 42)` | unmarked: the reference is not a string | as before, no write |
+| `look_up(` a person reference of 1,025 code points `, "kettle-blue")` | unmarked: over the string cap | as before, no write |
+| `look_up("ana", ` an item reference of 1,025 code points `)` | unmarked: over the string cap | as before, no write |
+| `list("")` | an empty list: the reference is blank | as before, no write |
+| `list(42)` | an empty list: the reference is not a string | as before, no write |
+| `list(` a person reference of 1,025 code points `)` | an empty list: over the string cap | as before, no write |
+| the catalog drops the teapot, which is the composing pattern's | none | favorites as before: the atom holds no availability and removes nothing |
+| `list("ana")` | favorites(kettle-blue, minute 1; teapot, minute 3; apron, minute 8; bowl, minute 8): the discontinued teapot is still answered | as before, no write |
+| `mark("cy", "kettle-blue")`, minute 12, the database refuses the write | storage-failure | as before |
+| `unmark("ana", "teapot")`, minute 12, the database refuses the write | storage-failure | as before |
+| `look_up("ana", "teapot")`, the database cannot be read | state-unavailable | as before |
 
 ## Source
 
-Favorite is a primitive with no regulatory anchor. It inherits from:
+Inherited from:
 
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design. The concept was raised in the Concept Design Community forum's concept catalog, where a favorite is a user saving an item for their own review later.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, raised in the Concept Design Community forum's concept catalog, where a favorite is a user saving an item for their own review later.
 
 ## Proof
 
 ### Generation acceptance
-
-Acceptable when the checks below are provable to an external auditor from the favorites the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -406,8 +377,6 @@ Check 3.3: An auditor MUST find EVERY version of a favorite carrying the item re
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
-NOTE: EVERY check names the rule the check tests.
-
 #### External checks
 
 ```
@@ -416,17 +385,15 @@ External check 1: An auditor needing an item reference confirmed as naming a rea
 
 ### Vocabulary
 
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
-
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a favorite; a writing action; an auditor.
 
-Term records: favorite — one person's mark on one item, carrying person reference, item reference, first marked instant and status.
+Term records: favorite — one person's mark on one item.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, write, change, share, find, read, tell, check, hold, order, count, own, refuse.
 
-Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — marked | unmarked; action rejection — invalid-person-reference | invalid-item-reference | storage-failure.
+Term value sets: status = marked | unmarked; action rejection = invalid-person-reference | invalid-item-reference | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length and on an item reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
@@ -470,6 +437,12 @@ last gate: 2026-12-09 — Final Critique 11, a delta round, frozen at c6cd8e3e �
 
 retired labels: 3
 open: none
+```
+
+```
+Deleted: Capability requirement 4. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 5. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 1. Execution Contract Composition 1 owns it.
 ```
 
 </details>

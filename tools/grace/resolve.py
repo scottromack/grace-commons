@@ -141,8 +141,26 @@ class Lexicon:
     fields: dict[str, str] = field(default_factory=dict)        # phrase -> projection
     members: dict[str, str] = field(default_factory=dict)       # projection -> kind of set
     terms: dict[str, str] = field(default_factory=dict)         # name -> definition
+    vsets: dict[str, str] = field(default_factory=dict)         # a set's name -> its members `a | b | c`, from `Term value sets`
     bounds: set[str] = field(default_factory=set)
-    bound_text: dict[str, str] = field(default_factory=dict)   # a bound's parenthesis in Term bounds
+    bound_text: dict[str, str] = field(default_factory=dict)   # a bound's parenthesis in Term bounds (the older form: a page whose Term line has none)
+
+    def listed(self, name: str) -> str:
+        """A name's Term line with its members in front (`active | rotated | revoked \u2014 the value a credential stores.`), for a reader that takes a
+        set's members from the Term line: the line as it stands where it lists them, else the members of the `Term value sets` line put ahead of what
+        the Term line says (a declaration is said once, unit `spec-first: a declaration is said once, first on List, Credential and Task`), or alone
+        where the page has no such line. `terms` is unchanged: a set the page gives no Term line is no declared word, and a reader that asks
+        `in lx.terms` first asks as it did. A reader that must take such a set for the word it is (a rule's `the stored terminals`, a Check's
+        `IS IN the stored terminals`, a Term's set the call tests) asks `lx.vsets` after `lx.terms`, as `derived` shapes do."""
+        text = self.terms.get(name, "")
+        if name in self.vsets and "|" not in re.split(r" \u2014 ", text)[0]:
+            return self.vsets[name] + (" \u2014 " + text if text else "")
+        return text
+
+    def bound_words(self, name: str) -> str:
+        """A bound's words: its own Term line's (a declaration is said once: unit `spec-first: a declaration is said once, first on List,
+        Credential and Task`), or, where the page has no such line, the parenthesis the Term bounds line gives it."""
+        return self.terms.get(name, "") or self.bound_text.get(name, "")
     allocated: set[str] = field(default_factory=set)          # what the page's Identity rules have the host allocate
     declared: dict[str, str] = field(default_factory=dict)      # Shared vocabulary: word -> type
     effect_verbs: set[str] = field(default_factory=set)
@@ -152,7 +170,8 @@ class Lexicon:
     identities: dict[str, str] = field(default_factory=dict)    # another record of the page -> its key
     writing: str = ""                                           # the member a writing action answers (Storage Failure)
     defaults: dict[str, str] = field(default_factory=dict)      # optional input -> the Term it takes when omitted
-    field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner
+    field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner (the first, where it names two)
+    fields_of: dict[str, list[str]] = field(default_factory=dict)   # the same field's owners, each of them (a field two records carry: `Field of: A and B`)
     state: str = ""                 # the Term naming the record's state: `task state`, or `status` (Permissions)
     state_proj: str = "state"       # the state field's projection: state, or status
     field_sets: set[str] = field(default_factory=set)           # value sets whose members are the record's fields
@@ -190,6 +209,37 @@ def above_status(text: str) -> str:
     return text.split("\n## Status", 1)[0]
 
 
+def value_set_members(terms: dict[str, str]) -> dict[str, str]:
+    """The members the `Term value sets` line gives a name: `{name: "a | b | c"}` (a set's note after its members is no member); the same
+    reading as tools/grace/alloy_time.py's, which keeps it for its own printer."""
+    out: dict[str, str] = {}
+    for part in re.split(r"(?:;|\.)\s+(?=[a-z][A-Za-z ]+ (?:=|\u2014) )", terms.get("value sets", "").rstrip(".")):
+        m = re.match(r"\s*([a-z][a-z ]*?) (?:=|\u2014) (.*)", part)
+        if m and "|" in m.group(2).split(" \u2014 ")[0].split(";")[0]:
+            out[m.group(1)] = m.group(2).split(" \u2014 ")[0].split(";")[0].strip().rstrip(".")
+    return out
+
+
+# The readers of tools/grace know an answers arm in the words the pages said before the language had one form for each thing (unit `spec-first:
+# what an action answers has one form for each thing`, step 5). They are told once, here, where a signature is loaded: the arm of the form is
+# given them in the word they know, for the pages that were changed to the form. Nothing is copied into a second reader, and the interpreter
+# takes the place of all of them later. A page not in this list says its arms as it always did (four pages already write `every`, and the
+# readers know that word on them).
+#   (page, action's signature name or "", arm as the signature says it, spaces for underscores) -> the word the readers know
+OLD_ARMS = {
+    ("credential", "", "every credential"): "the matching credentials",
+    ("credential", "rotate", "credential id"): "new credential id",    # the new one's: Operation 41 says whose
+    ("task", "", "every task"): "tasks",
+    ("task", "", "every task id"): "task ids",
+    ("permissions", "", "every grant"): "the matching grants",
+}
+
+
+def old_arm(arm: str, sig: str, page: Path) -> str:
+    """One arm of a signature's answers line, in the word the readers know."""
+    return OLD_ARMS.get((page.stem, sig, arm)) or OLD_ARMS.get((page.stem, "", arm)) or arm
+
+
 def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     text = above_status(page.read_text(encoding="utf-8"))
     lx = Lexicon()
@@ -197,6 +247,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     for m in re.finditer(r"^Term ([^:]+): (.*)$", text, re.M):
         # a definition's closing period is the declaration form's (GRACE-lang Term declaration form), no word of it
         lx.terms[m.group(1).strip()] = m.group(2).strip().removesuffix(".")
+    lx.vsets = value_set_members(lx.terms)
     rec = lx.terms.get("records", "")
     # `grant record — ...` (Permissions): the rules say `grant`, as the entries' `Field of: X record` reads X; a
     # record whose own name ends in record, its Type entry so named (Deletion Record's `deletion record`), keeps it
@@ -258,11 +309,14 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             # `Field of: Permissions`, the atom's own name, is its record's field as `Field of: List Record` is, where
             # no Field entry names the record itself (Event Log's `Field of: Event Log` is a stream's, beside `Event`)
             title = (re.search(r"^# (.+)$", text, re.M) or [None, ""])[1].strip().lower()
-            owners = {o.strip().lower().removesuffix(" record") for o in re.findall(r"^Field of:\s+(.*)$", text, re.M)}
+            owners = {o.strip().lower().removesuffix(" record") for line in re.findall(r"^Field of:\s+(.*)$", text, re.M) for o in re.split(r"\s*,\s*|\s+and\s+", line)}
             own = (lx.record, "") + ((title,) if lx.record not in owners else ())
             # (Deletion Record's `Field of: Deletion Record`: a record named for its record keeps the word)
-            if of and of.strip().lower() not in own and of.strip().lower().removesuffix(" record") not in own:
-                lx.field_of[head.lower()] = of.strip()
+            # `Field of: A and B` is a field two records carry (the first the one it identifies): the page's record is one of them or it is not
+            names = [o.strip() for o in re.split(r"\s*,\s*|\s+and\s+", of)] if of else []
+            if names and not any(n.lower() in own or n.lower().removesuffix(" record") in own for n in names):
+                lx.field_of[head.lower()] = names[0]
+                lx.fields_of[head.lower()] = names
         if kind == "Member" and proj:
             lx.members.setdefault(proj, (of or "").strip())
     # actions: a heading `### X`, Kind: Operation, then a signature block
@@ -278,7 +332,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
                 optional.add(a)
         # a bare arm in the signature's spelling (`answers grant_id`, Permissions' Grant) is the field phrase, as an
         # input is (`grant id`); an arm carrying fields (`items(item_id)`) keeps its projections
-        arms = [x.strip() if "(" in x else x.strip().replace("_", " ") for x in ans.split("|")]
+        arms = [old_arm(x.strip() if "(" in x else x.strip().replace("_", " "), sig, page) for x in ans.split("|")]
         for arm in arms:
             w = arm.strip().split("(")[0].strip()
             if w and " " not in w:
@@ -292,7 +346,12 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     rejections = set(re.findall(r"^Kind:\s+Member\n(?:Member of:.*\n)?Role:\s+Rejection\n(?:Projection:\s+(\S+))",
                                 text, re.M))
     rtype = re.search(r"\ba \[([^\]]+)\]", lx.terms.get(lx.record, ""))
+    # a record named for its record (Deletion Record's `deletion record`, its Type entry so named) is answered as the signature spells it,
+    # `deletion_record`, and read as `the deletion record` was: the arm that names the record whole, with its guards
+    named_for_record = bool(name and typed and typed.group(1) == "Type" and lx.record.endswith(" record"))
     for a in lx.actions.values():
+        if named_for_record:
+            a.answers = [f"the {x}" if x == lx.record else x for x in a.answers]
         if len(a.answers) > 1 and any(x in rejections for x in a.answers[1:]):
             a.refuses += [x for x in a.answers[1:] if x in rejections and x not in a.refuses]
             a.answers = [x for x in a.answers if x not in rejections]
@@ -345,8 +404,11 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     st = f"{lx.record} state"
     if st in lx.terms:
         lx.fields.setdefault(st, "state")
-        for mem in lx.terms[st].split("—")[0].split("|"):
-            lx.members.setdefault(mem.strip(), st)
+        # the members are the Term line's where it lists them (`pending | done — ...`); a Term line that does not (`recorded and
+        # unfinished, or finished — a [Task State]`) leaves them to the value set (a declaration is said once)
+        if "|" in lx.terms[st].split("—")[0]:
+            for mem in lx.terms[st].split("—")[0].split("|"):
+                lx.members.setdefault(mem.strip(), st)
     lx.state = st
     # or `status`, a value set of the page with a Field entry (Permissions, Assignment, Session, Credential, Invitation:
     # `Term value sets: status = active | revoked`, the entry #### Status)
@@ -833,7 +895,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # `the maximum length of principal reference` (Session Operation 61; String 6: the cap of that field's string input)
     if "of" in core and " ".join(core[:core.index("of")]) in lx.bounds and " ".join(core[core.index("of") + 1:]) in lx.fields:
         b, f = " ".join(core[:core.index("of")]), " ".join(core[core.index("of") + 1:])
-        return Res("constant", phrase, {"bound": b, "of field": f, "term": lx.bound_text.get(b, "")})
+        return Res("constant", phrase, {"bound": b, "of field": f, "term": lx.bound_words(b)})
     # `the sessions in issuance instant order , earliest first , then by session id ascending` (Session Operation 64):
     # the records the action answers, in the order the page names (Execution Contract Read 5)
     if (m := re.fullmatch(rf"{re.escape(lx.records)} in ([a-z ]+?) order , earliest first , then by ([a-z ]+?) ascending", s)) \
@@ -921,7 +983,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # a bound or a default: Term bounds, or a Term whose definition sets a value where none is declared
     if s in lx.bounds or (s in lx.terms and re.search(r"where a deployment declares none|\d", lx.terms[s] or "")
                           and ("cap" in s or "default" in s)):
-        return Res("constant", phrase, {"bound": s, "term": lx.terms.get(s, "") or lx.bound_text.get(s, "")})
+        return Res("constant", phrase, {"bound": s, "term": lx.bound_words(s)})
     # `the pair's subject reference` (Permissions String 7): a member of a Term the page defines as `one <field> with
     # one <field>` (Term pair), the value the call carries for it: the input that is the field's name, or whose name is
     # the field's Projection (Subject Reference projects subject_ref, the signature's input; Earned vocabulary 27)
@@ -1068,6 +1130,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # material: `material that is absent OR of size zero ...`), as IS IN compares a value with it
     if s.endswith("s") and s[:-1] in lx.terms and not lx.terms[s[:-1]].startswith(("the ", "of ")):
         return Res("derived", phrase, {"term": s[:-1], "definition": lx.terms[s[:-1]], "set": True})
+    # a set whose Term line the declaration said once took away (`Term stored terminal: accepted | declined | revoked.`, its members now on the
+    # `Term value sets` line alone) is the Term it was, its definition its members: where no Term of the page names the word, a set of the vocabulary line does
+    for w, plural in ((s, False), (s[:-1], True)):
+        if w in lx.vsets and w not in lx.terms and (not plural or s.endswith("s")):
+            return Res("derived", phrase, {"term": w, "definition": lx.vsets[w], **({"set": True} if plural else {})})
     # `no task ids` (Task Operation 59): an answer of a field's values that holds none
     if quant == "none" and s.endswith("s") and s[:-1] in lx.fields:
         return Res("constant", phrase, {"constant": "empty list", "of": s[:-1]})
@@ -1427,9 +1494,10 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                                          "for": resolve(ws[:ws.index("names")], lx, acts).__dict__})
     # the seam's functions (Credential Operation 4, 22, 23, 66, 67, 68): whether the deployment declares one for the
     # value the call carries, what it answers, and its refusal
-    if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] == ["no"] \
+    if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] in (["no"], ["a"], ["an"]) \
             and (fn := seam_fn(ws[ws.index("names") + 2:], lx)):
-        return Res("predicate", phrase, {"predicate": "declares", "negated": True, "function": fn,
+        # `names no check function` (Credential Operation 4) and `names a derivation function` (Operation 2, 11, State 17)
+        return Res("predicate", phrase, {"predicate": "declares", "negated": ws[ws.index("names") + 1] == "no", "function": fn,
                                          "for": resolve(ws[:ws.index("names")], lx, acts).__dict__})
     if "refuses" in ws and (fn := seam_fn(ws[:ws.index("refuses")], lx)):
         return Res("predicate", phrase, {"predicate": "refuses", "function": fn,
@@ -1438,6 +1506,15 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             and ws[-2] in ("a", "an", "no") and re.search(rf"\b{re.escape(ws[-1])}e?s\b", lx.terms[fn]):
         return Res("predicate", phrase, {"predicate": "answers", "function": fn, "answer": ws[-1],
                                          "negated": ws[-2] == "no"})
+    # `the renewal test answers outdated` (Credential Operation 89, 92): a seam function whose Term says what it answers as
+    # the state it asks after (`whether the verifier is outdated`), the answer one word, no article
+    if "answers" in ws and (fn := seam_fn(ws[:ws.index("answers")], lx)) and len(ws) == ws.index("answers") + 2 \
+            and re.search(rf"\bwhether [a-z ]+ is {re.escape(ws[-1])}\b", lx.terms[fn]):
+        return Res("predicate", phrase, {"predicate": "answers", "function": fn, "answer": ws[-1], "negated": False})
+    # `the derivation function takes the presented material` (Credential Operation 89): the function does not refuse it
+    if "takes" in ws and (fn := seam_fn(ws[:ws.index("takes")], lx)) and re.search(r"\bfrom [a-z ]+ to an? ", lx.terms[fn]):
+        return Res("predicate", phrase, {"predicate": "takes", "function": fn,
+                                         "of": resolve(ws[ws.index("takes") + 1:], lx, acts).__dict__})
     # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65): another
     # record than the one the key addresses, holding a Term of the page for the pair
     if (m := re.fullmatch(rf"an? {re.escape(lx.record)} beside the {re.escape(lx.key)} is ([a-z-]+) for the ([a-z ]+)",
@@ -1506,7 +1583,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # naming fields (Term terminal stamp: `delivery instant | failure instant | lapse instant`), the one each action
         # of the subject stamps being the field whose entry says it is stamped at that action (`stamped at [Deliver]`)
         if core[1:2] == ["'s"] and (t := " ".join(core[2:])) in lx.terms and t not in lx.fields and acts:
-            fs = [x.strip() for x in lx.terms[t].split(" — ")[0].split("|")]
+            fs = [x.strip() for x in lx.listed(t).split(" — ")[0].split("|")]
             if len(fs) > 1 and all(x in lx.fields for x in fs):
                 per = {}
                 for a in acts:
@@ -1672,6 +1749,24 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                 else:
                     raise Stop(extra, "record: no reading of this clause")
             return out
+    if v == "record" and o[:3] in (["a", "field", "beside"], ["any", "field", "beside"]) and len(o) > 3 \
+            and " ".join(strip_det(o[3:])[0]) in lx.fields:
+        # `[Verify] MUST NOT record a field beside the verifier` (Credential Operation 26): a frame over every field of
+        # every record but the one named: the action writes that field alone, and nothing else
+        return [Res("fields", phrase, {"record": lx.record, "every": True, "any": True,
+                                       "beside": " ".join(strip_det(o[3:])[0])})]
+    if v == "record" and "derived" in o and "as" in o and (m := re.fullmatch(
+            rf"the ([a-z ]+?) derived from the ([a-z ]+?) as the {re.escape(lx.record)} 's \1", " ".join(o))) \
+            and m.group(1) in lx.fields and "derive" in lx.record_verbs:
+        # `[Verify] MUST record the verifier derived from the presented material as the credential's verifier`
+        # (Credential Operation 89): the function's derivation of the call's input, into the addressed record's field
+        f, inp = m.group(1), m.group(2)
+        fn = next((x for x in sorted(lx.terms) if x.startswith("derivation ") and re.search(
+            rf"\bto an? {re.escape(f)}\b", lx.terms[x])), None)
+        if fn is None or not any(inp in a.inputs for a in acts):
+            raise Stop(phrase, f"record: no derivation function to {f!r}, or {inp!r} is no input of the action")
+        return [Res("derived", phrase, {"by": "derive", "field": f, "function": fn, "from": inp}),
+                Res("field", f, {"record": lx.record, "field": f, "which": "addressed"})]
     if v == "record" and o in (["a", "field"], ["any", "field"]):
         # `[Verify] MUST NOT record a field` (Credential Operation 26, 54): a frame over every field of every record, so
         # the action writes nothing
@@ -1686,7 +1781,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             and m.group(2) in lx.fields:
         # `MUST NOT record a resolution field but revocation instant` (Invitation Operation 55): every field a Term of the
         # page names (Term resolution field: `accepting identity reference | ... | revocation reason`) but one
-        fs = [x.strip() for x in lx.terms[m.group(1)].split(" — ")[0].split("|")]
+        fs = [x.strip() for x in lx.listed(m.group(1)).split(" — ")[0].split("|")]
         if not all(x in lx.fields for x in fs) or m.group(2) not in fs:
             raise Stop(phrase, f"record ... but: Term {m.group(1)} names no fields, or not {m.group(2)!r}")
         return [Res("fields", phrase, {"record": lx.record, "fields": [x for x in fs if x != m.group(2)],
@@ -1863,6 +1958,29 @@ def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
     return [lx.actions[n] for n in names if n in lx.actions]
 
 
+def exists_by_key(n, lx: Lexicon, acts: list[Action]) -> "Res | None":
+    """`a <record> EXISTS for the <key>`: the page's own record word, its one key, and the action takes that key as the
+    input of its name. It resolves to the condition `a <record> carries the <key>` resolves to (`resolve_pred`, the
+    form on the record and its key), so no reader of a condition has a form of its own to learn. It is read only where
+    it is the rule's whole condition (`clause.sole`): joined by AND or OR to another, the lookup the readers of that rule
+    take stays as it was (Due Date Operation 6 and 7, Actor Identity Operation 16). Nothing wider is read
+    here: a record in a state, a pair, a class of records, a second part of the key and `no <record>` (the absence form,
+    read by its own readers) answer None and go the way they went."""
+    if n[0] != "CExistsFor" or len(n) != 3:
+        return None
+    head, key = words_of(n[1]), words_of(n[2])
+    if len(head) != 2 or head[0] not in ("a", "an") or head[1] != lx.record or key[:1] != ["the"]:
+        return None
+    try:
+        val = resolve(key, lx, acts)
+    except Stop:
+        return None
+    if val.shape != "input" or val.detail.get("input") != lx.key or held_field(val, lx) != lx.key:
+        return None
+    return Res("predicate", f"{' '.join(head)} EXISTS for {' '.join(key)}", {
+        "predicate": "exists", "negated": False, "record": lx.record, "where": {lx.key: val.__dict__}})
+
+
 def resolve_rule(tree, lx: Lexicon) -> dict:
     """Every phrase of one tree. Returns {"shapes": [...]} or raises Stop at the first phrase that fails."""
     shapes: list[Res] = []
@@ -1906,6 +2024,12 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(p)
             return {"pred": p.__dict__}
         elif f in ("CExists", "CExistsFor"):
+            # `a list EXISTS for the list id` (List Operation 10): existence said as Operation 11 says it, one meaning
+            # with one wording, is the condition `a list carries the list id` is (unit `spec-first: Operation 10 of
+            # List says existence as Operation 11 does, once the tools read it`)
+            if clause.sole and (p := exists_by_key(n, lx, acts)) is not None:
+                shapes.append(p)
+                return {"pred": p.__dict__}
             shapes.append(Res("predicate", "EXISTS", {"predicate": "exists"}))
             args = [resolve(words_of(a), lx, acts) for a in n[1:2]]
             for a in n[2:]:
@@ -1924,10 +2048,15 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
         else:
             raise Stop(f, "a clause form the resolver does not read yet")
     clause.joined = False
+    clause.sole = False   # the clause is the rule's whole condition: no AND or OR joins another to it
 
     def cond(n) -> dict | None:
         if n[0] == "COne":
-            return clause(n[1])
+            clause.sole = True
+            try:
+                return clause(n[1])
+            finally:
+                clause.sole = False
         elif n[0] in ("CAnd", "COr"):
             parts: list[dict] = []
 
@@ -2055,13 +2184,13 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res("fields", phrase_of(o), {"record": lx.record, "fields": fs, "term": t, "as inputs": True}))
             return
         if v == "name" and modal == "MustNot" and v in lx.record_verbs and (p := split_at(o, "as")) \
-                and len(strip_det(p[0])[0]) == 1 and (t := " ".join(strip_det(p[1])[0])) in lx.terms:
+                and len(strip_det(p[0])[0]) == 1 and (t := " ".join(strip_det(p[1])[0])) in {*lx.terms, *lx.vsets}:
             # `A resolving write MUST NOT name expired as a stored terminal` (Invitation Operation 18): the page's own
             # verb, a frame: the member is none of the set a Term of the page lists (Term stored terminal)
             mem = strip_det(p[0])[0][0]
             shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
             shapes.append(Res("member", mem, {"member": mem, "of": lx.members.get(mem), "not in": t,
-                                              "set": [x.strip() for x in lx.terms[t].split(" — ")[0].rstrip(".").split("|")]}))
+                                              "set": [x.strip() for x in lx.listed(t).split(" — ")[0].rstrip(".").split("|")]}))
             return
         if v == "refuse" and modal == "MustNot" and v in lx.record_verbs and o \
                 and " ".join(strip_det(o)[0]) in inputs_of(acts):
@@ -2165,7 +2294,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                                                                      lx.terms.get(b, "") + lx.bound_text.get(b, ""))), None)
                 if not b:
                     raise Stop(phrase_of(o), f"over-length: no bound of the page names the {f}'s length")
-                right = Res("constant", b, {"bound": b, "term": lx.terms.get(b, "") or lx.bound_text.get(b, "")})
+                right = Res("constant", b, {"bound": b, "term": lx.bound_words(b)})
                 implied.append({"cmp": "Exceeds", "left": x.__dict__, "right": right.__dict__})
             shapes.extend([x, right])
             shapes.append(Res("effect", "answer", {"modal": modal, "verb": "answer", "read as": "matching nothing"}))
@@ -2227,6 +2356,14 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res(target.shape, target.text, {**target.detail, "against": True}))
             if per:
                 shapes.append(resolve(per[0], lx, acts))
+            return
+        if own and v == "check" and modal == "Must" and "against" not in o and per and o:
+            # `IF the credential carries no verifier THEN a proceeding verify MUST check the presented material PER the
+            # credential type's check function` (Credential Operation 95): the same call to the seam's function with
+            # nothing recorded to check against, the function's own answer for a type that records no verifier
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "seam": True}))
+            shapes.append(resolve(o, lx, acts))
+            shapes.append(resolve(per[0], lx, acts))
             return
         if own and v == "distinguish" and modal == "MustNot" and o[:4] == ["the", "reasons", "for", "which"]:
             # `[Verify] MUST NOT distinguish the reasons for which the pair has no effective-active credential`
@@ -2433,7 +2570,7 @@ def rule_kind(label: str, tree, lx: Lexicon) -> str:
 # ---------------------------------------------------------------- an action's one answer (GRACE-lang Closed vocabulary 36)
 #
 # An action whose answers line carries one arm answers that arm for every call it admits (GRACE-lang Closed vocabulary 36;
-# unit `tooling: an action's one answer is read from its signature`, Scott 2026-12-24 7:14 PM Central). Where the page
+# unit `tooling: an action's one answer is read from its signature`). Where the page
 # writes no rule `[Action] MUST answer <arm>`, the parser (ir.py) reads that rule as if the page wrote it, after the
 # action's last rule, labelled `<Action> signature 1`; the grammar's pretest reads the IR's rules, so the resolver, the
 # lowering, the tests and the statements read it as every other rule, and the action reads, lowers, prints and is stated
@@ -2641,8 +2778,14 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     # step checks against the call's own answers. A clause ahead of `or none` or `one at most` is no branch of this form.
     arm_w = r"(?:an? |the )?([a-z][a-z-]*)"
     list_w = r"(an? [a-z]+ of one or more [a-z]+(?: [a-z]+)?)"
-    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere it answers {arm_w},", row)
+    # (`where that answers found,`, Shared Todo's sign in with a provider: `that` is the call the words before it name last)
+    clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere (?:it|that) answers {arm_w},", row)
                if not row[:m.start()].rstrip().endswith("or,")]
+    # a branch on a field of the answer, the actor type an actor carries (Shared Todo's make list: `where it answers an
+    # actor of the actor type ai,`): the branch word is `of the actor type ai`, which the step reads against the call's
+    # answer (lower_app.py branch_test) and tests as the field's value
+    clauses += [(m.start(), None, f"of the {m.group(1)} {m.group(2)}")
+                for m in re.finditer(r"\bwhere (?:it|that) answers an? [a-z]+ of the ([a-z ]+?) (ai|human),", row)]
     names = sorted({c.action for c in calls}, key=len, reverse=True)
     if names:
         for m in re.finditer(rf"\bwhere (?:[A-Za-z]+'s? )?({'|'.join(re.escape(n) for n in names)})(?: of [^,;()]*?)? "

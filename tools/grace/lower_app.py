@@ -123,7 +123,7 @@ def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
                 {"call": {"atom": c.atom, "action": c.action}, "of": key, "projection": rec.fields[key],
                  "answers": {"arm": arm.group(1)}}]}
             read.setdefault("none outside", {"rule": label, "of": label})
-            # the order, where no rule of the read says it (unit `app: the designs' moves Scott ruled yes`, 2026-12-25,
+            # the order, where no rule of the read says it (unit `app: the designs' moves ruled yes`, 2026-12-25,
             # assets/design/shape/read.md C1): the row's `in the <Term>`, a Term of the page naming an order, as
             # read my lists' `in the caller's order of lists`
             if "order" not in read:
@@ -181,7 +181,16 @@ def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
         for f in [i["field"] for i in items]:
             if f"its {f} with the {f}'s shown name" in row:
                 items.append({"term": "shown name", "of field": f, "projection": rec.fields[f],
-                              "calls": R.term_calls(lx, "shown name")})
+                              "calls": R.term_calls(lx, "shown name"),
+                              # where the field's record is an agent, its own name and its keeper's shown name beside it,
+                              # each an item of its own (Term shown name)
+                              **({"agent parts": True} if f"its {f} with the {f}'s shown name and, where the {f} is an agent, its "
+                                 "own name and its keeper's shown name, each as an item of its own" in row else {})})
+        # the mark `author` where the caller is its author (Term author of the list): an active grant of the caller on the
+        # scope `author` of the record's key, read from the grants the row's Read already answers
+        if "the mark `author` where the caller is its author" in row and "author" in lx.scopes:
+            items.append({"mark": "author", "standing": "author", "bytes": lx.scopes["author"], "of field": rec.key,
+                          "of projection": rec.fields[rec.key], "projection": "author_mark"})
         if (m := re.search(r"the count of the ([a-z]+) ([a-z]+)\b", row)):
             state, recs = m.groups()
             cnt = next((c for c in a.calls if lx.atoms[c.atom].records == recs
@@ -452,8 +461,9 @@ def step_lexicon(page: Path) -> dict:
     lx = R.build_app_lexicon(page)
     lx.draws = draws_of(text)
     rules = dict(re.findall(r"^((?:App (?:permission|check|answer)|Bond instance) \d+): (.*)$", text, re.M))
-    m = re.search(r"^Term agent's actions: (.+?): the actions an agent may call", text, re.M)
-    agents = set(R.name_list(m.group(1).replace(",", " ,").split(), lx.actions) or []) if m else None
+    m = re.search(r"^Term human actions: (.+?): the actions that are a person's alone", text, re.M)
+    humans = set(R.name_list(m.group(1).replace(",", " ,").split(), lx.actions) or []) if m else None
+    agents = set(lx.actions) - humans if m else None      # every action but the human actions, who I act for among them
     ri = bool(re.search(r"no referential integrity check but those of App check 1, Bonds Key 21, Key 24", text))
     insts = re.findall(r"^Bond instance \d+: (.+?)'s? key offer of (.+?) MUST serve (.+?)'s key need (?:of \S+ )?that "
                        r"pairs (.+?) \(", text, re.M)
@@ -467,7 +477,7 @@ def step_lexicon(page: Path) -> dict:
                                     text=True, check=True).stdout)["rules"]
     _, follows, _ = owed_calls(page)
     _, _, served = served_needs(page)
-    return {"R": R, "D": D, "text": text, "lx": lx, "rules": rules, "agents": agents, "ri": ri, "insts": insts,
+    return {"R": R, "D": D, "text": text, "lx": lx, "rules": rules, "agents": agents, "humans": humans, "ri": ri, "insts": insts,
             "inst_labels": inst_labels,
             "follows": follows, "served": served,
             "needs": needs, "verdicts": {r["label"]: r.get("verdict") for r in res},
@@ -482,6 +492,8 @@ def branch_word(words: str, denied: bool) -> str | None:
     """What a row's `where <call> answers <words>,` says, as resolve.py keeps it in the call's `when`: the arm (`an
     assignment`: assignment), the arm denied (`not permitted`), or a list holding one (`holds a tally of one or more
     reaction names`); None for words that are none of these."""
+    if m := re.fullmatch(r"an? [a-z]+ of the ([a-z ]+? (?:ai|human))", words):      # a field of the answer (App check 74)
+        return f"of the {m.group(1)}"
     if m := BRANCH_LIST.fullmatch(words):
         w = f"holds {m.group(1)}"
     elif m := BRANCH_ARM.fullmatch(words):
@@ -500,6 +512,12 @@ def branch_test(lx, name: str, call: dict, word: str) -> object:
     print, naming the row and the word."""
     act = lx.atoms[call["atom"]].actions[call["action"]]
     arms = [re.match(r"[a-z][a-z-]*", x).group(0) for x in act.answers]
+    if m_ := re.fullmatch(r"of the actor type (ai|human)", word):      # a field of the actor the call answers (App check 74)
+        if (call["atom"], call["action"]) != ("Actor Identity", "Read Actor") or act.answers != ["actor"] \
+                or "actor type" not in lx.atoms[call["atom"]].fields:
+            raise Unprinted(f"the {name} row: `where it answers an actor of the actor type {m_.group(1)},`: "
+                            f"{call['atom']}'s {call['action']} answers no actor type")
+        return ("actor type", m_.group(1))
     denied = word.startswith("not ")
     w = word[4:] if denied else word
     if w.startswith("holds "):
@@ -595,6 +613,15 @@ def none_where_moves(sl: dict, name: str, m, row_moves: list[dict]) -> list[dict
             {"kind": "answer", "value": value, "rule": rule}]
 
 
+def field_words(noun: str) -> str:
+    """The pattern of the field a row's words name by `noun` in an arm's fields: its words with underscores, with or
+    without the `_ref` the page gives a reference (`the principal`), and `reference` as `ref` (`the allocator reference`,
+    Capability's `allocator_ref`)."""
+    n = noun.replace(" ", "_")
+    alts = [re.escape(n)] + ([re.escape(n[:-len("reference")] + "ref")] if n.endswith("_reference") else [])
+    return rf"(?:{'|'.join(alts)})(?:_ref)?"
+
+
 def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=None, branch=None) -> tuple | None:
     """A value the row's words name: the caller, the call's session, an input the call carries, a code-quoted value,
     or what an earlier call of the row answers (`the task Add answers`). `branch` is the call the asking call stands
@@ -615,6 +642,17 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
         return ("text", m.group(1))
     if (m := re.fullmatch(r"the ([a-z ]+?)(?: the call (?:carries|names))?", w)) and m.group(1) in inputs:
         return ("input", m.group(1))
+    if (m := re.fullmatch(r"the ([a-z ]+? email) of the ([a-z]+) ([A-Z][A-Za-z ]+?) answers", w)) and lx is not None and (
+            tm := re.search(r"passes ([A-Z][A-Za-z ]*?)'s [A-Z][A-Za-z ]+? as the (?:[a-z]+'s )?([a-z ]+?)(?:, |:|;| for )",
+                            lx.terms.get(m.group(1), ""))):
+        # `the invited email of the invitation Read answers` (accept and sign up, Term invited email: the normalized email an
+        # invite call carries, which invite passes Invitation's Initiate as the invitation's invitee reference): that field
+        # of the one record the earlier read of the atom answers, the optional field's own value
+        hit = [c for c in prior if c.get("kind", "call") == "call" and c["atom"] == tm.group(1) and c["action"] == m.group(3)
+               and lx.atoms[c["atom"]].record == m.group(2)]
+        alx = lx.atoms[tm.group(1)] if tm.group(1) in lx.atoms else None
+        if len(hit) == 1 and alx is not None and tm.group(2) in alx.fields:
+            return ("value", ("field", camel(alx.fields[tm.group(2)]), ("only", ("answer", hit[0]["place"]))))
     if (m := re.fullmatch(r"the [a-z ]+? (?:(.+?)'s? )?([A-Z][A-Za-z ]+?) answers", w)):
         hit = [c for c in prior if c["action"] == m.group(2) and (m.group(1) is None or c["atom"] == m.group(1))]
         if hit and lx is not None and name in lx.actions and one_at_most(lx.actions[name].row, m.group(2)):
@@ -628,7 +666,7 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
             c = hit[-1]
             arms = [x for x in lx.atoms[c["atom"]].actions[c["action"]].answers if "(" in x] if lx is not None else []
             fs = [f.strip() for x in arms for f in x[x.index("(") + 1:-1].split(",")
-                  if re.fullmatch(rf"{re.escape(noun)}(?:_ref)?", f.strip())]
+                  if re.fullmatch(field_words(noun.replace("_", " ")), f.strip())]
             if len(set(fs)) == 1:
                 return ("field", camel(fs[0]), ("value", ("answer", c["place"])))
             return ("answer", hit[-1]["place"])
@@ -667,6 +705,9 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
             hits = [f for f in alx.fields if t and (f == t.group(1) or f.startswith(t.group(1) + " "))]
             if len(hits) == 1:
                 return ("field", camel(alx.fields[hits[0]]), ("only", ("answer", c["place"])))
+    if (m := re.fullmatch(r"the ([a-z]+(?:-[a-z]+)* (?:link )?life)", w)) and lx is not None and (
+            tm := re.match(r"(\d+) seconds\b", lx.terms.get(m.group(1), ""))):
+        return ("whole seconds", int(tm.group(1)))      # Term sign-up link life, Term reset link life: a lifespan in whole seconds
     if (m := re.fullmatch(r"([A-Z][A-Za-z ]*)'s no expiry", w)) and lx is not None and "no expiry" in lx.atoms.get(
             m.group(1), type("", (), {"terms": {}})()).terms:
         return ("no expiry",)       # Credential Term no expiry: the value a Register or Rotate carries to ask for none
@@ -683,6 +724,26 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
     if (m := re.fullmatch(r"the ([a-z]+ token)", w)) and lx is not None and m.group(1) in getattr(lx, "draws", []) \
             and m.group(1) not in inputs:
         return ("injected", m.group(1))     # the value the host draws at the seam, by the draw's own name
+    if (m := re.fullmatch(r"the ([a-z ]+? email)", w)) and lx is not None and "email" in inputs and re.match(
+            r"the normalized email an? [a-z ]+? call carries\b", lx.terms.get(m.group(1), "")):
+        return ("normalized email", ("input", "email"))     # Term invited email: the normalized email the call carries
+    if w == "the owner" and lx is not None:
+        # Profile's Term owner (`the actor id of the person the profile belongs to`): the actor id of the profile the row's
+        # Find By Email answered, in the arm that carries one (found(actor_id, ...))
+        for c in reversed(prior):
+            if c.get("kind", "call") != "call" or "owner" not in lx.atoms[c["atom"]].terms:
+                continue
+            arms = [x for x in lx.atoms[c["atom"]].actions[c["action"]].answers if "(" in x]
+            fs = [f.strip() for x in arms for f in x[x.index("(") + 1:-1].split(",") if f.strip() == "actor_id"]
+            if len(fs) == 1:
+                return ("field", "actorId", ("value", ("answer", c["place"])))
+    if (m := re.fullmatch(r"that ([a-z ]+? id)", w)) and lx is not None:
+        # `that actor id` (request sign up: Notification's Create of that actor id, after Allocate of the actor id Mint Actor Id
+        # answers): the id the row's one call that answers one made
+        made = [q for q in prior if q.get("kind", "call") == "call"
+                and lx.atoms[q["atom"]].actions[q["action"]].answers == [m.group(1)]]
+        if len(made) == 1:
+            return ("answer", made[0]["place"])
     if (m := re.fullmatch(r"the new ([a-z ]+)", w)) and lx is not None and m.group(1) not in inputs:
         # `the new agent` (make agent): the actor id the row's call that mints one answered, no other call of the row
         # answering one (Actor Identity's Mint Actor Id answers `actor id`)
@@ -734,6 +795,20 @@ def seam_of(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str])
     words = call_words(lx.actions[name].row, call.at, call.atom, call.action, R, lx.actions[name].calls)
     m = re.search(r"\bthe host supplying (.+?) as the [a-z ]+?'s ([a-z ]+?) at the seam\b", words)
     alx = lx.atoms[call.atom]
+    if (tmm := re.search(r"\bthe host supplying (.+?) as the token material at the seam\b", words)) and not m:
+        # `the host supplying the link material as the token material at the seam` (request sign up, request reset): the
+        # token material the atom's Term token material says the deployment supplies for one admitted <action>, which its
+        # Identity assigns, unchanged, as the <token> it answers (Capability Identity 17); the call's seam holds it as
+        # `allocated<Token>`, and the host's own digest of it beside (app.ts, CALL_SEAM)
+        tm = re.search(r"^Term token material: [^\n]*?supplies at the seam for one (?:admitted )?\[?([A-Za-z ]+?)\]? call\b", alx.text, re.M) \
+            or re.search(r"^Term token material: [^\n]*?supplies at the seam for one admitted ([a-z ]+?)\.", alx.text, re.M)
+        im = re.search(r"\bassign the token material the seam supplies as the ([a-z ]+?)(?:,|\.)", alx.text)
+        v = value_of(tmm.group(1), name, app_inputs, prior, R, lx)
+        if tm and im and tm.group(1).lower() == call.action.lower() and v is not None:
+            f = camel(im.group(1))
+            return [("allocated" + f[:1].upper() + f[1:], v)]
+        raise Unprinted(f"the {name} row: `{tmm.group(0)}`: no value the row's words name, or {call.atom} takes no token material "
+                        f"for its {call.action}")
     if not m:
         # the token the host draws for the call (App permission 29): the atom's Term token material says the deployment
         # supplies it at the seam for one admitted <action>, and its Identity says the atom assigns it, unchanged, as the
@@ -831,6 +906,15 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
     # the words that join this call to the next one the row names (`of the list id, Task's Read Task and ...`)
     words = re.sub(r"(?:,(?: and| then)?|,? (?:and|then))$", "", words)
     words = re.sub(r",? or,? where none is [a-z-]+$", "", words)      # said of the call after this one (finish reset)
+    if (am := re.search(r"( of the list id the offered scope names), as in accept, at the bottom\b", words)) and "accept" in lx.actions:
+        # `as in accept` (accept and sign up): the words of accept's own Place Item, the accepting identity as the sequence key
+        # being the one this row's Accept takes as its accepting identity
+        src = re.search(r"list Ordering's Place Item of (the list id the offered scope names, the scope with its \d+-code-point suffix "
+                        r"`[^`]*` taken off \(Term scope length\)), the accepting identity as the sequence key", lx.actions["accept"].row)
+        ident = re.search(r", ((?:the )?[a-z ]+? (?:[A-Z][A-Za-z ]*? answers|the call carries)|the caller) as accepting identity", row)
+        if not src or not ident:
+            raise Unprinted(f"the {name} row: `as in accept`: accept's Place Item, or this row's accepting identity, is not in the form")
+        words = words.replace(am.group(0), f" of {src.group(1)}, {ident.group(1)} as the sequence key, at the bottom")
     got: dict[str, tuple] = {}
 
     def input_named(ws: str) -> str | None:
@@ -840,6 +924,8 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             return exact[0]
         if ws == "expiry instant" and "expires at" in ins and "expiry instant" in alx.terms:
             return "expires at"       # Credential Term expiry instant: the instant a credential's window closes
+        if ws.endswith(" reference") and ws[:-len("reference")] + "ref" in ins:
+            return ws[:-len("reference")] + "ref"     # `allocator reference` of Capability's Allocate: its `allocator ref`
         pre = [i for i in ins if i.startswith(ws + " ")]
         return pre[0] if len(pre) == 1 else None
 
@@ -868,7 +954,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             if v is None:
                 v = scope_value(sl, w, app_inputs)
             if v is None and re.fullmatch(r"[a-z-]+", w) and re.match(
-                    rf"\s*{re.escape(w)}\s*\||.*\|\s*{re.escape(w)}\s*—", alx.terms.get(fld.split()[-1], "")):
+                    rf"\s*{re.escape(w)}\s*\||.*\|\s*{re.escape(w)}\s*—", alx.listed(fld.split()[-1])):
                 # one of the values the field's Term lists, as the filter holds it: its text (a filter's values are
                 # text, Permissions Term filter; the runtime's grantFilterMatches reads `status` as the arm's name)
                 v = ("text", w)
@@ -902,8 +988,13 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             found.update(value=value)
         got[alx.key] = ("field", camel(alx.fields[alx.key]), value)
         words = words[m.end():]
-    if (m := re.match(rf" of (the [a-z ]+?)'s? {re.escape(alx.records)}(?: of type `([^`]+)`)?(?=,|;|$)", words)) \
-            and ins == ["filter"] and (ft := alx.terms.get("filter")):
+    if (m := (re.match(rf" of (the [a-z ]+?)'s? {re.escape(alx.records)}(?: of type `([^`]+)`)?(?=,|;|$)", words)
+              or re.match(rf" of the {re.escape(alx.records)} of type `([^`]+)` of (the [a-z ]+? [A-Z][A-Za-z ]*? answers)(?=,|;|$)",
+                          words))) and ins == ["filter"] and (ft := alx.terms.get("filter")):
+        # the credentials of one owner of one type, the owner by `the agent's` or `the allocator reference Redeem answers`
+        if " answers" in (m.group(2) or ""):
+            m = type("M", (), {"group": lambda self, i, mm=m: {0: mm.group(0), 1: mm.group(2), 2: mm.group(1)}[i],
+                               "end": lambda self, mm=m: mm.end()})()
         # `of the agent's credentials of type `agent key``: the atom's Term filter, by the fields it names: the
         # one owner's field it names a reference (`principal reference`), and the field of the record's type
         named = [x.strip() for x in re.split(r", OR |, ", re.search(r"naming (.+?)(?:, OR any|\s—|$)", ft).group(1))
@@ -1075,17 +1166,27 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
         got[inp] = ("drop suffix", m.group(3), v)
         words = words[:m.start()] + words[m.end():]
 
-    for m in re.finditer(r"(the caller|the call's session|`[^`]*`|[A-Z][A-Za-z]*'s no expiry|the [a-z' ]+?(?: [A-Z][A-Za-z ]*? answers)?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
+    # what the host supplies at the seam is seam_of's (`the host supplying the link material as the token material at the seam`)
+    words = re.sub(r",? and the host supplying .+? at the seam\b|,? the host supplying .+? at the seam\b", "", words)
+    as_hit: list[str] = []      # the `<value> as <input>` clauses read above, which the positional values below leave out
+    for m in re.finditer(r"(the caller|the call's session|the scope `[a-z-]+` of the [a-z ]+?(?= (?:\(|as )|,|$)|`[^`]*`|[A-Z][A-Za-z]*'s no expiry|the [a-z' -]+?(?: [A-Z][A-Za-z ]*? answers)?) as (?:the |its )?([a-z_ ]+?)(?=,|$| and )",
                          words):
         inp = input_named(m.group(2))
-        v = value_of(m.group(1), name, app_inputs, prior, R, lx)
+        v = value_of(m.group(1), name, app_inputs, prior, R, lx) or scope_value(sl, m.group(1), app_inputs)
         if inp is None or v is None:
             raise Unprinted(f"the {name} row: `{m.group(0)}`: no input of {R.possessive(call.atom)} {call.action} "
                             f"({', '.join(ins)}) or no value it names")
         got[inp] = v
+        as_hit.append(m.group(0))
     for m in re.finditer(r"\bthe ([a-z ]+?) `([^`]*)`", words):
         if (inp := input_named(m.group(1))) and inp not in got:
             got[inp] = ("text", m.group(2))
+    for m in re.finditer(r"(?:^|, | and )no ([a-z ]+?)(?=,| and |;|$| \()", words):
+        # `no max redemptions` (request sign up): an input of the call the row says it passes none of, left blank
+        if (inp := input_named(m.group(1))) and inp not in got and inp not in app_inputs:
+            # an input the atom's Term string input names is text: the call that leaves one out carries the empty text, the
+            # atom's own bound on a string input holding of it (Credential's credential name, String 7)
+            got[inp] = ("text", "") if re.search(rf"Term string input:[^\n]*\b{re.escape(inp)}\b", alx.text or "") else ("nothing",)
     for m in re.finditer(r"\bwith the ([a-z ]+?) the call carries\b", words):
         if (inp := input_named(m.group(1))) and m.group(1) in app_inputs:
             got[inp] = ("input", m.group(1))
@@ -1153,32 +1254,75 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
                             "the row's words name, or no scope of the page's form")
         got[ins[0]], got[ins[1]] = who, sc
         words = words[m.end():]
-    if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its (?=(?:(?!\band\b)[a-z ])+? the [a-z ]+? the call "
-                      r"(?:names|carries)\b)|at |so )|, the [a-z ]+? `|$)",
-                      words)):
-        # an item that is an `as` clause (`of the caller as the place id`) is read above
-        items = [x for x in re.split(r", and |, | and | with (?=the )", m.group(1)) if x and " as " not in x]
-        for j, it in enumerate(items):
-            v = value_of(it, name, app_inputs, prior, R, lx)
-            if v is None and (tail := next((re.search(r" of an? [a-z ]+$", x) for x in items[j + 1:j + 2]), None)):
-                # `the actor id and the key token of a bearer key`: the `of` of the next item said of both
-                v = value_of(it + tail.group(0), name, app_inputs, prior, R, lx)
-            if v is None:
-                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{it.strip()}`: no value "
-                                "the row's words name")
-            if v in got.values():       # a value a bond line or an `as` already gives its input: said again
-                continue
-            free = [i for i in ins if i not in got]
-            if not free:     # `task Ordering's Place Item of the new list id and the task id`: the value the row names, not the key
-                free = [i for i in ins if i in defaulted]
-            if not free:
-                raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{m.group(1).strip()}`: "
-                                f"more values than its inputs ({', '.join(ins)})")
-            got[inp := termed_input(it, free, alx, lx) or free[0]] = v
-            defaulted.discard(inp)
+    either: dict[str, tuple] = {}
+    for em in re.finditer(r"(the [a-z ]+? [A-Z][A-Za-z ]*? answers) or, where it answers ([a-z-]+), (the [a-z ]+? [A-Z][A-Za-z ]*? answers)", words):
+        # `the actor id Find By Email answers or, where it answers none, the actor id Mint Actor Id answers` (invite: Notification's
+        # Create): the second value on the path where its call was made (the call the words say it is made for), else the first
+        first, second = (value_of(em.group(1), name, app_inputs, prior, R, lx), value_of(em.group(3), name, app_inputs, prior, R, lx))
+        made = next((x for x in prior if second is not None and second[0] == "answer" and x.get("place") == second[1]), None)
+        if first is None or made is None or made.get("when") is None:
+            raise Unprinted(f"the {name} row: `{em.group(0)}`: no value the row's words name, or the second is of a call "
+                            "the row does not make where it answers that")
+        either[em.group(0)] = ("when made", ("answer", second[1]), second, first)
+        words = words.replace(em.group(0), f"the either {len(either)}")
+    def positional(src: str, dedupe: bool = True) -> None:
+        if (m := re.match(r" of (.+?)(?=, (?:(?:the [a-z ]+?|`[^`]*`) as |with |which |its (?=(?:(?!\band\b)[a-z ])+? the [a-z ]+? the call "
+                          r"(?:names|carries)\b)|at |so )|, the [a-z ]+? `|$)",
+                          src)):
+            # an item that is an `as` clause (`of the caller as the place id`) is read above
+            items = [x for x in re.split(r", and |, | and | with (?=the )", m.group(1)) if x and " as " not in x]
+            for j, it in enumerate(items):
+                if (nm := re.fullmatch(r"no ([a-z ]+)", it.strip())) and (ni := input_named(nm.group(1))) in got \
+                        and got[ni] in (("nothing",), ("text", "")):
+                    continue     # `no credential name`, read above: the input the call passes none of
+                v = value_of(it, name, app_inputs, prior, R, lx)
+                if v is None and (em := re.fullmatch(r"the either (\d+)", it.strip())):
+                    v = list(either.values())[int(em.group(1)) - 1]
+                if v is None and (tail := next((re.search(r" of an? [a-z ]+$", x) for x in items[j + 1:j + 2]), None)):
+                    # `the actor id and the key token of a bearer key`: the `of` of the next item said of both
+                    v = value_of(it + tail.group(0), name, app_inputs, prior, R, lx)
+                if v is None:
+                    raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{it.strip()}`: no value "
+                                    "the row's words name")
+                if dedupe and v in got.values():       # a value a bond line or an `as` already gives its input: said again
+                    continue
+                free = [i for i in ins if i not in got]
+                if not free:     # `task Ordering's Place Item of the new list id and the task id`: the value the row names, not the key
+                    free = [i for i in ins if i in defaulted]
+                if not free:
+                    raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} of `{m.group(1).strip()}`: "
+                                    f"more values than its inputs ({', '.join(ins)})")
+                got[inp := termed_input(it, free, alx, lx) or free[0]] = v
+                defaulted.discard(inp)
+    snap = (dict(got), set(defaulted))
+    plain = words
+    if as_hit:
+        # the values the `as` clauses give leave the list of the values that follow in order (`of `password`, the actor id
+        # it answers as the presented id and the password`, Credential's Verify: the type, then the material)
+        for h in as_hit:
+            plain = plain.replace(h, "", 1)
+        plain = re.sub(r",(?:\s*,)+", ", ", plain)
+        plain = re.sub(r",\s+and\b", " and", plain)
+        plain = re.sub(r"\s+and\s*$", "", plain)
+    try:
+        positional(words)
+        again = bool(as_hit) and bool([i for i in ins if i not in got and i not in app_inputs])
+    except Unprinted:
+        if not as_hit:
+            raise
+        again = True
+    if again:      # the words with the `as` clauses taken out, where the words as they stand leave an input unfilled
+        got.clear()
+        got.update(snap[0])
+        defaulted.clear()
+        defaulted.update(snap[1])
+        positional(plain, dedupe=False)   # the `as` clauses are out of the text: one value may fill two inputs (a password's person is its presented id)
     for i in ins:
         if i not in got and i in app_inputs:
             got[i] = ("input", i)
+    for i in ins:      # an optional input of the atom's action the row's words leave out is passed none (Actor Identity's Mint
+        if i not in got and i in alx.actions[call.action].optional:       # Actor Id of an actor type: omitted, a human)
+            got[i] = ("nothing",)
     if (miss := [i for i in ins if i not in got]):
         raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} takes {', '.join(miss)}, which "
                         "the row's words do not give")
@@ -1490,8 +1634,26 @@ def answer_refusals(sl: dict, name: str) -> tuple[list[dict], dict]:
     here = lambda t: bool(re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", t))
     longer = [n for n in sl["lx"].actions if n != name and name in n]
     for lab, t in sl["rules"].items():
+        if (fm := re.match(r"IF the (?P<field>[a-z ]+?) (?P<atom>[A-Z][A-Za-z ]*?)'s (?P<action>[A-Z][A-Za-z ]+?) answers DOES NOT "
+                           r"EQUAL `(?P<value>[^`]+)` THEN (?P<acts>.+?) MUST answer (?P<code>[a-z-]+) carrying `(?P<carry>[a-z-]+)`"
+                           r"(?: \(|\.|$)", t)):
+            # App answer 36, 37: the field of what a call answers, tested against a value the rule names (a link of the
+            # other kind): the refusal after that call, carrying the arm the rule names
+            acts = fm["acts"]
+            for n in longer:
+                acts = acts.replace(n, "")
+            if here(acts):
+                refs.append({"rule": lab, "field": fm["field"], "atom": fm["atom"], "action": fm["action"], "value": fm["value"],
+                             "code": fm["code"], "carry": fm["carry"]})
+            continue
+        if (hm := re.fullmatch(r"A (?P<one>[a-z ]+?) answering (?P<code>[a-z-]+)(?: and a (?P<two>[a-z ]+?) answering (?P=code))? "
+                               r"MUST commit nothing\.", t)):
+            # App answer 20: the actions that answer a code commit nothing; held by the refusal that answers that code
+            if here(hm["one"]) or (hm["two"] and here(hm["two"])):
+                held[lab] = f"answering {hm['code']}"
+            continue
         m = re.match(rf"IF (?P<conds>{_CALL_ANSWERS}(?: OR {_CALL_ANSWERS})*) THEN (?P<acts>.+?) MUST "
-                     r"(?:answer (?P<code>[a-z-]+) carrying (?P<carry>material-mismatch|the failure (?P<from>[A-Z][A-Za-z ]*?'s "
+                     r"(?:answer (?P<code>[a-z-]+) carrying (?P<carry>material-mismatch|the (?:[a-z]+ )?failure (?P<from>[A-Z][A-Za-z ]*?'s "
                      r"[A-Z][A-Za-z ]+?) answers, unchanged)(?:, after the refusal a malformed input of the call answers)?"
                      r"|(?P<none>commit nothing|call no [A-Z][a-z]+ action))(?: \(|\.|$)", t)
         acts = m["acts"] if m else ""
@@ -1508,7 +1670,7 @@ def answer_refusals(sl: dict, name: str) -> tuple[list[dict], dict]:
                 raise Unprinted(f"{lab}: it carries what {m['from']} answers, which its conditions do not name")
             refs.append({"rule": lab, "conds": conds, "code": m["code"], "carry": m["carry"], "from": m["from"],
                          "text": m["conds"]})
-    texts = {r["text"] for r in refs}
+    texts = {r["text"] for r in refs if "text" in r} | {f"answering {r['code']}" for r in refs}
     for lab, c in held.items():
         if c not in texts:
             raise Unprinted(f"{lab}: it holds {name} to commit nothing or call no atom where {c}, and no rule of the "
@@ -1632,19 +1794,19 @@ def term_calls(sl: dict, name: str, term: str, who: str, prior: list[dict], app_
 
 
 def call_guards(sl: dict, name: str) -> list[dict]:
-    """The rules of the form `IF Permissions' Permitted of <who> on the scope `<s>` of <who> answers <arm> THEN <action>
-    MUST call <Atom>'s <Action> of `<standing>` AND ... on the new list to <who>` (App check 74): the calls the row says
-    `where the caller is an agent` (that condition is this rule's own, the row citing it), made where the row's own
-    Permitted answered the arm. Read from the rule's words for every action it names."""
+    """The rules of the form `IF Actor Identity's Read Actor of the caller answers an actor of the actor type <t> THEN
+    <action> MUST call <Atom>'s <Action> of `<standing>` AND ... on the new list to <who>` (App check 74): the calls the
+    row says `where the caller is an agent` (that condition is this rule's own, the row citing it), made where the row's
+    own Read Actor answered an actor of that type. Read from the rule's words for every action it names."""
     out = []
     for lab, t in sl["rules"].items():
-        m = re.match(rf"IF Permissions' Permitted of the caller on the scope `(?P<scope>[a-z-]+)` of the caller answers "
-                     rf"(?P<arm>[a-z-]+) THEN {re.escape(name)} MUST call (?P<calls>.+?)(?:, so |\.| \()", t)
+        m = re.match(rf"IF Actor Identity's Read Actor of the caller answers an actor of the actor type (?P<ty>[a-z]+) "
+                     rf"THEN {re.escape(name)} MUST call (?P<calls>.+?)(?:, so |\.| \()", t)
         if m:
             calls = re.findall(r"([A-Z][a-z]+)' ([A-Z][A-Za-z ]+?) of `([a-z-]+)`", m["calls"])
             if not calls:
                 continue
-            out.append({"rule": lab, "scope": m["scope"], "arm": m["arm"], "calls": calls,
+            out.append({"rule": lab, "ty": m["ty"], "arm": ("actor type", m["ty"]), "calls": calls,
                         "to": re.search(r"on the new list to (the [a-z ]+?(?:'s [a-z]+)?)$", m["calls"].strip())})
     return out
 
@@ -1683,13 +1845,13 @@ def call_keeps(sl: dict, name: str) -> list[dict]:
 
 
 def keeper_grants(sl: dict, name: str) -> list[dict]:
-    """The rules of the form `IF Permissions' Permitted of the caller on the scope `is-agent` of the caller answers permitted
+    """The rules of the form `IF Actor Identity's Read Actor of the caller answers an actor of the actor type ai
     THEN <action> MUST call Permissions' Grant of `<s>` AND Permissions' Grant of `<t>` on the new list to the agent's
     keeper, so ...` (App check 74): two Grants the row makes where its Read of the keeper's scope answers one or more grants.
     step_moves checks them against what the row made, and a move that breaks one stops the print."""
     out = []
     for lab, t in sl["rules"].items():
-        m = re.match(rf"IF Permissions' Permitted of the caller on the scope `is-agent` of the caller answers permitted THEN "
+        m = re.match(rf"IF Actor Identity's Read Actor of the caller answers an actor of the actor type ai THEN "
                      rf"{re.escape(name)} MUST call Permissions' Grant of `(?P<s1>[a-z-]+)` AND Permissions' Grant of "
                      r"`(?P<s2>[a-z-]+)` on the new list to the agent's keeper, so\b", t)
         if m:
@@ -1912,9 +2074,10 @@ LIST_ANSWER = [
     ("reaction", "its emoji where it has one, the reaction name of the task's reaction, its setter and its setter's shown "
      "name"),
     ("marks", "the mark overdue where the task is overdue and the mark due today where the task is due today"),
-    ("persons", "the persons on the list, each with its shown name, in the order Permissions' Read answers their active "
-     "grants"),
-    ("author", "the list's author List's Read List answers with its shown name"),
+    ("persons", "the persons on the list, each with its shown name and, where it is an agent, its own name and its "
+     "keeper's shown name, each as an item of its own, in the order Permissions' Read answers their active grants"),
+    ("author", "the list's author List's Read List answers with its shown name and, where it is an agent, its own name and "
+     "its keeper's shown name, each as an item of its own"),
 ]
 # the name an answer holds a value under, where the row's words give a word and not the name (the screen and the tests
 # read these names)
@@ -1923,7 +2086,9 @@ LIST_NAMES = {"active assignment": "assignment", "history": "history", "place": 
               "tasks": "tasks", "author": "author", "completer's shown name": "completedByShownName",
               "assignee's shown name": "assigneeShownName", "shown name": "shownName", "actor id": "actorId",
               "reaction name": "reactionName", "setter": "setter", "setter's shown name": "setterShownName",
-              "author's shown name": "authorShownName"}
+              "author's shown name": "authorShownName", "agent's own name": "agentName",
+              "agent's keeper's shown name": "keeperShownName", "author's own name": "authorAgentName",
+              "author's keeper's shown name": "authorKeeperShownName"}
 
 
 def list_read(sl: dict, name: str):
@@ -2074,7 +2239,13 @@ def list_read(sl: dict, name: str):
                 ("if", ("is absent", keeper), plain(keys, prof_p, var("a")),
                  ("join", [plain(keys, prof_p, var("a")), ("text", ", for "), plain(kkeys, kprof_p, keeper)])))
         moves.append({"kind": "let", "name": fname, "value": ("fn", "a", body), "rule": f"the {name} row, Term shown name"})
-        return lambda x: ("apply", fname, x)
+        # the agent's parts for the render (Term shown name): its own name and its keeper's shown name, each an item of its own
+        keeper_of = lambda x: fld(subject, ("only", ("for key", keys, A(kg_p), x)))
+        out = lambda x: ("apply", fname, x)
+        out.parts = lambda x: (("not", ("is absent", keeper_of(x))),
+                               [(LIST_NAMES["agent's own name"], plain(keys, prof_p, x)),
+                                (LIST_NAMES["agent's keeper's shown name"], plain(kkeys, kprof_p, keeper_of(x)))])
+        return out
 
     shown1 = shown_fn("shown", actors, pro1["place"], kg1["place"], keepers1, pro2["place"])
     shown2 = shown_fn("setterShown", setters, pro3["place"], kg2["place"], keepers2, pro4["place"])
@@ -2111,11 +2282,16 @@ def list_read(sl: dict, name: str):
     placed = ("placed", ("items", A(seq["place"])))
     answered = ("keep list", "r", placed, ("holds", task_ids, fld("p0", var("r"))))
     tasks_out = ("list of", ("map list", "r", answered, row_of(fld("p0", var("r")), fld("p1", var("r")))))
-    persons = ("list of", ("map list", "p", ("once", [people]), ("record", [
-        (LIST_NAMES["actor id"], var("p")), (LIST_NAMES["shown name"], shown1(var("p")))])))
+    parts1 = shown1.parts         # the parts of the first shown name function (the one over the persons and the author)
+    pcond, pitems = parts1(var("p"))
+    persons = ("list of", ("map list", "p", ("once", [people]), ("record+", [
+        (LIST_NAMES["actor id"], var("p")), (LIST_NAMES["shown name"], shown1(var("p")))], [(pcond, pitems)])))
     author = fld(author_f, ("value", A(rl["place"])))
-    answer = ("record", [(LIST_NAMES["tasks"], tasks_out), (LIST_NAMES["persons on the list"], persons),
-                         (LIST_NAMES["author"], author), (LIST_NAMES["author's shown name"], shown1(author))])
+    acond, aitems = parts1(author)
+    aitems = [(LIST_NAMES["author's own name"], aitems[0][1]), (LIST_NAMES["author's keeper's shown name"], aitems[1][1])]
+    answer = ("record+", [(LIST_NAMES["tasks"], tasks_out), (LIST_NAMES["persons on the list"], persons),
+                          (LIST_NAMES["author"], author), (LIST_NAMES["author's shown name"], shown1(author))],
+              [(acond, aitems)])
     return moves, answer, f"the {name} row"
 
 
@@ -2147,7 +2323,7 @@ def list_read_checked(name: str, moves: list[dict]) -> None:
             and cv[2][3][0] == "nonempty"):
         raise bad("Reaction's Look Up is made where Reaction's Count of the task answers no reaction name")
     ans = next((m for m in moves if m["kind"] == "answer"), None)
-    tasks_out = ans["value"][1][0][1][1] if ans and ans["value"][0] == "record" and ans["value"][1][0][1][0] == "list of" else None
+    tasks_out = ans["value"][1][0][1][1] if ans and ans["value"][0] in ("record", "record+") and ans["value"][1][0][1][0] == "list of" else None
     ok = (isinstance(tasks_out, tuple) and tasks_out[0] == "map list" and isinstance(tasks_out[2], tuple)
           and tasks_out[2][0] == "keep list" and tasks_out[2][2] == ("placed", ("items", ("answer", ro[0]["place"])))
           and tasks_out[2][3][:2] == ("holds", ("list var", "taskIds")))
@@ -2177,7 +2353,7 @@ def map_places(e, f):
 
 def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     """An action's moves in the order the page states (Term refusal order): Session's Validate of the call's session
-    (App answer 34, App answer 1), the agent's denial (App check 43, Term agent's actions), the gate (App permission 1,
+    (App answer 34, App answer 1), the agent's denial (App check 43, Term human actions), the gate (App permission 1,
     App permission 2, App answer 33), a malformed input (App answer 9, App answer 10), the row's calls with their
     arguments and branches, the read App check 1 confirms among them followed by its referential integrity check (Bonds
     Key 24 by the Actions section), and the answer (App answer 3, or the row's `the action answers ...`)."""
@@ -2186,7 +2362,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     # (App check 5, App answer 4 and App answer 15 are gone from Shared Todo's page since the unit `app: the designs'
     # moves that need no ruling`: Task's Read Active answers no done task, and a row names its own answer)
     printed = {"App answer 1", "App answer 12", "App answer 34", "App answer 9", "App answer 10", "App answer 32",
-               "App answer 33", "App answer 35", "App check 43", "App check 52", "App check 1", "App answer 3",
+               "App answer 33", "App answer 35", "App check 43", "App check 83", "App check 52", "App check 1", "App answer 3",
                "App answer 16"}
     longer = [n for n in lx.actions if n != name and name in n]
     rj = read_join(sl, name)
@@ -2215,7 +2391,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                 continue        # a deployment's bound, checked at start (host.ts), and no step of the action
             raise Unprinted(f"{lab} names {name}, and no form of the step prints it")
     said = {k["when"]["answers"] for k in flow["calls"] if k.get("when")}
-    for m in ([] if lr else re.finditer(r"\bwhere (?:it answers ([^,;]+),|none is ([^,;]+), (?!no further call;))", lx.actions[name].row)):
+    for m in ([] if lr else re.finditer(r"\bwhere (?:it answers ([^,;]+),|none is ([^,;(][^,;]*), (?!no further call;))", lx.actions[name].row)):
         if m.group(2) and re.search(rf"\bof the {re.escape(m.group(2))} one\b", lx.actions[name].row):
             continue        # `Rotate of the effective-active one ..., or, where none is effective-active, Register` (read below)
         if m.group(1) is None or branch_word(m.group(1), False) is None:
@@ -2262,14 +2438,19 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         v = call("Session", "Validate", [("session",)], see=True, rule="App answer 1")
         moves.append({"kind": "refuse", "code": "invalid", "carry": ("value", ("answer", v["place"])),
                       "if": ("tag is not", v["place"], "valid"), "rule": "App answer 1, App answer 12"})
-        if sl["agents"] is None:
-            raise Unprinted("Term agent's actions: the page has no such Term")
-        if name not in sl["agents"]:
-            scope = R.possessive("Permissions")
-            p = call("Permissions", "Permitted", [("caller",), ("join", [("caller",), ("text", ":is-agent")])],
-                     rule="App check 43")
-            moves.append({"kind": "refuse", "code": "denied", "if": ("tag is", p["place"], "permitted"),
-                          "rule": "App check 43"})
+        if sl["humans"] is None:
+            raise Unprinted("Term human actions: the page has no such Term")
+        if name in sl["humans"] or name == "who I act for":
+            # App check 43 (a human action, called by an actor of the actor type ai) and App check 83 (who I act for,
+            # called by an actor of the actor type human): the actor type is read by Actor Identity's Read Actor of the caller
+            ai = name in sl["humans"]
+            rule = "App check 43" if ai else "App check 83"
+            if f"Actor Identity's Read Actor of the caller answers an actor of the actor type {'ai' if ai else 'human'}" \
+                    not in sl["rules"].get(rule, ""):
+                raise Unprinted(f"{rule}: no rule says Read Actor of the caller and the actor type it refuses")
+            p = call("Actor Identity", "Read Actor", [("caller",)], rule=rule)
+            moves.append({"kind": "refuse", "code": "denied", "if": ("field is", p["place"], "actorType", "ai" if ai else "human"),
+                          "rule": rule})
     elif any(c.atom == "Session" and c.action == "Validate" for c in a.calls):
         raise Unprinted(f"the {name} row calls Session's Validate itself")
     if flow["gate"]:
@@ -2332,11 +2513,11 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             if guards and when is None and ((said(wl[fi]) and not trailing(wl[fi])) or (fi and trailing(wl[fi - 1]))
                                             or (re.search(r"\band\s*$", wl[fi]) and fi + 1 < len(wl) and said(wl[fi + 1])
                                                 and not trailing(wl[fi + 1]))):
-                gp = next((q for q in prior if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Permitted")
-                           and q["args"][1] == ("join", [("caller",), ("text", f":{guards[0]['scope']}")])), None)
+                gp = next((q for q in prior if q["kind"] == "call" and (q["atom"], q["action"]) == ("Actor Identity", "Read Actor")
+                           and q["args"] == [("caller",)]), None)
                 if gp is None:
-                    raise Unprinted(f"{guards[0]['rule']}: the {name} row makes no Permitted of the caller on the scope "
-                                    f"`{guards[0]['scope']}` ahead of `where the caller is an agent`")
+                    raise Unprinted(f"{guards[0]['rule']}: the {name} row makes no Read Actor of the caller ahead of "
+                                    f"`where the caller is an agent`")
                 when = (gp["place"], guards[0]["arm"])
             if when and k.get("when") and k["when"]["call"] in seen and when[1] in seen[k["when"]["call"]]:
                 when = (when[0], ("refusal", when[1]))
@@ -2443,10 +2624,10 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                                                                  lx.atoms[atom].fields[key], ("input", key))})
         else:
             raise Unprinted(f"{k['rule']}: the check's form ({k['form']}) is not printed")
-    for g_ in guards:       # the calls the rule names are in the row, each made where the Permitted answered the arm
-        gp = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Permitted")
-                   and q["args"][1] == ("join", [("caller",), ("text", f":{g_['scope']}")])), None)
-        def under(q):       # made where the Permitted answered the arm, or where a read made only so answered a list holding one
+    for g_ in guards:       # the calls the rule names are in the row, each made where the Read Actor answered the actor type
+        gp = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Actor Identity", "Read Actor")
+                   and q["args"] == [("caller",)]), None)
+        def under(q):       # made where the Read Actor answered the actor type, or where a read made only so answered a list holding one
             w_ = q["when"]
             rd = next((x for x in row_moves if x["kind"] == "call" and w_ and x["place"] == w_[0]), None)
             return bool(gp and w_ and (w_ == (gp["place"], g_["arm"]) or (
@@ -2456,7 +2637,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                        and q["args"][1:] and q["args"][1][0] == "join" and q["args"][1][1][-1] == ("text", f":{standing}")
                        for q in row_moves):
                 raise Unprinted(f"{g_['rule']}: the {name} row makes no call of {atom}'s {action} of `{standing}` where "
-                                f"the Permitted of the caller on the scope `{g_['scope']}` answered {g_['arm']}")
+                                f"the Read Actor of the caller answered an actor of the actor type {g_['ty']}")
     def only_reads(v):
         if isinstance(v, tuple) and v and v[0] == "only" and isinstance(v[1], tuple) and v[1][0] == "answer":
             return {v[1][1]}
@@ -2465,8 +2646,16 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if mv["kind"] != "call":
             continue
         for p in only_reads(mv["args"]):
+            at = next(q for q in row_moves if q["kind"] == "call" and q["place"] == p)
+            # `Invitation's Accept of the invitation token, ..., which answers its own refusal, `not-known` ..., where no
+            # invitation still open carries the token`: a call after the read, before this one, answers not-known for a
+            # token no invitation carries, so the read answers one by the time this call is made
+            nr = re.search(r"([A-Z][A-Za-z ]*?)'s ([A-Z][A-Za-z ]+?) of [^;]*?which answers its own refusal, `not-known`[^;]*?, where no "
+                           rf"{re.escape(lx.atoms[at['atom']].record)} still open carries\b", lx.actions[name].row)
+            if nr and any(q["kind"] == "call" and (q["atom"], q["action"]) == (nr.group(1), nr.group(2)) and p < q["place"] < mv["place"]
+                          and "not-known" in lx.atoms[q["atom"]].actions[q["action"]].refuses for q in row_moves):
+                continue
             if mv.get("when") != (p, ("holds one",)) and not mv.get("if found") and not nw:
-                at = next(q for q in row_moves if q["kind"] == "call" and q["place"] == p)
                 raise Unprinted(f"the {name} row: {mv['atom']}'s {mv['action']} takes the one record {at['atom']}'s "
                                 f"{at['action']} answers, and the row says nothing of what it does where that read answers none")
     for k_ in keeps:      # a call made only where its condition holds and a Permitted of <who> answers no permitted
@@ -2503,14 +2692,14 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     for k_ in keepers:    # two Grants to the agent's keeper, made where a Read of the keeper's scope answers one or more grants
         why = f"{k_['rule']}: the {name} row"
         made = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("List", "Make List")), None)
-        who = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Permitted")
-                    and q["args"][0] == ("caller",) and q["args"][1:] == [("join", [("caller",), ("text", ":is-agent")])]), None)
+        who = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Actor Identity", "Read Actor")
+                    and q["args"] == [("caller",)]), None)
         read = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Read")
-                     and who is not None and q.get("when") == (who["place"], "permitted")
+                     and who is not None and q.get("when") == (who["place"], ("actor type", "ai"))
                      and q["args"] == [("filter", [("actionScope", ("join", [("caller",), ("text", ":keeper")]))])]), None)
         if made is None or read is None:
-            raise Unprinted(f"{why} makes no Permissions' Permitted of the caller on the scope `is-agent` of the caller, and a "
-                            f"Permissions' Read of the scope `keeper` of the caller where it answers permitted")
+            raise Unprinted(f"{why} makes no Actor Identity's Read Actor of the caller, and a Permissions' Read of the scope "
+                            f"`keeper` of the caller where it answers an actor of the actor type ai")
         grants = [q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Grant")
                   and q.get("when") == (read["place"], ("holds one",))]
         want = [[("field", "subjectRef", ("only", ("answer", read["place"]))), ("join", [("answer", made["place"]), ("text", f":{sc}")])]
@@ -2530,7 +2719,22 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                             f"of the {d['of']} the call carries")
         row_moves.insert(at + 1, {"kind": "refuse", "code": "denied", "rule": d["rule"],
                                   "if": (d["tag"], row_moves[at]["place"], "permitted")})
-    for r_ in ans_refs:     # a refusal after each call of the row the rule's conditions name, where it answers the arm
+    for r_ in [x for x in ans_refs if "field" in x]:     # a refusal after the call, where a field of its answer is not the rule's value
+        hits = [mv for mv in row_moves if mv["kind"] == "call" and (mv["atom"], mv["action"]) == (r_["atom"], r_["action"])]
+        if len(hits) != 1:
+            raise Unprinted(f"{r_['rule']}: the {name} row makes {len(hits)} calls of {r_['atom']}'s {r_['action']}")
+        mv = hits[0]
+        alx = lx.atoms[mv["atom"]]
+        arms = [x for x in alx.actions[mv["action"]].answers if "(" in x]
+        fs = [f.strip() for x in arms for f in x[x.index("(") + 1:-1].split(",") if f.strip() == r_["field"].replace(" ", "_")]
+        if len(fs) != 1:
+            raise Unprinted(f"{r_['rule']}: {r_['atom']}'s {r_['action']} answers no one field `{r_['field']}`")
+        at_ = row_moves.index(mv) + 1
+        while at_ < len(row_moves) and row_moves[at_]["kind"] == "refuse" and row_moves[at_].get("if", ("",))[0] == "tag is":
+            at_ += 1
+        row_moves.insert(at_, {"kind": "refuse", "code": r_["code"], "carry": ("arm", r_["carry"]),
+                               "if": ("field is not", mv["place"], camel(fs[0]), r_["value"]), "rule": r_["rule"]})
+    for r_ in [x for x in ans_refs if "field" not in x]:     # a refusal after each call of the row the rule's conditions name, where it answers the arm
         for atom, action, arm in r_["conds"]:
             hits = [mv for mv in row_moves if mv["kind"] == "call" and (mv["atom"], mv["action"]) == (atom, action)]
             if not hits:
@@ -2708,6 +2912,7 @@ SEAM_TYPES = {
     "join": (("list", "Value"), "Value", "the values' text, one after another (Term list scope: `<list id>:<standing>`)"),
     "find": ("string", ("Value", ("Value", "Value")), "the record of a list an answer holds whose field is the value, or nothing"),
     "seconds": ("int32", "Value", "a duration of that many seconds, as the target's atoms take one"),
+    "wholeSeconds": ("int32", "Value", "a length of time as its whole number of seconds, as Capability's lifespan takes one (Term lifespan)"),
     "beforeLast": ("string", ("Value", "Value"), "the value's text before its last such character, blank where it holds none (Term bearer key)"),
     "afterLast": ("string", ("Value", "Value"), "the value's text after its last such character, blank where it holds none (Term bearer key)"),
     "record": (("list", "string"), (("list", "Value"), "Value"), "an answer of named values, each by the name it is held under (the form `answer none where`'s items)"),
@@ -2920,6 +3125,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             return r("arm", lit(camel_arm(e[1])))
         if kind == "seconds":
             return r("seconds", LA.int_lit(e[1]))
+        if kind == "whole seconds":
+            return r("wholeSeconds", LA.int_lit(e[1]))
         if kind == "join":
             return r("join", {"list": [expr(x, env) for x in e[1]]})
         if kind == "value":
@@ -3050,6 +3257,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
             return r("nothing")
         if kind == "is absent":
             return r("isAbsent", expr(e[1], env))
+        if kind == "when made":      # the first value where its call was made on this path, else the second (invite's Create)
+            return expr(e[2], env) if e[1][1] in env["places"] else expr(e[3], env)
         if kind == "if":
             return LA.if_else(expr(e[1], env), expr(e[2], env), expr(e[3], env))
         if kind == "fn":                # a function of one value, bound once by a `let` move
@@ -3110,6 +3319,10 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                 t = LA.prim("logic.and", t, LA.prim("logic.not", LA.prim(
                     "equality.equal", r("tagOf", r("valueOf", ans(k))), lit(camel_arm(code)))))
             return t
+        if kind == "field is":     # a field of the value a call answers is the text (App check 43, App check 83)
+            return r("same", r("field", lit(c[2]), ans(env["places"][c[1]])), r("text", lit(c[3])))      # the answer is the record
+        if kind == "field is not":     # a field of the value a call answers is not the text (App answer 36, 37)
+            return LA.prim("logic.not", r("same", r("field", lit(c[2]), r("valueOf", ans(env["places"][c[1]]))), r("text", lit(c[3]))))
         if kind == "record lacks":
             return LA.prim("logic.not", r("same", r("field", lit(camel(c[2])), ans(env["places"][c[1]])), expr(c[3], env)))
         if kind == "no record carrying":
@@ -3286,6 +3499,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         if arm == ("holds one",):
             test = LA.prim("ordering.gt", LA.prim("lists.length", r("items", ans(env["places"][q]))),
                            LA.int_lit(0))
+        elif arm[0] == "actor type":     # the actor the call answered carries the actor type the branch names (App check 74)
+            test = r("same", r("field", lit("actorType"), ans(env["places"][q])), r("text", lit(arm[1])))      # Read Actor answers the actor itself
         elif arm[0] == "not":         # the call it branches on answered another arm than the one named (`does not answer`)
             test = LA.prim("logic.not", LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit(camel_arm(arm[1]))))
         elif arm[0] == "refusal":     # the call it branches on answered that refusal (it was made seeing it)
@@ -4366,7 +4581,7 @@ def gate_apps(sl: dict, printed: dict, left: dict) -> tuple[list[dict], list[tup
                 continue
             if (m["atom"], m["action"]) == ("Permissions", "Permitted") and any(
                     q["kind"] in ("call", "followed") and q.get("when") and q["when"][0] == m["place"] for q in moves):
-                pass      # the Permitted a later call of the row is made under (make list's `is-agent`, move to list's): a branch, no gate
+                pass      # the Permitted a later call of the row is made under (make list's Read Actor branch, move to list's): a branch, no gate
             elif (m["atom"], m["action"]) == ("Permissions", "Permitted"):
                 if not one_path or m["kind"] != "call":
                     raise GateFinding(f"{name}: a permission check is made only where an earlier answer says so, so it has no one place among the answers")
@@ -4630,7 +4845,7 @@ def tool_name(action: str) -> str:
 
 def connector_tools(text: str) -> list[dict]:
     """The Connector table's rows as tools; a stop, naming the row, where a row names no action of the Actions table,
-    where Term agent's actions and the rows are not the same set, where a row's inputs are not its action's, or where
+    where the actions Term human actions leaves out and the rows are not the same set, where a row's inputs are not its action's, or where
     a Description is blank."""
     sys.path.insert(0, str(HERE))
     import resolve as R
@@ -4669,15 +4884,16 @@ def connector_tools(text: str) -> list[dict]:
         if not r.get("Description", "").strip():
             raise SystemExit(f"stop: the Connector row {name!r} has a blank Description")
         tools.append({"name": tool_name(name), "action": name, "inputs": inputs, "description": r["Description"]})
-    t = re.search(r"^Term agent's actions: (.+?): ", text, re.M)
+    t = re.search(r"^Term human actions: (.+?): the actions that are a person's alone", text, re.M)
     if not t:
-        raise SystemExit("stop: the page has no Term agent's actions")
-    said = (R.name_list(t.group(1).replace(",", " ,").split(), actions)
-            or [x.strip() for x in re.split(r",(?: and)? | and ", t.group(1))])
+        raise SystemExit("stop: the page has no Term human actions")
+    humans = (R.name_list(t.group(1).replace(",", " ,").split(), actions)
+              or [x.strip() for x in re.split(r",(?: and)? | and ", t.group(1))])
+    said = [a for a in actions if a not in humans]      # the actions an agent may call: every action but the human actions
     if extra := [x["action"] for x in tools if x["action"] not in said]:
-        raise SystemExit(f"stop: the Connector row {extra[0]!r} names an action Term agent's actions does not name")
+        raise SystemExit(f"stop: the Connector row {extra[0]!r} names an action Term human actions names")
     if missing := [x for x in said if x not in {y["action"] for y in tools}]:
-        raise SystemExit(f"stop: Term agent's actions names {missing[0]!r}, and no row of the Connector table is its")
+        raise SystemExit(f"stop: {missing[0]!r} is no human action, and no row of the Connector table is its")
     return tools
 
 

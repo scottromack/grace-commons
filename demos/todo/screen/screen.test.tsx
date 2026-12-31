@@ -1,6 +1,6 @@
 // ai-built: the 1.0 pages' tests (screen.sdd), run on the memory store through the app's actions, as the server
 // answers them: a page's address loaded whole, and the page's own requests (FX-Request) for a piece or a call, script
-// being required (Scott, 2026-12-06): with script off a page shows only the layout's notice. Each page, each Job of library/apps/shared-todo/index.md the pages carry, the wrapper-div rule, an id on every island
+// being required: with script off a page shows only the layout's notice. Each page, each Job of library/apps/shared-todo/index.md the pages carry, the wrapper-div rule, an id on every island
 // and every row in it. A person is made through the pages themselves (sign up from the mailed link), as the app's own
 // tests make one through its actions; what a browser keeps across a redraw is morph.test.tsx's.
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES } from "../app/app.js";
+import { act, openAgentSession, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, nextFreeName, screen } from "./screen.js";
 import { providers, settingsOf } from "../app/provider.js";
@@ -61,11 +61,11 @@ async function withLists(a: App, session: string, lists: [string, string[]][]) {
 const wordsIn = (html: string) => [...html.matchAll(/<span id="words-[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]);
 const words = (html: string, listId: string) => wordsIn(card(html, listId));
 const card = (html: string, listId: string) => new RegExp(`<section id="list-${listId}"[^>]*>(.*?)</section>(?=<section id="list-|<hr|<dialog|</section>|$)`, "s").exec(html)?.[1] ?? "";
-/** The people a list's Sharing popover names (the circles are gone from the header: Scott, 2026-12-18 5:51 PM Central), in
+/** The people a list's Sharing popover names (the circles are gone from the header), in
  *  its order: each person by their shown name, each pending invitation by its email and ", invited". */
 const circleWords = (html: string, listId: string) => {
   const pop = new RegExp(`<section id="sharing-${listId}" popover="auto".*?</section>`, "s").exec(html)?.[0] ?? "";
-  return [...pop.matchAll(/<li id="(?:person|invitation)-[^"]*"[^>]*>.*?<span class="min-w-0 truncate">([^<]*)<\/span>(<span data-badge)?/g)]
+  return [...pop.matchAll(/<li id="(?:person|invitation)-[^"]*"[^>]*>.*?<span class="min-w-0 wrap-anywhere">([^<]*)<\/span>(<span data-badge)?/g)]
     .map((m) => m[1] + (m[2] ? ", invited" : "")).join(", ");
 };
 const said = (html: string, id: string) => new RegExp(`id="${id}" role="status"[^>]*>([^<]*)<`).exec(html)?.[1];
@@ -133,7 +133,7 @@ test("Job 6: sign up by an email and the link mailed to it; the same words wheth
   const html = await text(req(a, "/signup", { body: { email: "cy@example.com" } }));
   assert.equal(said(html, "signup-said"), "Check your email for a link.");
   assert.equal(a.sent.length, 1);
-  assert.match(a.sent[0].link, /^http:\/\/localhost\/signup\/finish\?a=[^&]+&t=[A-Za-z0-9_-]{22}&e=cy%40example.com$/);
+  assert.match(a.sent[0].link, /^http:\/\/localhost\/signup\/finish\?t=[A-Za-z0-9_-]{22}&e=cy%40example.com$/);
   assert.ok(!html.includes(a.sent[0].mail.token));
   const page = await text(req(a, a.sent[0].link.replace("http://localhost", "")));
   assert.match(page, />Set your password</);
@@ -229,7 +229,7 @@ test("Job 5: the main page shows every list of mine by its name with its open co
   assert.match(html, /<button id="you-button" popovertarget="you"/);           // the you menu: the browser's popover
   assert.match(html, /<menu id="you" popover="auto"/);
   for (const [name, { id }] of Object.entries(L)) {
-    assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-labelledby="name-${id}"`));
+    assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-label="${name}"`));
     // one list open at a time, the browser's own accordion; the top list on a first visit (the lists bullet)
     assert.match(html, new RegExp(`<details id="open-${id}" name="lists"${name === "Groceries" ? ` open=""` : ` class=`}`));
     assert.match(html, new RegExp(`<h2 id="name-${id}"[^>]*>${name}</h2>`));
@@ -239,7 +239,7 @@ test("Job 5: the main page shows every list of mine by its name with its open co
     assert.match(html, new RegExp(`<button id="menu-button-${id}" popovertarget="menu-${id}" aria-label="More list actions"`));
     assert.match(html, new RegExp(`<menu id="menu-${id}" popover="auto"`));     // ⋯: Share, Delete list; no Rename, no Completed
     assert.deepEqual([...card(html, id).matchAll(/<li><(?:a|button)[^>]* id="[^"]*" class="[^"]*"[^>]*>([A-Za-z ]+)<\/(?:a|button)>/g)].map((m) => m[1]), ["Share", "Delete list"]);
-    // the header holds no circle and no Share button of its own (Scott, 2026-12-18 5:51 PM Central): people are in Sharing
+    // the header holds no circle and no Share button of its own: people are in Sharing
     assert.doesNotMatch(card(html, id), /id="people-/);
   }
   // the progress circle holds the open count, and no badge follows the name (comp rule 13)
@@ -248,7 +248,7 @@ test("Job 5: the main page shows every list of mine by its name with its open co
   assert.match(html, new RegExp(`id="count-${L.Work.id}" class="who group/tip[^"]*">.*?<span aria-hidden="true">1</span><span class="tip">1 open</span></span>`));
   assert.deepEqual(words(html, L.Groceries.id), ["Milk", "Eggs", "Bread"]);
   assert.match(card(html, L.Groceries.id), /line-through text-muted-foreground">Bread<\/span>/);
-  // no Today and no Completed, in the top menu or in a list's ⋯ (Scott deleted both pages, 2026-12-17)
+  // no Today and no Completed, in the top menu or in a list's ⋯
   assert.doesNotMatch(html, /id="today-go"|id="completed-go"|href="\/today"|\/completed"/);
   assert.match(card(html, L.Groceries.id), /stroke-dasharray="25\.13 75\.40"/);   // the ring a third full: one of three done
   assert.doesNotMatch(html, /React|react(-dom)?(\.production)?(\.min)?\.js/);   // no React (screen.sdd; the routes /react and /unreact are the emoji's)
@@ -280,17 +280,38 @@ test("New list: a blank name takes the next free letter, and the new list's add 
   assert.match(await text(req(a, `/lists?focus=add-${id}`, { session: s })), new RegExp(`id="add-${id}"[^>]*autofocus=""`));
 });
 
+test("Names: the card is named by its list, the list's field `List name`, a task's field `Task`; after a rename the card answers to the new name (WCAG 2.2, 4.1.2)", async () => {
+  const a = await fresh(); const s = await person(a);
+  const L = await withLists(a, s, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
+  const html = await text(req(a, "/lists", { session: s }));
+  // the card: by the list's name, and not by its heading (that heading's label would become the card's name)
+  assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-label="Groceries"`));
+  assert.doesNotMatch(html, new RegExp(`<section id="list-${id}"[^>]*aria-labelledby`));
+  // the list's field and each task's field: named for what they are, on the element a person types in
+  assert.match(html, new RegExp(`<h2 id="name-${id}" contenteditable="plaintext-only" role="textbox" aria-label="List name"`));
+  for (const t of [milk, eggs]) assert.match(html, new RegExp(`<span id="words-${t}" contenteditable="plaintext-only" role="textbox" aria-label="Task"`));
+  // after a rename the reply that redraws the card names it for the new words
+  const renamed = await text(req(a, `/lists/${id}/rename`, { body: { name: "Shop" }, session: s, fx: true }));
+  assert.match(renamed, new RegExp(`^<section id="list-${id}" data-list="${id}" aria-label="Shop"`));
+  assert.match(renamed, /role="textbox" aria-label="List name"/);
+});
+
 test("Rename: the list's name edits in place, as a task's words do, calling rename list; a blank name takes the next free letter (the top row bullet)", async () => {
   const a = await fresh(); const s = await person(a);
   const L = await withLists(a, s, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="rename-${id}" method="post" action="/lists/${id}/rename"`));
-  assert.match(html, new RegExp(`<h2 id="name-${id}" contenteditable="plaintext-only" role="textbox" data-words="name-value-${id}" data-was="Groceries"`));
+  assert.match(html, new RegExp(`<h2 id="name-${id}" contenteditable="plaintext-only" role="textbox" aria-label="List name" data-words="name-value-${id}" data-was="Groceries"`));
   assert.match(html, new RegExp(`<input type="hidden" id="name-value-${id}" name="name" value="Groceries"/>`));
   assert.doesNotMatch(html, /\?rename=|name-input-/);
   const renamed = await text(req(a, `/lists/${id}/rename`, { body: { name: "Shop" }, session: s, fx: true }));
   assert.ok(renamed.startsWith(`<section id="list-${id}"`));
   assert.match(renamed, />Shop<\/h2>/);
+  // the card answers to the new name, and the field in it stays "List name" (the card's name is the list's, not its field's)
+  assert.match(renamed, new RegExp(`^<section id="list-${id}" data-list="${id}" aria-label="Shop"`));
+  assert.match(renamed, /<h2 id="name-[^"]*" contenteditable="plaintext-only" role="textbox" aria-label="List name"/);
+  assert.doesNotMatch(renamed, /role="textbox"(?! aria-label="(List name|Task)")/, "every editable field has its name");
+  assert.doesNotMatch(renamed, /aria-labelledby="name-/);
   assert.match(await text(req(a, `/lists/${id}/rename`, { body: { name: " " }, session: s, fx: true })), />List A<\/h2>/);
 });
 
@@ -386,7 +407,7 @@ test("edit: a task's words edit in place, the same words in the same spot, no Ed
   await act(a.store, deps(), "edit task", s, { "list id": id, "task id": milk, "new description": "Milk", "new note": "the big carton" });
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="edit-${milk}" method="post" action="/tasks/${milk}/edit\\?list=${id}"`));
-  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
+  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" aria-label="Task" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
   // the note as read list answers it rides with the words, so the note stays; it is not on the row
   assert.match(html, new RegExp(`<input type="hidden" name="note" value="the big carton"/>`));
   assert.doesNotMatch(html, /\?edit=|edit-words-|edit-note-|note-/);
@@ -557,10 +578,16 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   const hers = await text(req(a, "/lists", { session: bea }));
   assert.deepEqual(words(hers, id), ["Milk", "Eggs"]);
   assert.match(card(hers, id), /id="by-[^"]*"[^>]*>Shared by ana@example\.com</);
-  // a member sees no author control: no menu, no add field, no edit link, no X; the author's circle opens Sharing,
-  // the names alone (comp rules 5, 8)
-  assert.doesNotMatch(card(hers, id), /id="add-|contenteditable|id="delete-/);
-  assert.match(card(hers, id), new RegExp(`<menu id="menu-${id}"[^>]*><li><button type="button" id="sharing-${id}-go"[^>]*>Share</button></li></menu>`));   // its menu: Share alone
+  // a member sees no author control: no edit link, no X; the add field stays, since add task is a member's (Term need permission);
+  // the author's circle opens Sharing, the names alone (comp rules 5, 8)
+  assert.doesNotMatch(card(hers, id), /contenteditable|id="delete-/);
+  assert.match(card(hers, id), new RegExp(`id="add-${id}" name="description"[^>]*placeholder="New task…"[^>]*aria-label="New task in `));
+  // and a member's add goes through: the card read again holds the words at the bottom, the field empty and holding focus
+  const added = await text(req(a, `/lists/${id}/tasks`, { body: { description: "Bread" }, session: bea, fx: true }));
+  assert.deepEqual(wordsIn(added), ["Milk", "Eggs", "Bread"]);
+  assert.match(added, new RegExp(`id="add-${id}"[^>]*autofocus=""`));
+  // its menu: Share, then the one line of who can be asked (the muted text; screen.sdd), no Delete list
+  assert.match(card(hers, id), new RegExp(`<menu id="menu-${id}"[^>]*><li><button type="button" id="sharing-${id}-go"[^>]*>Share</button></li><li><p id="only-author-${id}" class="[^"]*text-muted-foreground[^"]*">Only ana@example\\.com can rename or delete this list\\.</p></li></menu>`));
   assert.equal(circleWords(card(hers, id), id), "ana@example.com");
   const herSharing = card(await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: bea, fx: true })), id);
   assert.match(herSharing, />ana@example\.com</);
@@ -603,7 +630,7 @@ test("Job 2 and 3 on the page: a member takes and drops; the author's Drop calls
   assert.match(card(await text(req(a, "/lists", { session: bo })), id), new RegExp(`id="take-${milk}"[^>]*>\\s*Take`));
   let html = await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo }));
   // the person on it is a circle on the row, the sentence its words (comp rule 7); bo, on it, sees Drop
-  // the person circle (Scott, 2026-12-18 10:14 AM Central): the circle and its words, no tab stop, no role, no label
+  // the person circle: the circle and its words, no tab stop, no role, no label
   assert.match(html, new RegExp(`<span id="who-${milk}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
   assert.match(html, new RegExp(`id="drop-${milk}"[^>]*>\\s*Drop`));
   html = await text(req(a, `/tasks/${milk}/drop?list=${id}`, { body: {}, session: bo }));
@@ -843,7 +870,7 @@ test("set my place on the lists page's load: the lists read again in the reader'
   const there = await text(req(a, "/place", { body: { "time zone": "America/Los_Angeles", "week start": "sunday" }, session: ana, fx: true }));
   assert.ok(there.startsWith('<section id="lists"'));
   assert.doesNotMatch(new RegExp(`id="date-${milk}"[^>]*>`).exec(there)![0], /destructive/);
-  // the deleted pages: the app's own not-found, signed in or out (Scott, 2026-12-17 1:47 PM Central)
+  // the deleted pages: the app's own not-found, signed in or out
   for (const path of ["/today", "/completed", `/lists/${id}/completed`]) {
     for (const session of [ana, undefined]) {
       const r = await req(a, path, session ? { session } : {});
@@ -870,7 +897,7 @@ test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always sh
   assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1 and 27: checkbox, words, person, date, Drop, emoji, X
   assert.doesNotMatch(row, /panel|edit-words|<a id="words-/);                     // rule 1: no row opens a panel
   assert.doesNotMatch(new RegExp(`<button id="delete-${t}"[^>]*>`).exec(row)![0], /opacity-0/);   // rule 8: X always shown
-  // rule 10 and the row's parts (Scott, 2026-12-18 4:43 PM Central): the li is the one flex container, its parts its direct
+  // rule 10 and the row's parts: the li is the one flex container, its parts its direct
   // children at one gap, no wrapper div and no slot holding room for a part that is absent
   assert.doesNotMatch(row, /<div why=|(?<![-\w])w-20\b|\bw-11\b/);
   assert.match(row, /^<li id="task-[^"]*" class="group\/row rounded-md text-base transition-colors hover:bg-muted\/30"/);   // rule 15
@@ -922,7 +949,7 @@ test("the task row comp, rules 19 and 20: one list open at a time, the one opene
 });
 
 // ---- the second pass (unit `build: the live app takes the task row, second pass`; library/apps/shared-todo/index.md at
-// 386f4ca4, the list page's bullets, and the task row comp's rule 22 a to e, Scott 2026-12-16 10:50 to 11:23 PM Central)
+// 386f4ca4, the list page's bullets, and the task row comp's rule 22 a to e)
 
 test("the task row comp, rule 22 a to e: the top menu as the site's header, the lists at a page's width, TOTO 🐕 and its tagline, the ⋯ menu's Share, ☺ on hover and focus", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
@@ -943,8 +970,7 @@ test("the task row comp, rule 22 a to e: the top menu as the site's header, the 
   assert.doesNotMatch(page, /max-w-2xl/);
   // (c) the gateway's card title is not the top menu: it keeps its own words (the comp: the sign-in pages not redrawn)
   assert.match(await text(req(a, "/signin")), /<h1 id="signin-title"[^>]*>Todo<\/h1>/);
-  // (d) Share is the first item of the list's ⋯ menu (Scott, 2026-12-18 5:51 PM Central: no Share button and no circles in the
-  // header), and opens Sharing's popover with no call
+  // (d) Share is the first item of the list's ⋯ menu, and opens Sharing's popover with no call
   assert.match(card(page, id), new RegExp(`id="sharing-${id}-go"[^>]*popovertarget="sharing-${id}">Share</button>`));
   assert.doesNotMatch(card(page, id), /id="people-/);
   const opened = await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: ana, fx: true }));
@@ -968,8 +994,8 @@ test("the task row comp, rule 22 a to e: the top menu as the site's header, the 
   assert.match(card(now, id), new RegExp(`<button id="emoji-${milk}"[^>]*class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100[^"]*"><svg [^>]*data-add-reaction=""[^>]*>.*?</svg></button>`));
 });
 
-// ---- the third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i, Scott
-// 2026-12-17 11:02 AM Central): what the server writes; the morph test (x) checks it in a browser
+// ---- the third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i): what
+// the server writes; the morph test (x) checks it in a browser
 
 test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, Sharing a popover and nothing opened inside a card, the top row's hover, the Tooltip", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
@@ -1004,7 +1030,7 @@ test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, 
   // (f) nothing opens inside a card: a card's details hold its rows, its add field and a refusal's words alone; the
   // delete list confirm and invite's confirm stand over the page, outside every card; the toast at the window's foot
   const inside = (html: string, listId: string) => /<details.*?<\/details>/s.exec(card(html, listId))![0];
-  // Sharing's popover stands in the details after the summary (Scott, 2026-12-18 5:51 PM Central), the one section there
+  // Sharing's popover stands in the details after the summary, the one section there
   assert.equal(inside(page, id).match(/<section/g)?.length, 1);
   assert.doesNotMatch(inside(page, id), /<dialog/);
   const confirm = await text(req(a, `/lists/piece?confirm=${id}`, { session: ana, fx: true }));
@@ -1061,8 +1087,7 @@ test("the task row comp, rule 23j: Your account wears the lists page's top menu 
   assert.doesNotMatch(await text(req(a, "/signin")), /id="top"/);
 });
 
-// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`; Scott, 2026-12-18 9:32 AM
-// Central: the popover's lift is built into shadcn, so no hand-rolled placing): look only.
+// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`): look only.
 test("pass 3: every popover is placed by the browser (CSS anchor positioning): each takes its button's anchor, and the page script places none", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk"]], ["Work", []]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
@@ -1090,8 +1115,8 @@ test("pass 3: every popover is placed by the browser (CSS anchor positioning): e
   assert.match(css, /@supports not \(anchor-name: --a\) \{\s*\.pop, \.pop-start, \.pop-center \{ inset: 0; margin: auto; justify-self: auto; \}/);
 });
 
-// ---- the design round's pass 4 (unit `app: Shared Todo's screen, design round pass 4`; Scott, 2026-12-18 10:08 to 10:14
-// AM Central, every item decided): look only. A control's visible words are its name; nothing takes focus that does
+// ---- the design round's pass 4 (unit `app: Shared Todo's screen, design round pass 4`): look only. A control's visible
+// words are its name; nothing takes focus that does
 // nothing; the person circle cut down.
 
 /** Every element that carries an aria-label, with the words it shows a screen reader past its label: its text, less
@@ -1146,6 +1171,8 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
     ["the X, an icon", /^Delete: .+/], ["⋯, an icon", /^More list actions$/], ["☺, an icon", /^Set an emoji: .+/],
     ["the date picker's popover, no heading", /^Pick a due date$/], ["the six's popover, no heading", /^Pick an emoji$/],
     ["the toast's X, an icon", /^Close$/], ["the connector address, a field with Copy beside it", /^Connector address$/], ["a password's eye, an icon", /^(Show|Hide) password$/],
+    ["a list's card, named by the list", /^(Groceries|Work)$/],
+    ["an editable field of words, named for what it is and not by the words it holds (WCAG 2.2, 4.1.2)", /^(List name|Task)$/],
   ]);
   for (const html of pages) {
     assert.doesNotMatch(html, /tabindex=/, "no tabindex: the markup's order is the tab order");
@@ -1153,12 +1180,13 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
     for (const { tag, label, text: words } of labelled(html)) {
       // a region (the lists, the nav, a popover) is named over what it holds, never by it: only a control or a span
       // takes its name from its words
-      if (!["nav", "section", "form", "div", "menu", "dialog"].includes(tag))
+      // and a textbox of editable words is named for what it is: `List name`, `Task`
+      if (!["nav", "section", "form", "div", "menu", "dialog"].includes(tag) && !/^(List name|Task)$/.test(label))
         assert.equal(words, "", `<${tag} aria-label="${label}"> shows "${words}": a label over shown words`);
       assert.ok([...kept.values()].some((re) => re.test(label)), `<${tag} aria-label="${label}">: not one of the labels kept`);
     }
   }
-  // the date button's name is its printed words (Scott, 2026-12-18 9:34 AM Central)
+  // the date button's name is its printed words
   assert.match(pages[0], new RegExp(`<button type="button" id="date-${eggs}" popovertarget="date-pop-${eggs}" class="[^"]*"><time datetime="2026-12-28" data-day="2026-12-28">Dec 28</time></button>`));
   // Take and Drop, Cancel, the you menu: their words alone
   assert.match(card(pages[5], id), new RegExp(`<button id="drop-${milk}" class="[^"]*">\\s*Drop</button>`));
@@ -1174,17 +1202,17 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   await req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo });
   await req(a, `/tasks/${bread}/complete?list=${id}`, { body: {}, session: bo });
   const g = card(await text(req(a, "/lists", { session: ana })), id);
-  // Scott's markup, 2026-12-18 10:14 AM Central, the colour the render's palette
+  // the person circle's markup, the colour the render's palette
   assert.match(g, new RegExp(`<span id="who-${bread}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">Done by bo@example\\.com</span></span>`));
   assert.match(g, new RegExp(`<span id="who-${milk}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
   assert.doesNotMatch(g, /id="people-/);                                           // the header holds no circles now
   // in Sharing the name is printed beside the circle: the circle alone, hidden from a screen reader
   const sharing = new RegExp(`<section id="sharing-${id}".*?</section>`, "s").exec(g)![0];
-  assert.match(sharing, /<span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B<\/span><span class="min-w-0 truncate">bo@example\.com<\/span>/);
+  assert.match(sharing, /<span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B<\/span><span class="min-w-0 wrap-anywhere">bo@example\.com<\/span>/);
   assert.doesNotMatch(g, /tabindex|role="img"|group-focus-visible\/tip|data-tooltip/);
   // the stylesheet: one class each, the Tooltip's look, shown on hover alone, the words never hidden from a reader
   const css = readFileSync(new URL("./screen.css", import.meta.url), "utf8");
-  assert.doesNotMatch(css, /@apply/, "plain CSS on the theme's variables, no @apply (Scott, 2026-12-18)");
+  assert.doesNotMatch(css, /@apply/, "plain CSS on the theme's variables, no @apply (2026-12-18)");
   assert.match(css, /\.who \{ padding: calc\(var\(--spacing\) \* 2\); position: relative; anchor-name: --who; anchor-scope: all; \}/);
   assert.match(css, /\.avatar \{ display: inline-grid;[^}]*border-radius: 3\.4e38px[^}]*\}/);
   assert.match(css, /\.tip \{ pointer-events: none; z-index: 50; display: inline-flex;[^}]*background-color: var\(--foreground\)/);
@@ -1206,7 +1234,7 @@ test("global rules 20e and 20f: every icon 20px, every icon-only button square f
   assert.match(html, /<span id="words-[^"]*" contenteditable[^>]*class="[^"]*px-3 py-2 /, "a task's words the same");
 });
 
-test("the list header, HTML5 style (Scott, 2026-12-18 5:51 PM Central): no overlay, no computed padding; the ⋯ floats in the flow after the summary", async () => {
+test("the list header, HTML5 style (2026-12-18): no overlay, no computed padding; the ⋯ floats in the flow after the summary", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
   const g = card(await text(req(a, "/lists", { session: ana })), id);
@@ -1295,7 +1323,7 @@ test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45
   // on Chores it is a person on the list, not offered; on Work it is offered, with its key mark and the lists it is on
   assert.doesNotMatch(card(page, chores), new RegExp(`id="kept-ai-${chores}-`));
   const line = new RegExp(`<li id="kept-ai-${work}-${agent}"[^>]*>(.*?)</li>`, "s").exec(card(page, work))?.[1] ?? "";
-  assert.match(line, /<span class="min-w-0 truncate">Claude<\/span>/);
+  assert.match(line, /<span class="min-w-0 wrap-anywhere">Claude<\/span>/);
   assert.match(line, />key active</);
   assert.match(line, />on Chores</);
   assert.match(line, new RegExp(`<input type="hidden" name="agent" value="${agent}"/><button id="add-kept-ai-${work}-${agent}"`));
@@ -1316,6 +1344,69 @@ test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45
   assert.match(card(page, Home.id), />on Chores, Work</);
   await req(a, `/lists/${work}/ai/${agent}/remove`, { body: {}, session });
   assert.doesNotMatch(await text(req(a, "/lists", { session })), /id="kept-ai-/);
+});
+
+test("a list an agent makes gives its keeper the author's controls, drawn from the mark `author` read my lists carries; a member reads who can be asked, the keeper (screen.sdd)", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
+  const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
+  const agent = ok(await act(a.store, deps(), "make agent", ana, { "user name": "Claude" }));
+  const key = ok(await act(a.store, deps(), "issue agent key", ana, { agent }));
+  const agentSession = (await openAgentSession(a.store, deps(), key)) as string;
+  const id = ok(await act(a.store, deps(), "make list", agentSession, { name: "Prove List first" }));
+  ok(await act(a.store, deps(), "add task", ana, { "list id": id, description: "Milk" }));   // the keeper adds to it
+  // the keeper reads the author's marks: read my lists says `author` of the list, which the agent made
+  const mine = ok(await act(a.store, deps(), "read my lists", ana, {}));
+  assert.deepEqual(mine.map((l: any) => [l.name, l.authorMark]), [["Prove List first", true]]);
+  // and the screen draws the author's controls from it: Delete list, the name edited in place, the add field, Sharing's invite and Add AI, the X
+  const hers = await text(req(a, "/lists", { session: ana }));
+  const c = card(hers, id);
+  assert.match(c, new RegExp(`id="delete-${id}"[^>]*>Delete list<`));
+  assert.match(c, /contenteditable/);
+  assert.match(c, /id="add-/);
+  assert.doesNotMatch(c, /id="only-author-/);
+  assert.match(card(await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: ana, fx: true })), id), new RegExp(`id="invite-${id}"`));
+  // its delete asks, and the keeper's delete list is not refused
+  assert.match(await text(req(a, `/lists/piece?confirm=${id}`, { session: ana, fx: true })), /<dialog/);
+  // a member, invited by the keeper, reads one line where the author's items would be, and the keeper's name
+  let mail: Mail | undefined;
+  ok(await act(a.store, deps(), "invite", ana, { "list id": id, email: "bo@example.com" }, (m) => { mail = m; }));
+  ok(await act(a.store, deps(), "accept", bo, { "invitation token": mail!.token }));
+  const his = card(await text(req(a, "/lists", { session: bo })), id);
+  assert.match(his, new RegExp(`<p id="only-author-${id}"[^>]*>Only ana@example\\.com can rename or delete this list\\.</p>`));
+  assert.doesNotMatch(his, /id="delete-[a-z0-9]*"[^>]*Delete list|contenteditable/);
+  assert.match(his, new RegExp(`id="add-${id}"`));   // the member keeps the add field (add task is a member's)
+  // the author of a list the author made herself never sees it
+  const mineOwn = await withLists(a, ana, [["Home", []]]);
+  assert.doesNotMatch(card(await text(req(a, "/lists", { session: ana })), mineOwn.Home.id), /id="only-author-/);
+});
+
+test("a person named `Cake, for Ana` is a person: the screen reads the agent's own name and its keeper's from the items a read answers beside the shown name, and nothing out of a name (Term shown name; screen.sdd)", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
+  const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
+  ok(await act(a.store, deps(), "set user name", bo, { "user name": "Cake, for Ana" }));
+  const boId = ok(await act(a.store, deps(), "who am I", bo, {})).actorId;
+  // Ana's list, Bo on it: Bo is a circle and a line of Sharing as a person, no AI, whose name is the words typed
+  const L = await withLists(a, ana, [["Home", ["Milk"]]]); const home = L.Home.id;
+  let mail: Mail | undefined;
+  ok(await act(a.store, deps(), "invite", ana, { "list id": home, email: "bo@example.com" }, (m) => { mail = m; }));
+  ok(await act(a.store, deps(), "accept", bo, { "invitation token": mail!.token }));
+  const read = ok(await act(a.store, deps(), "read list", ana, { "list id": home }));
+  const him = read.persons.find((p: any) => p.actorId === boId);
+  assert.equal(him.shownName, "Cake, for Ana");
+  assert.equal(him.keeperShownName, undefined);      // a person has no keeper's name beside it
+  assert.equal(him.agentName, undefined);
+  const sharing = card(await text(req(a, `/lists/${home}/card?sharing=${home}`, { session: ana, fx: true })), home);
+  assert.match(sharing, new RegExp(`id="person-${home}-${boId}"`));
+  assert.doesNotMatch(sharing, new RegExp(`id="person-${home}-${boId}"[^>]*data-ai`));
+  assert.match(sharing, /Cake, for Ana/);
+  assert.doesNotMatch(sharing, /AI · /);
+  // Bo's own list, Ana on it: Ana's card says who shared it and who can be asked, in the words typed, not Ana's name
+  const M = await withLists(a, bo, [["Work", []]]); const work = M.Work.id;
+  ok(await act(a.store, deps(), "invite", bo, { "list id": work, email: "ana@example.com" }, (m) => { mail = m; }));
+  ok(await act(a.store, deps(), "accept", ana, { "invitation token": mail!.token }));
+  const hers = card(await text(req(a, "/lists", { session: ana })), work);
+  assert.match(hers, /Shared by Cake, for Ana/);
+  assert.match(hers, new RegExp(`<p id="only-author-${work}"[^>]*>Only Cake, for Ana can rename or delete this list\\.</p>`));
 });
 
 test("leave list (the Sharing bullet; Contact Layer's Example, the List page): a route of the list page and no button; a member leaves, the list gone from their lists and from Sharing; the author, a stranger and a gone list are refused in Contact Layer's words", async () => {

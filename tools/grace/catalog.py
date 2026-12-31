@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """tools/grace/catalog.py — the catalog: one generated entry per atom and per app, read first.
 
-Unit `tooling: the catalog` (Scott 2026-11-25 5:26 PM Central, "yes!", on his idea of 5:25 PM:
-"Grace trained AI can know where all is and only pull when needed"). A database's catalog: an AI
+Unit `tooling: the catalog`. A database's catalog: an AI
 loads library/catalog.md whole, and pulls an atom's page only when it needs the rules.
 
 Each atom's entry: its name, the first sentence of its What it is, the ids it mints (the keys of
@@ -102,7 +101,9 @@ def catalog(root: Path, data: dict | None = None) -> str:
                         and isinstance(b["fields"].get("key"), str)})
         needs = [shown(b) for b in bl if b["side"] == "need"]
         offers = [shown(b) for b in bl if b["side"] == "offer"]
-        L.append(f"**[{titles[p]}](./atoms/{p.name})** ({text.count(chr(10)) + 1} lines). {first_sentence(text)}")
+        aka = check.also_known(text)
+        also = f" *(also known as {', '.join(aka[1])})*" if aka else ""
+        L.append(f"**[{titles[p]}](./atoms/{p.name})**{also} ({text.count(chr(10)) + 1} lines). {first_sentence(text)}")
         parts = []
         if mints:
             parts.append("mints " + ", ".join(mints))
@@ -177,7 +178,7 @@ def bond_layers(data: dict) -> dict:
     for p in atoms:
         depth(p)
     # an atom drawn: one with an arrow left, out or in; an atom that needs nothing and that nothing needs (the
-    # hub tags aside) stands alone and is not drawn (Scott 2026-11-26 11:28 AM Central: "Dont list 'stand alones'")
+    # hub tags aside) stands alone and is not drawn
     needed = {q for p in atoms for q, _ in arrows[p]}
     drawn = [p for p in atoms if arrows[p] or p in needed]
     return {"hubs": sorted({(o, hub_word[(o, ln)]) for o, ln in hubs}, key=str), "tags": tags,
@@ -261,9 +262,9 @@ def bond_graph(root: Path, data: dict | None = None) -> list[str]:
     return L
 
 
-# Unit `site: an app's connector diagram, generated — the to-do app first` (Scott 2026-11-27 10:56 AM Central,
-# "Yes,"): an app page's connector diagram is generated from the same bond lines, never drawn by hand. Every render
-# change is pretested on one page; Scott 2026-11-27 11:25 AM Central, on the pretest: "yes every app".
+# Unit `site: an app's connector diagram, generated — the to-do app first`: an app page's connector diagram is
+# generated from the same bond lines, never drawn by hand. Every render
+# change is pretested on one page; every app has one.
 CONNECTOR_APPS = ("shared-todo",)
 GLUE_LINE = re.compile(r"^([a-z][\w ]*?): (.+?)\s*\{birth: ([^}]+)\}\s*$")
 
@@ -343,7 +344,7 @@ def connections_page(app: Path, data: dict, hubs: set | None = None) -> str:
 
 
 def headline(c: dict) -> str:
-    """The app's headline, the diagram's first line (Scott 2026-11-27 11:44 AM Central, "atomic weight (10)"):
+    """The app's headline, the diagram's first line:
     the atoms the app uses, and the lines the app writes for its connections (bond instances plus glue)."""
     return f"atomic weight {len(c['atoms'])} · lines written {len(c['instances']) + len(c['glue'])}"
 

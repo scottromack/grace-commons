@@ -1,8 +1,8 @@
-// ai-built (capability.sdd): Capability's Allocate, Redeem and Read, from library/atoms/capability.idd at 4fd622c1,
+// ai-built (capability.sdd): Capability's Allocate, Redeem, Revoke Capabilities For Scope and Read, from library/atoms/capability.idd,
 // where the lowering stops on every action of the page. Each function takes what a lowered one takes (the runtime,
 // the read the runner hands it, the call's inputs in the page's signature order) and answers as one does: right with
-// its answer and writes, or left with the refusal. Revoke is left on purpose (Shared Todo calls Allocate, Redeem and
-// Read alone; the app page's Atoms section).
+// its answer and writes, or left with the refusal. Revoke is left on purpose (Shared Todo calls Allocate, Redeem,
+// Revoke Capabilities For Scope and Read; the app page's Atoms section).
 
 type Status = { tag: "allocated" } | { tag: "redeemed" } | { tag: "revoked" };
 type Opt<T> = { tag: "given"; value: T } | { tag: "none" };
@@ -21,17 +21,22 @@ const right = (answer: unknown, writes: unknown[] = []) => ({ tag: "right", valu
 const capOf = (rt: any) => (typeof rt?.stringCap === "number" ? rt.stringCap : 1024);
 /** Term window length: a whole number of seconds, carried as a number and never as text (Execution Contract Input 1). */
 const windowLength = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n);
+/** Term cap on the window length: the longest window length a supplied lifespan or the default capability lifespan may
+ *  carry, 31,536,000 seconds (365 days) where the deployment declares none (Capability requirement 16). */
+const windowCapOf = (rt: any): number => (typeof rt?.capOnTheWindowLength === "number" ? rt.capOnTheWindowLength : 31536000);
 /** Term default capability lifespan: 24 hours, in whole seconds, where the deployment configures none; the deployment
- *  may configure another ONLY IF it is a window length above the zero duration (Capability requirement 6). */
-// Operation 11, Operation 80: an instance whose default capability lifespan is no window length, or does not exceed the
-// zero duration, does not start (Execution Contract Logic confinement 17). The render has no start step for this piece,
-// so the instance's first call stops here, before any read is judged and with nothing written.
+ *  may configure another ONLY IF it is a window length above the zero duration and within the cap on the window length
+ *  (Capability requirement 6). */
+// Operation 11, Operation 80: an instance whose default capability lifespan is no window length, does not exceed the
+// zero duration or exceeds the cap on the window length does not start (Execution Contract Logic confinement 17). The
+// render has no start step for this piece, so the instance's first call stops here, before any read is judged and with
+// nothing written.
 const defaultLifespanOf = (rt: any): number => {
   const d = rt?.defaultCapabilityLifespan;
   if (d == null) return 86400;   // the deployment declares none
-  if (!windowLength(d) || d <= 0)
+  if (!windowLength(d) || d <= 0 || d > windowCapOf(rt))
     throw new Error(`Capability Operation 11, Operation 80: the default capability lifespan ${JSON.stringify(d)} is no ` +
-                    "window length above the zero duration, so the instance does not start");
+                    "window length above the zero duration within the cap on the window length, so the instance does not start");
   return d;
 };
 /** Term no expiry: the string `no-expiry`, the one value of the lifespan input that is no window length and is not
@@ -71,7 +76,7 @@ const byCodePoint = (a: string, b: string) => {
 
 const recs = (reads: any): Capability[] => (Array.isArray(reads?.capabilities) ? reads.capabilities : []);
 
-/** [Allocate] (Operation 1, 2, 4 to 17, 70, 72, 73, 79, 81; String 7): one capability recorded in allocated, carrying
+/** [Allocate] (Operation 1, 2, 4 to 17, 70, 72, 73, 79, 81, 91; String 7): one capability recorded in allocated, carrying
  *  the token digest and the capability id the host supplied at the seam (Identity 4, 14, 17; Operation 72, 79),
  *  answering the token material the seam supplied, unchanged, and the capability id (Operation 73). `allocate(
  *  allocator_ref, scope, optional max_redemptions, optional lifespan)`, refusing invalid-request | storage-failure, the
@@ -84,10 +89,12 @@ export function allocate(rt: any, reads: any, allocatorRef: string, scope: strin
   for (const s of [allocatorRef, scope]) if (malformed(rt, s) || blank(rt, s) || over(rt, s)) return left("invalidRequest");
   // Operation 7, Operation 8, Operation 9, Operation 70: a supplied max redemptions is a whole count above zero
   if (!blankNumber(maxRedemptions) && (!whole(maxRedemptions) || maxRedemptions <= 0)) return left("invalidRequest");
-  // Operation 12, Operation 13, Operation 70: a lifespan is blank, no expiry, or a window length above the zero
-  // duration; any other text, or a number that is no whole number of seconds, is malformed
+  // Operation 12, Operation 13, Operation 70, Operation 91: a lifespan is blank, no expiry, or a window length above the
+  // zero duration and within the cap on the window length; any other text, or a number that is no whole number of
+  // seconds, is malformed
   const noExpiry = lifespan === NO_EXPIRY;
-  if (!blankNumber(lifespan) && !noExpiry && (!windowLength(lifespan) || lifespan <= 0)) return left("invalidRequest");
+  if (!blankNumber(lifespan) && !noExpiry && (!windowLength(lifespan) || lifespan <= 0 || lifespan > windowCapOf(rt)))
+    return left("invalidRequest");
   const max = blankNumber(maxRedemptions) ? 1 : (maxRedemptions as number);   // Operation 6: the single-use default
   const life = blankNumber(lifespan) ? defaultLife : (lifespan as number);    // Operation 10: the default lifespan
   // Identity 6, Invariant 12.1, Invariant 12.2, Invariant 12.4: Allocate reads the token digest the seam supplied (its
@@ -144,6 +151,19 @@ export function redeem(rt: any, reads: any, capabilityToken: string): any {
     : { ...c, remainingRedemptions: remaining };
   return right({ tag: "redeemed", value: { scope: c.scope, allocatorRef: c.allocatorRef } },   // Operation 29
                [{ tag: "record", value: after }]);
+}
+
+/** [Revoke Capabilities For Scope] (Operation 82 to 90, String 11): every revocable capability that carries the
+ *  allocator reference and the scope stands revoked, with who, when and why; its counter untouched (Operation 87); no
+ *  other capability is written (Operation 86), a lapsed one among them; ok whether or not one was live (Operation 88, 89). */
+export function revokeCapabilitiesForScope(rt: any, reads: any, allocatorRef: string, scope: string, revokedByRef: string,
+                                           reason: string): any {
+  defaultLifespanOf(rt);   // Operation 11, Operation 80: no call of an instance that does not start
+  for (const s of [allocatorRef, scope, revokedByRef, reason]) if (malformed(rt, s) || blank(rt, s) || over(rt, s)) return left("invalidRequest");
+  return right("ok", recs(reads)
+    .filter((c) => c.allocatorRef === allocatorRef && c.scope === scope && c.status.tag === "allocated" && !lapsed(c, reads.now))
+    .map((c) => ({ tag: "record", value: { ...c, status: { tag: "revoked" }, revokedAt: given(reads.now),
+                                           revokedByRef: given(revokedByRef), revocationReason: given(reason) } })));
 }
 
 /** Term filter: capability id, capability token (matched by its token digest, the one the host supplied at the seam

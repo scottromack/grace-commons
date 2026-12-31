@@ -39,6 +39,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Moderation](../../../library/atoms/moderation.idd)
 - [Money](../../../library/atoms/money.idd)
 - [Notification Preference](../../../library/atoms/notification-preference.idd)
+- [Notification](../../../library/atoms/notification.idd)
 - [Observation](../../../library/atoms/observation.idd)
 - [Open Time](../../../library/atoms/open-time.idd)
 - [Ordering](../../../library/atoms/ordering.idd)

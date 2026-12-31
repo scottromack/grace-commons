@@ -1,6 +1,7 @@
 ---
 title: Bonds
 nav_order: 4
+has_children: true
 ---
 
 # Bonds
@@ -98,11 +99,11 @@ Term parent key: of a need, the one offer that serves the need (Bond 7, Bond 8).
 
 Term unmet need: of an app, a need of one of the app's atoms that meets no offer of the app's atoms, a follow-up need (Follow-up 6) and an outcome need (Outcome 3) excepted. A contract need is no bond need: the app meets it at the edge ([Contracts](./contracts.md), Contract 5).
 
-Term call timeout: of a need, the longest time, measured by the host at the seam the call is made through, outside the app action's one reading (Execution Contract Logic confinement 19), from the issue of one call of the need's bond kind, an owed call (Term owed call) included, to the call's answer, the wait of an acquire while the key is held not counted against the call timeout, an acquire being allowed the call timeout plus the lock wait timeout: one setting of the needing atom, of the app for an app page need, default 1 second, which the deployment overrides at the seam and which is read at the start of the needing atom's instance, at the build of the app (Term build) for an app page need, and holds until the next start or build (Execution Contract Logic confinement 17, the build standing in an app page need's start), every call of the need's bond kind being measured against that one reading, whoever issues the call. A needing atom that names the bound its own way, such as Durable Intent's pause bound, names that value as the default of its one setting, which the deployment overrides at the seam, and no needing atom owes a declaration of the bound.
+Term call timeout: of a need other than an outcome need (Term outcome call), the longest time, measured by the host at the seam the call is made through, outside the app action's one reading (Execution Contract Logic confinement 19), from the issue of one call of the need's bond kind, an owed call (Term owed call) included, to the call's answer, the wait of an acquire while the key is held not counted against the call timeout, an acquire being allowed the call timeout plus the lock wait timeout: one setting of the needing atom for each of its needs, the need named as a bond instance names it (Term bond instance), of the app for an app page need, default 1 second, which the deployment overrides at the seam and which is read at the start of the needing atom's instance, at the build of the app (Term build) for an app page need, and holds until the next start or build (Execution Contract Logic confinement 17, the build standing in an app page need's start), every call of the need's bond kind being measured against that one reading, whoever issues the call. A needing atom that names the bound its own way, such as Durable Intent's pause bound, names that value as the default of its one setting, which the deployment overrides at the seam, and no needing atom owes a declaration of the bound.
 
-Term no answer: a call of a need's bond kind, or a confirm of Key 33 (its call timeout that of the key need whose pairs name the child row), that returns neither the call's answers nor a refusal within the call timeout, plus the lock wait timeout for an acquire, or whose answer is lost (Execution Contract Error model 1), or that returns an answer or a refusal that the arms of the need leave out, where the need names arms, a partial failure excepted (Term closed list, Term partial failure). It stands from the first instant past the call timeout, plus the lock wait timeout for an acquire, a lost answer's included, and for such an answer or refusal from the instant it reaches the call's caller, the app for an owed call (Term owed call) and for a confirm of Key 33, and the needing atom for every other call; an answer or a refusal that reaches the call's caller later changes nothing: the call stays no answer, and the answer or refusal is read as the answer of no call.
+Term no answer: a call of a need's bond kind, an outcome call (Term outcome call) excepted, or a confirm of Key 33 (its call timeout that of the key need whose pairs name the child row), that returns neither the call's answers nor a refusal within the call timeout, plus the lock wait timeout for an acquire, or whose answer is lost (Execution Contract Error model 1), or that returns an answer or a refusal that the arms of the need leave out, where the need names arms, a partial failure excepted (Term closed list, Term partial failure). It stands from the first instant past the call timeout, plus the lock wait timeout for an acquire, a lost answer's included, and for such an answer or refusal from the instant it reaches the call's caller, the app for an owed call (Term owed call) and for a confirm of Key 33, the host for a seal call (seal 2), and the needing atom for every other call; an answer or a refusal that reaches the call's caller later changes nothing: the call stays no answer, and the answer or refusal is read as the answer of no call.
 
-Term owed call: a call of a need's bond kind that the app makes for another call, the owing call, and no step of an atom makes: the referential integrity check, owed by the call of an action of the needing atom that takes a key, a take by a need's on end action of the deleted parent key the on end call carries excepted (Term referential integrity check); the on end call, owed by the call of an action the parent key's ends names that ends a value (Term on end call); and the follow-up call, owed by the call of the followed action that answers an answer the parent key names (Term follow-up call). A referential integrity check is made before the owing call's write commits or, for a take, before the owing call reads or acts on the record that carries the key, an on end call and a follow-up call immediately after the owing call answers and before the next call of the owing call's app action's own flow, or before the app action answers where no call of that flow follows. Where one owing call owes calls of atom instances, the app makes them instance by instance in the order it lists the atom instances, all the calls owed to one instance before any call owed to the next, and the app makes every call an owed call itself owes, those calls' own owed calls included, right after that owed call answers and before the next call owed by its owing call.
+Term owed call: a call of a need's bond kind that the app makes for another call, the owing call, and no step of an atom makes: the referential integrity check, owed by the call of an action of the needing atom that takes a key (Term referential integrity check); the on end call, owed by the call of an action the parent key's ends names that ends a value (Term on end call); and the follow-up call, owed by the call of the followed action that answers an answer the parent key names (Term follow-up call). A referential integrity check is made before the owing call is made, whether the owing call is a call of the app action's own flow or an owed call, so before the owing call writes, reads or acts on the record that carries the key; an on end call and a follow-up call are made after the owing call answers and before the next call of the owing call's app action's own flow, or before the app action answers where no call of that flow follows, a referential integrity check and a confirm of Key 33 that the call owes made before it. The app makes the referential integrity checks and the confirms of Key 33 that one owing call owes in this order: every check ahead of every confirm, and each kind in the order the owing action's signature lists the inputs that carry the keys, the keys one input carries in code-point order of their values (Execution Contract Logic confinement 10). The app decides from the call's inputs, and the declared types and caps of the owing action's inputs, before it makes the first of them, whether a refusal of a blank or malformed input applies to the owing call (Execution Contract Input 1, Input 8), and where one applies the app action answers the first such refusal the owing action's refuses line lists (Execution Contract Refusal 1) and makes none of them. The first of them that finds no record, finds the child row without the key or answers no answer is the last one made: the app action answers as Key 24, Key 34 or Bond 20 says, and the owing call, which is then not made, owes no other. Where one owing call owes on end calls or follow-up calls of atom instances, the app makes them instance by instance in the order it lists the atom instances, all the calls owed to one instance before any call owed to the next, and the app makes every call other than a referential integrity check that an owed call itself owes, those calls' own owed calls included, after that owed call answers and before the next call owed by its owing call.
 
 Term deployment action: a run of calls that the app's page names as one action of the deployment, in one transaction, which every rule on this page that names an app action reads as an app action, and which takes the one clock reading and reads the commits made before it that Execution Contract Logic confinement 19 and Logic confinement 25 give an app action, the page's rule naming it standing for its row (Follow-up 8).
 
@@ -138,270 +139,18 @@ Bond 11: A need of an atom read alone, outside any app, MAY meet no offer, no ca
 Bond 12: IF a need of one of the app's atoms is an ambiguous need THEN EXACTLY ONE instance of the atom whose offer the need's bond instance names MUST serve the need.
 Bond 13: An app's page MUST NOT carry an offer line.
 Bond 14: A bond instance MUST name EXACTLY ONE need and EXACTLY ONE offer, each in the form of Term bond instance.
-Bond 15: IF a run of an action an offer names under ends or under after, or of an action of the needing atom that writes or appends under the need, takes place outside every app action of the app (a deployment action is one, Term deployment action), alone or as a scheduled leg, THEN the app MUST make no owed call (Term owed call) for that run, and the needing atom's rules own what the needing atom's writes and appends under the need come to, a call of the need's bond kind that answers no answer included, and what the needing atom's records then read for that run (Bond 5, Bond 11).
+Bond 15: IF a run of an action an offer names under ends or under after, or of an action of the needing atom that writes or appends under the need, takes place outside every app action of the app (Term deployment action), alone or as a scheduled leg, THEN the app MUST make no owed call (Term owed call) for that run, and the needing atom's rules own what the needing atom's writes and appends under the need come to, a call of the need's bond kind that answers no answer included, and what the needing atom's records then read for that run (Bond 5, Bond 11).
 Bond 16: An atom MUST NOT declare two need lines of one bond kind that agree on EVERY field of the bond kind.
 Bond 17: An atom MUST NOT make two offer lines of one bond kind that agree on EVERY field of the bond kind.
 Bond 18: A need line MUST NOT leave blank a field that is no optional field of the need's bond kind (Term optional field).
 Bond 19: An offer line MUST NOT leave blank a field that is no optional field of the offer's bond kind (Term optional field).
-Bond 20: IF a lock call, a journal call, a permission check, a referential integrity check, an on end call, a follow-up call or a confirm of Key 33 answers no answer (Term no answer) AND the call is made in an app action AND no rule of the needing atom names an answer for the call's no answer THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
-Bond 21: The app MUST make EVERY owed call in the app action in which the owed call's owing call is made AND in the transaction of that app action (Execution Contract Database 1).
-Bond 22: IF a need names calls, arms or actions (Term closed list) THEN (a) the app MUST make for the need, other than an outcome need or a seal need, no call the need's calls leave out, AND the host MUST make for a seal need no seal call the need's calls leave out (seal 2), a call a rule obliges excepted, whether or not the need's calls name the call (Key 3, Key 22, Follow-up 1) AND (b) the app MUST gate through the need no action the need's actions leave out AND (c) the needing atom, where the need names arms (a lock, a journal, a permission and a seal need name arms, Bond 18; the other needs name none), MUST read an answer the need's arms leave out, a refusal included, a partial failure excepted (Term partial failure), as no answer (Term no answer) AND (d) an outcome need MUST leave no case of a call the need's calls do not name.
+Bond 20: IF a lock call, a journal call other than a journal read the host makes for a seal call (journal 15), a permission check, an owed call (Term owed call) or a confirm of Key 33 answers no answer (Term no answer) AND the call is made in an app action AND no rule of the needing atom names an answer for the call's no answer THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
+Bond 21: The app MUST make EVERY owed call and EVERY confirm of Key 33 in the app action in which the owed call's owing call is made AND in the transaction of that app action (Execution Contract Database 1).
+Bond 22: IF a need names calls, arms or actions (Term closed list) THEN (a) the app MUST make for the need, other than an outcome need or a seal need, no call the need's calls leave out, AND the host MUST make for a seal need no seal call the need's calls leave out (seal 2), a call a rule obliges excepted, whether or not the need's calls name the call (Key 3, Key 22, Key 33, Follow-up 1) AND (b) the app MUST gate through the need no action the need's actions leave out AND (c) the needing atom, where the need names arms (a lock, a journal, a permission and a seal need name arms, Bond 18; the other needs name none), MUST read an answer the need's arms leave out, a refusal included, a partial failure excepted (Term partial failure), as no answer (Term no answer) AND (d) an outcome need MUST leave no case of a call the need's calls do not name.
 Bond 23: An app's page MUST NOT carry a need of a bond kind other than permission, journal and seal (Term app page need).
 ```
 
-The referential integrity check, the on end call and the follow-up call are owed calls, which no step of the needing atom makes, so no rule of the needing atom names an answer for them and Bond 20 states the app action's answer; the confirm of Key 33 is the app's read, so Bond 20 states the answer of its no answer the same way. A lock, a journal and a permission call are made as the needing atom's rules call for them, so those rules may name another answer first. A seal call is the host's, made at the needing atom's seam (seal 2), and seal 4 states its answer where no rule of the needing atom names one. What else a no answer stops is each kind's own: lock 2 and lock 4 for a lock call, permission 5 for a permission check.
-
-## Lock
-
-Term lock: one holder at a time over a key of one atom instance (Term atom instance), each holder's hold of it a lease (Term lease).
-
-Term lock need fields: key, the value the needing atom acquires the lock on, no foreign key's key; holder, the value its acquire names; span, how long its acquire asks for; calls, the lock calls the app makes for it (Term closed list); arms, the lock's answers it reads (Term closed list), a partial failure none of them (Term partial failure); writes, the records it writes under the lock.
-
-Term lock offer fields: key, the keys the lock is given over; holder, the holders an acquire may name; span, the length an acquire may ask for; calls, the lock calls offered; arms, every answer each of those calls gives, named per call.
-
-Term acquire: the lock call that asks for the lock on a key, for a holder and a span, and waits while the key is held, by the asking holder too.
-
-Term try_acquire: the lock call that asks for the lock without waiting, and gives no lease while the key is held, by the asking holder too.
-
-Term time left: the lock call that answers how much of a holder's lease is left, or none, an answer of none reading no lease as left from that answer until a later call answers one as left (lock 1), unless a call's no answer for the holder, a time left's included, has come since, which holds that reading until a call answers a new lease given to the holder (lock 2).
-
-Term lease: a holder's hold of the lock on a key, from the acquire or try_acquire that gives it until the holder releases the lock or the lease expiry passes.
-
-Term release: the lock call that ends the asking holder's lease.
-
-Term lease expiry: the instant past which a lease does not hold unless the holder releases the lock first: the instant the offering host gives the lease, on the offering host's clock (lock 3), an answer from a clock of its own that Execution Contract Logic confinement 19 leaves the host's: (its own reading at the giving + the span the acquire or the try_acquire asks for), and not the app action's one reading, which the giving follows by the acquire's wait, at the longest the offer states (lock 5).
-
-Term lock wait timeout: the longest wait the offering atom's rules give an acquire, which lock 5 has the offer state as a length.
-
-```
-lock 1: An action of the needing atom MUST write a record a lock need names under writes ONLY IF a call the need names under calls, made in the app action that makes the write, answered the holder's lease on the need's key as left before the write, as the offering atom's rules say, a write in a run Bond 15 names excepted.
-lock 2: IF an acquire, a try_acquire, a time left or a release on a lock for a holder answers no answer THEN the needing atom MUST NOT read any of the holder's lease as left, from the answer of a time left as from any other call's, BEFORE a call answers a new lease given to the holder (Term no answer).
-lock 3: A needing atom MUST NOT read a lease expiry or a span on the lock from a clock other than the offering host's (Execution Contract Logic confinement 7, Logic confinement 19).
-lock 4: IF a lock call for a holder answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a call answers a new lease given to the holder, a write in a run Bond 15 names excepted.
-lock 5: An offer MUST state, in the rules of the atom that makes the offer, when a holder reads a lease as left AND the longest wait the offer gives an acquire, as a length.
-lock 7: An offer MUST NOT read a lease as left, or a lease expiry as passed, from a clock other than the offering host's, the host's own reading at the call, which Execution Contract Logic confinement 19 leaves the host's (Term lease expiry, lock 3).
-```
-
-## Key
-
-Term foreign key: a value one atom's records carry that another atom's records are paired on.
-
-Term key need fields: key, the value the needing atom pairs on; pairs, the records it pairs on the key; on end, the one action of the needing atom's own that the app calls when an action the parent key's ends names ends a value the need pairs on, where the need names one.
-
-Term key offer fields: key, the value the offering atom mints; carried by, the offering atom's own records that carry the value; ends, the offering atom's own actions that end the record a value names, every such action but one Key 31 bars, where the atom has any such action Key 31 does not bar, each taking that value as an input or answering it; calls, the offering atom's existence check.
-
-Term deleted parent key: the value whose record an action an offer's ends names ends; from that end, no record of the offering atom carries it (Key 21, Key 24, Term existence check).
-
-Term on end call: the app's call of a need's on end action for one deleted parent key, an owed call (Term owed call), owed by the call of the ending action.
-
-Term existence check: the offering atom's own read that answers, for one value, whether a record of the offering atom that the offer names under carried by carries it; a key offer names it under calls.
-
-Term foreign key value: a key value a call of an app action carries, or an action of the needing atom takes, naming a record of the offering atom.
-
-Term child row: a record of an atom that a key need names under pairs (Key 1), named by the id a call of the atom's action carries beside a key value (Key 33, Key 34).
-
-Term referential integrity check: the app's read of a foreign key value through the offering atom's existence check (Term existence check), one for each take of the value by an action of the needing atom, a take by a need's on end action of the deleted parent key the on end call carries excepted, an owed call (Term owed call).
-
-Term surrogate key: the value an atom mints for one of its records when the record is made, the host supplying it at the atom's seam (Key 15), naming that record alone.
-
-Term junction row: a record whose only identity is the ids of the records it joins, as an entry joining a list id and an item id.
-
-Term extension row: a record that extends exactly one record of another atom, one to one.
-
-Term serialized: of an atom's actions on the atom's records, that no action makes or changes a second record of the atom's own.
-
-```
-Key 1: EVERY record a key need names under pairs MUST carry the key the parent key mints, the value the write put on the record (Key 21), a write in a run Bond 15 names excepted: a record paired on a value that has since ended still carries the value, until a write puts another key on the record (Key 21), and the need's on end action, where the need names one, finds the record that carries the deleted parent key (Key 5).
-Key 2: IF two atoms of an app, the instances of one atom being one atom (Term atom instance), offer keys that match (Term matches), whether or not a need meets the offers (Key 10), AND no ambiguous need the app writes a bond instance for (Bond 7) meets both offers, THEN the app's build MUST fail.
-Key 3: IF an action the parent key's ends names ends a value the need pairs on in an app action AND the need names an on end action THEN the app MUST make the need's on end call once, with the deleted parent key as the on end action's one input (Bond 21).
-Key 4: An app MUST NOT write a line for an on end call, the bond instance of an ambiguous need excepted (Bond 4, Bond 7).
-Key 5: An on end action MUST find the records the need names under pairs that carry the deleted parent key in the needing atom's own state.
-Key 6: An app MUST NOT read an atom's records to make an on end call (Key 3).
-Key 7: IF the needing atom holds no record paired on the deleted parent key THEN the on end action MUST answer what the on end action's answers line names AND MUST NOT write.
-Key 8: IF an on end call refuses THEN the ending action MUST commit nothing.
-Key 9: IF an atom's actions on the atom's records are serialized THEN the atom MUST mint an id for EVERY record the atom makes, in the action that makes the record, a junction row and an extension row excepted (Key 11).
-Key 10: An atom that mints an id MUST offer the surrogate key as a key from the atom's first version, whether or not a need meets the offer.
-Key 11: An atom MUST NOT mint an id for a junction row or for an extension row.
-Key 12: A junction row MUST carry the ids the junction row joins as the junction row's name.
-Key 13: An extension row MUST carry the id of the record the extension row extends.
-Key 14: An atom MUST NOT offer an id the atom carries and does not mint.
-Key 15: The host MUST supply EVERY surrogate key at the atom's seam, fresh and opaque.
-Key 16: An atom MUST NOT reuse a surrogate key.
-Key 17: EVERY surrogate key's word MUST name the record the surrogate key names, followed by "id".
-Key 18: EVERY surrogate key's word MUST stand in the shared vocabulary.
-Key 19: An action MUST NOT take an id as the action's authority to act.
-Key 20: An atom MUST NOT use a name, an email address or a token digest as a record's id.
-Key 21: An action of the needing atom MUST take a key ONLY IF a record of the offering atom carries that key at that call, a call in a run Bond 15 names and a take by a need's on end action of the deleted parent key the on end call carries excepted.
-Key 22: The app MUST make the referential integrity check for EVERY take of a foreign key value, inside the transaction of the app action, through the offering atom's existence check (Term existence check), a take in a run Bond 15 names and a take by a need's on end action of the deleted parent key the on end call carries excepted.
-Key 23: The needing atom MUST NOT call the offering atom.
-Key 24: IF the referential integrity check finds no record carrying the foreign key value THEN the app action MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
-Key 25: The app action MUST NOT answer storage-failure for a foreign key value no record carries (Execution Contract Refusal 3).
-Key 26: EVERY key offer MUST name the offering atom's existence check under calls.
-Key 27: An atom MUST declare a key need for EVERY reference the atom holds to a record another atom keeps.
-Key 29: IF two key needs of one atom each name an on end action THEN the two key needs MUST NOT name one record under pairs.
-Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
-Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the app MUST make the instance's on end calls in code-point order of the deleted parent keys (Execution Contract Logic confinement 10), and the records those calls leave, up to the ids the host supplies (Key 15), MUST NOT depend on any other order.
-Key 33: IF an app action calls an atom's action with a key value AND the id of a child row THEN the app MUST confirm, through a declared read of that atom and with no step of the app action other than another confirm of this rule between the confirm and that atom call, that the child row carries that key value, a key value that atom action writes onto the child row excepted.
-Key 34: IF the child row does not carry the key value THEN the app action MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
-```
-
-A foreign key is a foreign key: it is checked on write and acted on at delete. The write half is the referential integrity check (Key 21 to 26 and Bond 20), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction). Key 31 bars the two irreversible actions of Execution Contract Undo 1 that a refused on end call cannot roll back, shredding and handing a value outside the deployment; an action that erases or purges is not barred, since the ending action's transaction rolls it back (Key 8; Execution Contract Database 1, Database 5). A refusal of an on end call commits nothing (Key 8), and the app action answers it as the Execution Contract lands a constituent's refusal (Execution Contract Partial failure 1 to Partial failure 3).
-
-Every key starts on the atom that mints it: as every table of a good database has a key from its first row, and any key can be referenced without the referenced table opting in, an atom that mints offers its records' id before any need meets it (Key 10), and an atom added later needs it without the offering atom changing. The host mints the id at the seam, as it injects now, so the atom's actions stay pure (Key 15). An id grants nothing (Key 19): a token, a permission or a credential grants, and each is its own atom's.
-
-## Journal
-
-Why a kind: an atom that appends its records to a store it never changes and reads them back in order cannot say so with a lock or a key (their rows, under *What it is*), so journal is written.
-
-Term journal: records an atom appends, which the offer keeps, and which the atom reads back by range. The bond kind has two calls and no more, append and read by range; the offer's keeping of the records is its own (journal 1).
-
-Term journal need fields: records, the records the needing atom appends; calls, the journal calls the app makes for it (Term closed list); arms, the journal's answers it reads (Term closed list), a partial failure none of them (Term partial failure); keep, how long it needs each record it appends kept, where it needs a keeping period the offer's keep does not already give, a need that names none taking the offer's keep; tamper, how it needs a change to a kept record to show, where it needs the change to show; stream, the stream it appends to and reads from, where it names one.
-
-Term journal offer fields: calls, the journal calls offered; arms, every answer each of those calls gives, named per call; keep, how long the offer keeps a record: a length, or the type duration where the offer keeps each record for the keep of the needs it serves (journal 1), such an offer meeting a need of any keep (Bond 2, journal 9), and, for a need that names no keep, as long as the offer's own rules say; tamper, how a change to a kept record shows: a word of the shared vocabulary other than `sealed`, or the type opaque, of which `sealed` is a word (Term sealed in the shared vocabulary), the offer naming the type opaque where it shows no change of its own and the app shows the change a need names (journal 11, journal 14); order, the append order a read by range answers in, the one word naming it for every stream the offer keeps.
-
-Term append: the journal call that adds one record at the end of a stream and answers the record's place in the stream's order.
-
-Term read: the journal call that answers the records the offer keeps whose places lie in a range of one stream's order, in that order. A read of one record is a read of the range that holds the record's place and no other: the place an append answered names the record, and no call of its own looks a record up by that place.
-
-Term stream: records an offer keeps in one order, the append order the offer names under order, one for each need the offer serves that names no stream and one for each stream a need names, the needs that name one stream sharing it (journal 8).
-
-Term place: a record's position in its stream's order.
-
-Term max payload size: the bound an offer sets on the size of one record an append admits, where the offer sets one, such as Event Log's Term max payload size, a cap with a default; the host holds it as Execution Contract Input 2 holds a cap, with the default the rules of the atom that makes the offer state, and an append of a record over the cap the host holds is refused as the offer's own rules say.
-
-```
-journal 1: An offer MUST keep EVERY record an append answered a place for in a call whose write committed (Execution Contract Database 1), unchanged, for the keep of EVERY need the offer serves that appends to the record's stream, the longest keep of those needs where the keeps differ.
-journal 2: A read MUST answer EVERY record the offer keeps whose place lies in the range AND EVERY record an earlier append of the read's own app action answered a place for whose place lies in the range, before that action's transaction commits (Execution Contract Logic confinement 25), the journal reads made for the read of the latest checkpoint, and the read of a run outside every app action that journal 15 gives a commit, excepted (journal 15), AND no other record, in the stream's order.
-journal 3: IF a read is issued after an append answered AND the read's range holds the appended record's place AND the offer keeps the appended record THEN the read MUST answer the appended record, a read journal 15 holds to a commit excepted.
-journal 4: A needing atom MUST read a range ONLY within one stream's order.
-journal 5: A journal need MUST NOT ask for a record by the record's content AND MUST NOT ask to be told of a record appended later.
-journal 6: An atom that needs a keeping period other than the offer's keep MUST state the period as the keep of the atom's need.
-journal 7: IF a record is wanted by the place an append answered THEN the read MUST name the range whose first place and last place are that place.
-journal 8: An offer MUST keep the records of EVERY need the offer serves in a stream of the need's own, unless the need names a stream.
-journal 9: IF a need and an offer each name a length under keep AND the need's keep EXCEEDS the offer's keep THEN the need MUST NOT meet the offer.
-journal 10: IF an offer sets a max payload size THEN the host MUST hold a max payload size AND the offer MUST refuse an append of a record whose size EXCEEDS the max payload size the host holds (Term max payload size), as the offer's own rules say.
-journal 11: IF a journal need names a tamper other than `sealed` AND the offer that serves the need names the type opaque under tamper THEN the app MUST show, at each read (Term read) that answers a record the need appends, any change to EVERY record the read answers that the need appends, as the need names under tamper.
-journal 13: A record's place MUST stay the place the record's append answered for as long as the offer keeps the record, the drop of another record changing no place.
-journal 14: IF a journal need names `sealed` under tamper AND the offer that serves the need names the type opaque under tamper THEN the app MUST show, at each read (Term read) that answers a record the need appends, any change to EVERY record the read answers that the need appends and whose place, in the stream the offer keeps the record in, does not exceed the highest place the read of the latest checkpoint of the seal offer that serves the needing atom's seal need (the one seal 5 requires for the journal need) answers in the call of the needing atom's action that makes the read (seal 2, seal 3), AND to no other record, and to no record where that read of the latest checkpoint answers none or, where a rule of the needing atom names an answer for the no answer of the read of the latest checkpoint (seal 4), answers no answer (Term no answer).
-journal 15: IF a journal need names `sealed` under tamper AND the offer that serves the need names the type opaque under tamper THEN EVERY action of the needing atom that makes a read (Term read) that answers a record the need appends MUST name, in the action's rules, the read of the latest checkpoint of the seal need seal 5 asks for the journal need (seal 2). The host MUST make that read of the latest checkpoint apart from the app action's transaction (seal 2), with EVERY journal read the host makes for that read of the latest checkpoint answering the records as the records stood at the commit made before the app action's one reading that Execution Contract Logic confinement 25 gives the action's reads or, where the run takes place outside every app action (Bond 15), at the commit made before the call of the needing atom's action that makes the read began, without the writes of the action's earlier atom calls that rule adds, a commit already made (Execution Contract Database 5, Order 1), so the read of the latest checkpoint reads no write that has not committed and none of the app action's own earlier writes, and the highest place journal 14 reads is the one that commit stands at (seal 3). Where the run takes place outside every app action (Bond 15), the read of the needing atom's action that makes the read MUST answer the records as the records stood at that same commit, so the read answers no record the read of the latest checkpoint did not read.
-```
-
-## Permission
-
-Why a kind: a pattern that gates an action on a standing it does not own, a standing given and taken back with no redeploy, cannot say so with a lock, a key or a journal (their rows, under *What it is*), so permission is written.
-
-Term permission: a subject's standing to take an action of one scope, asked of the atom that holds the standings and answered permitted or denied. The kind has one verb and no more: permitted.
-
-Term permission need fields: subject, the party that calls the gated action; scope, the type of the action scopes its permission checks ask for; actions, the app's actions the need gates (Term closed list), a per-action field (Term per-action field) naming for each action the scopes its permission checks ask for, in the order the checks are asked, each a word of the type the need names under scope; calls, the permission calls the app makes for it (Term closed list); arms, the permission's answers it reads (Term closed list), a partial failure none of them (Term partial failure).
-
-Term permission offer fields: subject, the subjects a permission check may be asked for; scope, the action scopes a permission check may be asked for; calls, the permission calls offered; arms, every answer each of those calls gives, named per call.
-
-Term permitted: the permission call that asks whether the subject holds the scope, in force as the offer's own rules say.
-
-Term gated action: an action a permission need names under actions.
-
-Term permission check: one permitted call, asked for one gated action under one scope.
-
-Term known caller: of a call of a gated action, the one actor id the app page's Term caller gives the call from the business caller the seam authenticates (Execution Contract Logic confinement 14), one actor id for one business caller, ahead of every permission check; a call to which that Term gives none has no known caller.
-
-A permission need stands on an app's page alone (permission 7), for an action the app gates before it calls an atom's action. An atom's gate on its own call is its admission check, a rule of its offer, the answer it lacks being an input the call takes (Direction 4). An app's gate is no admission check: the app's page offers nothing (Bond 13), so its need's edges run from the page to the offering atoms and none runs to the page (Direction 1). The answer a call gets where a permission check answers denied, and where the call has no known caller, is the app's own, written in its answers (permission 2, permission 6).
-
-```
-permission 1: An offer MUST answer permitted ONLY IF the offer's records hold the check's subject with the check's scope in force.
-permission 2: A needing atom MUST ask, ahead of EVERY call of a gated action that has a known caller, a permission check for each scope the action is gated on, one at a time in the order the need's actions field names the scopes, AND MUST ask no further check of the call after a permission check answers anything but permitted AND MUST NOT take the action where a permission check answers denied.
-permission 3: A needing atom MUST ask a permission check with, as the subject, the known caller of the call the check is asked for.
-permission 4: A needing atom MUST NOT read a permission check's answer for a later call of the action AND MUST NOT read one check's answer under a second scope.
-permission 5: IF a permission check answers no answer THEN the needing atom MUST NOT take the action the check was asked for.
-permission 6: A needing atom MUST NOT take a call of a gated action that has no known caller.
-permission 7: A permission need MUST stand on an app's page AND MUST NOT stand on an atom's page.
-permission 8: An app whose page carries a permission need MUST declare Term caller on the page.
-permission 10: An offer MUST answer denied where the offer's records do not hold the check's subject with the check's scope in force.
-```
-
-## Follow-up
-
-Why a kind: an app action in which one atom's action, answering, is followed by another atom's action fed from that answer cannot say so with the kinds before it (their rows, under *What it is*; the to-do app's glue line accept grants is the case). A key need's on end comes nearest, a call the app makes in another action's transaction (Key 3 to Key 8), but it runs only when an action ends a value and takes that value alone. So follow-up is written. Its fields first named a subject and a scope; the unit `composition: Login dissolved, the first dissolve` gave it the values the runs action takes instead, since Session's Issue, following Credential's Verify, takes an actor id and a credential id and no scope.
-
-Term follow-up: an action of one atom that the app calls after an action of another atom answers a named answer, in the same app action and the same transaction, fed from that answer.
-
-Term follow-up need fields: runs, the one action of the needing atom's own that the app calls as the follow-up; takes, the values the runs action takes from the followed answer as its first inputs, in the order of those inputs with no place left blank between them, blank as a whole where the runs action takes no value from it (Follow-up 8).
-
-Term follow-up offer fields: after, the one action of the offering atom's own whose answer can be followed; answering, the answers of that action a follow-up follows, the arms of its answers line (Closed vocabulary 25); carries, the values each of those answers carries, in the order the answer carries them, blank where every answer named under answering carries no value.
-
-Term followed action: the action a follow-up offer names under after.
-
-Term follow-up call: the app's call of a need's runs action for one answer of the followed action that the parent key names under answering, an owed call (Term owed call), owed by the call of the followed action.
-
-```
-Follow-up 1: IF a followed action answers in an app action an answer the parent key names under answering THEN the app MUST make the follow-up call once (Bond 21).
-Follow-up 2: The app MUST take EVERY value the need names under takes from the followed action's answer, the value in each place of the need's takes from the value in the same place of the answer.
-Follow-up 3: An app MUST NOT write a line for a follow-up call, the bond instance of an ambiguous need excepted (Bond 4, Bond 7).
-Follow-up 4: An app MUST NOT read an atom's records to make a follow-up call (Follow-up 2, Follow-up 8).
-Follow-up 5: IF a follow-up call refuses THEN the followed action MUST commit nothing.
-Follow-up 6: IF a follow-up need meets no offer of the app's atoms THEN the app MUST make no follow-up call for the need.
-Follow-up 7: A follow-up offer MUST name under answering ONLY answers the action the offer names under after gives AND EVERY one of those answers MUST carry, in order, one value of EVERY word the offer names under carries AND no other value.
-Follow-up 8: IF the runs action takes an input for which the need names no value under takes THEN the app MUST supply that input from the app's own action AND the app's Actions table MUST name the value.
-Follow-up 9: A follow-up offer MUST NOT name under after an action Execution Contract Undo 1 makes irreversible.
-Follow-up 11: IF a follow-up call and a second follow-up call of one atom instance, or a follow-up call and an on end call of one atom instance, or two on end calls of one atom instance for one deleted parent key, can be owed after one call of one action answers THEN the app's build MUST fail (Key 3, Follow-up 1).
-```
-
-The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of atom instances meet one offer, the app makes all the calls (Follow-up 1) in the order Term owed call gives: no instance reads another's records and each keeps records of its own (Term atom instance), so the order shows in a stream their journal needs share (journal 8), a refusal of any undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Partial failure 1 to Partial failure 3). Two calls of one atom instance that one answered call can owe, whether a follow-up call and a second follow-up call, a follow-up call and an on end call, or two on end calls for one deleted parent key, fail the build (Follow-up 11), whether one offer serves the two needs or two offers name one action: their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A call that ends several values owes an on end call for each (Key 3), and one instance taking several of them after that call fails no build, the calls leaving the same records, up to the ids the host supplies, in every order (Key 32). A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires. Follow-up 9 bars every action Execution Contract Undo 1 makes irreversible, an erasure and a purge included, where Key 31 bars the shred and the hand-off alone: the unit `bonds: no follow-up after an action that cannot be undone` (2026-11-29) took Follow-up 9 as written, and Key 31 was written the narrower after it.
-
-## Outcome
-
-Why a kind: a render atom that shows what every call of an app comes to, but for one case it cannot know how to show, cannot say with the kinds before it that it leaves that case to another atom (their rows, under *What it is*; Dropped Connection is the case). The case is a call that gets no answer, which may have landed all the same (Execution Contract Error model 1), and the render keeps no records; what the case asks is a showing on the needing atom's pages, not an action. So outcome is written.
-
-Term outcome: the showing, on the needing atom's pages, of one case of a call that the needing atom leaves to another atom: the needing atom gives the case room, and the offering atom says what stands in it.
-
-Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves, each named by the kind of call it is, action or read (Term closed list); places, the one or more areas on its pages it gives the case, an area of a page and not Term place; row, the row of the app's message table (Contact Layer Term message table) naming the case's message, named where the needing atom's own rules name it, as the outcome atom names the no answer row, and blank where they name none, the app then taking the message from the row of the table that names the case's message (Outcome 9) where the need names none or names a row the table has not and the table has a row that names the case's message, or wording it as its copy of Contact Layer words a message where the table has none for the need's case, read only where the need meets no offer (Outcome 3).
-
-Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows, each named by the kind of call it is, action or read; places, the areas of a needing atom's pages it shows the case in (Term outcome), an area of a page and not Term place; controls, the controls it puts in those places, where it puts any.
-
-Term outcome call: a call made from the needing atom's pages that a need names under calls by its kind and that comes to the case the need names under case.
-
-Term render: the app's render, the pure function from projected state to the page that the section titled `UI projection contract` in `execution-contract.md` writes as `UI = render(Q(state))`.
-
-```
-Outcome 1: IF an outcome need meets an offer of the app's atoms THEN the render MUST show EVERY outcome call as the rules of the atom whose offer serves the need say, in the places the need names under places, worded as the app's copy of Contact Layer words a message (Term render).
-Outcome 2: The render MUST show an outcome call's case ONLY in a place an outcome need that names the call and the case names under places.
-Outcome 3: IF an outcome need meets no offer of the app's atoms THEN the app MUST declare on the app's page what an outcome call shows, in the places the need names under places that no outcome need of the same atom that meets an offer of the app's atoms names under places for the same case and calls, worded as the app's copy of Contact Layer words a message (Term render), the message the need's row names where the need names a row the table has (Term outcome need fields), the message Outcome 9 words where the need names no row the table has, and the message the render words from what the app's page declares where neither of those names one (Term render).
-Outcome 4: A control an outcome offer names under controls MUST call ONLY a read of the app.
-Outcome 5: An outcome offer MUST NOT keep anything on the device but the view state of the page the render shows.
-Outcome 6: A needing atom's rules MUST NOT say what the render shows for an outcome call, except as what the app declares where the need meets no offer of the app's atoms (Outcome 3).
-Outcome 7: An outcome need MAY meet an outcome offer ONLY IF the need's case and the offer's case name one word AND EVERY place the need names under places IS IN the offer's places.
-Outcome 8: The render MUST NOT show an outcome offer's case for a call that is no outcome call of a need the offer serves (Term parent key).
-Outcome 9: IF an outcome need meets no offer of the app's atoms AND the need names no row the table has AND the app's message table has a row that names the case's message, which the table holds once (Contact Layer Message 20, Message 24) THEN the app's page MUST word the message of the case as that row's message (Outcome 3).
-```
-
-The view state is the render's own (the section titled `UI projection contract` in `execution-contract.md`). The offering atom never learns which atom needs it: it names its own case, calls, places and controls, the needing atom names the case it leaves, and the app writes nothing where one offer meets the need (Bond 8). A control in the case's places calls a read and never an action (Outcome 4), so the offering atom cannot send what the needing atom's page holds.
-
-## Seal
-
-Why a kind: an atom that has another atom cut a proof over a record set it chose, and then reads how far that atom's proofs reach, cannot say so with the kinds before it (their rows, under *What it is*; the Sealer draft is the case). A follow-up cannot carry it: a scheduled leg owes no follow-up call (Bond 15). A lock holds a key for a span and makes no call apart from the app action's transaction (lock 1, seal 2), a key answers only whether a record carries a value, a permission answers permitted or denied, and a contract is an outside system's. A journal appends and reads and proves nothing, and an outcome shows. So seal is written, offered by an atom that cuts proofs (Tamper Evidence) and needed by an atom that decides which records a proof covers and when (the Sealer draft).
-
-Term seal: the two calls the host makes of the offering atom for a needing atom (seal 2), a request for a checkpoint and a read of the latest checkpoint, over records the offering atom proves unchanged and the needing atom names. The bond kind has two calls and no more.
-
-Term seal call: a request for a checkpoint or a read of the latest checkpoint.
-
-Term checkpoint: one proof the offering atom cuts, at a request for a checkpoint, the seal call that asks for it, over one record set the needing atom names, a record set of the stream the needing atom's seal need names (Term seal need fields), or of one stream where the seal need names none, with the mechanism credential the needing atom gives, each as the rules of the action seal 2 names state it; the request answers the evidence id of the checkpoint or a refusal.
-
-Term latest checkpoint: how far the offering atom's proofs reach in one stream, which a read of the latest checkpoint, the seal call that asks for it, answers for the stream seal 3 names for the call, which the host names in the call, as a place in the reach word of the offer (Term place), or none (seal 3); the host supplies in the call the places of that stream the journal offer serving the needing atom's sealed journal need for that stream keeps, each with the record the journal offer keeps there, at the commit journal 15 names, and the call reads no other place of the journal offer's; a proof covers a place where the proof's record set holds a record at that place, whether or not the journal offer keeps that record unchanged there at that commit (journal 14), and no other place.
-
-Term seal need fields: calls, the seal calls the host makes for it at the needing atom's seam (seal 2, Term closed list); arms, the seal's answers it reads (Term closed list), a partial failure none of them (Term partial failure); reach, the word the needing atom reads the reach in, which the journal offer serving the journal need names under order (seal 5, seal 6); stream, the one stream of the sealed journal needs it is for (seal 5), named where it is for one and blank where it is for none, so an atom whose journal needs name `sealed` under tamper on two streams has exactly one seal need for each pair of a stream and a reach word the journal offers serving its needs on that stream name (seal 5, Bond 16).
-
-Term seal offer fields: calls, the seal calls offered; arms, every answer each of those calls gives, named per call; reach, the word the offering atom writes the reach in, which orders the places of one stream (Term place).
-
-```
-seal 1: A seal need MAY meet a seal offer ONLY IF the need's reach and the offer's reach name one word.
-seal 2: The host MUST make EVERY seal call the needing atom's seal need names under calls at the needing atom's seam, in a call of an action of the needing atom whose rules name the seal call (Execution Contract Logic confinement 8), each as a call of the offering atom in a transaction apart from the transaction of the needing atom's call and of the app action that makes the needing atom's call (Execution Contract Database 1), so a checkpoint whose request answered an evidence id stands whether the needing atom's call and that app action commit or refuse.
-seal 3: A seal offer's read of the latest checkpoint MUST answer, for the stream the seal need names or, where the seal need names none, the stream of the record set of the request for a checkpoint the host made for the seal need that answered an evidence id and whose commit stands highest in the order every commit has (Execution Contract Order 1, Term checkpoint), the highest place of that stream that the journal offer serving the needing atom's sealed journal need for that stream, the one that names the seal need's reach under order (seal 5, seal 7), keeps such that EVERY place of that stream that journal offer keeps at or below that place, in the seal offer's reach word, is covered by a checkpoint whose request the host made for the seal need answered an evidence id, AND MUST answer none where that journal offer keeps no such place, where the journal offers serving a sealed journal need of the needing atom for that stream that name the seal need's reach under order are not exactly one (seal 7 fails an app's build where those journal offers are more than one, and Bond 10 or seal 6 where those journal offers are none, so the answer none stands only for an atom called alone), or where the seal need names no stream and no request for a checkpoint the host made for the seal need answered an evidence id.
-seal 4: IF a seal call answers no answer (Term no answer) AND no rule of the needing atom names an answer for the seal call THEN the call of the needing atom in which the host makes the seal call MUST answer state-unavailable (Execution Contract Read 3).
-seal 5: IF a journal need of an atom names sealed under tamper THEN the journal need MUST name a stream AND, where a journal offer of an app's atoms serves the journal need, the atom MUST have EXACTLY ONE seal need whose reach is the word that journal offer names under order AND whose stream is that stream AND whose calls name the read of the latest checkpoint.
-seal 6: IF a journal need of an atom in an app names sealed under tamper AND a journal offer serves the journal need AND the atom does not have EXACTLY ONE seal need whose stream is a stream the journal need names AND whose reach is the word the journal offer names under order AND whose calls name the read of the latest checkpoint THEN the app's build MUST fail.
-seal 7: IF, for one stream and one word under order, the journal offers that serve the journal needs of an atom in an app that name sealed under tamper and that stream, and name that word under order, are more than one THEN the app's build MUST fail.
-```
-
-A needing atom keeps nothing of the proofs: the reach is read at each use and the proofs are the offering atom's (seal 3). `sealed` in a journal need's tamper field names that a change to a kept record shows as journal 14 says; the seal offering atom need not be the journal offering atom.
+An owed call (Term owed call) and a confirm of Key 33 are the app's own, which no step of the needing atom makes, so no rule of the needing atom names an answer for them and Bond 20 states the app action's answer. A lock, a journal and a permission call are made as the needing atom's rules call for them, so those rules may name another answer first. A seal call is the host's, made at the needing atom's seam (seal 2), and seal 4 states its answer where no rule of the needing atom names one. What else a no answer stops is each kind's own: lock 2 and lock 4 for a lock call, permission 5 for a permission check, journal 14 for the read of the latest checkpoint. A refusal or an answer the need's arms leave out is a no answer too (Bond 22(c)), so Bond 20 states the app action's answer for it as for a timeout, whether a retry would cure it or not.
 
 ## Direction
 
@@ -420,13 +169,11 @@ Direction 1: The edges that run from a needing atom instance to EVERY atom insta
 Direction 2: IF the edges of an app form a cycle THEN the app's build MUST fail.
 Direction 3: An app's build that does not fail MUST compute the layer of EVERY atom instance and of the app's page from the needs of the layered bond kinds the atom instance or the page has ONLY.
 Direction 4: An offering atom MUST state EVERY admission check of the atom as a rule of the atom's offer AND MUST NOT declare an admission check as a need.
-Direction 5: EVERY offer that serves a need of a layered bond kind MUST stand on an atom instance whose layer lies below the layer of the needing atom instance.
-Direction 6: IF a need of a layered bond kind is served by an offer of an atom instance whose layer does not lie below the layer of the needing atom instance THEN the app's build MUST fail.
 ```
 
 ## Status
 
-`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in git (`git log -- library/bonds.hist.md`). The last round: Final Critique 49 (2026-12-27), a delta round, frozen at 64a3b7c8, two passes counted (GRID and EOS, each on claude-sonnet-5-5; Linus's pass lapsed as a warm seat, its findings triaged and not counted; the Claude reader is off): foundational count 5, cured: the referential integrity check is no owed call for the take the on end action makes of the deleted parent key, as Key 21 and Key 22 say (Term owed call, Term referential integrity check), the confirm of Key 33 answers no answer as Bond 20 states (Bond 20, Term no answer), the calls an owed call itself owes follow it before the next call its owing call owes (Term owed call), a permission check is asked for each scope in the order the need names and none after one that is not permitted (permission 2, Term permission need fields), and journal 10 refuses a record whose size exceeds the cap; refining findings cured in the round: the check reads the offering atom's existence check, child row is a Term, Term per-action field's blank-field clause has one home; the lock timeline, Term deployment action against Scheduled leg 2 and the library overlaps placed no defect; a full round is next (three delta rounds in a row each counted foundational findings).
+`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in git (`git log -- library/bonds.hist.md`). The last round: Final Critique 52 (2026-12-31), a delta round, frozen at 863b9439, three passes counted (GRID, EOS and Linus, each on claude-sonnet-5-5; the Claude reader is off): foundational count 3, cured: the app decides from the call's inputs and the declared types and caps whether a refusal of a blank or malformed input applies before it makes the first check or confirm, and answers it in not-known's place (Term owed call, Execution Contract Refusal 3), a no answer of a lock call, a time left included, bars a read of the lease as left and a write in that app action and no other, a run Bond 15 names standing in its place (lock 2, lock 4, Term time left), and a journal read the host makes for a seal call is the seal call's no answer, which seal 4 answers (Bond 20, seal 4); refining findings cured in the round: the keys one input carries are checked in code-point order (Term owed call), the host is the caller of a seal call (Term no answer), and Bond 21 reaches the confirm of Key 33; the rest placed no defect in triage.md; a delta round is next.
 
 ```
 Deleted: guard 6. Bond 20 owns it: a guard call that answers no answer, made in an app action with no rule of the needing atom naming another answer, makes that app action answer state-unavailable.
@@ -435,6 +182,8 @@ Deleted: Key 30. Bond 20 owns it: an on end call that answers no answer makes th
 Deleted: journal 12. Bond 20 owns it: a journal call that answers no answer, made in an app action with no rule of the needing atom naming another answer, makes that app action answer state-unavailable.
 Deleted: permission 9. Bond 20 owns it: a permission check that answers no answer, with no rule of the needing atom naming another answer, makes the app action that asks the check answer state-unavailable.
 Deleted: Follow-up 10. Bond 20 owns it: a follow-up call that answers no answer makes the followed action's app action answer state-unavailable.
+Deleted: Direction 5. Term layer owns it: a needing atom instance's layer is one above the highest layer of the atom instances that serve it, so every server stands below its needer.
+Deleted: Direction 6. Direction 2 owns it: with Term layer, a server never stands at or above its needer, so the build fails only on a cycle.
 ```
 
 NOTE: End of Bonds.

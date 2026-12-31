@@ -55,6 +55,7 @@ runtime_isBlank : forall (_ : grace.shared_todo_seam.Value) , bool ;
 runtime_join : forall (_ : (list) (grace.shared_todo_seam.Value)) , grace.shared_todo_seam.Value ;
 runtime_find : forall (_ : string) , forall (_ : grace.shared_todo_seam.Value) , forall (_ : grace.shared_todo_seam.Value) , grace.shared_todo_seam.Value ;
 runtime_seconds : forall (_ : Z) , grace.shared_todo_seam.Value ;
+runtime_wholeSeconds : forall (_ : Z) , grace.shared_todo_seam.Value ;
 runtime_beforeLast : forall (_ : string) , forall (_ : grace.shared_todo_seam.Value) , grace.shared_todo_seam.Value ;
 runtime_afterLast : forall (_ : string) , forall (_ : grace.shared_todo_seam.Value) , grace.shared_todo_seam.Value ;
 runtime_record : forall (_ : (list) (string)) , forall (_ : (list) (grace.shared_todo_seam.Value)) , grace.shared_todo_seam.Value ;

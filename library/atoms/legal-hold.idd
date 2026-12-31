@@ -14,14 +14,7 @@ audience: common
 
 ## What it is
 
-Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends. When a lawsuit is expected, a regulator opens an investigation, or a team must freeze evidence, someone places a hold that records who placed it, on which record, why and when, and, where one exists, the legal matter it belongs to. A hold stays in effect until someone releases it, recording who released it, why and when; a released hold can never be put back in effect, and nothing recorded about the placing or the releasing can be changed afterward, so the whole history of an obligation can be checked later from the hold records. Several holds can cover one record at once: a record wanted by both an internal investigation and a government inquiry carries two holds, and releasing one leaves the other in force. The pattern does not stop a deletion itself; it records that the obligation exists, and the system that deletes records must check for holds still in effect first. This is the mechanism behind managing the holds a lawsuit sets off, keeping the records of a data breach while it is investigated, and any setting where destroying a record during an active legal obligation exposes the organization to penalties.
-
-<details markdown="block">
-<summary>WHY</summary>
-
-When litigation is filed or reasonably anticipated, the duty to preserve arrives before anyone knows what will matter, and it overrides every retention schedule the organization has. Destroying a held record is spoliation — sanctions, an adverse inference (the jury told it may presume the destroyed record was unfavorable), sometimes the case. So the obligation itself has to be a record: what is held, who decided, why, under which matter, from when, and — when it ends — who lifted it and on what grounds. That record is this atom. It does not stop a purge; it documents an obligation a composing pattern enforces at the purge surface. It does not know what a case is. And it never merges two holds over one record, because two authorities demanding preservation of one document is two obligations, each ending on its own day.
-
-</details>
+Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends. A hold records who placed it, on which record, why, when and, where one exists, under which legal matter; it stays in effect until someone releases it, recording who, why and when, and a released hold never goes back in effect. Several holds can cover one record at once, and releasing one leaves the others in force. It does not stop a deletion itself: the system that deletes records must check for holds still in effect first. Litigation hold, preservation hold and records freeze are other names for it.
 
 ## What it keeps
 
@@ -30,7 +23,6 @@ When litigation is filed or reasonably anticipated, the duty to preserve arrives
 ```
 Identity 1: The atom MUST identify a hold by the hold id.
 Identity 2: The host MUST allocate a hold id at the atom's seam.
-Deleted: Identity 3. Execution Contract Logic confinement 3 owns it: the host injects the hold id at the seam, and the transition allocates none.
 Identity 4: The atom MUST NOT reuse a hold id within one database instance.
 Identity 5: The atom MUST NOT reassign a hold id.
 Identity 7: The atom MUST NOT identify a hold by the record reference.
@@ -51,11 +43,11 @@ State 5: An active hold MUST NOT carry a release field.
 State 8: The atom MUST NOT hold an aggregate for a record.
 ```
 
-Term hold state: active | released — the obligation in effect, or documented as ended.
+Term hold state: a hold's [State], the obligation in effect or documented as ended.
 
 Term placing actor: the opaque reference naming who placed the hold — a [Placing Actor]; the attribution anchor for the preservation decision.
 
-Term hold reason: the narrative ground the hold was placed on — a [Hold Reason].
+Term hold reason: the narrative ground the hold was placed on — a [Hold Reason], written from the [Reason] of [Place].
 
 Term placement instant: the instant the obligation was recorded — a [Placement Instant].
 
@@ -73,13 +65,10 @@ Term release field: releasing actor | release reason | release instant — every
 
 #### Hold
 
-The record this atom defines: one preservation obligation over one record, carrying its [Hold Id], [Record Reference], [Placing Actor], [Hold Reason], [Placement Instant], [Entry Instant], optional [Case Reference], [State] and, once released, [Releasing Actor], [Release Reason] and [Release Instant]. [Place] produces it and [Release] ends it; nothing recorded about its placing or its releasing changes afterward.
-
 Kind: Type
+Projection: hold
 
 #### Hold Id
-
-The opaque, immutable, system-generated identity of a hold, assigned on [Place], never reused or reassigned within the database instance. A non-empty string. The record, actor, reason, and timestamps are properties of the hold, not its identity.
 
 Kind:       Field
 Field of:   Hold
@@ -87,15 +76,11 @@ Projection: hold_id
 
 #### Record Reference
 
-The opaque reference to the record being held. Set on [Place], immutable, never validated against any storage layer. Multiple holds may name the same [Record Reference]; each is an independent hold.
-
 Kind:       Field
 Field of:   Hold
 Projection: record_ref
 
 #### Placing Actor
-
-The opaque reference to the actor placing the hold — the attribution anchor for the preservation decision. Set on [Place], immutable; empty or whitespace-only is rejected (Invariant 7).
 
 Kind:       Field
 Field of:   Hold
@@ -103,15 +88,11 @@ Projection: placed_by
 
 #### Hold Reason
 
-The required, non-empty narrative for the hold — written from the [Reason] parameter at [Place]. Set on [Place], immutable (Invariants 1 and 7). Carries the proportionality/scope explanation a court expects.
-
 Kind:       Field
 Field of:   Hold
 Projection: hold_reason
 
 #### Placement Instant
-
-The instant the placer claims the obligation began — a supplied instant (Term supplied instant), or now where the call leaves it blank (Execution Contract Logic confinement 12); must not be future. Set on [Place], immutable. The lower bound for [Release Instant] (Invariant 6) and the ordering key for [Read].
 
 Kind:       Field
 Field of:   Hold
@@ -119,15 +100,11 @@ Projection: placed_at
 
 #### Entry Instant
 
-The instant the atom stamped when it recorded the hold, from the injected now (Execution Contract Logic confinement 11). Set on [Place], immutable; no caller supplies it. A composing pattern ages and orders holds by it, where the [Placement Instant] is the placer's claim; [Read] itself orders by the [Placement Instant] (Operation 24).
-
 Kind:       Field
 Field of:   Hold
 Projection: entered_at
 
 #### Case Reference
-
-The optional opaque reference to the legal matter, investigation, or audit. Set on [Place] if supplied not blank (then immutable); a blank one is its absence, which is valid (Execution Contract Input 4). A [Case Reference] filter excludes holds without one (Execution Contract Query 3).
 
 Kind:       Field
 Field of:   Hold
@@ -135,15 +112,11 @@ Projection: case_ref
 
 #### State
 
-The hold's lifecycle state — [Active] or [Released]. Set to [Active] on [Place]; transitions once to [Released] via [Release]. Every hold is in exactly one state (Invariant 2).
-
 Kind:       Field
 Field of:   Hold
 Projection: state
 
 #### Releasing Actor
-
-The opaque reference to the actor releasing the hold. Set at [Release], immutable; present on [Released] holds only. Non-null required (Invariant 5).
 
 Kind:       Field
 Field of:   Hold
@@ -151,15 +124,11 @@ Projection: released_by
 
 #### Release Reason
 
-The required, non-empty reason for the release — written from the [Reason] parameter at [Release]. Set at [Release], immutable; present on [Released] holds only (Invariant 5).
-
 Kind:       Field
 Field of:   Hold
 Projection: release_reason
 
 #### Release Instant
-
-The instant the releaser claims the obligation ended — a supplied instant (Term supplied instant), or now where the call leaves it blank (Execution Contract Logic confinement 12); must not be future and must not precede [Placement Instant] (Invariant 6). Set at [Release], immutable; present on [Released] holds only.
 
 Kind:       Field
 Field of:   Hold
@@ -167,13 +136,9 @@ Projection: released_at
 
 #### Database Instance
 
-The named database one set of holds lives in: every hold stands under exactly one (Instance 1), no call reaches across two (Instance 3), and a [Database Name] identifies it. A deployment runs one per organization, jurisdiction or business unit.
-
 Kind: Type
 
 #### Database Name
-
-The identifier of the database instance a hold belongs to. Multiple instances coexist; [Hold Id]s are unique within an instance, while [Record Reference] is host-scoped. No action accepts it as a parameter — instance selection is handled at the deployment-routing layer.
 
 Kind:       Field
 Field of:   Database Instance
@@ -181,16 +146,12 @@ Projection: store_name
 
 #### Active
 
-The non-terminal state of a hold whose preservation obligation is in effect. May be released or read.
-
 Kind:       Member
 Member of:  the hold state
 Role:       Outcome
 Projection: active
 
 #### Released
-
-The terminal state of a hold whose preservation obligation has ended. Carries [Releasing Actor], [Release Reason], and [Release Instant]; retained as audit evidence, no further transition (Invariant 3).
 
 Kind:       Member
 Member of:  the hold state
@@ -226,10 +187,6 @@ Operation 38: The business caller MAY supply placement instant.
 Operation 39: The business caller MAY supply release instant.
 ```
 
-NOTE: watch the blank id (Operation 13).
-
-NOTE: watch the cap's refusal (Operation 13).
-
 Term admitted axis: hold id | record reference | placing actor | case reference | hold state | a placement instant range | a release instant range — the filter axes [Read] accepts, and no others.
 
 Term resolved release instant: the release instant the release records — the caller's value, as Execution Contract Logic confinement 12 resolves it.
@@ -244,11 +201,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | either write | database refuses | [Storage Failure] | none — a release leaves the hold [Active] (Execution Contract Read 4, Place persistence 4) |
 
-Where two [Release] rows hold at once, the earlier row answers: the refuses line lists not-known and already-released ahead of invalid-request (Execution Contract Refusal 1), and not-known answers only a hold id that is not blank and does not exceed the string cap (Operation 13).
-
 #### Invalid Request
-
-The refusal [Place] or [Release] returns when request fields fail — an empty/whitespace [Record Reference], [Placing Actor], [Reason], [Releasing Actor], or [Hold Id]; a future [Placement Instant]; a [Release Instant] that is future or before [Placement Instant]; or a string input over the string cap (Execution Contract Input 2).
 
 Kind:       Member
 Member of:  the action rejection
@@ -256,8 +209,6 @@ Role:       Outcome
 Projection: invalid-request
 
 #### Storage Failure
-
-The refusal any writing action returns when a durable write fails after preconditions pass. For [Release], the hold remains [Active] (Place persistence 4).
 
 Kind:       Member
 Member of:  the action rejection
@@ -267,8 +218,6 @@ Projection: storage-failure
 ### Place
 
 #### Place
-
-The behavior that records a new preservation hold against a record. It assigns a fresh [Hold Id], stamps [Placement Instant], records [Record Reference], [Placing Actor], [Hold Reason], and [Case Reference] (if supplied), and returns the [Hold Id] (or a rejection). The hold enters [Active].
 
 Kind: Operation
 
@@ -285,10 +234,8 @@ Operation 3: [Place] MUST answer hold id.
 Operation 4: IF record reference EQUALS blank THEN [Place] MUST answer invalid-request.
 Operation 5: IF placing actor EQUALS blank THEN [Place] MUST answer invalid-request.
 Operation 6: IF hold reason EQUALS blank THEN [Place] MUST answer invalid-request.
-Deleted: Operation 7. Execution Contract Input 4 owns it: a blank optional case reference is omitted, and the hold lands carrying none.
 Operation 8: IF now PRECEDES a supplied placement instant THEN [Place] MUST answer invalid-request.
 Operation 10: [Place] MUST accept a placement instant at or below now.
-Deleted: Operation 11. Execution Contract Read 4 owns it.
 Operation 43: [Place] MUST stamp entry instant from the injected now.
 ```
 
@@ -304,8 +251,6 @@ The case space, and the rule that owns each case:
 ### Release
 
 #### Release
-
-The behavior that documents the end of a preservation obligation, transitioning an [Active] hold to [Released] and recording [Releasing Actor], [Release Reason], and [Release Instant]. A [Released] hold cannot be released again ([Already Released]); releasing one hold never affects another on the same record (Invariant 4).
 
 Kind: Operation
 
@@ -324,7 +269,6 @@ Operation 16: IF release reason EQUALS blank THEN [Release] MUST answer invalid-
 Operation 17: IF the resolved release instant PRECEDES the hold's placement instant THEN [Release] MUST answer invalid-request.
 Operation 18: IF now PRECEDES a supplied release instant THEN [Release] MUST answer invalid-request.
 Operation 19: [Release] MUST stand the hold in released.
-Deleted: Operation 21. Execution Contract Read 4 owns it.
 ```
 
 The case space, and the rule that owns each case:
@@ -340,16 +284,12 @@ The case space, and the rule that owns each case:
 
 #### Not Known
 
-The refusal [Release] returns when the named [Hold Id], within the string cap, references no hold in this database instance — a lookup miss (a common cause is cross-instance referencing).
-
 Kind:       Member
 Member of:  the Release rejection
 Role:       Outcome
 Projection: not-known
 
 #### Already Released
-
-The refusal [Release] returns when the target is already [Released] — terminal absorption (Invariant 3); a pure guard that writes nothing.
 
 Kind:       Member
 Member of:  the Release rejection
@@ -359,8 +299,6 @@ Projection: already-released
 ### Read
 
 #### Read
-
-The read-only behavior that returns the [Holds] matching a [Query] together with the [Database Name] of the instance the read was routed to, ordered by [Placement Instant] ascending then [Hold Id] ascending. It changes nothing. Filters by [Hold Id], [Record Reference], [Placing Actor], [Case Reference], [State], or time range are combinable; the query `{record_ref: X, state: active}` is the operational "is this record held?" check.
 
 Kind: Operation
 
@@ -378,11 +316,8 @@ Operation 26: [Read] MUST accept a filter on EVERY admitted axis.
 Operation 26a: [Read] MUST accept a query combining admitted axes.
 Operation 27: IF the query carries an axis outside the admitted axes THEN [Read] MUST answer invalid-query.
 Operation 28: IF a filter value EQUALS blank THEN [Read] MUST answer invalid-query.
-Deleted: Operation 29. Execution Contract Query 1 and Operation 46 own it: a hold state filter carrying no member of the hold state set is malformed, and the read answers the query invalid-query.
 Operation 30: IF a range's end PRECEDES the range's start THEN [Read] MUST answer invalid-query.
 Operation 31: [Read] MUST answer an empty sequence for a well-formed query matching nothing.
-Deleted: Operation 44. Execution Contract Query 5 and Operation 46 own it: a filter value over the string cap is malformed, and the read answers the query invalid-query.
-Deleted: Operation 45. Execution Contract Query 1 and Operation 46 own it: a range missing the range's start or the range's end is malformed, and the read answers the query invalid-query.
 Operation 46: IF the query is malformed THEN [Read] MUST answer invalid-query (Execution Contract Query 1, Execution Contract Query 5).
 Operation 34: [Read] MUST NOT write.
 ```
@@ -391,13 +326,11 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the hold records |
 |---|---|---|---|
-| [Read] | well-formed query | the matching holds, ordered | none — the call reads (Operation 23, Operation 34) |
+| [Read] | well-formed query | [Holds] — the matching holds, ordered | none — the call reads (Operation 23, Operation 34) |
 | [Read] | unknown axis, blank value, value over the string cap, bad state, inverted range or range missing an end | [Invalid Query] | none — rejected rather than silently ignored (Operation 27, Operation 28, Operation 30, Operation 46) |
 | [Read] | well-formed query matching nothing | empty sequence | none (Operation 31) |
 
 #### Holds
-
-The outcome [Read] returns: the holds the query matches, in order, with the [Database Name] of the instance the read was routed to.
 
 Kind:       Member
 Member of:  the Read outcome
@@ -406,15 +339,11 @@ Projection: holds
 
 #### Query
 
-The selection [Read] consumes — a filter over [Hold Id], [Record Reference], [Placing Actor], [Case Reference], [State], and/or a time range on [Placement Instant] or [Release Instant]. Supplied per call, not stored; a malformed one is rejected [Invalid Query].
-
 Kind:         Parameter
 Parameter of: Read
 Projection:   query
 
 #### Invalid Query
-
-The refusal [Read] returns when query parameters are malformed — a null/empty/whitespace filter value, a [State] value outside {[Active], [Released]}, a time range with end before start or missing an end, a filter value over the string cap (Execution Contract Query 1, Query 5), or an unrecognized filter key.
 
 Kind:       Member
 Member of:  the Read rejection
@@ -441,7 +370,6 @@ Projection: invalid-query
   ```
   Invariant 4.1: A release MUST NOT change another hold's state.
   Invariant 4.2: A hold's state MUST rest on that hold's own release alone.
-  Deleted: Invariant 4.3. Check 4.2 and Check 4.3 own it: an auditor's reading of a record as held at an instant is an acceptance check, and a rule of the Invariant family obliges no act (GRACE-lang Standard label 14).
   ```
 - **Invariant 5 — Release attribution is complete.**
   ```
@@ -465,8 +393,6 @@ Projection: invalid-query
   Invariant 8.1: The atom MUST NOT delete a hold record.
   Invariant 8.2: The hold set MUST NOT shrink.
   ```
-
-Immutability and durability give the *preservation record* property — the full arc of an obligation, from recognition to lifting, provable. Independence gives the property a multi-authority matter needs: one record, many obligations, each ending on its own day.
 
 ## When something happens
 
@@ -506,18 +432,17 @@ No writing action of this atom is undone: Invariant 1.1, Invariant 1.2, Invarian
 ## Optional
 
 ```
-Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
 Capability requirement 4: The deployment MUST supply the hold records PER Execution Contract Database 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1 through 4 and Execution Contract Conformance 9.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 ```
 
 #### Reason
 
-The required, non-empty reason string [Place] and [Release] consume — written into [Hold Reason] or [Release Reason] respectively. Not stored under this name; an empty or whitespace-only value is rejected [Invalid Request].
-
 Kind:         Parameter
 Parameter of: Place and Release
 Projection:   reason
+
+Term reason: The required, non-empty reason string [Place] and [Release] consume — written into a [Hold Reason] or a [Release Reason]; not stored under this name.
 
 Term seam: the atom's I/O boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading and the hold id here.
 
@@ -527,19 +452,17 @@ Term business caller: the party whose action the call carries, as the section ti
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it — placement instant and release instant are the caller's claims about when an obligation began and ended, judged against now and stored as claims (Operation 8, Operation 10, Operation 17, Operation 18, Operation 38 and Operation 39).
 
+Term trusted timestamp: an instant a third party vouches for, so that no placer can back-date it — what a timestamping pattern supplies (Non-goal 17).
+
 Term string cap: the bound on a string input's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term query: what a read asks for — a [Query]; any combination of the admitted axes.
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice.
-
 Term need key: key actor id; pairs holds.
 
 ## Offers
-
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
 Term offer key: key hold id; carried by holds; calls Read.
 
@@ -547,26 +470,20 @@ Term offer key: key hold id; carried by holds; calls Read.
 
 ```
 Non-goal 1: The atom MUST NOT block a purge.
-Deleted: Non-goal 2. Non-goal 1 owns it: the atom enforces no hold against a purge, and which pattern does is the app's choice.
 Non-goal 3: The atom MUST NOT read the record a record reference names.
 Non-goal 4: The atom MUST NOT refuse a hold over a destroyed record.
 Non-goal 5: The atom MUST NOT deduplicate two holds.
-Deleted: Non-goal 6. Non-goal 5 owns it: the atom makes no placement at-most-once, and which pattern does is the app's choice.
 Non-goal 7: The atom MUST NOT gate who places a hold.
-Deleted: Non-goal 8. Non-goal 7 owns it: the atom gates no placement; the app's permission does.
 Non-goal 9: The atom MUST NOT hold a matter's life cycle.
 Non-goal 10: The atom MUST NOT release every hold over a record in one call.
 Non-goal 11: The atom MUST NOT detect tampering with a hold record.
-Deleted: Non-goal 12. Non-goal 11 owns it: the atom seals no hold record, and which pattern makes the records tamper-evident is the app's choice.
 Non-goal 13: The atom MUST NOT place one hold over two records.
 Non-goal 14: The atom MUST NOT import a retention policy.
 Non-goal 15: The atom MUST NOT purge a hold record.
 Non-goal 17: The atom MUST NOT carry a trusted timestamp on a hold.
 ```
 
-NOTE: the owners — a retention pattern and a lawful-disposal pattern (Non-goal 1, Non-goal 14); a tamper-evidence pattern (Non-goal 11); a trusted timestamping pattern *(forthcoming)* (Non-goal 17); the deployment's case-management system (Non-goal 9).
-
-Where the atom breaks down: when the preservation duty is defined by a query rather than a record — *everything touching Project Alpha* — which needs a composing pattern to enumerate and place; when the hold must survive the database that holds it, which needs an external anchor; when who may lift a hold is part of the obligation, which is the app's permission's and not a field here.
+NOTE: the owners — [Retention Window](./retention-window.idd) and a lawful-disposal pattern (Non-goal 1, Non-goal 14); [Tamper Evidence](./tamper-evidence.idd) (Non-goal 11); a trusted timestamping pattern *(forthcoming)* (Non-goal 17); the deployment's case-management system (Non-goal 9).
 
 ```
 Composition note 2: A composing pattern MUST check a record's active holds at the purge surface.
@@ -580,78 +497,77 @@ Composition note 9: A composing pattern MUST read an invalid-request that the at
 Composition note 10: IF the hold state of a hold over a record EQUALS active in the committed version the check of the record's active holds reads THEN a composing pattern MUST NOT purge the record (Composition note 7, Execution Contract Order 2).
 ```
 
-NOTE: composing patterns — a lawful-disposal pattern, an audit pattern.
-
 ## Example
 
-### Happy path — litigation hold through release
+**Setting:** a deployment that declares no string cap, so 1,024 code points; the host supplies the hold ids hold-1, hold-2, hold-3 and on, one to each hold recorded; every read is routed to the database `acme-us`. A call's now stands after its comma; in the records column an instant is written by its month, day and hour, so `03-02 10:00` is `2026-03-02T10:00:00Z`. The runs are made one after another on one store.
 
-A complete hold arc over one record, from placement to an audit read:
-
-1. **Litigation trigger.** Counsel determines that the records of Project Alpha fall under a litigation hold and calls `place(record_ref: "doc-alpha-0012", placed_by: "counsel_morgan", reason: "Litigation hold — Smith v. Acme Corp. — all Project Alpha records", case_ref: "matter-2026-smith-acme")` → `hold-001`. The hold stands in [Active].
-2. **Second independent hold.** A state attorney general separately demands preservation of the same record. Compliance calls `place(record_ref: "doc-alpha-0012", placed_by: "compliance_lee", reason: "State attorney general's civil investigative demand 2026-0089", case_ref: "state-inquiry-2026-0089")` → `hold-002`. Two independent [Active] holds now cover the record (Concurrency 3).
-3. **The litigation settles.** Counsel calls `release("hold-001", released_by: "counsel_morgan", reason: "Matter settled with prejudice — May 10 2026")` → released. Hold-001 stands in [Released]; hold-002 stays [Active], so the record is still held (Invariant 4.1).
-4. **The investigation closes.** Compliance calls `release("hold-002", released_by: "compliance_lee", reason: "Civil investigative demand withdrawn — May 28 2026")` → released. No [Active] hold remains over the record, so a composing pattern checking its active holds at the purge surface finds none (Composition note 2).
-5. **Audit read.** A later audit calls `read({record_ref: "doc-alpha-0012"})` and receives both holds, each with its placement and release fields, and the database name the read was routed to (Instance 5). The record's whole hold history is provable from the hold records.
-
-### Rejection path — release attempted twice
-
-After hold-001 is [Released], counsel's paralegal system retries: `release("hold-001", released_by: "system_retry", reason: "automated retry")` → already-released. The hold record is unchanged. The paralegal system detects the rejection and suppresses the retry.
-
-### Rejection path — place with empty reason
-
-`place(record_ref: "doc-0099", placed_by: "compliance_chen", reason: "   ")` → invalid-request. Whitespace-only reason is treated as empty, as is whitespace-only input wherever a blank is refused (Operation 4 through 6, 12, 15 and 16). No hold is created.
-
-### Rejection path — release with future timestamp
-
-With hold-007 standing [Active], `release("hold-007", released_by: "counsel_kim", reason: "case closed", released_at: "2027-01-01T00:00:00Z")` → invalid-request. A release documented as occurring in the future is not operationally meaningful; the atom records the present obligation, not a future intent.
-
-### Rejection path — place with an instant naming no point in time
-
-`place(record_ref: "doc-0100", placed_by: "counsel_lee", reason: "Hold under matter 2026-0100", placed_at: "2026-02-14T09:30:00")` → invalid-request. The value carries no offset from UTC, so it names no one point in time and is not an instant (Term supplied instant); a bare date such as `2026-02-14` is refused the same way, and no hold is created.
-
-### Regulated adversarial scenarios
-
-#### Regulator audit — dual regulatory investigation
-
-A financial institution is simultaneously under a US Department of Justice criminal investigation and a US Securities and Exchange Commission (the federal regulator of securities markets) civil enforcement action. Both issue preservation demands covering the same set of trading records. The compliance team places holds under both matters:
-
-- `hold-doj-001` through `hold-doj-240`: `case_ref: "doj-crim-2026-0011"`
-- `hold-sec-001` through `hold-sec-240`: `case_ref: "sec-enf-2026-0087"`
-
-The Department of Justice investigation closes first. The compliance team releases all `hold-doj-*` holds. Query `read({record_ref: "trade-record-0042", state: active})` returns `hold-sec-042` — the Securities and Exchange Commission hold remains [Active]. Invariant 4 guarantees that releasing the Department of Justice holds had no effect on the Securities and Exchange Commission holds. The institution correctly continues to preserve the records under Securities and Exchange Commission obligation. A regulator's auditor reading the hold records for the trading records sees the full picture: two independent regulatory demands, one resolved, one active, no record destroyed while any [Active] hold covered it.
-
-#### Spoliation challenge — federal litigation
-
-Opposing counsel in federal litigation argues that the defendant destroyed documents after the duty to preserve was triggered under FRCP (Federal Rules of Civil Procedure — the rules governing civil lawsuits in US federal courts) Rule 37(e). Defendant's counsel queries `read({record_ref: "doc-contract-077"})` for all holds ever placed on the disputed document. The query returns the hold placed on the record, with `placed_at: 2026-02-14T09:30:00Z` — the date the placer claims the preservation obligation was recognized. The opposing party claims the document was destroyed on `2026-02-10`. The hold record shows [Placement Instant] postdating the destruction. If a corresponding purge record from the retention pattern shows `purged_at: 2026-02-10` and no [Active] hold existed at that time, the records faithfully document the chronology — the hold was placed after the purge. If the document was never purged and remains in the database, the hold records confirm ongoing preservation. The entry instant the system stamped shows when the hold was recorded, so a back-dated placement instant cannot pass for the date the hold was entered. Either way, the court has the complete record; the atom does not manufacture a defense but it does not hide the facts either.
-
-#### Breach investigation — a federal health-privacy investigation
-
-US Department of Health and Human Services (the federal agency that enforces HIPAA) Office for Civil Rights opens an investigation into a reported breach of protected health information (individually identifiable health data covered by HIPAA, the Health Insurance Portability and Accountability Act, the US federal law governing healthcare data privacy). It issues a preservation demand to the covered entity for all records relating to the incident. The compliance team calls [Place] for each record in scope; each placement carries `case_ref: "ocr-hipaa-inv-2026-0334"`. Two months later, Office for Civil Rights requests the preservation record: query `read({case_ref: "ocr-hipaa-inv-2026-0334", state: active})` returns every [Active] hold placed under this investigation. Every hold carries [Placing Actor] and [Hold Reason] strings, neither blank, and a [Placement Instant] timestamp that is set — immutable by Invariants 1 and 7. The investigator also reads each hold's entry instant, which the system stamped and no placer supplied, and so reads when each hold was recorded whatever placement instant the placer claimed. Office for Civil Rights confirms that preservation was initiated and that each hold is still [Active]. The covered entity has a documentable, provable preservation response.
-
----
+| Run, in this order | Answer | The holds after |
+|---|---|---|
+| `read({record_ref: "doc-0012"})`, now `2026-03-02T09:00:00Z` | holds(), database acme-us: an empty sequence, for a well-formed query matching nothing | none |
+| `place("doc-0012", "counsel_morgan", "Litigation hold, Smith v. Acme", case_ref: "matter-smith")`, now `2026-03-02T10:00:00Z` | hold-1 | hold-1: doc-0012, counsel_morgan, case matter-smith, placed 03-02 10:00, entered 03-02 10:00, active |
+| `place("doc-0012", "compliance_lee", "Civil investigative demand 0089", case_ref: "inquiry-0089", placed_at: "2026-03-01T16:30:00Z")`, now `2026-03-02T11:00:00Z` | hold-2: a second hold on the record, by another party, dated back and recorded as supplied | hold-2: doc-0012, compliance_lee, case inquiry-0089, placed 03-01 16:30, entered 03-02 11:00, active; hold-1 as before |
+| `read({record_ref: "doc-0012", state: "active"})`, now `2026-03-02T11:30:00Z` | holds(hold-2, hold-1), database acme-us: ordered by placement instant, not by the order the holds were placed | as before, no write |
+| `place("", "counsel_morgan", "Litigation hold")`, now `2026-03-02T12:00:00Z` | invalid-request: the record reference is blank | as before |
+| `place("doc-0012", "", "Litigation hold")`, now `2026-03-02T12:00:00Z` | invalid-request: the placing actor is blank | as before |
+| `place("doc-0012", "counsel_morgan", "   ")`, now `2026-03-02T12:00:00Z` | invalid-request: a reason of spaces alone is blank | as before |
+| `place(` a record reference of 1,025 code points `, "counsel_morgan", "Litigation hold")`, now `2026-03-02T12:00:00Z` | invalid-request: over the string cap | as before |
+| `place("doc-0012", "counsel_morgan", "Litigation hold", placed_at: "2026-03-03T09:00:00Z")`, now `2026-03-02T12:00:00Z` | invalid-request: the placement instant is after now | as before |
+| `place("doc-0012", "counsel_morgan", "Litigation hold", placed_at: "2026-03-01T16:30:00")`, now `2026-03-02T12:00:00Z` | invalid-request: no offset from UTC, so the value names no one point in time | as before |
+| `place("doc-0012", "counsel_morgan", "Litigation hold", placed_at: "2026-03-01")`, now `2026-03-02T12:00:00Z` | invalid-request: a bare date is not an instant | as before |
+| `place("doc-0012", "counsel_morgan", "Litigation hold")`, now `2026-03-02T12:00:00Z`, the database refuses the write | storage-failure: the call leaves no hold, and the caller retries it | as before |
+| `release("hold-1", "counsel_morgan", "Matter settled with prejudice", released_at: "2026-03-09T09:00:00Z")`, now `2026-03-10T09:00:00Z` | released: the release dated back is recorded as supplied | hold-1: released by counsel_morgan, release instant 03-09 09:00, and its other fields as before; hold-2 as before |
+| `read({record_ref: "doc-0012", state: "active"})`, now `2026-03-10T09:30:00Z` | holds(hold-2), database acme-us: the record is still held | as before, no write |
+| `release("hold-1", "system_retry", "automated retry")`, now `2026-03-10T10:00:00Z` | already-released | as before: the release fields stand as stamped |
+| `release("hold-1", "", "   ")`, now `2026-03-10T10:00:00Z` | already-released: the blank fields apply too, and the refuses line lists already-released ahead of invalid-request | as before |
+| `release("", "compliance_lee", "Demand withdrawn")`, now `2026-03-10T10:00:00Z` | invalid-request: the hold id is blank, and a blank names no hold to be missing | as before |
+| `release(` a hold id of 1,025 code points `, "compliance_lee", "Demand withdrawn")`, now `2026-03-10T10:00:00Z` | invalid-request: over the string cap, so not-known does not answer | as before |
+| `release("hold-99", "compliance_lee", "Demand withdrawn")`, now `2026-03-10T10:00:00Z` | not-known: no hold carries the id | as before |
+| `release("hold-2", "", "Demand withdrawn")`, now `2026-03-10T10:00:00Z` | invalid-request: the releasing actor is blank | as before |
+| `release("hold-2", "compliance_lee", "   ")`, now `2026-03-10T10:00:00Z` | invalid-request: a reason of spaces alone is blank | as before |
+| `release("hold-2", "compliance_lee", ` a reason of 1,025 code points `)`, now `2026-03-10T10:00:00Z` | invalid-request: over the string cap | as before |
+| `release("hold-2", "compliance_lee", "Demand withdrawn", released_at: "2026-03-11T09:00:00Z")`, now `2026-03-10T10:00:00Z` | invalid-request: the release instant is after now | as before |
+| `release("hold-2", "compliance_lee", "Demand withdrawn", released_at: "2026-03-01T16:29:00Z")`, now `2026-03-10T10:00:00Z` | invalid-request: the release instant is before the placement instant 03-01 16:30 | as before |
+| `release("hold-2", "compliance_lee", "Demand withdrawn", released_at: "2026-03-10T09:00:00")`, now `2026-03-10T10:00:00Z` | invalid-request: no offset from UTC | as before |
+| `release("hold-2", "compliance_lee", "Demand withdrawn", released_at: "2026-03-10")`, now `2026-03-10T10:00:00Z` | invalid-request: a bare date is not an instant | as before |
+| `release("hold-2", "compliance_lee", "Demand withdrawn")`, now `2026-03-10T10:00:00Z`, the database refuses the write | storage-failure: the hold stays active, and the caller does not read the obligation as ended | as before |
+| `release("hold-2", "compliance_lee", "Demand withdrawn")`, now `2026-03-12T09:00:00Z` | released | hold-2: released by compliance_lee, release instant 03-12 09:00, and its other fields as before; hold-1 as before |
+| `read({record_ref: "doc-0012", state: "active"})`, now `2026-03-12T09:30:00Z` | holds(), database acme-us: no active hold remains, so a composing pattern's check at the purge surface finds none | as before, no write |
+| `read({record_ref: "doc-0012"})`, now `2026-03-12T09:30:00Z` | holds(hold-2, hold-1), database acme-us: each with its placement and release fields; hold-2's entry instant 03-02 11:00 shows when it was recorded, whatever placement instant the placer claimed | as before, no write |
+| `place("doc-0099", "counsel_morgan", "Audit preservation", placed_at: "2026-03-02T10:00:00Z")`, now `2026-03-13T09:00:00Z` | hold-3 | hold-3: doc-0099, counsel_morgan, no case, placed 03-02 10:00, entered 03-13 09:00, active; holds 1 and 2 as before |
+| `place("doc-0012", "counsel_morgan", "Litigation reopened", case_ref: "matter-smith")`, now `2026-03-13T10:00:00Z` | hold-4: a new obligation is a fresh place, and the two released holds stay released | hold-4: doc-0012, counsel_morgan, case matter-smith, placed 03-13 10:00, entered 03-13 10:00, active; holds 1, 2 and 3 as before |
+| `read({placed_by: "counsel_morgan"})`, now `2026-03-13T11:00:00Z` | holds(hold-1, hold-3, hold-4), database acme-us: hold-1 and hold-3 share one placement instant, so the lower hold id first | as before, no write |
+| `read({case_ref: "matter-smith"})`, now `2026-03-13T11:00:00Z` | holds(hold-1, hold-4), database acme-us: hold-2 sits under another case and hold-3 under none | as before, no write |
+| `read({case_ref: "matter-smith", state: "active"})`, now `2026-03-13T11:00:00Z` | holds(hold-4), database acme-us | as before, no write |
+| `read({record_ref: "doc-0012", state: "released", case_ref: "inquiry-0089"})`, now `2026-03-13T11:00:00Z` | holds(hold-2), database acme-us: axes combine | as before, no write |
+| `read({released_at: {start: "2026-03-09T00:00:00Z", end: "2026-03-10T00:00:00Z"}})`, now `2026-03-13T11:00:00Z` | holds(hold-1), database acme-us: an active hold carries no release instant, so it fails the range | as before, no write |
+| `read({hold_id: "hold-99"})`, now `2026-03-13T11:00:00Z` | holds(), database acme-us: an empty sequence | as before, no write |
+| `read({case_ref: "matter-none"})`, now `2026-03-13T11:00:00Z` | holds(), database acme-us: an empty sequence | as before, no write |
+| `read({colour: "red"})`, now `2026-03-13T11:00:00Z` | invalid-query: an axis outside the admitted axes | as before |
+| `read({record_ref: "   "})`, now `2026-03-13T11:00:00Z` | invalid-query: the value is blank | as before |
+| `read({record_ref: ` a value of 1,025 code points `})`, now `2026-03-13T11:00:00Z` | invalid-query: over the string cap | as before |
+| `read({state: "pending"})`, now `2026-03-13T11:00:00Z` | invalid-query: not a member of the hold state | as before |
+| `read({placed_at: {start: "2026-03-02T00:00:00Z", end: "2026-03-01T00:00:00Z"}})`, now `2026-03-13T11:00:00Z` | invalid-query: the range's end is before its start | as before |
+| `read({placed_at: {start: "2026-03-01T00:00:00Z"}})`, now `2026-03-13T11:00:00Z` | invalid-query: the range has no end | as before |
 
 ## Source
 
-- **Federal Rules of Civil Procedure Rule 37(e)** — the primary U.S. federal standard for electronic discovery preservation. A party must take reasonable steps to preserve electronically stored information (digital records subject to legal discovery) once litigation is reasonably anticipated; failure to preserve when an [Active] hold should have been in place exposes the party to sanctions including adverse inference instructions. The [Placement Instant] timestamp and [Hold Reason] field are the record of when and why the preservation obligation was recognized.
-- **Federal Rules of Civil Procedure Rule 26(b)** — proportionality doctrine for discovery preservation; not all records must be held, only those reasonably expected to be relevant. [Hold Reason] and [Case Reference] are the scoping fields that document proportionality.
-- **Sedona Conference Principles (3rd ed.)** — the leading authoritative guidance on electronic discovery preservation obligations. Principle 5: a party is not required to preserve every document; preservation must be proportionate. Principle 6: a party should consider adoption of a litigation hold policy. The [Hold Reason] field is the policy documentation surface.
-- **SOX (Sarbanes-Oxley Act) section 802 (18 U.S.C. — the United States Code — section 1519)** — criminal obstruction-of-justice provision for destruction of documents subject to federal investigation or proceedings. An [Active] Legal Hold covering the relevant records is the structural defense against section 802 exposure.
-- **Securities and Exchange Commission Rule 17a-4(f)** — requires broker-dealers to preserve records in non-rewriteable, non-erasable format, accessible to regulators on demand. Legal Hold composes with a tamper-evidence pattern to meet this standard; the hold record itself is a regulated record under 17a-4.
-- **HIPAA section 164.530(j)** — documentation retention requirements; Department of Health and Human Services investigations trigger preservation obligations over the protected health information and administrative records involved. Legal Hold is the preservation mechanism.
-- **HIPAA Breach Notification Rule (45 CFR (Code of Federal Regulations) section 164.400–414)** — breach investigations generate preservation obligations over the records relating to the incident. [Case Reference] references the Office for Civil Rights investigation case identifier.
-- **GDPR (European Union General Data Protection Regulation — the European Union's data-privacy law) Article 17(3)(e)** — erasure right (right to be forgotten) does not apply when processing is necessary for the establishment, exercise, or defence of legal claims. An [Active] Legal Hold is the operational record that establishes the legal-claim exception to erasure. A data-rights pattern's `retained(legal-hold)` disposition is the provable form of this exception.
-- **21 CFR Part 11** — electronic records and signatures in US Food and Drug Administration-regulated contexts. Preservation holds on regulated records (clinical trial data, manufacturing batch records) must be attributable and non-alterable. Composes with an attestation pattern and a tamper-evidence pattern.
-- **E-SIGN Act (Electronic Signatures in Global and National Commerce Act) / UETA (Uniform Electronic Transactions Act)** — electronic hold records carry the same legal force as paper hold notices where these acts apply.
-- **ISO (International Organization for Standardization) 15489-1 (Records management)** — the standard for records-management practice; hold is the operational mechanism for Section 9.7 (suspension of disposition). The two-state ([Active]/[Released]) model maps directly to ISO 15489's hold lifecycle.
+- Federal Rules of Civil Procedure, Rule 37(e)
+- Federal Rules of Civil Procedure, Rule 26(b)
+- The Sedona Conference, *Principles* (3rd ed.)
+- Sarbanes-Oxley Act, section 802 (18 U.S.C. section 1519)
+- Securities and Exchange Commission, Rule 17a-4(f)
+- HIPAA, section 164.530(j)
+- HIPAA Breach Notification Rule (45 CFR 164.400 to 164.414)
+- General Data Protection Regulation, Article 17(3)(e)
+- 21 CFR Part 11
+- E-SIGN Act and UETA
+- ISO 15489-1, *Records management*
 
 ---
 
 ## Proof
 
 ### Generation acceptance
-
-This atom's acceptance is provable: an external auditor clears it from the hold records' stored fields, with their committed versions (Execution Contract Generation acceptance 1).
 
 #### Conformance checks
 
@@ -687,27 +603,23 @@ External check 4: An auditor MUST read the matter a case reference names from th
 External check 6: An auditor MUST read the evidentiary weight of a back-dated supplied instant from the deployment's own records (Backdating 3, Backdating 4, Non-goal 17).
 ```
 
-NOTE: EVERY check names the rule the check tests. The hold records answer *what was preserved, by whom, and for how long*; whether the preservation was honoured at the purge surface is the composing pattern's record, because this atom deliberately enforces nothing (Non-goal 1).
-
 ### Vocabulary
-
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
 Term actors: the atom; the host; the transition; the deployment; a composing pattern (also: a pattern); a business caller; a caller; an auditor; the database; a hold; a release; a placement; a query.
 
-Term records: hold — one preservation obligation, carrying hold id, record reference, placing actor, hold reason, placement instant, entry instant, a hold state and, where they exist, case reference, releasing actor, release reason and release instant.
+Term records: hold — one preservation obligation.
 
 Term record verbs: supply, judge, purge, retry, raise, match, share, hold, reach, route, identify, allocate, reuse, reassign, carry, stand, offer, delete, record, answer, accept, read, order, write, change, rest, shrink, stamp, commit, pass, find, block, refuse, deduplicate, gate, release, detect, place, import, own, check, declare, precede, fall.
 
 Term value sets: hold state = active | released.
 
-Term bounds: string cap (the bound on a string input's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: database instance, database name, hold, hold id, record reference, seam, transition, business caller, now, hold state, placing actor, hold reason, placement instant, entry instant, case reference, releasing actor, release reason, release instant, release field, query, resolved release instant, supplied instant, admitted axis, held at an instant, string cap.
+Term terms: reason, database instance, database name, hold, hold id, record reference, seam, transition, business caller, now, hold state, placing actor, hold reason, placement instant, entry instant, case reference, releasing actor, release reason, release instant, release field, query, resolved release instant, supplied instant, admitted axis, held at an instant, string cap, trusted timestamp.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -797,6 +709,19 @@ Deleted: Backdating 1. Operation 10 owns it.
 Deleted: Backdating 2. Operation 8 owns it.
 Deleted: Aggregate 3. Instance 7 owns it.
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 7. Execution Contract Input 4 owns it.
+Deleted: Operation 11. Execution Contract Read 4 owns it.
+Deleted: Operation 21. Execution Contract Read 4 owns it.
+Deleted: Operation 29. Execution Contract Query 1 and Operation 46 own it.
+Deleted: Operation 44. Execution Contract Query 5 and Operation 46 own it.
+Deleted: Operation 45. Execution Contract Query 1 and Operation 46 own it.
+Deleted: Invariant 4.3. Check 4.2 and Check 4.3 own it.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
+Deleted: Non-goal 2. Non-goal 1 owns it.
+Deleted: Non-goal 6. Non-goal 5 owns it.
+Deleted: Non-goal 8. Non-goal 7 owns it.
+Deleted: Non-goal 12. Non-goal 11 owns it.
 ```
 
 </details>

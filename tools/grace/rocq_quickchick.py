@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """The hunt before the proof: every statement rocq_statements.py printed for an atom, made a test QuickChick runs
-(unit `proof: QuickChick hunts broken cases in Task's generated statements`). Scott, 2026-12-06: "we need the good
-part of alloy without the hand writing part." The good part is the search for a broken case; the statements are
-already generated, so nothing about a rule is written twice here: each statement is read, as Rocq text, and turned
+(unit `proof: QuickChick hunts broken cases in Task's generated statements`). The good part of
+alloy without the hand writing part is the search for a broken case; the statements are already generated, so nothing about a rule is written twice here: each statement is read, as Rocq text, and turned
 into a boolean test of the same meaning, one construct at a time.
 
     python3 tools/grace/rocq_quickchick.py <atom> <proof dir> <printed coq root> --out <file.v> [--json]

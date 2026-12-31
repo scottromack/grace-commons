@@ -246,6 +246,28 @@ class StandardSentences(unittest.TestCase):
         got = self.read(rule("Invariant 2.1", "EVERY item's box id MUST name a box."))
         self.assertEqual([(x["thing"], x["fields"], x["field_of"], x["target"]) for x in got["links"]], [("item", ["box_id"], "box", "box")])
 
+    def test_a_field_two_records_carry_names_both_and_is_a_field_of_each(self):
+        tag = [kinded("Tag", 1, Kind="Type"), kinded("Tagging", 2, Kind="Type"),
+               kinded("Tag Id", 3, Kind="Field", **{"Field of": "Tag and Tagging", "Projection": "tag_id"}),
+               kinded("Label", 4, Kind="Field", **{"Field of": "Tag", "Projection": "label"})]
+        types = ir.record_types(tag)
+        self.assertEqual([f["name"] for f in types["tag"]["fields"]], ["Tag Id", "Label"])
+        self.assertEqual([f["name"] for f in types["tagging"]["fields"]], ["Tag Id"])
+        got = ir.standard([rule("Invariant 2.1", "EVERY tagging's tag id MUST name a tag.")], tag, set())
+        self.assertEqual(got["departures"], [])
+        self.assertEqual([(x["thing"], x["fields"], x["field_of"], x["target"]) for x in got["links"]], [("tagging", ["tag_id"], "tag", "tag")])
+
+    def test_a_field_of_two_names_no_type_twice_or_three_or_one_that_is_not_there(self):
+        def departures(owners):
+            ents = [kinded("Tag", 1, Kind="Type"), kinded("Tagging", 2, Kind="Type"), kinded("Note", 3, Kind="Type"),
+                    kinded("Tag Id", 4, Kind="Field", **{"Field of": owners, "Projection": "tag_id"})]
+            return [d[3] for d in ir.standard([], ents, set())["departures"]]
+        self.assertEqual(departures("Tag and Tagging"), [])
+        self.assertEqual(departures("Tag and Tag"), ["`Field of: Tag and Tag` names a Type twice"])
+        self.assertEqual(departures("Tag, Tagging and Note"), ["`Field of: Tag, Tagging and Note` names 3 Types, and a field belongs to one or two"])
+        self.assertEqual(departures("Tag and Label"), ["`Field of: Tag and Label` names `label`, no Type the pattern declares"])
+        self.assertEqual(departures("Label and Count"), ["`Field of: Label and Count` names `label` and `count`, no Type the pattern declares"])
+
     def test_a_range_names_its_bound_and_the_term(self):
         got = self.read(rule("Invariant 3.1", "EVERY item MUST carry a positive count as the item's count."))
         self.assertEqual([(x["thing"], x["fields"], x["bound"], x["term"]) for x in got["ranges"]], [("item", ["count"], "positive", "positive count")])
@@ -488,6 +510,24 @@ class OneAnswer(unittest.TestCase):
         got = [f for f in found if f[2] == "IR-one-answer"]
         self.assertEqual(len(got), 1)
         self.assertIn("Operation 8 answers unmarked", got[0][3])
+
+class ContractRuleLines(unittest.TestCase):
+    """Unit `spec-first: the contract's rules List leans on are rule lines, and every reader reads them`: ir_keys reads a rule of the
+    contract from a bold paragraph or from a rule line in a bare fence; a tombstone and a NOTE in a fence give none."""
+
+    PAGE = ("# Execution Contract\n\n**Read 4: Admitted.** A refused call writes nothing.\n\n```\n"
+            "Read 9: IF the database refuses the write THEN the action MUST answer storage-failure.\n"
+            "Deleted: Read 5. Read 4 owns it.\nNOTE: Read 7 is a sentence about Read 9, and a NOTE is no rule.\n```\n")
+
+    def test_a_rule_line_is_read_as_a_bold_paragraph_is(self) -> None:
+        import ir_keys
+        tmp, root = root_with("", self.PAGE)
+        with tmp:
+            rules = ir_keys.contract_of(root)
+        self.assertEqual(sorted(rules), ["Read 4", "Read 9"])
+        self.assertEqual(rules["Read 4"]["title"], "Admitted.")
+        self.assertEqual(rules["Read 9"]["title"], "")
+        self.assertTrue(rules["Read 9"]["text"].startswith("IF the database refuses the write"))
 
 
 if __name__ == "__main__":

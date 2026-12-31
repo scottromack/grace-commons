@@ -16,6 +16,8 @@ audience: common
 
 Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it. It is the foundation that audit trails, undo histories, activity feeds, transaction journals, and replay systems (which rebuild a past state by reading the events back in order) are all built on. It offers just two operations: one adds an event to the end of a stream and returns an identifier for it, and the other reads one stream's events back in order. Every event lands in a stream, a line of its own that the app gives each need the log serves, and gets a strictly increasing sequence number within it (1 for the stream's first event, 2 for the next, and so on) that fixes its place in that line. That number is kept separate from the human-readable timestamp on purpose: clocks can drift or jump, but the sequence number never does, so the log can always be replayed faithfully even on a machine with a bad clock. The log itself takes no position on how long to keep events, how to prove they have not been tampered with, who wrote them, or how to search them; each is left to a separate pattern layered on top, which is why the same simple log can sit under a personal task history, a medical chart, a bank ledger, and a regulated audit trail.
 
+*Also known as: an audit log, an activity log, an event stream, an append-only journal.*
+
 <details markdown="block">
 <summary>WHY</summary>
 
@@ -98,7 +100,7 @@ Term event field: event id | stream | sequence number | recording instant | data
 
 Term landed: an event a successful [Append] wrote.
 
-Term log name: the name a deployment supplies to tell one log instance from another — a [Log Name].
+Term log name: the name a deployment supplies to tell one log instance from another, two names compared code point for code point (Execution Contract Input 5) — a [Log Name].
 
 #### Log Name
 
@@ -177,7 +179,7 @@ Each example names the stream the app supplies at the seam; the call itself carr
 
 - On the stream `ledger`, `append(65_537_bytes_of_data)` → rejected invalid-payload (the data is over the default max payload size, 65,536 bytes; configurable per instance).
 - On the stream `ledger`, `append(the bytes of three spaces)` → accepted; answers an event id and a sequence number: white space alone is data, since a sequence of bytes EQUALS blank only where it is absent (Operation 1, GRACE-lang Term blank).
-- On the stream `ledger`, `append(42)`, or an append that carries no data → rejected invalid-payload (Operation 22): the call carries no sequence of bytes, and an empty sequence of bytes is the call that is accepted (Operation 1, Operation 6).
+- On the stream `ledger`, `append(42)`, or an append that leaves data absent → rejected invalid-payload (Operation 22): the call carries no sequence of bytes, and the call carrying an empty sequence of bytes is accepted (Operation 1, Operation 6).
 - With no stream supplied, or an empty one, `append(the bytes encoding {type: "deposit", amount: 500})` → rejected invalid-stream (Operation 25); nothing lands.
 - On the stream `ledger`, `append(the bytes encoding {type: "deposit", amount: 500})` → accepted; answers `event_id e1` and `sequence_number 1`.
 - The database refuses the write. On the stream `ledger`, `append(the bytes encoding {type: "withdrawal", amount: 100})` → rejected storage-failure; event does not land; the caller must read the rejection as that call's event not landing (Operation 11). Nothing is written, so the next sequence number of `ledger` stays at 2 (Execution Contract Read 4, Execution Contract Database 1).
@@ -348,6 +350,7 @@ Capability requirement 4: The deployment MAY declare the max payload size PER Ex
 Capability requirement 5: The deployment MUST supply the log name of EVERY log instance the deployment runs PER Execution Contract Logic confinement 15 and Execution Contract Logic confinement 17.
 Capability requirement 6: The deployment MUST begin a fresh log instance at the first start for EVERY log instance a composing pattern owns PER Identity 10 and Execution Contract Logic confinement 17.
 Capability requirement 7: The deployment MUST NOT supply one log name for two log instances.
+Capability requirement 8: The deployment MUST NOT change the log name of a log instance after the instance's first start.
 ```
 
 Term max payload size: the per-instance bound on the number of bytes the composing pattern supplies as data, counted PER Execution Contract Input 2, a whole number no less than 0, which a deployment declares only above 0 (Execution Contract Input 9); 65,536 bytes where a deployment declares none.
@@ -377,7 +380,7 @@ Non-goal 7: The atom MUST NOT index data.
 Non-goal 8: A pattern needing look-up by the content of data MUST compose a reverse-index pattern.
 Non-goal 9: The atom MUST NOT order events across log instances.
 Non-goal 10: A pattern needing an order across more than one host MUST compose a consensus pattern.
-Non-goal 11: The atom MUST NOT read data, beyond counting the bytes of data (Operation 5, Operation 6, Execution Contract Input 2).
+Non-goal 11: The atom MUST NOT read data, beyond counting the bytes of data (Operation 5, Operation 6, Execution Contract Input 2, Execution Contract Logic confinement 26).
 Non-goal 12: A pattern needing schema validation MUST compose a schema-evolution pattern.
 Non-goal 13: The atom MUST NOT collapse events into a snapshot.
 Non-goal 14: The atom MUST NOT push an event to a subscriber.
@@ -393,8 +396,8 @@ Where the pattern breaks down: when the host cannot supply atomic, serialized ap
 ```
 Composition note 1: A composing pattern MUST append on every state change.
 Composition note 1a: A composing pattern MAY derive state by replay.
-Composition note 2: A composing pattern MUST own what an event means.
-Composition note 3: A composing pattern MUST own the schema of data.
+Composition note 2: A composing pattern MUST own what an event means (Execution Contract Composition 1).
+Composition note 3: A composing pattern MUST own the schema of data (Execution Contract Composition 1).
 Deleted: Composition note 4. GRACE-lang Hard invariant 26 owns it.
 Composition note 5: A composing pattern MUST cite this atom's invariants by number.
 ```
@@ -457,6 +460,7 @@ Check 3.8: An auditor MUST find [Read Event] answering the landed event of the s
 Check 4.1: An auditor MUST find EVERY event carrying event id, stream, sequence number, recording instant AND data (State 2).
 Check 4.2: An auditor MUST find the first landed event of EVERY stream carrying sequence number one (State 5).
 Check 4.3: An auditor MUST find the log carrying log name (State 3).
+Check 4.4: An auditor MUST find the log name of the log unchanged across EVERY committed version of the log (Capability requirement 8; Execution Contract Generation acceptance 1).
 Check 5.2: An auditor MUST NOT read a falling recording instant as an order finding (Invariant 7.2).
 ```
 
@@ -531,8 +535,8 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 ```
 status: doing
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1 and Composition note 4 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (event-log.tla + 3 twins, event-log.als + 11 twins) are left as they were
-last gate: 2026-12-30 — Final Critique 30, a delta round, frozen at 8265032b — foundational count 1, not clean
-foundational: 2026-12-30 — Final Critique 30 — the log name was both a field the log carries (State 3) and a setting the instance reads at its start (Capability requirement 5, Execution Contract Logic confinement 17), and no rule tied the one to the other, so one build kept the name it first wrote and another carried the name the setting then held, and a rename with a new instance taking the old name left two instances holding one name in one build and two distinct names in the other (State 3, Capability requirement 5, Capability requirement 7, External check 7)
+last gate: 2026-12-30 — Final Critique 31, a delta round, frozen at c18effc1 — foundational count 1, not clean
+foundational: 2026-12-30 — Final Critique 31 — the log name was a field the log carries (State 3, Check 4.3) and a name the deployment supplies and may change at a restart (Capability requirement 5, Execution Contract Logic confinement 17), and no rule said which name the log carries once the setting changed, so one build kept the name it first carried and another carried the name the setting then held and Check 4.3 and External check 7 named different logs (State 3, Check 4.3, Capability requirement 5, Capability requirement 7, External check 7)
 
 retired labels: 35
 open: none

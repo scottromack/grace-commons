@@ -4,7 +4,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { connect } from "../xtdb.js";
+import { VALID, connect } from "../xtdb.js";
 
 const on = process.env.GRACE_STORE === "xtdb";
 const sql = on ? connect({ port: Number(process.env.XTDB_PORT ?? 5439) }) : null;
@@ -29,7 +29,7 @@ async function tx(file: string, params: (string | null)[][], fill: Record<string
   }
 }
 const version = async (id: string) =>
-  (await sql!.unsafe(`SELECT CAST(_system_from AS VARCHAR) AS v FROM ${table} WHERE _id = '${id}'`))[0]?.v as string;
+  (await sql!.unsafe(`SELECT CAST(_system_from AS VARCHAR) AS v FROM ${table} ${VALID} WHERE _id = '${id}'`))[0]?.v as string;
 
 test("08: a table declared by a placeholder written and erased in one commit shows it in no version", { skip: !on }, async () => {
   await tx("08-declare-a-table.sql", []);
@@ -72,6 +72,12 @@ test("09: a read at the end of valid time answers a write whose valid time runs 
   assert.deepEqual(out[5], []);                              // taken out by a later commit: absent at the end too
 });
 
+test("11: the commits are listed whole at the end of valid time, by a clock that stands behind every one of them", { skip: !on }, async () => {
+  const [now, end] = await tx("11-list-the-commits-at-the-end-of-valid-time.sql", [[], []]);
+  assert.deepEqual([...now], []);       // at the valid time now: no commit has happened yet
+  assert.ok(end.length > 0);            // at the end of valid time: every commit
+});
+
 test("03: a version check holds on the version read and fails once another commit wrote the record", { skip: !on }, async () => {
   const v = await version("a");
   await tx("03-check-still-the-version.sql", [["a", v]], {});
@@ -105,7 +111,7 @@ test("07: a failed check and a statement failing midway leave nothing visible, e
     await c.unsafe("ROLLBACK").catch(() => {});
     c.release();
   }
-  assert.deepEqual([...await sql!.unsafe(`SELECT _id FROM ${table} WHERE list = 'l9'`)], []);
+  assert.deepEqual([...await sql!.unsafe(`SELECT _id FROM ${table} ${VALID} WHERE list = 'l9'`)], []);
   const [last] = await tx("07-what-a-failed-check-answers.sql", [[]]);
   assert.equal(last[0].committed, false);
 });

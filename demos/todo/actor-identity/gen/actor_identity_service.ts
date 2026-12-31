@@ -117,17 +117,32 @@ export function attest (
 }
 
 /**
- * Mint Actor Id (mint_actor_id): Identity 12 (seam: the signature takes no actor id); Operation 43 (effect: one actor written, carrying the actor id the host allocated); Operation 44 (answer: the actor id the host allocated for the call); storage-failure (Execution Contract Read 4: the runner answers it where the commit fails); answer: actor id (Mint Actor Id's signature block)
+ * Mint Actor Id (mint_actor_id): Identity 12 (seam: the signature takes no actor id); Operation 52 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 43 (effect: one actor written, carrying the actor id the host allocated); Operation 53 (effect: the actor type the call supplies recorded in the actor's actor type); Operation 54 (effect: a blank actor type is recorded as the default, human); Operation 44 (answer: the actor id the host allocated for the call); storage-failure (Execution Contract Read 4: the runner answers it where the commit fails); answer: actor id (Mint Actor Id's signature block)
  */
-export function mintActorId (rt: $type_actor_identity_seam.Runtime, reads: $type_actor_identity_seam.Read) : any {
-  return ({
-    tag : "right",
-    value : {
-      answer : reads.allocatedActorId,
-      writes : [({
-        tag : "actor",
+export function mintActorId (rt: $type_actor_identity_seam.Runtime, reads: $type_actor_identity_seam.Read, actorType: string) : any {
+  return $mod_core_lib_logic.ifElse (
+    $mod_core_lib_logic.and (
+      $mod_core_lib_logic.not (rt.isBlank (actorType)),
+      $mod_core_lib_logic.not ($mod_core_lib_logic.or ($mod_core_lib_equality.equal (actorType, "human"), $mod_core_lib_equality.equal (actorType, "ai")))),
+    () => ({
+      tag : "left",
+      value : ({
+        tag : "invalidRequest"} as any)} as any),
+    () => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_logic.and ($mod_core_lib_logic.not (rt.isBlank (actorType)), rt.isMalformed (actorType)),
+      () => ({
+        tag : "left",
+        value : ({
+          tag : "invalidRequest"} as any)} as any),
+      () => ({
+        tag : "right",
         value : {
-          actorId : reads.allocatedActorId}} as any)]}} as any);
+          answer : reads.allocatedActorId,
+          writes : [({
+            tag : "actor",
+            value : {
+              actorId : reads.allocatedActorId,
+              actorType : $mod_core_lib_logic.ifElse (rt.isBlank (actorType), () => "human", () => actorType)}} as any)]}} as any)));
 }
 
 /**

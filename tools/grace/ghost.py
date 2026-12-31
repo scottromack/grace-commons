@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """The ghost check: every invariant of an app and its atoms against the place in the built code that enforces it
-(unit `build: the live app takes sharing`, step 2; Scott, 2026-12-08 3:06 PM Central, recalling the Mongo ghost render's
-invariant-to-enforcer table). Any invariant with no enforcer fails the build.
+(unit `build: the live app takes sharing`, step 2). Any invariant with no enforcer fails the build.
 
     python3 tools/grace/ghost.py <render> [--out <table.md>]
 

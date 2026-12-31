@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """tools/grace/evil.py — an atom that tries to break the join, and mutates on each appearance.
 
-Unit `proof: the kitchen sink — every atom joined at once`, step 3a (Scott, 2026-12-08 11:45 AM Central: "an Evil
-Atom that tries to break stuff? lol"; 2:47 PM: "I would like it if this atom mutated each appearance").
+Unit `proof: the kitchen sink — every atom joined at once`, step 3a.
 
 The base, tools/grace/fixtures/evil-atom.md, is List's page with its words renamed (List to Evil, list id to evil id,
 pattern id 999): a well-formed atom that holds its own records, offers its own id and needs an actor id. A sin is a
