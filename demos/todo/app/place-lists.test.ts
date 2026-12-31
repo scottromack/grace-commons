@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ATOMS, TABLES } from "./app.js";
 import { placeLists } from "./place-lists.js";
+import { INSTANCES, migrateOrdering, oldTable } from "./migrate-ordering.js";
 import { run, runApp, type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { end, fresh } from "../store/fixtures.js";
@@ -156,4 +157,35 @@ test("a write between the reads and the commit: the commit's checks fail and not
   assert.deepEqual(await order(s, "ann"), [b]);          // all or none: Ann's, Bob's, Cy's
   assert.deepEqual(await order(s, "bob"), []);
   assert.deepEqual(await order(s, "cy"), []);
+});
+
+/** A person's order as the build before the sequence key wrote it (the column `list_id` holds the sequence): what a store the last
+ *  deployed build filled holds. Ann holds a, b: the old build placed a. */
+async function oldFormStore() {
+  const s = await emptyStore();
+  const a = await oldList(s, "a", "ann");
+  const b = await oldList(s, "b", "ann");
+  await s.commit([{ kind: "put", table: oldTable(ATOMS["list Ordering"].table), record: { listId: "ann", itemId: a, place: 1 } }], []);
+  return { s, a, b };
+}
+
+test("an entry that keeps its sequence in the old column refuses the placing, naming the script that carries it, in a dry run too, and writes no copy and no entry (the staging stop, check:2)", async () => {
+  const { s } = await oldFormStore();
+  const before = await s.positions();
+  for (const dryRun of [true, false]) {
+    const copy = copyPath();
+    await assert.rejects(placeLists(s, atoms, { copy, dryRun }), /list_entries holds 1 entry with no sequence key.*migrate-ordering/s);
+    assert.throws(() => readFileSync(copy), /ENOENT/);
+  }
+  assert.deepEqual(await s.positions(), before);
+});
+
+test("after the entries are carried to the sequence key the placing counts them as placed and places the rest", async () => {
+  const { s, a, b } = await oldFormStore();
+  const tables = Object.fromEntries(INSTANCES.map((i) => [i, ATOMS[i].table]));
+  await migrateOrdering(s, tables, { copy: copyPath() });
+  const r = await placeLists(s, atoms, { copy: copyPath(), clock: () => "2026-12-29T12:00:00Z" });
+  assert.equal(r.already, 1);                            // Ann's a, carried
+  assert.deepEqual(summary(r), [["ann", b, 2]]);
+  assert.deepEqual(await order(s, "ann"), [a, b]);
 });
