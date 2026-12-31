@@ -811,7 +811,7 @@ Term records: none.
 
 Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet, make, pick, draw, leave, send, put, move, tap, type, undo, press.
 
-Term value sets: open page answers = page | not-found. call action answers = page | refusal(action refusal). open page rejections — not-found. call action rejections — refusal.
+Term value sets: open page answers = page | not-found; call action answers = page | refusal(action refusal); open page rejections = not-found; call action rejections = refusal.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29).
 

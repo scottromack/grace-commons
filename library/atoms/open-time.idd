@@ -32,6 +32,7 @@ Term span: one stretch of one subject's time, taken — a [Span Record].
 #### Span Record
 
 Kind: Type
+Projection: span
 
 ```
 Identity 1: The atom MUST identify a span by the span's span id.
@@ -72,6 +73,12 @@ Kind:       Field
 Field of:   Span Record
 Projection: limit
 
+#### Span Id
+
+Kind:       Field
+Field of:   Span Record
+Projection: span_id
+
 Term limits: the whole numbers no less than 1, counted in spans; the limit a [Take Span] call carries is of the type whole number, which a limit under 1, a negative one included, is; a limit that is no whole number is malformed (Execution Contract Input 1), and one left blank is Input 8's, each answered invalid-request.
 
 ```
@@ -97,7 +104,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | a writing action | an input is not of its type (a start or an end no instant, a limit no whole number, a reference no string, a start, an end or a limit left blank), or a reference is over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 2, Execution Contract Input 3, Execution Contract Input 8) |
 | [Take Span] or [Spans Of] | the subject reference blank | [Invalid Subject Reference] | none (Operation 1) |
-| [Release Span] | the span id blank | [Invalid Id] | none (Operation 2) |
+| [Release Span] | the [Span Id] blank | [Invalid Id] | none (Operation 2) |
 | [Spans Of] | the subject reference over the string cap | [Invalid Subject Reference] | none (Execution Contract Query 5) |
 | [Spans Of] | the from or the to is no instant, a blank one included | [Invalid Request] | none (Operation 18, Operation 19) |
 | a writing action | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
@@ -138,7 +145,7 @@ Kind: Operation
 
 ```
 take_span(subject_ref, start, end, limit)
-  answers span id
+  answers span_id
   refuses invalid-request | invalid-subject-reference | invalid-span | invalid-limit | time-unavailable | storage-failure
 ```
 
@@ -210,19 +217,10 @@ Operation 10: [Release Span] MUST answer ok.
 Operation 11: IF no span carries the span id THEN [Release Span] MUST NOT write.
 ```
 
-Term ok: an answer that carries nothing.
-
 | Call | Case | Answer | Effect on the spans |
 |---|---|---|---|
-| [Release Span] | the span stands | [Ok] | the span is taken out, and its time is open to the next take (Operation 9, Operation 10) |
-| [Release Span] | no span carries the span id | [Ok] | none, no write (Operation 11, Operation 10) |
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
+| [Release Span] | the span stands | ok | the span is taken out, and its time is open to the next take (Operation 9, Operation 10) |
+| [Release Span] | no span carries the span id | ok | none, no write (Operation 11, Operation 10) |
 
 ### Spans Of
 
@@ -419,19 +417,19 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor.
 
-Term records: span — one stretch of one subject's time, taken, carrying span id, subject reference, start, end and limit.
+Term records: span — one stretch of one subject's time, taken.
 
 Term record verbs: identify, allocate, take, reuse, carry, cover, answer, record, give, write, supply, declare, find, read, name, tell, offer, end, keep, count, check, call.
 
-Term value sets: action rejection — invalid-request | invalid-subject-reference | invalid-id | invalid-span | invalid-limit | time-unavailable | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-request | invalid-subject-reference | invalid-id | invalid-span | invalid-limit | time-unavailable | storage-failure.
 
-Term bounds: limits (whole numbers no less than 1, counted in spans; the bound Operation 4 holds the take's limit input to, with no default); string cap (the bound on a subject reference's length and on a span id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: limits, string cap.
 
 Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
-Term terms: span, subject reference, start, end, limit, limits, covers, call's span, standing span, crowded instant, ok, from, to, read span, found, none, string cap.
+Term terms: span, subject reference, start, end, limit, limits, covers, call's span, standing span, crowded instant, from, to, read span, found, none, string cap.
 
 Term cited: span id: Shared vocabulary.
 
@@ -447,6 +445,7 @@ Term cited: span id: Shared vocabulary.
 [Start]: #start
 [End]: #end
 [Limit]: #limit
+[Span Id]: #span-id
 [Invalid Request]: #invalid-request
 [Invalid Subject Reference]: #invalid-subject-reference
 [Invalid Id]: #invalid-id
@@ -454,7 +453,6 @@ Term cited: span id: Shared vocabulary.
 [Invalid Limit]: #invalid-limit
 [Time Unavailable]: #time-unavailable
 [Storage Failure]: #storage-failure
-[Ok]: #ok
 [Found]: #found
 [None]: #none
 

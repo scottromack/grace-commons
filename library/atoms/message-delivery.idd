@@ -32,6 +32,7 @@ Term delivery: one message an app owes the receiver of one queue, tried until it
 #### Delivery Record
 
 Kind: Type
+Projection: delivery
 
 ```
 Identity 1: The atom MUST identify a delivery by the delivery's delivery id.
@@ -57,7 +58,7 @@ Term highest place number: the greatest place number any delivery of a queue car
 
 Term next place number: (the highest place number of the call's queue + 1) — the place number [Enqueue] gives a new delivery.
 
-Term delivery state: pending | delivered | failed | dropped — where a delivery stands: [Pending] while it may still be tried, [Delivered] once an attempt was acknowledged, [Failed] once its last attempt was spent with no acknowledgment, [Dropped] once its queue was dropped while the delivery was pending — a [Delivery State]. Delivered here is the host's report that the receiver acknowledged the message, not Notification's delivered, which is the transport's report on one notification.
+Term delivery state: where a delivery stands: [Pending] while it may still be tried, [Delivered] once an attempt was acknowledged, [Failed] once its last attempt was spent with no acknowledgment, [Dropped] once its queue was dropped while the delivery was pending — a [Delivery State]. Delivered here is the host's report that the receiver acknowledged the message, not Notification's delivered, which is the transport's report on one notification.
 
 #### Delivery State
 
@@ -123,6 +124,12 @@ Kind:       Field
 Field of:   Delivery Record
 Projection: wait
 
+#### Delivery Id
+
+Kind:       Field
+Field of:   Delivery Record
+Projection: delivery_id
+
 ```
 State 1: EVERY delivery MUST carry delivery id, queue reference, place number, delivery state, attempt count, reported attempt, next attempt instant and wait.
 State 2: The atom MUST NOT remove a delivery.
@@ -174,7 +181,7 @@ Kind: Operation
 
 ```
 enqueue(queue_ref)
-  answers delivery id
+  answers delivery_id
   refuses invalid-request | storage-failure
 ```
 
@@ -272,7 +279,7 @@ Projection:   attempt
 | Call | Case | Answer | Effect on the deliveries |
 |---|---|---|---|
 | [Acknowledge] | the delivery is pending and the attempt is its latest taken attempt | ok | the delivery ends delivered, and the next of its queue is the head (Operation 16, Operation 17) |
-| [Acknowledge] | no delivery carries the delivery id | [Unknown Delivery] | none (Operation 12) |
+| [Acknowledge] | no delivery carries the [Delivery Id] | [Unknown Delivery] | none (Operation 12) |
 | [Acknowledge] | the delivery has ended | [Already Ended] | none (Operation 13, Invariant 3.1) |
 | [Acknowledge] | the attempt is not the latest taken, or none was taken | [Not Current Attempt] | none (Operation 14, Operation 15) |
 
@@ -588,13 +595,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; a worker.
 
-Term records: delivery — one message an app owes the receiver of one queue, carrying delivery id, queue reference, place number, delivery state, attempt count, reported attempt, next attempt instant and wait.
+Term records: delivery — one message an app owes the receiver of one queue.
 
 Term record verbs: identify, carry, remove, answer, record, set, write, supply, declare, find, name, share, change, raise, lower, show, send, judge, hold, add, end, tell, take, report, drop, enqueue, read.
 
-Term value sets: delivery state = pending | delivered | failed | dropped; the Take Due answer — taken | exhausted | none; the Report Miss answer — exhausted | waiting; the Read Delivery answer — found | absent; action rejection — invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: delivery state = pending | delivered | failed | dropped; the Take Due answer = taken | exhausted | none; the Report Miss answer = exhausted | waiting; the Read Delivery answer = found | absent; action rejection = invalid-request | unknown-delivery | already-ended | not-current-attempt | storage-failure.
 
-Term bounds: attempt limits (no less than 1, 33 where a deployment declares none); wait lengths (whole seconds no less than 1; the first wait 5, the longest wait 3,600 and no less than the first wait, the attempt hold 60, where a deployment declares none); string cap (the bound on a queue reference's length and on a delivery id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: attempt limits, wait lengths, string cap.
 
 Term cadences: empty.
 
@@ -621,6 +628,7 @@ Term cited: delivery id: Shared vocabulary.
 [Reported Attempt]: #reported-attempt
 [Next Attempt Instant]: #next-attempt-instant
 [Wait]: #wait
+[Delivery Id]: #delivery-id
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
 [Taken]: #taken

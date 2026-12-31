@@ -34,6 +34,7 @@ Term assignment: one binding of a unit of work to a responsible actor — an [As
 #### Assignment
 
 Kind: Type
+Projection: assignment
 
 ```
 Identity 1: The atom MUST identify an assignment by the assignment id.
@@ -82,7 +83,7 @@ Kind:       Field
 Field of:   Assignment
 Projection: transferred_at
 
-Term status: active | recalled | transferred, in force, withdrawn with nobody after, or handed on to a new assignee — an assignment's [Status].
+Term status: in force, withdrawn with nobody after, or handed on to a new assignee — an assignment's [Status].
 
 Term terminal status: recalled or transferred — a status no action moves an assignment out of (Invariant 4.1, Invariant 4.2).
 
@@ -91,6 +92,12 @@ Term terminal status: recalled or transferred — a status no action moves an as
 Kind:       Field
 Field of:   Assignment
 Projection: status
+
+#### Assignment Id
+
+Kind:       Field
+Field of:   Assignment
+Projection: assignment_id
 
 #### Active
 
@@ -239,7 +246,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the assignment records |
 |---|---|---|---|
-| [Recall] | assignment is active | ok | [Active] → [Recalled]; the task is nobody's; its assignment id, task reference, assignee reference and assignment instant stand (Operation 11, Operation 12, Operation 39, Invariant 2.1) |
+| [Recall] | assignment is active | ok | [Active] → [Recalled]; the task is nobody's; its [Assignment Id], task reference, assignee reference and assignment instant stand (Operation 11, Operation 12, Operation 39, Invariant 2.1) |
 | [Recall] | assignment is recalled or transferred | [Not Active] | none (Operation 9, Operation 10) |
 | [Recall] | database refuses the write | [Storage Failure] | none — the assignment stays [Active] (Operation 13) |
 
@@ -630,7 +637,7 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the deployment; a composing pattern (also: a pattern); a business caller; an assigner; an assignee; an auditor; the database; an assignment; a task; a call.
 
-Term records: assignment — one binding, carrying assignment id, task reference (a task id), assignee reference (an actor id), assignment instant, status and, once it ends, recall instant or transfer instant.
+Term records: assignment — one binding.
 
 Term record verbs: identify, allocate, supply, reuse, carry, stand, stamp, offer, delete, hold, record, answer, leave, write, read, order, set, change, move, take, share, shrink, require, expire, check, cap, bind, recall, compose, own, attest, declare, find, reconstruct, re-derive, precede, append.
 
@@ -678,6 +685,7 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 [Not Held]: #not-held
 [Storage Failure]: #storage-failure
 [Status]: #status
+[Assignment Id]: #assignment-id
 
 ## Status
 

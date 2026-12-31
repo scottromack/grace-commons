@@ -278,7 +278,7 @@ Term record verbs: identify, treat, interpret, normalize, supply, hold, derive, 
 
 Term value sets: empty.
 
-Term bounds: window duration (the length a containing pattern chooses for a guard; window is the lowering token the [Window Duration] term entry carries); identity cap (the bound on an identity's length in Unicode code points).
+Term bounds: window duration, identity cap.
 
 Term cadences: empty.
 

@@ -707,9 +707,9 @@ Term records: empty.
 
 Term record verbs: identify, compare, normalize, carry, store, declare, answer, write, fall, own, name, convert, tell, hold, choose, price, calculate, take, refund, settle, keep, limit, format, find, read.
 
-Term value sets: action, pair action, order and roundings are declared above and cited here (GRACE-lang Closed vocabulary 15); the action rejection is every code on the refuses lines of the Operations.
+Term value sets: action rejection = invalid-money | mixed-currency | over-cap | invalid-rate | invalid-rounding | too-many-parts | invalid-shares.
 
-Term bounds: positive count (one, the floor of a denominator and a share); number cap (the largest size of a whole number a call names or answers, eighteen digits where a deployment declares none); part cap (the most shares one [Split] call names, 1,000 where a deployment declares none); currency cap (the bound on a currency's length in code points, 1,024 where a deployment declares none).
+Term bounds: positive count, number cap, part cap, currency cap.
 
 Term cadences: empty.
 

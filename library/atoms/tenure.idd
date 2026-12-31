@@ -59,6 +59,7 @@ Term ended: a tenure is ended on the end date of the tenure and on every later d
 #### Tenure
 
 Kind: Type
+Projection: tenure
 
 #### Tenure Id
 
@@ -601,13 +602,13 @@ External check 4: An auditor needing to know that no two people held a role of t
 
 Term actors: the atom; the host; the deployment (also: a deployment); the implementation; the business caller; a composing pattern; the database; a tenure; a placing action; a dating action; a keyed action; a writing action; an auditor.
 
-Term records: tenure — one person's time in one role in one thing, carrying tenure id, person reference, role, item reference and start date, and where given, end date and withdrawn instant.
+Term records: tenure — one person's time in one role in one thing.
 
 Term record verbs: identify, allocate, take, reuse, own, normalize, compare, carry, remove, supply, declare, record, answer, set, change, write, stamp, overlap, find, read, check, grant, make, act, tell, bound, destroy, seal, keep.
 
-Term value sets: placing action, dating action, keyed action and writing action are declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection — invalid-person-reference | invalid-role | invalid-item-reference | invalid-start-date | invalid-end-date | end-too-early | already-held | role-taken | already-ended | already-withdrawn | not-known | storage-failure.
+Term value sets: action rejection = invalid-person-reference | invalid-role | invalid-item-reference | invalid-start-date | invalid-end-date | end-too-early | already-held | role-taken | already-ended | already-withdrawn | not-known | storage-failure.
 
-Term bounds: string cap (the bound on the length of a person reference, an item reference and a role in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 

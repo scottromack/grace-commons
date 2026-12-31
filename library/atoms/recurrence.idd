@@ -88,6 +88,7 @@ Term selector: a month, a month day or a day entry of a series or a call.
 A repeat over calendar dates: a [Start], a [Frequency] and an [Interval], the parts that pick dates within each period, a [Limit] or an [End Date] or neither, and the [Exceptions]; opened by [Open], changed only by [Except], [Restore] and [End], never removed.
 
 Kind: Type
+Projection: series
 
 #### Series Id
 
@@ -782,13 +783,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern (also: a pattern); the database; a series; a series action; an exception action; a query action; an auditor; a person.
 
-Term records: series — a repeat over calendar dates, carrying series id, start, frequency, interval, week start, months, month days, day entries, positions, limit, end date and exceptions.
+Term records: series — a repeat over calendar dates.
 
 Term record verbs: identify, reuse, carry, remove, supply, declare, record, answer, add, write, change, move, find, read, share, repeat, hold, count, act, phrase, own, resolve, keep, refuse.
 
 Term value sets: day of the week, frequency, series action, exception action and query action are declared above and cited here (GRACE-lang Closed vocabulary 15).
 
-Term bounds: date range (the calendar dates from 0001-01-01 through 9999-12-31); positive count (one, the floor of an interval and a limit); limit cap (the largest limit a series may carry, 1,000 where a deployment declares none); month number (1 through 12); month day number (1 through 31, -31 through -1); position number (1 through 366, -366 through -1); occurrence cap (the most occurrences one [Occurrences] call answers, 1,000 where a deployment declares none).
+Term bounds: date range, positive count, limit cap, month number, month day number, position number, occurrence cap.
 
 Term cadences: empty.
 

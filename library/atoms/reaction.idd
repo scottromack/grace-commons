@@ -27,6 +27,7 @@ Term reaction: one person's answer to one item in one reaction name, kept from t
 #### Reaction
 
 Kind: Type
+Projection: reaction
 
 ```
 Identity 1: The atom MUST identify a reaction by the reaction's triple.
@@ -102,7 +103,7 @@ State 3: The atom MUST NOT remove a reaction.
 
 ### Every action
 
-Term writing action: [React] | [Withdraw] — the actions that take a triple, each answering [Ok] once admitted.
+Term writing action: [React] | [Withdraw] — the actions that take a triple, each answering ok once admitted.
 
 ```
 Operation 1: IF the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN a writing action MUST answer invalid-person-reference.
@@ -156,13 +157,6 @@ Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
 
 ### React
 
@@ -546,13 +540,13 @@ External check 1: An auditor needing an item reference confirmed as naming a rea
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a reaction; a writing action; an auditor.
 
-Term records: reaction — one person's answer to one item in one reaction name, carrying person reference, item reference, reaction name, first reacted instant and status.
+Term records: reaction — one person's answer to one item in one reaction name.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, write, change, share, find, read, tell, check, notify, score, decide, hold, draw, list, own, refuse.
 
-Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — held | withdrawn; action rejection — invalid-person-reference | invalid-item-reference | invalid-reaction-name | already-reacted | storage-failure.
+Term value sets: status = held | withdrawn; action rejection = invalid-person-reference | invalid-item-reference | invalid-reaction-name | already-reacted | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length, on an item reference's length and on a reaction name's length in Unicode code points, 1,024 where a deployment declares none); person cap (the most held reactions one person carries on one item reference, a whole number of one or more and no more than 1,000,000; 1 where a deployment declares none); item cap (the most held reactions one item reference carries, of every person together, a whole number of one or more and no more than 1,000,000; 1,000,000 where a deployment declares none).
+Term bounds: string cap, person cap, item cap.
 
 Term cadences: empty.
 
@@ -581,7 +575,6 @@ Term cited: malformed, actor id: Shared vocabulary.
 [Person Cap]: #person-cap
 [Item Cap]: #item-cap
 [Tally]: #tally
-[Ok]: #ok
 [Invalid Person Reference]: #invalid-person-reference
 [Invalid Item Reference]: #invalid-item-reference
 [Already Reacted]: #already-reacted
