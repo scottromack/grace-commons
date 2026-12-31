@@ -327,3 +327,47 @@ Proof.
   pose proof (give_lists_invalid _ _ _ _ _ _ Hact Hp Hgi Ha eq_refl) as Hl.
   apply inputs_text_of. apply contract_false_of; assumption.
 Qed.
+
+(* ------------------------------------------------------------------------------------------------ read-unguarded and no-key-input, as the check says them *)
+Definition lit_says (rec k : string) (pos : bool) (l : Lit) : Prop := eqWords (lit_atom l) ["E"; rec; k] = true /\ lit_positive l = pos.
+
+Lemma any_lits : forall (rec k : string) (pos : bool) (ls : list Lit),
+  any_b (List.map (fun l : Lit => if pos then hydra.core.lib.logic.and (eqWords (lit_atom l) ["E"; rec; k]) (lit_positive l)
+                                  else hydra.core.lib.logic.and (eqWords (lit_atom l) ["E"; rec; k]) (hydra.core.lib.logic.not (lit_positive l))) ls) = true ->
+  exists l, In l ls /\ lit_says rec k pos l.
+Proof.
+  intros rec k pos ls H. rewrite any_b_map in H. apply existsb_exists in H. destruct H as [l [Hl Hb]]. exists l. split; [exact Hl|].
+  unfold lit_says. destruct pos; unfold hydra.core.lib.logic.and, hydra.core.lib.logic.not in Hb; apply andb_prop in Hb; destruct Hb as [H1 H2]; split; try exact H1.
+  - exact H2.
+  - apply negb_true_iff in H2. exact H2.
+Qed.
+
+Lemma read_check : forall ds act infos r rec, readPoints ds act infos = [] -> In r infos -> rInfo_action r = act -> rInfo_kind r = "answer" -> In rec (rInfo_reads r) ->
+  keyOf ds act rec = "" \/
+  (exists l, In l (rInfo_lits r) /\ lit_says rec (keyOf ds act rec) true l) \/
+  (exists g, In g infos /\ rInfo_action g = act /\ rInfo_kind g = "refuse" /\ exists l, In l (rInfo_lits g) /\ lit_says rec (keyOf ds act rec) false l) \/
+  (exists g, In g infos /\ rInfo_action g = act /\ rInfo_kind g = "give" /\ rInfo_rec g = rec).
+Proof.
+  intros ds act infos r rec Hp Hr Ha Hk Hrec. unfold readPoints, hydra.core.lib.lists.bind in Hp.
+  assert (Hrf : In r (hydra.core.lib.lists.filter (fun r0 : RInfo => eqStr (rInfo_action r0) act) infos)).
+  { unfold hydra.core.lib.lists.filter. apply filter_In. split; [exact Hr|]. rewrite eqStr_spec, Ha, eqb_reflx_str. reflexivity. }
+  specialize (flat_map_nil_in _ _ Hp _ Hrf) as H1. cbv beta in H1. specialize (flat_map_nil_in _ _ H1 _ Hrec) as H2. cbv beta in H2.
+  unfold hydra.core.lib.logic.ifElse in H2. destruct (hydra.core.lib.logic.or _ _) eqn:Eo; [|discriminate H2].
+  unfold hydra.core.lib.logic.or in Eo. apply orb_true_iff in Eo. destruct Eo as [E1|E2].
+  - left. rewrite eqStr_spec in E1. apply String.eqb_eq in E1. exact E1.
+  - right. apply orb_true_iff in E2. destruct E2 as [E2|E3].
+    + left. change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b in E2. unfold hydra.core.lib.lists.map in E2.
+      pose proof (any_lits rec (keyOf ds act rec) true (rInfo_lits r)) as H. unfold lists.cons_ in *. apply H. exact E2.
+    + right. apply orb_true_iff in E3. destruct E3 as [E3|E4].
+      * left. change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b in E3. unfold hydra.core.lib.lists.map in E3.
+        rewrite any_b_map in E3. apply existsb_exists in E3. destruct E3 as [g [Hg Hb]]. unfold hydra.core.lib.logic.and in Hb. apply andb_prop in Hb. destruct Hb as [Hb1 Hb2].
+        apply andb_prop in Hb1. destruct Hb1 as [Hb1 Hb3]. rewrite eqStr_spec in Hb1, Hb3. apply String.eqb_eq in Hb1. apply String.eqb_eq in Hb3.
+        exists g. split; [exact Hg|]. split; [exact Hb1|]. split; [exact Hb3|].
+        change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b in Hb2. unfold hydra.core.lib.logic.and in Hb2. apply andb_prop in Hb2. destruct Hb2 as [Hb2 _].
+        unfold hydra.core.lib.lists.map in Hb2. pose proof (any_lits rec (keyOf ds act rec) false (rInfo_lits g)) as H. unfold lists.cons_ in *. apply H. exact Hb2.
+      * right. unfold hydra.core.lib.logic.and in E4. apply andb_prop in E4. destruct E4 as [_ E4].
+        change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b in E4. unfold hydra.core.lib.lists.map in E4.
+        rewrite any_b_map in E4. apply existsb_exists in E4. destruct E4 as [g [Hg Hb]]. unfold hydra.core.lib.logic.and in Hb. apply andb_prop in Hb. destruct Hb as [Hb1 Hb2].
+        apply andb_prop in Hb1. destruct Hb1 as [Hb1 Hb3]. rewrite eqStr_spec in Hb1, Hb3, Hb2. apply String.eqb_eq in Hb1. apply String.eqb_eq in Hb3. apply String.eqb_eq in Hb2.
+        exists g. auto.
+Qed.
