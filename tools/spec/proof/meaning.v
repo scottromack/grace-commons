@@ -67,13 +67,15 @@ Definition keeps_refuse (cx : Ctx) (x : RRefuseArgs) (o : Outcome) : bool :=
   then existsb (fun j => String.eqb (rfs_name cx j) (rRefuseArgs_rfs x) &&
                          match o with Outcome_Refused w => listed_by cx w j | _ => false end) (places cx)
   else true.
-(* A call is refused only with a refusal that holds, and the first that holds on the line (Refusal 1, Closed vocabulary 37). *)
+(* A call is refused only with a refusal that holds, and the first that holds on the line (Refusal 1, Closed vocabulary 37); and where no
+   refusal holds the call is not refused, and where one holds it is (a refusal the contract gives, Input 3, 8, 10, is no rule's, so no rule
+   says the call is refused). *)
 Definition keeps_refusal_line (cx : Ctx) (o : Outcome) : bool :=
   match o with
   | Outcome_Refused w =>
       existsb (fun j => opt_eqb String.eqb (word_at cx j) (Some w) && refusal_holds cx j &&
                         forallb (fun i => negb (Z.ltb i j && refusal_holds cx i)) (places cx)) (places cx)
-  | _ => true
+  | _ => forallb (fun j => negb (refusal_holds cx j)) (places cx)
   end.
 
 (* ------------------------------------------------------------------------------------------------ the writes (Read 4, Read 8) *)

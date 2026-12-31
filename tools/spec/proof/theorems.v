@@ -119,7 +119,7 @@ Proof.
       * apply Z.ltb_lt in Eij. rewrite (H3 i Hi Eij). reflexivity.
       * reflexivity.
     + exfalso. destruct (find_first_sorted _ _ _ (indices_sorted _) Ef) as [H1 [H2 H3]]. destruct (word_at_some cx j H2) as [w Hw]. rewrite Ew in Hw. discriminate.
-  - simpl. destruct (answerOf cx (writesOf cx)); reflexivity.
+  - destruct (answerOf cx (writesOf cx)); simpl; apply forallb_forall; intros j Hj; rewrite (find_none_all _ _ Ef j Hj); reflexivity.
 Qed.
 
 (* a refusal rule of the action whose condition holds, decided: the refusal at its place on the line holds *)

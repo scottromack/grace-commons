@@ -60,6 +60,13 @@ Proof. vm_compute. reflexivity. Qed.
 Example line_broken_by_a_refusal_that_does_not_hold : line keeps_refusal_line (after interp (fun _ => Outcome_Refused "invalid-author")) (call RENAME ["L1"; "b"]) = false.
 Proof. vm_compute. reflexivity. Qed.
 
+(* and where a refusal holds the call is refused: a malformed id holds invalid-request (the contract's), and admitting the call breaks the line *)
+Example line_kept_by_the_contract_refusal : line keeps_refusal_line interp (call RENAME ["!x"; "b"]) = true.
+Proof. vm_compute. reflexivity. Qed.
+Example line_broken_by_admitting_what_the_contract_refuses :
+  line keeps_refusal_line (after interp (fun _ => Outcome_Answered (Build_Answered (Answer_Member "ok") []))) (call RENAME ["!x"; "b"]) = false.
+Proof. vm_compute. reflexivity. Qed.
+
 (* MUST give the new record a value: rule 5, Make *)
 Example give_kept : form 5 interp (call MAKE ["x"; "y"]) = true.
 Proof. vm_compute. reflexivity. Qed.
