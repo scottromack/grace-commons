@@ -18,7 +18,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 umask 077
 
 proxy_pid=""
-stage="before"          # before: nothing changed; stopped: the machines are stopped; carried: the credentials are carried; deployed: the new build is up
+stage="before"          # before: nothing changed; stopped: the machines are stopped; carried: the credentials and the actor types are carried; deployed: the new build is up
 did=()                  # what was done, in order, said plainly
 failed_say=""
 say() { printf '%s\n' "$*"; }
@@ -48,7 +48,7 @@ report() {   # on a stop after the machines were stopped: what was done and what
   say "Done before it stopped:" >&2
   if [ "${#did[@]}" -gt 0 ]; then for d in "${did[@]}"; do say "  - $d" >&2; done; fi
   if [ "$stage" = "stopped" ]; then
-    say "Not done: the credentials were not carried and the new build was not deployed; $app is still the old build and its machines are still stopped." >&2
+    say "Not done: the credentials and the actor types were not carried and the new build was not deployed; $app is still the old build and its machines are still stopped." >&2
     say "$old_works_says" >&2
     say "Run bash deploy.sh $target again once what stopped it is put right, or start the old build again:" >&2
     restart_words >&2
@@ -78,7 +78,7 @@ trap 'exit 130' INT TERM
 # What the old build does, said from a test (e2e/deploy.spec.ts signs in on the old build before the carry, and after it): before
 # the credentials are carried it works as it did; after, a person cannot sign in on it, whatever the credential.
 old_works_says="The store's credentials are not carried, so the old build works on it as it did."
-old_fails_says="The credentials are carried, and a person cannot sign in on the old build with them (tested), so do not start it for people to use."
+old_fails_says="The credentials are carried, and a person cannot sign in on the old build with them (tested); the actor types are carried and the agents' is-agent grants ended, so the old build reads an agent as a person. Do not start it for people to use."
 
 # 1 ------------------------------------------------------------------------------------------------------------------------
 step 1 "the tree is clean and is main as pushed, and fly knows who is signed in"
@@ -90,7 +90,7 @@ git fetch -q origin main || die "git could not read origin's main. Nothing was c
 fly auth whoami >/dev/null 2>&1 || die "fly is not signed in (fly auth login). Nothing was changed."
 commit="$(git rev-parse --short=10 HEAD)"
 say "commit $commit: $(git log -1 --format=%s)"
-say "On $target ($app on $db) this will: stop $app; carry the credentials (once as a dry run, then for real) and place the lists;"
+say "On $target ($app on $db) this will: stop $app; carry the credentials and the actor types (each once as a dry run, then for real) and place the lists;"
 say "deploy $toml; and read the app's address until it answers. Copies of what it reads go to ~/grace-todo-copies/."
 printf 'Type %s to go on: ' "$target"
 read -r word || word=""
@@ -157,7 +157,7 @@ step 4 "the proxy to $db stays open for the carrying (it opened at step 2, for t
 kill -0 "$proxy_pid" 2>/dev/null || die "fly proxy to $db has ended."
 
 # 5 ------------------------------------------------------------------------------------------------------------------------
-step 5 "carrying the credentials and placing the lists, each dry first, copies first"
+step 5 "carrying the credentials and the actor types and placing the lists, each dry first, copies first"
 copies="$HOME/grace-todo-copies/$app-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$copies"
 chmod 700 "$HOME/grace-todo-copies" "$copies"
@@ -166,9 +166,13 @@ did+=("made the folder $copies for the copies")
 run() { say "  $ $*"; env "${store_env[@]}" npx tsx "$@"; }
 run app/migrate-credentials.ts --dry-run --copy "$copies/credentials-dry-run.json" || die "the credential dry run failed."
 did+=("read the credentials as a dry run (copy credentials-dry-run.json)")
+run app/migrate-actor-types.ts --dry-run --copy "$copies/actor-types-dry-run.json" || die "the actor type dry run failed."
+did+=("read the actors as a dry run (copy actor-types-dry-run.json)")
 run app/migrate-credentials.ts --copy "$copies/credentials.json" || die "the credential carry failed."
 did+=("carried the credentials (copy credentials.json)")
 stage="carried"
+run app/migrate-actor-types.ts --copy "$copies/actor-types.json" || die "the actor type carry failed."
+did+=("carried the actor types and ended the agents' is-agent grants (copy actor-types.json)")
 run app/place-lists.ts --dry-run --copy "$copies/lists-dry-run.json" || die "the list placing dry run failed."
 did+=("read the lists as a dry run (copy lists-dry-run.json)")
 run app/place-lists.ts --copy "$copies/lists.json" || die "the list placing failed."

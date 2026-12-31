@@ -171,7 +171,7 @@ export interface ReadOutcome {
 /**
  * The refusals Mint Actor Id's guards answer, in its refuses line's order
  */
-export type MintActorIdRejection = { readonly tag: "storageFailure" };
+export type MintActorIdRejection = { readonly tag: "invalidRequest" } | { readonly tag: "storageFailure" };
 
 
 /**

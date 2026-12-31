@@ -53,10 +53,10 @@ const machines = () => JSON.parse(readFileSync(join(s.fly, "machines.json"), "ut
 const reset = () => { rmSync(join(s.fly, "calls.log"), { force: true }); rmSync(join(s.fly, "machines.json"), { force: true }); };
 const stopApp = () => { const f = join(s.fly, "app.pid"); if (existsSync(f)) { try { process.kill(Number(readFileSync(f, "utf8")), "SIGTERM"); } catch { /* gone */ } rmSync(f); } };
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-/** What the two scripts report on the store as it stands, read without writing: the credentials and the lists they would carry. */
+/** What the scripts report on the store as it stands, read without writing: the credentials and the actors and the lists they would carry. */
 function wouldDo() {
   const run = (f: string) => execFileSync("npx", ["tsx", f, "--dry-run"], { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb" }, stdio: "pipe" }).toString();
-  return { credentials: JSON.parse(run("app/migrate-credentials.ts")), lists: JSON.parse(run("app/place-lists.ts")) };
+  return { credentials: JSON.parse(run("app/migrate-credentials.ts")), actorTypes: JSON.parse(run("app/migrate-actor-types.ts")), lists: JSON.parse(run("app/place-lists.ts")) };
 }
 
 /** The lists a person holds stand in their order from the first (the old build places them); take that order out, as it was before list
@@ -90,6 +90,7 @@ test("the store is filled by the last deployed build, which signs in on it befor
   } finally { await old.stop(); }
   unplace();
   expect(wouldDo().credentials.carried).toBeGreaterThan(0);
+  expect(wouldDo().actorTypes.carried).toBeGreaterThan(0);   // the old build wrote the actor id alone
   expect(wouldDo().lists.placed.length).toBeGreaterThan(0);
 });
 
@@ -149,11 +150,15 @@ test("a whole run carries the store and places the lists, copies outside every r
   expect(calls().find((c) => c.startsWith("machine update"))).toBe("machine update m1 -a grace-todo-staging --autostart=false --skip-start --yes");
   expect(calls().find((c) => c.startsWith("proxy"))).toMatch(/^proxy \d+:5432 -a grace-todo-staging-xtdb$/);
   // the store carried and the lists placed
+  // the reports in order: the credentials dry, the actors dry, the credentials, the actors
   const carried = [...r.out.matchAll(/"carried": (\d+)/g)].map((m) => Number(m[1]));
-  expect(carried.length).toBe(2);
+  expect(carried.length).toBe(4);
   expect(carried[0]).toBeGreaterThan(0);
-  expect(carried[1]).toBe(carried[0]);
+  expect(carried[1]).toBeGreaterThan(0);
+  expect(carried[2]).toBe(carried[0]);
+  expect(carried[3]).toBe(carried[1]);
   expect(wouldDo().credentials.carried).toBe(0);
+  expect(wouldDo().actorTypes.carried).toBe(0);
   expect(r.out).toMatch(/"placed": \[\s*\{/);
   expect(wouldDo().lists.placed).toEqual([]);
   // the copies: a folder of the script's own outside every repository, readable by its owner alone
@@ -162,7 +167,7 @@ test("a whole run carries the store and places the lists, copies outside every r
   expect(made).toMatch(/^grace-todo-staging-\d{8}T\d{6}Z$/);
   expect(statSync(join(dir, made)).mode & 0o077).toBe(0);
   const files = readdirSync(join(dir, made)).sort();
-  expect(files).toEqual(["credentials-dry-run.json", "credentials.json", "lists-dry-run.json", "lists.json"]);
+  expect(files).toEqual(["actor-types-dry-run.json", "actor-types.json", "credentials-dry-run.json", "credentials.json", "lists-dry-run.json", "lists.json"]);
   for (const f of files) expect(statSync(join(dir, made, f)).mode & 0o077).toBe(0);
   expect(r.out).toContain(join(dir, made));
   // no key, token or secret is read, printed or passed on a command line
@@ -184,7 +189,7 @@ test("a whole run carries the store and places the lists, copies outside every r
   reset();
   const again = deploy();
   expect(again.status, again.all).toBe(0);
-  expect([...again.out.matchAll(/"carried": (\d+)/g)].map((m) => Number(m[1]))).toEqual([0, 0]);
+  expect([...again.out.matchAll(/"carried": (\d+)/g)].map((m) => Number(m[1]))).toEqual([0, 0, 0, 0]);
   expect(again.out).toMatch(/"placed": \[\]/);
   expect(readdirSync(dir).length).toBe(2);
   stopApp();
@@ -202,12 +207,14 @@ test("a deploy that fails leaves the machines stopped and the store carried, say
   expect(r.status).not.toBe(0);
   expect(r.err).toMatch(/fly deploy failed, so grace-todo-staging is not the new build/);
   expect(r.err).toMatch(/carried the credentials/);
+  expect(r.err).toMatch(/carried the actor types/);
   expect(r.err).toMatch(/cannot sign in on the old build/);
   expect(r.err).toContain("fly machine update m1 -a grace-todo-staging --autostart=true --yes");
   expect(r.err).toMatch(/bash deploy\.sh staging again/);
   expect(machines()).toEqual([{ id: "m1", state: "stopped", config: { services: [{ autostart: false }] } }]);
   expect(alive(Number(readFileSync(join(s.fly, "proxy.pid"), "utf8")))).toBe(false);
   expect(wouldDo().credentials.carried).toBe(0);
+  expect(wouldDo().actorTypes.carried).toBe(0);
   // what the script says of the old build is tested here: it starts on the carried store, and a person cannot sign in
   const old3 = await startApp({ cmd: ["bash", "e2e/old-build.sh", commit], name: "old-after", port: nextPort() });
   try {

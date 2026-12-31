@@ -174,6 +174,7 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 28", scope <= rt.stringCap],                  // Invitation's string cap (one runtime cap)
     ["App permission 7", declarations.idLength <= rt.stringCap && declarations.idLength <= rt.maximumLength],
     ["App permission 9", scope <= rt.stringCap],
+    ["App permission 48", declarations.idLength + len(":keeper") <= rt.stringCap],   // an actor id's scope `keeper` (Term scope length): the id's length plus 7
     ["App permission 5", typeof rt.stringCap === "number"],   // a constant of the runtime module: nothing changes it
     ["App permission 11", len("shared todo") <= rt.maximumLength],
     ["App permission 19", len("signed out") <= rt.maximumLength],

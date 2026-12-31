@@ -1380,6 +1380,35 @@ test("a list an agent makes gives its keeper the author's controls, drawn from t
   assert.doesNotMatch(card(await text(req(a, "/lists", { session: ana })), mineOwn.Home.id), /id="only-author-/);
 });
 
+test("a person named `Cake, for Ana` is a person: the screen reads the agent's own name and its keeper's from the items a read answers beside the shown name, and nothing out of a name (Term shown name; screen.sdd)", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
+  const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
+  ok(await act(a.store, deps(), "set user name", bo, { "user name": "Cake, for Ana" }));
+  const boId = ok(await act(a.store, deps(), "who am I", bo, {})).actorId;
+  // Ana's list, Bo on it: Bo is a circle and a line of Sharing as a person, no AI, whose name is the words typed
+  const L = await withLists(a, ana, [["Home", ["Milk"]]]); const home = L.Home.id;
+  let mail: Mail | undefined;
+  ok(await act(a.store, deps(), "invite", ana, { "list id": home, email: "bo@example.com" }, (m) => { mail = m; }));
+  ok(await act(a.store, deps(), "accept", bo, { "invitation token": mail!.token }));
+  const read = ok(await act(a.store, deps(), "read list", ana, { "list id": home }));
+  const him = read.persons.find((p: any) => p.actorId === boId);
+  assert.equal(him.shownName, "Cake, for Ana");
+  assert.equal(him.keeperShownName, undefined);      // a person has no keeper's name beside it
+  assert.equal(him.agentName, undefined);
+  const sharing = card(await text(req(a, `/lists/${home}/card?sharing=${home}`, { session: ana, fx: true })), home);
+  assert.match(sharing, new RegExp(`id="person-${home}-${boId}"`));
+  assert.doesNotMatch(sharing, new RegExp(`id="person-${home}-${boId}"[^>]*data-ai`));
+  assert.match(sharing, /Cake, for Ana/);
+  assert.doesNotMatch(sharing, /AI · /);
+  // Bo's own list, Ana on it: Ana's card says who shared it and who can be asked, in the words typed, not Ana's name
+  const M = await withLists(a, bo, [["Work", []]]); const work = M.Work.id;
+  ok(await act(a.store, deps(), "invite", bo, { "list id": work, email: "ana@example.com" }, (m) => { mail = m; }));
+  ok(await act(a.store, deps(), "accept", ana, { "invitation token": mail!.token }));
+  const hers = card(await text(req(a, "/lists", { session: ana })), work);
+  assert.match(hers, /Shared by Cake, for Ana/);
+  assert.match(hers, new RegExp(`<p id="only-author-${work}"[^>]*>Only Cake, for Ana can rename or delete this list\\.</p>`));
+});
+
 test("leave list (the Sharing bullet; Contact Layer's Example, the List page): a route of the list page and no button; a member leaves, the list gone from their lists and from Sharing; the author, a stranger and a gone list are refused in Contact Layer's words", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;

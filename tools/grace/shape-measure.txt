@@ -198,7 +198,7 @@ demos/todo/app/connector.ts import ./oauth.js: host — imports the sign-in's ro
 demos/todo/app/connector.ts import ../store/store.js: host — the host's machine
 demos/todo/app/connector.ts import ../store/runner.js: host — the host's machine
 demos/todo/app/connector.ts propName: host — an input's name as the tool schema spells it, generic
-demos/todo/app/connector.ts actionOf: host — a tool's action by its name, over Term agent's actions, generic
+demos/todo/app/connector.ts actionOf: host — a tool's action by its name, over the actions but Term human actions, generic
 demos/todo/app/connector.ts tools: host — the tool list read from the printed module, generic
 demos/todo/app/connector.ts json: host — the transport's answer, generic
 demos/todo/app/connector.ts rpcError: host — the transport's answer, generic

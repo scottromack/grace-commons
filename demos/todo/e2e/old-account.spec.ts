@@ -33,6 +33,10 @@ test("an account an earlier build wrote signs in on today's build and shows its 
   await expect(startApp({ standIn: "./e2e/stand-in.ts", name: "today-before-migration", port: nextPort() })).rejects.toThrow(/bash deploy\.sh staging[\s\S]*app\/migrate-credentials\.ts --copy/);
   execFileSync("npx", ["tsx", "app/migrate-credentials.ts", "--copy", join(tmpdir(), `old-account-${process.pid}-${Date.now()}.json`)],
     { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb" }, stdio: "pipe" });
+  // and, the credentials carried, turns it away again for the actors that hold no actor type, naming that command
+  await expect(startApp({ standIn: "./e2e/stand-in.ts", name: "today-before-actor-types", port: nextPort() })).rejects.toThrow(/bash deploy\.sh staging[\s\S]*app\/migrate-actor-types\.ts --copy/);
+  execFileSync("npx", ["tsx", "app/migrate-actor-types.ts", "--copy", join(tmpdir(), `old-account-actors-${process.pid}-${Date.now()}.json`)],
+    { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb" }, stdio: "pipe" });
   const today = await startApp({ standIn: "./e2e/stand-in.ts", name: "today-after-old", port: nextPort() });
   try {
     await page.context().clearCookies();

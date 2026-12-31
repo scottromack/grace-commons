@@ -448,7 +448,8 @@ const query = (s: Shown) => {
   return p ? `?${p}` : "";
 };
 
-type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string; authorMark?: boolean };
+type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string; authorAgentName?: string;
+  authorKeeperShownName?: string; authorMark?: boolean };
 
 /** The reader: Term caller, the actor id who am I answers for the session (the page's read of the caller), none where
  *  it answers none or refuses. The card tells the reader among the persons on a list by it, and the list's author by
@@ -471,14 +472,13 @@ const colourOf = (actorId: string) => {
   return PALETTE[h % PALETTE.length];
 };
 const letterOf = (name: string) => ([...String(name ?? "").trim()][0] ?? "?").toUpperCase();
-type Person = { actorId: string; shownName: string };
-/** An AI on a list: its name before `, for ` (Term shown name of an agent) and whose it is; mine where the reader is its keeper. */
-const aiOf = (p: Person, mineIds: Set<string>) => {
-  const at = p.shownName.lastIndexOf(", for ");
-  return at < 0 ? undefined : { name: p.shownName.slice(0, at), keeper: p.shownName.slice(at + 6), mine: mineIds.has(p.actorId) };
-};
-/** Who can be asked of a list's author's controls: the author's shown name, and where the author is an agent (`<name>, for <keeper>`) its keeper, a person. */
-const askedOf = (shown?: string) => { const at = (shown ?? "").lastIndexOf(", for "); return at < 0 ? shown : shown!.slice(at + 6); };
+type Person = { actorId: string; shownName: string; agentName?: string; keeperShownName?: string };
+/** An AI on a list: its own name and its keeper's shown name, which read list answers beside the shown name as items of
+ *  their own (Term shown name: no name is taken apart here); mine where the reader is its keeper. */
+const aiOf = (p: Person, mineIds: Set<string>) =>
+  p.keeperShownName === undefined ? undefined : { name: p.agentName ?? p.shownName, keeper: p.keeperShownName, mine: mineIds.has(p.actorId) };
+/** Who can be asked of a list's author's controls: the author's shown name, and where the author is an agent its keeper's shown name, a person's. */
+const askedOf = (l: { authorShownName?: string; authorKeeperShownName?: string }) => l.authorKeeperShownName ?? l.authorShownName;
 type Pending = { invitationId: string; invitedEmail: string };
 /** An assistant the reader keeps whose agent key is active (read my lists, App check 44, App check 45), with the lists of
  *  the reader's it is on, the list ids read my lists answers with it (App check 46), in the reader's order of lists. */
@@ -487,7 +487,7 @@ function keptOf(lists: ListMeta[]): Kept[] {
   return ((lists as any)?.agents ?? []).filter((a: any) => a.keyActive)
     .map((a: any) => ({ ...a, lists: lists.filter((l) => (a.listIds ?? []).includes(l.listId)) }));
 }
-type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string };
+type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; authorAgentName?: string; authorKeeperShownName?: string };
 
 /** A person's circle, the letter alone (`.avatar`, screen.css): a person on the list in the person's colour from the
  *  render's palette, or a pending invitation, `invited`, with the same dashed border as New list's card (the task row
@@ -594,7 +594,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           <li><button type="button" id={`sharing-${l.listId}-go`} class={ui.menuItem} popovertarget={`sharing-${l.listId}`}>Share</button></li>
           {own ? <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                         fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li>
-               : <li><p id={`only-author-${l.listId}`} class="px-4 py-2 text-base text-muted-foreground">Only {askedOf(l.authorShownName)} can rename or delete this list.</p></li>}
+               : <li><p id={`only-author-${l.listId}`} class="px-4 py-2 text-base text-muted-foreground">Only {askedOf(l)} can rename or delete this list.</p></li>}
         </menu>
         <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} connected={connected} connector={show.connector ?? `${s.origin ?? ''}/mcp`} />
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}

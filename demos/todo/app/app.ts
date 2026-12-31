@@ -100,9 +100,9 @@ const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 
 type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[]; now: string;
              token?: string; mail?: Mail; place?: string };
-/** Term agent's actions: the actions an agent may call, the tools of the connector (the printed Connector table,
- *  gen/shared_todo_connector.ts); every other action called with a session answers `denied` for an agent (App check
- *  43); who I act for is called by an agent alone (Term need permission). */
+/** The actions an agent may call, the tools of the connector (the printed Connector table,
+ *  gen/shared_todo_connector.ts): every action but Term human actions, which answer `denied` to an agent (App check
+ *  43); who I act for is called by an agent alone (App check 83). */
 export const AGENTS_ACTIONS: ReadonlySet<string> = new Set(connectorTools.map((t) => t.action));
 /** The seam's token digest of an invitation token or a link's material: the host's digest function, as Invitation's key
  *  (Invitation Term token digest) and Capability's (Capability Term token digest). */
@@ -396,10 +396,9 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       if (v.refused) refuse("invalid", v.refused);
       if (v.tag !== "valid") refuse("invalid", v.value);
       ctx.caller = v.value.principalRef;
-      // App check 43: an agent calls the agent's actions alone; Permitted of the caller on the scope `is-agent` of the
-      // caller, asked ahead of the gate for no gated action (so no permission check)
-      if (!AGENTS_ACTIONS.has(action)
-          && await c("Permissions", "Permitted", [ctx.caller, `${ctx.caller}:is-agent`]) === "permitted") refuse("denied");
+      // App check 43: an agent calls no human action; Actor Identity's Read Actor of the caller, asked ahead of the gate
+      // for no gated action (so no permission check)
+      if (!AGENTS_ACTIONS.has(action) && await isAgent(c, ctx.caller)) refuse("denied");
     }
     if (flow.gate) {      // App permission 1, 2, App answer 33: Permissions' Permitted of the caller and the list's scope
       const p = await c("Permissions", "Permitted", [ctx.caller, `${input[flow.gate.on]}:${flow.gate.standing}`]);
@@ -497,18 +496,30 @@ export async function act(store: Store, deps: Deps, action: string, session: str
 // AI-built: Term shown name (of a non-blank actor id, the display name Profile's Read Profile answers, or `a former
 // member` where it answers none; a blank actor id has none). Form that replaces it: a Term's lowering.
 const given = (v: any) => v && typeof v === "object" ? (v.tag === "given" ? v.value : undefined) : (v === "" ? undefined : v);
-// Of an agent (Term agent: an actor id a grant on the scope `is-agent` of it names), that name, `, for ` and the shown
+/** Term agent: an actor whose actor type, Actor Identity's Read Actor answers, EQUALS ai. */
+async function isAgent(c: ReturnType<typeof callOf>, actor: string): Promise<boolean> {
+  const a = await c("Actor Identity", "Read Actor", [actor]);
+  return a?.tag !== "refused" && (a?.value ?? a)?.actorType === "ai";
+}
+
+// Of an agent (Term agent), that name, `, for ` and the shown
 // name of the agent's keeper (Term agent's keeper: the subject of the grant on the scope `keeper` of the agent, active
 // or revoked), read from Permissions' Read.
 async function shownName(c: ReturnType<typeof callOf>, actor: string | undefined, grants?: () => Promise<any[]>) {
+  const parts = await shownParts(c, actor, grants);
+  return parts && (parts.keeperShownName === undefined ? parts.name : `${parts.name}, for ${parts.keeperShownName}`);
+}
+/** The agent's own name and its keeper's shown name, each of its own, where the actor is an agent (Term shown name: a read
+ *  answers them beside the shown name, and the screen reads nothing out of a name); the name alone where it is not. */
+async function shownParts(c: ReturnType<typeof callOf>, actor: string | undefined, grants?: () => Promise<any[]>)
+  : Promise<{ name: string; keeperShownName?: string } | undefined> {
   if (actor === undefined) return undefined;
   const p = await c("Profile", "Read Profile", [actor]);
   const name = p?.tag === "found" ? p.value.displayName : "a former member";
-  if (!grants) return name;
+  if (!grants) return { name };
   const all = await grants();
-  if (!all.some((g) => g.actionScope === `${actor}:is-agent` && g.subjectRef === actor)) return name;
   const keeper = all.find((g) => g.actionScope === `${actor}:keeper`)?.subjectRef;
-  return keeper ? `${name}, for ${await shownName(c, keeper)}` : name;
+  return keeper ? { name, keeperShownName: await shownName(c, keeper) } : { name };
 }
 
 // AI-built: a read's join evaluated from the flow (flow.read, from App check 6 and 10 to 16): which records, the
@@ -570,8 +581,14 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
         const suffix = it.bytes.replace(/^<[^>]+>/, "");
         row[camel(it.projection)] = callerGrants.some((g) => g.actionScope === `${r[camel(it["of projection"])]}${suffix}`);
       } else if (it.term === "shown name") {
-        const sn = await shownName(c, given(r[camel(it.projection)]), grants);
-        if (sn !== undefined) row[`${camel(it.projection)}ShownName`] = sn;
+        const sp = await shownParts(c, given(r[camel(it.projection)]), grants);
+        if (sp !== undefined) {
+          row[`${camel(it.projection)}ShownName`] = sp.keeperShownName === undefined ? sp.name : `${sp.name}, for ${sp.keeperShownName}`;
+          if (it["agent parts"] && sp.keeperShownName !== undefined) {   // the agent's own name and its keeper's, items of their own
+            row[`${camel(it.projection)}AgentName`] = sp.name;
+            row[`${camel(it.projection)}KeeperShownName`] = sp.keeperShownName;
+          }
+        }
       } else if (it["count of"]) {   // App check 19: how many records the call answers for this record, in one state
         const args = Object.entries(it.in.inputs).map(([n, v]: any) =>
           v.from === "the record" ? r[camel(v.field.replace(/ /g, "_"))] : v.from === "the call" ? ctx.input[n]

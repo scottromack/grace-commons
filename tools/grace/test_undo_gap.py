@@ -60,8 +60,9 @@ check("one action missing from its set is the one named, with the undo it lacks"
       [(k, a, u) for k, _, a, u in found] == [("guest", "add task", "delete task")], (found, notes))
 
 found, notes = U.gaps(U.DEFAULT)
-check("Shared Todo's page as it stands names add task, whose undo delete task the agent's actions lack, and nothing else",
-      [(k, a, u) for k, _, a, u in found] == [("agent", "add task", "delete task")] and notes == [], (found, notes))
+check("Shared Todo's page as it stands names leave list, whose undo invite is a human action, and nothing else: the agent's "
+      "set is every action but Term human actions",
+      [(k, a, u) for k, _, a, u in found] == [("agent", "leave list", "invite")] and notes == [], (found, notes))
 
 print(f"test_undo_gap: {'all pass' if not fails else str(fails) + ' red'}")
 sys.exit(1 if fails else 0)
