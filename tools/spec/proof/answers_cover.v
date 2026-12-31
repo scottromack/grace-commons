@@ -39,7 +39,7 @@ Proof.
   intros ds rs. unfold infosOf, hydra.core.lib.lists.bind.
   apply flat_zip_sorted; [|apply indices_sorted].
   intros n r. destruct r as [u|u|u|u]; try (left; reflexivity). right. exists (runInfo ds n u). split; [reflexivity|].
-  destruct u; reflexivity.
+  exact (proj1 (runInfo_fields ds n u)).
 Qed.
 
 Lemma sorted_filter : forall {A} (R : A -> A -> Prop) (p : A -> bool) l, StronglySorted R l -> StronglySorted R (List.filter p l).
@@ -198,21 +198,21 @@ Proof.
 Qed.
 
 Lemma kind_answer : forall ds n u, rInfo_kind (runInfo ds n u) = "answer" -> is_ans u = true.
-Proof. intros ds n u H. destruct u; simpl in H |- *; try reflexivity; discriminate H. Qed.
-
-Lemma lits_answer : forall ds n u, is_ans u = true -> rInfo_canon (runInfo ds n u) = true -> rInfo_lits (runInfo ds n u) = [] -> exists x, u = Run_RAnswer x.
 Proof.
-  intros ds n u Ha Hc Hl. destruct u as [x|x|x|x|x|x|x|a|x]; try discriminate Ha.
-  - exists x. reflexivity.
-  - exfalso. simpl in Hc, Hl. rewrite condLits_srcs in Hl. unfold hydra.core.lib.lists.concat2 in Hl. rewrite app_nil_r in Hl.
-    destruct (rAnswerIfArgs_cond x) as [m|y|y|y|y]; simpl in Hc, Hl; try discriminate Hc; discriminate Hl.
+  intros ds n [x] H. unfold runInfo in H. unfold is_ans. destruct (rDoArgs_eff x) as [w|p|y|r|w]; try reflexivity; try (simpl in H; discriminate H).
+  destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; simpl in H; discriminate H.
 Qed.
 
-Lemma lits_answer_if : forall ds n u, is_ans u = true -> rInfo_lits (runInfo ds n u) <> [] -> exists x, u = Run_RAnswerIf x.
+Lemma answer_form : forall u, is_ans u = true -> exists x p, u = Run_RDo x /\ rDoArgs_eff x = Eff_EAnswer p.
+Proof. intros [x] H. unfold is_ans in H. destruct (rDoArgs_eff x) as [w|p|y|r|w] eqn:Ee; try discriminate H. exists x, p. split; [reflexivity|exact Ee]. Qed.
+
+(* the one answer rule of an action, whose literals are none and whose condition is of the form the check decides, holds on every call *)
+Lemma lits_answer : forall ds n u, is_ans u = true -> rInfo_canon (runInfo ds n u) = true -> rInfo_lits (runInfo ds n u) = [] ->
+  exists x p, u = Run_RDo x /\ rDoArgs_eff x = Eff_EAnswer p /\ cndSrcs (rDoArgs_cnd x) = [] /\ cndCanon (rDoArgs_cnd x) = true.
 Proof.
-  intros ds n u Ha Hl. destruct u as [x|x|x|x|x|x|x|a|x]; try discriminate Ha.
-  - exfalso. apply Hl. reflexivity.
-  - exists x. reflexivity.
+  intros ds n u Ha Hc Hl. destruct (answer_form u Ha) as [x [p [-> Ee]]]. exists x, p. split; [reflexivity|]. split; [exact Ee|]. split.
+  - rewrite info_lits in Hl. unfold run_srcs in Hl. rewrite Ee in Hl. rewrite app_nil_r in Hl. destruct (cndSrcs (rDoArgs_cnd x)) as [|s l]; [reflexivity|discriminate Hl].
+  - unfold runInfo in Hc. rewrite Ee in Hc. exact Hc.
 Qed.
 
 (* an answer rule of the action, at a place, is one of the call's answer rules *)
@@ -222,7 +222,7 @@ Proof.
   intros sp cx r Hr Hd H. unfold ans_of, hydra.core.lib.lists.filter in H. apply filter_In in H. destruct H as [Hin Hf].
   unfold hydra.core.lib.logic.and in Hf. apply andb_prop in Hf. destruct Hf as [Hact Hk]. rewrite eqStr_spec in Hact, Hk. apply String.eqb_eq in Hact, Hk.
   destruct (infos_origin _ _ _ Hin) as [n [u [Hu Eu]]]. subst r. exists n, u. rewrite Hr, Hd. split; [exact Hu|]. split; [reflexivity|].
-  split; [exact (kind_answer _ _ _ Hk)|]. unfold on_action. rewrite <- Hact. destruct u; simpl; apply eqb_reflx_str.
+  split; [exact (kind_answer _ _ _ Hk)|]. unfold on_action. rewrite <- Hact. rewrite (proj1 (proj2 (runInfo_fields _ _ u))). apply eqb_reflx_str.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the theorem *)
@@ -239,20 +239,18 @@ Proof.
   destruct (answers_shape _ _ Hp (infos_sorted _ _)) as [[r [Hans [Hcan Hl]]]|[r0 [r1 [Hans [Hc0 [Hc1 Hcomp]]]]]].
   - assert (Hin : In r (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; left; reflexivity).
     destruct (ans_origin sp cx r Hr Hd Hin) as [n [u [Hu [Er [Hk Ho]]]]]. subst r.
-    destruct (lits_answer _ _ _ Hk Hcan Hl) as [x ->]. pose proof (answer_rule_in cx (Rule_PRun (Run_RAnswer x)) Hu) as Hq. simpl in Ho, Hq.
-    exists (true, rAnswerArgs_pay x). split; [exact (Hq Ho)|reflexivity].
+    destruct (lits_answer _ _ _ Hk Hcan Hl) as [x [p [-> [Ee [Hs Hcn]]]]]. pose proof (answer_rule_in cx (Rule_PRun (Run_RDo x)) Hu) as Hq. simpl in Ho, Hq. rewrite Ee in Hq.
+    exists (cndHolds cx (rDoArgs_cnd x), p). split; [exact (Hq Ho)|]. simpl. exact (cnd_empty cx _ Hs Hcn).
   - assert (Hin0 : In r0 (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; left; reflexivity).
     assert (Hin1 : In r1 (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; right; left; reflexivity).
     destruct (ans_origin sp cx r0 Hr Hd Hin0) as [n0 [u0 [Hu0 [Er0 [Hk0 Ho0]]]]]. destruct (ans_origin sp cx r1 Hr Hd Hin1) as [n1 [u1 [Hu1 [Er1 [Hk1 Ho1]]]]].
     subst r0 r1.
-    destruct (complement_single _ _ Hcomp) as [x [y [Ex [Ey _]]]].
-    destruct (lits_answer_if (ctx_decls cx) n0 u0 Hk0) as [x0 ->]; [rewrite Ex; discriminate|].
-    destruct (lits_answer_if (ctx_decls cx) n1 u1 Hk1) as [x1 ->]; [rewrite Ey; discriminate|].
-    pose proof (answer_rule_in cx _ Hu0) as Hq0. pose proof (answer_rule_in cx _ Hu1) as Hq1. simpl in Ho0, Ho1, Hq0, Hq1.
-    pose proof (lits_cover sp h st c cx Hrc0 n0 (Run_RAnswerIf x0) n1 (Run_RAnswerIf x1) Hu0 Hu1 Ho0 Ho1 eq_refl eq_refl Hc0 Hc1 Hcomp) as Hcv.
-    simpl in Hcv. destruct Hcv as [Hh|Hh].
-    + exists (condHolds cx (rAnswerIfArgs_cond x0), rAnswerIfArgs_pay x0). split; [exact (Hq0 Ho0)|exact Hh].
-    + exists (condHolds cx (rAnswerIfArgs_cond x1), rAnswerIfArgs_pay x1). split; [exact (Hq1 Ho1)|exact Hh].
+    destruct (answer_form u0 Hk0) as [x0 [p0 [-> Ee0]]]. destruct (answer_form u1 Hk1) as [x1 [p1 [-> Ee1]]].
+    pose proof (answer_rule_in cx _ Hu0) as Hq0. pose proof (answer_rule_in cx _ Hu1) as Hq1. simpl in Ho0, Ho1, Hq0, Hq1. rewrite Ee0 in Hq0. rewrite Ee1 in Hq1.
+    pose proof (lits_cover sp h st c cx Hrc0 n0 (Run_RDo x0) n1 (Run_RDo x1) Hu0 Hu1 Ho0 Ho1 (ltac:(unfold is_refuse; rewrite Ee0; reflexivity)) (ltac:(unfold is_refuse; rewrite Ee1; reflexivity)) Hc0 Hc1 Hcomp) as Hcv.
+    unfold rule_holds in Hcv. rewrite Ee0, Ee1 in Hcv. destruct Hcv as [Hh|Hh].
+    + exists (cndHolds cx (rDoArgs_cnd x0), p0). split; [exact (Hq0 Ho0)|exact Hh].
+    + exists (cndHolds cx (rDoArgs_cnd x1), p1). split; [exact (Hq1 Ho1)|exact Hh].
 Qed.
 Print Assumptions answers_cover.
 
