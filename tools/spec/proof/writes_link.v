@@ -490,22 +490,17 @@ Definition lowered_writes (sp : Spec) : Prop :=
        exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x) /\
     (forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true -> exists d, recDecl cx (rGiveArgs_r x) = Some d).
 
-(* A rule that replaces or takes out a record the call does not address writes nothing; the check says nothing of it (its literals can be exclusive only
-   through the record's absence), so the two conjuncts that count such rules need this of the call. *)
-Definition Unaddressed_silent (cx : Ctx) : Prop := forall r, names_one cx r = false -> repl_pairs cx r = [].
-
-Theorem writes_link : forall sp h st c cx, check sp = [] -> lowered_writes sp -> read_call sp h st c = Some cx -> Hexcl cx -> Unaddressed_silent cx ->
+Theorem writes_link : forall sp h st c cx, check sp = [] -> lowered_writes sp -> read_call sp h st c = Some cx -> Hexcl cx ->
   (forall x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true ->
      exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x) /\ WfWrites cx.
 Proof.
-  intros sp h st c cx Hc Hl Hr Hx Hu. pose proof (pts_of_check sp h st c cx Hc Hr) as P. destruct (Hl h st c cx Hr) as [Lr Lg]. split; [exact Lr|].
-  assert (Hn1 : forall r, names_one cx r = true \/ names_one cx r = false) by (intro r; destruct (names_one cx r); [left|right]; reflexivity).
+  intros sp h st c cx Hc Hl Hr Hx. pose proof (pts_of_check sp h st c cx Hc Hr) as P. destruct (Hl h st c cx Hr) as [Lr Lg]. split; [exact Lr|].
   unfold WfWrites. refine (conj _ (conj _ (conj _ (conj _ (conj _ _))))).
   - intros x H H0. exact (conj (Lg x H H0) (c_give_key cx P x H H0)).
-  - intros r. destruct (Hn1 r) as [E|E]; [exact (c_distinct cx P Hx r E)|rewrite (Hu r E); constructor].
+  - intros r E. exact (c_distinct cx P Hx r E).
   - intros r p H. exact (c_replace_key cx P r p H).
   - intros x H H0. exact (c_give_and_name cx P x H H0).
-  - intros x H H0. destruct (Hn1 (rTakeOutArgs_rec x)) as [E|E]; [exact (c_takeout_replace cx P Hx x H H0 E)|exact (Hu _ E)].
+  - intros x H H0 E. exact (c_takeout_replace cx P Hx x H H0 E).
   - intros ru H H0. exact (conj (proj1 (c_nowrite cx P Hx ru H H0)) (conj (proj1 (proj2 (c_nowrite cx P Hx ru H H0))) (proj2 (proj2 (c_nowrite cx P Hx ru H H0))))).
 Qed.
 Print Assumptions writes_link.

@@ -94,11 +94,12 @@ Definition keeps_refusal_line (cx : Ctx) (o : Outcome) : bool :=
   end.
 
 (* ------------------------------------------------------------------------------------------------ the writes (Read 4, Read 8) *)
-(* A record is the same where its table is and its cells are, each of its fields once (the order of the cells says nothing). *)
-Definition cell_has (cs : list Cell) (c : Cell) : bool :=
-  existsb (fun d => String.eqb (cell_name d) (cell_name c) && String.eqb (cell_value d) (cell_value c)) cs.
+(* A record is the same where its table is and a look-up of each of its fields answers the same (the order of the cells says nothing, and a look-up of a
+   field neither has answers nothing for both). *)
+Definition same_look_up (s t : Stored) (c : Cell) : bool :=
+  opt_eqb String.eqb (cellOf s (cell_name c)) (cellOf t (cell_name c)).
 Definition stored_same (s t : Stored) : bool :=
-  String.eqb (stored_rec s) (stored_rec t) && forallb (cell_has (stored_cells t)) (stored_cells s) && forallb (cell_has (stored_cells s)) (stored_cells t).
+  String.eqb (stored_rec s) (stored_rec t) && forallb (same_look_up s t) (stored_cells s ++ stored_cells t).
 Definition answer_same (a b : Answer) : bool :=
   match a, b with
   | Answer_Member x, Answer_Member y => String.eqb x y
