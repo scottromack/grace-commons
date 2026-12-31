@@ -11,7 +11,10 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
    no hypothesis. Nothing else is assumed of the host or of the build. What a kept call commits is found from the second theorem (it is the interpreter's outcome
    by the rules) and List's rules computed (`shape_of_interpret`).
    Since unit `spec-first: what a call leaves keeps every record whole, for every spec the check passes`, `commit_writes` is stores_kept.v's `commit_writes_sp` at List, a
-   history `Hist` is a case of stores_kept.v's `HistS` (`hist_is_hists`), and State 1 (`list_state_1`) is that file's `stores_kept` and `kinds_kept` of List. *)
+   history `Hist` is a case of stores_kept.v's `HistS` (`hist_is_hists`), and State 1 (`list_state_1`) is that file's `stores_kept` and `kinds_kept` of List.
+   Since unit `spec-first: what a rule over a history says is read from its tree, List's ten first`, what List's ten rules over a history say is history_meaning.v's
+   `mean_hist`, read from their trees for every spec, and List's `Hist` is a case of its `HistL` (`hist_histl`, `histl_hist`); `list_hist_rules` there proves the ten. The
+   theorems below are its lemmas: those that say no more than a clause of it (the store's two statements and Invariant 2.1) are gone, and git keeps them. *)
 From Stdlib Require Import micromega.Lia.
 Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems.
 Require meaning bridge the_two_theorems.
@@ -687,10 +690,6 @@ Proof.
   split; [apply Hf; simpl; auto|]. split; [apply Hf; simpl; auto|]. apply Hf; simpl; auto.
 Qed.
 
-(* Invariant 1.1, Check 1.2: no two list records of the store share a list id. *)
-Theorem list_invariant_1_1_store : forall st lg, Hist st lg -> forall s t, In s st -> In t st -> id_of s = id_of t -> s = t.
-Proof. intros st lg H. exact (inv_uniq _ _ (hist_inv _ _ H)). Qed.
-
 Lemma ordered_split : forall l1 cm older, ordered (l1 ++ cm :: older)%list -> cond cm older.
 Proof. intros l1 cm older. induction l1 as [|x l1 IH]; simpl; intros H; [exact (proj1 H)|exact (IH (proj2 H))]. Qed.
 
@@ -718,14 +717,6 @@ Proof.
   intros st lg H l1 cm older r E Hr. pose proof (inv_order _ _ (hist_inv _ _ H)) as Ho. rewrite E in Ho.
   exact (ordered_remove_after l1 cm older Ho r Hr).
 Qed.
-
-(* Invariant 1.2, Check 1.5 at the store: no list in the store has an id any commit removed. *)
-Theorem list_invariant_1_2_store : forall st lg, Hist st lg -> forall s cm r, In s st -> In cm lg -> wrote cm = Write_Remove r -> id_of s <> Some (removal_key r).
-Proof. intros st lg H. exact (inv_live _ _ (hist_inv _ _ H)). Qed.
-
-(* Invariant 2.1, Check 1.3: any two committed versions of one list id carry one author (compared by what a look-up answers). *)
-Theorem list_invariant_2_1 : forall st lg, Hist st lg -> forall p q, put_in lg p -> put_in lg q -> id_of p = id_of q -> cellOf p "fld_1_3" = cellOf q "fld_1_3".
-Proof. intros st lg H. exact (inv_author _ _ (hist_inv _ _ H)). Qed.
 
 (* Identity 4 for a Make: the id the host allocated names no list now in the store. *)
 Theorem list_make_id_fresh : forall st lg c, Hist st lg -> identity_4 lg c -> call_action c = "act_1" -> forall s, In s st -> id_of s <> Some (call_allocated c).
@@ -802,11 +793,8 @@ Proof. vm_compute. reflexivity. Qed.
 Print Assumptions hist_inv.
 Print Assumptions kshape_of_kept.
 Print Assumptions list_state_1.
-Print Assumptions list_invariant_1_1_store.
 Print Assumptions list_invariant_1_1_log.
 Print Assumptions list_invariant_1_2_log.
-Print Assumptions list_invariant_1_2_store.
-Print Assumptions list_invariant_2_1.
 Print Assumptions list_make_id_fresh.
 Print Assumptions list_rename_step.
 Print Assumptions list_5_no_new_id.
