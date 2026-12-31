@@ -67,10 +67,12 @@ class Module(unittest.TestCase):
 
     def test_a_variant_holds_its_explicit_arguments(self):
         run = {v["name"]: v["type"] for v in self.defs[f"{T.MODULE}.Run"]["union"]}
-        self.assertEqual(run["RNoWrite"], {"literal": "string"})                      # one argument: its own type
-        self.assertEqual(run["RRefuse"], {"variable": f"{T.MODULE}.RRefuseArgs"})     # three, an action, a condition, a refusal
-        fields = [f["name"] for f in self.defs[f"{T.MODULE}.RRefuseArgs"]["record"]]
-        self.assertEqual(fields, ["a", "cond", "rfs"])                                 # the implicit mode is no argument
+        eff = {v["name"]: v["type"] for v in self.defs[f"{T.MODULE}.Eff"]["union"]}
+        self.assertEqual(eff["ENoWrite"], "unit")                                      # none: the implicit mode and action are no argument
+        self.assertEqual(eff["ERefuse"], {"literal": "string"})                        # one argument: its own type
+        self.assertEqual(run["RDo"], {"variable": f"{T.MODULE}.RDoArgs"})              # three, an action, a condition or none, an effect
+        fields = [f["name"] for f in self.defs[f"{T.MODULE}.RDoArgs"]["record"]]
+        self.assertEqual(fields, ["a", "cnd", "eff"])                                  # the implicit mode is no argument
         self.assertEqual(self.defs[f"{T.MODULE}.Mode"]["union"][0]["type"], "unit")
 
     def test_no_type_is_recursive(self):
@@ -97,7 +99,7 @@ class Module(unittest.TestCase):
         for f in ("tree.py", "carry.py"):
             src = (HERE / f).read_text(encoding="utf-8")
             code = "\n".join(re.sub(r'""".*?"""', "", src, flags=re.S).splitlines())
-            for c in ("RRefuse", "RAnswer", "CExists", "CAnd", "PRun", "EntryOp", "SigOf", "ArmCall"):
+            for c in ("RDo", "ERefuse", "CExists", "CAnd", "PRun", "EntryOp", "SigOf", "ArmCall"):
                 self.assertNotIn(c, code, f"{f} names {c}: a table of names")
 
 
@@ -161,8 +163,8 @@ class Carry(unittest.TestCase):
     def test_a_name_that_is_no_constructor_stops_the_carry(self):
         with self.assertRaises(ValueError):
             C.carry(typed.read_tree("PRun (RInvented act_x)"), {})
-        with self.assertRaises(ValueError):                      # the grammar gives RNoWrite one argument
-            C.carry(typed.read_tree("RNoWrite act_x act_y"), {})
+        with self.assertRaises(ValueError):                      # the grammar gives ENoWrite no argument
+            C.carry(typed.read_tree("ENoWrite act_x"), {})
 
 
 if __name__ == "__main__":

@@ -30,13 +30,32 @@ def rules_of(term: dict) -> list:
 
 
 def run_of(rule: dict):
-    """(the variant of the Run, its arguments by name) of a rule of one call, else None."""
+    """(the shape of a rule of one call as the units before this one named it, its arguments by name) of a rule of one call, else None. A rule of one
+    call is an action, a condition or none, and one effect: the shape is the effect's, with `If` where the rule has a condition, and the arguments
+    are the action and the effect's string (`rfs` of a refusal, `pay` of an answer)."""
     f = rule["inject"]["field"]
     if f["name"] != "PRun":
         return None
     g = f["term"]["inject"]["field"]
     t = g["term"]
-    return g["name"], ({x["name"]: x["term"] for x in t["record"]["fields"]} if "record" in t else {"a": t})
+    d = {x["name"]: x["term"] for x in t["record"]["fields"]}
+    e = d["eff"]["inject"]["field"]
+    iff = "If" if d["cnd"]["inject"]["field"]["name"] == "CIf" else ""
+    if e["name"] == "ERefuse":
+        return "RRefuse", {"a": d["a"], "rfs": e["term"]}
+    if e["name"] == "EAnswer":
+        return "RAnswer" + iff, {"a": d["a"], "pay": e["term"]}
+    if e["name"] == "ENoWrite":
+        return "RNoWrite" + iff, {"a": d["a"]}
+    if e["name"] == "ETakeOut":
+        return "RTakeOut", {"a": d["a"]}
+    verb = {x["name"]: x["term"] for x in e["term"]["record"]["fields"]}["verb"]["inject"]["field"]["name"]
+    return ("RGive" if verb == "VGive" else "RReplace" + iff), {"a": d["a"]}
+
+
+def args_of(rule: dict) -> dict:
+    """The arguments of a rule of one call as the term holds them: a, cnd and eff."""
+    return {x["name"]: x for x in rule["inject"]["field"]["term"]["inject"]["field"]["term"]["record"]["fields"]}
 
 
 def s_of(term: dict) -> str:
@@ -94,8 +113,41 @@ def snake(*words):
     return V("Snake", "MkSnake", [V("Sw", "SwOf", w) for w in words])
 
 
+def do(a, eff, cond=None):
+    """A rule of one call: an action, a condition or none, and one effect."""
+    return V("Rule", "PRun", V("Run", "RDo", R("RDoArgs", a=a, cnd=V("Cnd", "CIf", cond) if cond is not None else V("Cnd", "CNone"), eff=eff)))
+
+
+def e_set(verb, r, f, src):
+    return V("Eff", "ESet", R("ESetArgs", verb=V("Verb", verb), r=r, fld=f, src=src))
+
+
 def run(tag, **fields):
-    return V("Rule", "PRun", V("Run", tag, R(tag + "Args", **fields)))
+    """A rule of one call as the units before this one said it (the effect and whether the rule has a condition), made as one."""
+    a, cond = fields["a"], fields.get("cond")
+    if tag in ("RRefuse",):
+        return do(a, V("Eff", "ERefuse", fields["rfs"]), cond)
+    if tag in ("RAnswer", "RAnswerIf"):
+        return do(a, V("Eff", "EAnswer", fields["pay"]), cond)
+    if tag in ("RReplace", "RReplaceIf"):
+        return do(a, e_set("VReplace", fields["r"], fields["f"], V("Src", "SVal", fields["val"])), cond)
+    if tag == "RGive":
+        return do(a, e_set("VGive", fields["r"], fields["fld"], V("Src", "SHost")), cond)
+    if tag == "RTakeOut":
+        return do(a, V("Eff", "ETakeOut", fields["r"]), cond)
+    if tag in ("RNoWrite", "RNoWriteIf"):
+        return do(a, V("Eff", "ENoWrite"), cond)
+    raise ValueError(tag)
+
+
+def eff_of(x):
+    """The effect of a rule of one call, as a view, else None."""
+    return x["value"]["value"]["eff"] if x["tag"] == "PRun" else None
+
+
+def refuses(x, rfs=None):
+    e = eff_of(x)
+    return e is not None and e["tag"] == "ERefuse" and (rfs is None or e["value"] == rfs)
 
 
 def ref(i):
@@ -139,13 +191,13 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def p1(rs):   # a second effect rule on Rename's name, under the condition of the first: both give the one field a value
         i = find(term, "RReplaceIf", a=rename_act)
         c = copy.deepcopy(rs[i])
-        fields = c["inject"]["field"]["term"]["inject"]["field"]["term"]["record"]["fields"]
-        for f in fields:
-            if f["name"] == "val":
-                f["term"] = INJ("Val", "VRef", INJ("Ref", "RBare", STR("inp_2_1")))
+        eff = args_of(c)["eff"]["term"]["inject"]["field"]["term"]["record"]["fields"]
+        for f in eff:
+            if f["name"] == "src":
+                f["term"] = INJ("Src", "SVal", INJ("Val", "VRef", INJ("Ref", "RBare", STR("inp_2_1"))))
         rs.append(c)
     make("two effect rules on one field", p1, [("two-writes-one-field", rename_act)])
-    make("a MUST NOT write over an effect", lambda rs: rs.append(INJ("Rule", "PRun", INJ("Run", "RNoWrite", STR(rename_act)))),
+    make("a MUST NOT write over an effect", lambda rs: rs.append(INJ("Rule", "PRun", INJ("Run", "RDo", REC("RDoArgs", [("a", STR(rename_act)), ("cnd", INJ("Cnd", "CNone", "unit")), ("eff", INJ("Eff", "ENoWrite", "unit"))])))),
          [("nowrite-over-effect", rename_act)])
     make("a field read with no guard", lambda rs: rs.pop(find(term, "RRefuse", a=rename_act, rfs="rfs_2_4")),
          [("read-unguarded", rename_act), ("refusal-no-rule", rename_act)])
@@ -160,8 +212,8 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         cond = INJ("Cond", "COr", REC("COrArgs", [("cmp", INJ("Cmp", "CmpOf", cmp_)), ("disj", {"list": [INJ("Disj", "DisjOf", INJ("Cmp", "CmpOf", cmp_))]})]))
         fields = rs[i]["inject"]["field"]["term"]["inject"]["field"]["term"]["record"]["fields"]
         for f in fields:
-            if f["name"] == "cond":
-                f["term"] = cond
+            if f["name"] == "cnd":
+                f["term"] = INJ("Cnd", "CIf", cond)
     make("a pair of conditions the check does not decide", p7, [("not-canonical", "act_4")])
 
     def p8(t):   # Read's one input is spelled list_ident: no input of Read is spelled as the key of a list, list id
@@ -210,11 +262,11 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
 
     def f(v):   # EXISTS said for the list id, denied for another input
         sigc_of(ops(v)[3])["snake2"].append(snake("other", "id"))
-        rs(v)[21]["value"]["value"]["cond"]["value"]["ref"]["value"] = "inp_4_2"
+        rs(v)[21]["value"]["value"]["cnd"]["value"]["value"]["ref"]["value"] = "inp_4_2"
     make_("EXISTS said for one input and denied for another", f, [("answer-twice", "act_4")])
 
     def g(v):
-        rs(v)[6]["value"]["value"]["val"] = V("Val", "VBlank")
+        eff_of(rs(v)[6])["value"]["src"] = V("Src", "SVal", V("Val", "VBlank"))
     make_("a field replaced with blank", g, [("replace-not-text", "act_2")])
     make_("a record given a field no input and no key gives", lambda v: sigc_of(ops(v)[0])["snake2"].__setitem__(1, snake("owner")), [("carry-broken", "act_1")])
     make_("an action takes the list id from its caller", lambda v: sigc_of(ops(v)[0])["snake2"].append(snake("list", "id")), [("take-from-caller", "act_1")])
@@ -223,9 +275,8 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         sigr = ops(v)[1]["sig"]["value"]["sigr"]["value"]
         del sigr[0]
         for x in rs(v):
-            y = x["value"]["value"] if x["tag"] == "PRun" else None
-            if isinstance(y, dict) and y.get("a") == "act_2" and "rfs" in y:
-                y["rfs"] = "rfs_2_" + str(int(y["rfs"].split("_")[-1]) - 1)
+            if refuses(x) and x["value"]["value"]["a"] == "act_2":
+                x["value"]["value"]["eff"]["value"] = "rfs_2_" + str(int(eff_of(x)["value"].split("_")[-1]) - 1)
     make_("an action with an effect rule whose refuses line lists no invalid-request", k, [("no-invalid-request", "act_2")])
 
     def m(v):
@@ -236,14 +287,14 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
 
     def n(v):   # EXISTS for an input that is not the key's, behind which a read of the record stands
         sigc_of(ops(v)[1])["snake2"].append(snake("other", "id"))
-        rs(v)[15]["value"]["value"]["cond"]["value"]["ref"]["value"] = "inp_2_3"
+        rs(v)[15]["value"]["value"]["cnd"]["value"]["value"]["ref"]["value"] = "inp_2_3"
     make_("EXISTS for an input that is not the record's key guards a read of it", n, [("read-unguarded", "act_2")])
 
     def bounds(v):
         i = next(i for i, l in enumerate(v["lines"]) if l["tag"] in ("LBounds", "LBounds1"))
         v["lines"].insert(i + 1, copy.deepcopy(v["lines"][i]))
     make_("a page of two bounds, inputs no rule names an answer over the cap of", bounds, [("bound-unnamed", "act_2"), ("bound-unnamed", "act_3"), ("bound-unnamed", "act_4")])
-    make_("an answer reads a field of a record the rule says is not there", lambda v: rs(v)[21]["value"]["value"].__setitem__("pay", "pay_4_1"), [("read-unguarded", "act_4")])
+    make_("an answer reads a field of a record the rule says is not there", lambda v: rs(v)[21]["value"]["value"]["eff"].__setitem__("value", "pay_4_1"), [("read-unguarded", "act_4")])
 
     def read_refused(v):   # P: Read refuses a missing list by a rule of its own and lists no invalid-request: a bad id decides no refusal and the read answers
         op = ops(v)[3]["sig"]["value"]
@@ -258,17 +309,17 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("the key of a record is replaced", key_replaced, [("replace-key", "act_2")])
 
     def give_and_name(v):   # R: Rename gives a new list and names the one it renames
-        rs(v).append(run("RGive", a="act_2", r="rec_1", hv=V("Hv", "HostGave", R("HostGaveArgs", r="rec_1", fld="fld_1_1"))))
+        rs(v).append(run("RGive", a="act_2", r="rec_1", fld="fld_1_1"))
         ops(v)[1]["sig"]["value"]["siga"]["value"][0] = V("Arm", "ArmFld", R("ArmFldArgs", r="rec_1", fld="fld_1_1"))
         sigc_of(ops(v)[1])["snake2"].append(snake("author"))
         del rs(v)[17]
-    make_("one action gives a record and names another of its kind", give_and_name, [("give-and-name", "act_2"), ("input-unrecorded", "act_2")])
+    make_("one action gives a record and names another of its kind", give_and_name, [("give-and-name", "act_2"), ("input-unrecorded", "act_2"), ("replace-new-record", "act_2")])
 
     def host_gives_name(v):   # T: the host gives the name, and the list id is left to no one
-        rs(v)[5]["value"]["value"]["hv"]["value"]["fld"] = "fld_1_2"
+        eff_of(rs(v)[5])["value"]["fld"] = "fld_1_2"
         del rs(v)[4]["value"]["value"]["fae"][0]
         ops(v)[0]["sig"]["value"]["siga"]["value"][0]["value"]["fld"] = "fld_1_2"
-    make_("the host gives a field other than the key", host_gives_name, [("host-gives-nonkey", "act_1")])
+    make_("the host gives a field other than the key", host_gives_name, [("host-gives-nonkey", "act_1"), ("give-held-field", "act_1")])
 
     def uncarried(v):   # U: no rule says a list carries an author, and no input gives one; Read answers it
         del rs(v)[4]["value"]["value"]["fae"][2]
@@ -290,8 +341,8 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("an answer reads a field of a record the action takes out", taken_out, [("answer-of-taken-out", "act_3"), ("read-unguarded", "act_3")])
 
     def off_line(v):   # AC: Rename has a second refusal rule that gives a refusal no place of its refuses line holds
-        r = copy.deepcopy(next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["tag"] == "RRefuse" and x["value"]["value"]["rfs"] == "rfs_2_2"))
-        r["value"]["value"]["rfs"] = "rfs_2_9"
+        r = copy.deepcopy(next(x for x in rs(v) if refuses(x, "rfs_2_2")))
+        r["value"]["value"]["eff"]["value"] = "rfs_2_9"
         rs(v).append(r)
     make_("a refusal rule gives a refusal that stands at no place of the refuses line", off_line, [("refusal-off-line", "act_2")])
 
@@ -304,14 +355,13 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
                 for e in r["value"]["value"]["fae"]:
                     e["value"]["r"] = "rec_2"
             rs(v).append(r)
-        g = next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["tag"] == "RGive")["value"]["value"]
+        g = eff_of(next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["value"]["eff"]["tag"] == "ESet" and x["value"]["value"]["eff"]["value"]["verb"]["tag"] == "VGive"))["value"]
         g["r"] = "rec_2"
-        g["hv"]["value"]["r"] = "rec_2"
         ops(v)[0]["sig"]["value"]["siga"]["value"][0]["value"]["r"] = "rec_2"
     make_("an action gives a record no Term records line declares", undeclared, [("record-undeclared", "act_1")])
 
     def arm_missing(v):   # AE: Make's answer rule names an arm Make does not have: no answer is read and the call has no outcome
-        next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["tag"] == "RAnswer" and x["value"]["value"]["a"] == "act_1")["value"]["value"]["pay"] = "pay_1_9"
+        next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["value"]["eff"]["tag"] == "EAnswer" and x["value"]["value"]["a"] == "act_1")["value"]["value"]["eff"]["value"] = "pay_1_9"
     make_("an answer rule names an arm its action does not have", arm_missing, [("arm-missing", "act_1")])
 
     def member_undeclared(v):   # AF: Rename answers a member no entry of Kind: Member declares
@@ -321,6 +371,13 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def bound_undeclared(v):   # AG: a refusal rule names an answer for Rename's name over a bound the page does not declare: it never holds, and a name over the page's cap is bad with no refusal given
         rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OExc", V("Val", "VBound", "bnd_9"))), rfs="rfs_2_4"))
     make_("a refusal rule names an answer over a bound the page does not declare", bound_undeclared, [("bound-undeclared", "act_2")])
+
+    # unit `spec-first: a rule is one condition and one effect, and a check is the rule it cites`, step 3
+    make_("a rule that refuses and has no condition", lambda v: rs(v).append(run("RRefuse", a="act_2", rfs="rfs_2_3")), [("refusal-no-condition", "act_2")])
+    make_("a field of a record the action gives is replaced", lambda v: rs(v).append(run("RReplace", a="act_1", r="rec_1", f="fld_1_2", val=ref("inp_1_1"))),
+          [("replace-new-record", "act_1"), ("input-unrecorded", "act_1"), ("give-and-name", "act_1")])
+    make_("a field every record carries is given to a record the action does not give",
+          lambda v: rs(v).append(do("act_2", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_2_2"))))), [("give-held-field", "act_2")])
 
     # unit `spec-first: a declaration is said once, first on List, Credential and Task`: a line or an entry the interpreter has no reading of
     def untied(v):   # AH: the Term records line says two records, and no Type entry's Projection is the second's name: its fields are nowhere
@@ -372,9 +429,8 @@ def answers(term: dict) -> list[dict]:
         sigr = ops_of(v)[1]["sig"]["value"]["sigr"]["value"]
         sigr.insert(0, sigr.pop(3))
         for x in rs(v):
-            y = x["value"]["value"] if x["tag"] == "PRun" else None
-            if isinstance(y, dict) and y.get("a") == RENAME and "rfs" in y:
-                y["rfs"] = "rfs_2_" + {"2": "3", "3": "4", "4": "1"}[y["rfs"].split("_")[-1]]
+            if refuses(x) and x["value"]["value"]["a"] == RENAME:
+                x["value"]["value"]["eff"]["value"] = "rfs_2_" + {"2": "3", "3": "4", "4": "1"}[eff_of(x)["value"].split("_")[-1]]
     case("a refusal answered where it stands on the refuses line", l, [
         (RENAME, ["L2", "!x"], "refused unknown-list"), (RENAME, ["L2", NOT], "refused unknown-list"),
         (RENAME, ["!L", "b"], "refused invalid-request"), (RENAME, [NOT, "b"], "refused invalid-request"), (RENAME, ["abcd", "b"], "refused invalid-request"),
@@ -385,16 +441,15 @@ def answers(term: dict) -> list[dict]:
         sigr[:] = [sigr[i] for i in order]
         where = {f"rfs_2_{i + 1}": f"rfs_2_{j + 1}" for j, i in enumerate(order)}
         for x in rs(v):
-            y = x["value"]["value"] if x["tag"] == "PRun" else None
-            if isinstance(y, dict) and y.get("a") == RENAME and "rfs" in y:
-                y["rfs"] = where[y["rfs"]]
+            if refuses(x) and x["value"]["value"]["a"] == RENAME:
+                x["value"]["value"]["eff"]["value"] = where[eff_of(x)["value"]]
     blank_name = cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank"))
     named_store = [{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "L1"], ["fld_1_3", "u"]]}]
     # V: a blank name is refused invalid-name only where a second thing holds: a comparison under AND names no answer for a blank, so Input 8 refuses it
     def v_case(v):
         refusals(v, [3, 0, 1, 2, 4])
-        i = next(i for i, x in enumerate(rs(v)) if x["tag"] == "PRun" and x["value"]["tag"] == "RRefuse" and x["value"]["value"]["rfs"] == "rfs_2_4")
-        rs(v)[i]["value"]["value"]["cond"] = V("Cond", "CAnd", R("CAndArgs", cmp=blank_name, conj=[V("Conj", "ConjOf", cmp_(ref("inp_2_1"), "OEq", stored("fld_1_2")))]))
+        i = next(i for i, x in enumerate(rs(v)) if refuses(x, "rfs_2_4"))
+        rs(v)[i]["value"]["value"]["cnd"] = V("Cnd", "CIf", V("Cond", "CAnd", R("CAndArgs", cmp=blank_name, conj=[V("Conj", "ConjOf", cmp_(ref("inp_2_1"), "OEq", stored("fld_1_2")))])))
     case("a blank named only beside a second thing", v_case, [
         (RENAME, ["L1", ""], "refused invalid-request"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
     out.append({**out[-1], "name": "a blank named only beside a second thing, the second holding", "store": named_store,
@@ -402,8 +457,8 @@ def answers(term: dict) -> list[dict]:
     # W: a refusal under an OR, one side the name alone and the other a field of the list: a bad id puts aside the side on the list and the other stands
     def w_case(v):
         refusals(v, [3, 2, 0, 1, 4])
-        i = next(i for i, x in enumerate(rs(v)) if x["tag"] == "PRun" and x["value"]["tag"] == "RRefuse" and x["value"]["value"]["rfs"] == "rfs_2_2")
-        rs(v)[i]["value"]["value"]["cond"] = or_cond(blank_name, cmp_(ref("inp_2_2"), "OEq", stored("fld_1_3")))
+        i = next(i for i, x in enumerate(rs(v)) if refuses(x, "rfs_2_2"))
+        rs(v)[i]["value"]["value"]["cnd"] = V("Cnd", "CIf", or_cond(blank_name, cmp_(ref("inp_2_2"), "OEq", stored("fld_1_3"))))
     case("a refusal under an OR with one side on the record", w_case, [
         (RENAME, [NOT, ""], "refused invalid-name"), (RENAME, ["L1", ""], "refused invalid-name"), (RENAME, [NOT, "b"], "refused invalid-request"),
         (RENAME, ["L2", "u"], "refused unknown-list"), (RENAME, ["L1", "u"], "refused invalid-name"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
