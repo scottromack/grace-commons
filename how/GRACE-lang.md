@@ -626,7 +626,7 @@ Term category: actor | record | record verb | value set | bound | cadence | term
 
 Term declaration form: `Term name: definition.` on one line — the name runs from `Term ` to the first colon and carries no colon and no backtick, one space follows the colon, and the definition ends with a period.
 
-Term value-set form: member names separated by `|`.
+Term value-set form: member names separated by `|`, written `name = a | b | c`, the sets of one Term value sets line separated by `;` and the period at the end alone; a set's own Term line says what the set is and lists no member.
 
 Term signature form: three lines — `name(input, input, optional input)`; then an answers line, two spaces and answers and the arms; then, where the action refuses anything, a refuses line, two spaces and refuses and the arms, listed in the order the refusals answer (Execution Contract Refusal 1). An input is a declared name, and optional marks one the caller may omit. Arms are separated by `|`; an arm is a declared name, followed by the names it carries in parentheses where it carries any, and never holds another arm. A blank line separates two signatures.
 
