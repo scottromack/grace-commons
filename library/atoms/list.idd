@@ -27,6 +27,7 @@ Term list: one name with its author under one list id — a [List Record].
 #### List Record
 
 Kind: Type
+Projection: list
 
 ```
 Identity 1: The atom MUST identify a list by the list's list id.
@@ -50,6 +51,12 @@ Term author: the actor id of the party who made the list — an [Author].
 Kind:       Field
 Field of:   List Record
 Projection: author
+
+#### List Id
+
+Kind:       Field
+Field of:   List Record
+Projection: list_id
 
 ```
 State 1: EVERY list MUST carry list id, name and author.
@@ -76,7 +83,7 @@ Operation 3: IF the author EQUALS blank OR the author EXCEEDS the string cap THE
 
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
-| a writing action | an input is no string, or the list id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
+| a writing action | an input is no string, or the [List Id] is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
 | a writing action | the list id is blank, or the name or the author is blank or over the string cap | [Invalid Id] for a blank list id, [Invalid Name] for a name blank or over the string cap, [Invalid Author] for an author blank or over the string cap; with two at once, the last row of this table decides | none (Operation 1, Operation 2, Operation 3) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
@@ -123,7 +130,7 @@ Kind: Operation
 
 ```
 make_list(name, author)
-  answers list id
+  answers list_id
   refuses invalid-request | invalid-name | invalid-author | storage-failure
 ```
 
@@ -151,12 +158,10 @@ Operation 6: [Rename List] MUST answer ok.
 Operation 7: IF the name the call carries EQUALS the list's name THEN [Rename List] MUST NOT write.
 ```
 
-Term ok: an answer that carries nothing.
-
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
-| [Rename List] | the call is admitted, the list exists and the name differs | [Ok] | the list's name becomes the name given, its list id and author stay (List 4, Execution Contract Input 4, Invariant 2.1, List 5, Operation 6) |
-| [Rename List] | the call is admitted, the list exists and the name is its own | [Ok] | none, no write (Operation 7, Operation 6) |
+| [Rename List] | the call is admitted, the list exists and the name differs | ok | the list's name becomes the name given, its list id and author stay (List 4, Execution Contract Input 4, Invariant 2.1, List 5, Operation 6) |
+| [Rename List] | the call is admitted, the list exists and the name is its own | ok | none, no write (Operation 7, Operation 6) |
 | [Rename List] | the call is admitted and no list exists for the list id | [Unknown List] | none (Operation 5) |
 
 #### Unknown List
@@ -165,13 +170,6 @@ Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: unknown-list
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
 
 ### Delete List
 
@@ -190,8 +188,8 @@ Operation 9: IF no list EXISTS for the list id THEN [Delete List] MUST NOT write
 
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
-| [Delete List] | the list exists | [Ok] | the list has ended (List 6, Operation 8) |
-| [Delete List] | the call is admitted and no list carries the list id | [Ok] | none, no write (Operation 9, Operation 8) |
+| [Delete List] | the list exists | ok | the list has ended (List 6, Operation 8) |
+| [Delete List] | the call is admitted and no list carries the list id | ok | none, no write (Operation 9, Operation 8) |
 
 ### Read List
 
@@ -321,19 +319,19 @@ Check 1.6: An auditor MUST find no two successive versions of a list that carry 
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
 
-Term records: list — one name with its author under one list id, carrying list id, name and author.
+Term records: list — one name with its author under one list id.
 
 Term record verbs: identify, carry, hold, keep, tell, give, make, rename, delete, read, answer, write, change, supply, find, name, end, judge, decide, allocate, declare, reuse, take, take out, share, remove, replace.
 
-Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-author | unknown-list | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-request | invalid-id | invalid-name | invalid-author | unknown-list | storage-failure.
 
-Term bounds: string cap (the bound on a list id's length, on a name's length and on an author's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-25).
 
-Term terms: list, name, author, found, none, ok, string cap.
+Term terms: list, name, author, found, none, string cap.
 
 Term cited: list id, actor id: Shared vocabulary.
 
@@ -347,13 +345,13 @@ Term cited: list id, actor id: Shared vocabulary.
 [List Record]: #list-record
 [Name]: #name
 [Author]: #author
+[List Id]: #list-id
 [Invalid Id]: #invalid-id
 [Invalid Name]: #invalid-name
 [Invalid Author]: #invalid-author
 [Unknown List]: #unknown-list
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
-[Ok]: #ok
 [Found]: #found
 [None]: #none
 

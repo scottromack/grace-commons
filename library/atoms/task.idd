@@ -103,9 +103,27 @@ Kind:       Field
 Field of:   Task Record
 Projection: removed_at
 
+#### Task Id
+
+Kind:       Field
+Field of:   Task Record
+Projection: task_id
+
+#### List Id
+
+Kind:       Field
+Field of:   Task Record
+Projection: list_id
+
+#### Task State
+
+Kind:       Field
+Field of:   Task Record
+Projection: task_state
+
 Term removed: of a task, carrying a removal instant.
 
-Term task state: pending | done — recorded and unfinished, or finished.
+Term task state: recorded and unfinished, or finished — a [Task State].
 
 #### Pending
 
@@ -165,7 +183,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Edit], [Complete], [Reopen], [Delete], [Restore] or [Move] | task id names nothing, or is malformed | [Not Known] | none (Operation 7, Operation 15, Operation 61, Operation 18, Operation 70, Operation 87, Operation 35 through 37, Operation 62, Operation 69, Operation 86) |
+| [Edit], [Complete], [Reopen], [Delete], [Restore] or [Move] | [Task Id] names nothing, or is malformed | [Not Known] | none (Operation 7, Operation 15, Operation 61, Operation 18, Operation 70, Operation 87, Operation 35 through 37, Operation 62, Operation 69, Operation 86) |
 | [Edit], [Complete], [Reopen], [Delete] or [Move] | task id names a removed task | [Not Known] | none (Operation 7, Operation 15, Operation 61, Operation 18, Operation 87) |
 | any writing call | database refuses | [Storage Failure] | none (Execution Contract Read 4) |
 | any | the database read fails | state-unavailable | none (Execution Contract Read 1, Execution Contract Read 3) |
@@ -214,7 +232,7 @@ Kind: Operation
 
 ```
 add(list_id, description, optional note)
-  answers task id
+  answers task_id
   refuses invalid-list-id | invalid-description | invalid-note | storage-failure
 ```
 
@@ -484,7 +502,7 @@ Operation 92: [Move] MUST leave EVERY field of the task other than list id.
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Move] | task is pending, no other task of the active set of the list id the call carries matches its description, list id valid, database accepts | ok | the task carries the new list id; its task id, state, description, note and every instant stand (Operation 91, Operation 92, Invariant 8.2) |
+| [Move] | task is pending, no other task of the active set of the list id the call carries matches its description, list id valid, database accepts | ok | the task carries the new [List Id]; its task id, state, description, note and every instant stand (Operation 91, Operation 92, Invariant 8.2) |
 | [Move] | task is done, list id valid | ok | the task carries the new list id, still done, its completer and completion instant as they were (Operation 91, Operation 92) |
 | [Move] | the list id the call carries is the task's own | ok | no field changes; one task events record appended (Operation 91, Operation 92, Operation 48) |
 | [Move] | task id names a task that is not removed, list id blank or malformed | [Invalid List Id] | none (Operation 88, Operation 89) |
@@ -872,13 +890,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern); a business caller; a person; a task; a call; the database; a list; an auditor.
 
-Term records: task — one thing to do in one list, carrying task id, list id, description, addition instant, a task state and, once they land, note, last edit instant, completion instant, completer and removal instant; completer — the actor id a done task carries for the party who finished it.
+Term records: task — one thing to do in one list.
 
 Term record verbs: call, move, identify, allocate, declare, supply, reuse, own, trim, normalize, preserve, answer, compare, show, stand, carry, stamp, take, offer, hold, record, replace, leave, write, read, match, change, set, share, assume, compose, remember, restore, reopen, regenerate, order, keep, resolve, assign, accept, check, precede, find, refuse, append, give, save, judge, tell, decide.
 
-Term value sets: task state = pending | done; action rejection — invalid-list-id | invalid-description | invalid-note | duplicate-active | invalid-completer | not-known | not-pending | not-done | not-removed | not-editable | storage-failure.
+Term value sets: task state = pending | done; action rejection = invalid-list-id | invalid-description | invalid-note | duplicate-active | invalid-completer | not-known | not-pending | not-done | not-removed | not-editable | storage-failure.
 
-Term bounds: description cap (the bound on a description's length, counted as Term description cap says); note cap (the bound on a note's length, counted as Term note cap says).
+Term bounds: description cap, note cap.
 
 Term cadences: empty.
 
@@ -911,6 +929,9 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 [Completion Instant]: #completion-instant
 [Completer]: #completer
 [Removal Instant]: #removal-instant
+[Task Id]: #task-id
+[List Id]: #list-id
+[Task State]: #task-state
 [New Description]: #new-description
 [Note]: #note
 [New Note]: #new-note
