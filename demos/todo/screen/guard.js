@@ -126,7 +126,7 @@
     if (want && !pop.matches(":popover-open")) { pop.showPopover(); pop.querySelector("[autofocus]")?.focus(); }
     else if (!want && pop.matches(":popover-open")) pop.hidePopover();
   });
-  // a confirm (delete list's, delete account's, Add AI's) the server draws open is made modal once it lands, so focus stays in it and Esc
+  // a confirm (delete list's, delete account's) the server draws open is made modal once it lands, so focus stays in it and Esc
   // closes it (the design round's pass 2): showModal needs it closed first, and keeps the focus on its autofocus, Cancel.
   // Esc is its Cancel: the browser's cancel is let go only through Cancel's own call, which draws the page without it.
   const confirms = () => document.querySelectorAll("dialog[data-confirm]").forEach((d) => {
@@ -187,12 +187,12 @@
     else if (w) delete w.dataset.saving;
   });
   // an empty New task… sends nothing and says nothing (the comp's rule 21); an empty Send invite and an empty Add AI the same (the design
-  // round's pass 4: no words, no confirm step). The browser's own check (`required`) would say something, so not it
+  // round's pass 4: no words, no call). The browser's own check (`required`) would say something, so not it
   document.addEventListener("fx:config", (e) => {
     const f = e.target;
     if (f.matches?.("form[id^='add-form-']") && !f.elements.description.value.trim()) e.preventDefault();
     if (f.matches?.("form[id^='invite-']") && f.elements.email && !f.elements.email.value.trim()) e.preventDefault();
-    // an empty Add AI the same: no confirm step, no call
+    // an empty Add AI the same: no call
     if (f.matches?.("form[id^='add-ai-']") && !f.elements.namedItem("name")?.value.trim()) e.preventDefault();
   });
   // words edited in place show the focus ring on keyboard focus alone (the design round's pass 4; rules 5 and 7: no box

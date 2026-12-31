@@ -13,7 +13,7 @@
 // back on its button (Contact Layer Operation 98 to 100); (w) the second pass at 1280 px; (x) the third pass, Sharing a
 // popover and rule 23's look; (z) the design round's pass 2: the confirms modal, Esc their Cancel; the due day's solid
 // fill and today's tint; the date picker within a short window; (aa) the design round's pass 3: every popover placed by
-// the browser (CSS anchor positioning), on screen from a row at the window's top or foot; (ac) Add AI asks first, its confirm modal. With SCREEN_SHOTS naming a folder, states are pictured in
+// the browser (CSS anchor positioning), on screen from a row at the window's top or foot; (ac) Add AI asks nothing, one press. With SCREEN_SHOTS naming a folder, states are pictured in
 // dark mode.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -1003,33 +1003,45 @@ test("(ab) pass 4: the checkbox and the focus ring 3:1 in light and dark; the ri
   } finally { await b.size(); await b.scheme(true); await srv.close(); }
 });
 
-test("(ac) Add AI asks first (the Sharing bullet; Execution Contract Undo 3): an empty name sends nothing; a name opens the modal confirm over a closed Sharing, Cancel taking focus; Esc puts Sharing back; its Add AI shows the key in Sharing", { skip }, async () => {
-  const { W, srv } = await page();
+test("(ac) Add AI asks nothing (the Sharing bullet): an empty name sends nothing; a name and one press show the key once in Sharing, left open, focus where the key is copied, no dialog at any time; a second press while the first is out makes no second assistant; `?ai=` on the address draws none", { skip }, async () => {
+  const { W, srv, session, store } = await page();
+  const agents = async () => (answer(await act(store, deps(), "read my lists", session, {})) as any).agents.length;
   try {
     await openCard(W);
     await b.eval(`document.getElementById('sharing-${W}').showPopover()`);
     await b.eval(`document.getElementById('ai-key-details-${W}').open = true`);
-    // an empty name: no call, no confirm
+    // a watch for any dialog drawn from here on
+    await b.eval(`window.__dialogs = 0; new MutationObserver(() => { if (document.querySelector('dialog')) window.__dialogs++; }).observe(document.body, { childList: true, subtree: true })`);
+    // an empty name: no call, no dialog, Sharing stays
     await b.eval(`document.getElementById('add-ai-send-${W}').click()`);
     await new Promise((r) => setTimeout(r, 300));
-    assert.equal(await b.eval(`document.querySelector('dialog') === null && document.getElementById('sharing-${W}').matches(':popover-open')`), true, "no confirm");
+    assert.equal(await b.eval(`document.querySelector('dialog') === null && document.getElementById('sharing-${W}').matches(':popover-open')`), true, "no dialog");
+    assert.equal(await agents(), 0);
+    // a name, one press: the key shown once, Sharing open, no dialog
     await b.eval(`document.getElementById('ai-name-${W}').value = 'Claude'`);
+    await pictures("ac-add-ai-before");
     await b.eval(`document.getElementById('add-ai-send-${W}').click()`);
-    await b.until(`document.getElementById('confirm-ai-${W}')?.matches(':modal')`);
-    await b.until(`document.activeElement?.id === 'confirm-cancel-ai-${W}'`);
-    assert.equal(await b.eval(`document.getElementById('sharing-${W}').matches(':popover-open')`), false, "Sharing closed under the confirm");
-    assert.match(await b.eval<string>(`document.getElementById('confirm-ai-words-${W}').textContent`), /made and never unmade/);
-    await pictures("ac-add-ai-confirm");
-    await b.key("Escape");
-    await b.until(`document.getElementById('confirm-ai-${W}') === null && document.getElementById('sharing-${W}').matches(':popover-open')`);
-    await settled();
-    await b.eval(`document.getElementById('ai-key-details-${W}').open = true`);
-    await b.eval(`document.getElementById('ai-name-${W}').value = 'Claude'`);
-    await b.eval(`document.getElementById('add-ai-send-${W}').click()`);
-    await b.until(`document.getElementById('confirm-go-ai-${W}')`);
-    await b.eval(`document.getElementById('confirm-go-ai-${W}').click()`);
-    await b.until(`document.getElementById('confirm-ai-${W}') === null && document.getElementById('ai-key-${W}') !== null`);
+    await b.until(`document.getElementById('ai-key-${W}') !== null`);
     await b.until(`document.getElementById('sharing-${W}').matches(':popover-open')`);
+    await settled();
+    assert.equal(await b.eval(`window.__dialogs`), 0, "a dialog was drawn");
+    assert.equal(await agents(), 1);
+    assert.equal(await b.eval(`document.querySelectorAll('[id^=ai-key-value-]').length`), 1, "the key shown once");
+    await b.until(`document.activeElement?.id === 'ai-key-copy-${W}'`);                       // focus where the key is copied
+    await pictures("ac-add-ai-after");
+    // a second press while the first is out: fixi drops it, so one assistant more and no more
+    await b.eval(`document.getElementById('ai-key-details-${W}').open = true`);
+    await b.eval(`document.getElementById('ai-name-${W}').value = 'Gemini'`);
+    await b.eval(`(() => { const x = document.getElementById('add-ai-send-${W}'); x.click(); x.click(); })()`);
+    await b.until(`document.getElementById('ai-key-${W}')?.textContent.includes('Gemini')`);
+    await settled();
+    assert.equal(await agents(), 2, "a second press made a second assistant");
+    assert.equal(await b.eval(`window.__dialogs`), 0, "a dialog was drawn");
+    // the page's address with `?ai=` draws no dialog
+    await b.go(`${srv.url}/lists?ai=${W}&name=Claude`);
+    await placed();
+    assert.equal(await b.eval(`document.querySelector('dialog') === null`), true, "?ai= drew a dialog");
+    assert.equal(await agents(), 2);
   } finally { await srv.close(); }
 });
 
