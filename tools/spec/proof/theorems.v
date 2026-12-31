@@ -151,3 +151,36 @@ Proof.
   - exfalso. pose proof (find_none_all _ _ Ef j Hj). rewrite Hh in H. discriminate.
 Qed.
 Print Assumptions refuse_kept.
+
+(* ------------------------------------------------------------------------------------------------ the refused half of the second theorem *)
+(* A build that keeps Refusal 1's line refuses exactly where the interpreter does, with the same word: no rule is needed for it. *)
+Lemma refused_agree : forall cx w, keeps_refusal_line cx (Outcome_Refused w) = true -> refusalOf cx = Some w.
+Proof.
+  intros cx w H. rewrite refusalOf_spec. unfold keeps_refusal_line in H.
+  apply existsb_exists in H. destruct H as [j [Hj H]].
+  apply andb_prop in H. destruct H as [H Hall]. apply andb_prop in H. destruct H as [Hw Hh].
+  assert (Hf : List.find (refusal_holds cx) (places cx) = Some j).
+  { destruct (List.find (refusal_holds cx) (places cx)) as [j'|] eqn:Ef.
+    - destruct (find_first_sorted _ _ _ (indices_sorted _) Ef) as [H1 [H2 H3]].
+      assert (j' = j).
+      { destruct (Z.lt_trichotomy j' j) as [Hl|[He|Hg]]; [|exact He|exfalso].
+        - exfalso. rewrite forallb_forall in Hall. specialize (Hall j' H2). rewrite (proj2 (Z.ltb_lt _ _) Hl), H1 in Hall. discriminate.
+        - rewrite (H3 j Hj Hg) in Hh. discriminate. }
+      subst. reflexivity.
+    - pose proof (find_none_all _ _ Ef j Hj). rewrite Hh in H. discriminate. }
+  rewrite Hf. unfold opt_eqb in Hw. destruct (word_at cx j) as [w'|]; [|discriminate].
+  apply String.eqb_eq in Hw. subst. reflexivity.
+Qed.
+
+Lemma unrefused_agree : forall cx o, (forall w, o <> Outcome_Refused w) -> keeps_refusal_line cx o = true -> refusalOf cx = None.
+Proof.
+  intros cx o Ho H. rewrite refusalOf_spec. destruct o as [w|a|u]; [exfalso; apply (Ho w); reflexivity| |];
+  unfold keeps_refusal_line in H;
+  (destruct (List.find (refusal_holds cx) (places cx)) as [j|] eqn:Ef; [|reflexivity]);
+  destruct (find_first_sorted _ _ _ (indices_sorted _) Ef) as [H1 [H2 H3]];
+  rewrite forallb_forall in H; specialize (H j H2); rewrite H1 in H; discriminate.
+Qed.
+
+Print Assumptions refused_agree.
+Print Assumptions unrefused_agree.
+Print Assumptions refusal_line_kept.
