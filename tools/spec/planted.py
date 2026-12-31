@@ -309,6 +309,18 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         g["hv"]["value"]["r"] = "rec_2"
         ops(v)[0]["sig"]["value"]["siga"]["value"][0]["value"]["r"] = "rec_2"
     make_("an action gives a record no Term records line declares", undeclared, [("record-undeclared", "act_1")])
+
+    def arm_missing(v):   # AE: Make's answer rule names an arm Make does not have: no answer is read and the call has no outcome
+        next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["tag"] == "RAnswer" and x["value"]["value"]["a"] == "act_1")["value"]["value"]["pay"] = "pay_1_9"
+    make_("an answer rule names an arm its action does not have", arm_missing, [("arm-missing", "act_1")])
+
+    def member_undeclared(v):   # AF: Rename answers a member no entry of Kind: Member declares
+        ops(v)[1]["sig"]["value"]["siga"]["value"][0] = V("Arm", "ArmMem", "mem_99")
+    make_("an answer arm names a member nothing declares", member_undeclared, [("member-undeclared", "act_2")])
+
+    def bound_undeclared(v):   # AG: a refusal rule names an answer for Rename's name over a bound the page does not declare: it never holds, and a name over the page's cap is bad with no refusal given
+        rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OExc", V("Val", "VBound", "bnd_9"))), rfs="rfs_2_4"))
+    make_("a refusal rule names an answer over a bound the page does not declare", bound_undeclared, [("bound-undeclared", "act_2")])
     return out
 
 
