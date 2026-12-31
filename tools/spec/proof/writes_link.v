@@ -2,7 +2,7 @@
    List checked, in Rocq`, step 5, the link from the check to WfWrites and WfRefusals). Written by hand, once. *)
 From Stdlib Require Import micromega.Lia Sorting.Sorted.
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning reading writes iface.
+Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading writes iface.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ the rules, each at its place *)

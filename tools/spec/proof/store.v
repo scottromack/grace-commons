@@ -7,7 +7,7 @@
    look a record up, are the library's add, remove and find, and takes every lemma from there: none is proved again. *)
 From Stdlib Require Import FSets.FMapList OrderedTypeEx.
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp meaning.
+Require Import grace.spec_tree grace.spec_interp meaning_i.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 Module Key := PairOrderedType String_as_OT String_as_OT.

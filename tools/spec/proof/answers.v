@@ -3,7 +3,7 @@
    answered as each rule that holds says. Written by hand, once. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 From Stdlib Require Import micromega.Lia.
-Require Import grace.spec_tree grace.spec_interp meaning reading.
+Require Import grace.spec_tree grace.spec_interp meaning_i reading.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ (1) what the interpreter reads *)

@@ -4,7 +4,7 @@
    Hexcl says that is two rules that do not both hold. Written by hand, once. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 From Stdlib Require Import micromega.Lia.
-Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning reading answers iface.
+Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading answers iface.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* what the spec's lowering gives and this proof needs: nothing beyond the check itself. *)

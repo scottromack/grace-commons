@@ -3,7 +3,7 @@
    Without it both theorems hold of a spec that answers nothing: `Outcome_Unreadable` keeps no rule. Nothing is assumed of the host. *)
 From Stdlib Require Import micromega.Lia.
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning reading writes answers theorems list_history.
+Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems list_history.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* State 1: every list in the store carries list id, name and author. *)

@@ -3,7 +3,7 @@
    (grace.spec_check: condLits, runInfo, exclusive), and decides "cannot both hold" by a literal of one that the other denies. Here is what that
    is to say of a call; lits.v proves it, answers_link.v and writes_link.v use it. Written by hand, once. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp grace.spec_check meaning.
+Require Import grace.spec_tree grace.spec_interp grace.spec_check meaning_i.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* the record the call names exists *)

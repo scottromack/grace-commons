@@ -4,7 +4,7 @@
 Require Import Stdlib.Strings.String Stdlib.Strings.Ascii Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 From Stdlib Require Import micromega.Lia.
 Require Import Stdlib.Numbers.DecimalString Stdlib.Numbers.DecimalZ.
-Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning reading iface.
+Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading iface.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ strings *)

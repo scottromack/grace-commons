@@ -7,7 +7,7 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
    Every statement is about the interpreter `interpret lst` itself: what it writes is found by computing List's rules, so no
    `WfSpec` hypothesis is used here. *)
 From Stdlib Require Import micromega.Lia.
-Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning reading writes answers theorems.
+Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.

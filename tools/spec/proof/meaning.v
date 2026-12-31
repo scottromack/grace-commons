@@ -1,29 +1,36 @@
 (* meaning.v: what each form of a run rule says of a build (unit `spec-first: what each rule form means, the two theorems, and List
-   checked, in Rocq`, step 3). Written by hand, once. A DRAFT for an outside reader to attack before a theorem is built on it (step 4).
+   checked, in Rocq`, step 3 and step 4a). Written by hand, once. For an outside reader, who reads this file alone apart from the shared names.
 
    A BUILD is a function from the host's four judgments, a snapshot of the store and a call to an outcome. It is any program that
    answers calls: the interpreter is one, a render of a page in a language is another. A form of a rule of the spec is KEPT by a build
    where the build's outcome says what the form says, on every call (`keeps_*` below, each a decision on one outcome; a build keeps a
    form where it does on every host, snapshot and call).
 
-   Two things are shared with the interpreter and are not said again here: how a call is READ (which action it names, the inputs the
-   action's signature has, what a phrase of a rule names: a record's key, a field's words, the record an input names, a cell) and how a
-   CONDITION is read (`condHolds`: a comparison, EXISTS, AND, OR; and `condHeld`, which a refusal rule's condition also must be: a side decided
-   on the record the call names by an input that is bad is put aside, Refusal 2). These are the
-   spec's own reading of its lines, written once in Hydra (tools/spec/interpreter.py), proved about in theorems.v. Everything else a
-   rule says is said here, and in Rocq's own words: which refusal is answered (Execution Contract Refusal 1, Refusal 2, Input 3, 8, 10),
-   which writes are made (Read 4, Read 8), which answer is given (Closed vocabulary 37).
+   WHAT NAMES A THING IS SHARED with the interpreter and is not said again: which action a call names, the declarations found by counting, which
+   declaration a constant names, a record looked up by its key, the operand a phrase of a rule names (an input, a stored field, blank, a bound),
+   and the host's four judgments (blank, malformed, a length, each bound's value). WHAT JUDGES IS SAID HERE AGAIN, in the contract's words
+   and not by copying the interpreter's function, each by a file of its own and each shown EQUAL to the interpreter's function on every call (so a
+   second reading that disagrees is a lemma that does not close, bridge.v): the inputs a call has (Input 3: judge_inputs.v `inputs_have`), an input
+   that is bad (Input 3, Input 10: `bad_input_m`), what the contract refuses (Input 3, 8, 10: `contract_refuses_m`), that a condition holds
+   (judge_cond.v `cond_holds_m`), that it is decided (Refusal 2: `cond_decided_m`), the fields of a new record (Input 4: judge_new.v
+   `new_record_m`), and what an answer's arm says (Closed vocabulary 37 and the execution pipeline's Step 4: `arm_says_m`).
 
    WHAT THIS DOES NOT SAY (planning, 2026-12-31 03:02Z): Read 1, Read 9 and Input 17 are the runner's. A build here is a function of a store that was
    read, and its outcome is what it hands over to be written. That the database fails (Read 1, Read 9), or that no id is left to allocate
-   (Input 17), is the runner's (step 3 of the plan): `storage-failure` and `state-unavailable` are answered by no outcome of a build here.
+   (Input 17), is the runner's (step 3 of the plan): `storage-failure` and `state-unavailable` are answered by no outcome of a build here. That the
+   database COMMITS the writes of an admitted call (Term admitted call) is the runner's too: a build hands the writes over and cannot commit them.
 
    A place in the tree is a declaration's number: `rfs_2_3` is the third refusal on the refuses line of the second action, `pay_4_1`
    the first answer of the fourth, `rec_1` the first Term records line, `fld_1_2` its second field. The words come from the spec's
    own declarations. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp.
+Require Import grace.spec_tree grace.spec_interp judge_inputs judge_cond judge_new.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
+
+(* the two judgments of a condition, as the forms below use them: it HOLDS (the language's comparisons, EXISTS, AND, OR), and it is DECIDED
+   (Refusal 2: where it names a record by an input that is bad, no refusal is decided on it) *)
+Definition holds (cx : Ctx) (c : Cond) : bool := cond_holds_m cx c.
+Definition decided (cx : Ctx) (c : Cond) : bool := cond_decided_m cx (bad_input_m cx) c.
 
 (* ------------------------------------------------------------------------------------------------ a build, and a call read *)
 Definition Build := Host -> list Stored -> Call -> Outcome.
@@ -33,7 +40,7 @@ Definition read_call (sp : Spec) (h : Host) (st : list Stored) (c : Call) : opti
   let ds := declsOf sp in
   match List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts ds) with
   | None => None
-  | Some a => Some (Build_Ctx h ds (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c))
+  | Some a => Some (Build_Ctx h ds (spec_rules sp) a (inputs_have (actDecl_ins a) (call_inputs c)) st (call_allocated c))
   end.
 
 Definition admitted (o : Outcome) : bool := match o with Outcome_Refused _ => false | _ => true end.
@@ -57,20 +64,21 @@ Definition rfs_name (cx : Ctx) (j : Z) : string :=
 (* A rule of the action gives the refusal at place j, and its condition holds and is decided on the record it speaks of (Refusal 2). *)
 Definition rule_gives (cx : Ctx) (j : Z) : bool :=
   existsb (fun r => match r with
-                    | Rule_PRun (Run_RRefuse x) => on_action cx (rRefuseArgs_a x) && String.eqb (rRefuseArgs_rfs x) (rfs_name cx j) && condHeld cx (rRefuseArgs_cond x)
+                    | Rule_PRun (Run_RRefuse x) => on_action cx (rRefuseArgs_a x) && String.eqb (rRefuseArgs_rfs x) (rfs_name cx j) && decided cx (rRefuseArgs_cond x)
                     | _ => false end) (ctx_rules cx).
 (* The contract refuses a call whose input is no string, malformed, over its cap or blank with no rule naming an answer for it: with
    `invalid-request`, where the action's refuses line lists it (Input 3, 8, 10). It stands at the place the line gives it. *)
 Definition contract_gives (cx : Ctx) (j : Z) : bool :=
-  match word_at cx j with Some w => String.eqb w "invalid-request" && contractRefuses cx | None => false end.
+  match word_at cx j with Some w => String.eqb w "invalid-request" && contract_refuses_m cx | None => false end.
 Definition refusal_holds (cx : Ctx) (j : Z) : bool := rule_gives cx j || contract_gives cx j.
 
-(* Where a refusal at place j holds, the call is refused, with that refusal or one listed before it (Refusal 1: the refusal listed first
-   wins; and a refusal rule says: IF <condition> THEN <action> MUST answer <refusal>). *)
+(* Where a refusal at place j holds, the call is refused, with that refusal or one listed before it. That the refusal listed first wins is the
+   LINE's to say (`keeps_refusal_line`, Refusal 1), not a refusal rule's: a rule says only IF <condition> THEN <action> MUST answer <refusal>, so
+   `keeps_refuse` takes any refusal listed at or before its own (`listed_by`). *)
 Definition listed_by (cx : Ctx) (w : string) (j : Z) : bool :=
   existsb (fun i => Z.leb i j && opt_eqb String.eqb (word_at cx i) (Some w)) (places cx).
 Definition keeps_refuse (cx : Ctx) (x : RRefuseArgs) (o : Outcome) : bool :=
-  if on_action cx (rRefuseArgs_a x) && condHeld cx (rRefuseArgs_cond x)
+  if on_action cx (rRefuseArgs_a x) && decided cx (rRefuseArgs_cond x)
   then existsb (fun j => String.eqb (rfs_name cx j) (rRefuseArgs_rfs x) &&
                          match o with Outcome_Refused w => listed_by cx w j | _ => false end) (places cx)
   else true.
@@ -102,7 +110,9 @@ Definition answer_same (a b : Answer) : bool :=
   end.
 
 (* A write is of a record by its table and key (Execution Contract Database; plan.md): the key of a put is the cell of the field the atom
-   identifies the record by. Of the writes to one record the last stands, and a record put twice is one put. *)
+   identifies the record by. Of the writes to one record the last stands, and a record put twice is one put. That the LAST write to a record stands is
+   plan.md's one form of a call's writes: Execution Contract Database 1 says only that the writes of a call commit together, and says nothing of two
+   writes to one record. *)
 Definition wkey (cx : Ctx) (w : Write) : option (string * string) :=
   match w with
   | Write_Put s => match keyField cx (stored_rec s) with
@@ -135,7 +145,7 @@ Definition key_text_of (cx : Ctx) (s : Stored) : option string :=
 (* The writes the rules of the action name, for an admitted call. *)
 Definition put_of_give (cx : Ctx) (x : RGiveArgs) : Write :=
   Write_Put (Build_Stored (rGiveArgs_r x)
-               (givenCells cx (rGiveArgs_r x) (match rGiveArgs_hv x with Hv_HostGave h => hostGaveArgs_fld h end) (ctx_allocated cx))).
+               (new_record_m cx (rGiveArgs_r x) (match rGiveArgs_hv x with Hv_HostGave h => hostGaveArgs_fld h end) (ctx_allocated cx))).
 (* the fields a rule of the action that holds replaces of record r, each with the text it becomes, in the order of the rules: a replacement of a blank or
    a bound is none *)
 Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
@@ -145,7 +155,7 @@ Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
           if on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r
           then match operandText (operandOf cx (rReplaceArgs_val x)) with Some t => [(rReplaceArgs_f x, t)] | None => [] end else []
       | Rule_PRun (Run_RReplaceIf x) =>
-          if on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && condHolds cx (rReplaceIfArgs_cond x)
+          if on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && holds cx (rReplaceIfArgs_cond x)
           then match operandText (operandOf cx (rReplaceIfArgs_val x)) with Some t => [(rReplaceIfArgs_f x, t)] | None => [] end else []
       | _ => []
       end) (ctx_rules cx).
@@ -212,13 +222,13 @@ Definition arm_of (cx : Ctx) (pay : string) : option Arm :=
   end.
 (* what the arm says of the call: read from the records the call leaves, which are those the rules' writes make *)
 Definition arm_says (cx : Ctx) (pay : string) : option Answer :=
-  match arm_of cx pay with Some arm => payAnswer cx (named_writes cx) arm | None => None end.
+  match arm_of cx pay with Some arm => arm_says_m cx (named_writes cx) arm | None => None end.
 
 (* An answer rule of the action that holds, and the arm it names. *)
 Definition answer_rules (cx : Ctx) : list (bool * string) :=
   List.flat_map (fun ru => match ru with
                            | Rule_PRun (Run_RAnswer x) => if on_action cx (rAnswerArgs_a x) then [(true, rAnswerArgs_pay x)] else []
-                           | Rule_PRun (Run_RAnswerIf x) => if on_action cx (rAnswerIfArgs_a x) then [(condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x)] else []
+                           | Rule_PRun (Run_RAnswerIf x) => if on_action cx (rAnswerIfArgs_a x) then [(holds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x)] else []
                            | _ => []
                            end) (ctx_rules cx).
 (* The call's answer is the one of the answer rule that holds: IF <condition> THEN <action> MUST answer <answer>. An admitted call
@@ -244,18 +254,22 @@ Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
   match ru with
   | Rule_PRun (Run_RRefuse x) => keeps_refuse cx x o
   | Rule_PRun (Run_RAnswer x) => keeps_answer cx (rAnswerArgs_a x) true (rAnswerArgs_pay x) o
-  | Rule_PRun (Run_RAnswerIf x) => keeps_answer cx (rAnswerIfArgs_a x) (condHolds cx (rAnswerIfArgs_cond x)) (rAnswerIfArgs_pay x) o
+  | Rule_PRun (Run_RAnswerIf x) => keeps_answer cx (rAnswerIfArgs_a x) (holds cx (rAnswerIfArgs_cond x)) (rAnswerIfArgs_pay x) o
   | Rule_PRun (Run_RGive x) => keeps_give cx x o
   | Rule_PRun (Run_RReplace x) => keeps_replace cx (rReplaceArgs_a x) (rReplaceArgs_r x) (rReplaceArgs_f x) (rReplaceArgs_val x) true o
-  | Rule_PRun (Run_RReplaceIf x) => keeps_replace cx (rReplaceIfArgs_a x) (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) (rReplaceIfArgs_val x) (condHolds cx (rReplaceIfArgs_cond x)) o
+  | Rule_PRun (Run_RReplaceIf x) => keeps_replace cx (rReplaceIfArgs_a x) (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) (rReplaceIfArgs_val x) (holds cx (rReplaceIfArgs_cond x)) o
   | Rule_PRun (Run_RTakeOut x) => keeps_takeout cx x o
   | Rule_PRun (Run_RNoWrite a) => keeps_nowrite cx a true o
-  | Rule_PRun (Run_RNoWriteIf x) => keeps_nowrite cx (rNoWriteIfArgs_a x) (condHolds cx (rNoWriteIfArgs_cond x)) o
-  | _ => true     (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller) or said of a history: no call runs it *)
+  | Rule_PRun (Run_RNoWriteIf x) => keeps_nowrite cx (rNoWriteIfArgs_a x) (holds cx (rNoWriteIfArgs_cond x)) o
+  | Rule_PChk _ => true    (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller): the check's, no call runs it *)
+  | Rule_PHst _ => true    (* a rule said of a history (Invariants): list_history.v's, no single call runs it *)
+  | Rule_PHist _ => true   (* a rule said of a history *)
   end.
 
-(* The lines that no one rule says: the order of the refuses line, what is written, what is answered. *)
-Definition keeps_lines (cx : Ctx) (o : Outcome) : bool := keeps_refusal_line cx o && keeps_writes_named cx o && keeps_answers_only cx o.
+(* The lines that no one rule says: the order of the refuses line and what is written. *)
+Definition keeps_lines (cx : Ctx) (o : Outcome) : bool := keeps_refusal_line cx o && keeps_writes_named cx o.
+(* "an outcome with an answer is an answer some rule that holds gives" (`keeps_answers_only`, above) is NOT a line here: it is no rule, and it follows
+   from the check (some answer rule holds on every call: the cover points) and the rules kept, so it is a lemma of the proof (step 4a), not a form. *)
 
 (* A build keeps every run rule on a call where its outcome keeps each rule of the spec and each line; a call that names no action of
    the spec has no outcome. *)
