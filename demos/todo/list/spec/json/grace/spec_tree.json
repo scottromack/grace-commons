@@ -421,6 +421,182 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.LSets2Args",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "ps",
+          "type": {
+           "variable": "grace.spec_tree.Ps"
+          }
+         },
+         {
+          "name": "qs",
+          "type": {
+           "variable": "grace.spec_tree.Qs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LSets2, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.LSetsW2Args",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "pw",
+          "type": {
+           "variable": "grace.spec_tree.Pw"
+          }
+         },
+         {
+          "name": "qp",
+          "type": {
+           "variable": "grace.spec_tree.Qp"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LSetsW2, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.LSetsNArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "pp",
+          "type": {
+           "variable": "grace.spec_tree.Pp"
+          }
+         },
+         {
+          "name": "qp",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Qp"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LSetsN, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.LBoundsNArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "bd",
+          "type": {
+           "variable": "grace.spec_tree.Bd"
+          }
+         },
+         {
+          "name": "bq",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Bq"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LBoundsN, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.Line",
     "body": {
      "variables": [],
@@ -484,6 +660,64 @@
           "name": "LCited",
           "type": {
            "variable": "grace.spec_tree.LCitedArgs"
+          }
+         },
+         {
+          "name": "LSets2",
+          "type": {
+           "variable": "grace.spec_tree.LSets2Args"
+          }
+         },
+         {
+          "name": "LSetsW2",
+          "type": {
+           "variable": "grace.spec_tree.LSetsW2Args"
+          }
+         },
+         {
+          "name": "LSetsN",
+          "type": {
+           "variable": "grace.spec_tree.LSetsNArgs"
+          }
+         },
+         {
+          "name": "LSetsW1",
+          "type": {
+           "variable": "grace.spec_tree.Pw"
+          }
+         },
+         {
+          "name": "LBounds1",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "LBoundsN",
+          "type": {
+           "variable": "grace.spec_tree.LBoundsNArgs"
+          }
+         },
+         {
+          "name": "LCitedMany",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Ci"
+           }
+          }
+         },
+         {
+          "name": "LCitedW1",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gd"
+           }
+          }
+         },
+         {
+          "name": "LRecordsNone",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
           }
          }
         ]
@@ -646,6 +880,14 @@
         "union": [
          {
           "name": "MkSnake",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Sw"
+           }
+          }
+         },
+         {
+          "name": "MkSnakeOpt",
           "type": {
            "list": {
             "variable": "grace.spec_tree.Sw"
@@ -899,6 +1141,57 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.ActrAlsoManyArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "nm2",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "nm3",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Nm"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ActrAlsoMany, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.Actr",
     "body": {
      "variables": [],
@@ -917,6 +1210,12 @@
           "type": {
            "variable": "grace.spec_tree.ActrAlsoArgs"
           }
+         },
+         {
+          "name": "ActrAlsoMany",
+          "type": {
+           "variable": "grace.spec_tree.ActrAlsoManyArgs"
+          }
          }
         ]
        },
@@ -929,6 +1228,225 @@
           "value": {
            "literal": {
             "string": "A Actr of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ClTypedArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "ft",
+          "type": {
+           "variable": "grace.spec_tree.Ft"
+          }
+         },
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ClTyped, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ClTypedListArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "fy",
+          "type": {
+           "variable": "grace.spec_tree.Fy"
+          }
+         },
+         {
+          "name": "na",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Na"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ClTypedList, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ClListArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "fl",
+          "type": {
+           "variable": "grace.spec_tree.Fl"
+          }
+         },
+         {
+          "name": "na",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Na"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ClList, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ClOneActionArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "fo",
+          "type": {
+           "variable": "grace.spec_tree.Fo"
+          }
+         },
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ClOneAction, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ClWordsArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "fw",
+          "type": {
+           "variable": "grace.spec_tree.Fw"
+          }
+         },
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ClWords, in the order the grammar gives them"
            }
           }
          }
@@ -988,6 +1506,52 @@
             "variable": "grace.spec_tree.Nm"
            }
           }
+         },
+         {
+          "name": "ClTyped",
+          "type": {
+           "variable": "grace.spec_tree.ClTypedArgs"
+          }
+         },
+         {
+          "name": "ClTypedList",
+          "type": {
+           "variable": "grace.spec_tree.ClTypedListArgs"
+          }
+         },
+         {
+          "name": "ClList",
+          "type": {
+           "variable": "grace.spec_tree.ClListArgs"
+          }
+         },
+         {
+          "name": "ClOneAction",
+          "type": {
+           "variable": "grace.spec_tree.ClOneActionArgs"
+          }
+         },
+         {
+          "name": "ClWords",
+          "type": {
+           "variable": "grace.spec_tree.ClWordsArgs"
+          }
+         },
+         {
+          "name": "ClArms",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Na"
+           }
+          }
+         },
+         {
+          "name": "ClArmsPer",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.ArC"
+           }
+          }
          }
         ]
        },
@@ -1037,6 +1601,1264 @@
           "value": {
            "literal": {
             "string": "A FldE of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Sx",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "SxOf",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Sx of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Gi",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "GiWord",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "GiComma",
+          "type": "unit"
+         },
+         {
+          "name": "GiSemi",
+          "type": "unit"
+         },
+         {
+          "name": "GiColon",
+          "type": "unit"
+         },
+         {
+          "name": "GiDash",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Gi of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Gp",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "GpWord",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "GpComma",
+          "type": "unit"
+         },
+         {
+          "name": "GpGroup",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gi"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Gp of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Gd",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "GdWord",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "GdComma",
+          "type": "unit"
+         },
+         {
+          "name": "GdDash",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Gd of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.MbManyArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "wd",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "wd2",
+          "type": {
+           "list": {
+            "literal": "string"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of MbMany, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Mb",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "MbOne",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "MbMany",
+          "type": {
+           "variable": "grace.spec_tree.MbManyArgs"
+          }
+         },
+         {
+          "name": "MbSn",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Sx"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Mb of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.PsOfArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "mb",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Mb"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of PsOf, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.PsNotedArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "mb",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Mb"
+           }
+          }
+         },
+         {
+          "name": "gp",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gp"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of PsNoted, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Ps",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "PsOf",
+          "type": {
+           "variable": "grace.spec_tree.PsOfArgs"
+          }
+         },
+         {
+          "name": "PsNoted",
+          "type": {
+           "variable": "grace.spec_tree.PsNotedArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Ps of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Pw",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "PwOf",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gp"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Pw of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Pp",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "PpS",
+          "type": {
+           "variable": "grace.spec_tree.Ps"
+          }
+         },
+         {
+          "name": "PpW",
+          "type": {
+           "variable": "grace.spec_tree.Pw"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Pp of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Qp",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "QpSemi",
+          "type": {
+           "variable": "grace.spec_tree.Pp"
+          }
+         },
+         {
+          "name": "QpDot",
+          "type": {
+           "variable": "grace.spec_tree.Pp"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Qp of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Qs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "QsSemi",
+          "type": {
+           "variable": "grace.spec_tree.Ps"
+          }
+         },
+         {
+          "name": "QsDot",
+          "type": {
+           "variable": "grace.spec_tree.Ps"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Qs of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.BdNoteArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "gi",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gi"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of BdNote, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Bd",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "BdBare",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "BdNote",
+          "type": {
+           "variable": "grace.spec_tree.BdNoteArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Bd of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Bq",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "BqSemi",
+          "type": {
+           "variable": "grace.spec_tree.Bd"
+          }
+         },
+         {
+          "name": "BqComma",
+          "type": {
+           "variable": "grace.spec_tree.Bd"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Bq of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Nc",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "NcOf",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "NcSn",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Sx"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Nc of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.CiNamesArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nc",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Nc"
+           }
+          }
+         },
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of CiNames, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Ci",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "CiNames",
+          "type": {
+           "variable": "grace.spec_tree.CiNamesArgs"
+          }
+         },
+         {
+          "name": "CiWords",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gd"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Ci of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Nj",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "NjOf",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Nj of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Ft",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "FtHolder",
+          "type": "unit"
+         },
+         {
+          "name": "FtSpan",
+          "type": "unit"
+         },
+         {
+          "name": "FtKeep",
+          "type": "unit"
+         },
+         {
+          "name": "FtTamper",
+          "type": "unit"
+         },
+         {
+          "name": "FtSubject",
+          "type": "unit"
+         },
+         {
+          "name": "FtScope",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Ft of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Fy",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "FyTakes",
+          "type": "unit"
+         },
+         {
+          "name": "FyCarries",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Fy of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Fl",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "FlWrites",
+          "type": "unit"
+         },
+         {
+          "name": "FlRecords",
+          "type": "unit"
+         },
+         {
+          "name": "FlAnswering",
+          "type": "unit"
+         },
+         {
+          "name": "FlPlaces",
+          "type": "unit"
+         },
+         {
+          "name": "FlControls",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Fl of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Fo",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "FoOnEnd",
+          "type": "unit"
+         },
+         {
+          "name": "FoRuns",
+          "type": "unit"
+         },
+         {
+          "name": "FoAfter",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Fo of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Fw",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "FwCase",
+          "type": "unit"
+         },
+         {
+          "name": "FwRow",
+          "type": "unit"
+         },
+         {
+          "name": "FwReach",
+          "type": "unit"
+         },
+         {
+          "name": "FwStream",
+          "type": "unit"
+         },
+         {
+          "name": "FwOrder",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Fw of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Na",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "NaOf",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "NaSn",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Sx"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Na of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArCallArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "na",
+          "type": {
+           "variable": "grace.spec_tree.Na"
+          }
+         },
+         {
+          "name": "na2",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Na"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArCall, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArC",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "ArCall",
+          "type": {
+           "variable": "grace.spec_tree.ArCallArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A ArC of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }
@@ -1309,6 +3131,40 @@
           "type": {
            "literal": "string"
           }
+         },
+         {
+          "name": "EProjSn",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Sx"
+           }
+          }
+         },
+         {
+          "name": "EWirePinned",
+          "type": "unit"
+         },
+         {
+          "name": "EParamOf",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "EParamOfMany",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Nj"
+           }
+          }
+         },
+         {
+          "name": "EMemberOfMany",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Nj"
+           }
+          }
          }
         ]
        },
@@ -1525,6 +3381,12 @@
           "name": "SigCall",
           "type": {
            "variable": "grace.spec_tree.SigCallArgs"
+          }
+         },
+         {
+          "name": "SigCall0",
+          "type": {
+           "variable": "grace.spec_tree.Snake"
           }
          }
         ]

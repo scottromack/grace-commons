@@ -209,11 +209,13 @@ export function actsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
   const os = opEntries (es);
   return $mod_core_lib_lists.zipWith (
     (n: any, x: any) => (() => {
-      function _hoist_sg_body_1 (v1: $type_spec_tree.SigC) : ReadonlyArray<$type_spec_tree.Snake> {
+      function _hoist_sg_body_1 (v1: $type_spec_tree.SigC) : any {
         return ((u) => {
           switch ((u as any).tag) {
             case "SigCall" :
             return ((k: any) => k.snake2) ((u as any).value);
+            case "SigCall0" :
+            return ((k: any) => ([] as any)) ((u as any).value);
             default:
             return (() => { throw new Error('unmatched case'); }) ();
           }
@@ -293,7 +295,7 @@ export function answerPay (cx: Ctx) : any {
 }
 
 /**
- * the bounds the page declares: the n-th Term bounds line is `bnd_n`
+ * the bounds the page declares: the n-th bound of the Term bounds lines, one line's several bounds in turn, is `bnd_n`
  */
 export function boundsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
   const bs = (() => {
@@ -301,7 +303,11 @@ export function boundsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
       return ((u) => {
         switch ((u as any).tag) {
           case "LBounds" :
-          return ((x: any) => [x]) ((u as any).value);
+          return ((x: any) => [""]) ((u as any).value);
+          case "LBounds1" :
+          return ((x: any) => [""]) ((u as any).value);
+          case "LBoundsN" :
+          return ((x: any) => $mod_core_lib_lists.concat2 ([""], $mod_core_lib_lists.map ((q: any) => "", x.bq))) ((u as any).value);
           default:
           return ([] as any);
         }
@@ -1722,10 +1728,22 @@ export function snakeWords (s: $type_spec_tree.Snake) : any {
       }
     }) (v1);
   }
+  function _hoist_grace_spec_interp_snakeWords_2 (v1: $type_spec_tree.Sw) : string {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "SwOf" :
+        return ((t: any) => t) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
   return ((u) => {
     switch ((u as any).tag) {
       case "MkSnake" :
       return ((ws: any) => $mod_core_lib_lists.map ((w: any) => _hoist_grace_spec_interp_snakeWords_1 (w), ws)) ((u as any).value);
+      case "MkSnakeOpt" :
+      return ((ws: any) => $mod_core_lib_lists.map ((w: any) => _hoist_grace_spec_interp_snakeWords_2 (w), ws)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
