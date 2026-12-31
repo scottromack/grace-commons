@@ -143,7 +143,8 @@ class Lowering:
                                    if c["cmp"] in ("In", "NotIn", "IsIn") and c["right"].get("shape") == "derived"
                                    and not (c["right"].get("detail") or {}).get("range")
                                    and (c["right"].get("detail") or {}).get("term") in self.lx.terms
-                                   and not self.state_subset((c["right"].get("detail") or {}).get("term"))})
+                                   and not self.state_subset((c["right"].get("detail") or {}).get("term"))
+                                   and not self.word_set((c["right"].get("detail") or {}).get("term"), c["left"])})
         # `Term bounds: empty.` names none, its closing period the lexicon's to drop (resolve.build_lexicon)
         self.bounds = [b.strip().rstrip(".").strip() for b in re.split(r"[,;]", re.sub(r"\(.*?\)", "", self.lx.terms.get("bounds", "")))]
         self.bounds = [b for b in self.bounds if b and b != "empty"]
@@ -553,6 +554,16 @@ class Lowering:
         accepted | declined | revoked.`): those members, else None."""
         vs = self.value_set(self.lx.terms.get(term or "", "")) or []
         return vs if vs and all(self.lx.members.get(v) == self.lx.state for v in vs) else None
+
+    def word_set(self, term: str | None, left: dict) -> list[str] | None:
+        """A Term whose definition is a value set of the words one field's own Member entries name (`Term actor types:
+        human | ai`, each a Member of the actor type, a field of the record), tested of the input of that field's name
+        (`the actor type IS NOT IN the actor types`): those words, else None. The print compares the input with each
+        word and asks nothing of the runtime."""
+        vs = self.value_set(self.lx.terms.get(term or "", "")) or []
+        of = {self.lx.members.get(v) for v in vs}
+        return vs if vs and len(of) == 1 and next(iter(of)) in self.lx.fields and not self.state_subset(term) \
+            and left.get("shape") == "input" and (left.get("detail") or {}).get("input") == next(iter(of)) else None
 
     def instant_input(self, inp: str) -> bool:
         """An input whose Term says it is an instant (Deletion Record's `Term window start: ... — a [Window Start],
@@ -1071,6 +1082,15 @@ class Lowering:
                 t = None
                 for mem in ms:
                     e = prim("equality.equal", lv, inject(self.state_t, mem))
+                    t = e if t is None else prim("logic.or", t, e)
+                return t
+            if c["cmp"] == "In" and rt["shape"] == "derived" and (ws := self.word_set((rt.get("detail") or {}).get("term"), lt)):
+                # `the actor type IS NOT IN the actor types` (Actor Identity Operation 52; Term actor types: human | ai, each a
+                # Member of the field): the value equals one of the words, compared with each in turn
+                lv = self.value(lt, label, env)
+                t = None
+                for w in ws:
+                    e = prim("equality.equal", lv, {"literal": {"string": w}})
                     t = e if t is None else prim("logic.or", t, e)
                 return t
             if c["cmp"] == "In" and rt["shape"] == "derived" and (rt.get("detail") or {}).get("term") in self.member_sets:
@@ -1905,7 +1925,10 @@ class Lowering:
         Mint Actor Id) or `answers actor` (the record, by its key: Read Actor). (the record, `key` or `record`)."""
         a = act.answers[0] if len(act.answers) == 1 else None
         for o, r in self.others.items():
-            if a in (r["key"], self.lx.fields[r["key"]]) and not act.inputs and r["key"] in self.allocated_more:
+            if a in (r["key"], self.lx.fields[r["key"]]) and r["key"] in self.allocated_more \
+                    and all(i in r["fields"] and i != r["key"] for i in act.inputs):
+                # a mint: the host allocates the key, and every input the call takes is a field of the record it writes
+                # that is not the key (Actor Identity's `mint_actor_id(optional actor_type)`)
                 return o, "key"
             if a == o and act.inputs == [r["key"]]:
                 return o, "record"
@@ -4762,17 +4785,63 @@ class Lowering:
         def out(ans: dict, writes: list[dict]) -> dict:
             return right(record(out_t, [("answer", ans), ("writes", {"list": writes})]))
         if how == "key":
-            if g["guard"] or g["frame"]:
-                raise NoForm(name, f"a mint of a {o} with guards or frames")
+            if g["frame"]:
+                raise NoForm(name, f"a mint of a {o} with frames")
+            env: dict = {"lets": {}, "inputs": act.inputs}
+            # guards, in the page's order, each on the call's own inputs (Operation 52: a value the call supplies that is
+            # not in the set a Term gives word by word answers the refusal; the print compares it with each word)
+            steps, members = [], []
+            for gd in g["guard"]:
+                gr = gd if gd.get("seam") else self.resolved[gd["label"]]
+                if not gr.get("cond"):
+                    raise NoForm(gd["label"], f"a guard of a mint of a {o} with no IF condition")
+                m = act.refuses[gd["order"]]
+                if m == "storage-failure":
+                    raise NoForm(gd["label"], f"a guard of a mint of a {o} answering the write's failure")
+                members.append(m)
+                steps.append(("if", self.cond(gr["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+                labels.append(f"{gd['label']} (guard, {m})")
+            if set(act.refuses) - {"storage-failure"} - set(members):
+                raise NoForm(name, f"a mint of a {o} refusing more than its guards and the write's failure")
             made = answered = False
+            recorded: dict[str, dict] = {}   # an input recorded as the field of its name: the value the call leaves it
+            given: dict[str, str] = {}       # the word a blank input takes (the Term of the default)
             for e in g["effect"]:
-                sh = self.resolved[e["label"]]["shapes"]
+                er = self.resolved[e["label"]]
+                sh = er["shapes"]
                 d = sh[1].get("detail") or {} if len(sh) == 2 else {}
-                if self.resolved[e["label"]].get("cond") or sh[0]["detail"].get("verb") != "record" \
-                        or sh[1]["shape"] != "lookup" or d.get("record") != o or not d.get("new") or d.get("quant") != "one":
-                    raise NoForm(e["label"], f"an effect of a mint of a {o} other than recording one")
-                made = True
-                labels.append(f"{e['label']} (effect: one {o} written, carrying the {key} the host allocated)")
+                if not er.get("cond") and len(sh) == 2 and sh[0]["detail"].get("verb") == "record" \
+                        and sh[1]["shape"] == "lookup" and d.get("record") == o and d.get("new") and d.get("quant") == "one":
+                    made = True
+                    labels.append(f"{e['label']} (effect: one {o} written, carrying the {key} the host allocated)")
+                    continue
+                if not er.get("cond") and len(sh) == 2 and sh[0]["detail"].get("verb") == "record" and sh[1]["shape"] == "input" \
+                        and (sh[1]["detail"] or {}).get("input") in act.inputs:
+                    # `An admitted [Mint Actor Id] MUST record a supplied actor type` (Operation 53)
+                    f = sh[1]["detail"]["input"]
+                    recorded[f] = V(lower_camel(f))
+                    labels.append(f"{e['label']} (effect: the {f} the call supplies recorded in the {o}'s {f})")
+                    continue
+                c = er.get("cond") or {}
+                if len(sh) == 4 and c.get("cmp") == "Equals" and (c["left"].get("detail") or {}).get("input") in act.inputs \
+                        and (c["right"].get("detail") or {}).get("constant") == "blank" and sh[2]["detail"].get("verb") == "record" \
+                        and sh[3]["shape"] == "derived" and sh[3]["detail"].get("term") in self.lx.terms:
+                    # `IF actor type EQUALS blank THEN an admitted [Mint Actor Id] MUST record the default actor type`
+                    # (Operation 54): the word the default's Term names, a member of the field
+                    f = c["left"]["detail"]["input"]
+                    w = re.match(r"([a-z][a-z-]*)(?: —|\.|$)", sh[3]["detail"].get("definition", ""))
+                    if not (w and self.lx.members.get(w.group(1)) == f):
+                        raise NoForm(e["label"], f"a default of a mint of a {o} that is no member of the {f}")
+                    given[f] = w.group(1)
+                    labels.append(f"{e['label']} (effect: a blank {f} is recorded as the default, {w.group(1)})")
+                    continue
+                raise NoForm(e["label"], f"an effect of a mint of a {o} other than recording one, a supplied input or a default")
+            for f in given:
+                if f not in recorded:
+                    raise NoForm(name, f"a default of the {f} where no rule records the {f} a call supplies")
+            for f in act.inputs:
+                if f not in recorded:
+                    raise NoForm(name, f"an input of a mint of a {o} that no rule records")
             for a in g["answer"]:
                 sh = self.resolved[a["label"]]["shapes"]
                 d = sh[-1].get("detail") or {}
@@ -4783,10 +4852,18 @@ class Lowering:
                 labels.append(f"{a['label']} (answer: the {key} the host allocated for the call)")
             if not (made and answered):
                 raise NoForm(name, f"a mint of a {o} that records none or answers no {key}")
-            if [x for x in act.refuses if x != "storage-failure"]:
-                raise NoForm(name, f"a mint of a {o} refusing more than the write's failure")
-            body = out(alloc, [inject(self.write_t, r["tag"], record(rec_t, [
-                (lower_camel(self.lx.fields[f]), alloc if f == key else BLANK) for f in r["fields"]]))])
+            cells = {}
+            for f in r["fields"]:
+                if f == key:
+                    cells[f] = alloc
+                elif f in recorded:
+                    cells[f] = if_else(app(project(self.rt_t, "isBlank", V("rt")), recorded[f]),
+                                       {"literal": {"string": given[f]}}, recorded[f]) if f in given else recorded[f]
+                else:
+                    cells[f] = BLANK
+            final = out(alloc, [inject(self.write_t, r["tag"], record(rec_t, [
+                (lower_camel(self.lx.fields[f]), cells[f]) for f in r["fields"]]))])
+            body = self.chain(steps, final, env["lets"], rej_t)
             labels.append("storage-failure (Execution Contract Read 4: the runner answers it where the commit fails)")
         else:
             if g["effect"] or len(g["guard"]) != 1:
@@ -4819,7 +4896,7 @@ class Lowering:
             labels.insert(0, f"{gd['label']} (guard, {miss}: the lookup by the {key} in the {o}s)")
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         types = [self.rejection_type(act, act.refuses)] if act.refuses else []
-        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i)) for i in act.inputs]
         result = {"either": {"left": V(rej_t) if act.refuses else "unit", "right": V(out_t)}}
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
