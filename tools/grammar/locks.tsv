@@ -1,5 +1,5 @@
 atom	rules	print back	said or listed	silent	closed words
-actor-identity	122	0	15	0	18
+actor-identity	125	0	14	0	18
 approval-step	135	0			19
 assignment	109	0	16	0	17
 calendar-time	71	0			4
@@ -74,4 +74,4 @@ task	174	2	7	0	27
 task-relation	41	0			4
 tenure	88	1			13
 waitlist	106	0			14
-total	7615	150	169	0	1201
+total	7618	150	168	0	1201

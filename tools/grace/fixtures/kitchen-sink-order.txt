@@ -1,9 +1,9 @@
-A. After, chosen (follow-up lines): 1 offers, 4 needs; forced 1, several 0, dormant 3, unmet 0; idle 0
+A. After, chosen (follow-up lines): 3 offers, 4 needs; forced 3, several 0, dormant 1, unmet 0; idle 0
    Invitation.Accept [accepted]  ->  Permissions.Grant   actor id, action scope   producers 1   forced   consume
    no offer  ->  Retention Window.Place Under Retention   event id   producers 0   dormant   consume
-   no offer  ->  Session.Issue   actor id, credential id   producers 0   dormant   consume
-   no offer  ->  Sign-in Attempts.Count Failure   credential failure   producers 0   dormant   consume
-B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each call): 13 ending actions, 9 on end needs; forced 2, several 5, dormant 0, unmet 2
+   Credential.Verify [verified]  ->  Session.Issue   actor id, credential id   producers 1   forced   consume
+   Credential.Verify [failed-verification]  ->  Sign-in Attempts.Count Failure   credential failure   producers 1   forced   consume
+B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each call): 14 ending actions, 9 on end needs; forced 4, several 5, dormant 0, unmet 0
    Approval Step.Approve  (step id)  ->  no need meets it alone
    Approval Step.Reject  (step id)  ->  no need meets it alone
    Approval Step.Withdraw  (step id)  ->  no need meets it alone
@@ -12,6 +12,7 @@ B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each c
    Product Catalog.Remove Product  (variant id)  ->  no need meets it alone
    Product Catalog.Remove Variant  (variant id)  ->  no need meets it alone
    Task.Delete List Tasks  (task id)  ->  no need meets it alone
+   Credential.Revoke  (credential id)  ->  Delegation.Revoke Delegations For Client, Session.Revoke Sessions For Credential
    Delegation.Revoke  (delegation id)  ->  no need meets it alone
    Shipping Option.Remove Option  (shipping option id)  ->  no need meets it alone
    Shipping Option.Remove Zone  (shipping option id)  ->  no need meets it alone
@@ -19,56 +20,55 @@ B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each c
    Open Time.Release Span  (span id)  ->  no need meets it alone
    Assignment.Recall For Task  (item)  <-  several, producers 6, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Product Catalog.Remove Product, Product Catalog.Remove Product, Product Catalog.Remove Variant, Task.Delete List Tasks
    Category.Unplace  (item)  <-  several, producers 6, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Product Catalog.Remove Product, Product Catalog.Remove Product, Product Catalog.Remove Variant, Task.Delete List Tasks
-   Delegation.Revoke Delegations For Client  (credential id)  <-  unmet
    Due Date.Clear  (item)  <-  several, producers 6, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Product Catalog.Remove Product, Product Catalog.Remove Product, Product Catalog.Remove Variant, Task.Delete List Tasks
    Ordering.Remove Item Everywhere  (item)  <-  several, producers 6, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Product Catalog.Remove Product, Product Catalog.Remove Product, Product Catalog.Remove Variant, Task.Delete List Tasks
-   Ordering.Remove List Sequence  (opaque)  <-  several, producers 46, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Product Catalog.Remove Product, Product Catalog.Remove Product, Product Catalog.Remove Variant, Task.Delete List Tasks, Delegation.Revoke, Shipping Option.Remove Option, Shipping Option.Remove Zone, Shipping Option.Remove Zone, Open Time.Release Span
-   Session.Revoke Sessions For Credential  (credential id)  <-  unmet
-C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): 47 key needs; forced 29, several 13, dormant 0, unmet 5; idle offers 0
-   Approval Step (actor id; pairs steps)  <-  Actor Identity.Read Actor   read   forced
+   Ordering.Remove List Sequence  (opaque)  <-  several, producers 46, bound per app: Approval Step.Approve, Approval Step.Reject, Approval Step.Withdraw, List.Delete List, Product Catalog.Remove Product, Product Catalog.Remove Product, Product Catalog.Remove Variant, Task.Delete List Tasks, Credential.Revoke, Delegation.Revoke, Shipping Option.Remove Option, Shipping Option.Remove Zone, Shipping Option.Remove Zone, Open Time.Release Span
+C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): 48 key needs; forced 7, several 12, dormant 0, unmet 29; idle offers 0
+   Approval Step (actor id; pairs steps)  <-  unmet
    Assignment (item; pairs assignments)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
-   Assignment (actor id; pairs assignees)  <-  Actor Identity.Read Actor   read   forced
-   Capability (actor id; pairs capabilities)  <-  Actor Identity.Read Actor   read   forced
+   Assignment (actor id; pairs assignees)  <-  unmet
+   Capability (actor id; pairs capabilities)  <-  unmet
    Category (item; pairs homes)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
-   Comment (actor id; pairs comments)  <-  Actor Identity.Read Actor   read   forced
+   Comment (actor id; pairs comments)  <-  unmet
    Comment (item; pairs comments)  <-  several, producers 5: Approval Step.Read Pending, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
-   Consent (actor id; pairs consent records)  <-  Actor Identity.Read Actor   read   forced
-   Delegation (actor id; pairs delegations)  <-  Actor Identity.Read Actor   read   forced
-   Delegation (credential id; pairs delegations)  <-  unmet
+   Consent (actor id; pairs consent records)  <-  unmet
+   Credential (actor id; pairs credentials)  <-  unmet
+   Delegation (actor id; pairs delegations)  <-  unmet
+   Delegation (credential id; pairs delegations)  <-  Credential.Read   read   forced
    Delegation (capability id; pairs tokens)  <-  Capability.Read   read   forced
    Due Date (item; pairs due dates)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
    Erasable Content (event id; pairs kept contents)  <-  unmet
    Escalation (invocation id; pairs closing record)  <-  unmet
-   Favorite (actor id; pairs favorites)  <-  Actor Identity.Read Actor   read   forced
+   Favorite (actor id; pairs favorites)  <-  unmet
    Favorite (item; pairs favorites)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
    Invitation (list id; pairs invitations)  <-  List.Read List   read   forced
-   Invitation (actor id; pairs inviters and accepters)  <-  Actor Identity.Read Actor   read   forced
-   Legal Hold (actor id; pairs holds)  <-  Actor Identity.Read Actor   read   forced
-   List (actor id; pairs lists)  <-  Actor Identity.Read Actor   read   forced
-   Medication Order (actor id; pairs orders)  <-  Actor Identity.Read Actor   read   forced
-   Notification Preference (actor id; pairs principal references)  <-  Actor Identity.Read Actor   read   forced
-   Notification (party; pairs notifications)  <-  several, producers 2: Actor Identity.Read Actor, Party Identity.Read
-   Observation (actor id; pairs observations)  <-  Actor Identity.Read Actor   read   forced
-   Open Time (opaque; pairs spans)  <-  several, producers 45: Actor Identity.Read Actor, Actor Identity.Read Attestation, Approval Step.Read Pending, Assignment.Read Assignment, Calendar Time.Read, Capability.Read, Capacity Constraint Enforcement.Query, Cart.Read, Cart.Read Line, Category.Read Category, Comment.Read Comment, Communication.Look Up, Compensating Workflow.Read Saga, Condition Register.Read Standing, Consent.Read, Delegation.Read Delegation, Event Type.Read Event Type, Idempotency Result Memo.Read Memo, Invitation.Read, Legal Hold.Read, List.Read List, Medication Order.Read, Message Delivery.Read Delivery, Notification Preference.Read, Notification.Status Of, Observation.Read, Owed Record.Read Owed, Party Identity.Read, Permissions.Read Grant, Product Catalog.Read Product, Product Catalog.Read Variant, Provenance.Read, Provisional Commitment.Read, Quorum.Read Quorum, Recurrence.Read, Registered Client.Read Client, Retention Window.Read, Role.Read Holding, Selective Disclosure.Read, Session.Read Session, Shipping Option.Read Option, Shipping Option.Read Zone, State Machine.Read Workflow, Subscription.Read Subscription, Tag.Read Tag, Tamper Evidence.Read, Task.Read Task, Tenure.Look Up, Waitlist.Read Spot, Waitlist.Read Waitlist
+   Invitation (actor id; pairs inviters and accepters)  <-  unmet
+   Legal Hold (actor id; pairs holds)  <-  unmet
+   List (actor id; pairs lists)  <-  unmet
+   Medication Order (actor id; pairs orders)  <-  unmet
+   Notification Preference (actor id; pairs principal references)  <-  unmet
+   Notification (party; pairs notifications)  <-  Party Identity.Read   read   forced
+   Observation (actor id; pairs observations)  <-  unmet
+   Open Time (opaque; pairs spans)  <-  several, producers 45: Approval Step.Read Pending, Assignment.Read Assignment, Calendar Time.Read, Capability.Read, Capacity Constraint Enforcement.Query, Cart.Read, Cart.Read Line, Category.Read Category, Comment.Read Comment, Communication.Look Up, Compensating Workflow.Read Saga, Condition Register.Read Standing, Consent.Read, Credential.Read, Delegation.Read Delegation, Event Type.Read Event Type, Idempotency Result Memo.Read Memo, Invitation.Read, Legal Hold.Read, List.Read List, Medication Order.Read, Message Delivery.Read Delivery, Notification Preference.Read, Notification.Status Of, Observation.Read, Owed Record.Read Owed, Party Identity.Read, Permissions.Read Grant, Product Catalog.Read Product, Product Catalog.Read Variant, Provenance.Read, Provisional Commitment.Read, Quorum.Read Quorum, Recurrence.Read, Registered Client.Read Client, Retention Window.Read, Role.Read Holding, Selective Disclosure.Read, Session.Read Session, Shipping Option.Read Option, Shipping Option.Read Zone, State Machine.Read Workflow, Subscription.Read Subscription, Tag.Read Tag, Tamper Evidence.Read, Task.Read Task, Tenure.Look Up, Waitlist.Read Spot, Waitlist.Read Waitlist
    Ordering (item; pairs entries)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
-   Ordering (opaque; pairs sequences)  <-  several, producers 46: Actor Identity.Read Actor, Actor Identity.Read Attestation, Approval Step.Read Pending, Assignment.Read Assignment, Calendar Time.Read, Capability.Read, Capacity Constraint Enforcement.Query, Cart.Read, Cart.Read Line, Category.Read Category, Comment.Read Comment, Communication.Look Up, Compensating Workflow.Read Saga, Condition Register.Read Standing, Consent.Read, Delegation.Read Delegation, Event Type.Read Event Type, Idempotency Result Memo.Read Memo, Invitation.Read, Legal Hold.Read, List.Read List, Medication Order.Read, Message Delivery.Read Delivery, Notification Preference.Read, Notification.Status Of, Observation.Read, Open Time.Read Span, Owed Record.Read Owed, Party Identity.Read, Permissions.Read Grant, Product Catalog.Read Product, Product Catalog.Read Variant, Provenance.Read, Provisional Commitment.Read, Quorum.Read Quorum, Recurrence.Read, Registered Client.Read Client, Retention Window.Read, Role.Read Holding, Selective Disclosure.Read, Session.Read Session, Shipping Option.Read Option, Shipping Option.Read Zone, State Machine.Read Workflow, Subscription.Read Subscription, Tag.Read Tag, Tamper Evidence.Read, Task.Read Task, Tenure.Look Up, Waitlist.Read Spot, Waitlist.Read Waitlist
+   Ordering (opaque; pairs sequences)  <-  several, producers 46: Approval Step.Read Pending, Assignment.Read Assignment, Calendar Time.Read, Capability.Read, Capacity Constraint Enforcement.Query, Cart.Read, Cart.Read Line, Category.Read Category, Comment.Read Comment, Communication.Look Up, Compensating Workflow.Read Saga, Condition Register.Read Standing, Consent.Read, Credential.Read, Delegation.Read Delegation, Event Type.Read Event Type, Idempotency Result Memo.Read Memo, Invitation.Read, Legal Hold.Read, List.Read List, Medication Order.Read, Message Delivery.Read Delivery, Notification Preference.Read, Notification.Status Of, Observation.Read, Open Time.Read Span, Owed Record.Read Owed, Party Identity.Read, Permissions.Read Grant, Product Catalog.Read Product, Product Catalog.Read Variant, Provenance.Read, Provisional Commitment.Read, Quorum.Read Quorum, Recurrence.Read, Registered Client.Read Client, Retention Window.Read, Role.Read Holding, Selective Disclosure.Read, Session.Read Session, Shipping Option.Read Option, Shipping Option.Read Zone, State Machine.Read Workflow, Subscription.Read Subscription, Tag.Read Tag, Tamper Evidence.Read, Task.Read Task, Tenure.Look Up, Waitlist.Read Spot, Waitlist.Read Waitlist
    Parent Link (item; pairs links)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
-   Party Identity (actor id; pairs acting references)  <-  Actor Identity.Read Actor   read   forced
-   Permissions (actor id; pairs grants)  <-  Actor Identity.Read Actor   read   forced
-   Profile (actor id; pairs profiles)  <-  Actor Identity.Read Actor   read   forced
-   Provenance (actor id; pairs custodian references)  <-  Actor Identity.Read Actor   read   forced
-   Provisional Commitment (actor id; pairs commitments)  <-  Actor Identity.Read Actor   read   forced
-   Quorum (actor id; pairs quorums)  <-  Actor Identity.Read Actor   read   forced
-   Reaction (actor id; pairs reactions)  <-  Actor Identity.Read Actor   read   forced
+   Party Identity (actor id; pairs acting references)  <-  unmet
+   Permissions (actor id; pairs grants)  <-  unmet
+   Profile (actor id; pairs profiles)  <-  unmet
+   Provenance (actor id; pairs custodian references)  <-  unmet
+   Provisional Commitment (actor id; pairs commitments)  <-  unmet
+   Quorum (actor id; pairs quorums)  <-  unmet
+   Reaction (actor id; pairs reactions)  <-  unmet
    Reaction (item; pairs reactions)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
-   Registered Client (actor id; pairs pairings)  <-  Actor Identity.Read Actor   read   forced
-   Session (actor id; pairs sessions)  <-  Actor Identity.Read Actor   read   forced
-   Session (credential id; pairs sessions)  <-  unmet
-   Sign-in Attempts (actor id; pairs tallies)  <-  Actor Identity.Read Actor   read   forced
-   State Machine (actor id; pairs actor references)  <-  Actor Identity.Read Actor   read   forced
+   Registered Client (actor id; pairs pairings)  <-  unmet
+   Session (actor id; pairs sessions)  <-  unmet
+   Session (credential id; pairs sessions)  <-  Credential.Read   read   forced
+   Sign-in Attempts (actor id; pairs tallies)  <-  unmet
+   State Machine (actor id; pairs actor references)  <-  unmet
    Sweep (invocation id; pairs closing record, recovery_intended)  <-  unmet
    Sweep (owed id; pairs owed closing)  <-  Owed Record.Read Owed   read   forced
    Tag (item; pairs taggings)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
    Task Relation (item; pairs relations)  <-  several, producers 6: Approval Step.Read Pending, Comment.Read Comment, List.Read List, Medication Order.Read, Product Catalog.Read Product, Product Catalog.Read Variant, Task.Read Task
    Task (list id; pairs tasks)  <-  List.Read List   read   forced
-   Task (actor id; pairs completers)  <-  Actor Identity.Read Actor   read   forced
+   Task (actor id; pairs completers)  <-  unmet
