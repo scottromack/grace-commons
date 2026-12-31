@@ -268,3 +268,41 @@ Proof.
   - rewrite (interpret_none sp h c st Er). reflexivity.
 Qed.
 Print Assumptions interpreter_keeps_every_rule.
+
+(* THE SECOND THEOREM: for a spec the check passes, a build that keeps every run rule gives the interpreter's outcome on every call: the same
+   refusal, or the same answer and writes that leave every record as the interpreter's do. *)
+Lemma kept_parts : forall sp h st c o cx, read_call sp h st c = Some cx -> kept sp h st c o = true ->
+  (forall ru, In ru (ctx_rules cx) -> keeps_rule cx ru o = true) /\ keeps_lines cx o = true.
+Proof.
+  intros sp h st c o cx Er H. unfold kept in H. rewrite Er in H. apply andb_prop in H. destruct H as [H1 H2]. split; [|exact H2].
+  intros ru Hin. rewrite forallb_forall in H1. exact (H1 ru Hin).
+Qed.
+
+Lemma lines_parts : forall cx o, keeps_lines cx o = true ->
+  keeps_refusal_line cx o = true /\ keeps_writes_named cx o = true /\ keeps_answers_only cx o = true.
+Proof.
+  intros cx o H. unfold keeps_lines in H. apply andb_prop in H. destruct H as [H H3]. apply andb_prop in H. destruct H as [H1 H2]. auto.
+Qed.
+
+Theorem keeping_every_rule_gives_the_interpreters_outcome : forall sp, WfSpec sp -> forall (b : Build), keeps_every_rule sp b ->
+  forall h st c, same_outcome sp h st c (b h st c) (interpret sp h c st) = true.
+Proof.
+  intros sp Wf b Hb h st c. pose proof (Hb h st c) as Hk. unfold same_outcome.
+  destruct (read_call sp h st c) as [cx|] eqn:Er.
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww Wa]].
+    destruct (kept_parts sp h st c _ cx Er Hk) as [Hrules Hlines]. destruct (lines_parts _ _ Hlines) as [Hrl [Hwn Hao]].
+    destruct (b h st c) as [w|a|u] eqn:Eb.
+    + unfold run_cx. rewrite (refused_agree cx w Hrl). apply eqb_reflx_str.
+    + assert (Hno : forall w, Outcome_Answered a <> Outcome_Refused w) by (intros w H; discriminate).
+      pose proof (unrefused_agree cx _ Hno Hrl) as Hu. rewrite (run_cx_none cx Hu).
+      pose proof (answers_complete cx (Outcome_Answered a) (Hpay_of cx Ww) eq_refl (fun ru Hin _ => Hrules ru Hin) Hao) as Hc.
+      pose proof (writes_complete cx (Outcome_Answered a) Ww eq_refl Hwn) as Hw.
+      unfold oI in *. destruct (answerOf cx (writesOf cx)) as [ans|]; [|discriminate Hc].
+      simpl in Hc, Hw |- *. rewrite Hc, Hw. reflexivity.
+    + assert (Hno : forall w, Outcome_Unreadable u <> Outcome_Refused w) by (intros w H; discriminate).
+      pose proof (unrefused_agree cx _ Hno Hrl) as Hu. rewrite (run_cx_none cx Hu).
+      pose proof (answers_complete cx (Outcome_Unreadable u) (Hpay_of cx Ww) eq_refl (fun ru Hin _ => Hrules ru Hin) Hao) as Hc.
+      unfold oI in *. destruct (answerOf cx (writesOf cx)) as [ans|]; [discriminate Hc|reflexivity].
+  - rewrite (interpret_none sp h c st Er). unfold kept in Hk. rewrite Er in Hk. rewrite Hk. reflexivity.
+Qed.
+Print Assumptions keeping_every_rule_gives_the_interpreters_outcome.
