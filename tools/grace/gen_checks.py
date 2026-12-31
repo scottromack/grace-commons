@@ -278,7 +278,7 @@ def session_predicate(lx: R.Lexicon, body: str) -> str | None:
 def term_fields(lx: R.Lexicon, term: str) -> list[str]:
     """A Term whose definition is a value set of the record's fields (Invitation's `Term resolution instant: acceptance
     instant | declination instant | revocation instant.`), as JS field names."""
-    d = re.split(r" — |\.$", lx.terms.get(term, ""))[0].strip().rstrip(".")
+    d = re.split(r" — |\.$", lx.listed(term))[0].strip().rstrip(".")
     fs = [x.strip() for x in d.split("|")] if "|" in d else []
     if not fs or any(f not in lx.fields for f in fs):
         raise Stop(f"Term {term}: no value set of the record's fields")
@@ -542,7 +542,7 @@ def notification_predicate(lx: R.Lexicon, body: str) -> str | None:
     rec, F = re.escape(lx.record), alt(lx.fields)
     sf = T.lower_camel(lx.state_proj)
     key = cf(lx, lx.key) if lx.key in lx.fields else None
-    ts = [x.strip() for x in lx.terms.get("terminal stamp", "").split(" — ")[0].split("|") if x.strip()]
+    ts = [x.strip() for x in lx.listed("terminal stamp").split(" — ")[0].split("|") if x.strip()]
     if not ts or not all(x in lx.fields for x in ts) or not key:
         return None
     tsj = json.dumps([cf(lx, x) for x in ts])

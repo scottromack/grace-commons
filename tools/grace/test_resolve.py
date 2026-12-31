@@ -436,9 +436,10 @@ def main() -> int:
     slx = R.build_lexicon(ROOT / "library" / "atoms" / "session.idd")
     # since `atom: Session at the final shape` (1dadd2b1) the page's maximum length carries its default in a Term
     # entry of its own, and Term bounds names it with a plain parenthesis: the resolver reads the entry first
-    check("Term bounds names Session's four bounds, maximum length's default at its own Term entry",
+    # (and since `spec-first: the tools read a set where the page says it once` Term bounds is the bare list: the bound's words are its Term line's)
+    check("Term bounds names Session's four bounds, maximum length's words at its own Term entry",
           slx.bounds == {"token entropy", "default session duration", "zero duration", "maximum length"}
-          and slx.bound_text["maximum length"] == "the cap per string input"
+          and slx.terms["maximum length"].startswith("the cap per string input")
           and "1,024 code points where a deployment declares none" in slx.terms["maximum length"],
           (sorted(slx.bounds), slx.bound_text.get("maximum length"), slx.terms.get("maximum length")))
     # a declaration is said once (unit `spec-first: a declaration is said once, first on List, Credential and Task`): a bound's words are its
