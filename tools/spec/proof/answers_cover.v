@@ -53,16 +53,16 @@ Lemma exclusive_intro : forall a b x y, In x a -> In y b -> lit_atom x = lit_ato
 Proof.
   intros a b x y Hx Hy Ea Ep. unfold exclusive. unfold hydra.core.lib.lists.foldl, hydra.core.lib.lists.map. rewrite fold_or. simpl.
   apply existsb_exists. exists (hydra.core.lib.lists.foldl (fun a2 b2 : bool => hydra.core.lib.logic.or a2 b2) false
-     (hydra.core.lib.lists.map (fun y0 : Lit => hydra.core.lib.logic.and (eqStr (lit_atom x) (lit_atom y0))
+     (hydra.core.lib.lists.map (fun y0 : Lit => hydra.core.lib.logic.and (eqWords (lit_atom x) (lit_atom y0))
         (hydra.core.lib.logic.or (hydra.core.lib.logic.and (lit_positive x) (hydra.core.lib.logic.not (lit_positive y0)))
            (hydra.core.lib.logic.and (hydra.core.lib.logic.not (lit_positive x)) (lit_positive y0)))) b)).
   split; [apply in_map_iff; exists x; split; [reflexivity|exact Hx]|].
   unfold hydra.core.lib.lists.foldl, hydra.core.lib.lists.map. rewrite fold_or. simpl. apply existsb_exists.
-  exists (hydra.core.lib.logic.and (eqStr (lit_atom x) (lit_atom y))
+  exists (hydra.core.lib.logic.and (eqWords (lit_atom x) (lit_atom y))
         (hydra.core.lib.logic.or (hydra.core.lib.logic.and (lit_positive x) (hydra.core.lib.logic.not (lit_positive y)))
            (hydra.core.lib.logic.and (hydra.core.lib.logic.not (lit_positive x)) (lit_positive y)))).
   split; [apply in_map_iff; exists y; split; [reflexivity|exact Hy]|].
-  unfold hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not. rewrite eqStr_spec, Ea, eqb_reflx_str.
+  unfold hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not. rewrite Ea, eqWords_refl.
   destruct (lit_positive x), (lit_positive y); simpl; auto; exfalso; apply Ep; reflexivity.
 Qed.
 
@@ -226,10 +226,10 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the theorem *)
-Theorem answers_cover : forall sp h st c cx, check sp = [] -> lowered_answers sp = true -> lowered_lits sp = true -> read_call sp h st c = Some cx ->
+Theorem answers_cover : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
   exists q, In q (answer_rules cx) /\ fst q = true.
 Proof.
-  intros sp h st c cx Hc _ Low Hrc. pose proof Hrc as Hrc0. unfold read_call in Hrc.
+  intros sp h st c cx Hc Hrc. pose proof Hrc as Hrc0. unfold read_call in Hrc.
   destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) as [a|] eqn:Hf; [|discriminate].
   injection Hrc as <-. pose proof (List.find_some _ _ Hf) as [Ha _].
   set (cx := Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c)) in *.
@@ -249,7 +249,7 @@ Proof.
     destruct (lits_answer_if (ctx_decls cx) n0 u0 Hk0) as [x0 ->]; [rewrite Ex; discriminate|].
     destruct (lits_answer_if (ctx_decls cx) n1 u1 Hk1) as [x1 ->]; [rewrite Ey; discriminate|].
     pose proof (answer_rule_in cx _ Hu0) as Hq0. pose proof (answer_rule_in cx _ Hu1) as Hq1. simpl in Ho0, Ho1, Hq0, Hq1.
-    pose proof (lits_cover sp h st c cx Low Hrc0 n0 (Run_RAnswerIf x0) n1 (Run_RAnswerIf x1) Hu0 Hu1 Ho0 Ho1 eq_refl eq_refl Hc0 Hc1 Hcomp) as Hcv.
+    pose proof (lits_cover sp h st c cx Hrc0 n0 (Run_RAnswerIf x0) n1 (Run_RAnswerIf x1) Hu0 Hu1 Ho0 Ho1 eq_refl eq_refl Hc0 Hc1 Hcomp) as Hcv.
     simpl in Hcv. destruct Hcv as [Hh|Hh].
     + exists (condHolds cx (rAnswerIfArgs_cond x0), rAnswerIfArgs_pay x0). split; [exact (Hq0 Ho0)|exact Hh].
     + exists (condHolds cx (rAnswerIfArgs_cond x1), rAnswerIfArgs_pay x1). split; [exact (Hq1 Ho1)|exact Hh].

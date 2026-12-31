@@ -36,7 +36,7 @@ Definition run_act (u : Run) : string :=
 Definition info_of (cx : Ctx) (n : Z) (u : Run) : RInfo := runInfo (ctx_decls cx) n u.
 
 (* THE LITERALS' MEANING: of two rules of one call that the check finds both in canonical form and with a literal of one denied by the other,
-   one is not in force. lits.v proves it for every spec whose names are the tree's own (`lowered_lits`). *)
+   one is not in force. lits.v proves it for every spec (the check's atoms are lists of words). *)
 Definition Hexcl (cx : Ctx) : Prop :=
   forall n1 u1 n2 u2, In (Rule_PRun u1) (ctx_rules cx) -> In (Rule_PRun u2) (ctx_rules cx) ->
     on_action cx (run_act u1) = true -> on_action cx (run_act u2) = true -> rInfo_canon (info_of cx n1 u1) = true -> rInfo_canon (info_of cx n2 u2) = true ->

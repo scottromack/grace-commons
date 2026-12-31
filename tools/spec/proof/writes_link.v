@@ -482,21 +482,76 @@ Proof.
     destruct (hex_apply cx Hx _ _ _ _ Hn0 Hn Ha0 (src_act cx _ _ _ Hs) Hc He) as [F|F]; [rewrite Hh0 in F; discriminate|rewrite (src_holds cx r _ u Hno Hs) in F; discriminate].
 Qed.
 
-(* ------------------------------------------------------------------------------------------------ the link *)
-(* Tree-naming facts the check cannot see: every refusal rule's name stands on its action's refuses line (rfs_<act>_<j>), and every given record is declared. *)
-Definition lowered_writes (sp : Spec) : Prop :=
-  forall h st c cx, read_call sp h st c = Some cx ->
-    (forall x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true ->
-       exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x) /\
-    (forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true -> exists d, recDecl cx (rGiveArgs_r x) = Some d).
+(* ------------------------------------------------------------------------------------------------ the tree-naming points *)
+(* refusal-off-line and record-undeclared: a refusal rule stands at a place of its action's refuses line, and a given record is declared *)
+Definition Pts_names (cx : Ctx) : Prop :=
+  offLinePoints (ctx_act cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = [] /\
+  undeclaredPoints (ctx_decls cx) (ctx_act cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = [].
 
-Theorem writes_link : forall sp h st c cx, check sp = [] -> lowered_writes sp -> read_call sp h st c = Some cx -> Hexcl cx ->
+Lemma names_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Pts_names cx.
+Proof.
+  intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha [_ _]]]].
+  pose proof (check_action sp _ Hc Ha) as CA. unfold Pts_names. rewrite Hd, Hru. split.
+  - eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto.
+  - eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto.
+Qed.
+
+Lemma concat4_w : forall a b c d : string, hydra.core.lib.strings.concat [a; b; c; d] = (a ++ b ++ c ++ d)%string.
+Proof. intros. unfold hydra.core.lib.strings.concat. simpl. rewrite !append_assoc_s. reflexivity. Qed.
+
+Lemma off_line_ok : forall a infos i, offLinePoints a infos = [] -> In i infos -> rInfo_action i = actDecl_name a -> rInfo_kind i = "refuse" ->
+  exists j, In j (indices (hydra.core.lib.lists.length (actDecl_refuses a))) /\ ("rfs_" ++ actDecl_no a ++ "_" ++ hydra.core.lib.literals.printInt32 j)%string = rInfo_rfs i.
+Proof.
+  intros a infos i Hn Hi Ha Hk.
+  destruct (existsb (fun j => eqStr (rInfo_rfs i) (hydra.core.lib.strings.concat ["rfs_"; actDecl_no a; "_"; hydra.core.lib.literals.printInt32 j]))
+                    (indices (hydra.core.lib.lists.length (actDecl_refuses a)))) eqn:E.
+  - apply existsb_exists in E. destruct E as [j [Hj Ej]]. exists j. split; [exact Hj|]. rewrite eqStr_spec in Ej. apply String.eqb_eq in Ej.
+    rewrite concat4_w in Ej. symmetry. exact Ej.
+  - exfalso. assert (Hin : In (Build_Problem "refusal-off-line" (actDecl_name a) [rInfo_at_ i]) (offLinePoints a infos)).
+    { unfold offLinePoints. unfold hydra.core.lib.lists.bind. apply in_flat_map. exists i. split; [apply in_filter_ak; assumption|].
+      unfold hydra.core.lib.logic.ifElse. rewrite any_of_gen. unfold hydra.core.lib.lists.cons_. rewrite E. left. reflexivity. }
+    rewrite Hn in Hin. contradiction.
+Qed.
+
+Lemma undeclared_ok : forall ds a infos g, undeclaredPoints ds a infos = [] -> In g infos -> rInfo_action g = actDecl_name a -> rInfo_kind g = "give" ->
+  exists d, List.find (fun d => eqStr (recDecl_name d) (rInfo_rec g)) (decls_recs ds) = Some d.
+Proof.
+  intros ds a infos g Hn Hg Ha Hk.
+  destruct (List.find (fun d => eqStr (recDecl_name d) (rInfo_rec g)) (decls_recs ds)) as [d|] eqn:E; [exists d; reflexivity|exfalso].
+  assert (Hin : In (Build_Problem "record-undeclared" (actDecl_name a) [rInfo_at_ g]) (undeclaredPoints ds a infos)).
+  { unfold undeclaredPoints. unfold hydra.core.lib.lists.bind. apply in_flat_map. exists g. split; [apply in_filter_ak; assumption|].
+    unfold hydra.core.lib.logic.ifElse. unfold hydra.core.lib.lists.map. 
+    assert (Hx : hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map (fun d : RecDecl => eqStr (recDecl_name d) (rInfo_rec g)) (decls_recs ds)) = false).
+    { rewrite any_of_gen. destruct (existsb (fun d : RecDecl => eqStr (recDecl_name d) (rInfo_rec g)) (decls_recs ds)) eqn:E2; [|reflexivity].
+      apply existsb_exists in E2. destruct E2 as [d [Hd Hd2]]. pose proof (List.find_none _ _ E d Hd) as H. rewrite H in Hd2. discriminate. }
+    unfold hydra.core.lib.lists.map in Hx. rewrite Hx. left. reflexivity. }
+  rewrite Hn in Hin. contradiction.
+Qed.
+
+Lemma c_refuse_on_line : forall cx, Pts_names cx -> forall x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true ->
+  exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x.
+Proof.
+  intros cx [Ho _] x Hin Ha. destruct (ixs_of_rule cx _ Hin) as [n Hn]. destruct (in_act_infos cx (Run_RRefuse x) n Hn Ha) as [H1 [H2 _]].
+  destruct (off_line_ok _ _ _ Ho H1 H2 eq_refl) as [j [Hj E]]. exists j. split; [exact Hj|]. unfold rfs_name. exact E.
+Qed.
+
+Lemma c_give_declared : forall cx, Pts_names cx -> forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true ->
+  exists d, recDecl cx (rGiveArgs_r x) = Some d.
+Proof.
+  intros cx [_ Hu] x Hin Ha. destruct (ixs_of_rule cx _ Hin) as [n Hn]. destruct (in_act_infos cx (Run_RGive x) n Hn Ha) as [H1 [H2 _]].
+  destruct (give_fields (ctx_decls cx) n x) as [G1 [G2 _]].
+  destruct (undeclared_ok _ _ _ _ Hu H1 H2 G1) as [d E]. exists d. unfold recDecl. rewrite lists_find. rewrite G2 in E. exact E.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the link *)
+Theorem writes_link : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Hexcl cx ->
   (forall x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true ->
      exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x) /\ WfWrites cx.
 Proof.
-  intros sp h st c cx Hc Hl Hr Hx. pose proof (pts_of_check sp h st c cx Hc Hr) as P. destruct (Hl h st c cx Hr) as [Lr Lg]. split; [exact Lr|].
+  intros sp h st c cx Hc Hr Hx. pose proof (pts_of_check sp h st c cx Hc Hr) as P. pose proof (names_of_check sp h st c cx Hc Hr) as N.
+  split; [exact (c_refuse_on_line cx N)|].
   unfold WfWrites. refine (conj _ (conj _ (conj _ (conj _ (conj _ _))))).
-  - intros x H H0. exact (conj (Lg x H H0) (c_give_key cx P x H H0)).
+  - intros x H H0. exact (conj (c_give_declared cx N x H H0) (c_give_key cx P x H H0)).
   - intros r E. exact (c_distinct cx P Hx r E).
   - intros r p H. exact (c_replace_key cx P r p H).
   - intros x H H0. exact (c_give_and_name cx P x H H0).

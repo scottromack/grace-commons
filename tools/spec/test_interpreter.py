@@ -94,11 +94,11 @@ class Modules(unittest.TestCase):
     def test_the_modules_name_no_page_word_and_no_table_of_names(self):
         """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
         allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
-        words = {"", "blank", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "act_"}
+        words = {"", "blank", "in", "st", "bnd", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "act_"}
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
                   "take-from-caller", "identify-twice", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
-                  "input-unrecorded", "answer-of-taken-out"}
+                  "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared"}
         for n, m in self.mods.items():
             for s in literals(m):
                 if s in words or s in points or s.startswith(allowed_prefix) or s == "":
@@ -133,7 +133,7 @@ class Plants(unittest.TestCase):
             differ = [i for i in range(3) if field(t, i) != field(self.term, i)]
             # one part; two where a plant gives an action an input and has one rule name it (the two EXISTS plants), or takes a word off a
             # refuses line and moves the refusals' places in the rules after it
-            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule")) else 1, f"{name}: parts that differ {differ}")
+            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term")) else 1, f"{name}: parts that differ {differ}")
             self.assertTrue(expect, name)
 
     def test_each_plant_is_refused_for_a_point_of_its_own_unless_it_is_one_the_unit_before_named(self):
@@ -145,7 +145,7 @@ class Plants(unittest.TestCase):
         got = {p for _, _, e in self.plants for p, _a in e}
         self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical", "no-key-input",
                                "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "bound-unnamed",
-                               "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried", "input-unrecorded", "answer-of-taken-out"})
+                               "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried", "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared"})
 
     def test_the_answers_are_calls_on_specs_that_differ_from_list_in_one_part(self):
         cases = planted.answers(self.term)

@@ -288,6 +288,27 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def taken_out(v):   # AB: Delete answers the list's name, and the list is taken out
         ops(v)[2]["sig"]["value"]["siga"]["value"][0] = V("Arm", "ArmFld", R("ArmFldArgs", r="rec_1", fld="fld_1_2"))
     make_("an answer reads a field of a record the action takes out", taken_out, [("answer-of-taken-out", "act_3"), ("read-unguarded", "act_3")])
+
+    def off_line(v):   # AC: Rename has a second refusal rule that gives a refusal no place of its refuses line holds
+        r = copy.deepcopy(next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["tag"] == "RRefuse" and x["value"]["value"]["rfs"] == "rfs_2_2"))
+        r["value"]["value"]["rfs"] = "rfs_2_9"
+        rs(v).append(r)
+    make_("a refusal rule gives a refusal that stands at no place of the refuses line", off_line, [("refusal-off-line", "act_2")])
+
+    def undeclared(v):   # AD: Make gives and answers a second kind of record, rec_2, that no Term records line declares (it is identified and carries its key)
+        for k in (0, 4):
+            r = copy.deepcopy(rs(v)[k])
+            r["value"]["value"]["r"] = "rec_2"
+            if k == 4:
+                r["value"]["value"]["fae"] = r["value"]["value"]["fae"][:1]
+                for e in r["value"]["value"]["fae"]:
+                    e["value"]["r"] = "rec_2"
+            rs(v).append(r)
+        g = next(x for x in rs(v) if x["tag"] == "PRun" and x["value"]["tag"] == "RGive")["value"]["value"]
+        g["r"] = "rec_2"
+        g["hv"]["value"]["r"] = "rec_2"
+        ops(v)[0]["sig"]["value"]["siga"]["value"][0]["value"]["r"] = "rec_2"
+    make_("an action gives a record no Term records line declares", undeclared, [("record-undeclared", "act_1")])
     return out
 
 

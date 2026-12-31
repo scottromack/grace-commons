@@ -8,27 +8,9 @@ Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_dat
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ strings *)
-Fixpoint nosp (s : string) : bool := match s with EmptyString => true | String a t => negb (Ascii.eqb a " "%char) && nosp t end.
-Fixpoint nodot (s : string) : bool := match s with EmptyString => true | String a t => negb (Ascii.eqb a "."%char) && nodot t end.
-
-(* a string with no sep in it, then sep: where the front is known to have none, the front and the back are the same *)
-Lemma split_sep : forall (sep : ascii) (ok : string -> bool), (forall a t, ok (String a t) = negb (Ascii.eqb a sep) && ok t) -> ok EmptyString = true ->
-  forall a c b d, ok a = true -> ok c = true -> (a ++ String sep b = c ++ String sep d)%string -> a = c /\ b = d.
-Proof.
-  intros sep ok Hok Hn a. induction a as [|x a IH]; intros c b d Ha Hc H.
-  - destruct c as [|y c]; simpl in H; [inversion H; auto|].
-    rewrite Hok in Hc. inversion H. subst y. rewrite Ascii.eqb_refl in Hc. discriminate.
-  - destruct c as [|y c]; simpl in H.
-    + inversion H. subst x. rewrite Hok, Ascii.eqb_refl in Ha. discriminate.
-    + inversion H. subst y. rewrite Hok in Ha, Hc. apply andb_prop in Ha, Hc. destruct (IH c b d (proj2 Ha) (proj2 Hc) H2) as [E1 E2]. subst. auto.
-Qed.
-Lemma split_space : forall a c b d, nosp a = true -> nosp c = true -> (a ++ " " ++ b = c ++ " " ++ d)%string -> a = c /\ b = d.
-Proof. intros a c b d Ha Hc H. exact (split_sep " "%char nosp (fun _ _ => eq_refl) eq_refl a c b d Ha Hc H). Qed.
-Lemma split_dot : forall a c b d, nodot a = true -> nodot c = true -> (a ++ "." ++ b = c ++ "." ++ d)%string -> a = c /\ b = d.
-Proof. intros a c b d Ha Hc H. exact (split_sep "."%char nodot (fun _ _ => eq_refl) eq_refl a c b d Ha Hc H). Qed.
-
 Lemma app_cancel : forall (p a b : string), (p ++ a = p ++ b)%string -> a = b.
 Proof. induction p as [|x p IH]; simpl; intros a b H; [exact H|]. inversion H. apply IH, H1. Qed.
+Ltac peel H := repeat match type of H with String _ _ = String _ _ => let H1 := fresh "H" in injection H as H1; rename H1 into H end.
 
 Lemma concat4 : forall a b c d : string, hydra.core.lib.strings.concat [a; b; c; d] = (a ++ b ++ c ++ d)%string.
 Proof. intros. unfold hydra.core.lib.strings.concat. simpl. rewrite !append_assoc_s. reflexivity. Qed.
@@ -54,7 +36,7 @@ Inductive Src : Type := SCmp (m : Cmp) | SEx (r : string) (ref : Ref) (pos : boo
 Definition src_lit (s : Src) : Lit :=
   match s with
   | SCmp m => litOfCmp m
-  | SEx r ref pos => Build_Lit (hydra.core.lib.strings.concat ["E "; r; " "; refName ref]) pos
+  | SEx r ref pos => Build_Lit ["E"; r; refName ref] pos
   end.
 Definition src_true (cx : Ctx) (s : Src) : bool :=
   match s with
@@ -90,61 +72,54 @@ Proof.
   - destruct Hs as [<-|[]]. simpl. unfold condHolds in H. simpl in H. unfold hydra.core.lib.logic.not in H. apply negb_true_iff in H. rewrite H. reflexivity.
 Qed.
 
-(* ------------------------------------------------------------------------------------------------ names the tree's lowering makes *)
-(* The check prints a literal's atom from its sides' words, joined by a space; two atoms are the same literal where the words are the same
-   sides. That needs a side's word to hold no space (and a stored record's name no dot, since `st:<record>.<field>` joins them). *)
-Definition val_ok (v : Val) : bool :=
-  nosp (showVal v) && (match v with Val_VStored x => nodot (vStoredArgs_r x) | _ => true end).
-Definition src_ok (s : Src) : bool :=
-  match s with
-  | SCmp (Cmp_CmpOf x) => val_ok (cmpOfArgs_val x) && val_ok (cmpOfArgs_val2 x)
-  | SEx r _ _ => nosp r
-  end.
-
-Lemma concat2l : forall a b : string, hydra.core.lib.strings.concat [a; b] = (a ++ b)%string.
-Proof. intros. unfold hydra.core.lib.strings.concat. simpl. reflexivity. Qed.
-
-Ltac peel H := repeat match type of H with String _ _ = String _ _ => let H1 := fresh "H" in injection H as H1; rename H1 into H end.
-
-Lemma showVal_operand : forall cx v w, val_ok v = true -> val_ok w = true -> showVal v = showVal w -> operandOf cx v = operandOf cx w.
+(* ------------------------------------------------------------------------------------------------ the words of an atom *)
+(* The check prints a literal's atom as a list of words: a comparison as its operator then the words of its two sides (a side is a kind word
+   and the one, or two, words that name it), EXISTS as `E`, the record and the input. Two atoms are the same where the words are the same, and
+   that needs no word of a name to be free of any mark: the kind word fixes how many words a side takes. *)
+Lemma showVal_operand : forall cx v w A B, (showVal v ++ A = showVal w ++ B)%list -> operandOf cx v = operandOf cx w /\ A = B.
 Proof.
-  intros cx v w Hv Hw H. unfold val_ok in Hv, Hw. apply andb_prop in Hv, Hw. destruct Hv as [_ Hv], Hw as [_ Hw].
-  destruct v as [r|x|u|b]; destruct w as [r'|x'|u'|b']; unfold showVal in H; try rewrite !concat2l in H;
-    try rewrite !concat4 in H; simpl in H; try discriminate H; try reflexivity.
-  - peel H. simpl. unfold refOperand. rewrite H. reflexivity.
-  - peel H. simpl in Hv, Hw. destruct (split_dot _ _ _ _ Hv Hw H) as [E1 E2]. simpl. rewrite E1, E2. reflexivity.
-  - peel H. simpl. rewrite H. reflexivity.
+  intros cx v w A B H.
+  destruct v as [r|x|u|b]; destruct w as [r'|x'|u'|b']; unfold showVal in H; simpl in H; try discriminate H.
+  - injection H as H1 H. split; [|exact H]. simpl. unfold refOperand. rewrite H1. reflexivity.
+  - injection H as H1 H2 H. split; [|exact H]. simpl. rewrite H1, H2. reflexivity.
+  - injection H as H. split; [reflexivity|exact H].
+  - injection H as H1 H. split; [|exact H]. simpl. rewrite H1. reflexivity.
 Qed.
 
-Definition opname (o : Op) : string := match o with Op_OEq _ => "eq " | Op_ONeq _ => "eq " | Op_OExc _ => "exc " | Op_ONexc _ => "exc " end.
+Definition opname (o : Op) : string := match o with Op_OEq _ => "eq" | Op_ONeq _ => "eq" | Op_OExc _ => "exc" | Op_ONexc _ => "exc" end.
 Definition opsign (o : Op) : bool := match o with Op_OEq _ => true | Op_ONeq _ => false | Op_OExc _ => true | Op_ONexc _ => false end.
-Lemma litOfCmp_cmp : forall v op v2, litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2)) = Build_Lit (opname op ++ showVal v ++ " " ++ showVal v2) (opsign op).
-Proof. intros v op v2. destruct op; unfold litOfCmp; simpl; unfold hydra.core.lib.lists.cons_; rewrite concat4; reflexivity. Qed.
-Lemma src_lit_ex : forall r ref p, src_lit (SEx r ref p) = Build_Lit ("E " ++ r ++ " " ++ refName ref) p.
-Proof. intros. simpl. unfold hydra.core.lib.lists.cons_. rewrite concat4. reflexivity. Qed.
+Lemma litOfCmp_cmp : forall v op v2, litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2)) = Build_Lit (opname op :: showVal v ++ showVal v2)%list (opsign op).
+Proof. intros v op v2. destruct op; reflexivity. Qed.
+Lemma src_lit_ex : forall r ref p, src_lit (SEx r ref p) = Build_Lit ["E"; r; refName ref] p.
+Proof. intros. reflexivity. Qed.
+
+(* two comparisons of one atom compare the same operator, and each side's operand is the same *)
+Lemma cmp_atom_inj : forall cx v op v2 w op' w2,
+  lit_atom (litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2))) = lit_atom (litOfCmp (Cmp_CmpOf (Build_CmpOfArgs w op' w2))) ->
+  opname op = opname op' /\ operandOf cx v = operandOf cx w /\ operandOf cx v2 = operandOf cx w2.
+Proof.
+  intros cx v op v2 w op' w2 A. rewrite !litOfCmp_cmp in A. cbn [lit_atom] in A. injection A as Hn A.
+  destruct (showVal_operand cx v w _ _ A) as [E3 E4]. split; [exact Hn|]. split; [exact E3|].
+  apply (proj1 (showVal_operand cx v2 w2 [] [] (eq_trans (app_nil_r _) (eq_trans E4 (eq_sym (app_nil_r _)))))).
+Qed.
 
 (* two literals with one atom and opposite signs are not both true: the atom says one thing of the call, and a sign is whether it holds or not *)
 Lemma bool_contra : forall b : bool, b = true -> negb b = true -> False. Proof. intros [|] H1 H2; discriminate. Qed.
 
-Lemma src_excl : forall cx s1 s2, src_ok s1 = true -> src_ok s2 = true ->
+Lemma src_excl : forall cx s1 s2,
   lit_atom (src_lit s1) = lit_atom (src_lit s2) -> lit_positive (src_lit s1) <> lit_positive (src_lit s2) ->
   src_true cx s1 = true -> src_true cx s2 = true -> False.
 Proof.
-  intros cx s1 s2 O1 O2 A P T1 T2.
+  intros cx s1 s2 A P T1 T2.
   destruct s1 as [m|r ref p]; destruct s2 as [m'|r' ref' p'].
-  - destruct m as [[v op v2]]; destruct m' as [[w op' w2]]. simpl in O1, O2. apply andb_prop in O1, O2. destruct O1 as [O1a O1b], O2 as [O2a O2b].
-    pose proof O1a as N1. pose proof O2a as N2. unfold val_ok in N1, N2. apply andb_prop in N1, N2. destruct N1 as [N1 _], N2 as [N2 _].
-    cbn [src_lit] in A, P. rewrite !litOfCmp_cmp in A, P. cbn [lit_atom lit_positive] in A, P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2] in T1, T2.
-    destruct op as [u|u|u|u]; destruct op' as [u'|u'|u'|u']; simpl in A, P; try (exfalso; apply P; reflexivity); try discriminate A;
-      (peel A; destruct (split_space _ _ _ _ N1 N2 A) as [E1 E2];
-       assert (E3 : operandOf cx v = operandOf cx w) by (apply showVal_operand; auto);
-       assert (E4 : operandOf cx v2 = operandOf cx w2) by (apply showVal_operand; auto; apply app_cancel in E2; rewrite E2; reflexivity);
-       rewrite E3, E4 in T1; unfold hydra.core.lib.logic.not in T1, T2; first [exact (bool_contra _ T1 T2) | exact (bool_contra _ T2 T1)]).
-
-  - destruct m as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. unfold hydra.core.lib.lists.cons_ in A. rewrite concat4 in A. destruct op; simpl in A; discriminate A.
-  - destruct m' as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. unfold hydra.core.lib.lists.cons_ in A. rewrite concat4 in A. destruct op; simpl in A; discriminate A.
-  - cbn [src_lit lit_atom lit_positive] in A, P. unfold hydra.core.lib.lists.cons_ in A. rewrite !concat4 in A. simpl in O1, O2.
-    apply app_cancel in A. destruct (split_space _ _ _ _ O1 O2 A) as [E1 E2]. subst r'.
+  - destruct m as [[v op v2]]; destruct m' as [[w op' w2]].
+    cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
+    rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2] in T1, T2.
+    destruct op as [u|u|u|u]; destruct op' as [u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
+      (rewrite E3, E4 in T1; unfold hydra.core.lib.logic.not in T1, T2; first [exact (bool_contra _ T1 T2) | exact (bool_contra _ T2 T1)]).
+  - destruct m as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - destruct m' as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }
     simpl in T1, T2. rewrite <- Ee in T2. apply P. apply Bool.eqb_prop in T1. apply Bool.eqb_prop in T2. congruence.
@@ -244,6 +219,23 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the check's `exclusive` *)
+Lemma eqWords_spec : forall a b, eqWords a b = true -> a = b.
+Proof.
+  intros a b H. unfold eqWords, hydra.core.lib.logic.and in H. apply andb_prop in H. destruct H as [Hl Hz].
+  rewrite eqZ_spec in Hl. apply Z.eqb_eq in Hl. unfold hydra.core.lib.lists.length in Hl.
+  unfold hydra.core.lib.lists.foldl in Hz. rewrite fold_and in Hz. simpl in Hz.
+  assert (Hn : List.length a = List.length b) by lia. clear Hl. revert b Hn Hz.
+  induction a as [|x a IH]; intros [|y b] Hn Hz; simpl in Hn; try discriminate Hn; [reflexivity|].
+  simpl in Hz. apply andb_prop in Hz. destruct Hz as [H1 H2].
+  rewrite eqStr_spec in H1. apply String.eqb_eq in H1. subst y. f_equal. apply IH; [lia|exact H2].
+Qed.
+
+Lemma eqWords_refl : forall a, eqWords a a = true.
+Proof.
+  intros a. unfold eqWords, hydra.core.lib.logic.and. rewrite eqZ_spec, Z.eqb_refl. simpl. unfold hydra.core.lib.lists.foldl. rewrite fold_and. simpl.
+  induction a as [|x a IH]; [reflexivity|]. simpl. rewrite eqStr_spec, eqb_reflx_str. exact IH.
+Qed.
+
 Lemma exclusive_find : forall a b, exclusive a b = true ->
   exists x y, In x a /\ In y b /\ lit_atom x = lit_atom y /\ lit_positive x <> lit_positive y.
 Proof.
@@ -251,7 +243,7 @@ Proof.
   rewrite fold_or in H. simpl in H. apply existsb_exists in H. destruct H as [bx [Hbx Ebx]]. apply in_map_iff in Hbx. destruct Hbx as [x [Ex Hx]]. subst bx.
   rewrite fold_or in Ebx. simpl in Ebx. apply existsb_exists in Ebx. destruct Ebx as [bY [HbY EbY]]. apply in_map_iff in HbY. destruct HbY as [y [Ey Hy]]. subst bY.
   exists x, y. repeat split; auto.
-  - unfold hydra.core.lib.logic.and in EbY. apply andb_prop in EbY. destruct EbY as [E1 _]. rewrite eqStr_spec in E1. apply String.eqb_eq in E1. exact E1.
+  - unfold hydra.core.lib.logic.and in EbY. apply andb_prop in EbY. destruct EbY as [E1 _]. exact (eqWords_spec _ _ E1).
   - unfold hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not in EbY. apply andb_prop in EbY. destruct EbY as [_ E2].
     destruct (lit_positive x), (lit_positive y); simpl in E2; try discriminate; intro Hc; discriminate Hc.
 Qed.
@@ -311,25 +303,15 @@ Proof.
   - exact (condHolds_srcs cx _ Hh s Hs).
 Qed.
 
-Definition lowered_lits (sp : Spec) : bool :=
-  forallb (fun ru => match ru with Rule_PRun u => forallb src_ok (run_srcs (declsOf sp) u) | _ => true end) (spec_rules sp).
-
-Theorem hexcl : forall sp h st c cx, lowered_lits sp = true -> read_call sp h st c = Some cx -> Hexcl cx.
+Theorem hexcl : forall sp h st c cx, read_call sp h st c = Some cx -> Hexcl cx.
 Proof.
-  intros sp h st c cx Low Hr. destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru _]].
+  intros sp h st c cx Hr. destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru _]].
   intros n1 u1 n2 u2 In1 In2 A1 A2 C1 C2 Ex.
   unfold info_of in Ex. rewrite !info_lits in Ex.
   destruct (exclusive_find _ _ Ex) as [x [y [Hx [Hy [Ea Ep]]]]].
   apply in_map_iff in Hx. destruct Hx as [s1 [Ex1 Hs1]]. apply in_map_iff in Hy. destruct Hy as [s2 [Ey2 Hs2]]. subst x y.
-  unfold lowered_lits in Low. rewrite Hru in In1, In2. rewrite forallb_forall in Low.
-  assert (O1 : src_ok s1 = true) by (pose proof (Low _ In1) as L; rewrite <- Hd in L; rewrite forallb_forall in L; apply L, Hs1).
-  assert (O2 : src_ok s2 = true) by (pose proof (Low _ In2) as L; rewrite <- Hd in L; rewrite forallb_forall in L; apply L, Hs2).
   destruct (rule_holds cx u1) eqn:H1; [|left; reflexivity]. destruct (rule_holds cx u2) eqn:H2; [|right; reflexivity].
   exfalso.
-  exact (src_excl cx s1 s2 O1 O2 Ea Ep (rule_holds_srcs sp h st c cx u1 Hr A1 H1 s1 Hs1) (rule_holds_srcs sp h st c cx u2 Hr A2 H2 s2 Hs2)).
+  exact (src_excl cx s1 s2 Ea Ep (rule_holds_srcs sp h st c cx u1 Hr A1 H1 s1 Hs1) (rule_holds_srcs sp h st c cx u2 Hr A2 H2 s2 Hs2)).
 Qed.
 Print Assumptions hexcl.
-
-Lemma lowered_lits_List : lowered_lits grace.spec_data.List = true.
-Proof. vm_compute. reflexivity. Qed.
-Print Assumptions lowered_lits_List.

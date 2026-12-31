@@ -8,7 +8,6 @@ Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_dat
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* what the spec's lowering gives and this proof needs: nothing beyond the check itself. *)
-Definition lowered_answers (sp : Spec) : bool := true.
 
 (* ------------------------------------------------------------------------------------------------ places: the n-th rule is at n *)
 Lemma range_aux_nth : forall k cur i, (i < k)%nat -> nth_error (hydra.core.lib.math.range_aux k cur) i = Some (cur + Z.of_nat i).
@@ -169,9 +168,9 @@ Proof.
     + right. exists x. split; [reflexivity|]. symmetry. exact Hin.
 Qed.
 
-Theorem answers_link : forall sp h st c cx, check sp = [] -> lowered_answers sp = true -> read_call sp h st c = Some cx -> Hexcl cx -> WfAnswers cx.
+Theorem answers_link : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Hexcl cx -> WfAnswers cx.
 Proof.
-  intros sp h st c cx Hc _ Hrc Hx. unfold read_call in Hrc.
+  intros sp h st c cx Hc Hrc Hx. unfold read_call in Hrc.
   destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) as [a|] eqn:Hf; [|discriminate].
   injection Hrc as <-. pose proof (List.find_some _ _ Hf) as [Ha _].
   set (cx := Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c)) in *.
@@ -189,6 +188,3 @@ Proof.
   - exfalso. destruct (excl_pair sp cx Hc Hr Hd Hact Hx j i u2 u1 Hij H2 H1 K2 K1 O2 O1) as [E|E]; congruence.
 Qed.
 Print Assumptions answers_link.
-
-Example lowered_answers_list : lowered_answers grace.spec_data.List = true.
-Proof. vm_compute. reflexivity. Qed.

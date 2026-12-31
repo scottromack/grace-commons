@@ -9,25 +9,21 @@ Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_dat
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* two literals of one atom and opposite signs: one of them is true *)
-Lemma src_cover : forall cx s1 s2, src_ok s1 = true -> src_ok s2 = true ->
+Lemma src_cover : forall cx s1 s2,
   lit_atom (src_lit s1) = lit_atom (src_lit s2) -> lit_positive (src_lit s1) <> lit_positive (src_lit s2) ->
   src_true cx s1 = true \/ src_true cx s2 = true.
 Proof.
-  intros cx s1 s2 O1 O2 A P.
+  intros cx s1 s2 A P.
   destruct s1 as [m|r ref p]; destruct s2 as [m'|r' ref' p'].
-  - destruct m as [[v op v2]]; destruct m' as [[w op' w2]]. simpl in O1, O2. apply andb_prop in O1, O2. destruct O1 as [O1a O1b], O2 as [O2a O2b].
-    pose proof O1a as N1. pose proof O2a as N2. unfold val_ok in N1, N2. apply andb_prop in N1, N2. destruct N1 as [N1 _], N2 as [N2 _].
-    cbn [src_lit] in A, P. rewrite !litOfCmp_cmp in A, P. cbn [lit_atom lit_positive] in A, P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2].
-    destruct op as [u|u|u|u]; destruct op' as [u'|u'|u'|u']; simpl in A, P; try (exfalso; apply P; reflexivity); try discriminate A;
-      (peel A; destruct (split_space _ _ _ _ N1 N2 A) as [E1 E2];
-       assert (E3 : operandOf cx v = operandOf cx w) by (apply showVal_operand; auto);
-       assert (E4 : operandOf cx v2 = operandOf cx w2) by (apply showVal_operand; auto; apply app_cancel in E2; rewrite E2; reflexivity);
-       rewrite E3, E4; unfold hydra.core.lib.logic.not;
+  - destruct m as [[v op v2]]; destruct m' as [[w op' w2]].
+    cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
+    rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2].
+    destruct op as [u|u|u|u]; destruct op' as [u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
+      (rewrite E3, E4; unfold hydra.core.lib.logic.not;
        match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) end; simpl; auto).
-  - destruct m as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. unfold hydra.core.lib.lists.cons_ in A. rewrite concat4 in A. destruct op; simpl in A; discriminate A.
-  - destruct m' as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. unfold hydra.core.lib.lists.cons_ in A. rewrite concat4 in A. destruct op; simpl in A; discriminate A.
-  - cbn [src_lit lit_atom lit_positive] in A, P. unfold hydra.core.lib.lists.cons_ in A. rewrite !concat4 in A. simpl in O1, O2.
-    apply app_cancel in A. destruct (split_space _ _ _ _ O1 O2 A) as [E1 E2]. subst r'.
+  - destruct m as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - destruct m' as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }
     simpl. rewrite <- Ee. destruct (existsFor cx r ref), p, p'; simpl in P |- *; auto; exfalso; apply P; reflexivity.
@@ -75,14 +71,14 @@ Qed.
 
 (* THE LITERALS' OTHER HALF: of two canonical rules of the call's action, neither a refusal, whose literals are one each and each other's denial,
    one is in force *)
-Theorem lits_cover : forall sp h st c cx, lowered_lits sp = true -> read_call sp h st c = Some cx ->
+Theorem lits_cover : forall sp h st c cx, read_call sp h st c = Some cx ->
   forall n1 u1 n2 u2, In (Rule_PRun u1) (ctx_rules cx) -> In (Rule_PRun u2) (ctx_rules cx) ->
     on_action cx (run_act u1) = true -> on_action cx (run_act u2) = true -> is_refuse u1 = false -> is_refuse u2 = false ->
     rInfo_canon (info_of cx n1 u1) = true -> rInfo_canon (info_of cx n2 u2) = true ->
     complement (rInfo_lits (info_of cx n1 u1)) (rInfo_lits (info_of cx n2 u2)) = true ->
     rule_holds cx u1 = true \/ rule_holds cx u2 = true.
 Proof.
-  intros sp h st c cx Low Hr n1 u1 n2 u2 In1 In2 A1 A2 R1 R2 C1 C2 Cm.
+  intros sp h st c cx Hr n1 u1 n2 u2 In1 In2 A1 A2 R1 R2 C1 C2 Cm.
   destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru _]].
   unfold info_of in Cm. rewrite !info_lits in Cm.
   destruct (complement_single _ _ Cm) as [x [y [Ex [Ey Hx]]]].
@@ -90,10 +86,7 @@ Proof.
   destruct (run_srcs (ctx_decls cx) u2) as [|s2 [|s2' r2]] eqn:Es2; simpl in Ey; try discriminate.
   injection Ex as <-. injection Ey as <-.
   destruct (exclusive_find _ _ Hx) as [x [y [Hx' [Hy' [Ea Ep]]]]]. simpl in Hx', Hy'. destruct Hx' as [<-|[]]. destruct Hy' as [<-|[]].
-  unfold lowered_lits in Low. rewrite Hru in In1, In2. rewrite forallb_forall in Low.
-  assert (O1 : src_ok s1 = true) by (pose proof (Low _ In1) as L; rewrite <- Hd, Es1 in L; simpl in L; rewrite andb_true_r in L; exact L).
-  assert (O2 : src_ok s2 = true) by (pose proof (Low _ In2) as L; rewrite <- Hd, Es2 in L; simpl in L; rewrite andb_true_r in L; exact L).
   rewrite (rule_holds_single sp h st c cx n1 u1 s1 Hr A1 R1 C1 Es1), (rule_holds_single sp h st c cx n2 u2 s2 Hr A2 R2 C2 Es2).
-  exact (src_cover cx s1 s2 O1 O2 Ea Ep).
+  exact (src_cover cx s1 s2 Ea Ep).
 Qed.
 Print Assumptions lits_cover.
