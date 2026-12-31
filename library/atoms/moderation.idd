@@ -61,6 +61,7 @@ Term stands shown, stands hidden: a posting stands shown where it is untouched o
 #### Standing
 
 Kind: Type
+Projection: standing
 
 #### Move
 
@@ -70,7 +71,7 @@ Projection: move
 #### Posting Reference
 
 Kind:       Field
-Field of:   Standing
+Field of:   Standing and Report
 Projection: posting_reference
 
 #### Moderator Reference
@@ -128,6 +129,7 @@ Term reason: the words a person gives for a flag — a [Reason].
 #### Report
 
 Kind: Type
+Projection: report
 
 #### Reporter Reference
 
@@ -482,13 +484,13 @@ External check 2: An auditor needing the deployment's clock confirmed as never r
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a standing; a report; a writing action; a reading action; an auditor.
 
-Term records: standing — where one posting stands with the moderators, carrying posting reference, visibility, replies, placement, moderator reference and moderated instant; report — one person's flag on one posting, carrying posting reference, reporter reference, reason, flagged instant and status.
+Term records: standing — where one posting stands with the moderators; report — one person's flag on one posting.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, change, write, share, find, read, tell, offer, notify, bar, refuse, hide, own, call.
 
-Term value sets: writing action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); visibility — shown | hidden; replies — open | locked; placement — unpinned | pinned; status — pending | cleared; move — hide | show | lock | unlock | pin | unpin; action rejection — invalid-posting-reference | invalid-person-reference | invalid-reason | invalid-move | storage-failure.
+Term value sets: visibility = shown | hidden; replies = open | locked; placement = unpinned | pinned; status = pending | cleared; move = hide | show | lock | unlock | pin | unpin; action rejection = invalid-posting-reference | invalid-person-reference | invalid-reason | invalid-move | storage-failure.
 
-Term bounds: string cap (the bound on a posting reference's length and on a person reference's length in Unicode code points, 1,024 where a deployment declares none); reason cap (the bound on a reason's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap, reason cap.
 
 Term cadences: empty.
 

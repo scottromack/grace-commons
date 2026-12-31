@@ -32,6 +32,7 @@ Term quorum: one set of members and one threshold under one quorum id — a [Quo
 #### Quorum Record
 
 Kind: Type
+Projection: quorum
 
 ```
 Identity 1: The atom MUST identify a quorum by the quorum's quorum id.
@@ -55,6 +56,12 @@ Kind:       Field
 Field of:   Quorum Record
 Projection: threshold
 
+#### Quorum Id
+
+Kind:       Field
+Field of:   Quorum Record and Vote Record
+Projection: quorum_id
+
 Term valid thresholds: the whole numbers no less than 1 and no more than the member count.
 
 ```
@@ -69,6 +76,7 @@ Term vote: one member's agreement or decline on one quorum — a [Vote Record].
 #### Vote Record
 
 Kind: Type
+Projection: vote
 
 ```
 Identity 2: The atom MUST identify a vote by the vote's quorum id AND member.
@@ -140,7 +148,7 @@ Kind: Operation
 
 ```
 open_quorum(members, threshold)
-  answers quorum id
+  answers quorum_id
   refuses invalid-request | invalid-quorum | storage-failure
 ```
 
@@ -190,7 +198,7 @@ Operation 12: [Agree] and [Decline] MUST answer ok.
 | Call | Case | Answer | Effect on the quorums |
 |---|---|---|---|
 | [Agree] | the quorum exists, the member is one of its members and has not voted | ok | one vote lands, its side agree (Operation 11, Operation 12) |
-| [Agree] | no quorum carries the quorum id | [Unknown Quorum] | none (Operation 8) |
+| [Agree] | no quorum carries the [Quorum Id] | [Unknown Quorum] | none (Operation 8) |
 | [Agree] | the member is not one of the quorum's members | [Not A Member] | none (Operation 9) |
 | [Agree] | the member has voted on the quorum, either side | [Already Counted] | none (Operation 10, Invariant 2.1) |
 
@@ -429,13 +437,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
 
-Term records: quorum — one set of members and one threshold under one quorum id, carrying quorum id, members and threshold; vote — one member's agreement or decline on one quorum, carrying quorum id, member and side.
+Term records: quorum — one set of members and one threshold under one quorum id; vote — one member's agreement or decline on one quorum.
 
 Term record verbs: identify, carry, hold, remove, answer, record, give, supply, declare, find, name, change, write, put, weigh, end, take, tell, count, share, take out.
 
-Term value sets: action rejection — invalid-request | invalid-quorum | unknown-quorum | not-a-member | already-counted | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. Side — agree | decline.
+Term value sets: action rejection = invalid-request | invalid-quorum | unknown-quorum | not-a-member | already-counted | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. Side = agree | decline.
 
-Term bounds: valid thresholds (no less than 1 and no more than the member count); string cap (the bound on a quorum id's length and on a member's length, an actor id of a quorum's members included, in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: valid thresholds, string cap.
 
 Term cadences: empty.
 
@@ -455,6 +463,7 @@ Term cited: quorum id, actor id: Shared vocabulary.
 [Quorum Record]: #quorum-record
 [Members]: #members
 [Threshold]: #threshold
+[Quorum Id]: #quorum-id
 [Vote Record]: #vote-record
 [Member]: #member
 [Side]: #side

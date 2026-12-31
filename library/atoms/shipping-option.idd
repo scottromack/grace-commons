@@ -32,6 +32,7 @@ Term shipping zone: one named set of shipping regions an option may serve — a 
 #### Shipping Zone
 
 Kind: Type
+Projection: shipping_zone
 
 ```
 Identity 1: The atom MUST identify a shipping zone by the shipping zone's shipping zone id.
@@ -46,11 +47,18 @@ Kind:       Field
 Field of:   Shipping Zone
 Projection: zone_name
 
+#### Shipping Zone Id
+
+Kind:       Field
+Field of:   Shipping Zone and Zone Region
+Projection: shipping_zone_id
+
 Term zone region: the record that one shipping zone holds one shipping region — a [Zone Region]; an extension row of the shipping zone (Bonds Key 11, Bonds Key 13).
 
 #### Zone Region
 
 Kind: Type
+Projection: zone_region
 
 ```
 Identity 3: The atom MUST identify a zone region by the zone region's shipping zone id AND shipping region.
@@ -73,6 +81,7 @@ Term shipping option: one named way of shipping that serves one shipping zone �
 #### Shipping Option Record
 
 Kind: Type
+Projection: shipping_option
 
 ```
 Identity 4: The atom MUST identify a shipping option by the shipping option's shipping option id.
@@ -96,6 +105,12 @@ Term served zone: the shipping zone id of the one shipping zone a shipping optio
 Kind:       Field
 Field of:   Shipping Option Record
 Projection: served_zone
+
+#### Shipping Option Id
+
+Kind:       Field
+Field of:   Shipping Option Record
+Projection: shipping_option_id
 
 ```
 State 1: EVERY shipping zone MUST carry shipping zone id AND zone name.
@@ -137,9 +152,9 @@ The case space, and the rule that owns each case:
 | a naming action | the name blank or over the string cap | [Invalid Name] | none (Operation 1, Operation 2) |
 | a region action | the shipping region blank or over the string cap | [Invalid Region] | none (Operation 3) |
 | [Options For] | the destination regions unlisted or blank, or one of them blank or over the string cap | [Invalid Region] | none (Operation 30, Operation 35, Execution Contract Query 5) |
-| a zone action | the shipping zone id blank | [Invalid Request] | none (Execution Contract Input 8, Execution Contract Refusal 1) |
+| a zone action | the [Shipping Zone Id] blank | [Invalid Request] | none (Execution Contract Input 8, Execution Contract Refusal 1) |
 | a zone action | no shipping zone carries the shipping zone id | [Unknown Zone] | none (Operation 4) |
-| [Rename Option] or [Remove Option] | the shipping option id blank | [Invalid Id] | none (Operation 5) |
+| [Rename Option] or [Remove Option] | the [Shipping Option Id] blank | [Invalid Id] | none (Operation 5) |
 | [Remove Zone] | the shipping zone id blank | [Invalid Id] | none (Operation 34) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
@@ -560,13 +575,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor.
 
-Term records: shipping zone — one named set of shipping regions, carrying shipping zone id and zone name; zone region — one shipping region a shipping zone holds, carrying shipping zone id and shipping region; shipping option — one named way of shipping, carrying shipping option id, option name and served zone.
+Term records: shipping zone — one named set of shipping regions; zone region — one shipping region a shipping zone holds; shipping option — one named way of shipping.
 
 Term record verbs: identify, allocate, carry, name, record, answer, remove, take, write, set, change, supply, declare, find, price, hold, keep, send, follow, tell, give, share.
 
-Term value sets: action rejection — invalid-request | invalid-name | invalid-region | unknown-zone | invalid-id | unknown-option | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-request | invalid-name | invalid-region | unknown-zone | invalid-id | unknown-option | storage-failure.
 
-Term bounds: string cap (the bound on a name's length, on a shipping region's length and on an id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
@@ -590,11 +605,13 @@ Term terms: shipping zone, zone name, zone region, shipping region, shipping opt
 [Regions In]: #regions-in
 [Shipping Zone]: #shipping-zone
 [Zone Name]: #zone-name
+[Shipping Zone Id]: #shipping-zone-id
 [Zone Region]: #zone-region
 [Shipping Region]: #shipping-region
 [Shipping Option Record]: #shipping-option-record
 [Option Name]: #option-name
 [Served Zone]: #served-zone
+[Shipping Option Id]: #shipping-option-id
 [Invalid Request]: #invalid-request
 [Invalid Name]: #invalid-name
 [Invalid Region]: #invalid-region

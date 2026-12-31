@@ -59,11 +59,12 @@ Term hidden: the status of a category the menu leaves out — [Hidden]; homes in
 #### Category
 
 Kind: Type
+Projection: category
 
 #### Category Id
 
 Kind:       Field
-Field of:   Category
+Field of:   Category and Home
 Projection: category_id
 
 #### Category Name
@@ -111,6 +112,7 @@ Term item reference: the string naming an item, such as a post or a product, in 
 #### Home
 
 Kind: Type
+Projection: home
 
 #### Item Reference
 
@@ -594,13 +596,13 @@ External check 2: An auditor needing a version of a category told apart as writt
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a category; a home; a naming action; a creating action; a category action; a filing action; a changing action; a reading action; an auditor.
 
-Term records: category — one named place in the tree, carrying category id, category name, position, status and, under another category, parent category; home — one item filed in one category, carrying item reference and category id.
+Term records: category — one named place in the tree; home — one item filed in one category.
 
 Term record verbs: identify, assign, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, replace, change, write, share, find, read, tell, check, file, move, turn, draw, count, own.
 
-Term value sets: naming action, creating action, category action, filing action, changing action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); status — listed | hidden; action rejection — invalid-category-name | name-taken | unknown-category | invalid-position | invalid-item-reference | storage-failure.
+Term value sets: status = listed | hidden; action rejection = invalid-category-name | name-taken | unknown-category | invalid-position | invalid-item-reference | storage-failure.
 
-Term bounds: string cap (declared once at Term string cap, cited here under GRACE-lang Closed vocabulary 15).
+Term bounds: string cap.
 
 Term cadences: empty.
 

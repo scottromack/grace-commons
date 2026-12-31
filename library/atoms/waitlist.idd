@@ -48,9 +48,9 @@ State 5: The atom MUST NOT remove a waitlist.
 State 6: The atom MUST NOT remove a spot.
 ```
 
-Term waitlist state: open | closed — whether a waitlist takes new spots — a [Waitlist State]; open from [Start], closed from [Close] on.
+Term waitlist state: whether a waitlist takes new spots — a [Waitlist State]; open from [Start], closed from [Close] on.
 
-Term spot state: waiting | called | left | unserved — where a spot stands — a [Spot State]; waiting from [Join], then called by [Call Next], left by [Leave] or unserved by [Close], each final.
+Term spot state: where a spot stands — a [Spot State]; waiting from [Join], then called by [Call Next], left by [Leave] or unserved by [Close], each final.
 
 Term open waitlist: a waitlist standing in open.
 
@@ -75,11 +75,12 @@ Term ahead count: the number of waiting spots of a spot's waitlist carrying a jo
 #### Waitlist
 
 Kind: Type
+Projection: waitlist
 
 #### Waitlist Id
 
 Kind:       Field
-Field of:   Waitlist
+Field of:   Waitlist and Spot
 Projection: waitlist_id
 
 #### Offering Reference
@@ -103,6 +104,7 @@ Term spot id: the opaque value naming one spot — a [Spot Id]; unique for the l
 #### Spot
 
 Kind: Type
+Projection: spot
 
 #### Spot Id
 
@@ -601,13 +603,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a caller; a waitlist; a spot; a waitlist action; a spot action; an auditor.
 
-Term records: waitlist — a line of spots for one offering, carrying waitlist id, offering reference and waitlist state; spot — one person's place on a waitlist, carrying spot id, waitlist id, person reference, join number, join instant and spot state.
+Term records: waitlist — a line of spots for one offering; spot — one person's place on a waitlist.
 
 Term record verbs: identify, reuse, normalize, compare, draw, derive, carry, stand, remove, supply, declare, answer, record, write, set, stamp, change, share, call, name, find, read, hold, count, limit, compose, decide, notify, gate, attribute, distinguish, give, check, expire, move, bound, own.
 
-Term value sets: waitlist state = open | closed; spot state = waiting | called | left | unserved; waitlist action and spot action are declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection = invalid-offering-reference | not-known | invalid-person-reference | waitlist-closed | already-waiting | not-waiting | nobody-waiting | storage-failure.
+Term value sets: waitlist state = open | closed; spot state = waiting | called | left | unserved; action rejection = invalid-offering-reference | not-known | invalid-person-reference | waitlist-closed | already-waiting | not-waiting | nobody-waiting | storage-failure.
 
-Term bounds: positive count (one, the floor of a join number); string cap (the bound on an offering reference's or a person reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: positive count, string cap.
 
 Term cadences: empty.
 
