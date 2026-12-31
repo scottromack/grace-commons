@@ -423,17 +423,12 @@ function Invited({ token, message, declined }: { token: string; message?: string
  *  the server keeps nothing between requests, and no clock. */
 type Shown = { confirm?: string; removed?: string; moved?: string; focus?: string; said?: string; on?: string; at?: string;
                sharing?: string; email?: string; open?: string;
-               /** the list whose Add AI confirm stands, with the name typed, or the kept assistant picked (the Sharing bullet) */
-               ai?: string; name?: string; agent?: string;
                /** an AI's bearer key, shown once, after Add AI (comp: ai-member-comp), with its name and the connector's address */
                key?: string; keyName?: string; connector?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
-  // Add AI with an empty name asks nothing and calls nothing: Sharing stands open on its field, as an empty invite does
-  const ai = q("ai"), name = q("name")?.trim() || undefined, agent = q("agent");
-  const asking = ai && !name && !agent ? { sharing: ai, focus: `ai-name-${ai}` } : { ai, name, agent };
   return { confirm: q("confirm"), removed: q("removed"), moved: q("moved"), focus: q("focus"), said: q("said"), on: q("on"), at: q("at"),
-           sharing: q("sharing"), email: q("email"), open: openOf(c), ...asking };
+           sharing: q("sharing"), email: q("email"), open: openOf(c) };
 };
 /** The cookie that keeps the list a person opened last (the page's lists bullet: the render keeps it, no atom of the
  *  app holds it; Execution Contract, a page's view state). The page script writes it when a list opens; the server
@@ -442,7 +437,7 @@ export const OPEN_COOKIE = "todo_open";
 const openOf = (c: Context) => getCookie(c, OPEN_COOKIE) || undefined;
 /** The fragment a page loaded whole at a piece's address opens at: none where the page marks a control autofocus, since
  *  a browser skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
-const at = (s: Shown, hash: string) => (s.focus || s.removed || s.confirm || s.ai ? "" : hash);
+const at = (s: Shown, hash: string) => (s.focus || s.removed || s.confirm ? "" : hash);
 const query = (s: Shown) => {
   const p = new URLSearchParams(Object.entries(s).filter(([k, v]) => v && k !== "open") as [string, string][]).toString();
   return p ? `?${p}` : "";
@@ -513,11 +508,9 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const confirming = lists.find((l) => l.listId === show.confirm);
   const reader = await readerOf(s, session);
   const kept = keptOf(lists);
-  const asking = lists.find((l) => l.listId === show.ai && l.authorMark);
-  const askName = asking && (show.name ?? kept.find((k) => k.actorId === show.agent)?.displayName);
   const open = openList(lists, show);
   const cards = [];
-  for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!confirming || !!askName, reader, lists, kept));
+  for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!confirming, reader, lists, kept));
   return (
     <section id="lists" aria-label="Your lists" class="grid gap-3" data-open={open ?? ""}>
       <Said id="lists-said" text={message} />
@@ -530,7 +523,6 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
         </button>
       </form>
       {confirming ? <ConfirmDelete l={confirming} /> : ""}
-      {asking && askName ? <ConfirmAi l={asking} name={askName} agent={show.name ? undefined : show.agent} /> : ""}
     </section>
   );
 }
@@ -621,8 +613,8 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
  *  to the author, each pending invitation by its invited email, the word invited and Cancel (cancel invitation), then
  *  the email field and Send invite, which calls invite with no line of warning, since cancel invitation undoes it (the
  *  page's Sharing bullet; App answer 21 narrowed, Execution Contract Undo 1). To the author, Add AI, and beside it each
- *  assistant the author keeps with an active key that is not on the list, with its lists and Add; each asks first, its
- *  confirm's warning the assistant made and never unmade (Execution Contract Undo 3). A member's is the names alone. `open`
+ *  assistant the author keeps with an active key that is not on the list, with its lists and Add; each asks nothing, as
+ *  Send invite does (the page's Sharing bullet). A member's is the names alone. `open`
  *  (the request's `sharing`) marks it `data-show`, which the page script opens after a reply that leaves Sharing open
  *  (an invite, a cancel, a refused email). */
 function Sharing({ l, others, pending, own, show, open, mineIds, connected, connector }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean; mineIds: Set<string>; connected: Kept[]; connector: string }) {
@@ -698,10 +690,9 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
                   <span class="min-w-0 wrap-anywhere">{k.displayName}</span>
                   <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">key active</span>
                   {k.lists.length ? <span class="min-w-16 flex-1 wrap-anywhere text-muted-foreground">on {k.lists.map((x) => x.name).join(", ")}</span> : ""}
-                  {/* Add asks first, the warning Add AI carries (Execution Contract Undo 3), as Delete list's does */}
-                  <form class="ml-auto" method="get" action="/lists" fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">
-                    <input type="hidden" name="ai" value={l.listId} />
-                    <input type="hidden" name="agent" value={k.actorId} />
+                  {/* Add asks nothing: add agent of the list and that assistant, which remove agent undoes (the Sharing bullet) */}
+                  <form class="ml-auto" method="post" action={`/lists/${l.listId}/ai/${k.actorId}/add`} fx-action={`/lists/${l.listId}/ai/${k.actorId}/add`}
+                        fx-method="post" fx-target="#lists" fx-swap="morph">
                     <button id={`add-kept-ai-${l.listId}-${k.actorId}`} class={`${ui.button} ${ui.secondary}`}>Add</button>
                   </form>
                 </li>
@@ -710,11 +701,10 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
           ) : ""}
           <details id={`ai-key-details-${l.listId}`} open={(show.key && show.on === l.listId) || show.focus === `ai-name-${l.listId}` ? true : undefined} class="grid gap-2">
             <summary class="cursor-pointer text-muted-foreground">Use a key instead</summary>
-            {/* Add AI asks first: the confirm's line of warning names what cannot be undone, the assistant made and never
-                unmade (Execution Contract Undo 3), and only its Add AI calls (the confirm pattern Delete list's uses) */}
-            <form id={`add-ai-${l.listId}`} method="get" action="/lists" class="grid grid-cols-[1fr_auto] items-start gap-x-2 pt-2"
-                  fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph" novalidate>
-              <input type="hidden" name="ai" value={l.listId} />
+            {/* Add AI asks nothing: one press makes the assistant, issues its key and adds it, as Send invite does (the Sharing
+                bullet: remove agent and revoke agent key take it back). An empty name sends nothing (guard.js) */}
+            <form id={`add-ai-${l.listId}`} method="post" action={`/lists/${l.listId}/ai`} class="grid grid-cols-[1fr_auto] items-start gap-x-2 pt-2"
+                  fx-action={`/lists/${l.listId}/ai`} fx-method="post" fx-target="#lists" fx-swap="morph" novalidate>
               <label class="sr-only" for={`ai-name-${l.listId}`}>AI name</label>
               <input id={`ai-name-${l.listId}`} name="name" class={ui.input} autocomplete="off" placeholder="AI name, e.g. Claude"
                      autofocus={show.focus === `ai-name-${l.listId}`} />
@@ -725,7 +715,7 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
                 <p>{show.keyName}'s key, shown once:</p>
                 <div class="grid grid-cols-[1fr_auto] items-center gap-2">
                   <input id={`ai-key-value-${l.listId}`} readonly value={show.key} class={`${ui.input} font-mono`} aria-label={`${show.keyName}'s key`} />
-                  <button type="button" id={`ai-key-copy-${l.listId}`} data-copy={`ai-key-value-${l.listId}`} class={`${ui.button} ${ui.secondary}`}>Copy</button>
+                  <button type="button" id={`ai-key-copy-${l.listId}`} data-copy={`ai-key-value-${l.listId}`} autofocus class={`${ui.button} ${ui.secondary}`}>Copy</button>
                 </div>
                 <p>For Claude Code, run:</p>
                 <div class="grid grid-cols-[1fr_auto] items-center gap-2">
@@ -984,33 +974,6 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
         <form method="post" action={`/lists/${l.listId}/delete`} class="grid"
               fx-action={`/lists/${l.listId}/delete`} fx-method="post" fx-target="#lists" fx-swap="morph">
           <button id={`confirm-go-${l.listId}`} class={`${ui.button} ${ui.destructive} md:min-w-40`}>Delete list</button>
-        </form>
-      </footer>
-      </div>
-    </dialog>
-  );
-}
-
-/** Add AI's confirm, and a kept assistant's Add's (the Sharing bullet): the same dialog as Delete list's, its line of
- *  warning naming what cannot be undone, the assistant made and never unmade (Execution Contract Undo 3). Only its Add
- *  AI calls: make agent, issue agent key and add agent for a name typed, add agent alone for an assistant kept. Cancel
- *  takes focus and puts Sharing back open. */
-function ConfirmAi({ l, name, agent }: { l: ListMeta; name: string; agent?: string }) {
-  const go = agent ? `/lists/${l.listId}/ai/${agent}/add` : `/lists/${l.listId}/ai`;
-  return (
-    <dialog id={`confirm-ai-${l.listId}`} open data-confirm="" aria-labelledby={`confirm-ai-title-${l.listId}`}
-            aria-describedby={`confirm-ai-words-${l.listId}`} class={alertDialog.content}>
-      <div class={alertDialog.box}>
-      <header class={alertDialog.header}>
-        <h2 id={`confirm-ai-title-${l.listId}`} class={alertDialog.title}>Add {name} to {l.name}?</h2>
-        <p id={`confirm-ai-words-${l.listId}`} class={alertDialog.description}>The assistant {name} is made and never unmade. This cannot be undone.</p>
-      </header>
-      <footer class={alertDialog.footer}>
-        <a id={`confirm-cancel-ai-${l.listId}`} class={`${ui.button} ${ui.outline} md:min-w-40`} href={`/lists?sharing=${l.listId}`} autofocus
-           fx-action={`/lists/piece?sharing=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
-        <form method="post" action={go} class="grid" fx-action={go} fx-method="post" fx-target="#lists" fx-swap="morph">
-          {agent ? "" : <input type="hidden" name="name" value={name} />}
-          <button id={`confirm-go-ai-${l.listId}`} class={`${ui.button} ${ui.primary} md:min-w-40`}>Add AI</button>
         </form>
       </footer>
       </div>
@@ -1528,13 +1491,12 @@ export function screen(s: Screen) {
     return lists ? piece(c, lists) : signedOut(c);
   });
 
-  /** A reply from Sharing's AI controls: the lists piece read again (the confirm they come from stands in it), the
-   *  list's Sharing open. */
+  /** A reply from Sharing's AI controls: the lists piece read again, the list's Sharing open. */
   const aiReply = async (c: Context, session: string, show: Shown) => {
     const lists = await listsPiece(s, session, { ...show, open: openOf(c) });
     return lists ? piece(c, lists) : signedOut(c);
   };
-  // Add AI, from its confirm (the Sharing bullet; ai-member-comp): make agent with the name as the user name, issue agent
+  // Add AI, one press (the Sharing bullet; ai-member-comp): make agent with the name as the user name, issue agent
   // key of the agent make agent answers, add agent of the list, three actions each committing alone; the key shown once
   // in the same Sharing, with the connector's address (App answer 28). Where add agent refuses, the agent and its key
   // stand: Sharing shows the refusal's words and the key the same once. An empty name calls nothing
@@ -1554,7 +1516,7 @@ export function screen(s: Screen) {
     return aiReply(c, session, { sharing: listId, on: listId, key: answerOf(keyed), keyName: name, connector: `${originOf(c)}/mcp`,
                                  said: refusalOf(added) });
   });
-  // a kept assistant's Add, from its confirm (the Sharing bullet): add agent of the list and that assistant, so one that
+  // a kept assistant's Add, one press (the Sharing bullet): add agent of the list and that assistant, so one that
   // signed in through the connector joins a further list with no second sign-in
   app.post("/lists/:listId/ai/:agent/add", async (c) => {
     const session = sessionOf(c);

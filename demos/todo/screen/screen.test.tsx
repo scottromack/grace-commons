@@ -1256,7 +1256,7 @@ test("AI members (ai-member-comp): Add AI in Sharing makes the agent, adds it, s
   const { Chores } = await withLists(a, session, [["Chores", ["feed the dog"]]]);
   const id = Chores.id;
   const page = await text(req(a, "/lists", { session }));
-  assert.match(card(page, id), new RegExp(`<form id="add-ai-${id}" method="get" action="/lists"`));
+  assert.match(card(page, id), new RegExp(`<form id="add-ai-${id}" method="post" action="/lists/${id}/ai"`));
   const empty = await text(req(a, `/lists/${id}/ai`, { body: { name: " " }, session }));
   assert.doesNotMatch(empty, /id="ai-key-id/);
   const added = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude" }, session }));
@@ -1273,46 +1273,44 @@ test("AI members (ai-member-comp): Add AI in Sharing makes the agent, adds it, s
   assert.doesNotMatch(removed, /data-bot=""/);
 });
 
-test("Add AI asks first (the Sharing bullet; Execution Contract Undo 3): its confirm's warning names the assistant made and never unmade, the lists inert, nothing called until its Add AI; Cancel puts Sharing back; an empty name asks nothing", async () => {
+test("Add AI asks nothing (the Sharing bullet): one press posts to its route, no dialog is drawn at any time, and the page's address with `?ai=` draws none; the key shown once, Sharing open; an empty name calls nothing", async () => {
   const a = await fresh(); const session = await person(a);
   const L = await withLists(a, session, [["Chores", []], ["Work", []]]); const id = L.Chores.id;
   const agentsOf = async () => (await act(a.store, deps(), "read my lists", session, {}) as any).value.answer.agents;
-  // an empty name: no confirm, no call; Sharing stands open on the name field
-  const empty = await text(req(a, `/lists/piece?ai=${id}&name=+`, { session, fx: true }));
+  // the button is the form's own: it posts to the route at once, with no hidden `ai` and no GET to a confirm
+  const form = new RegExp(`<form id="add-ai-${id}" method="post" action="/lists/${id}/ai"[^>]*fx-action="/lists/${id}/ai" fx-method="post"[^>]*>(.*?)</form>`, "s").exec(card(await text(req(a, "/lists", { session })), id))![1];
+  assert.match(form, new RegExp(`id="ai-name-${id}" name="name"`));
+  assert.match(form, new RegExp(`<button id="add-ai-send-${id}"[^>]*>Add AI</button>`));
+  assert.doesNotMatch(form, /name="ai"|name="agent"/);
+  // an address that names `?ai=` (an old link, a reload) draws no dialog, and calls nothing
+  for (const q of [`ai=${id}&name=Claude`, `ai=${id}&name=+`, `ai=${id}&agent=x`]) {
+    assert.doesNotMatch(await text(req(a, `/lists?${q}`, { session })), /<dialog|confirm-ai/);
+    assert.doesNotMatch(await text(req(a, `/lists/piece?${q}`, { session, fx: true })), /<dialog|confirm-ai/);
+  }
+  assert.deepEqual(await agentsOf(), []);
+  // an empty name sent anyway: nothing called, Sharing stands open on the name field
+  const empty = await text(req(a, `/lists/${id}/ai`, { body: { name: " " }, session }));
   assert.doesNotMatch(empty, /<dialog/);
   assert.match(empty, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
   assert.match(empty, new RegExp(`id="ai-name-${id}"[^>]*autofocus=""`));
-  // a name: the confirm, open over the lists made inert, Cancel taking focus; no agent made yet
-  const ask = await text(req(a, `/lists/piece?ai=${id}&name=Claude`, { session, fx: true }));
-  assert.match(ask, new RegExp(`<dialog id="confirm-ai-${id}" open="" data-confirm=""`));
-  assert.match(ask, />Add Claude to Chores\?</);
-  assert.match(ask, new RegExp(`id="confirm-ai-words-${id}"[^>]*>The assistant Claude is made and never unmade\\. This cannot be undone\\.<`));
-  assert.match(ask, new RegExp(`id="confirm-cancel-ai-${id}"[^>]*autofocus=""`));
-  assert.match(ask, new RegExp(`<section id="list-${id}"[^>]*inert=""`));
-  assert.match(ask, new RegExp(`<form method="post" action="/lists/${id}/ai"[^>]*><input type="hidden" name="name" value="Claude"/>`));
   assert.deepEqual(await agentsOf(), []);
-  // the page's address draws the same confirm (a reload)
-  assert.match(await text(req(a, `/lists?ai=${id}&name=Claude`, { session })), new RegExp(`<dialog id="confirm-ai-${id}"`));
-  // Cancel: Sharing open again, no dialog
-  const back = await text(req(a, `/lists/piece?sharing=${id}`, { session, fx: true }));
-  assert.doesNotMatch(back, /<dialog/);
-  assert.match(back, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
-  // the confirm's Add AI: make agent, issue agent key, add agent; the key once, Sharing open, no dialog
+  // one press: make agent, issue agent key, add agent; the key once, Sharing open, no dialog
   const added = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude" }, session }));
   assert.ok(added.startsWith('<section id="lists"'));
   assert.doesNotMatch(added, /<dialog/);
   assert.match(added, new RegExp(`id="ai-key-${id}"`));
+  assert.match(added, new RegExp(`id="ai-key-copy-${id}"[^>]*autofocus=""`));            // focus where the key is copied
+  assert.doesNotMatch(await text(req(a, "/lists", { session })), /id="ai-key-copy-[^"]*"[^>]*autofocus=""/);   // and nowhere on a page the key is not on
   assert.match(added, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
   assert.deepEqual((await agentsOf()).map((x: any) => [x.displayName, x.keyActive]), [["Claude", true]]);
   // a member's Sharing has no Add AI
   const bo = await person(a, "bo@example.com");
   await req(a, "/invite/accept", { body: { t: (await inviteBy(a, session, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
   assert.doesNotMatch(card(await text(req(a, "/lists", { session: bo })), id), /id="add-ai-|id="kept-ai-/);
-  // a member's address for it asks nothing
   assert.doesNotMatch(await text(req(a, `/lists/piece?ai=${id}&name=Claude`, { session: bo, fx: true })), /<dialog/);
 });
 
-test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45): beside Add AI, each assistant the author keeps with an active key not on the list, its mark and its lists; Add asks the same warning, then add agent; a revoked key is offered nowhere", async () => {
+test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45): beside Add AI, each assistant the author keeps with an active key not on the list, its mark and its lists; Add asks nothing and calls add agent; a revoked key is offered nowhere", async () => {
   const a = await fresh(); const session = await person(a);
   const L = await withLists(a, session, [["Chores", []], ["Work", []]]); const chores = L.Chores.id, work = L.Work.id;
   // none kept: no line
@@ -1326,14 +1324,11 @@ test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45
   assert.match(line, /<span class="min-w-0 wrap-anywhere">Claude<\/span>/);
   assert.match(line, />key active</);
   assert.match(line, />on Chores</);
-  assert.match(line, new RegExp(`<input type="hidden" name="agent" value="${agent}"/><button id="add-kept-ai-${work}-${agent}"`));
-  // Add asks first, with Add AI's warning; nothing called until its Add AI
-  const ask = await text(req(a, `/lists/piece?ai=${work}&agent=${agent}`, { session, fx: true }));
-  assert.match(ask, />Add Claude to Work\?</);
-  assert.match(ask, />The assistant Claude is made and never unmade\. This cannot be undone\.</);
-  assert.match(ask, new RegExp(`<form method="post" action="/lists/${work}/ai/${agent}/add"`));
+  // Add asks nothing: the button is in a form that posts to the route, with no dialog and no hidden field
+  assert.match(line, new RegExp(`<form class="ml-auto" method="post" action="/lists/${work}/ai/${agent}/add"[^>]*fx-method="post"[^>]*><button id="add-kept-ai-${work}-${agent}"`));
+  assert.doesNotMatch(await text(req(a, `/lists/piece?ai=${work}&agent=${agent}`, { session, fx: true })), /<dialog|confirm-ai/);
   assert.doesNotMatch(card(await text(req(a, "/lists", { session })), work), new RegExp(`id="person-${work}-${agent}"`));
-  // its Add AI: add agent of the list and that assistant; Sharing open, the assistant on the list, offered no more
+  // its one press: add agent of the list and that assistant; Sharing open, the assistant on the list, offered no more
   const added = await text(req(a, `/lists/${work}/ai/${agent}/add`, { body: {}, session }));
   assert.doesNotMatch(added, /<dialog/);
   assert.match(card(added, work), new RegExp(`id="person-${work}-${agent}"`));
