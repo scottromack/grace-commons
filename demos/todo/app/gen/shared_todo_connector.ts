@@ -204,6 +204,187 @@ export const tools = [
   "description": "Delete a list you made, with its tasks. A deleted list is not brought back."
  },
  {
+  "name": "rename_list",
+  "action": "rename list",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "name",
+    "optional": false
+   }
+  ],
+  "description": "Rename a list you made; the old name is not brought back."
+ },
+ {
+  "name": "edit_task",
+  "action": "edit task",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "new description",
+    "optional": false
+   },
+   {
+    "name": "new note",
+    "optional": true
+   }
+  ],
+  "description": "Change the words and the note of a task on a list you made; the old words and note are not brought back."
+ },
+ {
+  "name": "move_task",
+  "action": "move task",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "place",
+    "optional": false
+   }
+  ],
+  "description": "Move a task to a place in a list you made; its old place is not brought back, but moving it again puts it there."
+ },
+ {
+  "name": "delete_task",
+  "action": "delete task",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "description": "Delete a task from a list you made; restore task brings it back as it was."
+ },
+ {
+  "name": "restore_task",
+  "action": "restore task",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "description": "Bring back a deleted task of a list you made, as it was."
+ },
+ {
+  "name": "move_to_list",
+  "action": "move to list",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "new list id",
+    "optional": false
+   }
+  ],
+  "description": "Move a task to another list you made; a claim or an emoji the move takes off it is not brought back."
+ },
+ {
+  "name": "set_due_date",
+  "action": "set due date",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "due day",
+    "optional": false
+   }
+  ],
+  "description": "Set the day a task of a list you made is due; the day it replaces is not brought back."
+ },
+ {
+  "name": "clear_due_date",
+  "action": "clear due date",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "description": "Clear the day a task of a list you made is due; the day is not brought back."
+ },
+ {
+  "name": "reassign",
+  "action": "reassign",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "new assignee",
+    "optional": false
+   }
+  ],
+  "description": "Give a task of a list you made to another member of it; the claim it replaces is not brought back."
+ },
+ {
+  "name": "read_invitations",
+  "action": "read invitations",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   }
+  ],
+  "description": "Read the invitations of a list you made that have not been answered; a read brings nothing back because it takes nothing away."
+ },
+ {
+  "name": "leave_list",
+  "action": "leave list",
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   }
+  ],
+  "description": "Leave a list you were added to; you are on it again only if its author adds you."
+ },
+ {
   "name": "who_I_act_for",
   "action": "who I act for",
   "inputs": [],

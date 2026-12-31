@@ -457,8 +457,9 @@ def step_lexicon(page: Path) -> dict:
     lx = R.build_app_lexicon(page)
     lx.draws = draws_of(text)
     rules = dict(re.findall(r"^((?:App (?:permission|check|answer)|Bond instance) \d+): (.*)$", text, re.M))
-    m = re.search(r"^Term agent's actions: (.+?): the actions an agent may call", text, re.M)
-    agents = set(R.name_list(m.group(1).replace(",", " ,").split(), lx.actions) or []) if m else None
+    m = re.search(r"^Term human actions: (.+?): the actions that are a person's alone", text, re.M)
+    humans = set(R.name_list(m.group(1).replace(",", " ,").split(), lx.actions) or []) if m else None
+    agents = set(lx.actions) - humans if m else None      # every action but the human actions, who I act for among them
     ri = bool(re.search(r"no referential integrity check but those of App check 1, Bonds Key 21, Key 24", text))
     insts = re.findall(r"^Bond instance \d+: (.+?)'s? key offer of (.+?) MUST serve (.+?)'s key need (?:of \S+ )?that "
                        r"pairs (.+?) \(", text, re.M)
@@ -472,7 +473,7 @@ def step_lexicon(page: Path) -> dict:
                                     text=True, check=True).stdout)["rules"]
     _, follows, _ = owed_calls(page)
     _, _, served = served_needs(page)
-    return {"R": R, "D": D, "text": text, "lx": lx, "rules": rules, "agents": agents, "ri": ri, "insts": insts,
+    return {"R": R, "D": D, "text": text, "lx": lx, "rules": rules, "agents": agents, "humans": humans, "ri": ri, "insts": insts,
             "inst_labels": inst_labels,
             "follows": follows, "served": served,
             "needs": needs, "verdicts": {r["label"]: r.get("verdict") for r in res},
@@ -487,6 +488,8 @@ def branch_word(words: str, denied: bool) -> str | None:
     """What a row's `where <call> answers <words>,` says, as resolve.py keeps it in the call's `when`: the arm (`an
     assignment`: assignment), the arm denied (`not permitted`), or a list holding one (`holds a tally of one or more
     reaction names`); None for words that are none of these."""
+    if m := re.fullmatch(r"an? [a-z]+ of the ([a-z ]+? (?:ai|human))", words):      # a field of the answer (App check 74)
+        return f"of the {m.group(1)}"
     if m := BRANCH_LIST.fullmatch(words):
         w = f"holds {m.group(1)}"
     elif m := BRANCH_ARM.fullmatch(words):
@@ -505,6 +508,12 @@ def branch_test(lx, name: str, call: dict, word: str) -> object:
     print, naming the row and the word."""
     act = lx.atoms[call["atom"]].actions[call["action"]]
     arms = [re.match(r"[a-z][a-z-]*", x).group(0) for x in act.answers]
+    if m_ := re.fullmatch(r"of the actor type (ai|human)", word):      # a field of the actor the call answers (App check 74)
+        if (call["atom"], call["action"]) != ("Actor Identity", "Read Actor") or act.answers != ["actor"] \
+                or "actor type" not in lx.atoms[call["atom"]].fields:
+            raise Unprinted(f"the {name} row: `where it answers an actor of the actor type {m_.group(1)},`: "
+                            f"{call['atom']}'s {call['action']} answers no actor type")
+        return ("actor type", m_.group(1))
     denied = word.startswith("not ")
     w = word[4:] if denied else word
     if w.startswith("holds "):
@@ -1307,6 +1316,9 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
     for i in ins:
         if i not in got and i in app_inputs:
             got[i] = ("input", i)
+    for i in ins:      # an optional input of the atom's action the row's words leave out is passed none (Actor Identity's Mint
+        if i not in got and i in alx.actions[call.action].optional:       # Actor Id of an actor type: omitted, a human)
+            got[i] = ("nothing",)
     if (miss := [i for i in ins if i not in got]):
         raise Unprinted(f"the {name} row: {R.possessive(call.atom)} {call.action} takes {', '.join(miss)}, which "
                         "the row's words do not give")
@@ -1778,19 +1790,19 @@ def term_calls(sl: dict, name: str, term: str, who: str, prior: list[dict], app_
 
 
 def call_guards(sl: dict, name: str) -> list[dict]:
-    """The rules of the form `IF Permissions' Permitted of <who> on the scope `<s>` of <who> answers <arm> THEN <action>
-    MUST call <Atom>'s <Action> of `<standing>` AND ... on the new list to <who>` (App check 74): the calls the row says
-    `where the caller is an agent` (that condition is this rule's own, the row citing it), made where the row's own
-    Permitted answered the arm. Read from the rule's words for every action it names."""
+    """The rules of the form `IF Actor Identity's Read Actor of the caller answers an actor of the actor type <t> THEN
+    <action> MUST call <Atom>'s <Action> of `<standing>` AND ... on the new list to <who>` (App check 74): the calls the
+    row says `where the caller is an agent` (that condition is this rule's own, the row citing it), made where the row's
+    own Read Actor answered an actor of that type. Read from the rule's words for every action it names."""
     out = []
     for lab, t in sl["rules"].items():
-        m = re.match(rf"IF Permissions' Permitted of the caller on the scope `(?P<scope>[a-z-]+)` of the caller answers "
-                     rf"(?P<arm>[a-z-]+) THEN {re.escape(name)} MUST call (?P<calls>.+?)(?:, so |\.| \()", t)
+        m = re.match(rf"IF Actor Identity's Read Actor of the caller answers an actor of the actor type (?P<ty>[a-z]+) "
+                     rf"THEN {re.escape(name)} MUST call (?P<calls>.+?)(?:, so |\.| \()", t)
         if m:
             calls = re.findall(r"([A-Z][a-z]+)' ([A-Z][A-Za-z ]+?) of `([a-z-]+)`", m["calls"])
             if not calls:
                 continue
-            out.append({"rule": lab, "scope": m["scope"], "arm": m["arm"], "calls": calls,
+            out.append({"rule": lab, "ty": m["ty"], "arm": ("actor type", m["ty"]), "calls": calls,
                         "to": re.search(r"on the new list to (the [a-z ]+?(?:'s [a-z]+)?)$", m["calls"].strip())})
     return out
 
@@ -1829,13 +1841,13 @@ def call_keeps(sl: dict, name: str) -> list[dict]:
 
 
 def keeper_grants(sl: dict, name: str) -> list[dict]:
-    """The rules of the form `IF Permissions' Permitted of the caller on the scope `is-agent` of the caller answers permitted
+    """The rules of the form `IF Actor Identity's Read Actor of the caller answers an actor of the actor type ai
     THEN <action> MUST call Permissions' Grant of `<s>` AND Permissions' Grant of `<t>` on the new list to the agent's
     keeper, so ...` (App check 74): two Grants the row makes where its Read of the keeper's scope answers one or more grants.
     step_moves checks them against what the row made, and a move that breaks one stops the print."""
     out = []
     for lab, t in sl["rules"].items():
-        m = re.match(rf"IF Permissions' Permitted of the caller on the scope `is-agent` of the caller answers permitted THEN "
+        m = re.match(rf"IF Actor Identity's Read Actor of the caller answers an actor of the actor type ai THEN "
                      rf"{re.escape(name)} MUST call Permissions' Grant of `(?P<s1>[a-z-]+)` AND Permissions' Grant of "
                      r"`(?P<s2>[a-z-]+)` on the new list to the agent's keeper, so\b", t)
         if m:
@@ -2323,7 +2335,7 @@ def map_places(e, f):
 
 def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     """An action's moves in the order the page states (Term refusal order): Session's Validate of the call's session
-    (App answer 34, App answer 1), the agent's denial (App check 43, Term agent's actions), the gate (App permission 1,
+    (App answer 34, App answer 1), the agent's denial (App check 43, Term human actions), the gate (App permission 1,
     App permission 2, App answer 33), a malformed input (App answer 9, App answer 10), the row's calls with their
     arguments and branches, the read App check 1 confirms among them followed by its referential integrity check (Bonds
     Key 24 by the Actions section), and the answer (App answer 3, or the row's `the action answers ...`)."""
@@ -2332,7 +2344,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     # (App check 5, App answer 4 and App answer 15 are gone from Shared Todo's page since the unit `app: the designs'
     # moves that need no ruling`: Task's Read Active answers no done task, and a row names its own answer)
     printed = {"App answer 1", "App answer 12", "App answer 34", "App answer 9", "App answer 10", "App answer 32",
-               "App answer 33", "App answer 35", "App check 43", "App check 52", "App check 1", "App answer 3",
+               "App answer 33", "App answer 35", "App check 43", "App check 83", "App check 52", "App check 1", "App answer 3",
                "App answer 16"}
     longer = [n for n in lx.actions if n != name and name in n]
     rj = read_join(sl, name)
@@ -2408,14 +2420,19 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         v = call("Session", "Validate", [("session",)], see=True, rule="App answer 1")
         moves.append({"kind": "refuse", "code": "invalid", "carry": ("value", ("answer", v["place"])),
                       "if": ("tag is not", v["place"], "valid"), "rule": "App answer 1, App answer 12"})
-        if sl["agents"] is None:
-            raise Unprinted("Term agent's actions: the page has no such Term")
-        if name not in sl["agents"]:
-            scope = R.possessive("Permissions")
-            p = call("Permissions", "Permitted", [("caller",), ("join", [("caller",), ("text", ":is-agent")])],
-                     rule="App check 43")
-            moves.append({"kind": "refuse", "code": "denied", "if": ("tag is", p["place"], "permitted"),
-                          "rule": "App check 43"})
+        if sl["humans"] is None:
+            raise Unprinted("Term human actions: the page has no such Term")
+        if name in sl["humans"] or name == "who I act for":
+            # App check 43 (a human action, called by an actor of the actor type ai) and App check 83 (who I act for,
+            # called by an actor of the actor type human): the actor type is read by Actor Identity's Read Actor of the caller
+            ai = name in sl["humans"]
+            rule = "App check 43" if ai else "App check 83"
+            if f"Actor Identity's Read Actor of the caller answers an actor of the actor type {'ai' if ai else 'human'}" \
+                    not in sl["rules"].get(rule, ""):
+                raise Unprinted(f"{rule}: no rule says Read Actor of the caller and the actor type it refuses")
+            p = call("Actor Identity", "Read Actor", [("caller",)], rule=rule)
+            moves.append({"kind": "refuse", "code": "denied", "if": ("field is", p["place"], "actorType", "ai" if ai else "human"),
+                          "rule": rule})
     elif any(c.atom == "Session" and c.action == "Validate" for c in a.calls):
         raise Unprinted(f"the {name} row calls Session's Validate itself")
     if flow["gate"]:
@@ -2478,11 +2495,11 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             if guards and when is None and ((said(wl[fi]) and not trailing(wl[fi])) or (fi and trailing(wl[fi - 1]))
                                             or (re.search(r"\band\s*$", wl[fi]) and fi + 1 < len(wl) and said(wl[fi + 1])
                                                 and not trailing(wl[fi + 1]))):
-                gp = next((q for q in prior if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Permitted")
-                           and q["args"][1] == ("join", [("caller",), ("text", f":{guards[0]['scope']}")])), None)
+                gp = next((q for q in prior if q["kind"] == "call" and (q["atom"], q["action"]) == ("Actor Identity", "Read Actor")
+                           and q["args"] == [("caller",)]), None)
                 if gp is None:
-                    raise Unprinted(f"{guards[0]['rule']}: the {name} row makes no Permitted of the caller on the scope "
-                                    f"`{guards[0]['scope']}` ahead of `where the caller is an agent`")
+                    raise Unprinted(f"{guards[0]['rule']}: the {name} row makes no Read Actor of the caller ahead of "
+                                    f"`where the caller is an agent`")
                 when = (gp["place"], guards[0]["arm"])
             if when and k.get("when") and k["when"]["call"] in seen and when[1] in seen[k["when"]["call"]]:
                 when = (when[0], ("refusal", when[1]))
@@ -2589,10 +2606,10 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                                                                  lx.atoms[atom].fields[key], ("input", key))})
         else:
             raise Unprinted(f"{k['rule']}: the check's form ({k['form']}) is not printed")
-    for g_ in guards:       # the calls the rule names are in the row, each made where the Permitted answered the arm
-        gp = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Permitted")
-                   and q["args"][1] == ("join", [("caller",), ("text", f":{g_['scope']}")])), None)
-        def under(q):       # made where the Permitted answered the arm, or where a read made only so answered a list holding one
+    for g_ in guards:       # the calls the rule names are in the row, each made where the Read Actor answered the actor type
+        gp = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Actor Identity", "Read Actor")
+                   and q["args"] == [("caller",)]), None)
+        def under(q):       # made where the Read Actor answered the actor type, or where a read made only so answered a list holding one
             w_ = q["when"]
             rd = next((x for x in row_moves if x["kind"] == "call" and w_ and x["place"] == w_[0]), None)
             return bool(gp and w_ and (w_ == (gp["place"], g_["arm"]) or (
@@ -2602,7 +2619,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                        and q["args"][1:] and q["args"][1][0] == "join" and q["args"][1][1][-1] == ("text", f":{standing}")
                        for q in row_moves):
                 raise Unprinted(f"{g_['rule']}: the {name} row makes no call of {atom}'s {action} of `{standing}` where "
-                                f"the Permitted of the caller on the scope `{g_['scope']}` answered {g_['arm']}")
+                                f"the Read Actor of the caller answered an actor of the actor type {g_['ty']}")
     def only_reads(v):
         if isinstance(v, tuple) and v and v[0] == "only" and isinstance(v[1], tuple) and v[1][0] == "answer":
             return {v[1][1]}
@@ -2657,14 +2674,14 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     for k_ in keepers:    # two Grants to the agent's keeper, made where a Read of the keeper's scope answers one or more grants
         why = f"{k_['rule']}: the {name} row"
         made = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("List", "Make List")), None)
-        who = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Permitted")
-                    and q["args"][0] == ("caller",) and q["args"][1:] == [("join", [("caller",), ("text", ":is-agent")])]), None)
+        who = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Actor Identity", "Read Actor")
+                    and q["args"] == [("caller",)]), None)
         read = next((q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Read")
-                     and who is not None and q.get("when") == (who["place"], "permitted")
+                     and who is not None and q.get("when") == (who["place"], ("actor type", "ai"))
                      and q["args"] == [("filter", [("actionScope", ("join", [("caller",), ("text", ":keeper")]))])]), None)
         if made is None or read is None:
-            raise Unprinted(f"{why} makes no Permissions' Permitted of the caller on the scope `is-agent` of the caller, and a "
-                            f"Permissions' Read of the scope `keeper` of the caller where it answers permitted")
+            raise Unprinted(f"{why} makes no Actor Identity's Read Actor of the caller, and a Permissions' Read of the scope "
+                            f"`keeper` of the caller where it answers an actor of the actor type ai")
         grants = [q for q in row_moves if q["kind"] == "call" and (q["atom"], q["action"]) == ("Permissions", "Grant")
                   and q.get("when") == (read["place"], ("holds one",))]
         want = [[("field", "subjectRef", ("only", ("answer", read["place"]))), ("join", [("answer", made["place"]), ("text", f":{sc}")])]
@@ -3284,6 +3301,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                 t = LA.prim("logic.and", t, LA.prim("logic.not", LA.prim(
                     "equality.equal", r("tagOf", r("valueOf", ans(k))), lit(camel_arm(code)))))
             return t
+        if kind == "field is":     # a field of the value a call answers is the text (App check 43, App check 83)
+            return r("same", r("field", lit(c[2]), ans(env["places"][c[1]])), r("text", lit(c[3])))      # the answer is the record
         if kind == "field is not":     # a field of the value a call answers is not the text (App answer 36, 37)
             return LA.prim("logic.not", r("same", r("field", lit(c[2]), r("valueOf", ans(env["places"][c[1]]))), r("text", lit(c[3]))))
         if kind == "record lacks":
@@ -3462,6 +3481,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         if arm == ("holds one",):
             test = LA.prim("ordering.gt", LA.prim("lists.length", r("items", ans(env["places"][q]))),
                            LA.int_lit(0))
+        elif arm[0] == "actor type":     # the actor the call answered carries the actor type the branch names (App check 74)
+            test = r("same", r("field", lit("actorType"), ans(env["places"][q])), r("text", lit(arm[1])))      # Read Actor answers the actor itself
         elif arm[0] == "not":         # the call it branches on answered another arm than the one named (`does not answer`)
             test = LA.prim("logic.not", LA.prim("equality.equal", r("tagOf", ans(env["places"][q])), lit(camel_arm(arm[1]))))
         elif arm[0] == "refusal":     # the call it branches on answered that refusal (it was made seeing it)
@@ -4806,7 +4827,7 @@ def tool_name(action: str) -> str:
 
 def connector_tools(text: str) -> list[dict]:
     """The Connector table's rows as tools; a stop, naming the row, where a row names no action of the Actions table,
-    where Term agent's actions and the rows are not the same set, where a row's inputs are not its action's, or where
+    where the actions Term human actions leaves out and the rows are not the same set, where a row's inputs are not its action's, or where
     a Description is blank."""
     sys.path.insert(0, str(HERE))
     import resolve as R
@@ -4845,15 +4866,16 @@ def connector_tools(text: str) -> list[dict]:
         if not r.get("Description", "").strip():
             raise SystemExit(f"stop: the Connector row {name!r} has a blank Description")
         tools.append({"name": tool_name(name), "action": name, "inputs": inputs, "description": r["Description"]})
-    t = re.search(r"^Term agent's actions: (.+?): ", text, re.M)
+    t = re.search(r"^Term human actions: (.+?): the actions that are a person's alone", text, re.M)
     if not t:
-        raise SystemExit("stop: the page has no Term agent's actions")
-    said = (R.name_list(t.group(1).replace(",", " ,").split(), actions)
-            or [x.strip() for x in re.split(r",(?: and)? | and ", t.group(1))])
+        raise SystemExit("stop: the page has no Term human actions")
+    humans = (R.name_list(t.group(1).replace(",", " ,").split(), actions)
+              or [x.strip() for x in re.split(r",(?: and)? | and ", t.group(1))])
+    said = [a for a in actions if a not in humans]      # the actions an agent may call: every action but the human actions
     if extra := [x["action"] for x in tools if x["action"] not in said]:
-        raise SystemExit(f"stop: the Connector row {extra[0]!r} names an action Term agent's actions does not name")
+        raise SystemExit(f"stop: the Connector row {extra[0]!r} names an action Term human actions names")
     if missing := [x for x in said if x not in {y["action"] for y in tools}]:
-        raise SystemExit(f"stop: Term agent's actions names {missing[0]!r}, and no row of the Connector table is its")
+        raise SystemExit(f"stop: {missing[0]!r} is no human action, and no row of the Connector table is its")
     return tools
 
 

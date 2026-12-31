@@ -44,9 +44,10 @@ const sweep = async () => {
 };
 const store = async (): Promise<Store> => { await sweep(); const s = await shared(TABLES); last = s; madeCount++; return s; };
 /** A session for a person, from Session's Issue as the sign-in row's follow-up gives it (its credential opaque). */
-const signIn = async (s: Store, who: string): Promise<string> => {
-  // the caller's actor first, Actor Identity's Mint Actor Id with the id `who`: the page checks it by Read Actor (Bonds Key 22)
-  await runApp(s, { ...deps(), id: () => who }, async (call) => call(ATOMS["Actor Identity"], "mintActorId", []), []);
+const signIn = async (s: Store, who: string, actorType?: string): Promise<string> => {
+  // the caller's actor first, Actor Identity's Mint Actor Id with the id `who` (and the actor type, none for a person: it
+  // mints a human): the page checks it by Read Actor (Bonds Key 22)
+  await runApp(s, { ...deps(), id: () => who }, async (call) => call(ATOMS["Actor Identity"], "mintActorId", actorType ? [actorType] : []), []);
   const out: any = await runApp(s, deps(), async (call) =>
     call(ATOMS.Session, "issue", [who, `cred-${who}`, "shared todo", null]), []);
   assert.equal(out.tag, "right");
@@ -451,23 +452,22 @@ test("the person and lists written before this build still read: no list Orderin
   assert.deepEqual(ok(await act(s, deps(), "read my lists", A.session, {})).map((x: any) => x.listId), [now, before]);
 });
 
-test("App answer 34 and App check 43: no session answers invalid not-known; an agent's call of another action is denied", async () => {
+test("App answer 34 and App check 43: no session answers invalid not-known; an agent's call of a human action is denied", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
   const out: any = await act(s, deps(), "make list", null, { name: "x" });
   assert.deepEqual(out.value, { tag: "invalid", value: { tag: "notKnown" } });
-  // an agent, marked by its grant on the scope `is-agent` of itself (Term agent), written through Permissions as make
-  // agent writes it; its session is one Session's Issue answers, as the connector opens one
+  // an agent, an actor of the actor type ai (Term agent), minted as make agent mints it; its session is one Session's
+  // Issue answers, as the connector opens one
   const agent = ok(await runApp(s, deps(), async (call) => {
-    const id = await call(ATOMS["Actor Identity"], "mintActorId", []);
+    const id = await call(ATOMS["Actor Identity"], "mintActorId", ["ai"]);
     await call(ATOMS.Profile, "create", [id, `${id}@agent.invalid`, "Claude"]);
-    await call(ATOMS.Permissions, "grant", [id, `${id}:is-agent`]);
     return id;
   }, []));
-  const bot = await signIn(s, agent);
+  const bot = await signIn(s, agent, "ai");
   assert.equal(ok(await act(s, deps(), "make list", bot, { name: "x" })).length > 0, true);   // an agent makes a list as a person does
   ok(await act(s, deps(), "read my lists", bot, {}));
   // an agent on a list takes a task and sets its emoji as anyone on the list does; set my place is no agent's action, so
-  // an agent reads in the app place (Term agent's actions, Term caller's place)
+  // an agent reads in the app place (Term human actions, Term caller's place)
   const l = ok(await act(s, deps(), "make list", A.session, { name: "Chores" }));
   const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "feed the dog" }));
   ok(await runApp(s, deps(), async (call) => { await call(ATOMS.Permissions, "grant", [agent, `${l}:member`]); return "ok"; }, []));
@@ -477,6 +477,21 @@ test("App answer 34 and App check 43: no session answers invalid not-known; an a
   assert.deepEqual([row.reaction.reactionName, row.reaction.setter], ["eyes", agent]);
   assert.equal(refused(await act(s, deps(), "set my place", bot, { "time zone": "Asia/Tokyo", "week start": "sunday" })), "denied");
   assert.equal(refused(await act(s, deps(), "set due date", bot, { "list id": l, "task id": t, "due day": "2026-12-12" })), "denied");
+  // an agent on a person's list edits a task and is refused as any member is: the gate is `author` (Term need permission)
+  assert.equal(refused(await act(s, deps(), "edit task", bot, { "list id": l, "task id": t, "new description": "feed the cat" })), "denied");
+  // an agent on its own list does what an author does, edits, dates, moves and deletes a task, and invites no one: invite is a
+  // human action (Term human actions), refused ahead of the gate the agent meets as the list's author (App check 43)
+  const mine = ok(await act(s, deps(), "make list", bot, { name: "mine" }));
+  const t2 = ok(await act(s, deps(), "add task", bot, { "list id": mine, description: "water the fern" }));
+  ok(await act(s, deps(), "edit task", bot, { "list id": mine, "task id": t2, "new description": "water the ferns" }));
+  ok(await act(s, deps(), "set due date", bot, { "list id": mine, "task id": t2, "due day": "2026-12-12" }));
+  ok(await act(s, deps(), "move task", bot, { "list id": mine, "task id": t2, place: 1 }));
+  assert.equal(refused(await act(s, deps(), "invite", bot, { "list id": mine, email: "cy@example.com" })), "denied");
+  ok(await act(s, deps(), "delete task", bot, { "list id": mine, "task id": t2 }));
+  // an actor's actor type is the one it was minted with: the agent's is ai, and a person's, signed up with none, is human
+  const typeOf = async (id: string) => ((await runApp(s, deps(), async (call) => call(ATOMS["Actor Identity"], "readActor", [id]), [])) as any).value.answer.actorType;
+  assert.equal(await typeOf(agent), "ai");
+  assert.equal(await typeOf(A.actor), "human");
 });
 
 test("each copy of a page in .grace/ has the sha256 its row in pins.tsv names (a pin moves with its copy)", async () => {
@@ -493,7 +508,7 @@ test("each copy of a page in .grace/ has the sha256 its row in pins.tsv names (a
   assert.ok(held >= 1, "the app page's copy is held");
 });
 
-test("the connector's tools are the agent's actions, as the page's Connector table names them (Term agent's actions)", async () => {
+test("the connector's tools are the actions an agent may call, as the page's Connector table names them (Term human actions)", async () => {
   const page = readFileSync(new URL("../.grace/shared-todo.idd", import.meta.url), "utf8");
   const table = page.split("\n## Connector")[1].split("\n## ")[0];
   const tools = [...table.matchAll(/^\| ([a-z][a-zA-Z ]+?) \| /gm)].map((m) => m[1]).filter((x) => x !== "Tool");
@@ -708,12 +723,12 @@ test("AI members (App check 74, 75; App permission 41, 42, 49, 50): an author ma
   assert.ok(bot);
   ok(await act(s, deps(), "take", bot, { "list id": l, "task id": t }));
   ok(await act(s, deps(), "complete", bot, { "list id": l, "task id": t }));
-  assert.equal(refused(await act(s, deps(), "rename list", bot, { "list id": l, name: "x" })), "denied");
+  assert.equal(refused(await act(s, deps(), "rename list", bot, { "list id": l, name: "x" })), "denied");   // a member of a person's list, not its author
   // an agent follows a person's rules: it makes a list and is its author; its keeper is author and member too
   const mk = ok(await act(s, deps(), "make list", bot, { name: "Claude's list" }));
   assert.ok(ok(await act(s, deps(), "read my lists", A.session, {})).some((x: any) => x.listId === mk));
   ok(await act(s, deps(), "rename list", A.session, { "list id": mk, name: "Mine now" }));
-  assert.equal(refused(await act(s, deps(), "rename list", bot, { "list id": mk, name: "Its own" })), "denied");   // rename list is no agent's action (Term agent's actions)
+  ok(await act(s, deps(), "rename list", bot, { "list id": mk, name: "Its own" }));   // rename list is an agent's action, and the list is its own (Term human actions)
   // remove agent takes it off the list; revoke agent key ends its sessions and the connector opens none
   ok(await act(s, deps(), "remove agent", A.session, { "list id": l, agent }));
   assert.equal(refused(await act(s, deps(), "read list", bot, { "list id": l })), "denied");
@@ -765,8 +780,8 @@ test("the connector (App permission 49 to 54): initialize, list the tools, call 
   assert.equal(done.result.isError, false);
   const row = tasksOf(await act(s, deps(), "read list", A.session, { "list id": l }))[0];
   assert.equal(row.state.tag, "done");
-  const bad: any = await (await post({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "rename_list", arguments: {} } })).json();
-  assert.equal(bad.error.code, -32602);
+  const bad: any = await (await post({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "invite", arguments: {} } })).json();
+  assert.equal(bad.error.code, -32602);       // invite is a human action (Term human actions): the connector lists no tool for it
 });
 
 // The page at 6b9fc534: who I act for, leave list, and the on end call of Delegation after every Credential's Revoke.
@@ -777,12 +792,12 @@ const agentOf = async (s: Store, A: { session: string }, name = "Claude") => {
   return { agent, bearer, session: (await openAgentSession(s, deps(), bearer)) as string };
 };
 
-test("who I act for (App check 77, 78, 79): an agent reads its keeper's shown name and email, and nothing else; a person is refused denied", async () => {
+test("who I act for (App check 83): an agent reads its keeper's shown name and email, and nothing else; a person is refused denied", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
   const bot = await agentOf(s, A);
   assert.deepEqual(ok(await act(s, deps(), "who I act for", bot.session, {})), { shownName: "Ann", email: "ann@example.com" });
-  assert.equal(refused(await act(s, deps(), "who I act for", A.session, {})), "denied");                    // App check 77
-  assert.ok(AGENTS_ACTIONS.has("who I act for"));                                                           // Term agent's actions
+  assert.equal(refused(await act(s, deps(), "who I act for", A.session, {})), "denied");                    // App check 83
+  assert.ok(AGENTS_ACTIONS.has("who I act for"));                                                           // every action but Term human actions
   // make list by an agent: the list touch of its keeper too, the keeper a second sequence key (Term list touch, App check 52)
   const mk = ok(await act(s, deps(), "make list", bot.session, { name: "Claude's list" }));
   const order = ok(await runApp(s, deps(), async (call) => call(ATOMS["list Ordering"], "readOrder", [A.actor]), []));
