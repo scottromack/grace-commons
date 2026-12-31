@@ -1751,6 +1751,7 @@ class Stand {{
   tasks = new Map<string, {{ list: string; id: string }}>();
   invs = new Map<string, {{ token: string; id: string }}>();
   agents = new Map<string, {{ keeper: string; actor: string; keys: string[] }}>();
+  named_ = new Map<string, string>();
   links = new Map<string, {{ token: string; actorId: string }}>();   // a person's mailed link, by `<name>|<kind>`
   held = new Map<string, string[]>();      // every session token the stand has had issued to a person, earliest first
   answered = new Map<string, string>();    // the session a call's own answer carried, by the person it signed in
@@ -1967,6 +1968,13 @@ class Stand {{
     const name = (id: string) => [...this.lists].find(([, l]) => l.id === id)?.[0] ?? id;
     return out.agents.map((a: any) => `${{a.displayName}} (${{a.keyActive ? "key" : "no key"}}, ${{a.listIds.length ? a.listIds.map(name).join(", ") : "no lists"}})`);
   }}
+  /** the actor type Actor Identity's Read Actor answers for a person or an agent of the run (Actor Identity Invariant 11.1) */
+  async actorTypeOf(name: string): Promise<string> {{
+    const actor = (this.agents.get(name) ?? this.people.get(name))!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Actor Identity"], "readActor", [actor]), []);
+    assert.equal(out.tag, "right");
+    return out.value.answer.actorType;
+  }}
   /** the clock reads the instant, in UTC */
   at(instant: string): void {{ this.clock = Date.parse(instant); }}
   async done(words: string, by?: string): Promise<void> {{
@@ -1994,7 +2002,12 @@ class Stand {{
     const agent = [...this.agents].find(([, a]) => a.actor === actor);
     if (agent) return agent[0];
     const name = [...this.people].find(([, p]) => p.actor === actor)![0];
-    return this.deleted.has(name) ? "a former member" : name;
+    return this.deleted.has(name) ? "a former member" : this.named_.get(name) ?? name;
+  }}
+  /** a person's user name set to the words, which may hold a comma and `for` (Term shown name: the words are the name) */
+  async named(name: string, words: string): Promise<void> {{
+    this.ok(await act(this.s, this.deps(), "set user name", await this.session(name), {{ "user name": words }}));
+    this.named_.set(name, words);
   }}
   /** the tasks of a read list's answer: each with its place, its words, its note and who checked it off, whose shown name
    *  is the person's own, and a pending task carries none */
@@ -2045,7 +2058,14 @@ class Stand {{
   async peopleOf(list: string): Promise<string[]> {{
     const l = this.lists.get(list)!;
     const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), {{ "list id": l.id }}));
-    return out.persons.map((p: any) => {{ assert.equal(p.shownName, this.who(p.actorId)); return p.shownName; }});
+    return out.persons.map((p: any) => {{
+      // a person has no agent's parts beside the shown name, and an agent its own name and its keeper's (Term shown name)
+      const agent = [...this.agents].find(([, a]) => a.actor === p.actorId);
+      assert.equal(p.shownName, this.shown(p.actorId));
+      assert.equal(p.agentName, agent ? agent[0] : undefined);
+      assert.equal(p.keeperShownName, agent ? this.who(this.people.get(agent[1].keeper)!.actor) : undefined);
+      return agent ? agent[0] : p.shownName;
+    }});
   }}
   async listsOf(person: string): Promise<string[]> {{
     return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {{}})));
@@ -2210,6 +2230,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.joins({js(m[1])}, {js(m[2])});")
         elif m := re.fullmatch(r"(\w+) is signed in", fact):
             body.append(f"  await w.person({js(m[1])});")
+        elif m := re.fullmatch(r'(\w+) is named ("[^"]*")', fact):
+            body.append(f"  await w.named({js(m[1])}, {js(json.loads(m[2]))});")
         elif m := re.fullmatch(r"(\w+) is done(?: by (\w+))?", fact):
             body.append(f"  await w.done({js(m[1])}{', ' + js(m[2]) if m[2] else ''});")
         elif m := re.fullmatch(r"(\w+) is deleted", fact):
@@ -2450,7 +2472,7 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
         elif m3 := re.fullmatch(r"(\w+)'s (\w+) claims read: (.+)", fact):
             body.append(f"  assert.deepEqual(await w.claimsOf({js(m3[1])}, {js(m3[2])}), {js([] if m3[3] == 'none' else split_top(m3[3]))});")
         elif m3 := re.fullmatch(r"(\w+)'s people read: (.+)", fact):
-            body.append(f"  assert.deepEqual(await w.peopleOf({js(m3[1])}), {js(split_top(m3[2]))});")
+            body.append(f"  assert.deepEqual(await w.peopleOf({js(m3[1])}), {js([x[1:-1] if len(x) > 1 and x[0] == x[-1] == '"' else x for x in split_top(m3[2])])});")
         elif m3 := re.fullmatch(r"a (sign-up link|reset link) was mailed to ([\w.@-]+)", fact):
             body.append(f"  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [[{js(m3[1])}, {js(m3[2])}]]);")
         elif fact == "no mail was sent":
@@ -2473,6 +2495,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.deletionRecordStands({js(m3[1])});")
         elif m3 := re.fullmatch(r"(\w+) holds (\d+) (\w+) credentials?", fact):
             body.append(f"  assert.equal(await w.credentials({js(m3[1])}, {js(m3[3])}), {m3[2]});")
+        elif m3 := re.fullmatch(r"(\w+)'s actor type reads (human|ai)", fact):
+            body.append(f"  assert.equal(await w.actorTypeOf({js(m3[1])}), {js(m3[2])});")
         elif m3 := re.fullmatch(r"(\w+)'s agents read: (.+)", fact):
             body.append(f"  assert.deepEqual(await w.agentsOf({js(m3[1])}), {js([] if m3[2] == 'none' else split_top(m3[2]))});")
         elif m3 := re.fullmatch(r"(\w+)'s (key|first key) opens (a session|no session)", fact):

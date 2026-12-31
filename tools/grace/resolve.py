@@ -2722,6 +2722,11 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     # (`where that answers found,`, Shared Todo's sign in with a provider: `that` is the call the words before it name last)
     clauses = [(m.start(), None, m.group(1)) for m in re.finditer(rf"\bwhere (?:it|that) answers {arm_w},", row)
                if not row[:m.start()].rstrip().endswith("or,")]
+    # a branch on a field of the answer, the actor type an actor carries (Shared Todo's make list: `where it answers an
+    # actor of the actor type ai,`): the branch word is `of the actor type ai`, which the step reads against the call's
+    # answer (lower_app.py branch_test) and tests as the field's value
+    clauses += [(m.start(), None, f"of the {m.group(1)} {m.group(2)}")
+                for m in re.finditer(r"\bwhere (?:it|that) answers an? [a-z]+ of the ([a-z ]+?) (ai|human),", row)]
     names = sorted({c.action for c in calls}, key=len, reverse=True)
     if names:
         for m in re.finditer(rf"\bwhere (?:[A-Za-z]+'s? )?({'|'.join(re.escape(n) for n in names)})(?: of [^,;()]*?)? "

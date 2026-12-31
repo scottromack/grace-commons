@@ -223,11 +223,14 @@ class ConnectorTest(unittest.TestCase):
         self.assertEqual(self.stop(self.in_table("\n| take | list id, task id |", "\n| grab | list id, task id |")),
                          "stop: the Connector row 'grab' names no action of the Actions table")
 
-    def test_rows_and_term_agents_actions_not_the_same_set_stop(self):
-        self.assertEqual(self.stop(self.text.replace("reopen task, set reaction,", "reopen task, rename list, set reaction,", 1)),
-                         "stop: Term agent's actions names 'rename list', and no row of the Connector table is its")
-        self.assertEqual(self.stop(self.text.replace("reopen task, set reaction,", "set reaction,", 1)),
-                         "stop: the Connector row 'reopen task' names an action Term agent's actions does not name")
+    def test_rows_and_the_actions_but_the_human_actions_not_the_same_set_stop(self):
+        import re
+        head, sec = self.text.split("\n## Connector\n", 1)
+        row = re.search(r"^\| take \| list id, task id \|.*\n", sec, re.M).group(0)
+        self.assertEqual(self.stop(head + "\n## Connector\n" + sec.replace(row, "", 1)),
+                         "stop: 'take' is no human action, and no row of the Connector table is its")
+        self.assertEqual(self.stop(self.in_table(row, row + "| invite | list id, email | the invitation | Invite a person. |\n")),
+                         "stop: the Connector row 'invite' names an action Term human actions names")
 
     def test_a_row_whose_inputs_are_not_its_actions_stops(self):
         self.assertEqual(self.stop(self.in_table("\n| drop | list id, task id |", "\n| drop | task id, list id |")),

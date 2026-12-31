@@ -79,7 +79,7 @@ Exposes:
   openAgentSession(store, deps, bearer key), openTokenSession(store, deps, access token): the connector's session for a bearer key (App permission 49) and for an access token (Term access token), each one action of the deployment in one transaction; the session's token digest, undefined where the key or token does not verify, `{ failure }` for not-known (App permission 71) and for a state the database could not answer (App permission 81)
   provider(options), signInRouter(options), relayAnswer(c, app), ANSWER_PATH, resourceMetadata(origin) (./oauth.ts): the SDK's OAuthServerProvider over the store, @hono/mcp's mcpAuthRouter with it at the application root, and the person's answer relayed to the module's POST /authorize as JSON
   mountConnector(app, store, deps, origin), connector(store, deps, request, origin) (./connector.ts): /mcp behind @hono/mcp's bearerAuth, whose verifyToken opens the session for a bearer key or an access token
-  AGENTS_ACTIONS: Term agent's actions, the connector's tools as the page's Connector table names them (take and drop among them, and who I act for)
+  AGENTS_ACTIONS: every action but Term human actions, the connector's tools as the page's Connector table names them (take and drop among them, and who I act for)
   deploymentAction(store, deps, body): the deployment's own calls, one action of the deployment and no action of the app, in one transaction through the runner, each atom named as the page names it and each call's on end calls following (App permission 10, App permission 87, App permission 89; Term access token)
 
 Must:

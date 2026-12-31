@@ -264,7 +264,7 @@ Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
   | Rule_PRun (Run_RNoWriteIf x) => keeps_nowrite cx (rNoWriteIfArgs_a x) (holds cx (rNoWriteIfArgs_cond x)) o
   | Rule_PChk _ => true    (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller): the check's, no call runs it *)
   | Rule_PHst _ => true    (* a rule said of a history (Invariants): list_history.v's, no single call runs it *)
-  | Rule_PHist _ => true   (* a rule said of a history *)
+  | Rule_PHist _ => true   (* a rule said of a history: history_meaning.v's `mean_hist` gives each of its ten forms its meaning, one clause for each constructor of the tree's `Hist`, and no call runs it *)
   end.
 
 (* The lines that no one rule says: the order of the refuses line and what is written. *)

@@ -10,10 +10,10 @@ export const plans: Record<string, Plan> = {
   attest: {"inputs": ["actionRef", "actorRef", "credential"], "reads": [], "seam": ["credentialCheck", "proof", "registryAnswer", "revocationStatusRevokedFrom"]},
   verify: {"inputs": ["attestationId"], "reads": [{"name": "r1", "kind": "key", "where": [{"field": "attestationId", "from": {"input": "attestationId"}}]}], "seam": ["proofCheck", "registryAnswer"]},
   read: {"inputs": [], "reads": [{"name": "r1", "kind": "set", "where": []}]},
-  mintActorId: {"inputs": [], "reads": []},
+  mintActorId: {"inputs": ["actorType"], "reads": []},
   readActor: {"inputs": ["actorId"], "reads": [{"name": "r1", "kind": "key", "where": [{"field": "actorId", "from": {"input": "actorId"}}], "table": "actor"}]},
   readAttestation: {"inputs": ["attestationId"], "reads": [{"name": "r1", "kind": "key", "where": [{"field": "attestationId", "from": {"input": "attestationId"}}]}]},
 };
 
 // the atom's other tables, by the tag the generated Write gives a row of each (runner.ts, Atom.tables)
-export const tables: Record<string, Table & { read: { records: string } }> = {"actor": {"name": "actors", "record": "actor", "key": "actorId", "columns": [{"field": "actorId", "column": "_id", "kind": "text"}], "read": {"records": "actors"}}};
+export const tables: Record<string, Table & { read: { records: string } }> = {"actor": {"name": "actors", "record": "actor", "key": "actorId", "columns": [{"field": "actorId", "column": "_id", "kind": "text"}, {"field": "actorType", "column": "actor_type", "kind": "text"}], "read": {"records": "actors"}}};

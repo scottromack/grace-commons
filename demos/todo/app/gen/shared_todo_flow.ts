@@ -17,15 +17,15 @@ export const flows = {
     "action": "Make List"
    },
    {
-    "atom": "Permissions",
-    "action": "Permitted"
+    "atom": "Actor Identity",
+    "action": "Read Actor"
    },
    {
     "atom": "Permissions",
     "action": "Read",
     "when": {
      "call": 1,
-     "answers": "permitted"
+     "answers": "of the actor type ai"
     }
    },
    {
@@ -2782,7 +2782,8 @@ export const flows = {
         "atom": "Profile",
         "action": "Read Profile"
        }
-      ]
+      ],
+      "agent parts": true
      },
      {
       "mark": "author",
@@ -2881,15 +2882,7 @@ export const flows = {
  "who I act for": {
   "session": true,
   "inputs": [],
-  "gate": {
-   "rule": "Term need permission",
-   "standing": "is-agent",
-   "on": "caller",
-   "asks": [
-    "Permissions",
-    "Permitted"
-   ]
-  },
+  "gate": null,
   "checks": [],
   "calls": [
    {
@@ -3115,10 +3108,6 @@ export const flows = {
    {
     "atom": "Profile",
     "action": "Create"
-   },
-   {
-    "atom": "Permissions",
-    "action": "Grant"
    },
    {
     "atom": "Permissions",

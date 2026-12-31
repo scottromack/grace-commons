@@ -1077,8 +1077,7 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         self.assertEqual(self.p.report["gates left out"], [
             f"Term need permission, `{s}` of {a}: a scope over an actor id; the model's grants are on lists"
             for a, s in (("add agent", "<agent>:keeper"), ("remove agent", "<agent>:keeper"),
-                         ("issue agent key", "<agent>:keeper"), ("revoke agent key", "<agent>:keeper"),
-                         ("who I act for", "<caller>:is-agent"))])
+                         ("issue agent key", "<agent>:keeper"), ("revoke agent key", "<agent>:keeper"))])
 
     def test_each_plant_breaks_its_line(self):
         self.assertEqual(len(self.plants), 9)

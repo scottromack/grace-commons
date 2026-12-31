@@ -5,7 +5,7 @@
 Spec: The deploy of the to-do app, one command
 
 Purpose:
-  Since Credential's redraw a deploy on a store with people in it is five steps in one order: stop the app, reach its database, carry the credentials (once as a dry run), place the lists, deploy. In the wrong order the new build refuses to start. This is those steps as one script that stops at the first thing that is not as it should be, and says what it did and what it did not.
+  Since Credential's redraw a deploy on a store with people in it is five steps in one order: stop the app, reach its database, carry the credentials and the actor types (once as a dry run), place the lists, deploy. In the wrong order the new build refuses to start. This is those steps as one script that stops at the first thing that is not as it should be, and says what it did and what it did not.
 
 Owns:
   ./deploy.sh
@@ -21,6 +21,7 @@ References:
   ./fly.toml
   ./fly.staging.toml
   ./app/migrate-credentials.sdd
+  ./app/migrate-actor-types.sdd
   ./app/place-lists.sdd
   ./store/xtdb.sdd
 
@@ -29,7 +30,7 @@ Must:
   Change nothing before the tree is clean and is main as pushed, `fly` answers who is signed in, and its own word is typed back; print the commit and what will be done first.
   Open `fly proxy` to the database before the app is stopped, read the volume as assets/live-disk-watch.py reads it (`df -k /var/lib/xtdb` through `fly ssh console`) and stop at 80% used, and write and erase a row through the app's own declare of a table; a stop here leaves nothing changed.
   Stop each machine of the app and turn its autostart off without starting it, so that Fly's proxy does not start a stopped machine on a request (Fly's Proxy autostart reference, https://fly.io/docs/reference/fly-proxy-autostop-autostart/: with a service's autostart false the proxy starts no machine; `fly machine update --autostart=false --skip-start`), and read the machines again until every one is stopped with autostart off; fly deploy sets autostart back from the toml's auto_start_machines, and the script reads that too and stops, saying the command, where it is still off.
-  Run app/migrate-credentials.ts and then app/place-lists.ts, each as a dry run and then for real, each with a copy file of its own in a new folder `~/grace-todo-copies/<app>-<UTC time>/` made with umask 077 (the credential copies hold password hashes), outside every repository, and say where the folder is; delete nothing.
+  Run app/migrate-credentials.ts, app/migrate-actor-types.ts (each as a dry run, both dry runs ahead of the first real one) and then app/place-lists.ts, each as a dry run and then for real, each with a copy file of its own in a new folder `~/grace-todo-copies/<app>-<UTC time>/` made with umask 077 (the credential copies hold password hashes), outside every repository, and say where the folder is; delete nothing.
   Deploy with `fly deploy -c <toml> --ha=false --remote-only`, then read the app's own address (APP_ORIGIN of the toml) until it answers 200, for at most 3 minutes.
   Close `fly proxy` on every way out.
   On a stop after the machines were stopped, say in plain words what was done and what was not, and what to do: before the credentials are carried the old build works and the command that starts it is said; after they are carried a person cannot sign in on the old build (e2e/deploy.spec.ts signs in on it before the carry and not after), so the script says to put right what stopped it and run again, which changes nothing before the deploy on a store already carried.
@@ -41,6 +42,7 @@ Must not:
 
 Depends on:
   ./app/migrate-credentials.ts
+  ./app/migrate-actor-types.ts
   ./app/place-lists.ts
   ./store/xtdb.ts
   ./fly.toml

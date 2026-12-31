@@ -13,6 +13,7 @@ import { XtdbStore } from "../store/xtdb.js";
 import type { Deps } from "../store/runner.js";
 import { act, ATOMS, TABLES } from "../app/app.js";
 import { lackingPresentedId } from "../app/migrate-credentials.js";
+import { lackingActorType } from "../app/migrate-actor-types.js";
 import { deploymentFails, type Mail } from "../app/host.js";
 import { rt } from "../runtime/runtime.js";
 import { mailer } from "../app/mail.js";
@@ -40,6 +41,16 @@ if (lacking.length) {
     + "  bash deploy.sh staging   (or: bash deploy.sh live)\n"
     + "or by hand, copy first:\n"
     + "  GRACE_STORE=xtdb npx tsx app/migrate-credentials.ts --copy <file> [--dry-run]");
+  process.exit(1);
+}
+// Actor Identity keeps the actor type of each actor (human or ai), and the app tells an agent by it: a store that holds an
+// actor from the build before, with no actor type, is carried first (app/migrate-actor-types.ts), so no agent is read as a person
+const untyped = await lackingActorType(store, ATOMS["Actor Identity"].tables!.actor);
+if (untyped.length) {
+  console.error(`${untyped.length} actor(s) in this store hold no actor type (written by the build before); carry them first. On a deployed app, run from demos/todo:\n`
+    + "  bash deploy.sh staging   (or: bash deploy.sh live)\n"
+    + "or by hand, copy first:\n"
+    + "  GRACE_STORE=xtdb npx tsx app/migrate-actor-types.ts --copy <file> [--dry-run]");
   process.exit(1);
 }
 const port = Number(process.env.PORT ?? 3000);

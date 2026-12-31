@@ -4,7 +4,8 @@ undo, from the app's page alone`; Scott, 2026-12-30 1:35 PM Central: a list his 
 could delete, was "100% useless").
 
 A report, never a gate: it exits 0 whatever it names. It reads an app page's lines and nothing else (no run, no
-model). For each Term the page names `<kind>'s actions: a, b and c: ...` (Term agent's actions is the one today), it
+model). For each Term the page names `<kind>'s actions: a, b and c: ...`, and for Term human actions (the agent's set is every
+action but those, Shared Todo's page since the unit `app: Shared Todo reads actor type, and the is-agent grant goes`), it
 finds each action of the set that the page's paragraph `What undoes a write` gives an undo, and names those whose
 undo is not in the set. An action the paragraph says no undo is owed for (irreversible, final, undone by no
 action), and one it says nothing of (a read), is not named.
@@ -84,6 +85,11 @@ def sets(lines, names):
         if m:
             head = re.split(r": ", m.group(2), maxsplit=1)[0]
             out.append((m.group(1), i, name_list(head, names)))
+        m = re.match(r"Term human actions: (.*)", ln)
+        if m:      # the actions a person alone calls (Shared Todo): the agent's set is every other action of the table
+            head = re.split(r": ", m.group(1), maxsplit=1)[0]
+            humans = set(name_list(head, names))
+            out.append(("agent", i, [a for a in names if a not in humans]))
     return out
 
 

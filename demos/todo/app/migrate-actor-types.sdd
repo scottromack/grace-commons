@@ -1,0 +1,49 @@
+# The migration of the actors a store holds to the actor type they carry (unit `app: Shared Todo reads actor type, and the
+# is-agent grant goes`). AI-built and counted in ../CORNERS.md.
+
+# How it runs on Fly (once, by the operator, not by any test or build): `cd demos/todo && bash deploy.sh staging` and then
+# `bash deploy.sh live`. The script stops `grace-todo`, reaches `grace-todo-xtdb` by `fly proxy`, runs this with --dry-run and a
+# copy file and then with a new copy file, beside the carry of the credentials it has, and deploys the rebuilt build (deploy.sdd).
+# The copy files stay with the operator, in ~/grace-todo-copies/.
+
+Spec: Actor Identity's actors carried to the actor type they carry (migration)
+
+Purpose:
+  Actor Identity keeps the actor type of each actor, `human` or `ai` (Mint Actor Id's optional actor type, Read Actor, Invariant 11.1), and the app tells an AI by it (Term agent of the Shared Todo page); the build before kept the actor id alone and told an agent by a grant of Permissions' on the scope `is-agent` of its own actor id. This carries each actor that holds no actor type to the form the rebuilt Actor Identity reads, copy first, in one commit, and ends those grants.
+
+Owns:
+  ./migrate-actor-types.ts
+  ./migrate-actor-types.test.ts
+
+Can modify:
+  ./migrate-actor-types.ts
+  ./migrate-actor-types.test.ts
+
+References:
+  ../../../library/atoms/actor-identity.idd
+  ../../../library/atoms/permissions.idd
+  ../../../library/apps/shared-todo/index.md
+  ../../../library/execution-contract.md
+  ../store/store.sdd
+  ./app.sdd
+  ./migrate-credentials.sdd
+
+Must:
+  Read every actor and every grant at one snapshot (Execution Contract Database 2), and write the copy (every actor it will change and every grant it will end, each with its key and version, to a file that does not exist yet) before any write to the store.
+  Refuse to write the store with no copy file named; with --dry-run, read, copy where a file is named, report, and write nothing to the store.
+  Give an actor the actor type `ai` where a grant on the scope `is-agent` of its actor id stands, active or revoked, and `human` to every other actor that holds no actor type; leave an actor that holds one as it is.
+  End each active grant on a scope `is-agent` by Permissions' own Revoke, its on end calls following, in the same commit (Permissions deletes no grant, Invariant 10.1: the grant stays, revoked).
+  Carry every actor and end every grant in one commit, all or none (Execution Contract Database 1), with one version check per record changed, so a write that comes between the read and the commit answers Conflict and nothing is carried.
+  Read back after the commit: no actor holds no actor type, and no grant on a scope `is-agent` stands active.
+  Write nothing on a second run: every actor already carries a type, and no grant on the scope stands active.
+  Run against no live store from a test: the tests use the store GRACE_STORE names (memory by default) and a fixture of actors of the form before.
+
+Depends on:
+  ../store/store.ts
+  ./app.ts
+
+Exposes:
+  migrateActorTypes(store, table, grants, { copy, dryRun }): the migration, answering the actors read, carried (ai and human), the grants ended, those already carried, and the commit's position
+  lackingActorType(store, table): the actors that hold no actor type, which screen/serve.ts refuses to start on, printing the command
+  oldTable(table): the table as the build before declared it
+  the command line: `npx tsx app/migrate-actor-types.ts --copy <file> [--dry-run]`, on the store GRACE_STORE names, as screen/serve.ts opens it

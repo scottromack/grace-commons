@@ -14,14 +14,14 @@ audience: common
 
 ## What it is
 
-Actor Identity answers one question: "who authorized this action, and can you prove it?" It works through attestations — immutable records that tie a specific person or system to a specific action by way of a proof. A proof is a tamper-resistant artifact, computed from the actor's private credential, that anyone can later check without needing the credential itself. Creating an attestation consumes the credential to produce the proof and then throws the credential away; only the proof is kept. Checking one is purely read-only. Given an attestation's identifier, the system re-checks the stored proof against the recorded action and actor, using only public information about the actor. The guarantee is non-repudiation. If the check passes, the named actor really did authorize the named action and cannot credibly deny it — short of claiming their credential was stolen. This is the mechanism behind supervisor sign-off on large wire transfers, doctors' electronic prescriptions for controlled drugs, chip-and-PIN (personal identification number) card payments, legally binding e-signatures, and signed code commits in regulated software. Attest when the action happens, verify at audit time, and the answer is provable. It also mints the actor id, the one value naming a party who acts, and keeps one actor record for each actor id it mints; it holds nothing else about the actor, whose public material, credential and lifecycle are left to others.
+Actor Identity answers one question: "who authorized this action, and can you prove it?" It works through attestations — immutable records that tie a specific person or system to a specific action by way of a proof, a tamper-resistant artifact computed from the actor's private credential that anyone can later check without needing the credential itself. Creating an attestation consumes the credential at the seam to produce the proof, and the credential is then thrown away, keeping only the proof; checking one is purely read-only: given an attestation's identifier, the system re-checks the stored proof against the recorded action and actor, using only public information about the actor and the credential. The guarantee is non-repudiation: if the check passes, the named actor really did authorize the named action and cannot credibly deny it — short of claiming their credential was stolen. This is the mechanism behind supervisor sign-off on large wire transfers, doctors' electronic prescriptions for controlled drugs, chip-and-PIN (personal identification number) card payments, legally binding e-signatures, and signed code commits in regulated software: attest when the action happens, verify at audit time, and the answer is provable from the record, the registry's public material and, where the credential mechanism rests on a live revocation service, the revocation status that service answers. It also mints the actor id, the value naming a party who acts, and keeps one actor record for each actor id it mints, holding the actor id and the actor type and nothing else about the actor, whose public material, credential and lifecycle are left to others.
 
 *Also known as: a signed attestation, a non-repudiation record, an authorization proof, an audit attribution.*
 
 <details markdown="block">
 <summary>WHY</summary>
 
-A regulated action has to answer one question provably: *who authorized this?* A logged actor field answers it procedurally — it is the system's word about the past, written by the party under audit. A proof answers it structurally: the actor's own credential produced an artifact that binds that actor to that action, and anyone holding the record and the registry's public material can check it. This atom is that binding and nothing else. It does not authenticate the actor, does not decide whether the actor was permitted, does not manage the credential, and does not know what the action is; it records that this actor attested to this action at this time, in a form a verifier can re-check later. The contract it clears is non-repudiation, and it is conditional by construction — on the credential not being compromised, which is a fact the records cannot carry and a composing pattern must reinterpret.
+A regulated action has to answer one question provably: *who authorized this?* A logged actor field answers it procedurally — it is the system's word about the past, written by the party under audit. A proof answers it structurally: the actor's own credential produced an artifact that binds that actor to that action, and anyone holding the record and the registry's public material can check it. This atom is that binding, with the actors it names, and nothing else. It does not authenticate the actor beyond answering the credential check the seam injects, does not decide whether the actor was permitted, does not manage the credential, and does not know what the action is; it records that this actor attested to this action at this time, in a form a verifier can re-check later. The contract it clears is non-repudiation, and it is conditional by construction — on the credential not being compromised, which is a fact the records cannot carry and a composing pattern must reinterpret.
 
 </details>
 
@@ -47,8 +47,6 @@ Identity 8: The atom MUST NOT identify an attestation by attestation instant.
 Deleted: Identity 9. Invariant 5.1 owns it.
 ```
 
-NOTE: watch the allocation ban (Identity 3).
-
 Term action reference: the opaque reference naming what was attested — an [Action Reference].
 
 Term action content: what the action an action reference names says or carries.
@@ -59,7 +57,7 @@ Kind:       Field
 Field of:   Attestation
 Projection: action_ref
 
-Term actor reference: the actor id naming who attested — an [Actor Reference].
+Term actor reference: the actor id naming who attested, the id of an actor the atom minted — an [Actor Reference].
 
 #### Actor Reference
 
@@ -161,7 +159,7 @@ Projection: ai
 
 Term actor types: human | ai.
 
-Term default actor type: human — the actor type an admitted [Mint Actor Id] records where the call supplies none.
+Term default actor type: human — the actor type an admitted [Mint Actor Id] records where the call supplies none, a blank one included.
 
 ```
 State 8: EVERY actor MUST carry actor id AND actor type.
@@ -176,7 +174,7 @@ Deleted: Operation 34. Execution Contract Read 1 owns it.
 Deleted: Operation 35. Execution Contract Refusal 1 owns it.
 ```
 
-Term registry answer: material | unknown-actor | unreachable — what the actor registry gives [Attest] or a verifier for an actor reference, the reference in the canonical form Execution Contract Logic confinement 13 gives it.
+Term registry answer: material | unknown-actor | unreachable — what the actor registry gives [Attest] or a verifier for an actor reference, the reference in the canonical form Execution Contract Logic confinement 13 gives it; unknown-actor is the registry holding no material for the actor reference, an actor reference no actor carries included (Capability requirement 12).
 
 Term registry view: the registry answer for an actor reference and the public material the answer carries, taken together; a rotation, an outage or a removal from the registry changes the registry view.
 
@@ -184,7 +182,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the attestation records |
 |---|---|---|---|
-| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4, Execution Contract Read 9) |
 
 #### Registry Unavailable
 
@@ -226,7 +224,7 @@ Operation 1: [Attest] MUST record the proof the deployment supplies at the seam.
 Operation 2: [Attest] MUST record EXACTLY ONE attestation per admitted attest.
 Operation 3: [Attest] MUST stamp attestation instant from the injected now.
 Operation 4: [Attest] MUST answer attestation id.
-Operation 5: [Attest] MUST consume the credential.
+Deleted: Operation 5. State 4, State 4a and State 4b own it.
 Operation 6: IF action reference EQUALS blank THEN [Attest] MUST answer invalid-request.
 Operation 7: IF actor reference EQUALS blank THEN [Attest] MUST answer invalid-request.
 Operation 8: IF the credential EQUALS blank THEN [Attest] MUST answer invalid-request.
@@ -274,12 +272,12 @@ The case space, and the rule that owns each case:
 | [Attest] | blank action reference, actor reference or credential, or a string input over the string cap | [Invalid Request] | none (Operation 6 through 8, Operation 37, Execution Contract Input 2) |
 | [Attest] | registry unreachable | [Registry Unavailable] | none (Operation 33) |
 | [Attest] | registry answers material, an era it carries holds now, the credential mechanism supplies no credential check or no proof, a live revocation service the mechanism rests on being down included, or the credential does not fail while a revocation status says it is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 40) |
-| [Attest] | registry holds no material for the actor | [Invalid Credential] | none (Operation 31) |
+| [Attest] | registry holds no material for the actor, an actor reference no actor carries included (Capability requirement 12) | [Invalid Credential] | none (Operation 31) |
 | [Attest] | credential fails against the actor's current material, or registry answers material and no era it carries holds now | [Invalid Credential] | none (Operation 9) |
 | [Attest] | a revocation status names the credential revoked | [Invalid Credential] | none (Operation 36) |
-| [Attest] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| [Attest] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4, Execution Contract Read 9) |
 
-Where two [Attest] cases hold at once, the refusal listed first on [Attest]'s refuses line answers (Execution Contract Refusal 1).
+Where two [Attest] cases hold at once, the refusal listed first on [Attest]'s refuses line answers (Execution Contract Refusal 1): a revocation status naming the credential revoked beside a credential check of unavailable answers [Mechanism Unavailable] (Operation 36, Operation 40), where [Verify] answers [Proof Invalid] for the same two by Term proof check.
 
 #### Invalid Request
 
@@ -333,7 +331,7 @@ The case space, and the rule that owns each case:
 | [Verify] | no attestation under that id | [Not Known] | none — the call reads (Operation 15, Operation 20) |
 | [Verify] | attestation found, registry holds no material for the actor | [Actor Unknown In Registry] | none (Operation 16) |
 | [Verify] | attestation found, registry unreachable | [Registry Unavailable] | none (Operation 17) |
-| [Verify] | attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 41) |
+| [Verify] | attestation found, material in hand, no revocation status naming the credential revoked as of attestation instant, and the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 41) |
 | [Verify] | attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant | [Proof Invalid] | none (Operation 18) |
 | [Verify] | attestation found, material in hand, proof holds, no revocation status names the credential revoked as of attestation instant or says it is revoked with no effective instant, and no live revocation service the mechanism rests on is down | [Verified] | none (Operation 19, Operation 32) |
 | [Verify] | attestation found, a cached verification result stands for the attestation id, the registry view and the credential mechanism | the cached answer | none (Verification caching 5) |
@@ -402,8 +400,6 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the attestation records |
 |---|---|---|---|
 | [Read] | any call | every attestation, with its stored fields | none (Operation 27 through 29) |
-| [Read Actor] | an actor carries the actor id | the actor's actor id and actor type | none (Operation 47, Operation 48) |
-| [Read Actor] | no actor exists for the actor id | [Not Known] | none — the call reads (Operation 46, Operation 48) |
 
 ### Mint Actor Id
 
@@ -429,7 +425,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Mint Actor Id] | an actor type supplied that is neither human nor ai | [Invalid Request] | none (Operation 52) |
 | [Mint Actor Id] | database accepts | the new [Actor Id] | one actor lands, carrying the actor id and the actor type, the one supplied or, where the call supplies none, human (Identity 11, Operation 43, Operation 44, Operation 53, Operation 54, State 8) |
-| [Mint Actor Id] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| [Mint Actor Id] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4, Execution Contract Read 9) |
 
 - `mint_actor_id()` — answers an actor id, say `act-7`: one actor stands, a human, and `act-7` names that party wherever a record names the party.
 - `mint_actor_id(actor_type: "ai")` — answers an actor id, say `act-8`: one actor stands, an artificial intelligence, and the actor type is kept as it was minted.
@@ -446,10 +442,17 @@ read_actor(actor_id)
 ```
 
 ```
-Operation 46: IF no actor EXISTS for the actor id THEN [Read Actor] MUST answer not-known.
+Operation 46: IF no actor EXISTS for the actor id THEN [Read Actor] MUST answer not-known, a blank or malformed actor id included (Execution Contract Query 5).
 Operation 47: [Read Actor] MUST answer the actor's actor id AND the actor's actor type.
 Operation 48: [Read Actor] MUST NOT write.
 ```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the attestation records |
+|---|---|---|---|
+| [Read Actor] | an actor carries the actor id | the actor's actor id and actor type | none (Operation 47, Operation 48) |
+| [Read Actor] | no actor exists for the actor id, a blank or malformed one included, the actor id compared as the seam carried it (Execution Contract Logic confinement 22) | [Not Known] | none — the call reads (Operation 46, Operation 48) |
 
 ### Read Attestation
 
@@ -487,11 +490,6 @@ The case space, and the rule that owns each case:
   Invariant 3.1: IF the current material at attestation instant IS IN the public material THEN a recorded proof MUST verify against the recorded actor reference under the current material at attestation instant.
   Invariant 3.2: A proof produced by another actor MUST NOT verify against the attestation.
   ```
-- **Invariant 4 — Id stability.**
-  ```
-  Deleted: Invariant 4.1. State 3 and Operation 4 own it.
-  Deleted: Invariant 4.2. Invariant 1.1 owns it.
-  ```
 - **Invariant 5 — No id reuse.**
   ```
   Invariant 5.1: Two attestations MUST NOT share an attestation id.
@@ -504,6 +502,10 @@ The case space, and the rule that owns each case:
   ```
   Invariant 11.1: The actor type of a recorded actor MUST NOT change.
   ```
+- **Invariant 12 — Attested actor.**
+  ```
+  Invariant 12.1: EVERY attestation MUST carry the actor id of an actor.
+  ```
 - **Invariant 7 — Verification consistency under fixed registry state.**
   ```
   Invariant 7.1: IF no verification answering mechanism-unavailable EXISTS among two verifications of one attestation under one registry view AND under one revocation status AND under one credential mechanism THEN the two verifications MUST answer alike.
@@ -511,7 +513,7 @@ The case space, and the rule that owns each case:
 - **Invariant 8 — Non-repudiation contract.**
   ```
   Invariant 8.1: IF the credential was uncompromised at attestation instant THEN a verified attestation MUST bind the actor reference to the action reference at attestation instant.
-  Invariant 8.2: The atom MUST NOT reinterpret an attestation under a later compromise.
+  Invariant 8.2: IF no revocation status names the credential revoked as of attestation instant THEN the atom MUST NOT reinterpret an attestation under a later compromise.
   ```
 - **Invariant 1 — Attestation immutability.**
   ```
@@ -534,7 +536,7 @@ NOTE: watch the external answer that moves (Invariant 2.1, Invariant 3.1, Invari
 
 NOTE: watch the host's state (Invariant 6.3).
 
-Action binding and actor binding give the *attribution* property — *who authorized this?* answered structurally. Immutability and self-containment give *survivability* — an attestation stays verifiable independent of the system that recorded it. The non-repudiation contract names the bar the atom is built to clear, and its condition. No writing action of this atom is undone: the atom offers no revocation surface and no deletion surface (State 5, State 6), Invariant 1.1 and Invariant 9.1 keep what [Attest] writes, and the atom retires no actor that [Mint Actor Id] records (Non-goal 2), so no undo is owed (Execution Contract Undo 4); no action changes an actor's actor type (Invariant 11.1), so a wrong one is cured by minting another actor, and an actor that was minted stands.
+Action binding and actor binding give the *attribution* property — *who authorized this?* answered structurally. Immutability and self-containment give *survivability* — an attestation stays verifiable independent of the system that recorded it. The non-repudiation contract names the bar the atom is built to clear, and its condition. No writing action of this atom is undone: the atom offers no revocation surface and no deletion surface (State 5, State 6), Invariant 1.1 and Invariant 9.1 keep what [Attest] writes, and the atom retires no actor that [Mint Actor Id] records (Non-goal 2), so no undo is owed (Execution Contract Undo 4); no action changes an actor's actor type (Invariant 11.1), so a wrong one is cured by minting another actor, an attestation already bound to the wrong actor stays bound to it (Invariant 1.1), and an actor that was minted stands.
 
 ## When something happens
 
@@ -553,6 +555,7 @@ Deleted: Attestation durability 4. Execution Contract Database 3 owns it.
 Registry view 1: A rotation of an actor's public material MAY turn a verified attestation into a failing one.
 Registry view 2: The actor registry MUST own whether historical public material is kept.
 Registry view 3: A deployment whose old attestations must keep verifying MUST compose an actor registry holding the historical public material.
+Registry view 4: A change of credential mechanism MAY turn a verified attestation into a failing one.
 ```
 
 ## While something is so
@@ -570,7 +573,7 @@ Revocation status 5: A credential mechanism MUST supply the effective instant of
 ### Verification caching
 
 ```
-Verification caching 1: An implementation MAY cache a verification result against the attestation id, the registry view and the credential mechanism the result was computed under.
+Verification caching 1: An implementation MAY cache a verification result against the attestation id, the registry view and the credential mechanism the result was computed under, held outside the database.
 Verification caching 2: An implementation MUST NOT cache a verification result across two registry views.
 Verification caching 3: An implementation MUST NOT cache a verification result answering mechanism-unavailable.
 Verification caching 4: An implementation MUST NOT cache a verification result whose revocation status the credential mechanism read from a live revocation service (Revocation status 3).
@@ -581,17 +584,20 @@ Verification caching 5: IF an attestation EXISTS for the attestation id AND a ca
 
 ```
 Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
-Capability requirement 2: The deployment MUST supply the attestation records PER Execution Contract Database 1, Execution Contract Database 3, Execution Contract Database 4, Execution Contract Database 5, Execution Contract Database 6, Execution Contract Database 8, Execution Contract Read 1 through 3, Execution Contract Read 5, Execution Contract Read 6, Execution Contract Refusal 1 and Execution Contract Conformance 9.
-Capability requirement 3: The deployment MUST supply the registry answer at the seam, with an era for every public material the registry answer carries, no two eras of one actor reference holding one instant.
+Capability requirement 2: The deployment MUST supply the attestation records and the actor records PER Execution Contract Database 1, Execution Contract Database 3, Execution Contract Database 4, Execution Contract Database 5, Execution Contract Database 6, Execution Contract Database 8, Execution Contract Read 1 through 3, Execution Contract Read 5, Execution Contract Read 6, Execution Contract Refusal 1 and Execution Contract Conformance 9.
+Capability requirement 3: The deployment MUST supply the registry answer at the seam, as the registry stands at now, with an era for every public material the registry answer carries, no two eras of one actor reference holding one instant.
 Capability requirement 4: The deployment MUST supply the cryptographic material at the seam (Execution Contract Logic confinement 8).
 Deleted: Capability requirement 5. Execution Contract Input 2 owns it.
 Capability requirement 6: The deployment MUST supply at the seam on [Attest] an attestation id no attestation has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Deleted: Capability requirement 7. Execution Contract Conformance 9 owns it.
 Capability requirement 8: The deployment MUST supply at the seam on [Mint Actor Id] an actor id no actor has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 9: IF the current material at attestation instant IS IN the public material THEN the deployment MUST supply as the current material at attestation instant the current material the registry answer carried at the admitted attest that recorded the attestation.
+Capability requirement 10: A host whose action content is mutable MUST bind an immutable reference.
+Capability requirement 11: The deployment MUST supply at the seam on [Mint Actor Id] the actor id in the canonical form Execution Contract Logic confinement 13 gives an actor reference.
+Capability requirement 12: IF no actor EXISTS for the actor reference THEN the deployment MUST supply unknown-actor as the registry answer for the actor reference.
 ```
 
-Term cryptographic material: what the deployment's credential mechanism computes at the seam — at [Attest], the proof, computed from the credential over the action reference and the actor reference, each in the canonical form the record holds (Execution Contract Logic confinement 13, Execution Contract Input 4), and the credential check; at [Verify], the proof check — together with, at [Verify], the mechanism identity the deployment gives, one identity naming one credential mechanism under one software and one configuration, a change to either making another credential mechanism. Where the mechanism computes nothing at the seam, the host injects the credential check or the proof check as unavailable, or as failed where Term credential check or Term proof check gives failed.
+Term cryptographic material: what the deployment's credential mechanism computes at the seam — at [Attest], the proof, computed from the credential over the action reference and the actor reference, each in the canonical form the record holds (Execution Contract Logic confinement 13, Execution Contract Input 4), the credential check and, where the mechanism reads a revocation status for the credential, that revocation status as of now (Operation 36), each judged on the one reading Term now gives and on none of the mechanism's own (Execution Contract Logic confinement 11); at [Verify], the proof check, with the revocation status it reads as of the attestation's attestation instant (Operation 42) — together with, at [Verify], the mechanism identity the deployment gives, one identity naming one credential mechanism under one software and one configuration, a change to either making another credential mechanism. Where the mechanism computes nothing at the seam, the host injects the credential check or the proof check as unavailable, or as failed where Term credential check or Term proof check gives failed.
 
 Term seam: the atom's I/O (input and output) boundary, as Execution Contract Logic confinement 14 declares it; the host injects the clock reading, the attestation id on [Attest], the actor id on [Mint Actor Id], the cryptographic material and the registry answer here.
 
@@ -599,7 +605,7 @@ Term transition: the atom's evaluation of one call against the attestation recor
 
 Term business caller: the party whose action the call carries, as Execution Contract Logic confinement 14 declares it.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now or attestation instant with an era or with a revocation's effective instant, since an era is on the deployment's clock and a credential mechanism states a revocation's effective instant on the deployment's clock (Operation 9, Operation 18, Operation 19, Operation 36, Operation 40, Operation 41, Operation 42, Revocation status 5, Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now or attestation instant with an era or with a revocation's effective instant, since an era is on the deployment's clock and a credential mechanism states a revocation's effective instant on the deployment's clock (Operation 9, Operation 18, Operation 19, Operation 32, Operation 36, Operation 40, Operation 41, Operation 42, Revocation status 5, Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term string cap: the bound on a string input's length in Unicode code points, counted as Execution Contract Input 2 counts it; 4,096 code points where a deployment declares none.
 
@@ -617,17 +623,17 @@ Term offer key: key attestation id; carried by attestations; calls Read Attestat
 Non-goal 1: The atom MUST NOT register an actor's public material.
 Non-goal 2: The atom MUST NOT retire an actor.
 Deleted: Non-goal 3. Non-goal 1 and Non-goal 2 own it: the actor's public material and lifecycle are left to others, and which pattern keeps them is the app's choice.
-Non-goal 4: The atom MUST NOT authenticate an actor.
+Non-goal 4: The atom MUST NOT authenticate an actor beyond the credential check the seam injects PER Execution Contract Logic confinement 8.
 Non-goal 5: The atom MUST NOT decide whether an actor was permitted to take an action.
 Deleted: Non-goal 6. Non-goal 5 owns it: the atom decides no permission, and which pattern does is the app's choice.
 Non-goal 7: The atom MUST NOT manage a credential.
 Non-goal 8: The atom MUST NOT record two actors on one attestation.
-Non-goal 9: The atom MUST NOT invalidate an attestation under a later compromise.
+Non-goal 9: IF no revocation status names the credential revoked as of attestation instant THEN the atom MUST NOT invalidate an attestation under a later compromise.
 Non-goal 10: The atom MUST NOT detect a rewrite of the attestation records.
 Deleted: Non-goal 11. Non-goal 10 owns it: the atom detects no rewrite of its records, and which pattern does is the app's choice.
 Non-goal 12: The atom MUST NOT vouch for the clock.
 Non-goal 13: The atom MUST NOT bind the action content.
-Non-goal 14: A host whose action content is mutable MUST bind an immutable reference.
+Deleted: Non-goal 14. Capability requirement 10 owns it.
 Non-goal 15: The atom MUST NOT carry an actor reference across trust domains.
 Deleted: Non-goal 16. Composition note 4 owns it: a composing pattern owns the retention of an attestation.
 Deleted: Non-goal 17. Non-goal 15 owns it: the atom carries no actor reference across trust domains, and which pattern does is the app's choice.
@@ -638,11 +644,11 @@ Non-goal 19: The atom MUST NOT decide for whom an actor of the actor type ai act
 <details markdown="block">
 <summary>WHY</summary>
 
-Binding a mutable action is the quiet failure, because the proof stays valid while the content it was supposed to attest to changes underneath; so the host binds a content hash or an immutable copy of the content (Non-goal 13, Non-goal 14).
+Binding a mutable action is the quiet failure, because the proof stays valid while the content it was supposed to attest to changes underneath; so the host binds a content hash or an immutable copy of the content (Non-goal 13, Capability requirement 10).
 
 </details>
 
-NOTE: the owners — patterns the app chooses: one that keeps an actor's public material and lifecycle (Non-goal 1, Non-goal 2); one that authenticates an actor (Non-goal 4); one that decides permission (Non-goal 5); one that manages a credential (Non-goal 7); one for witness signatures, m-of-n approvals and dual control (Non-goal 8); one that discloses a compromise (Non-goal 9); one that makes records tamper-evident (Non-goal 10); one that vouches for the clock (Non-goal 12); one that carries an actor reference across trust domains (Non-goal 15); one that confirms what kind of party an actor is (Non-goal 18); one that says for whom an artificial intelligence acts, which is the app's (Non-goal 19); retention, the composing pattern's (Composition note 4).
+NOTE: the owners — patterns the app chooses: one that keeps an actor's public material and lifecycle (Non-goal 1, Non-goal 2); one that authenticates an actor beyond that check (Non-goal 4); one that decides permission (Non-goal 5); one that manages a credential (Non-goal 7); one for witness signatures, m-of-n approvals and dual control (Non-goal 8); one that discloses a compromise (Non-goal 9); one that makes records tamper-evident (Non-goal 10); one that vouches for the clock (Non-goal 12); one that carries an actor reference across trust domains (Non-goal 15); one that confirms what kind of party an actor is (Non-goal 18); one that says for whom an artificial intelligence acts, which is the app's (Non-goal 19); retention, the composing pattern's (Composition note 4).
 
 Where the atom breaks down: when authorization cannot be reduced to one actor — truly anonymous attestation in a regulated context is a contradiction; when the credential mechanism cannot produce a verifiable proof — a shared secret anyone holding it could forge with; when the deployment has no actor registry a verifier can consult.
 
@@ -658,7 +664,7 @@ NOTE: composing patterns — an app names the atoms it composes; this pattern na
 
 ## Example
 
-The same atom, five regulated domains, identical mechanic.
+The same atom, five regulated domains, identical mechanic. Each actor reference below is the actor id [Mint Actor Id] answered for that party.
 
 ### Banking — wire transfer authorization
 
@@ -687,7 +693,7 @@ The mechanic is identical across all five. What differs: the credential mechanis
 Three scenarios the atom must survive in regulated contexts:
 
 - **Regulator audit.** A regulator asks *"who confirmed commitment c41?"* The auditor follows the commitment record to its attestation id, calls [Verify], and reads [Actor Reference] from the [Attestation] that [Read Attestation] answers for that id. The verification is performed against stored fields and registry public material, so the answer is provable. Invariants 2 and 3 are the structural answer.
-- **Disputed transaction.** An actor claims they did not authorize an action. The investigator retrieves the [Attestation] with [Read Attestation] and calls [Verify]. If [Verified], the [Proof] binds the named actor to the named action at [Attestation Instant] (Invariant 8). The actor cannot plausibly deny it without claiming credential compromise — an out-of-band investigation a separate pattern governs. If [Failed Verification] with [Proof Invalid] while the registry still holds the material in force at [Attestation Instant] and no revocation status names the credential revoked as of [Attestation Instant], the dispute is upheld and the system's record is corrected, the [Attestation] itself unchanged (Invariant 1.1); after a rotation the registry kept no history of, [Proof Invalid] says nothing about who authorized the action (Registry view 1), nor does it where a revocation status names the credential revoked as of [Attestation Instant], since [Verify] then answers it whether or not the recorded proof verifies (Term proof check).
+- **Disputed transaction.** An actor claims they did not authorize an action. The investigator retrieves the [Attestation] with [Read Attestation] and calls [Verify]. If [Verified], the [Proof] binds the named actor to the named action at [Attestation Instant] (Invariant 8). The actor cannot plausibly deny it without claiming credential compromise — an out-of-band investigation a separate pattern governs. If [Failed Verification] with [Proof Invalid] while the registry still holds the material in force at [Attestation Instant] and no revocation status names the credential revoked as of [Attestation Instant], the dispute is upheld and the system's record is corrected, the [Attestation] itself unchanged (Invariant 1.1); after a rotation the registry kept no history of, or a change of credential mechanism, [Proof Invalid] says nothing about who authorized the action (Registry view 1, Registry view 4), nor does it where a revocation status names the credential revoked as of [Attestation Instant], since [Verify] then answers it whether or not the recorded proof verifies (Term proof check).
 - **Compromised credential discovered.** A [Credential] is later determined to have been compromised before some date. The atom does *not* modify attestations made with that [Credential] — Invariant 1 forbids modifying recorded attestations, and Invariant 8 is conditional on credential integrity. Where a live revocation service the credential mechanism rests on (Revocation status 3) records a revocation whose effective instant is no later than an attestation's [Attestation Instant], [Verify] answers [Failed Verification] ([Proof Invalid]) for that attestation where the registry answers material and that service answers, though it may have verified before (Operation 18, Operation 42). Neither a compromise that reaches no revocation status and changes nothing else in the verification set (Invariant 6.3) nor a revocation effective after the [Attestation Instant] (Operation 42) changes what [Verify] answers. Reinterpretation of the attestations made during the compromise window that [Verify] still verifies belongs to a composing pattern that discloses compromises, which produces *new* records that reframe them as untrustworthy. The atom's attestation records remain immutable; the meaning of its records changes via the revocation status or via composition, not via mutation.
 
 ## Source
@@ -807,7 +813,7 @@ Term cited: actor id, attestation id: Shared vocabulary.
 
 ## Status
 
-`done — 2026-12-06` — see the Ledger.
+`done — 2026-12-31` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -815,15 +821,17 @@ Term cited: actor id, attestation id: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-12-06
+status: done — 2026-12-31
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1, 5 and 7 and Composition note 5 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (actor-identity.als + 16 twins, actor-identity.tla + 20 twins) are left as they were
-last gate: 2026-12-06 — Final Critique 36, a delta round, frozen at 965cf9ce — foundational count 0, clean
+last gate: 2026-12-31 — Final Critique 38, a delta round, frozen at dd6d0405 — foundational count 0, clean
 
-retired labels: 38
+retired labels: 40
 open: none
 ```
 
 ```
+Deleted: Invariant 4.1. State 3 and Operation 4 own it.
+Deleted: Invariant 4.2. Invariant 1.1 owns it.
 Deleted: Operation 10. Execution Contract Read 4 owns it.
 Deleted: Operation 45. Execution Contract Read 4 owns it.
 ```

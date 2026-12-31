@@ -1,6 +1,6 @@
 // ai-built: the connector (app.sdd; library/apps/shared-todo/index.md, the Connector section, App permission 49 to 54, 71,
 // 81, 94, 106, Term bearer key, Term access token): an MCP server over Streamable HTTP at /mcp, whose tools are the
-// agent's actions (Term agent's actions) with the inputs the Actions table names, each a string. The bearer check is the
+// actions an agent may call (every action but Term human actions) with the inputs the Actions table names, each a string. The bearer check is the
 // authorization module's (App permission 106): @hono/mcp's bearerAuth, whose verifyToken opens the agent's session for
 // the call's bearer token, a bearer key (a full stop in it: openAgentSession, Verify, Read, Issue, one transaction,
 // App permission 49, verified on every call, App permission 94) or an access token (none: openTokenSession, Capability's

@@ -374,7 +374,7 @@ def main() -> int:
     # 2026-12-25, so no standing page holds the form (report.md, *For planning: code no page reaches*)
     cov = R.gate_cover(alx, list(ares.values()))
     check("the need gates its actions on the scopes it names, every other action ungated, none gated twice",
-          alx.gates is not None and len(alx.gates) == 30
+          alx.gates is not None and len(alx.gates) == 29
           and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
           and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
           and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 15
@@ -403,7 +403,7 @@ def main() -> int:
           and alx.actions["finish sign up"].inputs[-1] == {"name": "user name", "optional": True}
           and alx.actions["sign out"].inputs == [], (alx.actions["edit task"].inputs, alx.actions["sign out"].inputs))
     check("a row naming one atom action twice is two calls", [(c.atom, c.action) for c in alx.actions["make list"].calls]
-          == [("List", "Make List"), ("Permissions", "Permitted"), ("Permissions", "Read"), ("Permissions", "Grant"),
+          == [("List", "Make List"), ("Actor Identity", "Read Actor"), ("Permissions", "Read"), ("Permissions", "Grant"),
               ("Permissions", "Grant"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
               ("list Ordering", "Place Item")],
           alx.actions["make list"].calls)
@@ -969,11 +969,12 @@ def main() -> int:
     # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
     # every action outside it is ungated; the unit `app: the plain cure for the author's override` (2026-12-25, marks.md)
     # made three actions six: drop, set reaction and clear reaction on `member`, and their pairs unassign, replace
-    # reaction and clear any reaction on `author`, so the need gates 30 actions
+    # reaction and clear any reaction on `author`, so the need gates 30 actions; who I act for left it with the grant on
+    # `is-agent` (unit `app: Shared Todo reads actor type, and the is-agent grant goes`), so 29
     scov = R.gate_cover(slx, list(sres.values()))
     check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
           "ungated, and none gated twice",
-          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 30
+          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 29
           and all(slx.gates[a] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
                   for a in ("drop", "set reaction", "clear reaction"))
           and all(slx.gates[a] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
@@ -981,19 +982,19 @@ def main() -> int:
           and slx.gates["read invitations"] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]
           and scov["need"]["move to list"] == ["<list id>:author", "<new list id>:author"]
           and scov["need"]["add agent"] == ["<list id>:author", "<agent>:keeper"]
-          and scov["need"]["who I act for"] == ["<caller>:is-agent"]
+          and "who I act for" not in scov["need"]
           and slx.gates["issue agent key"] == [{"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]
-          and "make list" in scov["ungated"] and "who I act for" not in scov["ungated"]
+          and "make list" in scov["ungated"] and "who I act for" in scov["ungated"]
           and scov["none"] == [] and scov["twice"] == [] and scov["faults"] == [],
           (slx.gates, scov))
     # App permission 3 (the app MUST NOT gate ...) retired into Bonds Bond 22 (b) with the unit `app: the designs' moves
     # that need no ruling` (gate.md): an ungating rule is made here, of the form resolve.py reads
-    sp3 = {"label": "again", "verdict": "resolved", "form": "ungated", "actions": ["who I act for"]}
+    sp3 = {"label": "again", "verdict": "resolved", "form": "ungated", "actions": ["rename list"]}
     check("a rule that ungates an action the need gates names it twice; a need entry over an input its row lacks is a "
           "fault",
           "App permission 3" not in sres
           and not any(r.get("form") in ("gate", "ungated") for r in sres.values())
-          and R.gate_cover(slx, list(sres.values()) + [sp3])["twice"] == ["who I act for"]
+          and R.gate_cover(slx, list(sres.values()) + [sp3])["twice"] == ["rename list"]
           and R.gate_cover(type(slx)(**{**slx.__dict__, "gates": {**slx.gates, "take": [
               {"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]}}), list(sres.values()))["faults"]
           == ["take: <agent>:keeper names no input of the take row"], sp3)
@@ -1104,8 +1105,10 @@ def main() -> int:
           "call made for each record a Term holds of (`of each effective-active one`)",
           ci[3] == ("Invitation", "Read", (("filter", [("invitationId", ("input", "invitation id"))]),))
           and any(m.get("rule") == "Bonds Key 33, Key 34" for m in moves["cancel invitation"])
-          and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"][1:]
-          == ["Term need permission", "Term need permission"]
+          and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"]
+          == ["Term need permission", "Term need permission"]       # App check 43's call is Actor Identity's Read Actor
+          and [(m["atom"], m["action"], m["rule"]) for m in moves["add agent"] if m["kind"] == "call"][1]
+          == ("Actor Identity", "Read Actor", "App check 43")
           and ad[7] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
           and next(m for m in moves["revoke agent key"] if m["kind"] == "call" and m["action"] == "Revoke")["each"]
           == {"over": 3, "field": "effectiveStatus", "arm": "active", "rule": "Credential Term effective-active credential"}
