@@ -2297,6 +2297,58 @@ def key_cap(path: Path, word: str) -> tuple[str, int] | None:
     return best
 
 
+# An atom may carry other words a reader from outside would search by (unit `atoms: Shared Todo's atoms say what a reader
+# from outside would call them`; Scott, 2026-12-30 8:57 PM Central: "AKA is fine as a external facing helper yes, never does
+# Grace anti alias"). The line is `*Also known as: a, b, c.*` under the purpose sentence of What it is. It helps a reader find
+# the atom and says nothing else: no rule, declaration, bond line or tool resolves an other name, so the check refuses an
+# other name that is another atom's name, and two atoms that claim one.
+ALSO_KNOWN = re.compile(r"^\*Also known as: (.+?)\.\*\s*$")
+
+
+def also_known(text: str) -> tuple[int, list[str]] | None:
+    """(the line's number, the other names, each as written) of the page's `*Also known as: a, b, c.*` line, or None."""
+    for i, ln in enumerate(text.split("\n"), 1):
+        m = ALSO_KNOWN.match(ln)
+        if m:
+            return i, [n.strip() for n in m.group(1).split(", ") if n.strip()]
+    return None
+
+
+def name_key(name: str) -> str:
+    """A name as two names are compared: lower case, no leading article, one space between words."""
+    return re.sub(r"^(?:an?|the)\s+", "", " ".join(name.lower().split()))
+
+
+def also_known_findings(root: Path) -> list[Finding]:
+    """An other name that is another atom's name, and an other name two atoms claim."""
+    atoms = [p for p in pattern_files(root) if p.parent.name == "atoms"]
+    titles: dict[str, Path] = {}
+    for p in atoms:
+        fm = _FRONT_MATTER.match(p.read_text(encoding="utf-8"))
+        t = re.search(r"^title:[ \t]*(.+)$", fm.group(1), re.M) if fm else None
+        titles[name_key(t.group(1).strip().strip('"') if t else p.stem.replace("-", " "))] = p
+    findings: list[Finding] = []
+    claimed: dict[str, list[tuple[Path, int, str]]] = {}
+    for p in atoms:
+        got = also_known(p.read_text(encoding="utf-8"))
+        if not got:
+            continue
+        line, names = got
+        for n in names:
+            k = name_key(n)
+            if k in titles and titles[k] != p:
+                findings.append(Finding(p, line, "A-aka-atom-name",
+                                        f"`{n}` is the name of {titles[k].name}, another atom: an other name is never another atom's name"))
+            claimed.setdefault(k, []).append((p, line, n))
+    for k, who in claimed.items():
+        homes = {p for p, _, _ in who}
+        if len(homes) > 1:
+            for p, line, n in who:
+                others = ", ".join(sorted(q.name for q in homes if q != p))
+                findings.append(Finding(p, line, "A-aka-claimed-twice", f"`{n}` is also claimed by {others}: an other name has one atom"))
+    return findings
+
+
 def limit_findings(root: Path) -> list[Finding]:
     import derive_bonds
     out, seen, fired = [], set(), set()
@@ -2875,6 +2927,7 @@ def main(argv: list[str]) -> int:
         findings += map_findings(root)
         findings += bond_findings(root)
         findings += limit_findings(root)
+        findings += also_known_findings(root)
         # an atom stays inside its own boundary (unit `gate: close the evil atom's four holes`, 2026-12-09)
         import boundaries
         findings += boundaries.findings(root)

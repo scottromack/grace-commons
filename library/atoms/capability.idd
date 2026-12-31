@@ -16,6 +16,8 @@ audience: common
 
 Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it. Each capability ties a scope — what it authorizes, handed back on each use but never interpreted — to how many times it may be used (once, unless its creator asks for more) and until when, or for no set time where its creator asks for no expiry, and it is named by a token drawn at random so that no one can guess it. Who created a capability is always recorded and who used it is never recorded as its user, so the record reads *allocated by X, scope Y, redeemed N times* — never *redeemed by Z*. A capability ends in one of three clearly separated ways: it runs out of uses or is deliberately cancelled, each an end state written into the record, or, where it has a window, its window passes and it is shown expired, a status worked out by comparing the clock with the deadline and never written down. This is the mechanism behind password-reset links, pre-signed file URLs, scoped programming-interface tokens and OAuth (Open Authorization — the web's delegated-authorization framework) authorization codes. It deliberately does not decide when a capability should be issued, interpret what it authorizes or record what was done after it was used, and where using one must bind an identity, that is an invitation pattern's, not this pattern's.
 
+*Also known as: a one-use link, a magic link, a bearer token, an authorization code.*
+
 ## What it keeps
 
 ### The capabilities

@@ -16,6 +16,8 @@ audience: common
 
 Delegation lets a person let a client act for them, within a scope, until they revoke it: an assistant or a connected app, known by the credential it signs in with, holds one scope the app offers, and the person sees the clients they have connected and takes any of them back. The tokens a client is given under a grant are recorded with it, and when the person revokes the grant every one of those tokens stops answering, at once and together. A person reads their own connected clients and never anyone else's. Who the person is, how a client proves itself, how a token is checked as live and how a grant is asked for on the web belong to other patterns.
 
+*Also known as: an access delegation, an assistant's permission, an on-behalf-of grant.*
+
 
 ## What it keeps
 

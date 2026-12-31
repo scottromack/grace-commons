@@ -16,6 +16,8 @@ audience: common
 
 Ordering keeps the sequence of one holder's items, named by a sequence key the app supplies, such as one list's tasks or one person's lists: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last. It holds the order and nothing about what an item is, who may move it or what the order means.
 
+*Also known as: a ranking, a priority order, a sort order, a sequence of items.*
+
 <details markdown="block">
 <summary>WHY</summary>
 
