@@ -25,6 +25,8 @@ const NAME = /^[a-z_][a-z0-9_]*$/;
 const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const TOKEN = /^[A-Za-z0-9+/=_-]+$/;
 const VERSION = "CAST(_system_from AS VARCHAR)";
+/** The members one ASSERT of a set check names (a part of it); XTDB 2.2.1 compiles ~160 and not ~200 (store/xtdb.sdd). */
+const PART = 100;
 /** Every read is at the end of valid time (./proof/09). The store writes no valid time of its own, so a record's valid
  *  time starts at its commit's system time, and that time ran ahead of XTDB's own clock at a later query (unit `build:
  *  the XTDB store passes ten runs in a row, two atoms`, 2026-12-01: a commit stamped 42 ms after the next query's
@@ -164,23 +166,34 @@ export class XtdbStore implements Store {
     return rows.map((r) => ({ record: fromRow(table, r), version: r._version }));
   }
 
-  /** One ASSERT per check (./proof/02 to 04), labelled by its place so a failure names it. */
-  private check(c: Check, i: number): { text: string; params: (string | null)[] } {
+  /** The ASSERTs of one check (./proof/02 to 05), each labelled by its place, `check:<i>`, so a failure names the read. A version
+   *  or an absent check is one. A set check of n members is asked in parts of PART members: the first ASSERT holds that the rows
+   *  of the condition are n and that the rows which are one of its part at its version are as many as the part holds, each later
+   *  one the second for its part (a set of none is the count alone). The members are distinct keys, so the rows are n and every
+   *  member stands at its version exactly where one ASSERT naming all of them holds. XTDB 2.2.1 does not compile an ASSERT that
+   *  names ~200 members (a list of that many tasks answered storage-failure); and a statement of its own for the count made the
+   *  runs of the store's and the app's tests run the container out of heap (store/xtdb.sdd), so it rides in the first part's. */
+  private check(c: Check, i: number): { text: string; params: (string | null)[] }[] {
     const n = this.t(c.table);
-    if (c.kind === "absent") return { text: `ASSERT NOT EXISTS (SELECT 1 FROM ${n} WHERE _id = $1), 'check:${i}'`, params: [c.key] };
+    if (c.kind === "absent") return [{ text: `ASSERT NOT EXISTS (SELECT 1 FROM ${n} WHERE _id = $1), 'check:${i}'`, params: [c.key] }];
     if (c.kind === "version")
-      return { text: `ASSERT EXISTS (SELECT 1 FROM ${n} WHERE _id = $1 AND ${VERSION} = $2), 'check:${i}'`, params: [c.key, c.version] };
-    const params = c.where.map((w) => cellOf(c.table, w.field, w.value));
+      return [{ text: `ASSERT EXISTS (SELECT 1 FROM ${n} WHERE _id = $1 AND ${VERSION} = $2), 'check:${i}'`, params: [c.key, c.version] }];
+    const where = c.where.map((w) => cellOf(c.table, w.field, w.value));
     const cond = c.where.map((w, j) => `${this.col(c.table, w.field)} = $${j + 1}`).join(" AND ") || "TRUE";
-    const members = c.members.map((m) => {
-      params.push(m.key, m.version);
-      return `(_id = $${params.length - 1} AND ${VERSION} = $${params.length})`;
-    });
-    return {
-      text: `ASSERT (SELECT COUNT(*) FROM ${n} WHERE ${cond}) = ${c.members.length} AND NOT EXISTS (SELECT 1 FROM ${n} ` +
-            `WHERE ${cond} AND NOT (${members.join(" OR ") || "FALSE"})), 'check:${i}'`,
-      params,
-    };
+    const count = `(SELECT COUNT(*) FROM ${n} WHERE ${cond}) = ${c.members.length}`;
+    if (!c.members.length) return [{ text: `ASSERT ${count}, 'check:${i}'`, params: where }];
+    const out: { text: string; params: (string | null)[] }[] = [];
+    for (let k = 0; k < c.members.length; k += PART) {
+      const part = c.members.slice(k, k + PART);
+      const params = [...where];
+      const members = part.map((m) => {
+        params.push(m.key, m.version);
+        return `(_id = $${params.length - 1} AND ${VERSION} = $${params.length})`;
+      });
+      const stand = `(SELECT COUNT(*) FROM ${n} WHERE ${cond} AND (${members.join(" OR ")})) = ${part.length}`;
+      out.push({ text: `ASSERT ${k ? stand : `${count} AND ${stand}`}, 'check:${i}'`, params });
+    }
+    return out;
   }
 
   private write(w: Write): { text: string; params: (string | null)[] } {
@@ -214,7 +227,8 @@ export class XtdbStore implements Store {
     let sent = false;
     try {
       await c.unsafe(`BEGIN READ WRITE`);
-      for (const [i, k] of checks.entries()) { const s = this.check(k, i); await c.unsafe(s.text, s.params.map((p) => this.bind(c, p)) as any[]); }
+      for (const [i, k] of checks.entries())
+        for (const s of this.check(k, i)) await c.unsafe(s.text, s.params.map((p) => this.bind(c, p)) as any[]);
       for (const w of writes) { const s = this.write(w); await c.unsafe(s.text, s.params.map((p) => this.bind(c, p)) as any[]); }
       sent = true;
       await c.unsafe(`COMMIT`);

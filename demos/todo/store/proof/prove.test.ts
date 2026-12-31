@@ -90,11 +90,42 @@ test("04: an absent check fails once the record stands", { skip: !on }, async ()
   await assert.rejects(tx("04-check-still-absent.sql", [["a"]]), (e: any) => e.code === "P0004");
 });
 
-test("05: a set check holds on the set read and fails once a record joins", { skip: !on }, async () => {
-  const p = async () => ["l1", "a", await version("a"), "b", await version("b")];
-  await tx("05-check-still-the-set.sql", [await p()]);
-  await sql!.begin((t) => t.unsafe(`INSERT INTO ${table} RECORDS {_id: 'c', list: 'l1', state: 'open', note: NULL}`));
-  await assert.rejects(tx("05-check-still-the-set.sql", [await p()]), (e: any) => e.code === "P0004");
+test("05: a set check, in parts, holds on the set read and fails for each change of it: a record that joins, one that leaves, one rewritten in place, one that leaves while another joins, in the first part and in the last", { skip: !on }, async () => {
+  // a set of four, read as two parts of two; the file's statements run as the store runs them: the first part with the count, each later part by itself
+  const set = async (list: string) => {
+    await sql!.begin((t) => Promise.all(["a", "b", "c", "d"].map((x) => t.unsafe(`INSERT INTO ${table} RECORDS {_id: '${list}${x}', list: '${list}', state: 'open', note: NULL}`))));
+    const ids = ["a", "b", "c", "d"].map((x) => `${list}${x}`);
+    return Promise.all(ids.map(async (id) => [id, await version(id)] as [string, string]));
+  };
+  const check = async (list: string, members: [string, string][], n = members.length) => {
+    const [first, later] = stmts("05-check-still-the-set.sql", { "<n>": String(n) });
+    const c = await sql!.reserve();
+    try {
+      for (let k = 0; k < members.length; k += 2)
+        await c.unsafe(k === 0 ? first : later, [list, ...members.slice(k, k + 2).flat()].map((p) => T(c, p)) as any[]);
+    } catch (e) {
+      await c.unsafe("ROLLBACK").catch(() => {});
+      throw e;
+    } finally {
+      c.release();
+    }
+  };
+  const fails = (list: string, members: [string, string][], n?: number) =>
+    assert.rejects(check(list, members, n), (e: any) => e.code === "P0004" && e.message === "check:0");
+  await check("p05h", await set("p05h"));                                  // the set as it was read holds
+  for (const [place, at] of [["first part", 0], ["last part", 3]] as const) {
+    const list = `p05${at}`, m = await set(list), id = m[at][0];
+    await sql!.begin((t) => t.unsafe(`INSERT INTO ${table} RECORDS {_id: '${list}z', list: '${list}', state: 'open', note: NULL}`));
+    await fails(list, m);                                                   // a record joins (the count, in the first part's ASSERT)
+    await sql!.begin((t) => t.unsafe(`DELETE FROM ${table} WHERE _id = '${list}z'`));
+    await check(list, m);                                                   // and is gone: the set read holds again
+    await sql!.begin((t) => t.unsafe(`INSERT INTO ${table} RECORDS {_id: '${id}', list: '${list}', state: 'shut', note: NULL}`));
+    await fails(list, m);                                                   // one member rewritten in place, in the ${place}
+    await sql!.begin((t) => t.unsafe(`DELETE FROM ${table} WHERE _id = '${id}'`));
+    await fails(list, m, 3);                                                // one member leaves, in the ${place}: its part is one short
+    await sql!.begin((t) => t.unsafe(`INSERT INTO ${table} RECORDS {_id: '${list}z', list: '${list}', state: 'open', note: NULL}`));
+    await fails(list, m);                                                   // one leaves while another joins: as many rows, a part one short
+  }
 });
 
 test("07: a failed check and a statement failing midway leave nothing visible, each kept as not committed", { skip: !on }, async () => {
