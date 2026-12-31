@@ -101,7 +101,9 @@ def catalog(root: Path, data: dict | None = None) -> str:
                         and isinstance(b["fields"].get("key"), str)})
         needs = [shown(b) for b in bl if b["side"] == "need"]
         offers = [shown(b) for b in bl if b["side"] == "offer"]
-        L.append(f"**[{titles[p]}](./atoms/{p.name})** ({text.count(chr(10)) + 1} lines). {first_sentence(text)}")
+        aka = check.also_known(text)
+        also = f" *(also known as {', '.join(aka[1])})*" if aka else ""
+        L.append(f"**[{titles[p]}](./atoms/{p.name})**{also} ({text.count(chr(10)) + 1} lines). {first_sentence(text)}")
         parts = []
         if mints:
             parts.append("mints " + ", ".join(mints))

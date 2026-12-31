@@ -16,6 +16,8 @@ audience: common
 
 Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?* Each invitation has a random token the invitee presents to act on it, carries an invitation id that names it and grants nothing, by which it is withdrawn, and starts pending. The guarantee is that it resolves at most once, by one recorded change of state, a write, to one of three end states: accepted (recording the identity that joined, which the pattern never changes or deletes), declined (a deliberate refusal, recorded as its own outcome and distinct from never using the invitation) or revoked (someone withdrew it, or the list it is to ended). If the window simply passes, the invitation *reads* expired — a status computed from the deadline and the clock, never written. Any later write that finds it is told which resolution stands, or that the invitation expired, and of two people accepting at once one wins and the other is told. The credential setup, identity record and login that usually follow acceptance are separate patterns. An invitation is to one list, issued by one actor and accepted by one actor, each named by its actor id, and it offers one scope, the app's word for the standing an accept brings, such as a member of the list. The accept answers that scope with the accepting identity, and offers itself as a follow-up ([Bonds](../bonds.md), Follow-up): what an accept leads to is the app's call, not this atom's rule.
 
+*Also known as: an invite, an invitation link, a sharing invite, a membership invitation.*
+
 <details markdown="block">
 <summary>WHY</summary>
 

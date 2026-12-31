@@ -16,6 +16,8 @@ audience: common
 
 Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by. Make a profile, set or clear the user name, read it by actor id, find it by email, destroy it. The email is the identity people use; the actor id is the identity the system uses. It holds no password, proves nothing about the email and sends no mail.
 
+*Also known as: a user profile, an account, a member profile, a user record.*
+
 <details markdown="block">
 <summary>WHY</summary>
 

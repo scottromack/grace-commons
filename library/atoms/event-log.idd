@@ -16,6 +16,8 @@ audience: common
 
 Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it. It is the foundation that audit trails, undo histories, activity feeds, transaction journals, and replay systems (which rebuild a past state by reading the events back in order) are all built on. It offers just two operations: one adds an event to the end of a stream and returns an identifier for it, and the other reads one stream's events back in order. Every event lands in a stream, a line of its own that the app gives each need the log serves, and gets a strictly increasing sequence number within it (1 for the stream's first event, 2 for the next, and so on) that fixes its place in that line. That number is kept separate from the human-readable timestamp on purpose: clocks can drift or jump, but the sequence number never does, so the log can always be replayed faithfully even on a machine with a bad clock. The log itself takes no position on how long to keep events, how to prove they have not been tampered with, who wrote them, or how to search them; each is left to a separate pattern layered on top, which is why the same simple log can sit under a personal task history, a medical chart, a bank ledger, and a regulated audit trail.
 
+*Also known as: an audit log, an activity log, an event stream, an append-only journal.*
+
 <details markdown="block">
 <summary>WHY</summary>
 

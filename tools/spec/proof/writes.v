@@ -1,0 +1,1032 @@
+(* writes.v: what the interpreter writes is what the rules of the action name (unit `spec-first: what each rule form means, the two theorems, and
+   List checked, in Rocq`, step 5). Written by hand, once. *)
+From Stdlib Require Import micromega.Lia.
+Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
+Require Import grace.spec_tree grace.spec_interp meaning_i reading iface.
+Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
+
+(* ------------------------------------------------------------------------------------------------ the sameness of records and of writes *)
+Lemma cellOf_some_in : forall s f v, cellOf s f = Some v -> exists c, In c (stored_cells s) /\ cell_name c = f.
+Proof.
+  intros s f v H. unfold cellOf, hydra.core.lib.optionals.match_ in H. rewrite lists_find in H.
+  destruct (List.find (fun c => eqStr (cell_name c) f) (stored_cells s)) as [c|] eqn:E; [|discriminate].
+  apply find_some in E. destruct E as [Hin E]. rewrite eqStr_spec in E. apply String.eqb_eq in E. exists c. auto.
+Qed.
+
+Lemma stored_same_iff : forall s t, stored_same s t = true <-> stored_rec s = stored_rec t /\ forall f, cellOf s f = cellOf t f.
+Proof.
+  intros s t. unfold stored_same. rewrite andb_true_iff, String.eqb_eq, forallb_forall. split.
+  - intros [Hr H]. split; [exact Hr|]. intros f.
+    destruct (cellOf s f) as [v|] eqn:Es.
+    + destruct (cellOf_some_in s f v Es) as [c [Hc Hn]]. specialize (H c (in_or_app _ _ _ (or_introl Hc))). unfold same_look_up in H. rewrite Hn, Es in H.
+      destruct (cellOf t f) as [w|]; [|discriminate]. apply String.eqb_eq in H. rewrite H. reflexivity.
+    + destruct (cellOf t f) as [w|] eqn:Et; [|reflexivity].
+      destruct (cellOf_some_in t f w Et) as [c [Hc Hn]]. specialize (H c (in_or_app _ _ _ (or_intror Hc))). unfold same_look_up in H. rewrite Hn, Es, Et in H. discriminate.
+  - intros [Hr H]. split; [exact Hr|]. intros c _. unfold same_look_up. rewrite (H (cell_name c)). destruct (cellOf t (cell_name c)); [apply eqb_reflx_str|reflexivity].
+Qed.
+
+Lemma stored_same_refl : forall s, stored_same s s = true.
+Proof. intros s. apply stored_same_iff. split; reflexivity. Qed.
+
+Lemma stored_same_sym : forall s t, stored_same s t = true -> stored_same t s = true.
+Proof. intros s t H. apply stored_same_iff in H. destruct H as [H1 H2]. apply stored_same_iff. split; [symmetry; exact H1|intros f; symmetry; apply H2]. Qed.
+
+Lemma stored_same_trans : forall s t u, stored_same s t = true -> stored_same t u = true -> stored_same s u = true.
+Proof.
+  intros s t u H H'. apply stored_same_iff in H. apply stored_same_iff in H'. destruct H as [H1 H2]. destruct H' as [H1' H2'].
+  apply stored_same_iff. split; [congruence|intros f; rewrite (H2 f); apply H2'].
+Qed.
+
+(* the effect of a write on its record: put as this, or taken out *)
+Definition eff (w : Write) : option Stored := match w with Write_Put s => Some s | Write_Remove _ => None end.
+Definition eqe (a b : option Stored) : bool := opt_eqb stored_same a b.
+
+Lemma eqe_refl : forall a, eqe a a = true.
+Proof. intros [s|]; unfold eqe, opt_eqb; [apply stored_same_refl|reflexivity]. Qed.
+Lemma eqe_sym : forall a b, eqe a b = true -> eqe b a = true.
+Proof. intros [s|] [t|]; unfold eqe, opt_eqb; auto using stored_same_sym. Qed.
+Lemma eqe_trans : forall a b c, eqe a b = true -> eqe b c = true -> eqe a c = true.
+Proof. intros [s|] [t|] [u|]; unfold eqe, opt_eqb; try discriminate; eauto using stored_same_trans. Qed.
+
+Lemma same_final_eqe : forall a b, same_final a b = true -> match a, b with Some x, Some y => eqe x y = true | None, None => True | _, _ => False end.
+Proof. intros [x|] [y|]; unfold same_final; simpl; auto; discriminate. Qed.
+Lemma same_final_of : forall x y, eqe x y = true -> same_final (Some x) (Some y) = true.
+Proof. intros. unfold same_final. exact H. Qed.
+Lemma same_final_refl : forall a, same_final a a = true.
+Proof. intros [x|]; [apply same_final_of, eqe_refl|reflexivity]. Qed.
+Lemma same_final_sym : forall a b, same_final a b = true -> same_final b a = true.
+Proof. intros [x|] [y|]; unfold same_final; simpl; auto using eqe_sym. Qed.
+Lemma same_final_trans : forall a b c, same_final a b = true -> same_final b c = true -> same_final a c = true.
+Proof. intros [x|] [y|] [z|]; unfold same_final; simpl; try discriminate; eauto using eqe_trans. Qed.
+
+(* ------------------------------------------------------------------------------------------------ what a list of writes leaves of one record *)
+Definition kmatch (cx : Ctx) (w : Write) (k : string * string) : bool := match wkey cx w with Some k' => key_same k' k | None => false end.
+Definition step_fin (cx : Ctx) (k : string * string) (acc : option (option Stored)) (w : Write) : option (option Stored) :=
+  match wkey cx w with Some k' => if key_same k' k then Some (eff w) else acc | None => acc end.
+Lemma final_fold : forall cx ws k, final cx ws k = List.fold_left (step_fin cx k) ws None.
+Proof. intros. unfold final, step_fin, eff. reflexivity. Qed.
+
+Lemma key_same_eq : forall a b, key_same a b = true <-> a = b.
+Proof.
+  intros [a1 a2] [b1 b2]. unfold key_same. simpl. rewrite andb_true_iff, !String.eqb_eq. split; [intros [H1 H2]; congruence|intros H; inversion H; auto].
+Qed.
+
+Lemma fold_class : forall cx k e0 ws acc,
+  (forall w, In w ws -> kmatch cx w k = true -> eqe (eff w) e0 = true) ->
+  (match acc with None => True | Some e => eqe e e0 = true end) ->
+  match List.fold_left (step_fin cx k) ws acc with
+  | None => acc = None /\ forall w, In w ws -> kmatch cx w k = false
+  | Some e => eqe e e0 = true end.
+Proof.
+  intros cx k e0. induction ws as [|w ws IH]; intros acc Hw Hacc; simpl.
+  - destruct acc as [e|]; [exact Hacc|split; [reflexivity|intros w []]].
+  - assert (Hstep : match step_fin cx k acc w with None => acc = None /\ kmatch cx w k = false | Some e => eqe e e0 = true end).
+    {
+      unfold step_fin, kmatch. destruct (wkey cx w) as [k'|] eqn:Ew.
+      - destruct (key_same k' k) eqn:E.
+        + apply (Hw w (or_introl eq_refl)). unfold kmatch. rewrite Ew, E. reflexivity.
+        + destruct acc as [e|]; [exact Hacc|split; reflexivity].
+      - destruct acc as [e|]; [exact Hacc|split; reflexivity]. }
+    assert (Hws : forall w', In w' ws -> kmatch cx w' k = true -> eqe (eff w') e0 = true) by (intros w' H1 H2; apply Hw; [right; exact H1|exact H2]).
+    specialize (IH (step_fin cx k acc w) Hws).
+    destruct (step_fin cx k acc w) as [e|] eqn:Es.
+    + specialize (IH Hstep). destruct (List.fold_left (step_fin cx k) ws (Some e)) as [r|]; [exact IH|]. destruct IH as [C _]; discriminate C.
+    + destruct Hstep as [Ha Hk]. specialize (IH I). destruct (List.fold_left (step_fin cx k) ws None) as [e|] eqn:Ef; [exact IH|].
+      destruct IH as [_ IH]. split; [exact Ha|]. intros w' [<-|Hin]; [exact Hk|apply IH; exact Hin].
+Qed.
+
+Lemma fold_some : forall cx k ws acc w, In w ws -> kmatch cx w k = true -> List.fold_left (step_fin cx k) ws acc <> None.
+Proof.
+  intros cx k. induction ws as [|v ws IH]; intros acc w Hin Hk; [destruct Hin|]. simpl.
+  destruct Hin as [<-|Hin].
+  - assert (Hs : step_fin cx k acc v <> None) by (unfold step_fin, kmatch in *; destruct (wkey cx v); [rewrite Hk; discriminate|discriminate]).
+    clear IH. generalize dependent (step_fin cx k acc v). intros a Ha. revert a Ha. induction ws as [|u ws IH]; intros a Ha; simpl; [exact Ha|].
+    apply IH. unfold step_fin. destruct (wkey cx u) as [k'|]; [destruct (key_same k' k); [discriminate|exact Ha]|exact Ha].
+  - eapply IH; eauto.
+Qed.
+
+Lemma fold_none : forall cx k ws, (forall w, In w ws -> kmatch cx w k = false) -> List.fold_left (step_fin cx k) ws None = None.
+Proof.
+  intros cx k. induction ws as [|w ws IH]; intros H; simpl; [reflexivity|].
+  assert (step_fin cx k None w = None) by (unfold step_fin, kmatch in *; specialize (H w (or_introl eq_refl)); destruct (wkey cx w) as [k'|]; [simpl in H; rewrite H; reflexivity|reflexivity]).
+  rewrite H0. apply IH. intros w' Hw'; apply H; right; exact Hw'.
+Qed.
+
+Lemma final_none_iff : forall cx ws k, final cx ws k = None <-> forall w, In w ws -> kmatch cx w k = false.
+Proof.
+  intros cx ws k. rewrite final_fold. split.
+  - intros H w Hin. destruct (kmatch cx w k) eqn:E; [|reflexivity]. exfalso. exact (fold_some cx k ws None w Hin E H).
+  - apply fold_none.
+Qed.
+
+Lemma kmatch_iff : forall cx w k, kmatch cx w k = true <-> wkey cx w = Some k.
+Proof.
+  intros cx w k. unfold kmatch. destruct (wkey cx w) as [k'|]; [rewrite key_same_eq; split; intros H; [congruence|inversion H; reflexivity]|split; [discriminate|discriminate]].
+Qed.
+
+Lemma keyed_iff : forall cx ws, keyed cx ws = true <-> forall w, In w ws -> exists k, wkey cx w = Some k.
+Proof.
+  intros cx ws. unfold keyed. rewrite forallb_forall. split.
+  - intros H w Hw. specialize (H w Hw). destruct (wkey cx w) as [k|]; [exists k; reflexivity|discriminate].
+  - intros H w Hw. destruct (H w Hw) as [k Hk]. rewrite Hk. reflexivity.
+Qed.
+
+Lemma same_writes_iff : forall cx a b, same_writes cx a b = true <->
+  keyed cx a = true /\ keyed cx b = true /\ forall w k, In w (a ++ b) -> wkey cx w = Some k -> same_final (final cx a k) (final cx b k) = true.
+Proof.
+  intros cx a b. unfold same_writes. rewrite !andb_true_iff, forallb_forall. split.
+  - intros [[Ha Hb] H]. split; [exact Ha|]. split; [exact Hb|]. intros w k Hw Hk. specialize (H w Hw). rewrite Hk in H. exact H.
+  - intros [Ha [Hb H]]. split; [split; assumption|]. intros w Hw.
+    assert (Hwk : exists k, wkey cx w = Some k).
+    { apply in_app_or in Hw. destruct Hw as [Hw|Hw]; [apply (proj1 (keyed_iff cx a) Ha w Hw)|apply (proj1 (keyed_iff cx b) Hb w Hw)]. }
+    destruct Hwk as [k Hk]. rewrite Hk. apply (H w k Hw Hk).
+Qed.
+
+Lemma same_writes_refl : forall cx a, keyed cx a = true -> same_writes cx a a = true.
+Proof.
+  intros cx a H. apply same_writes_iff. split; [exact H|]. split; [exact H|]. intros. apply same_final_refl.
+Qed.
+
+Lemma same_writes_sym : forall cx a b, same_writes cx a b = true -> same_writes cx b a = true.
+Proof.
+  intros cx a b H. apply same_writes_iff in H. destruct H as [Ha [Hb H]]. apply same_writes_iff. split; [exact Hb|]. split; [exact Ha|].
+  intros w k Hw Hk. apply same_final_sym. apply (H w k); [|exact Hk]. apply in_app_or in Hw. apply in_or_app. tauto.
+Qed.
+
+Lemma final_some_of_in : forall cx ws w k, In w ws -> wkey cx w = Some k -> final cx ws k <> None.
+Proof.
+  intros cx ws w k Hw Hk. rewrite final_fold. apply (fold_some cx k ws None w Hw). apply kmatch_iff. exact Hk.
+Qed.
+Lemma in_of_final_some : forall cx ws k, final cx ws k <> None -> exists w, In w ws /\ wkey cx w = Some k.
+Proof.
+  intros cx ws k H. destruct (List.existsb (fun w => kmatch cx w k) ws) eqn:E.
+  - apply existsb_exists in E. destruct E as [w [Hw E]]. exists w. split; [exact Hw|]. apply kmatch_iff. exact E.
+  - exfalso. apply H. apply final_none_iff. intros w Hw. destruct (kmatch cx w k) eqn:Ek; [|reflexivity].
+    assert (existsb (fun w => kmatch cx w k) ws = true) by (apply existsb_exists; exists w; auto). congruence.
+Qed.
+Lemma same_final_some_r : forall a b, same_final a b = true -> a <> None -> b <> None.
+Proof. intros [x|] [y|] H Ha; [discriminate|discriminate|discriminate|exfalso; apply Ha; reflexivity]. Qed.
+
+Lemma same_writes_trans : forall cx a b c, same_writes cx a b = true -> same_writes cx b c = true -> same_writes cx a c = true.
+Proof.
+  intros cx a b c H1 H2. apply same_writes_iff in H1. apply same_writes_iff in H2. destruct H1 as [Ha [Hb H1]]. destruct H2 as [_ [Hc H2]].
+  apply same_writes_iff. split; [exact Ha|]. split; [exact Hc|]. intros w k Hw Hk.
+  apply in_app_or in Hw. destruct Hw as [Hw|Hw].
+  - pose proof (H1 w k (in_or_app _ _ _ (or_introl Hw)) Hk) as E1.
+    pose proof (same_final_some_r _ _ E1 (final_some_of_in cx a w k Hw Hk)) as Hnb.
+    destruct (in_of_final_some cx b k Hnb) as [w' [Hw' Hk']].
+    pose proof (H2 w' k (in_or_app _ _ _ (or_introl Hw')) Hk') as E2. eapply same_final_trans; eauto.
+  - pose proof (H2 w k (in_or_app _ _ _ (or_intror Hw)) Hk) as E2.
+    pose proof (same_final_some_r _ _ (same_final_sym _ _ E2) (final_some_of_in cx c w k Hw Hk)) as Hnb.
+    destruct (in_of_final_some cx b k Hnb) as [w' [Hw' Hk']].
+    pose proof (H1 w' k (in_or_app _ _ _ (or_intror Hw')) Hk') as E1. eapply same_final_trans; eauto.
+Qed.
+
+(* two keyed lists of writes are the same where every write of one has a write of the other that leaves its record the same way, and the writes of one
+   record in the second list agree among themselves *)
+Definition covered (cx : Ctx) (a b : list Write) : Prop :=
+  forall w, In w a -> exists v, In v b /\ wkey cx w = wkey cx v /\ eqe (eff w) (eff v) = true.
+Definition agreeing (cx : Ctx) (b : list Write) : Prop :=
+  forall v1 v2 k, In v1 b -> In v2 b -> wkey cx v1 = Some k -> wkey cx v2 = Some k -> eqe (eff v1) (eff v2) = true.
+
+Lemma same_writes_cover : forall cx a b, keyed cx a = true -> keyed cx b = true -> covered cx a b -> covered cx b a -> agreeing cx b ->
+  same_writes cx a b = true.
+Proof.
+  intros cx a b Ka Kb Cab Cba Ag. apply same_writes_iff. split; [exact Ka|]. split; [exact Kb|]. intros w k Hw Hk.
+  (* a representative of the key in b *)
+  assert (Hrep : exists v, In v b /\ wkey cx v = Some k).
+  { apply in_app_or in Hw. destruct Hw as [Hw|Hw]; [|exists w; auto].
+    destruct (Cab w Hw) as [v [Hv [E1 E2]]]. exists v. split; [exact Hv|]. rewrite <- E1. exact Hk. }
+  destruct Hrep as [v0 [Hv0 Hk0]]. set (e0 := eff v0).
+  assert (Hb : forall v, In v b -> kmatch cx v k = true -> eqe (eff v) e0 = true) by (intros v Hv Hm; apply kmatch_iff in Hm; apply (Ag v v0 k Hv Hv0 Hm Hk0)).
+  assert (Ha : forall w', In w' a -> kmatch cx w' k = true -> eqe (eff w') e0 = true).
+  { intros w' Hw' Hm. apply kmatch_iff in Hm. destruct (Cab w' Hw') as [v [Hv [E1 E2]]]. rewrite Hm in E1. symmetry in E1.
+    eapply eqe_trans; [exact E2|]. apply (Ag v v0 k Hv Hv0 E1 Hk0). }
+  assert (Hna : final cx a k <> None).
+  { destruct (Cba v0 Hv0) as [w' [Hw' [E1 E2]]]. eapply final_some_of_in; [exact Hw'|]. rewrite <- E1. exact Hk0. }
+  assert (Hnb : final cx b k <> None) by (eapply final_some_of_in; [exact Hv0|exact Hk0]).
+  pose proof (fold_class cx k e0 a None Ha I) as CA. pose proof (fold_class cx k e0 b None Hb I) as CB.
+  rewrite <- final_fold in CA, CB.
+  destruct (final cx a k) as [ea|]; [|exfalso; apply Hna; reflexivity]. destruct (final cx b k) as [eb|]; [|exfalso; apply Hnb; reflexivity].
+  apply same_final_of. eapply eqe_trans; [exact CA|]. apply eqe_sym. exact CB.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the interpreter's writes, taken apart *)
+Definition eff_rule (cx : Ctx) (ru : Rule) : list Write :=
+  match ru with
+  | Rule_PRun (Run_RGive x) => if on_action cx (rGiveArgs_a x) then [put_of_give cx x] else []
+  | Rule_PRun (Run_RTakeOut x) => if on_action cx (rTakeOutArgs_a x) then (match remove_of cx (rTakeOutArgs_rec x) with Some w => [w] | None => [] end) else []
+  | _ => []
+  end.
+
+Lemma writesOf_split : forall cx, writesOf cx = (List.flat_map (eff_rule cx) (ctx_rules cx) ++ List.flat_map (replacedPut cx) (replRecs cx))%list.
+Proof.
+  intros cx. unfold writesOf, hydra.core.lib.lists.concat2, hydra.core.lib.lists.bind. f_equal. apply flat_map_ext. intros ru.
+  destruct ru as [x|x|x|x]; try reflexivity. destruct x as [x|x|x|x|x|x|x|x|x]; try reflexivity.
+  - cbn. unfold on_action. rewrite eqStr_spec. reflexivity.
+  - cbn. unfold on_action. rewrite eqStr_spec. destruct (String.eqb (rTakeOutArgs_a x) (actDecl_name (ctx_act cx))); [|reflexivity].
+    unfold remove_of, hydra.core.lib.logic.ifElse, hydra.core.lib.optionals.match_. destruct (keyText cx (rTakeOutArgs_rec x)) as [k|]; [|reflexivity].
+    destruct (storedFor cx (rTakeOutArgs_rec x) k); reflexivity.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the replacements *)
+Lemma replaceCell_spec : forall cs f v, replaceCell cs f v =
+  if existsb (fun c => String.eqb (cell_name c) f) cs
+  then List.map (fun c => if String.eqb (cell_name c) f then Build_Cell f v else c) cs
+  else (cs ++ [Build_Cell f v])%list.
+Proof.
+  intros cs f v. unfold replaceCell. change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map (fun c => eqStr (cell_name c) f) cs))
+    with (any_b (List.map (fun c => eqStr (cell_name c) f) cs)).
+  rewrite any_b_map. unfold hydra.core.lib.logic.ifElse, hydra.core.lib.lists.map, hydra.core.lib.lists.concat2.
+  assert (E : existsb (fun c => eqStr (cell_name c) f) cs = existsb (fun c => String.eqb (cell_name c) f) cs) by (apply existsb_congr; intros; apply eqStr_spec).
+  rewrite E. destruct (existsb (fun c => String.eqb (cell_name c) f) cs); [|reflexivity].
+  apply map_ext. intros c. rewrite eqStr_spec. reflexivity.
+Qed.
+
+Lemma filter_congr_in : forall {A} (f g : A -> bool) l, (forall x, In x l -> f x = g x) -> List.filter f l = List.filter g l.
+Proof.
+  intros A f g l. induction l as [|x l IH]; intros H; simpl; [reflexivity|].
+  rewrite (H x (or_introl eq_refl)). rewrite IH; [reflexivity|]. intros y Hy. apply H. right. exact Hy.
+Qed.
+
+Definition rc (cs : list Cell) (p : string * string) : list Cell := replaceCell cs (fst p) (snd p).
+Definition mkc (p : string * string) : Cell := Build_Cell (fst p) (snd p).
+Definition mapc (ps : list (string * string)) (c : Cell) : Cell :=
+  match List.find (fun p => String.eqb (fst p) (cell_name c)) ps with Some p => Build_Cell (cell_name c) (snd p) | None => c end.
+Definition has_name (cs : list Cell) (f : string) : bool := existsb (fun c => String.eqb (cell_name c) f) cs.
+
+Lemma existsb_map' : forall {A B} (f : B -> bool) (g : A -> B) l, existsb f (List.map g l) = existsb (fun x => f (g x)) l.
+Proof. intros A B f g l. induction l as [|x l IH]; simpl; [reflexivity|]. rewrite IH. reflexivity. Qed.
+
+Lemma has_name_replace : forall cs f t x, has_name (List.map (fun c => if String.eqb (cell_name c) f then Build_Cell f t else c) cs) x = has_name cs x.
+Proof.
+  intros cs f t x. unfold has_name. rewrite existsb_map'. apply existsb_congr. intros c. destruct (String.eqb (cell_name c) f) eqn:E; [|reflexivity].
+  apply String.eqb_eq in E. simpl. rewrite E. reflexivity.
+Qed.
+
+Lemma fold_rc : forall ps cs, NoDup (List.map fst ps) ->
+  List.fold_left rc ps cs = (List.map (mapc ps) cs ++ List.map mkc (List.filter (fun p => negb (has_name cs (fst p))) ps))%list.
+Proof.
+  induction ps as [|[f t] ps IH]; intros cs Hnd; simpl.
+  - rewrite app_nil_r. induction cs as [|c cs IHc]; simpl; [reflexivity|]. rewrite <- IHc. reflexivity.
+  - simpl in Hnd. inversion Hnd as [|? ? Hnotin Hnd']; subst. change (List.fold_left rc ps (rc cs (f, t))) with (List.fold_left rc ps (replaceCell cs f t)). rewrite replaceCell_spec. fold (has_name cs f).
+    assert (Hfind : forall c, List.find (fun p => String.eqb (fst p) (cell_name c)) ps = None -> String.eqb f (cell_name c) = true -> mapc ((f, t) :: ps) c = Build_Cell f t).
+    { intros c Hn He. unfold mapc. simpl. rewrite He. apply String.eqb_eq in He. rewrite <- He. reflexivity. }
+    destruct (has_name cs f) eqn:Hh.
+    + rewrite IH by exact Hnd'. f_equal.
+      * rewrite map_map. apply map_ext_in. intros c Hc. unfold mapc at 2. simpl. destruct (String.eqb f (cell_name c)) eqn:E.
+        -- apply String.eqb_eq in E. rewrite (proj2 (String.eqb_eq (cell_name c) f) (eq_sym E)). simpl.
+           assert (Hn : List.find (fun p => String.eqb (fst p) f) ps = None).
+           { destruct (List.find (fun p => String.eqb (fst p) f) ps) as [q|] eqn:Eq; [|reflexivity]. apply find_some in Eq. destruct Eq as [Hq Hqe]. apply String.eqb_eq in Hqe.
+             exfalso. apply Hnotin. rewrite <- Hqe. apply in_map. exact Hq. }
+           unfold mapc. simpl. rewrite Hn. rewrite <- E. reflexivity.
+        -- assert (E' : String.eqb (cell_name c) f = false) by (rewrite String.eqb_sym; exact E). rewrite E'. reflexivity.
+      * f_equal. apply filter_congr_in. intros q Hq. rewrite has_name_replace. reflexivity.
+    + rewrite IH by exact Hnd'. rewrite map_app. simpl. 
+      assert (Hmc : List.map (mapc ps) (List.map (fun c => c) cs) = List.map (mapc ((f, t) :: ps)) cs).
+      { rewrite map_id. apply map_ext_in. intros c Hc. unfold mapc. simpl.
+        assert (E : String.eqb f (cell_name c) = false).
+        { destruct (String.eqb f (cell_name c)) eqn:E; [|reflexivity]. exfalso. apply String.eqb_eq in E. subst. unfold has_name in Hh. 
+          assert (existsb (fun c0 => String.eqb (cell_name c0) (cell_name c)) cs = true) by (apply existsb_exists; exists c; split; [exact Hc|apply eqb_reflx_str]). congruence. }
+        rewrite E. reflexivity. }
+      rewrite map_id in Hmc. 
+      assert (Hlast : mapc ps (Build_Cell f t) = Build_Cell f t).
+      { unfold mapc. simpl. destruct (List.find (fun p => String.eqb (fst p) f) ps) as [q|] eqn:Eq; [|reflexivity]. apply find_some in Eq. destruct Eq as [Hq Hqe]. apply String.eqb_eq in Hqe.
+        exfalso. apply Hnotin. rewrite <- Hqe. apply in_map. exact Hq. }
+      rewrite Hlast, Hmc. rewrite <- app_assoc. simpl. f_equal. f_equal.
+      destruct (negb (has_name cs f)) eqn:Hn; [|rewrite Hh in Hn; discriminate]. simpl. f_equal.
+      apply filter_congr_in. intros q Hq. 
+      assert (Hne : String.eqb f (fst q) = false).
+      { destruct (String.eqb f (fst q)) eqn:E; [|reflexivity]. exfalso. apply String.eqb_eq in E. apply Hnotin. rewrite E. apply in_map. exact Hq. }
+      assert (Hhn : has_name (cs ++ [Build_Cell f t]) (fst q) = has_name cs (fst q)).
+      { unfold has_name. rewrite existsb_app. simpl. rewrite Hne. rewrite orb_false_r. reflexivity. }
+      rewrite Hhn. reflexivity.
+Qed.
+
+Definition step_rule (cx : Ctx) (ru : Rule) : list Repl :=
+  match ru with
+  | Rule_PRun (Run_RReplace x) =>
+      if on_action cx (rReplaceArgs_a x)
+      then match operandText (operandOf cx (rReplaceArgs_val x)) with
+           | Some t => match addressed cx (rReplaceArgs_r x) with Some _ => [Build_Repl (rReplaceArgs_r x) (rReplaceArgs_f x) t] | None => [] end
+           | None => [] end
+      else []
+  | Rule_PRun (Run_RReplaceIf x) =>
+      if on_action cx (rReplaceIfArgs_a x) && condHolds cx (rReplaceIfArgs_cond x)
+      then match operandText (operandOf cx (rReplaceIfArgs_val x)) with
+           | Some t => match addressed cx (rReplaceIfArgs_r x) with Some _ => [Build_Repl (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) t] | None => [] end
+           | None => [] end
+      else []
+  | _ => []
+  end.
+
+Definition pair_rule (cx : Ctx) (r : string) (ru : Rule) : list (string * string) :=
+  match ru with
+  | Rule_PRun (Run_RReplace x) =>
+      if on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r
+      then match operandText (operandOf cx (rReplaceArgs_val x)) with Some t => [(rReplaceArgs_f x, t)] | None => [] end else []
+  | Rule_PRun (Run_RReplaceIf x) =>
+      if on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && condHolds cx (rReplaceIfArgs_cond x)
+      then match operandText (operandOf cx (rReplaceIfArgs_val x)) with Some t => [(rReplaceIfArgs_f x, t)] | None => [] end else []
+  | _ => []
+  end.
+
+Lemma repl_pairs_flat : forall cx r, repl_pairs cx r = List.flat_map (pair_rule cx r) (ctx_rules cx).
+Proof. intros. reflexivity. Qed.
+
+Lemma replSteps_flat : forall cx, replSteps cx = List.flat_map (step_rule cx) (ctx_rules cx).
+Proof.
+  intros cx. unfold replSteps, hydra.core.lib.lists.bind. apply flat_map_ext. intros ru.
+  destruct ru as [x|x|x|x]; try reflexivity. destruct x as [x|x|x|x|x|x|x|x|x]; try reflexivity.
+  - cbn. unfold on_action. rewrite eqStr_spec. destruct (String.eqb (rReplaceArgs_a x) (actDecl_name (ctx_act cx))); reflexivity.
+  - cbn. unfold on_action, hydra.core.lib.logic.and. rewrite eqStr_spec. destruct (String.eqb (rReplaceIfArgs_a x) (actDecl_name (ctx_act cx))); simpl; reflexivity.
+Qed.
+
+Definition step_pair (r : string) (p : Repl) : list (string * string) := if String.eqb (repl_rec p) r then [(repl_fld p, repl_value p)] else [].
+
+Lemma flat_map_flat : forall {A B C} (f : A -> list B) (g : B -> list C) l, List.flat_map g (List.flat_map f l) = List.flat_map (fun x => List.flat_map g (f x)) l.
+Proof. intros A B C f g l. induction l as [|x l IH]; simpl; [reflexivity|]. rewrite flat_map_app, IH. reflexivity. Qed.
+
+Lemma steps_for_spec : forall cx r, List.flat_map (step_pair r) (replSteps cx) = match addressed cx r with Some _ => repl_pairs cx r | None => [] end.
+Proof.
+  intros cx r. rewrite replSteps_flat, flat_map_flat, repl_pairs_flat. destruct (addressed cx r) as [s|] eqn:Ea.
+  - apply flat_map_ext. intros ru. destruct ru as [x|x|x|x]; try reflexivity. destruct x as [x|x|x|x|x|x|x|x|x]; try reflexivity.
+    + simpl. unfold step_pair. destruct (on_action cx (rReplaceArgs_a x)); simpl; [|reflexivity].
+      destruct (operandText (operandOf cx (rReplaceArgs_val x))) as [t|]; [|destruct (String.eqb (rReplaceArgs_r x) r); reflexivity].
+      destruct (String.eqb (rReplaceArgs_r x) r) eqn:E.
+      * apply String.eqb_eq in E. rewrite E, Ea. simpl. rewrite eqb_reflx_str. reflexivity.
+      * destruct (addressed cx (rReplaceArgs_r x)); simpl; [rewrite E|]; reflexivity.
+    + simpl. unfold step_pair. destruct (on_action cx (rReplaceIfArgs_a x)); simpl; [|reflexivity].
+      destruct (condHolds cx (rReplaceIfArgs_cond x)); simpl; [|destruct (String.eqb (rReplaceIfArgs_r x) r); reflexivity].
+      destruct (operandText (operandOf cx (rReplaceIfArgs_val x))) as [t|]; [|destruct (String.eqb (rReplaceIfArgs_r x) r); reflexivity].
+      destruct (String.eqb (rReplaceIfArgs_r x) r) eqn:E.
+      * apply String.eqb_eq in E. rewrite E, Ea. simpl. rewrite eqb_reflx_str. reflexivity.
+      * destruct (addressed cx (rReplaceIfArgs_r x)); simpl; [rewrite E|]; reflexivity.
+  - induction (ctx_rules cx) as [|ru rs IH]; simpl; [reflexivity|]. rewrite IH. rewrite app_nil_r.
+    destruct ru as [x|x|x|x]; try reflexivity. destruct x as [x|x|x|x|x|x|x|x|x]; try reflexivity.
+    + simpl. unfold step_pair. destruct (on_action cx (rReplaceArgs_a x)); simpl; [|reflexivity].
+      destruct (operandText (operandOf cx (rReplaceArgs_val x))) as [t|]; [|reflexivity].
+      destruct (String.eqb (rReplaceArgs_r x) r) eqn:E.
+      * apply String.eqb_eq in E. rewrite E, Ea. reflexivity.
+      * destruct (addressed cx (rReplaceArgs_r x)); simpl; [rewrite E|]; reflexivity.
+    + simpl. unfold step_pair. destruct (on_action cx (rReplaceIfArgs_a x) && condHolds cx (rReplaceIfArgs_cond x)); simpl; [|reflexivity].
+      destruct (operandText (operandOf cx (rReplaceIfArgs_val x))) as [t|]; [|reflexivity].
+      destruct (String.eqb (rReplaceIfArgs_r x) r) eqn:E.
+      * apply String.eqb_eq in E. rewrite E, Ea. reflexivity.
+      * destruct (addressed cx (rReplaceIfArgs_r x)); simpl; [rewrite E|]; reflexivity.
+Qed.
+
+Lemma fold_steps : forall r ps cs,
+  List.fold_left (fun cs p => hydra.core.lib.logic.ifElse (eqStr (repl_rec p) r) (replaceCell cs (repl_fld p) (repl_value p)) cs) ps cs = List.fold_left rc (List.flat_map (step_pair r) ps) cs.
+Proof.
+  intros r. induction ps as [|p ps IH]; intros cs; simpl; [reflexivity|]. unfold step_pair, hydra.core.lib.logic.ifElse. rewrite eqStr_spec. destruct (String.eqb (repl_rec p) r); simpl; apply IH.
+Qed.
+
+Lemma replacedPut_spec : forall cx r, replacedPut cx r = match addressed cx r with
+  | Some s => [Write_Put (Build_Stored r (List.fold_left rc (repl_pairs cx r) (stored_cells s)))]
+  | None => [] end.
+Proof.
+  intros cx r. unfold replacedPut, hydra.core.lib.optionals.match_. destruct (addressed cx r) as [s|] eqn:Ea; [|reflexivity].
+  unfold hydra.core.lib.lists.foldl, hydra.core.lib.lists.cons_. rewrite fold_steps, steps_for_spec, Ea. reflexivity.
+Qed.
+
+Lemma replRecs_fold : forall (ps : list Repl) acc x,
+  In x (List.fold_left (fun acc p => hydra.core.lib.logic.ifElse (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false
+                                                  (hydra.core.lib.lists.map (fun y => eqStr y (repl_rec p)) acc)) acc
+                                                (hydra.core.lib.lists.concat2 acc [repl_rec p])) ps acc)
+  <-> In x acc \/ In x (List.map repl_rec ps).
+Proof.
+  induction ps as [|p ps IH]; intros acc x; simpl.
+  - tauto.
+  - rewrite IH. unfold hydra.core.lib.logic.ifElse, hydra.core.lib.lists.concat2.
+    change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map (fun y => eqStr y (repl_rec p)) acc))
+      with (any_b (List.map (fun y => eqStr y (repl_rec p)) acc)).
+    rewrite any_b_map. 
+    assert (E : existsb (fun y => eqStr y (repl_rec p)) acc = existsb (fun y => String.eqb y (repl_rec p)) acc) by (apply existsb_congr; intros; apply eqStr_spec).
+    rewrite E. destruct (existsb (fun y => String.eqb y (repl_rec p)) acc) eqn:Ex.
+    + apply existsb_exists in Ex. destruct Ex as [y [Hy Hb]]. apply String.eqb_eq in Hb. subst y.
+      split.
+      * intros [H|H]; [left; exact H|right; right; exact H].
+      * intros [H|[H|H]]; [left; exact H|left; rewrite <- H; exact Hy|right; exact H].
+    + split.
+      * intros [H|H]; [|right; right; exact H]. apply in_app_or in H. destruct H as [H|[H|[]]]; [left; exact H|right; left; exact H].
+      * intros [H|[H|H]]; [left; apply in_or_app; left; exact H|left; apply in_or_app; right; left; exact H|right; exact H].
+Qed.
+
+Lemma step_pair_nonempty : forall r (ps : list Repl), List.flat_map (step_pair r) ps <> [] <-> In r (List.map repl_rec ps).
+Proof.
+  intros r. induction ps as [|p ps IH]; simpl; [split; [intros H; exfalso; apply H; reflexivity|intros []]|].
+  unfold step_pair. destruct (String.eqb (repl_rec p) r) eqn:E.
+  - apply String.eqb_eq in E. split; [intros _; left; exact E|intros _; simpl; discriminate].
+  - simpl. rewrite IH. split; [intros H; right; exact H|intros [H|H]; [apply String.eqb_neq in E; contradiction|exact H]].
+Qed.
+
+Lemma replRecs_in : forall cx r, In r (replRecs cx) <-> (addressed cx r <> None /\ repl_pairs cx r <> []).
+Proof.
+  intros cx r. unfold replRecs. unfold hydra.core.lib.lists.foldl. rewrite (replRecs_fold (replSteps cx) [] r).
+  split.
+  - intros [[]|H]. pose proof (proj2 (step_pair_nonempty r (replSteps cx)) H) as Hn. rewrite steps_for_spec in Hn.
+    destruct (addressed cx r); [split; [discriminate|exact Hn]|exfalso; apply Hn; reflexivity].
+  - intros [Ha Hp]. right. apply step_pair_nonempty. rewrite steps_for_spec. destruct (addressed cx r); [exact Hp|exfalso; apply Ha; reflexivity].
+Qed.
+
+Definition repl_rule (cx : Ctx) (ru : Rule) : list Write :=
+  match ru with
+  | Rule_PRun (Run_RReplace x) => match put_of_replace cx (rReplaceArgs_r x) with Some w => if on_action cx (rReplaceArgs_a x) then [w] else [] | None => [] end
+  | Rule_PRun (Run_RReplaceIf x) => match put_of_replace cx (rReplaceIfArgs_r x) with Some w => if on_action cx (rReplaceIfArgs_a x) then [w] else [] | None => [] end
+  | _ => []
+  end.
+
+Lemma named_split : forall cx, named_writes cx = List.flat_map (fun ru => (eff_rule cx ru ++ repl_rule cx ru)%list) (ctx_rules cx).
+Proof.
+  intros cx. unfold named_writes. apply flat_map_ext. intros ru. destruct ru as [x|x|x|x]; try reflexivity. destruct x as [x|x|x|x|x|x|x|x|x]; try reflexivity.
+  - simpl. rewrite app_nil_r. reflexivity.
+  - simpl. rewrite app_nil_r. reflexivity.
+Qed.
+
+Lemma replaced_record_fold : forall cx r s, NoDup (List.map fst (repl_pairs cx r)) ->
+  Build_Stored r (List.fold_left rc (repl_pairs cx r) (stored_cells s)) = replaced_record cx r s.
+Proof.
+  intros cx r s Hnd. rewrite fold_rc by exact Hnd. unfold replaced_record. f_equal. f_equal.
+  apply map_ext. intros c. unfold mapc, replacement. destruct (List.find (fun p => String.eqb (fst p) (cell_name c)) (repl_pairs cx r)); reflexivity.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the cells of a replaced record *)
+Lemma find_app : forall {A} (p : A -> bool) l1 l2, List.find p (l1 ++ l2) = match List.find p l1 with Some x => Some x | None => List.find p l2 end.
+Proof. intros A p l1 l2. induction l1 as [|x l1 IH]; simpl; [reflexivity|]. destruct (p x); [reflexivity|exact IH]. Qed.
+
+Lemma cellOf_spec : forall s f, cellOf s f = match List.find (fun c => String.eqb (cell_name c) f) (stored_cells s) with Some c => Some (cell_value c) | None => None end.
+Proof.
+  intros s f. unfold cellOf, hydra.core.lib.optionals.match_. rewrite lists_find. 
+  rewrite (find_congr (fun c => eqStr (cell_name c) f) (fun c => String.eqb (cell_name c) f)) by (intros; apply eqStr_spec). reflexivity.
+Qed.
+
+Lemma mapc_name : forall ps c, cell_name (mapc ps c) = cell_name c.
+Proof. intros ps c. unfold mapc. destruct (List.find (fun p => String.eqb (fst p) (cell_name c)) ps); reflexivity. Qed.
+
+Lemma find_mapc_same : forall ps cs kf, List.find (fun p => String.eqb (fst p) kf) ps = None ->
+  List.find (fun c => String.eqb (cell_name c) kf) (List.map (mapc ps) cs) = List.find (fun c => String.eqb (cell_name c) kf) cs.
+Proof.
+  intros ps cs kf Hn. induction cs as [|c cs IH]; simpl; [reflexivity|]. rewrite mapc_name. destruct (String.eqb (cell_name c) kf) eqn:E; [|exact IH].
+  f_equal. unfold mapc. apply String.eqb_eq in E. rewrite E, Hn. reflexivity.
+Qed.
+
+Lemma cellOf_kept : forall ps cs extra r r' kf v, List.find (fun p => String.eqb (fst p) kf) ps = None ->
+  cellOf (Build_Stored r cs) kf = Some v -> cellOf (Build_Stored r' (List.map (mapc ps) cs ++ extra)) kf = Some v.
+Proof.
+  intros ps cs extra r r' kf v Hn H. rewrite cellOf_spec in *. simpl in *. rewrite find_app, find_mapc_same by exact Hn.
+  destruct (List.find (fun c => String.eqb (cell_name c) kf) cs) as [c|]; [exact H|discriminate].
+Qed.
+
+Lemma nodup_fst_inj : forall (ps : list (string * string)) p q, NoDup (List.map fst ps) -> In p ps -> In q ps -> fst p = fst q -> p = q.
+Proof.
+  induction ps as [|a ps IH]; intros p q Hnd Hp Hq E; [destruct Hp|]. simpl in Hnd. inversion Hnd as [|? ? Hn Hnd']; subst.
+  destruct Hp as [<-|Hp]; destruct Hq as [<-|Hq]; [reflexivity| |  |apply IH; auto].
+  - exfalso. apply Hn. rewrite E. apply in_map. exact Hq.
+  - exfalso. apply Hn. rewrite <- E. apply in_map. exact Hp.
+Qed.
+
+Lemma cellOf_new : forall ps cs r f t, NoDup (List.map fst ps) -> In (f, t) ps ->
+  cellOf (Build_Stored r (List.map (mapc ps) cs ++ List.map mkc (List.filter (fun p => negb (has_name cs (fst p))) ps))) f = Some t.
+Proof.
+  intros ps cs r f t Hnd Hin. rewrite cellOf_spec. simpl. rewrite find_app.
+  destruct (List.find (fun c => String.eqb (cell_name c) f) (List.map (mapc ps) cs)) as [c|] eqn:Ef.
+  - apply find_some in Ef. destruct Ef as [Hc He]. apply in_map_iff in Hc. destruct Hc as [c0 [<- Hc0]]. rewrite mapc_name in He.
+    unfold mapc. destruct (List.find (fun p => String.eqb (fst p) (cell_name c0)) ps) as [q|] eqn:Eq.
+    + apply find_some in Eq. destruct Eq as [Hq Hqe]. apply String.eqb_eq in Hqe. apply String.eqb_eq in He.
+      assert (Hpq : (f, t) = q) by (apply (nodup_fst_inj ps); [exact Hnd|exact Hin|exact Hq|simpl; rewrite Hqe; symmetry; exact He]). rewrite <- Hpq. reflexivity.
+    + exfalso. apply find_none with (x := (f, t)) in Eq; [|exact Hin]. apply String.eqb_eq in He. simpl in Eq. rewrite He in Eq. rewrite eqb_reflx_str in Eq. discriminate.
+  - assert (Hnm : has_name cs f = false).
+    { destruct (has_name cs f) eqn:Eh; [|reflexivity]. exfalso. unfold has_name in Eh. apply existsb_exists in Eh. destruct Eh as [c0 [Hc0 He]].
+      assert (Hm : In (mapc ps c0) (List.map (mapc ps) cs)) by (apply in_map; exact Hc0).
+      assert (Hfi : List.find (fun c => String.eqb (cell_name c) f) (List.map (mapc ps) cs) <> None).
+      { intros Hn. apply find_none with (x := mapc ps c0) in Hn; [|exact Hm]. rewrite mapc_name in Hn. congruence. }
+      congruence. }
+    destruct (List.find (fun c => String.eqb (cell_name c) f) (List.map mkc (List.filter (fun p => negb (has_name cs (fst p))) ps))) as [c|] eqn:Eg.
+    + apply find_some in Eg. destruct Eg as [Hc He]. apply in_map_iff in Hc. destruct Hc as [p [<- Hp]]. apply filter_In in Hp. destruct Hp as [Hp Hh].
+      apply String.eqb_eq in He. simpl in He. assert (Hpq : (f, t) = p) by (apply (nodup_fst_inj ps); [exact Hnd|exact Hin|exact Hp|simpl; symmetry; exact He]).
+      rewrite <- Hpq. reflexivity.
+    + exfalso. assert (Hi : In (mkc (f, t)) (List.map mkc (List.filter (fun p => negb (has_name cs (fst p))) ps))).
+      { apply in_map. apply filter_In. split; [exact Hin|]. simpl. rewrite Hnm. reflexivity. }
+      apply find_none with (x := mkc (f, t)) in Eg; [|exact Hi]. simpl in Eg. rewrite eqb_reflx_str in Eg. discriminate.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the premises: what the check owes *)
+Definition names_record (cx : Ctx) (r : string) : bool :=
+  existsb (fun ru => match ru with
+                     | Rule_PRun (Run_RTakeOut x) => on_action cx (rTakeOutArgs_a x) && String.eqb (rTakeOutArgs_rec x) r
+                     | Rule_PRun (Run_RReplace x) => on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r
+                     | Rule_PRun (Run_RReplaceIf x) => on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r
+                     | _ => false end) (ctx_rules cx).
+Definition nowrite_holds (cx : Ctx) (ru : Rule) : bool :=
+  match ru with
+  | Rule_PRun (Run_RNoWrite a) => on_action cx a
+  | Rule_PRun (Run_RNoWriteIf x) => on_action cx (rNoWriteIfArgs_a x) && condHolds cx (rNoWriteIfArgs_cond x)
+  | _ => false
+  end.
+Definition host_key (x : RGiveArgs) : string := match rGiveArgs_hv x with Hv_HostGave h => hostGaveArgs_fld h end.
+
+(* What a spec the check passes owes the writes of one call (the check's points are named beside each). *)
+Definition WfWrites (cx : Ctx) : Prop :=
+  (* identify-twice, host-gives-nonkey: a record an action gives is declared, and the field the host gives is the one the atom identifies it by *)
+  (forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true ->
+     (exists d, recDecl cx (rGiveArgs_r x) = Some d) /\ keyField cx (rGiveArgs_r x) = Some (host_key x)) /\
+  (* two-writes-one-field: the rules of one call that hold replace each field of a record the call names once. A record the call does not name (none
+     stands under the key it gives) is written by no rule: the check says nothing of what rules do there, since two rules that replace it can be exclusive
+     only through the record's absence. *)
+  (forall r, names_one cx r = true -> NoDup (List.map fst (repl_pairs cx r))) /\
+  (* replace-key: no rule replaces the field a record is identified by *)
+  (forall r p, In p (repl_pairs cx r) -> keyField cx r <> Some (fst p)) /\
+  (* give-and-name: an action that gives a record names no record of its kind to take out or replace *)
+  (forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true -> names_record cx (rGiveArgs_r x) = false) /\
+  (* takeout-and-replace: where a rule takes out a record the call names, no rule that holds replaces a field of it *)
+  (forall x, In (Rule_PRun (Run_RTakeOut x)) (ctx_rules cx) -> on_action cx (rTakeOutArgs_a x) = true -> names_one cx (rTakeOutArgs_rec x) = true -> repl_pairs cx (rTakeOutArgs_rec x) = []) /\
+  (* nowrite-over-effect: where a MUST NOT write rule holds, no effect rule of the action takes effect *)
+  (forall ru, In ru (ctx_rules cx) -> nowrite_holds cx ru = true ->
+     (forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = false) /\
+     (forall x, In (Rule_PRun (Run_RTakeOut x)) (ctx_rules cx) -> on_action cx (rTakeOutArgs_a x) = true -> remove_of cx (rTakeOutArgs_rec x) = None) /\
+     (forall r, put_of_replace cx r = None)).
+
+Lemma wf_give : forall cx, WfWrites cx -> forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true ->
+  (exists d, recDecl cx (rGiveArgs_r x) = Some d) /\ keyField cx (rGiveArgs_r x) = Some (host_key x).
+Proof. intros cx [H _]. exact H. Qed.
+Lemma wf_distinct : forall cx, WfWrites cx -> forall r, names_one cx r = true -> NoDup (List.map fst (repl_pairs cx r)).
+Proof. intros cx [_ [H _]]. exact H. Qed.
+Lemma wf_distinct_a : forall cx, WfWrites cx -> forall r s, addressed cx r = Some s -> NoDup (List.map fst (repl_pairs cx r)).
+Proof. intros cx Wf r s Ha. apply (wf_distinct cx Wf). unfold names_one. rewrite Ha. reflexivity. Qed.
+Lemma wf_replkey : forall cx, WfWrites cx -> forall r p, In p (repl_pairs cx r) -> keyField cx r <> Some (fst p).
+Proof. intros cx [_ [_ [H _]]]. exact H. Qed.
+Lemma wf_giveandname : forall cx, WfWrites cx -> forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true -> names_record cx (rGiveArgs_r x) = false.
+Proof. intros cx [_ [_ [_ [H _]]]]. exact H. Qed.
+Lemma wf_takeoutrepl : forall cx, WfWrites cx -> forall x, In (Rule_PRun (Run_RTakeOut x)) (ctx_rules cx) -> on_action cx (rTakeOutArgs_a x) = true -> names_one cx (rTakeOutArgs_rec x) = true -> repl_pairs cx (rTakeOutArgs_rec x) = [].
+Proof. intros cx [_ [_ [_ [_ [H _]]]]]. exact H. Qed.
+Lemma wf_nowrite : forall cx, WfWrites cx -> forall ru, In ru (ctx_rules cx) -> nowrite_holds cx ru = true ->
+     (forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = false) /\
+     (forall x, In (Rule_PRun (Run_RTakeOut x)) (ctx_rules cx) -> on_action cx (rTakeOutArgs_a x) = true -> remove_of cx (rTakeOutArgs_rec x) = None) /\
+     (forall r, put_of_replace cx r = None).
+Proof. intros cx [_ [_ [_ [_ [_ H]]]]]. exact H. Qed.
+
+(* ------------------------------------------------------------------------------------------------ the record the call names *)
+Lemma storedFor_some : forall cx r k s, storedFor cx r k = Some s ->
+  exists kf, keyField cx r = Some kf /\ In s (ctx_store cx) /\ stored_rec s = r /\ cellOf s kf = Some k.
+Proof.
+  intros cx r k s H. unfold storedFor, hydra.core.lib.optionals.match_ in H. destruct (keyField cx r) as [kf|] eqn:Ekf; [|discriminate].
+  exists kf. split; [reflexivity|]. rewrite lists_find in H. apply find_some in H. destruct H as [Hin H]. split; [exact Hin|].
+  unfold hydra.core.lib.logic.and in H. apply andb_prop in H. destruct H as [H1 H2]. rewrite eqStr_spec in H1. apply String.eqb_eq in H1. split; [exact H1|].
+  destruct (cellOf s kf) as [v|] eqn:Ec; [|discriminate]. rewrite eqStr_spec in H2. apply String.eqb_eq in H2. rewrite H2. reflexivity.
+Qed.
+
+Lemma addressed_some : forall cx r s, addressed cx r = Some s ->
+  exists kf k, keyField cx r = Some kf /\ keyText cx r = Some k /\ stored_rec s = r /\ cellOf s kf = Some k.
+Proof.
+  intros cx r s H. unfold addressed, hydra.core.lib.optionals.match_ in H. destruct (keyText cx r) as [k|] eqn:Ek; [|discriminate].
+  destruct (storedFor_some cx r k s H) as [kf [H1 [H2 [H3 H4]]]]. exists kf, k. auto.
+Qed.
+
+Lemma put_of_replace_some : forall cx r w, put_of_replace cx r = Some w <->
+  exists s0, addressed cx r = Some s0 /\ repl_pairs cx r <> [] /\ w = Write_Put (replaced_record cx r s0).
+Proof.
+  intros cx r w. unfold put_of_replace, replaces_any. split.
+  - intros H. destruct (repl_pairs cx r) as [|p ps] eqn:Ep; [discriminate|]. destruct (addressed cx r) as [s0|] eqn:Ea; [|discriminate].
+    inversion H. exists s0. split; [reflexivity|]. split; [discriminate|reflexivity].
+  - intros [s0 [Ha [Hp ->]]]. destruct (repl_pairs cx r) as [|p ps]; [exfalso; apply Hp; reflexivity|]. rewrite Ha. reflexivity.
+Qed.
+
+Lemma replaced_record_cells : forall cx r s, replaced_record cx r s =
+  Build_Stored r (List.map (mapc (repl_pairs cx r)) (stored_cells s) ++ List.map mkc (List.filter (fun p => negb (has_name (stored_cells s) (fst p))) (repl_pairs cx r)))%list.
+Proof.
+  intros cx r s. unfold replaced_record. f_equal. f_equal.
+  apply map_ext. intros c. unfold mapc, replacement. destruct (List.find (fun p => String.eqb (fst p) (cell_name c)) (repl_pairs cx r)); reflexivity.
+Qed.
+
+(* the key of a record put by a replacement is the key of the record the call names *)
+Lemma wkey_replaced : forall cx, WfWrites cx -> forall r s0 k, addressed cx r = Some s0 -> keyText cx r = Some k ->
+  wkey cx (Write_Put (replaced_record cx r s0)) = Some (r, k).
+Proof.
+  intros cx Wf r s0 k Ha Hk. destruct (addressed_some cx r s0 Ha) as [kf [k' [Hkf [Hk' [Hr Hc]]]]]. rewrite Hk in Hk'. inversion Hk'. subst k'.
+  unfold wkey. simpl. rewrite Hkf.
+  assert (Hn : List.find (fun p => String.eqb (fst p) kf) (repl_pairs cx r) = None).
+  { destruct (List.find (fun p => String.eqb (fst p) kf) (repl_pairs cx r)) as [p|] eqn:E; [|reflexivity]. apply find_some in E. destruct E as [Hp He].
+    apply String.eqb_eq in He. exfalso. apply (wf_replkey cx Wf r p Hp). rewrite He. exact Hkf. }
+  destruct s0 as [rr cs]. simpl in Hr. subst rr.
+  assert (Hc2 : cellOf (replaced_record cx r (Build_Stored r cs)) kf = Some k).
+  { rewrite replaced_record_cells. simpl. eapply (cellOf_kept (repl_pairs cx r) cs _ r r kf k Hn). exact Hc. }
+  rewrite Hc2. reflexivity.
+Qed.
+
+Lemma givenCells_head : forall cx r kf k d, recDecl cx r = Some d -> exists rest, givenCells cx r kf k = Build_Cell kf k :: rest.
+Proof.
+  intros cx r kf k d H. unfold givenCells. rewrite H. unfold hydra.core.lib.optionals.match_, hydra.core.lib.lists.concat2. simpl. eexists. reflexivity.
+Qed.
+
+Lemma wkey_give : forall cx, WfWrites cx -> forall x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x) = true ->
+  wkey cx (put_of_give cx x) = Some (rGiveArgs_r x, ctx_allocated cx).
+Proof.
+  intros cx Wf x Hin Ha. destruct (wf_give cx Wf x Hin Ha) as [[d Hd] Hk]. destruct (givenCells_head cx (rGiveArgs_r x) (host_key x) (ctx_allocated cx) d Hd) as [rest Hr].
+  unfold put_of_give, wkey. simpl. fold (host_key x). rewrite Hk. rewrite cellOf_spec. simpl. rewrite Hr. simpl. rewrite eqb_reflx_str. reflexivity.
+Qed.
+
+Lemma wkey_remove : forall cx r k, wkey cx (Write_Remove (Build_Removal r k)) = Some (r, k).
+Proof. reflexivity. Qed.
+
+Lemma remove_of_some : forall cx r w, remove_of cx r = Some w -> exists k s, keyText cx r = Some k /\ storedFor cx r k = Some s /\ w = Write_Remove (Build_Removal r k).
+Proof.
+  intros cx r w H. unfold remove_of in H. destruct (keyText cx r) as [k|] eqn:Ek; [|discriminate]. destruct (storedFor cx r k) as [s|] eqn:Es; [|discriminate].
+  inversion H. exists k, s. auto.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the writes are keyed *)
+Lemma in_eff_rule : forall cx ru w, In w (eff_rule cx ru) ->
+  (exists x, ru = Rule_PRun (Run_RGive x) /\ on_action cx (rGiveArgs_a x) = true /\ w = put_of_give cx x) \/
+  (exists x, ru = Rule_PRun (Run_RTakeOut x) /\ on_action cx (rTakeOutArgs_a x) = true /\ remove_of cx (rTakeOutArgs_rec x) = Some w).
+Proof.
+  intros cx ru w H. destruct ru as [x|x|x|x]; try (destruct H). destruct x as [x|x|x|x|x|x|x|x|x]; try (destruct H).
+  - left. exists x. simpl in H. destruct (on_action cx (rGiveArgs_a x)) eqn:E; [|destruct H]. destruct H as [<-|[]]. auto.
+  - right. exists x. simpl in H. destruct (on_action cx (rTakeOutArgs_a x)) eqn:E; [|destruct H]. destruct (remove_of cx (rTakeOutArgs_rec x)) as [v|] eqn:Er; [|destruct H].
+    destruct H as [<-|[]]. auto.
+Qed.
+
+Definition rep_names (cx : Ctx) (ru : Rule) (r : string) : Prop :=
+  (exists x, ru = Rule_PRun (Run_RReplace x) /\ on_action cx (rReplaceArgs_a x) = true /\ rReplaceArgs_r x = r) \/
+  (exists x, ru = Rule_PRun (Run_RReplaceIf x) /\ on_action cx (rReplaceIfArgs_a x) = true /\ rReplaceIfArgs_r x = r).
+
+Lemma in_repl_rule : forall cx ru w, In w (repl_rule cx ru) -> exists r, rep_names cx ru r /\ put_of_replace cx r = Some w.
+Proof.
+  intros cx ru w H. destruct ru as [x|x|x|x]; try (destruct H). destruct x as [x|x|x|x|x|x|x|x|x]; try (destruct H).
+  - simpl in H. destruct (put_of_replace cx (rReplaceArgs_r x)) as [v|] eqn:Ep; [|destruct H]. destruct (on_action cx (rReplaceArgs_a x)) eqn:E; [|destruct H].
+    destruct H as [<-|[]]. exists (rReplaceArgs_r x). split; [|exact Ep]. left. exists x. auto.
+  - simpl in H. destruct (put_of_replace cx (rReplaceIfArgs_r x)) as [v|] eqn:Ep; [|destruct H]. destruct (on_action cx (rReplaceIfArgs_a x)) eqn:E; [|destruct H].
+    destruct H as [<-|[]]. exists (rReplaceIfArgs_r x). split; [|exact Ep]. right. exists x. auto.
+Qed.
+
+Lemma keyed_eff_rule : forall cx, WfWrites cx -> forall ru w, In ru (ctx_rules cx) -> In w (eff_rule cx ru) -> exists k, wkey cx w = Some k.
+Proof.
+  intros cx Wf ru w Hru H. destruct (in_eff_rule cx ru w H) as [[x [-> [Ha ->]]]|[x [-> [Ha Hr]]]].
+  - eexists. apply (wkey_give cx Wf x Hru Ha).
+  - destruct (remove_of_some cx _ _ Hr) as [k [s [_ [_ ->]]]]. exists (rTakeOutArgs_rec x, k). reflexivity.
+Qed.
+
+Lemma keyed_put_of_replace : forall cx, WfWrites cx -> forall r w, put_of_replace cx r = Some w -> exists k, wkey cx w = Some k.
+Proof.
+  intros cx Wf r w H. apply put_of_replace_some in H. destruct H as [s0 [Ha [_ ->]]].
+  destruct (addressed_some cx r s0 Ha) as [kf [k [_ [Hk _]]]]. exists (r, k). apply (wkey_replaced cx Wf r s0 k Ha Hk).
+Qed.
+
+Lemma replacedPut_in : forall cx, WfWrites cx -> forall r w, In w (replacedPut cx r) ->
+  exists s0, addressed cx r = Some s0 /\ w = Write_Put (replaced_record cx r s0).
+Proof.
+  intros cx Wf r w H. rewrite replacedPut_spec in H. destruct (addressed cx r) as [s0|] eqn:Ea; [|destruct H]. destruct H as [<-|[]].
+  exists s0. split; [reflexivity|]. f_equal. apply replaced_record_fold. apply (wf_distinct_a cx Wf _ _ Ea).
+Qed.
+
+Lemma keyed_writesOf : forall cx, WfWrites cx -> keyed cx (writesOf cx) = true.
+Proof.
+  intros cx Wf. apply keyed_iff. intros w Hw. rewrite writesOf_split in Hw. apply in_app_or in Hw. destruct Hw as [Hw|Hw].
+  - apply in_flat_map in Hw. destruct Hw as [ru [Hru Hw]]. apply (keyed_eff_rule cx Wf ru w Hru Hw).
+  - apply in_flat_map in Hw. destruct Hw as [r [Hr Hw]]. destruct (replacedPut_in cx Wf r w Hw) as [s0 [Ha ->]].
+    destruct (addressed_some cx r s0 Ha) as [kf [k [_ [Hk _]]]]. exists (r, k). apply (wkey_replaced cx Wf r s0 k Ha Hk).
+Qed.
+
+Lemma keyed_named : forall cx, WfWrites cx -> keyed cx (named_writes cx) = true.
+Proof.
+  intros cx Wf. apply keyed_iff. intros w Hw. rewrite named_split in Hw. apply in_flat_map in Hw. destruct Hw as [ru [Hru Hw]].
+  apply in_app_or in Hw. destruct Hw as [Hw|Hw].
+  - apply (keyed_eff_rule cx Wf ru w Hru Hw).
+  - destruct (in_repl_rule cx ru w Hw) as [r [_ Hp]]. apply (keyed_put_of_replace cx Wf r w Hp).
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the writes the rules name, and the writes made, are the same writes *)
+Lemma rep_names_names : forall cx ru r, In ru (ctx_rules cx) -> rep_names cx ru r -> names_record cx r = true.
+Proof.
+  intros cx ru r Hin H. unfold names_record. apply existsb_exists. exists ru. split; [exact Hin|].
+  destruct H as [[x [-> [Ha <-]]]|[x [-> [Ha <-]]]]; rewrite Ha, eqb_reflx_str; reflexivity.
+Qed.
+
+Lemma names_record_in : forall cx r, names_record cx r = true -> exists ru, In ru (ctx_rules cx) /\
+  ((exists x, ru = Rule_PRun (Run_RTakeOut x) /\ on_action cx (rTakeOutArgs_a x) = true /\ rTakeOutArgs_rec x = r) \/ rep_names cx ru r).
+Proof.
+  intros cx r H. unfold names_record in H. apply existsb_exists in H. destruct H as [ru [Hin H]]. exists ru. split; [exact Hin|].
+  destruct ru as [x|x|x|x]; try discriminate. destruct x as [x|x|x|x|x|x|x|x|x]; try discriminate.
+  - right. left. exists x. apply andb_prop in H. destruct H as [H1 H2]. apply String.eqb_eq in H2. auto.
+  - right. right. exists x. apply andb_prop in H. destruct H as [H1 H2]. apply String.eqb_eq in H2. auto.
+  - left. exists x. apply andb_prop in H. destruct H as [H1 H2]. apply String.eqb_eq in H2. auto.
+Qed.
+
+Lemma pairs_nonempty_rule : forall cx r, repl_pairs cx r <> [] -> exists ru, In ru (ctx_rules cx) /\ rep_names cx ru r.
+Proof.
+  intros cx r H. rewrite repl_pairs_flat in H. destruct (List.flat_map (pair_rule cx r) (ctx_rules cx)) eqn:E; [exfalso; apply H; reflexivity|]. clear H.
+  assert (Hin : In p (List.flat_map (pair_rule cx r) (ctx_rules cx))) by (rewrite E; left; reflexivity).
+  apply in_flat_map in Hin. destruct Hin as [ru [Hru Hp]]. exists ru. split; [exact Hru|].
+  destruct ru as [x|x|x|x]; try (destruct Hp). destruct x as [x|x|x|x|x|x|x|x|x]; try (destruct Hp).
+  - left. exists x. simpl in Hp. destruct (on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r) eqn:E1; [|destruct Hp].
+    apply andb_prop in E1. destruct E1 as [E1 E2]. apply String.eqb_eq in E2. auto.
+  - right. exists x. simpl in Hp. destruct (on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && condHolds cx (rReplaceIfArgs_cond x)) eqn:E1; [|destruct Hp].
+    apply andb_prop in E1. destruct E1 as [E1 _]. apply andb_prop in E1. destruct E1 as [E1 E2]. apply String.eqb_eq in E2. auto.
+Qed.
+
+Lemma put_of_replace_of_names : forall cx r s0, addressed cx r = Some s0 -> repl_pairs cx r <> [] -> put_of_replace cx r = Some (Write_Put (replaced_record cx r s0)).
+Proof. intros cx r s0 Ha Hp. apply put_of_replace_some. exists s0. auto. Qed.
+
+Lemma writes_in_named : forall cx, WfWrites cx -> forall w, In w (writesOf cx) -> In w (named_writes cx).
+Proof.
+  intros cx Wf w Hw. rewrite writesOf_split in Hw. rewrite named_split. apply in_app_or in Hw. destruct Hw as [Hw|Hw].
+  - apply in_flat_map in Hw. destruct Hw as [ru [Hru Hw]]. apply in_flat_map. exists ru. split; [exact Hru|]. apply in_or_app. left. exact Hw.
+  - apply in_flat_map in Hw. destruct Hw as [r [Hr Hw]]. destruct (replacedPut_in cx Wf r w Hw) as [s0 [Ha ->]].
+    apply replRecs_in in Hr. destruct Hr as [_ Hp]. destruct (pairs_nonempty_rule cx r Hp) as [ru [Hru Hn]]. apply in_flat_map. exists ru. split; [exact Hru|].
+    apply in_or_app. right. destruct Hn as [[x [-> [Ha' <-]]]|[x [-> [Ha' <-]]]]; simpl; rewrite (put_of_replace_of_names cx _ s0 Ha Hp), Ha'; left; reflexivity.
+Qed.
+
+Lemma named_in_writes : forall cx, WfWrites cx -> forall w, In w (named_writes cx) -> In w (writesOf cx).
+Proof.
+  intros cx Wf w Hw. rewrite named_split in Hw. rewrite writesOf_split. apply in_flat_map in Hw. destruct Hw as [ru [Hru Hw]]. apply in_app_or in Hw. destruct Hw as [Hw|Hw].
+  - apply in_or_app. left. apply in_flat_map. exists ru. split; assumption.
+  - destruct (in_repl_rule cx ru w Hw) as [r [Hn Hp]]. apply put_of_replace_some in Hp. destruct Hp as [s0 [Ha [Hpn ->]]].
+    apply in_or_app. right. apply in_flat_map. exists r. split; [apply replRecs_in; split; [rewrite Ha; discriminate|exact Hpn]|].
+    rewrite replacedPut_spec, Ha. left. f_equal. apply replaced_record_fold. apply (wf_distinct_a cx Wf _ _ Ha).
+Qed.
+
+(* what a write the rules name is, and the key it has *)
+Definition kind_ok (cx : Ctx) (w : Write) : Prop :=
+  (exists x, In (Rule_PRun (Run_RGive x)) (ctx_rules cx) /\ on_action cx (rGiveArgs_a x) = true /\ w = put_of_give cx x /\ wkey cx w = Some (rGiveArgs_r x, ctx_allocated cx)) \/
+  (exists x kk, In (Rule_PRun (Run_RTakeOut x)) (ctx_rules cx) /\ on_action cx (rTakeOutArgs_a x) = true /\ remove_of cx (rTakeOutArgs_rec x) = Some w /\ w = Write_Remove (Build_Removal (rTakeOutArgs_rec x) kk)) \/
+  (exists r s0 kk, names_record cx r = true /\ repl_pairs cx r <> [] /\ addressed cx r = Some s0 /\ w = Write_Put (replaced_record cx r s0) /\ wkey cx w = Some (r, kk)).
+
+Lemma named_kind : forall cx, WfWrites cx -> forall w, In w (named_writes cx) -> kind_ok cx w.
+Proof.
+  intros cx Wf w Hw. rewrite named_split in Hw. apply in_flat_map in Hw. destruct Hw as [ru [Hru Hw]]. apply in_app_or in Hw. destruct Hw as [Hw|Hw].
+  - destruct (in_eff_rule cx ru w Hw) as [[x [-> [Ha ->]]]|[x [-> [Ha Hr]]]].
+    + left. exists x. split; [exact Hru|]. split; [exact Ha|]. split; [reflexivity|]. apply (wkey_give cx Wf x Hru Ha).
+    + right. left. destruct (remove_of_some cx _ _ Hr) as [k [s [_ [_ ->]]]]. exists x, k. auto.
+  - destruct (in_repl_rule cx ru w Hw) as [r [Hn Hp]]. right. right. apply put_of_replace_some in Hp as Hp'. destruct Hp' as [s0 [Ha [Hpn ->]]].
+    destruct (addressed_some cx r s0 Ha) as [kf [k [_ [Hk _]]]]. exists r, s0, k. split; [exact (rep_names_names cx ru r Hru Hn)|]. repeat split; auto.
+    apply (wkey_replaced cx Wf r s0 k Ha Hk).
+Qed.
+
+Lemma some_pair_inj : forall (a b c d : string) k, Some (a, b) = Some k -> Some (c, d) = Some k -> a = c /\ b = d.
+Proof. intros a b c d k H1 H2. assert (H : (a, b) = (c, d)) by congruence. inversion H. auto. Qed.
+
+Lemma gives_clash : forall cx, WfWrites cx -> forall x1 x2, In (Rule_PRun (Run_RGive x1)) (ctx_rules cx) -> on_action cx (rGiveArgs_a x1) = true ->
+  In (Rule_PRun (Run_RTakeOut x2)) (ctx_rules cx) -> on_action cx (rTakeOutArgs_a x2) = true -> rGiveArgs_r x1 = rTakeOutArgs_rec x2 -> False.
+Proof.
+  intros cx Wf x1 x2 Hi1 Ha1 Hi2 Ha2 Hr. pose proof (wf_giveandname cx Wf x1 Hi1 Ha1) as Hf. unfold names_record in Hf.
+  assert (Ht : existsb (fun ru => match ru with
+                     | Rule_PRun (Run_RTakeOut x) => on_action cx (rTakeOutArgs_a x) && String.eqb (rTakeOutArgs_rec x) (rGiveArgs_r x1)
+                     | Rule_PRun (Run_RReplace x) => on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) (rGiveArgs_r x1)
+                     | Rule_PRun (Run_RReplaceIf x) => on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) (rGiveArgs_r x1)
+                     | _ => false end) (ctx_rules cx) = true).
+  { apply existsb_exists. exists (Rule_PRun (Run_RTakeOut x2)). split; [exact Hi2|]. rewrite Ha2, Hr, eqb_reflx_str. reflexivity. }
+  congruence.
+Qed.
+
+Lemma agreeing_named : forall cx, WfWrites cx -> agreeing cx (named_writes cx).
+Proof.
+  intros cx Wf v1 v2 k H1 H2 K1 K2. apply (named_kind cx Wf) in H1. apply (named_kind cx Wf) in H2.
+  destruct H1 as [[x1 [Hi1 [Ha1 [E1 W1]]]]|[[x1 [kk1 [Hi1 [Ha1 [_ E1]]]]]|[r1 [s1 [kk1 [Hn1 [Hp1 [Hs1 [E1 W1]]]]]]]]];
+  destruct H2 as [[x2 [Hi2 [Ha2 [E2 W2]]]]|[[x2 [kk2 [Hi2 [Ha2 [_ E2]]]]]|[r2 [s2 [kk2 [Hn2 [Hp2 [Hs2 [E2 W2]]]]]]]]].
+  - (* give, give *)
+    rewrite W1 in K1. rewrite W2 in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _].
+    destruct (wf_give cx Wf x1 Hi1 Ha1) as [_ Hk1]. destruct (wf_give cx Wf x2 Hi2 Ha2) as [_ Hk2]. rewrite Hr in Hk1. rewrite Hk1 in Hk2. inversion Hk2.
+    assert (E : put_of_give cx x1 = put_of_give cx x2) by (unfold put_of_give; fold (host_key x1); fold (host_key x2); rewrite Hr, H0; reflexivity).
+    rewrite E1, E2, E. apply eqe_refl.
+  - (* give, take out *)
+    exfalso. rewrite W1 in K1. rewrite E2 in K2. simpl in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _]. exact (gives_clash cx Wf x1 x2 Hi1 Ha1 Hi2 Ha2 Hr).
+  - (* give, replace *)
+    exfalso. rewrite W1 in K1. rewrite W2 in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _]. 
+    pose proof (wf_giveandname cx Wf x1 Hi1 Ha1) as Hf. rewrite Hr in Hf. congruence.
+  - (* take out, give *)
+    exfalso. rewrite E1 in K1. simpl in K1. rewrite W2 in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _]. exact (gives_clash cx Wf x2 x1 Hi2 Ha2 Hi1 Ha1 (eq_sym Hr)).
+  - (* take out, take out *)
+    rewrite E1, E2. reflexivity.
+  - (* take out, replace *)
+    exfalso. rewrite E1 in K1. simpl in K1. rewrite W2 in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _]. 
+    pose proof (wf_takeoutrepl cx Wf x1 Hi1 Ha1 (ltac:(unfold names_one; rewrite Hr; rewrite Hs2; reflexivity))) as Ht. rewrite Hr in Ht. congruence.
+  - (* replace, give *)
+    exfalso. rewrite W1 in K1. rewrite W2 in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _].
+    pose proof (wf_giveandname cx Wf x2 Hi2 Ha2) as Hf. rewrite <- Hr in Hf. congruence.
+  - (* replace, take out *)
+    exfalso. rewrite W1 in K1. rewrite E2 in K2. simpl in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _].
+    pose proof (wf_takeoutrepl cx Wf x2 Hi2 Ha2 (ltac:(unfold names_one; rewrite <- Hr; rewrite Hs1; reflexivity))) as Ht. rewrite <- Hr in Ht. congruence.
+  - (* replace, replace *)
+    rewrite W1 in K1. rewrite W2 in K2. destruct (some_pair_inj _ _ _ _ _ K1 K2) as [Hr _]. subst r2. rewrite Hs1 in Hs2. inversion Hs2. subst s2. rewrite E1, E2. apply eqe_refl.
+Qed.
+
+Theorem writes_named : forall cx, WfWrites cx -> same_writes cx (writesOf cx) (named_writes cx) = true.
+Proof.
+  intros cx Wf. apply same_writes_cover.
+  - apply keyed_writesOf, Wf.
+  - apply keyed_named, Wf.
+  - intros w Hw. exists w. split; [apply (writes_in_named cx Wf w Hw)|]. split; [reflexivity|apply eqe_refl].
+  - intros w Hw. exists w. split; [apply (named_in_writes cx Wf w Hw)|]. split; [reflexivity|apply eqe_refl].
+  - apply agreeing_named, Wf.
+Qed.
+Print Assumptions writes_named.
+
+(* ------------------------------------------------------------------------------------------------ the forms, kept by the interpreter's own outcome *)
+Definition interp_out (cx : Ctx) (ans : Answer) : Outcome := Outcome_Answered (Build_Answered ans (writesOf cx)).
+
+Theorem writes_named_kept : forall cx ans, WfWrites cx -> keeps_writes_named cx (interp_out cx ans) = true.
+Proof. intros cx ans Wf. unfold keeps_writes_named, interp_out. simpl. apply writes_named, Wf. Qed.
+
+Lemma has_write_of_in : forall cx o w, keyed cx [w] = true -> In w (writes_of o) -> has_write cx o w = true.
+Proof.
+  intros cx o w Hk Hin. unfold has_write. apply existsb_exists. exists w. split; [exact Hin|]. apply same_writes_refl. exact Hk.
+Qed.
+
+Theorem give_kept : forall cx ans x, WfWrites cx -> In (Rule_PRun (Run_RGive x)) (ctx_rules cx) -> keeps_give cx x (interp_out cx ans) = true.
+Proof.
+  intros cx ans x Wf Hin. unfold keeps_give. destruct (on_action cx (rGiveArgs_a x)) eqn:Ha; [|reflexivity]. simpl.
+  apply has_write_of_in.
+  - apply keyed_iff. intros w [<-|[]]. exists (rGiveArgs_r x, ctx_allocated cx). apply (wkey_give cx Wf x Hin Ha).
+  - unfold interp_out. simpl. rewrite writesOf_split. apply in_or_app. left. apply in_flat_map. exists (Rule_PRun (Run_RGive x)). split; [exact Hin|].
+    simpl. rewrite Ha. left. reflexivity.
+Qed.
+
+Theorem takeout_kept : forall cx ans x, In (Rule_PRun (Run_RTakeOut x)) (ctx_rules cx) -> keeps_takeout cx x (interp_out cx ans) = true.
+Proof.
+  intros cx ans x Hin. unfold keeps_takeout. destruct (on_action cx (rTakeOutArgs_a x)) eqn:Ha; [|reflexivity]. simpl.
+  unfold has_opt_write. destruct (remove_of cx (rTakeOutArgs_rec x)) as [w|] eqn:Er; [|reflexivity].
+  apply has_write_of_in.
+  - apply keyed_iff. intros v [<-|[]]. destruct (remove_of_some cx _ _ Er) as [k [s [_ [_ ->]]]]. exists (rTakeOutArgs_rec x, k). reflexivity.
+  - unfold interp_out. simpl. rewrite writesOf_split. apply in_or_app. left. apply in_flat_map. exists (Rule_PRun (Run_RTakeOut x)). split; [exact Hin|].
+    simpl. rewrite Ha, Er. left. reflexivity.
+Qed.
+
+Lemma writesOf_nil : forall cx, WfWrites cx -> forall ru, In ru (ctx_rules cx) -> nowrite_holds cx ru = true -> writesOf cx = [].
+Proof.
+  intros cx Wf ru Hru Hh. destruct (wf_nowrite cx Wf ru Hru Hh) as [Hg [Ht Hp]].
+  destruct (writesOf cx) as [|w ws] eqn:E; [reflexivity|]. exfalso.
+  assert (Hw : In w (writesOf cx)) by (rewrite E; left; reflexivity). apply (writes_in_named cx Wf) in Hw. apply (named_kind cx Wf) in Hw.
+  destruct Hw as [[x [Hi [Ha _]]]|[[x [kk [Hi [Ha [Hr ->]]]]]|[r [s0 [kk [_ [Hpn [Ha [-> _]]]]]]]]].
+  - rewrite (Hg x Hi) in Ha. discriminate.
+  - pose proof (Ht x Hi Ha) as Hn. congruence.
+  - pose proof (Hp r) as Hn. rewrite (put_of_replace_of_names cx r s0 Ha Hpn) in Hn. discriminate.
+Qed.
+
+Lemma keeps_nowrite_of : forall cx ans a c ru, WfWrites cx -> In ru (ctx_rules cx) -> (on_action cx a && c = true -> nowrite_holds cx ru = true) ->
+  keeps_nowrite cx a c (interp_out cx ans) = true.
+Proof.
+  intros cx ans a c ru Wf Hru H. unfold keeps_nowrite. destruct (on_action cx a && c) eqn:E; [|reflexivity]. simpl.
+  rewrite (writesOf_nil cx Wf ru Hru (H eq_refl)). reflexivity.
+Qed.
+
+Theorem nowrite_kept : forall cx ans a, WfWrites cx -> In (Rule_PRun (Run_RNoWrite a)) (ctx_rules cx) -> keeps_nowrite cx a true (interp_out cx ans) = true.
+Proof.
+  intros cx ans a Wf Hin. apply (keeps_nowrite_of cx ans a true (Rule_PRun (Run_RNoWrite a)) Wf Hin). intros H. simpl. rewrite andb_true_r in H. exact H.
+Qed.
+
+Theorem nowrite_if_kept : forall cx ans x, WfWrites cx -> In (Rule_PRun (Run_RNoWriteIf x)) (ctx_rules cx) ->
+  keeps_nowrite cx (rNoWriteIfArgs_a x) (condHolds cx (rNoWriteIfArgs_cond x)) (interp_out cx ans) = true.
+Proof.
+  intros cx ans x Wf Hin. apply (keeps_nowrite_of cx ans _ _ (Rule_PRun (Run_RNoWriteIf x)) Wf Hin). intros H. simpl. exact H.
+Qed.
+
+(* a replacement that holds is among the writes, with its field changed and the record's key untouched *)
+Lemma keeps_replace_of : forall cx ans a r f v c, WfWrites cx ->
+  (on_action cx a = true -> c = true -> forall t, operandText (operandOf cx v) = Some t -> In (f, t) (repl_pairs cx r)) ->
+  keeps_replace cx a r f v c (interp_out cx ans) = true.
+Proof.
+  intros cx ans a r f v c Wf H. unfold keeps_replace. destruct (on_action cx a) eqn:Ha; [|reflexivity]. destruct c eqn:Hc; [|reflexivity]. simpl.
+  destruct (operandText (operandOf cx v)) as [t|] eqn:Ho; [|reflexivity]. destruct (addressed cx r) as [s0|] eqn:Ea; [|reflexivity].
+  specialize (H eq_refl eq_refl t eq_refl) as Hin.
+  assert (Hp : repl_pairs cx r <> []) by (destruct (repl_pairs cx r); [destruct Hin|discriminate]).
+  apply existsb_exists. exists (Write_Put (replaced_record cx r s0)). split.
+  - unfold interp_out. simpl. rewrite writesOf_split. apply in_or_app. right. apply in_flat_map. exists r. split; [apply replRecs_in; split; [rewrite Ea; discriminate|exact Hp]|].
+    rewrite replacedPut_spec, Ea. left. f_equal. apply replaced_record_fold. apply (wf_distinct_a cx Wf _ _ Ea).
+  - destruct (addressed_some cx r s0 Ea) as [kf [k [Hkf [Hk [Hr Hcl]]]]]. simpl.
+    assert (Hn : List.find (fun p => String.eqb (fst p) kf) (repl_pairs cx r) = None).
+    { destruct (List.find (fun p => String.eqb (fst p) kf) (repl_pairs cx r)) as [p|] eqn:E; [|reflexivity]. apply find_some in E. destruct E as [Hp' He].
+      apply String.eqb_eq in He. exfalso. apply (wf_replkey cx Wf r p Hp'). rewrite He. exact Hkf. }
+    rewrite eqb_reflx_str. simpl. rewrite replaced_record_cells. simpl.
+    rewrite (cellOf_new (repl_pairs cx r) (stored_cells s0) r f t (wf_distinct_a cx Wf r s0 Ea) Hin). simpl. rewrite eqb_reflx_str. simpl.
+    unfold key_text_of. simpl. rewrite Hkf. 
+    destruct s0 as [rr cs]. simpl in Hr. subst rr. simpl in Hcl |- *. rewrite Hkf.
+    rewrite (cellOf_kept (repl_pairs cx r) cs _ r r kf k Hn Hcl). rewrite Hcl. simpl. apply eqb_reflx_str.
+Qed.
+
+Lemma replace_pair_in : forall cx x t, In (Rule_PRun (Run_RReplace x)) (ctx_rules cx) -> on_action cx (rReplaceArgs_a x) = true ->
+  operandText (operandOf cx (rReplaceArgs_val x)) = Some t -> In (rReplaceArgs_f x, t) (repl_pairs cx (rReplaceArgs_r x)).
+Proof.
+  intros cx x t Hin Ha Ho. rewrite repl_pairs_flat. apply in_flat_map. exists (Rule_PRun (Run_RReplace x)). split; [exact Hin|].
+  simpl. rewrite Ha, eqb_reflx_str, Ho. simpl. left. reflexivity.
+Qed.
+
+Lemma replace_if_pair_in : forall cx x t, In (Rule_PRun (Run_RReplaceIf x)) (ctx_rules cx) -> on_action cx (rReplaceIfArgs_a x) = true -> condHolds cx (rReplaceIfArgs_cond x) = true ->
+  operandText (operandOf cx (rReplaceIfArgs_val x)) = Some t -> In (rReplaceIfArgs_f x, t) (repl_pairs cx (rReplaceIfArgs_r x)).
+Proof.
+  intros cx x t Hin Ha Hc Ho. rewrite repl_pairs_flat. apply in_flat_map. exists (Rule_PRun (Run_RReplaceIf x)). split; [exact Hin|].
+  simpl. rewrite Ha, eqb_reflx_str, Hc, Ho. simpl. left. reflexivity.
+Qed.
+
+Theorem replace_kept : forall cx ans x, WfWrites cx -> In (Rule_PRun (Run_RReplace x)) (ctx_rules cx) ->
+  keeps_replace cx (rReplaceArgs_a x) (rReplaceArgs_r x) (rReplaceArgs_f x) (rReplaceArgs_val x) true (interp_out cx ans) = true.
+Proof.
+  intros cx ans x Wf Hin. apply keeps_replace_of; [exact Wf|]. intros Ha _ t Ho. apply (replace_pair_in cx x t Hin Ha Ho).
+Qed.
+
+Theorem replace_if_kept : forall cx ans x, WfWrites cx -> In (Rule_PRun (Run_RReplaceIf x)) (ctx_rules cx) ->
+  keeps_replace cx (rReplaceIfArgs_a x) (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) (rReplaceIfArgs_val x) (condHolds cx (rReplaceIfArgs_cond x)) (interp_out cx ans) = true.
+Proof.
+  intros cx ans x Wf Hin. apply keeps_replace_of; [exact Wf|]. intros Ha Hc t Ho. apply (replace_if_pair_in cx x t Hin Ha Hc Ho).
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the second theorem's half for writes *)
+Lemma writes_complete : forall cx o, WfWrites cx -> answered o = true -> keeps_writes_named cx o = true -> same_writes cx (writes_of o) (writesOf cx) = true.
+Proof.
+  intros cx o Wf Ha Hk. unfold keeps_writes_named in Hk. rewrite Ha in Hk. eapply same_writes_trans; [exact Hk|]. apply same_writes_sym, writes_named, Wf.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ what an answer reads of the writes *)
+Definition puts_of (ws : list Write) (r : string) : list Stored :=
+  List.flat_map (fun w => match w with Write_Put s => if String.eqb (stored_rec s) r then [s] else [] | Write_Remove _ => [] end) ws.
+
+Lemma leftRecord_spec : forall cx ws r, leftRecord cx ws r = match puts_of ws r with s :: _ => Some s | [] => addressed cx r end.
+Proof.
+  intros cx ws r. unfold leftRecord, puts_of, hydra.core.lib.optionals.match_, hydra.core.lib.lists.bind.
+  assert (E : List.flat_map (fun w => match w with Write_Put s => hydra.core.lib.logic.ifElse (eqStr (stored_rec s) r) (hydra.core.lib.lists.cons_ s []) [] | Write_Remove _ => [] end) ws =
+              List.flat_map (fun w => match w with Write_Put s => if String.eqb (stored_rec s) r then [s] else [] | Write_Remove _ => [] end) ws).
+  { apply flat_map_ext. intros [s|s]; [|reflexivity]. unfold hydra.core.lib.logic.ifElse, hydra.core.lib.lists.cons_. rewrite eqStr_spec. reflexivity. }
+  rewrite E. destruct (List.flat_map (fun w => match w with Write_Put s => if String.eqb (stored_rec s) r then [s] else [] | Write_Remove _ => [] end) ws) as [|s ss]; reflexivity.
+Qed.
+
+Lemma in_puts_of : forall ws r s, In s (puts_of ws r) <-> In (Write_Put s) ws /\ stored_rec s = r.
+Proof.
+  intros ws r s. unfold puts_of. rewrite in_flat_map. split.
+  - intros [w [Hw H]]. destruct w as [s0|s0]; [|destruct H]. destruct (String.eqb (stored_rec s0) r) eqn:E; [|destruct H]. destruct H as [<-|[]]. apply String.eqb_eq in E. auto.
+  - intros [Hw E]. exists (Write_Put s). split; [exact Hw|]. rewrite E, eqb_reflx_str. left. reflexivity.
+Qed.
+
+Lemma puts_all_equal : forall cx, WfWrites cx -> forall r s1 s2, In (Write_Put s1) (named_writes cx) -> In (Write_Put s2) (named_writes cx) -> stored_rec s1 = r -> stored_rec s2 = r -> s1 = s2.
+Proof.
+  intros cx Wf r s1 s2 H1 H2 R1 R2. apply (named_kind cx Wf) in H1. apply (named_kind cx Wf) in H2.
+  destruct H1 as [[x1 [Hi1 [Ha1 [E1 W1]]]]|[[x1 [kk1 [Hi1 [Ha1 [_ E1]]]]]|[r1 [t1 [kk1 [Hn1 [Hp1 [Hs1 [E1 W1]]]]]]]]]; [|discriminate|];
+  destruct H2 as [[x2 [Hi2 [Ha2 [E2 W2]]]]|[[x2 [kk2 [Hi2 [Ha2 [_ E2]]]]]|[r2 [t2 [kk2 [Hn2 [Hp2 [Hs2 [E2 W2]]]]]]]]]; try discriminate.
+  - (* give, give *)
+    assert (Hr : rGiveArgs_r x1 = rGiveArgs_r x2).
+    { assert (K1 : stored_rec s1 = rGiveArgs_r x1) by (unfold put_of_give in E1; inversion E1; reflexivity). assert (K2 : stored_rec s2 = rGiveArgs_r x2) by (unfold put_of_give in E2; inversion E2; reflexivity). congruence. }
+    destruct (wf_give cx Wf x1 Hi1 Ha1) as [_ Hk1]. destruct (wf_give cx Wf x2 Hi2 Ha2) as [_ Hk2]. rewrite Hr in Hk1. rewrite Hk1 in Hk2. inversion Hk2.
+    assert (E : put_of_give cx x1 = put_of_give cx x2) by (unfold put_of_give; fold (host_key x1); fold (host_key x2); rewrite Hr, H0; reflexivity).
+    rewrite E in E1. rewrite <- E2 in E1. inversion E1. reflexivity.
+  - (* give, replace *)
+    exfalso. inversion E2. subst s2. simpl in R2. unfold put_of_give in E1. inversion E1. subst s1. simpl in R1. pose proof (wf_giveandname cx Wf x1 Hi1 Ha1) as Hf.
+    rewrite R1, <- R2 in Hf. congruence.
+  - (* replace, give *)
+    exfalso. inversion E1. subst s1. simpl in R1. unfold put_of_give in E2. inversion E2. subst s2. simpl in R2. pose proof (wf_giveandname cx Wf x2 Hi2 Ha2) as Hf.
+    rewrite R2, <- R1 in Hf. congruence.
+  - (* replace, replace *)
+    inversion E1. inversion E2. subst s1 s2. simpl in R1, R2. subst r1 r2. rewrite Hs1 in Hs2. inversion Hs2. subst. reflexivity.
+Qed.
+
+Lemma leftRecord_agree : forall cx, WfWrites cx -> forall r, leftRecord cx (writesOf cx) r = leftRecord cx (named_writes cx) r.
+Proof.
+  intros cx Wf r. rewrite !leftRecord_spec.
+  assert (Hiff : forall s, In s (puts_of (writesOf cx) r) <-> In s (puts_of (named_writes cx) r)).
+  { intros s. rewrite !in_puts_of. split; intros [H E]; split; try exact E; [apply (writes_in_named cx Wf)|apply (named_in_writes cx Wf)]; exact H. }
+  destruct (puts_of (writesOf cx) r) as [|a A] eqn:EA; destruct (puts_of (named_writes cx) r) as [|b B] eqn:EB.
+  - reflexivity.
+  - exfalso. specialize (Hiff b). try rewrite EA in Hiff; try rewrite EB in Hiff. destruct (proj2 Hiff (or_introl eq_refl)).
+  - exfalso. specialize (Hiff a). try rewrite EA in Hiff; try rewrite EB in Hiff. destruct (proj1 Hiff (or_introl eq_refl)).
+  - f_equal. pose proof (Hiff a) as Ha. try rewrite EA in Ha; try rewrite EB in Ha. destruct (proj1 Ha (or_introl eq_refl)) as [H|H].
+    + rewrite H. reflexivity.
+    + assert (Hin : In a (puts_of (named_writes cx) r)) by (rewrite EB; right; exact H).
+      assert (Hin' : In b (puts_of (named_writes cx) r)) by (rewrite EB; left; reflexivity).
+      apply in_puts_of in Hin. apply in_puts_of in Hin'. destruct Hin as [H1 E1]. destruct Hin' as [H2 E2]. rewrite (puts_all_equal cx Wf r a b H1 H2 E1 E2). reflexivity.
+Qed.
+
+Lemma payAnswer_congr : forall cx ws1 ws2 arm, (forall r, leftRecord cx ws1 r = leftRecord cx ws2 r) -> payAnswer cx ws1 arm = payAnswer cx ws2 arm.
+Proof.
+  intros cx ws1 ws2 arm H. unfold payAnswer. destruct arm as [m|x|x]; simpl.
+  - reflexivity.
+  - rewrite (H (armFldArgs_r x)). reflexivity.
+  - rewrite (H (armCallArgs_r x)). reflexivity.
+Qed.
+
+Lemma combine_self : forall (l : list string) p, In p (combine l l) -> String.eqb (fst p) (snd p) = true.
+Proof.
+  induction l as [|y l IH]; intros p Hp; [destruct Hp|]. destruct Hp as [<-|Hp]; [apply eqb_reflx_str|apply IH; exact Hp].
+Qed.
+
+Lemma answer_same_refl : forall a, answer_same a a = true.
+Proof.
+  intros [m|v|f]; unfold answer_same; [apply eqb_reflx_str|apply eqb_reflx_str|].
+  rewrite eqb_reflx_str. rewrite Nat.eqb_refl. simpl. apply forallb_forall. intros p Hp. exact (combine_self _ p Hp).
+Qed.
+
+Definition interp_says (cx : Ctx) (pay : string) : option Answer :=
+  match arm_of cx pay with Some arm => payAnswer cx (writesOf cx) arm | None => None end.
+
+Theorem says_interface : forall cx pay, WfWrites cx -> opt_eqb answer_same (interp_says cx pay) (arm_says cx pay) = true.
+Proof.
+  intros cx pay Wf. unfold interp_says, arm_says. destruct (arm_of cx pay) as [arm|]; [|reflexivity].
+  rewrite (payAnswer_congr cx (writesOf cx) (named_writes cx) arm (leftRecord_agree cx Wf)).
+  destruct (payAnswer cx (named_writes cx) arm) as [a|]; [apply answer_same_refl|reflexivity].
+Qed.
+
+Print Assumptions writes_named_kept.
+Print Assumptions give_kept.
+Print Assumptions takeout_kept.
+Print Assumptions nowrite_kept.
+Print Assumptions nowrite_if_kept.
+Print Assumptions replace_kept.
+Print Assumptions replace_if_kept.
+Print Assumptions writes_complete.
+Print Assumptions says_interface.

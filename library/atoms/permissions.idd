@@ -16,6 +16,8 @@ audience: common
 
 Permissions answers one question: "is this actor allowed to do this thing right now?" It answers from grants — records that each tie a subject (the actor wanting access, named by the actor id) to an action scope (the name of what the grant covers, matched exactly) — and the answer is "permitted" when a grant still in force matches the pair, and "denied" otherwise, so a pair no grant matches is always denied. A subject holds a permission once: at most one grant in force matches a pair, and granting a pair that is already held answers the grant in force and records nothing. A grant stays in force until it is revoked: once a revocation is recorded, that grant no longer counts toward any answer and can never count again, while a revocation the database fails to record leaves the grant in force and tells the caller so, to retry. Grants are never deleted, and each keeps when it was granted and, once revoked, when it was revoked, so an auditor re-running a check against the same records gets the same answer, and the records show who could do what, from when to when. Each grant carries an identifier that means nothing by itself, supplied, like the clock reading, by the system running Permissions from outside Permissions' own logic. Roles, attribute-based policies (rules that decide by properties of the actor or of the thing), scope hierarchies, delegation and time-limited grants are left to separate patterns (other patterns of the library), and so are recording who issued or revoked a grant, logging attempts to act, and tying a signed-in user to the subject a grant names.
 
+*Also known as: an access grant, access rights, access control, an authorization.*
+
 <details markdown="block">
 <summary>WHY</summary>
 
