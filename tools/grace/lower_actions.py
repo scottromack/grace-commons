@@ -142,7 +142,8 @@ class Lowering:
                                    for c in self.cmps(r.get("cond") or {})
                                    if c["cmp"] in ("In", "NotIn", "IsIn") and c["right"].get("shape") == "derived"
                                    and not (c["right"].get("detail") or {}).get("range")
-                                   and (c["right"].get("detail") or {}).get("term") in self.lx.terms
+                                   and ((c["right"].get("detail") or {}).get("term") in self.lx.terms
+                                        or (c["right"].get("detail") or {}).get("term") in self.lx.vsets)
                                    and not self.state_subset((c["right"].get("detail") or {}).get("term"))
                                    and not self.word_set((c["right"].get("detail") or {}).get("term"), c["left"])})
         # `Term bounds: empty.` names none, its closing period the lexicon's to drop (resolve.build_lexicon)

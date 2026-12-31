@@ -442,6 +442,22 @@ def main() -> int:
           and slx.terms["maximum length"].startswith("the cap per string input")
           and "1,024 code points where a deployment declares none" in slx.terms["maximum length"],
           (sorted(slx.bounds), slx.bound_text.get("maximum length"), slx.terms.get("maximum length")))
+    # a set said where the page says it once (unit `spec-first: the tools read a set where the page says it once, and the pages the script left follow`):
+    # `listed` gives a Term line with the vocabulary line's members in front, a name with no Term line its members alone, and `terms` is as it was
+    ilx = R.build_lexicon(ROOT / "library" / "atoms" / "invitation.idd")
+    alx = R.build_lexicon(ROOT / "library" / "atoms" / "actor-identity.idd")
+    check("a set's Term line is read with its members in front, and a name the page gives no Term line has them alone",
+          alx.listed("registry answer").startswith("material | unknown-actor | unreachable \u2014 ")
+          and alx.listed("registry answer").split(" \u2014 ", 1)[1] == alx.terms["registry answer"]
+          and "attestation field" not in alx.terms and alx.listed("attestation field").startswith("attestation id | action reference |")
+          and ilx.listed("stored terminal") == "accepted | declined | revoked" and "stored terminal" not in ilx.terms
+          and alx.listed("no such set") == "",
+          (alx.listed("registry answer")[:70], alx.listed("attestation field")[:50], ilx.listed("stored terminal")))
+    # a record named for its record, answered as its signature spells it (`answers deletion_record | none`), reads `the deletion record`
+    dlx = R.build_lexicon(ROOT / "library" / "atoms" / "deletion-record.idd")
+    check("a record named for its record is answered as the page's signature spells it, and read as `the deletion record` was",
+          dlx.record == "deletion record" and dlx.actions["Read Deletion Record"].answers[0] == "the deletion record",
+          (dlx.record, dlx.actions["Read Deletion Record"].answers))
     # a declaration is said once (unit `spec-first: a declaration is said once, first on List, Credential and Task`): a bound's words are its
     # own Term line's, and a page whose Term bounds line puts them in a parenthesis and has no such line has them from there
     check("a bound's words are its Term line's, and the parenthesis where the page has no such line",

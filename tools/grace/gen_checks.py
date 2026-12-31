@@ -294,7 +294,7 @@ def invitation_predicate(lx: R.Lexicon, body: str) -> str | None:
     rec, F = re.escape(lx.record), alt(lx.fields)
     M = alt(m for m, of in lx.members.items() if of == lx.state)
     sf = T.lower_camel(lx.state_proj)
-    terms = alt(t for t in lx.terms)
+    terms = alt(dict.fromkeys([*lx.terms, *lx.vsets]))  # (a set said once, on the vocabulary line alone, is a Term still)
     count = lambda fs: f"{json.dumps(fs)}.filter((f: string) => present(t[f])).length"  # noqa: E731
     if (m := re.match(rf"^no {rec} carrying two (?P<t>{terms})s$", body)):
         return f"firstBad(h.records(), (t) => {count(term_fields(lx, m['t']))} > 1)"
@@ -422,7 +422,7 @@ def set_fields(lx: R.Lexicon, term: str) -> list[str]:
     """A Term's value set whose members are the record's fields (Credential's `terminal field = rotation instant | ...`,
     `property = principal reference | ...`), as JS field names."""
     # (the last set ends the Term, whose closing period the lexicon drops: Credential's `terminal field = ...`)
-    m = re.search(rf"(?:^|\. ){re.escape(term)} = ([^.]+)(?:\.|$)", lx.terms.get("value sets", ""))
+    m = re.search(rf"(?:^|[.;] ){re.escape(term)} = ([^.;]+)(?:[.;]|$)", lx.terms.get("value sets", ""))
     fs = [x.strip() for x in m.group(1).split("|")] if m else []
     if not fs or any(f not in lx.fields for f in fs):
         raise Stop(f"Term {term}: no value set of the record's fields")

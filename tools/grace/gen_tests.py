@@ -598,8 +598,12 @@ def seam_value_sets(lx: R.Lexicon, text: str) -> dict[str, list[str]]:
     """The Terms a rule compares with their own members, each defined as a value set and no field (as
     lower_actions.seam_sets reads them): read at the seam, by Term."""
     out = {}
-    for t, d in lx.terms.items():
-        m = re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", d)
+    inputs = {i for a in lx.actions.values() for i in a.inputs}
+    for t in dict.fromkeys([*lx.terms, *lx.vsets]):
+        # the Term line as it stands where it lists its members; else (a declaration said once) the set the `Term value sets` line gives it,
+        # unless the call supplies it (Moderation's `move`: an input, whose Term line never listed its members)
+        m = re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", lx.terms.get(t, "")) \
+            or (None if t in inputs else re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", lx.listed(t)))
         if m and t not in lx.fields and re.search(rf"\b{re.escape(t)} EQUALS ", text):
             out[t] = [x.strip() for x in m.group(1).split("|")]
     return out
@@ -945,7 +949,7 @@ def range_default(bound: str | None, lx=None) -> tuple[int, int] | None:
 def state_set(term: str | None, lx=None) -> list[str] | None:
     """A Term whose value set is members of the status (Invitation's Term stored terminal)."""
     lx = lx or _LX
-    m = re.match(r"([a-z-]+(?: \| [a-z-]+)+)\.?$", (lx.terms.get(term or "", "") if lx else "").split(" — ")[0].strip())
+    m = re.match(r"([a-z-]+(?: \| [a-z-]+)+)\.?$", (lx.listed(term or "") if lx else "").split(" — ")[0].strip())
     vs = [x.strip() for x in m.group(1).split("|")] if m else []
     return vs if vs and all(lx.members.get(v) == lx.state for v in vs) else None
 
@@ -3089,6 +3093,8 @@ def atom_hosted_test(action: str, lead: str, before: str, run_: str, answer: str
             if len(fields) == 1 and " " in fields[0]:
                 tm = re.search(rf"^Term {re.escape(fields[0])}: (.+?) —", text, re.M)
                 members = [x.strip() for x in tm[1].split(" | ")] if tm else []
+                if vals[0] not in members and _LX is not None and fields[0] in _LX.vsets:
+                    members = _LX.vsets[fields[0]].split(" | ")  # a declaration said once: the set's members are the vocabulary line's
                 if vals[0] not in members:
                     raise Stop(f"`{vals[0]}` is no member of {fields[0]} in `{ans}`")
                 value = f"{{ tag: {js(snake_camel(vals[0]))} }}"

@@ -150,7 +150,8 @@ class Lexicon:
         set's members from the Term line: the line as it stands where it lists them, else the members of the `Term value sets` line put ahead of what
         the Term line says (a declaration is said once, unit `spec-first: a declaration is said once, first on List, Credential and Task`), or alone
         where the page has no such line. `terms` is unchanged: a set the page gives no Term line is no declared word, and a reader that asks
-        `in lx.terms` first asks as it did."""
+        `in lx.terms` first asks as it did. A reader that must take such a set for the word it is (a rule's `the stored terminals`, a Check's
+        `IS IN the stored terminals`, a Term's set the call tests) asks `lx.vsets` after `lx.terms`, as `derived` shapes do."""
         text = self.terms.get(name, "")
         if name in self.vsets and "|" not in re.split(r" \u2014 ", text)[0]:
             return self.vsets[name] + (" \u2014 " + text if text else "")
@@ -1105,6 +1106,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # material: `material that is absent OR of size zero ...`), as IS IN compares a value with it
     if s.endswith("s") and s[:-1] in lx.terms and not lx.terms[s[:-1]].startswith(("the ", "of ")):
         return Res("derived", phrase, {"term": s[:-1], "definition": lx.terms[s[:-1]], "set": True})
+    # a set whose Term line the declaration said once took away (`Term stored terminal: accepted | declined | revoked.`, its members now on the
+    # `Term value sets` line alone) is the Term it was, its definition its members: where no Term of the page names the word, a set of the vocabulary line does
+    for w, plural in ((s, False), (s[:-1], True)):
+        if w in lx.vsets and w not in lx.terms and (not plural or s.endswith("s")):
+            return Res("derived", phrase, {"term": w, "definition": lx.vsets[w], **({"set": True} if plural else {})})
     # `no task ids` (Task Operation 59): an answer of a field's values that holds none
     if quant == "none" and s.endswith("s") and s[:-1] in lx.fields:
         return Res("constant", phrase, {"constant": "empty list", "of": s[:-1]})
@@ -2154,7 +2160,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res("fields", phrase_of(o), {"record": lx.record, "fields": fs, "term": t, "as inputs": True}))
             return
         if v == "name" and modal == "MustNot" and v in lx.record_verbs and (p := split_at(o, "as")) \
-                and len(strip_det(p[0])[0]) == 1 and (t := " ".join(strip_det(p[1])[0])) in lx.terms:
+                and len(strip_det(p[0])[0]) == 1 and (t := " ".join(strip_det(p[1])[0])) in {*lx.terms, *lx.vsets}:
             # `A resolving write MUST NOT name expired as a stored terminal` (Invitation Operation 18): the page's own
             # verb, a frame: the member is none of the set a Term of the page lists (Term stored terminal)
             mem = strip_det(p[0])[0][0]
