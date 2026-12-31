@@ -140,6 +140,92 @@ class Lowered(unittest.TestCase):
         self.assertNotIn("Reassign", low2["lowered_actions"])
 
 
+def run_term(t, env):
+    """Evaluate a lowered term of the shapes a mint uses (lambda, application, variable, literal, either, inject, record,
+    project, list, and the logic and equality primitives), so a test asks what the printed function answers."""
+    if isinstance(t, str):
+        return t
+    k, v = next(iter(t.items()))
+    if k == "annotated":
+        return run_term(v["body"], env)
+    if k == "lambda":
+        return lambda x, v=v, env=env: run_term(v["body"], {**env, v["parameter"]: x})
+    if k == "application":
+        return run_term(v["function"], env)(run_term(v["argument"], env))
+    if k == "variable":
+        if v in env:
+            return env[v]
+        lib = {"hydra.core.lib.logic.ifElse": lambda c: lambda a: lambda b: a if c else b,
+               "hydra.core.lib.logic.and": lambda a: lambda b: a and b, "hydra.core.lib.logic.or": lambda a: lambda b: a or b,
+               "hydra.core.lib.logic.not": lambda a: not a, "hydra.core.lib.equality.equal": lambda a: lambda b: a == b}
+        return lib[v]
+    if k == "literal":
+        return v["string"] if "string" in v else v["boolean"]
+    if k == "either":
+        side, x = next(iter(v.items()))
+        return (side, run_term(x, env))
+    if k == "inject":
+        return (v["field"]["name"], run_term(v["field"]["term"], env))
+    if k == "record":
+        return {f["name"]: run_term(f["term"], env) for f in v["fields"]}
+    if k == "project":
+        return lambda r: r[v["fieldName"]]
+    if k == "list":
+        return [run_term(x, env) for x in v]
+    raise AssertionError(f"a term the test does not run: {k}")
+
+
+class Mint(unittest.TestCase):
+    """A mint whose inputs are fields of the record it writes (unit `atom: Actor Identity says whether an actor is human or
+    AI`, step 4a): the lowering reads each form from the rule's words, so a copy of the page whose two words are others
+    lowers the same and answers by its own words. The printed function is run here on a runtime whose blank is white
+    space alone."""
+
+    @staticmethod
+    def answers(page: Path, td: Path):
+        low = RA.lowering(page, td)
+        assert "Mint Actor Id" in low["lowered_actions"], low["stops"]
+        svc = json.loads((td / "grace" / "actor_identity_service.json").read_text(encoding="utf-8"))
+        fn = next(d["term"] for d in svc["definitions"] if d["term"]["name"].endswith(".mintActorId"))
+        f = run_term(fn["body"], {})
+        rt = {"isBlank": lambda s: s.strip() == "", "isMalformed": lambda s: False}
+        reads = {"allocatedActorId": "A1"}
+        return low, fn, lambda x: f(rt)(reads)(x)
+
+    def check(self, page: Path, words: tuple[str, str], default: str):
+        root = HERE.parents[1]
+        (root / "build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root / "build", prefix="test-rocq-atoms-") as td:
+            low, fn, mint = self.answers(page, Path(td))
+            self.assertEqual(low["stops"], [])
+            doc = json.dumps(fn)
+            for op in ("Operation 43", "Operation 44", "Operation 52", "Operation 53", "Operation 54"):
+                self.assertIn(op, doc)
+            self.assertNotIn("actorTypes", doc)   # no membership of the runtime's: each word is compared in turn
+            wrote = lambda x: mint(x)[1]["writes"][0][1]   # noqa: E731 (the write is its tag and the actor)
+            for blank in ("", "   "):
+                self.assertEqual(wrote(blank), {"actorId": "A1", "actorType": default})
+            for w in words:
+                self.assertEqual(wrote(w), {"actorId": "A1", "actorType": w})
+            self.assertEqual(mint("robot"), ("left", ("invalidRequest", "unit")))
+            self.assertEqual(mint(" " + words[0]), ("left", ("invalidRequest", "unit")))
+
+    def test_the_actor_type_is_recorded_as_supplied_or_as_the_default_and_a_word_of_neither_is_refused(self):
+        self.check(HERE.parents[1] / "library" / "atoms" / "actor-identity.idd", ("human", "ai"), "human")
+
+    def test_a_page_whose_two_words_are_others_lowers_and_answers_by_them(self):
+        live = HERE.parents[1] / "library" / "atoms" / "actor-identity.idd"
+        text = live.read_text(encoding="utf-8")
+        for a, b in ((r"\bhuman\b", "crimson"), (r"\bai\b", "azure")):
+            text = re.sub(a, b, text)
+        root = HERE.parents[1]
+        (root / "build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root / "build", prefix="test-rocq-atoms-words-") as td:
+            other = Path(td) / "actor-identity.idd"   # a page of its own: the grammar reads a page inside the tree
+            other.write_text(text, encoding="utf-8")
+            self.check(other, ("crimson", "azure"), "crimson")
+
+
 class Rows(unittest.TestCase):
     ROWS = [
         {"atom": "a", "lowered": "yes", "printed": "yes", "actions": ["X", "Y"], "printed_actions": ["X", "Y"],
