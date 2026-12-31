@@ -724,5 +724,113 @@ class Plants(unittest.TestCase):
             self.assertGreater(rep["lines"]["one tree"], 50, page.stem)
 
 
+@unittest.skipUnless(gf_found(), "gf not found")
+class IdOfItsRecord(unittest.TestCase):
+    """Where two records carry a field of the same words, a name alone is the field of the record that an Identity line
+    identifies by it alone and the other holds it as a reference (the unit `spec-first: an id two records carry is read
+    as the one it identifies`, step 2 and the three plants of step 3). Each is a copy of List's page with a second record
+    beside it that carries `list id`, and what the grammar says of the sentences that say a field with no record named."""
+
+    TAKE = "[Make List] MUST NOT take a list id from the business caller."
+    REUSE = "The host MUST NOT reuse a list id."          # no action in it: it is read when a signature of the page has two trees
+    REUSE_NAME = "The host MUST NOT reuse a name."
+    OWNED = "IF the memo's list id EQUALS blank THEN [Rename List] MUST answer invalid-name."
+
+    @classmethod
+    def setUpClass(cls):
+        cls.list_text = LIST.read_text(encoding="utf-8")
+
+    def page(self, record, drop=(), extra=(), identity1=None):
+        out = []
+        for ln in self.list_text.split("\n"):
+            if ln.startswith("Identity 1:") and identity1:
+                ln = identity1
+            if any(ln.startswith(d) for d in drop):
+                continue
+            out.append(ln)
+            if ln.startswith("Term records:"):
+                out += ["", record]
+            if ln.startswith("Identity 4:"):
+                out += list(extra)
+        return "\n".join(out)
+
+    def built(self, text, sentences=()):
+        with tempfile.TemporaryDirectory(prefix="typed-id-") as d:
+            page = Path(d) / "page.idd"
+            page.write_text(text, encoding="utf-8")
+            rep = typed.typed(page, Path(d) / "build")
+            return rep, (typed.parse_sentences(Path(d) / "build" / "GraceTypedLex.pgf", list(sentences)) if sentences else {})
+
+    MEMO = "Term records: memo \u2014 one note under one list id, carrying list id and text."
+
+    def test_the_record_an_identity_line_identifies_by_the_id_alone_owns_it(self):
+        rep, got = self.built(self.page(self.MEMO), [self.TAKE, self.OWNED, self.REUSE])
+        lx = rep["lexicon"]
+        self.assertEqual([(r["field"], r["record"], r["identified by it alone"]) for r in lx["references"]],
+                         [("list id", "memo", "list")])
+        self.assertEqual((lx["shared"], lx["problems"]), ([], []))
+        self.assertEqual(rep["lines"]["failed"], [])
+        self.assertEqual([r["text"] for r in rep["lines"]["rows"] if r["trees"] > 1], [])
+        self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (30, 30))
+        self.assertEqual([len(got[s]["trees"]) for s in got], [1, 1, 1])
+        take, owned, reuse = (got[s]["trees"][0] for s in got)
+        self.assertIn("BNoTake act_1 rec_1", take)               # the list's, never the memo's
+        self.assertIn("HNoReuse actor_2 rec_1", reuse)
+        self.assertIn("rec_2", owned)                            # the memo's own `list id`, said with its owner, is still said
+
+    def test_with_no_identity_line_both_trees_stand_and_are_counted(self):
+        rep, got = self.built(self.page(self.MEMO, drop=("Identity 1:",)), [self.REUSE])
+        lx = rep["lexicon"]
+        self.assertEqual(lx["references"], [])
+        self.assertEqual([(x["field"], x["records"]) for x in lx["shared"]], [("list id", ["list", "memo"])])
+        self.assertEqual(len(got[self.REUSE]["trees"]), 2)
+        self.assertTrue([r["text"] for r in rep["lines"]["rows"] if r["trees"] > 1])      # `answers list_id`
+
+    # plant 1: an id that identifies two records alone is a problem, named
+    def test_an_id_that_identifies_two_records_alone_is_a_problem_and_decides_for_neither(self):
+        rep, got = self.built(self.page(self.MEMO, extra=("Identity 5: The atom MUST identify a memo by the memo's list id.",)),
+                              [self.REUSE])
+        lx = rep["lexicon"]
+        self.assertTrue(any("`list id` identifies 2 records alone" in p and "list" in p and "memo" in p for p in lx["problems"]), lx["problems"])
+        self.assertEqual((lx["references"], len(got[self.REUSE]["trees"])), ([], 2))
+
+    # plant 2: a field that is no id keeps its two trees
+    def test_a_field_no_line_identifies_by_keeps_its_two_trees(self):
+        memo = "Term records: memo \u2014 one note, carrying memo id and name."
+        rep, got = self.built(self.page(memo, extra=("Identity 5: The atom MUST identify a memo by the memo's memo id.",)),
+                              [self.REUSE_NAME])
+        lx = rep["lexicon"]
+        self.assertEqual(lx["references"], [])
+        self.assertEqual([(x["field"], x["records"]) for x in lx["shared"]], [("name", ["list", "memo"])])
+        self.assertEqual(len(got[self.REUSE_NAME]["trees"]), 2)
+
+    # plant 3: a record identified by two fields does not take either of them
+    def test_a_record_identified_by_two_fields_takes_neither(self):
+        two = ("Identity 5: The atom MUST identify a memo by the memo's list id AND text.",)
+        rep, got = self.built(self.page(self.MEMO, extra=two), [self.REUSE])
+        self.assertEqual([(r["field"], r["record"]) for r in rep["lexicon"]["references"]], [("list id", "memo")])
+        self.assertEqual(len(got[self.REUSE]["trees"]), 1)                      # the list's: the memo did not take it
+        rep, got = self.built(self.page(self.MEMO, drop=("Identity 1:",), extra=two), [self.REUSE])
+        self.assertEqual(rep["lexicon"]["references"], [])                      # no record is identified by it alone
+        self.assertEqual((rep["lexicon"]["problems"], len(got[self.REUSE]["trees"])), ([], 2))
+
+    def test_the_id_said_without_its_owner_is_the_older_spelling_of_the_identity_line(self):
+        for line, older in (("Identity 1: The atom MUST identify a list by the list's list id.", False),
+                            ("Identity 1: The atom MUST identify a list by the list id.", True)):
+            rep, _ = self.built(self.page(self.MEMO, identity1=line))
+            row = next(r for r in rep["rows"] if r["label"] == "Identity 1")["parts"][0]
+            self.assertEqual((row["verdict"], row["prints back"], row["older spelling"]), ("one tree", True, older), line)
+            self.assertEqual([(r["field"], r["record"]) for r in rep["lexicon"]["references"]], [("list id", "memo")], line)
+
+    def test_the_pages_that_carry_two_trees_have_none(self):
+        for atom, ref in (("tag", ("tag id", "tagging")), ("quorum", ("quorum id", "vote")), ("cart", ("cart id", "line")),
+                          ("product-catalog", ("product id", "variant"))):
+            with tempfile.TemporaryDirectory(prefix="typed-id-") as d:
+                rep = typed.typed(ROOT / "library" / "atoms" / f"{atom}.idd", Path(d))
+            self.assertEqual([r["text"] for r in rep["lines"]["rows"] if r["trees"] > 1], [], atom)
+            self.assertEqual([r["label"] for r in rep["rows"] for p in r["parts"] if p["verdict"] == "ambiguous"], [], atom)
+            self.assertIn(ref, [(r["field"], r["record"]) for r in rep["lexicon"]["references"]], atom)
+
+
 if __name__ == "__main__":
     unittest.main()
