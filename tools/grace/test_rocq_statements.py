@@ -407,9 +407,10 @@ def case_list() -> None:
           and "grace.list_seam.Write_Record r, grace.list_seam.Write_Record r' => grace.list.list_listId r = "
               "grace.list.list_listId r' | _, _ => True end" in i3.text
           and not any(o["label"] == "Identity 3" for o in lp.others), i3.text)
-    ai = RS.Printer(ROOT / "library" / "atoms" / "actor-identity.idd",
-                    pretest(ROOT / "library" / "atoms" / "actor-identity.idd"),
-                    ROOT / "demos" / "todo" / "actor-identity" / "proof" / "printed")
+    # Actor Identity as its proof folder was printed from it (built_page): the live page's Mint Actor Id takes an actor type
+    # (unit `atom: Actor Identity says whether an actor is human or AI`), which the folder's print does not
+    aipage = built_page.page("actor-identity", proof=True)
+    ai = RS.Printer(aipage, pretest(aipage), ROOT / "demos" / "todo" / "actor-identity" / "proof" / "printed")
     ai_nots, ai_un = ai.run_form(ai.nots, ai.frame_statement)
     # the record the field is a field of, and a call that carries no input (unit `lane: Actor Identity's Identity 12
     # stated, Mint Actor Id writing an actor row`): [Mint Actor Id] writes an actor row, the record the page keeps beside
@@ -835,7 +836,7 @@ def case_actor_identity() -> None:
     # now, `an attestation EXISTS for the attestation id` as the record the call addresses, a cache the build keeps none
     # of, storage-failure answered by the runner, EXACTLY ONE of either record per admitted call, an input recorded as
     # the field it is named apart from, the supplied proof, the host's allocated actor id, every field of the record
-    apage = ROOT / "library" / "atoms" / "actor-identity.idd"
+    apage = built_page.page("actor-identity", proof=True)    # as its proof folder was printed from it, not the live page
     aproof = ROOT / "demos" / "todo" / "actor-identity" / "proof"
     ap = RS.Printer(apage, pretest(apage), aproof / "printed")
     ast, aun = ap.run()
@@ -1376,6 +1377,7 @@ FOLDERS_BEHIND = {
     "credential": "the lane `Credential's proof folder printed again, behind the lowering changes of 13bd5b6f and 903ccc5c`",
     "invitation": "the unit `proof: Invitation's folder printed again from its page, and what closes in one line proved`",
     "deletion-record": "the lane `Deletion Record's proof folder printed again, out of date with their pages as Credential's and Invitation's are`",
+    "actor-identity": "the lane `Actor Identity's proof folder printed again, its page now says an actor type`",
 }
 
 
