@@ -377,7 +377,7 @@ def main() -> int:
           alx.gates is not None and len(alx.gates) == 30
           and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
           and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
-          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 16
+          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 15
           and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == [],
           (alx.gates, cov))
     c1 = ares["App check 1"]

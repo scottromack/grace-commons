@@ -985,7 +985,7 @@ export function addAgentOverEntries (
 }
 
 /**
- * add task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Add (the add task row); call Task's Read Task (task Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 5); call task Ordering's Place Item (the add task row, Bond instance 6); call list Ordering's Place Item (the add task row, Bond instance 7); answer (the add task row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * add task: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 9); refuse (App answer 9); refuse (App answer 9); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Add (the add task row); call Task's Read Task (task Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 5); call task Ordering's Place Item (the add task row, Bond instance 6); call list Ordering's Place Item (the add task row, Bond instance 7); answer (the add task row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function addTaskOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -1034,7 +1034,7 @@ export function addTaskOverEntries (
         () => $mod_core_lib_logic.ifElse (
           $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_equality.equal (
+            $mod_core_lib_logic.not ($mod_core_lib_equality.equal (
               rt.tagOf ($mod_core_lib_optionals.withDefault (
                 () => rt.nothing,
                 $mod_core_lib_lists.at (
@@ -1044,7 +1044,7 @@ export function addTaskOverEntries (
                       own : ([] as any),
                       kept : ([] as any)}),
                     $mod_core_lib_lists.at (1, entries)).own))),
-              "permitted"),
+              "permitted")),
             () => ({
               tag : "refuse",
               value : {
@@ -1052,158 +1052,64 @@ export function addTaskOverEntries (
                 carries : ({
                   tag : "none"} as any)}} as any),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
+              $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+              () => ({
+                tag : "refuse",
+                value : {
+                  code : "invalidListId",
+                  carries : ({
+                    tag : "none"} as any)}} as any),
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (
-                  rt.tagOf ($mod_core_lib_optionals.withDefault (
-                    () => rt.nothing,
-                    $mod_core_lib_lists.at (
-                      0,
-                      $mod_core_lib_optionals.withDefault (
-                        () => ({
-                          own : ([] as any),
-                          kept : ([] as any)}),
-                        $mod_core_lib_lists.at (2, entries)).own))),
-                  "permitted")),
+                $mod_core_lib_logic.not (rt.isText (rt.field ("description", input))),
                 () => ({
                   tag : "refuse",
                   value : {
-                    code : "denied",
+                    code : "invalidDescription",
                     carries : ({
                       tag : "none"} as any)}} as any),
                 () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+                  $mod_core_lib_logic.and (
+                    $mod_core_lib_logic.not (rt.isAbsent (rt.field ("note", input))),
+                    $mod_core_lib_logic.not (rt.isText (rt.field ("note", input)))),
                   () => ({
                     tag : "refuse",
                     value : {
-                      code : "invalidListId",
+                      code : "invalidNote",
                       carries : ({
                         tag : "none"} as any)}} as any),
                   () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_logic.not (rt.isText (rt.field ("description", input))),
-                    () => ({
-                      tag : "refuse",
-                      value : {
-                        code : "invalidDescription",
-                        carries : ({
-                          tag : "none"} as any)}} as any),
+                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_logic.and (
-                        $mod_core_lib_logic.not (rt.isAbsent (rt.field ("note", input))),
-                        $mod_core_lib_logic.not (rt.isText (rt.field ("note", input)))),
+                      $mod_core_lib_equality.equal (
+                        rt.tagOf ($mod_core_lib_optionals.withDefault (
+                          () => rt.nothing,
+                          $mod_core_lib_lists.at (
+                            0,
+                            $mod_core_lib_optionals.withDefault (
+                              () => ({
+                                own : ([] as any),
+                                kept : ([] as any)}),
+                              $mod_core_lib_lists.at (2, entries)).own))),
+                        "none"),
                       () => ({
                         tag : "refuse",
                         value : {
-                          code : "invalidNote",
+                          code : "notKnown",
                           carries : ({
                             tag : "none"} as any)}} as any),
                       () => $mod_core_lib_logic.ifElse (
                         $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
                         () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_equality.equal (
-                            rt.tagOf ($mod_core_lib_optionals.withDefault (
-                              () => rt.nothing,
-                              $mod_core_lib_lists.at (
-                                0,
-                                $mod_core_lib_optionals.withDefault (
-                                  () => ({
-                                    own : ([] as any),
-                                    kept : ([] as any)}),
-                                  $mod_core_lib_lists.at (3, entries)).own))),
-                            "none"),
-                          () => ({
-                            tag : "refuse",
-                            value : {
-                              code : "notKnown",
-                              carries : ({
-                                tag : "none"} as any)}} as any),
+                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
                           () => $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
                             () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
                               () => $mod_core_lib_logic.ifElse (
-                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
-                                () => $mod_core_lib_logic.ifElse (
-                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
-                                  () => $mod_core_lib_logic.ifElse (
-                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
-                                    () => ({
-                                      tag : "answer",
-                                      value : $mod_core_lib_optionals.withDefault (
-                                        () => rt.nothing,
-                                        $mod_core_lib_lists.at (
-                                          0,
-                                          $mod_core_lib_optionals.withDefault (
-                                            () => ({
-                                              own : ([] as any),
-                                              kept : ([] as any)}),
-                                            $mod_core_lib_lists.at (5, entries)).own))} as any),
-                                    () => ({
-                                      tag : "make",
-                                      value : [{
-                                        atom : "list Ordering",
-                                        action : "Place Item",
-                                        args : [rt.field (
-                                          "principalRef",
-                                          rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                            () => rt.nothing,
-                                            $mod_core_lib_lists.at (
-                                              0,
-                                              $mod_core_lib_optionals.withDefault (
-                                                () => ({
-                                                  own : ([] as any),
-                                                  kept : ([] as any)}),
-                                                $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
-                                        answersRefusal : false,
-                                        seam : rt.nothing}]} as any)),
-                                  () => ({
-                                    tag : "make",
-                                    value : [{
-                                      atom : "task Ordering",
-                                      action : "Place Item",
-                                      args : [rt.field ("list id", input), $mod_core_lib_optionals.withDefault (
-                                        () => rt.nothing,
-                                        $mod_core_lib_lists.at (
-                                          0,
-                                          $mod_core_lib_optionals.withDefault (
-                                            () => ({
-                                              own : ([] as any),
-                                              kept : ([] as any)}),
-                                            $mod_core_lib_lists.at (5, entries)).own))],
-                                      answersRefusal : false,
-                                      seam : rt.nothing}]} as any)),
+                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
                                 () => ({
-                                  tag : "make",
-                                  value : [{
-                                    atom : "Task",
-                                    action : "Read Task",
-                                    args : [$mod_core_lib_optionals.withDefault (
-                                      () => rt.nothing,
-                                      $mod_core_lib_lists.at (
-                                        0,
-                                        $mod_core_lib_optionals.withDefault (
-                                          () => ({
-                                            own : ([] as any),
-                                            kept : ([] as any)}),
-                                          $mod_core_lib_lists.at (5, entries)).own))],
-                                    answersRefusal : false,
-                                    seam : rt.nothing}]} as any)),
-                              () => ({
-                                tag : "make",
-                                value : [{
-                                  atom : "Task",
-                                  action : "Add",
-                                  args : [rt.field ("list id", input), rt.field ("description", input), rt.omitted ("note", input)],
-                                  answersRefusal : false,
-                                  seam : rt.nothing}]} as any)),
-                            () => ({
-                              tag : "make",
-                              value : [{
-                                atom : "Actor Identity",
-                                action : "Read Actor",
-                                args : [rt.field (
-                                  "principalRef",
-                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                  tag : "answer",
+                                  value : $mod_core_lib_optionals.withDefault (
                                     () => rt.nothing,
                                     $mod_core_lib_lists.at (
                                       0,
@@ -1211,35 +1117,91 @@ export function addTaskOverEntries (
                                         () => ({
                                           own : ([] as any),
                                           kept : ([] as any)}),
-                                        $mod_core_lib_lists.at (0, entries)).own))))],
+                                        $mod_core_lib_lists.at (4, entries)).own))} as any),
+                                () => ({
+                                  tag : "make",
+                                  value : [{
+                                    atom : "list Ordering",
+                                    action : "Place Item",
+                                    args : [rt.field (
+                                      "principalRef",
+                                      rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                        () => rt.nothing,
+                                        $mod_core_lib_lists.at (
+                                          0,
+                                          $mod_core_lib_optionals.withDefault (
+                                            () => ({
+                                              own : ([] as any),
+                                              kept : ([] as any)}),
+                                            $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                    answersRefusal : false,
+                                    seam : rt.nothing}]} as any)),
+                              () => ({
+                                tag : "make",
+                                value : [{
+                                  atom : "task Ordering",
+                                  action : "Place Item",
+                                  args : [rt.field ("list id", input), $mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (4, entries)).own))],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}]} as any)),
+                            () => ({
+                              tag : "make",
+                              value : [{
+                                atom : "Task",
+                                action : "Read Task",
+                                args : [$mod_core_lib_optionals.withDefault (
+                                  () => rt.nothing,
+                                  $mod_core_lib_lists.at (
+                                    0,
+                                    $mod_core_lib_optionals.withDefault (
+                                      () => ({
+                                        own : ([] as any),
+                                        kept : ([] as any)}),
+                                      $mod_core_lib_lists.at (4, entries)).own))],
                                 answersRefusal : false,
-                                seam : rt.nothing}]} as any))),
+                                seam : rt.nothing}]} as any)),
+                          () => ({
+                            tag : "make",
+                            value : [{
+                              atom : "Task",
+                              action : "Add",
+                              args : [rt.field ("list id", input), rt.field ("description", input), rt.omitted ("note", input)],
+                              answersRefusal : false,
+                              seam : rt.nothing}]} as any)),
                         () => ({
                           tag : "make",
                           value : [{
-                            atom : "List",
-                            action : "Read List",
-                            args : [rt.field ("list id", input)],
+                            atom : "Actor Identity",
+                            action : "Read Actor",
+                            args : [rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own))))],
                             answersRefusal : false,
-                            seam : rt.nothing}]} as any)))))),
-              () => ({
-                tag : "make",
-                value : [{
-                  atom : "Permissions",
-                  action : "Permitted",
-                  args : [rt.field (
-                    "principalRef",
-                    rt.valueOf ($mod_core_lib_optionals.withDefault (
-                      () => rt.nothing,
-                      $mod_core_lib_lists.at (
-                        0,
-                        $mod_core_lib_optionals.withDefault (
-                          () => ({
-                            own : ([] as any),
-                            kept : ([] as any)}),
-                          $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false,
-                  seam : rt.nothing}]} as any))),
+                            seam : rt.nothing}]} as any))),
+                    () => ({
+                      tag : "make",
+                      value : [{
+                        atom : "List",
+                        action : "Read List",
+                        args : [rt.field ("list id", input)],
+                        answersRefusal : false,
+                        seam : rt.nothing}]} as any)))))),
           () => ({
             tag : "make",
             value : [{
@@ -1255,17 +1217,7 @@ export function addTaskOverEntries (
                       () => ({
                         own : ([] as any),
                         kept : ([] as any)}),
-                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field (
-                "principalRef",
-                rt.valueOf ($mod_core_lib_optionals.withDefault (
-                  () => rt.nothing,
-                  $mod_core_lib_lists.at (
-                    0,
-                    $mod_core_lib_optionals.withDefault (
-                      () => ({
-                        own : ([] as any),
-                        kept : ([] as any)}),
-                      $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":is-agent")])],
+                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
               answersRefusal : false,
               seam : rt.nothing}]} as any))),
       () => ({
@@ -3031,7 +2983,7 @@ export function declineOverEntries (
 }
 
 /**
- * delete list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call List's Delete List (the delete list row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * delete list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); call List's Delete List (the delete list row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function deleteListOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -3080,7 +3032,7 @@ export function deleteListOverEntries (
         () => $mod_core_lib_logic.ifElse (
           $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_equality.equal (
+            $mod_core_lib_logic.not ($mod_core_lib_equality.equal (
               rt.tagOf ($mod_core_lib_optionals.withDefault (
                 () => rt.nothing,
                 $mod_core_lib_lists.at (
@@ -3090,7 +3042,7 @@ export function deleteListOverEntries (
                       own : ([] as any),
                       kept : ([] as any)}),
                     $mod_core_lib_lists.at (1, entries)).own))),
-              "permitted"),
+              "permitted")),
             () => ({
               tag : "refuse",
               value : {
@@ -3098,10 +3050,18 @@ export function deleteListOverEntries (
                 carries : ({
                   tag : "none"} as any)}} as any),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
+              $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
+              () => ({
+                tag : "refuse",
+                value : {
+                  code : "invalidRequest",
+                  carries : ({
+                    tag : "none"} as any)}} as any),
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (
-                  rt.tagOf ($mod_core_lib_optionals.withDefault (
+                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
+                () => ({
+                  tag : "answer",
+                  value : $mod_core_lib_optionals.withDefault (
                     () => rt.nothing,
                     $mod_core_lib_lists.at (
                       0,
@@ -3109,61 +3069,15 @@ export function deleteListOverEntries (
                         () => ({
                           own : ([] as any),
                           kept : ([] as any)}),
-                        $mod_core_lib_lists.at (2, entries)).own))),
-                  "permitted")),
+                        $mod_core_lib_lists.at (2, entries)).own))} as any),
                 () => ({
-                  tag : "refuse",
-                  value : {
-                    code : "denied",
-                    carries : ({
-                      tag : "none"} as any)}} as any),
-                () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_logic.not (rt.isText (rt.field ("list id", input))),
-                  () => ({
-                    tag : "refuse",
-                    value : {
-                      code : "invalidRequest",
-                      carries : ({
-                        tag : "none"} as any)}} as any),
-                  () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
-                    () => ({
-                      tag : "answer",
-                      value : $mod_core_lib_optionals.withDefault (
-                        () => rt.nothing,
-                        $mod_core_lib_lists.at (
-                          0,
-                          $mod_core_lib_optionals.withDefault (
-                            () => ({
-                              own : ([] as any),
-                              kept : ([] as any)}),
-                            $mod_core_lib_lists.at (3, entries)).own))} as any),
-                    () => ({
-                      tag : "make",
-                      value : [{
-                        atom : "List",
-                        action : "Delete List",
-                        args : [rt.field ("list id", input)],
-                        answersRefusal : false,
-                        seam : rt.nothing}]} as any)))),
-              () => ({
-                tag : "make",
-                value : [{
-                  atom : "Permissions",
-                  action : "Permitted",
-                  args : [rt.field (
-                    "principalRef",
-                    rt.valueOf ($mod_core_lib_optionals.withDefault (
-                      () => rt.nothing,
-                      $mod_core_lib_lists.at (
-                        0,
-                        $mod_core_lib_optionals.withDefault (
-                          () => ({
-                            own : ([] as any),
-                            kept : ([] as any)}),
-                          $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
-                  answersRefusal : false,
-                  seam : rt.nothing}]} as any))),
+                  tag : "make",
+                  value : [{
+                    atom : "List",
+                    action : "Delete List",
+                    args : [rt.field ("list id", input)],
+                    answersRefusal : false,
+                    seam : rt.nothing}]} as any)))),
           () => ({
             tag : "make",
             value : [{
@@ -3179,17 +3093,7 @@ export function deleteListOverEntries (
                       () => ({
                         own : ([] as any),
                         kept : ([] as any)}),
-                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field (
-                "principalRef",
-                rt.valueOf ($mod_core_lib_optionals.withDefault (
-                  () => rt.nothing,
-                  $mod_core_lib_lists.at (
-                    0,
-                    $mod_core_lib_optionals.withDefault (
-                      () => ({
-                        own : ([] as any),
-                        kept : ([] as any)}),
-                      $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":is-agent")])],
+                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
               answersRefusal : false,
               seam : rt.nothing}]} as any))),
       () => ({

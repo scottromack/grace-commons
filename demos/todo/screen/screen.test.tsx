@@ -578,9 +578,14 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   const hers = await text(req(a, "/lists", { session: bea }));
   assert.deepEqual(words(hers, id), ["Milk", "Eggs"]);
   assert.match(card(hers, id), /id="by-[^"]*"[^>]*>Shared by ana@example\.com</);
-  // a member sees no author control: no menu, no add field, no edit link, no X; the author's circle opens Sharing,
-  // the names alone (comp rules 5, 8)
-  assert.doesNotMatch(card(hers, id), /id="add-|contenteditable|id="delete-/);
+  // a member sees no author control: no edit link, no X; the add field stays, since add task is a member's (Term need permission);
+  // the author's circle opens Sharing, the names alone (comp rules 5, 8)
+  assert.doesNotMatch(card(hers, id), /contenteditable|id="delete-/);
+  assert.match(card(hers, id), new RegExp(`id="add-${id}" name="description"[^>]*placeholder="New task…"[^>]*aria-label="New task in `));
+  // and a member's add goes through: the card read again holds the words at the bottom, the field empty and holding focus
+  const added = await text(req(a, `/lists/${id}/tasks`, { body: { description: "Bread" }, session: bea, fx: true }));
+  assert.deepEqual(wordsIn(added), ["Milk", "Eggs", "Bread"]);
+  assert.match(added, new RegExp(`id="add-${id}"[^>]*autofocus=""`));
   // its menu: Share, then the one line of who can be asked (the muted text; screen.sdd), no Delete list
   assert.match(card(hers, id), new RegExp(`<menu id="menu-${id}"[^>]*><li><button type="button" id="sharing-${id}-go"[^>]*>Share</button></li><li><p id="only-author-${id}" class="[^"]*text-muted-foreground[^"]*">Only ana@example\\.com can rename or delete this list\\.</p></li></menu>`));
   assert.equal(circleWords(card(hers, id), id), "ana@example.com");
@@ -1368,7 +1373,8 @@ test("a list an agent makes gives its keeper the author's controls, drawn from t
   ok(await act(a.store, deps(), "accept", bo, { "invitation token": mail!.token }));
   const his = card(await text(req(a, "/lists", { session: bo })), id);
   assert.match(his, new RegExp(`<p id="only-author-${id}"[^>]*>Only ana@example\\.com can rename or delete this list\\.</p>`));
-  assert.doesNotMatch(his, /id="delete-[a-z0-9]*"[^>]*Delete list|contenteditable|id="add-/);
+  assert.doesNotMatch(his, /id="delete-[a-z0-9]*"[^>]*Delete list|contenteditable/);
+  assert.match(his, new RegExp(`id="add-${id}"`));   // the member keeps the add field (add task is a member's)
   // the author of a list the author made herself never sees it
   const mineOwn = await withLists(a, ana, [["Home", []]]);
   assert.doesNotMatch(card(await text(req(a, "/lists", { session: ana })), mineOwn.Home.id), /id="only-author-/);

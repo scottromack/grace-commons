@@ -151,7 +151,7 @@ export const flows = {
   ],
   "gate": {
    "rule": "Term need permission",
-   "standing": "author",
+   "standing": "member",
    "on": "list id",
    "asks": [
     "Permissions",
