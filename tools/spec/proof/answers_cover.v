@@ -271,3 +271,18 @@ Proof.
   - destruct (arm_says cx (snd q)) as [ans|]; [discriminate|reflexivity].
 Qed.
 Print Assumptions answers_complete_cover.
+
+(* ------------------------------------------------------------------------------------------------ "an outcome with an answer is an answer some rule that holds gives" *)
+(* planning's 4a, bullet 3: `keeps_answers_only` is no line; it follows from the answer rules kept (each one that holds says the outcome's answer) and
+   one that holds (the cover). An unreadable outcome needs no cover: each rule that holds, kept, says its arm reads nothing. *)
+Theorem answers_only_of_cover : forall cx o, admitted o = true ->
+  (forall ru, In ru (ctx_rules cx) -> is_answer_rule ru = true -> keeps_rule cx ru o = true) ->
+  (exists q, In q (answer_rules cx) /\ fst q = true) -> keeps_answers_only cx o = true.
+Proof.
+  intros cx o Hadm Hk [q [Hqin Hqf]]. pose proof (says_of_rules cx o Hadm Hk) as Hs. destruct o as [w|a|u]; [reflexivity| |].
+  - simpl. apply existsb_exists. exists q. split; [exact Hqin|]. pose proof (Hs q Hqin Hqf) as Hq. unfold says_answer in Hq. simpl in Hq.
+    destruct (arm_says cx (snd q)) as [ans|]; [|discriminate]. rewrite Hqf. simpl. exact Hq.
+  - simpl. apply forallb_forall. intros p Hp. destruct (fst p) eqn:Hf; [|reflexivity]. pose proof (Hs p Hp Hf) as Hq. unfold says_answer in Hq. simpl in Hq.
+    destruct (arm_says cx (snd p)) as [ans|]; [discriminate|reflexivity].
+Qed.
+Print Assumptions answers_only_of_cover.

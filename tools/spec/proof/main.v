@@ -11,22 +11,31 @@
    It holds of an outcome `o` of a call, not of a whole build: a build that keeps every rule on every call gives the interpreter's outcome on every call is
    its corollary `keeping_every_rule_gives_the_interpreters_outcome`.
 
-   OWED TO THE CHECK: "an outcome with an answer is an answer some rule that holds gives" (`meaning.keeps_answers_only`) is no line of meaning.v's: it
-   follows from the check (some answer rule holds on every call) and the rules kept, and that is a lemma still to be proved (unit step 4a, bullet 4).
-   Until it is, the second theorem takes it as the premise `answers_only sp h st c o`, named so that nothing else is hidden in it. *)
+   NO PREMISE ON THE ANSWER. "An outcome with an answer is an answer some rule that holds gives" (`meaning.keeps_answers_only`) is no line of meaning.v's:
+   it follows from the answer rules kept and from the cover (some answer rule holds on every call), which the check gives (answers_cover.v). WfSpec
+   carries the cover as its fourth conjunct, `WfCover`; wf_from_check.v's `cover_of_check` proves it from the check. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 Require Import grace.spec_tree grace.spec_interp reading answers writes.
 Require meaning meaning_i bridge.
-Require Import meaning_i theorems.
+Require Import meaning_i theorems answers_cover.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
-Definition answers_only (sp : Spec) (h : Host) (st : list Stored) (c : Call) (o : Outcome) : Prop :=
-  match meaning.read_call sp h st c with Some cx => meaning.keeps_answers_only cx o = true | None => True end.
-
-Lemma kept_is_i : forall sp h st c o, meaning.kept sp h st c o = true -> answers_only sp h st c o -> meaning_i.kept sp h st c o = true.
+(* what the second theorem would have to be told, and now is not: that the outcome's answer is one some rule that holds gives follows from the
+   rules kept and the cover (answers_cover.v, `answers_only_of_cover`) *)
+Lemma answers_only_derived : forall sp h st c o cx, meaning_i.read_call sp h st c = Some cx -> WfCover cx ->
+  meaning.kept sp h st c o = true -> meaning_i.keeps_answers_only cx o = true.
 Proof.
-  intros sp h st c o Hk Ha. rewrite bridge.kept_is. rewrite Hk. unfold answers_only in Ha. rewrite bridge.read_call_is in Ha.
-  destruct (meaning_i.read_call sp h st c) as [cx|]; [|reflexivity]. rewrite <- bridge.keeps_answers_only_is. rewrite Ha. reflexivity.
+  intros sp h st c o cx Er Wcv Hk. destruct o as [w|a|u]; [reflexivity| |];
+  (apply answers_only_of_cover; [reflexivity| |exact Wcv]; intros ru Hin _;
+   unfold meaning.kept in Hk; rewrite bridge.read_call_is, Er in Hk; apply andb_prop in Hk; destruct Hk as [Hk _];
+   rewrite forallb_forall in Hk; rewrite <- bridge.keeps_rule_is; apply Hk, Hin).
+Qed.
+
+Lemma kept_is_i : forall sp, WfSpec sp -> forall h st c o, meaning.kept sp h st c o = true -> meaning_i.kept sp h st c o = true.
+Proof.
+  intros sp Wf h st c o Hk. rewrite bridge.kept_is. rewrite Hk.
+  destruct (meaning_i.read_call sp h st c) as [cx|] eqn:Er; [|reflexivity]. destruct (Wf h st c cx Er) as [_ [_ [_ Wcv]]].
+  rewrite (answers_only_derived sp h st c o cx Er Wcv Hk). reflexivity.
 Qed.
 
 Theorem interpreter_keeps_every_rule_in_the_contracts_words : forall sp, WfSpec sp -> meaning.keeps_every_rule sp (fun h st c => interpret sp h c st).
@@ -41,7 +50,7 @@ Lemma call_outcome_i : forall sp, WfSpec sp -> forall h st c o, meaning_i.kept s
 Proof.
   intros sp Wf h st c o Hk. unfold same_outcome.
   destruct (read_call sp h st c) as [cx|] eqn:Er.
-  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww Wa]].
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww [Wa Wcv]]].
     destruct (kept_parts sp h st c _ cx Er Hk) as [Hrules Hlines]. destruct (lines_parts _ _ Hlines) as [Hrl [Hwn Hao]].
     destruct o as [w|a|u].
     + unfold run_cx. rewrite (refused_agree cx w Hrl). apply eqb_reflx_str.
@@ -59,14 +68,14 @@ Proof.
 Qed.
 
 Theorem kept_outcome_is_the_interpreters : forall sp, WfSpec sp -> forall h st c o,
-  meaning.kept sp h st c o = true -> answers_only sp h st c o -> meaning.same_outcome sp h st c o (interpret sp h c st) = true.
+  meaning.kept sp h st c o = true -> meaning.same_outcome sp h st c o (interpret sp h c st) = true.
 Proof.
-  intros sp Wf h st c o Hk Ha. rewrite bridge.same_outcome_is. apply call_outcome_i; [exact Wf|]. apply kept_is_i; assumption.
+  intros sp Wf h st c o Hk. rewrite bridge.same_outcome_is. apply call_outcome_i; [exact Wf|]. apply kept_is_i; assumption.
 Qed.
 Print Assumptions kept_outcome_is_the_interpreters.
 
 Theorem keeping_every_rule_gives_the_interpreters_outcome_in_the_contracts_words : forall sp, WfSpec sp -> forall (b : meaning.Build),
-  meaning.keeps_every_rule sp b -> (forall h st c, answers_only sp h st c (b h st c)) ->
+  meaning.keeps_every_rule sp b ->
   forall h st c, meaning.same_outcome sp h st c (b h st c) (interpret sp h c st) = true.
-Proof. intros sp Wf b Hb Ha h st c. apply kept_outcome_is_the_interpreters; [exact Wf|apply Hb|apply Ha]. Qed.
+Proof. intros sp Wf b Hb h st c. apply kept_outcome_is_the_interpreters; [exact Wf|apply Hb]. Qed.
 Print Assumptions keeping_every_rule_gives_the_interpreters_outcome_in_the_contracts_words.

@@ -192,7 +192,10 @@ Qed.
 Definition WfRefusals (cx : Ctx) : Prop :=
   forall x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true ->
             exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x.
-Definition WfCall (cx : Ctx) : Prop := WfRefusals cx /\ WfWrites cx /\ WfAnswers cx.
+(* some answer rule of the call's action holds (the cover points: answer-missing, answer-not-total, answer-uncovered; answers_cover.v proves it
+   from the check, wf_from_check.v's `cover_of_check`) *)
+Definition WfCover (cx : Ctx) : Prop := exists q, In q (answer_rules cx) /\ fst q = true.
+Definition WfCall (cx : Ctx) : Prop := WfRefusals cx /\ WfWrites cx /\ WfAnswers cx /\ WfCover cx.
 Definition WfSpec (sp : Spec) : Prop := forall h st c cx, read_call sp h st c = Some cx -> WfCall cx.
 
 Lemma Hpay_of : forall cx, WfWrites cx -> Hpay cx.
@@ -211,7 +214,7 @@ Qed.
 
 Lemma rule_kept : forall cx, WfCall cx -> forall ru, In ru (ctx_rules cx) -> keeps_rule cx ru (run_cx cx) = true.
 Proof.
-  intros cx [Wr [Ww Wa]] ru Hin. destruct ru as [u|c|c|c]; try reflexivity.
+  intros cx [Wr [Ww [Wa Wcv]]] ru Hin. destruct ru as [u|c|c|c]; try reflexivity.
   destruct u as [x|x|x|x|x|x|x|a|x].
   - (* refuse *) apply refuse_kept; [exact Hin|]. intros Ha. exact (Wr x Hin Ha).
   - (* answer *) destruct (refusalOf cx) as [w|] eqn:Ef.
@@ -248,7 +251,7 @@ Qed.
 
 Lemma lines_kept : forall cx, WfCall cx -> keeps_lines cx (run_cx cx) = true.
 Proof.
-  intros cx [Wr [Ww Wa]]. unfold keeps_lines. apply andb_true_intro. split; [apply andb_true_intro; split|].
+  intros cx [Wr [Ww [Wa Wcv]]]. unfold keeps_lines. apply andb_true_intro. split; [apply andb_true_intro; split|].
   - apply refusal_line_kept.
   - destruct (refusalOf cx) as [w|] eqn:Ef.
     + unfold run_cx; rewrite Ef; reflexivity.
@@ -289,7 +292,7 @@ Theorem keeping_every_rule_gives_the_interpreters_outcome : forall sp, WfSpec sp
 Proof.
   intros sp Wf b Hb h st c. pose proof (Hb h st c) as Hk. unfold same_outcome.
   destruct (read_call sp h st c) as [cx|] eqn:Er.
-  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww Wa]].
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww [Wa Wcv]]].
     destruct (kept_parts sp h st c _ cx Er Hk) as [Hrules Hlines]. destruct (lines_parts _ _ Hlines) as [Hrl [Hwn Hao]].
     destruct (b h st c) as [w|a|u] eqn:Eb.
     + unfold run_cx. rewrite (refused_agree cx w Hrl). apply eqb_reflx_str.
