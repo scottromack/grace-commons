@@ -60,7 +60,8 @@ Definition rfs_name (cx : Ctx) (j : Z) : string :=
 (* A rule of the action gives the refusal at place j, and its condition holds and is decided on the record it speaks of (Refusal 2). *)
 Definition rule_gives (cx : Ctx) (j : Z) : bool :=
   existsb (fun r => match r with
-                    | Rule_PRun (Run_RRefuse x) => on_action cx (rRefuseArgs_a x) && String.eqb (rRefuseArgs_rfs x) (rfs_name cx j) && condHeld cx (rRefuseArgs_cond x)
+                    | Rule_PRun (Run_RDo x) => on_action cx (rDoArgs_a x) &&
+                        match rDoArgs_eff x with Eff_ERefuse w => String.eqb w (rfs_name cx j) && cndHeld cx (rDoArgs_cnd x) | _ => false end
                     | _ => false end) (ctx_rules cx).
 (* The contract refuses a call whose input is no string, malformed, over its cap or blank with no rule naming an answer for it: with
    `invalid-request`, where the action's refuses line lists it (Input 3, 8, 10). It stands at the place the line gives it. *)
@@ -72,9 +73,9 @@ Definition refusal_holds (cx : Ctx) (j : Z) : bool := rule_gives cx j || contrac
    wins; and a refusal rule says: IF <condition> THEN <action> MUST answer <refusal>). *)
 Definition listed_by (cx : Ctx) (w : string) (j : Z) : bool :=
   existsb (fun i => Z.leb i j && opt_eqb String.eqb (word_at cx i) (Some w)) (places cx).
-Definition keeps_refuse (cx : Ctx) (x : RRefuseArgs) (o : Outcome) : bool :=
-  if on_action cx (rRefuseArgs_a x) && condHeld cx (rRefuseArgs_cond x)
-  then existsb (fun j => String.eqb (rfs_name cx j) (rRefuseArgs_rfs x) &&
+Definition keeps_refuse (cx : Ctx) (a : string) (k : Cnd) (w0 : string) (o : Outcome) : bool :=
+  if on_action cx a && cndHeld cx k
+  then existsb (fun j => String.eqb (rfs_name cx j) w0 &&
                          match o with Outcome_Refused w => listed_by cx w j | _ => false end) (places cx)
   else true.
 (* A call is refused only with a refusal that holds, and the first that holds on the line (Refusal 1, Closed vocabulary 37); and where no
@@ -137,20 +138,24 @@ Definition key_text_of (cx : Ctx) (s : Stored) : option string :=
   match keyField cx (stored_rec s) with Some kf => cellOf s kf | None => None end.
 
 (* The writes the rules of the action name, for an admitted call. *)
-Definition put_of_give (cx : Ctx) (x : RGiveArgs) : Write :=
-  Write_Put (Build_Stored (rGiveArgs_r x)
-               (givenCells cx (rGiveArgs_r x) (match rGiveArgs_hv x with Hv_HostGave h => hostGaveArgs_fld h end) (ctx_allocated cx))).
+Definition put_of_give (cx : Ctx) (r fld : string) : Write :=
+  Write_Put (Build_Stored r (givenCells cx r fld (ctx_allocated cx))).
 (* the fields a rule of the action that holds replaces of record r, each with the text it becomes, in the order of the rules: a replacement of a blank or
    a bound is none *)
 Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
   List.flat_map (fun ru =>
       match ru with
-      | Rule_PRun (Run_RReplace x) =>
-          if on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r
-          then match operandText (operandOf cx (rReplaceArgs_val x)) with Some t => [(rReplaceArgs_f x, t)] | None => [] end else []
-      | Rule_PRun (Run_RReplaceIf x) =>
-          if on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && condHolds cx (rReplaceIfArgs_cond x)
-          then match operandText (operandOf cx (rReplaceIfArgs_val x)) with Some t => [(rReplaceIfArgs_f x, t)] | None => [] end else []
+      | Rule_PRun (Run_RDo x) =>
+          match rDoArgs_eff x with
+          | Eff_ESet y =>
+              match eSetArgs_verb y, eSetArgs_src y with
+              | Verb_VReplace _, Src_SVal v =>
+                  if on_action cx (rDoArgs_a x) && String.eqb (eSetArgs_r y) r && cndHolds cx (rDoArgs_cnd x)
+                  then match operandText (operandOf cx v) with Some t => [(eSetArgs_fld y, t)] | None => [] end else []
+              | _, _ => []
+              end
+          | _ => []
+          end
       | _ => []
       end) (ctx_rules cx).
 Definition replacement (cx : Ctx) (r f : string) : option string :=
@@ -173,8 +178,8 @@ Definition has_write (cx : Ctx) (o : Outcome) (w : Write) : bool := existsb (fun
 Definition has_opt_write (cx : Ctx) (o : Outcome) (w : option Write) : bool := match w with Some w => has_write cx o w | None => true end.
 
 (* MUST give the new record a value (Operation; Identity 2: the host allocates the key): the put of the new record is among the writes. *)
-Definition keeps_give (cx : Ctx) (x : RGiveArgs) (o : Outcome) : bool :=
-  if on_action cx (rGiveArgs_a x) && answered o then has_write cx o (put_of_give cx x) else true.
+Definition keeps_give (cx : Ctx) (a : string) (c : bool) (r fld : string) (o : Outcome) : bool :=
+  if on_action cx a && c && answered o then has_write cx o (put_of_give cx r fld) else true.
 (* MUST replace a field with a value [IF ...]: the record, as the call found it, is among the writes put with this field changed.
    (The record is put once with every field its rules replace: no other field changes, which Read 8 says below.) *)
 Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : bool) (o : Outcome) : bool :=
@@ -188,8 +193,8 @@ Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : b
     end
   else true.
 (* MUST take out the record: the record the call names is among the writes taken out. *)
-Definition keeps_takeout (cx : Ctx) (x : RTakeOutArgs) (o : Outcome) : bool :=
-  if on_action cx (rTakeOutArgs_a x) && answered o then has_opt_write cx o (remove_of cx (rTakeOutArgs_rec x)) else true.
+Definition keeps_takeout (cx : Ctx) (a : string) (c : bool) (r : string) (o : Outcome) : bool :=
+  if on_action cx a && c && answered o then has_opt_write cx o (remove_of cx r) else true.
 (* MUST NOT write [IF ...]: an admitted call writes nothing. *)
 Definition keeps_nowrite (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool :=
   if on_action cx a && c && answered o then match writes_of o with [] => true | _ => false end else true.
@@ -197,10 +202,17 @@ Definition keeps_nowrite (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool
 (* The writes the rules of the action name, all of them (Read 8: an admitted call writes only what a rule of its action names). *)
 Definition named_writes (cx : Ctx) : list Write :=
   List.flat_map (fun ru => match ru with
-                           | Rule_PRun (Run_RGive x) => if on_action cx (rGiveArgs_a x) then [put_of_give cx x] else []
-                           | Rule_PRun (Run_RTakeOut x) => if on_action cx (rTakeOutArgs_a x) then (match remove_of cx (rTakeOutArgs_rec x) with Some w => [w] | None => [] end) else []
-                           | Rule_PRun (Run_RReplace x) => match put_of_replace cx (rReplaceArgs_r x) with Some w => if on_action cx (rReplaceArgs_a x) then [w] else [] | None => [] end
-                           | Rule_PRun (Run_RReplaceIf x) => match put_of_replace cx (rReplaceIfArgs_r x) with Some w => if on_action cx (rReplaceIfArgs_a x) then [w] else [] | None => [] end
+                           | Rule_PRun (Run_RDo x) =>
+                               match rDoArgs_eff x with
+                               | Eff_ESet y =>
+                                   match eSetArgs_verb y, eSetArgs_src y with
+                                   | Verb_VGive _, Src_SHost _ => if on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x) then [put_of_give cx (eSetArgs_r y) (eSetArgs_fld y)] else []
+                                   | Verb_VReplace _, Src_SVal _ => match put_of_replace cx (eSetArgs_r y) with Some w => if on_action cx (rDoArgs_a x) then [w] else [] | None => [] end
+                                   | _, _ => []
+                                   end
+                               | Eff_ETakeOut r => if on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x) then (match remove_of cx r with Some w => [w] | None => [] end) else []
+                               | _ => []
+                               end
                            | _ => []
                            end) (ctx_rules cx).
 Definition keeps_writes_named (cx : Ctx) (o : Outcome) : bool :=
@@ -219,12 +231,16 @@ Definition arm_says (cx : Ctx) (pay : string) : option Answer :=
   match arm_of cx pay with Some arm => payAnswer cx (named_writes cx) arm | None => None end.
 
 (* An answer rule of the action that holds, and the arm it names. *)
-Definition answer_rules (cx : Ctx) : list (bool * string) :=
-  List.flat_map (fun ru => match ru with
-                           | Rule_PRun (Run_RAnswer x) => if on_action cx (rAnswerArgs_a x) then [(true, rAnswerArgs_pay x)] else []
-                           | Rule_PRun (Run_RAnswerIf x) => if on_action cx (rAnswerIfArgs_a x) then [(condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x)] else []
-                           | _ => []
-                           end) (ctx_rules cx).
+Definition answer_rule_of (cx : Ctx) (ru : Rule) : list (bool * string) :=
+  match ru with
+  | Rule_PRun (Run_RDo x) =>
+      match rDoArgs_eff x with
+      | Eff_EAnswer p => if on_action cx (rDoArgs_a x) then [(cndHolds cx (rDoArgs_cnd x), p)] else []
+      | _ => []
+      end
+  | _ => []
+  end.
+Definition answer_rules (cx : Ctx) : list (bool * string) := List.flat_map (answer_rule_of cx) (ctx_rules cx).
 (* The call's answer is the one of the answer rule that holds: IF <condition> THEN <action> MUST answer <answer>. An admitted call
    no answer rule answers, or whose answer carries a field the record does not have, has no outcome. *)
 Definition says_answer (cx : Ctx) (pay : string) (o : Outcome) : bool :=
@@ -246,15 +262,20 @@ Definition keeps_answers_only (cx : Ctx) (o : Outcome) : bool :=
 (* ------------------------------------------------------------------------------------------------ every rule, and the whole *)
 Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
   match ru with
-  | Rule_PRun (Run_RRefuse x) => keeps_refuse cx x o
-  | Rule_PRun (Run_RAnswer x) => keeps_answer cx (rAnswerArgs_a x) true (rAnswerArgs_pay x) o
-  | Rule_PRun (Run_RAnswerIf x) => keeps_answer cx (rAnswerIfArgs_a x) (condHolds cx (rAnswerIfArgs_cond x)) (rAnswerIfArgs_pay x) o
-  | Rule_PRun (Run_RGive x) => keeps_give cx x o
-  | Rule_PRun (Run_RReplace x) => keeps_replace cx (rReplaceArgs_a x) (rReplaceArgs_r x) (rReplaceArgs_f x) (rReplaceArgs_val x) true o
-  | Rule_PRun (Run_RReplaceIf x) => keeps_replace cx (rReplaceIfArgs_a x) (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) (rReplaceIfArgs_val x) (condHolds cx (rReplaceIfArgs_cond x)) o
-  | Rule_PRun (Run_RTakeOut x) => keeps_takeout cx x o
-  | Rule_PRun (Run_RNoWrite a) => keeps_nowrite cx a true o
-  | Rule_PRun (Run_RNoWriteIf x) => keeps_nowrite cx (rNoWriteIfArgs_a x) (condHolds cx (rNoWriteIfArgs_cond x)) o
+  | Rule_PRun (Run_RDo x) =>
+      let a := rDoArgs_a x in let k := rDoArgs_cnd x in
+      match rDoArgs_eff x with
+      | Eff_ERefuse w => keeps_refuse cx a k w o
+      | Eff_EAnswer p => keeps_answer cx a (cndHolds cx k) p o
+      | Eff_ESet y =>
+          match eSetArgs_verb y, eSetArgs_src y with
+          | Verb_VGive _, Src_SHost _ => keeps_give cx a (cndHolds cx k) (eSetArgs_r y) (eSetArgs_fld y) o
+          | Verb_VReplace _, Src_SVal v => keeps_replace cx a (eSetArgs_r y) (eSetArgs_fld y) v (cndHolds cx k) o
+          | _, _ => true     (* a give of a value, a replace of what the host allocated: no form of the interpreter runs it (verbPoints refuses the second, and a give of a value is no write) *)
+          end
+      | Eff_ETakeOut r => keeps_takeout cx a (cndHolds cx k) r o
+      | Eff_ENoWrite _ => keeps_nowrite cx a (cndHolds cx k) o
+      end
   | _ => true     (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller) or said of a history: no call runs it *)
   end.
 

@@ -119,11 +119,14 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ two answer rules at two places *)
-Definition is_ans (u : Run) : bool := match u with Run_RAnswer _ => true | Run_RAnswerIf _ => true | _ => false end.
+Definition is_ans (u : Run) : bool := match u with Run_RDo x => match rDoArgs_eff x with Eff_EAnswer _ => true | _ => false end end.
 
 Lemma runInfo_fields : forall ds n u, rInfo_at_ (runInfo ds n u) = n /\ rInfo_action (runInfo ds n u) = run_act u /\
   (is_ans u = true -> rInfo_kind (runInfo ds n u) = "answer").
-Proof. intros ds n u. destruct u; simpl; repeat split; try reflexivity; try discriminate. Qed.
+Proof.
+  intros ds n [x]. unfold runInfo, run_act, is_ans. destruct (rDoArgs_eff x) as [w|p|y|r|w]; try (simpl; repeat split; try reflexivity; try (intros H; discriminate H); fail).
+  destruct y as [v r f sr]. destruct v as [v|v]; destruct sr as [sr|sr]; simpl; repeat split; try reflexivity; intros H; discriminate H.
+Qed.
 
 Lemma excl_pair : forall (sp : Spec) (cx : Ctx), check sp = [] -> ctx_rules cx = spec_rules sp -> ctx_decls cx = declsOf sp ->
   In (ctx_act cx) (decls_acts (declsOf sp)) -> Hexcl cx ->
@@ -156,16 +159,13 @@ Qed.
 
 (* an answer rule that holds, at its place *)
 Lemma answer_at_place : forall cx p, In p (answer_rules cx) -> fst p = true ->
-  exists i u, nth_error (ctx_rules cx) i = Some (Rule_PRun u) /\ is_ans u = true /\ on_action cx (run_act u) = true /\ rule_holds cx u = true /\
-    ((exists x, u = Run_RAnswer x /\ p = (true, rAnswerArgs_pay x)) \/ (exists x, u = Run_RAnswerIf x /\ p = (condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x))).
+  exists i u x q, nth_error (ctx_rules cx) i = Some (Rule_PRun u) /\ u = Run_RDo x /\ is_ans u = true /\ on_action cx (run_act u) = true /\ rule_holds cx u = true /\
+    rDoArgs_eff x = Eff_EAnswer q /\ snd p = q.
 Proof.
   intros cx p H Hf. unfold answer_rules in H. destruct (flat_map_nth _ _ _ H) as [i [ru [Hn Hin]]].
-  destruct ru as [u|u|u|u]; try (destruct Hin; fail). destruct u as [x|x|x|x|x|x|x|x|x]; try (destruct Hin; fail).
-  - destruct (on_action cx (rAnswerArgs_a x)) eqn:Ha; [|destruct Hin]. destruct Hin as [Hin|[]]. exists i, (Run_RAnswer x). repeat split; try assumption.
-    left. exists x. split; [reflexivity|]. symmetry. exact Hin.
-  - destruct (on_action cx (rAnswerIfArgs_a x)) eqn:Ha; [|destruct Hin]. destruct Hin as [Hin|[]]. exists i, (Run_RAnswerIf x). repeat split; try assumption.
-    + simpl. rewrite <- Hin in Hf. exact Hf.
-    + right. exists x. split; [reflexivity|]. symmetry. exact Hin.
+  unfold answer_rule_of in Hin. destruct ru as [u|u|u|u]; try (destruct Hin; fail). destruct u as [x]. destruct (rDoArgs_eff x) as [w|q|y|r|w] eqn:Ee; try (destruct Hin; fail).
+  destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|destruct Hin]. destruct Hin as [Hin|[]]. exists i, (Run_RDo x), x, q. subst p. simpl in Hf |- *.
+  split; [exact Hn|]. split; [reflexivity|]. split; [simpl; rewrite Ee; reflexivity|]. split; [exact Ha|]. split; [simpl; rewrite Ee; exact Hf|]. split; [exact Ee|]. reflexivity.
 Qed.
 
 Theorem answers_link : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Hexcl cx -> WfAnswers cx.
@@ -177,14 +177,11 @@ Proof.
   assert (Hr : ctx_rules cx = spec_rules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
   assert (Hact : In (ctx_act cx) (decls_acts (declsOf sp))) by exact Ha.
   intros p q Hp Hq Hfp Hfq.
-  destruct (answer_at_place cx p Hp Hfp) as [i [u1 [H1 [K1 [O1 [R1 Op]]]]]].
-  destruct (answer_at_place cx q Hq Hfq) as [j [u2 [H2 [K2 [O2 [R2 Oq]]]]]].
+  destruct (answer_at_place cx p Hp Hfp) as [i [u1 [x1 [q1 [H1 [Ex1 [K1 [O1 [R1 [Ee1 Op]]]]]]]]]].
+  destruct (answer_at_place cx q Hq Hfq) as [j [u2 [x2 [q2 [H2 [Ex2 [K2 [O2 [R2 [Ee2 Oq]]]]]]]]]].
   destruct (Nat.lt_trichotomy i j) as [Hij|[Hij|Hij]].
   - exfalso. destruct (excl_pair sp cx Hc Hr Hd Hact Hx i j u1 u2 Hij H1 H2 K1 K2 O1 O2) as [E|E]; congruence.
-  - subst j. rewrite H1 in H2. injection H2 as <-.
-    destruct Op as [[x [-> ->]]|[x [-> ->]]]; destruct Oq as [[y [Hy ->]]|[y [Hy ->]]]; try discriminate Hy.
-    + injection Hy as <-. reflexivity.
-    + injection Hy as <-. reflexivity.
+  - subst j. rewrite H1 in H2. injection H2 as <-. subst u1. injection Ex2 as <-. rewrite Ee1 in Ee2. injection Ee2 as <-. rewrite Op, Oq. reflexivity.
   - exfalso. destruct (excl_pair sp cx Hc Hr Hd Hact Hx j i u2 u1 Hij H2 H1 K2 K1 O2 O1) as [E|E]; congruence.
 Qed.
 Print Assumptions answers_link.

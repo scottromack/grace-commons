@@ -13,24 +13,22 @@ Definition names_one (cx : Ctx) (r : string) : bool := match addressed cx r with
    call names stands (the literal `E <record> <the key's input>` the check adds). *)
 Definition rule_holds (cx : Ctx) (u : Run) : bool :=
   match u with
-  | Run_RRefuse x => condHeld cx (rRefuseArgs_cond x)
-  | Run_RAnswer _ => true
-  | Run_RAnswerIf x => condHolds cx (rAnswerIfArgs_cond x)
-  | Run_RGive _ => true
-  | Run_RReplace x => names_one cx (rReplaceArgs_r x)
-  | Run_RReplaceIf x => condHolds cx (rReplaceIfArgs_cond x) && names_one cx (rReplaceIfArgs_r x)
-  | Run_RTakeOut x => names_one cx (rTakeOutArgs_rec x)
-  | Run_RNoWrite _ => true
-  | Run_RNoWriteIf x => condHolds cx (rNoWriteIfArgs_cond x)
+  | Run_RDo x =>
+      let k := rDoArgs_cnd x in
+      match rDoArgs_eff x with
+      | Eff_ERefuse _ => cndHeld cx k
+      | Eff_EAnswer _ => cndHolds cx k
+      | Eff_ESet y => match eSetArgs_verb y with
+                      | Verb_VReplace _ => cndHolds cx k && names_one cx (eSetArgs_r y)
+                      | Verb_VGive _ => cndHolds cx k
+                      end
+      | Eff_ETakeOut r => cndHolds cx k && names_one cx r
+      | Eff_ENoWrite _ => cndHolds cx k
+      end
   end.
 
 (* the action a rule is of *)
-Definition run_act (u : Run) : string :=
-  match u with
-  | Run_RRefuse x => rRefuseArgs_a x | Run_RAnswer x => rAnswerArgs_a x | Run_RAnswerIf x => rAnswerIfArgs_a x | Run_RGive x => rGiveArgs_a x
-  | Run_RReplace x => rReplaceArgs_a x | Run_RReplaceIf x => rReplaceIfArgs_a x | Run_RTakeOut x => rTakeOutArgs_a x
-  | Run_RNoWrite a => a | Run_RNoWriteIf x => rNoWriteIfArgs_a x
-  end.
+Definition run_act (u : Run) : string := match u with Run_RDo x => rDoArgs_a x end.
 
 (* the check's word of the rule at place n, read in the declarations the call is read in *)
 Definition info_of (cx : Ctx) (n : Z) (u : Run) : RInfo := runInfo (ctx_decls cx) n u.

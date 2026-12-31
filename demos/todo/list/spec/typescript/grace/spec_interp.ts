@@ -213,6 +213,33 @@ export interface Ctx {
 
 
 /**
+ * the rules of one call the action has
+ */
+export function actionRules (cx: Ctx) : any {
+  function _hoist_grace_spec_interp_actionRules_1 (cx: Ctx, v1: $type_spec_tree.Run) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "RDo" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (eqStr (x.a, cx.act.name), () => [x], () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_actionRules_2 (cx: Ctx, v1: $type_spec_tree.Rule) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PRun" :
+        return ((u: any) => _hoist_grace_spec_interp_actionRules_1 (cx, u)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_actionRules_2 (cx, r));
+}
+
+/**
  * the actions of a spec: the n-th action entry is `act_n`
  */
 export function actsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
@@ -279,29 +306,19 @@ export function answerOf (cx: Ctx, ws: ReadonlyArray<Write>) : any {
  * the answer rule of the action whose condition holds: the arm it names
  */
 export function answerPay (cx: Ctx) : any {
-  function _hoist_grace_spec_interp_answerPay_1 (cx: Ctx, v1: $type_spec_tree.Run) : any {
+  function _hoist_grace_spec_interp_answerPay_1 (v1: $type_spec_tree.Eff) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "RAnswer" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (eqStr (x.a, cx.act.name), () => [x.pay], () => ([] as any))) ((u as any).value);
-        case "RAnswerIf" :
-        return ((x: any) => $mod_core_lib_logic.ifElse ($mod_core_lib_logic.and (eqStr (x.a, cx.act.name), condHolds (cx, x.cond)), () => [x.pay], () => ([] as any))) ((u as any).value);
+        case "EAnswer" :
+        return ((p: any) => [p]) ((u as any).value);
         default:
         return ([] as any);
       }
     }) (v1);
   }
-  function _hoist_grace_spec_interp_answerPay_2 (cx: Ctx, v1: $type_spec_tree.Rule) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "PRun" :
-        return ((u: any) => _hoist_grace_spec_interp_answerPay_1 (cx, u)) ((u as any).value);
-        default:
-        return ([] as any);
-      }
-    }) (v1);
-  }
-  return $mod_core_lib_lists.head ($mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_answerPay_2 (cx, r)));
+  return $mod_core_lib_lists.head ($mod_core_lib_lists.bind (
+    actionRules (cx),
+    (x: any) => $mod_core_lib_logic.ifElse (cndHolds (cx, x.cnd), () => _hoist_grace_spec_interp_answerPay_1 (x.eff), () => ([] as any))));
 }
 
 /**
@@ -475,6 +492,54 @@ export function cmpSays (c: $type_spec_tree.Cmp, n: string, blank: boolean) : an
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (c);
+}
+
+/**
+ * a rule's condition holds and is decided: it has none, or the one it has does (Refusal 2)
+ */
+export function cndHeld (cx: Ctx, k: $type_spec_tree.Cnd) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "CNone" :
+      return ((u: any) => true) ((u as any).value);
+      case "CIf" :
+      return ((c: any) => condHeld (cx, c)) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (k);
+}
+
+/**
+ * a rule's condition holds: it has none, or the one it has holds
+ */
+export function cndHolds (cx: Ctx, k: $type_spec_tree.Cnd) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "CNone" :
+      return ((u: any) => true) ((u as any).value);
+      case "CIf" :
+      return ((c: any) => condHolds (cx, c)) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (k);
+}
+
+/**
+ * the comparisons a rule's condition names an answer by: none where it has none
+ */
+export function cndNameCmps (k: $type_spec_tree.Cnd) : any {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "CNone" :
+      return ((u: any) => ([] as any)) ((u as any).value);
+      case "CIf" :
+      return ((c: any) => nameCmps (c)) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (k);
 }
 
 /**
@@ -1247,7 +1312,7 @@ export function named (cx: Ctx, n: string, blank: boolean) : any {
   return $mod_core_lib_lists.foldl (
     (a: any, b: any) => $mod_core_lib_logic.or (a, b),
     false,
-    $mod_core_lib_lists.map ((c: any) => cmpSays (c, n, blank), $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => nameCmps (x.cond))));
+    $mod_core_lib_lists.map ((c: any) => cmpSays (c, n, blank), $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => cndNameCmps (x.cnd))));
 }
 
 /**
@@ -1384,7 +1449,7 @@ export function overCap (cx: Ctx, n: string, t: string) : boolean {
       false,
       $mod_core_lib_lists.map (
         (c: any) => $mod_core_lib_logic.and (cmpSays (c, n, false), cmpHolds (cx, c)),
-        $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => nameCmps (x.cond)))));
+        $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => cndNameCmps (x.cnd)))));
 }
 
 /**
@@ -1623,7 +1688,7 @@ export function refusalHolds (cx: Ctx, n: string) : any {
   return $mod_core_lib_lists.foldl (
     (a: any, b: any) => $mod_core_lib_logic.or (a, b),
     false,
-    $mod_core_lib_lists.map ((x: any) => $mod_core_lib_logic.and (eqStr (x.rfs, n), condHeld (cx, x.cond)), refusalRules (cx)));
+    $mod_core_lib_lists.map ((x: any) => $mod_core_lib_logic.and (eqStr (refusalWordOf (x), n), cndHeld (cx, x.cnd)), refusalRules (cx)));
 }
 
 /**
@@ -1641,27 +1706,31 @@ export function refusalOf (cx: Ctx) : any {
  * the refusal rules of the action
  */
 export function refusalRules (cx: Ctx) : any {
-  function _hoist_grace_spec_interp_refusalRules_1 (cx: Ctx, v1: $type_spec_tree.Run) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "RRefuse" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (eqStr (x.a, cx.act.name), () => [x], () => ([] as any))) ((u as any).value);
-        default:
-        return ([] as any);
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_refusalRules_2 (cx: Ctx, v1: $type_spec_tree.Rule) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "PRun" :
-        return ((u: any) => _hoist_grace_spec_interp_refusalRules_1 (cx, u)) ((u as any).value);
-        default:
-        return ([] as any);
-      }
-    }) (v1);
-  }
-  return $mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_refusalRules_2 (cx, r));
+  return $mod_core_lib_lists.filter ((x: any) => $mod_core_lib_logic.not ($mod_core_lib_optionals.isNone (refusalWord (x))), actionRules (cx));
+}
+
+/**
+ * the refusal a rule of one call gives, where its effect is one
+ */
+export function refusalWord (x: $type_spec_tree.RDoArgs) : any {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "ERefuse" :
+      return ((w: any) => ({
+        tag : "given",
+        value : w} as any)) ((u as any).value);
+      default:
+      return ({
+        tag : "none"} as any);
+    }
+  }) (x.eff);
+}
+
+/**
+ * the refusal a refusal rule gives (a rule that gives none says none)
+ */
+export function refusalWordOf (x: $type_spec_tree.RDoArgs) : any {
+  return $mod_core_lib_optionals.match (refusalWord (x), () => "", (w: any) => w);
 }
 
 /**
@@ -1684,53 +1753,48 @@ export function replRecs (cx: Ctx) : any {
  * each field a rule of the action replaces whose condition holds, with the text it becomes: every value and condition read from the record as the call found it
  */
 export function replSteps (cx: Ctx) : any {
-  function _hoist_grace_spec_interp_replSteps_1 (cx: Ctx, v1: $type_spec_tree.Run) : any {
+  function _hoist_grace_spec_interp_replSteps_1 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "RReplace" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (
-          eqStr (x.a, cx.act.name),
-          () => $mod_core_lib_optionals.match (
-            operandText (operandOf (cx, x.val)),
+        case "SVal" :
+        return ((v: any) => $mod_core_lib_optionals.match (
+          operandText (operandOf (cx, v)),
+          () => ([] as any),
+          (t: any) => $mod_core_lib_optionals.match (
+            addressed (cx, y.r),
             () => ([] as any),
-            (t: any) => $mod_core_lib_optionals.match (
-              addressed (cx, x.r),
-              () => ([] as any),
-              (s: any) => [{
-                rec : x.r,
-                fld : x.f,
-                value : t}])),
-          () => ([] as any))) ((u as any).value);
-        case "RReplaceIf" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_logic.and (eqStr (x.a, cx.act.name), condHolds (cx, x.cond)),
-          () => $mod_core_lib_optionals.match (
-            operandText (operandOf (cx, x.val)),
-            () => ([] as any),
-            (t: any) => $mod_core_lib_optionals.match (
-              addressed (cx, x.r),
-              () => ([] as any),
-              (s: any) => [{
-                rec : x.r,
-                fld : x.f,
-                value : t}])),
-          () => ([] as any))) ((u as any).value);
+            (s: any) => [{
+              rec : y.r,
+              fld : y.fld,
+              value : t}]))) ((u as any).value);
         default:
         return ([] as any);
       }
     }) (v1);
   }
-  function _hoist_grace_spec_interp_replSteps_2 (cx: Ctx, v1: $type_spec_tree.Rule) : any {
+  function _hoist_grace_spec_interp_replSteps_2 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "PRun" :
-        return ((u: any) => _hoist_grace_spec_interp_replSteps_1 (cx, u)) ((u as any).value);
+        case "VReplace" :
+        return ((u: any) => _hoist_grace_spec_interp_replSteps_1 (cx, y, y.src)) ((u as any).value);
         default:
         return ([] as any);
       }
     }) (v1);
   }
-  return $mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_replSteps_2 (cx, r));
+  function _hoist_grace_spec_interp_replSteps_3 (cx: Ctx, v1: $type_spec_tree.Eff) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ESet" :
+        return ((y: any) => _hoist_grace_spec_interp_replSteps_2 (cx, y, y.verb)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (
+    actionRules (cx),
+    (x: any) => $mod_core_lib_logic.ifElse (cndHolds (cx, x.cnd), () => _hoist_grace_spec_interp_replSteps_3 (cx, x.eff), () => ([] as any)));
 }
 
 /**
@@ -2037,59 +2101,55 @@ export function unreadForms (sp: Spec) : any {
  * every effect rule of the action whose condition holds, as a write: a record given or taken out as the rule says, a record replaced in is put once
  */
 export function writesOf (cx: Ctx) : any {
-  function _hoist_grace_spec_interp_writesOf_1 (v1: $type_spec_tree.Hv) : string {
+  function _hoist_grace_spec_interp_writesOf_1 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "HostGave" :
-        return ((h: any) => h.fld) ((u as any).value);
-        default:
-        return (() => { throw new Error('unmatched case'); }) ();
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_writesOf_2 (cx: Ctx, v1: $type_spec_tree.Run) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "RGive" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (
-          eqStr (x.a, cx.act.name),
-          () => [({
-            tag : "put",
-            value : {
-              rec : x.r,
-              cells : givenCells (cx, x.r, _hoist_grace_spec_interp_writesOf_1 (x.hv), cx.allocated)}} as any)],
-          () => ([] as any))) ((u as any).value);
-        case "RTakeOut" :
-        return ((x: any) => $mod_core_lib_logic.ifElse (
-          eqStr (x.a, cx.act.name),
-          () => $mod_core_lib_optionals.match (
-            keyText (cx, x.rec),
-            () => ([] as any),
-            (k: any) => $mod_core_lib_optionals.match (
-              storedFor (cx, x.rec, k),
-              () => ([] as any),
-              (s: any) => [({
-                tag : "remove",
-                value : {
-                  rec : x.rec,
-                  key : k}} as any)])),
-          () => ([] as any))) ((u as any).value);
+        case "SHost" :
+        return ((h: any) => [({
+          tag : "put",
+          value : {
+            rec : y.r,
+            cells : givenCells (cx, y.r, y.fld, cx.allocated)}} as any)]) ((u as any).value);
         default:
         return ([] as any);
       }
     }) (v1);
   }
-  function _hoist_grace_spec_interp_writesOf_3 (cx: Ctx, v1: $type_spec_tree.Rule) : any {
+  function _hoist_grace_spec_interp_writesOf_2 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "PRun" :
-        return ((u: any) => _hoist_grace_spec_interp_writesOf_2 (cx, u)) ((u as any).value);
+        case "VGive" :
+        return ((u: any) => _hoist_grace_spec_interp_writesOf_1 (cx, y, y.src)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_writesOf_3 (cx: Ctx, v1: $type_spec_tree.Eff) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ESet" :
+        return ((y: any) => _hoist_grace_spec_interp_writesOf_2 (cx, y, y.verb)) ((u as any).value);
+        case "ETakeOut" :
+        return ((rc: any) => $mod_core_lib_optionals.match (
+          keyText (cx, rc),
+          () => ([] as any),
+          (k: any) => $mod_core_lib_optionals.match (
+            storedFor (cx, rc, k),
+            () => ([] as any),
+            (s: any) => [({
+              tag : "remove",
+              value : {
+                rec : rc,
+                key : k}} as any)]))) ((u as any).value);
         default:
         return ([] as any);
       }
     }) (v1);
   }
   return $mod_core_lib_lists.concat2 (
-    $mod_core_lib_lists.bind (cx.rules, (r: any) => _hoist_grace_spec_interp_writesOf_3 (cx, r)),
+    $mod_core_lib_lists.bind (
+      actionRules (cx),
+      (x: any) => $mod_core_lib_logic.ifElse (cndHolds (cx, x.cnd), () => _hoist_grace_spec_interp_writesOf_3 (cx, x.eff), () => ([] as any))),
     $mod_core_lib_lists.bind (replRecs (cx), (r: any) => replacedPut (cx, r)));
 }

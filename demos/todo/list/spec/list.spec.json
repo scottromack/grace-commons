@@ -4395,10 +4395,10 @@
           "inject": {
            "typeName": "grace.spec_tree.Run",
            "field": {
-            "name": "RGive",
+            "name": "RDo",
             "term": {
              "record": {
-              "typeName": "grace.spec_tree.RGiveArgs",
+              "typeName": "grace.spec_tree.RDoArgs",
               "fields": [
                {
                 "name": "a",
@@ -4409,23 +4409,2417 @@
                 }
                },
                {
-                "name": "r",
+                "name": "cnd",
                 "term": {
-                 "literal": {
-                  "string": "rec_1"
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CNone",
+                   "term": "unit"
+                  }
                  }
                 }
                },
                {
-                "name": "hv",
+                "name": "eff",
                 "term": {
                  "inject": {
-                  "typeName": "grace.spec_tree.Hv",
+                  "typeName": "grace.spec_tree.Eff",
                   "field": {
-                   "name": "HostGave",
+                   "name": "ESet",
                    "term": {
                     "record": {
-                     "typeName": "grace.spec_tree.HostGaveArgs",
+                     "typeName": "grace.spec_tree.ESetArgs",
+                     "fields": [
+                      {
+                       "name": "verb",
+                       "term": {
+                        "inject": {
+                         "typeName": "grace.spec_tree.Verb",
+                         "field": {
+                          "name": "VGive",
+                          "term": "unit"
+                         }
+                        }
+                       }
+                      },
+                      {
+                       "name": "r",
+                       "term": {
+                        "literal": {
+                         "string": "rec_1"
+                        }
+                       }
+                      },
+                      {
+                       "name": "fld",
+                       "term": {
+                        "literal": {
+                         "string": "fld_1_1"
+                        }
+                       }
+                      },
+                      {
+                       "name": "src",
+                       "term": {
+                        "inject": {
+                         "typeName": "grace.spec_tree.Src",
+                         "field": {
+                          "name": "SHost",
+                          "term": "unit"
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_2"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CCmp",
+                      "term": {
+                       "inject": {
+                        "typeName": "grace.spec_tree.Cmp",
+                        "field": {
+                         "name": "CmpOf",
+                         "term": {
+                          "record": {
+                           "typeName": "grace.spec_tree.CmpOfArgs",
+                           "fields": [
+                            {
+                             "name": "val",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VRef",
+                                "term": {
+                                 "inject": {
+                                  "typeName": "grace.spec_tree.Ref",
+                                  "field": {
+                                   "name": "RCarried",
+                                   "term": {
+                                    "literal": {
+                                     "string": "inp_2_2"
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "op",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Op",
+                               "field": {
+                                "name": "ONeq",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "val2",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VStored",
+                                "term": {
+                                 "record": {
+                                  "typeName": "grace.spec_tree.VStoredArgs",
+                                  "fields": [
+                                   {
+                                    "name": "r",
+                                    "term": {
+                                     "literal": {
+                                      "string": "rec_1"
+                                     }
+                                    }
+                                   },
+                                   {
+                                    "name": "fld",
+                                    "term": {
+                                     "literal": {
+                                      "string": "fld_1_2"
+                                     }
+                                    }
+                                   }
+                                  ]
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ESet",
+                   "term": {
+                    "record": {
+                     "typeName": "grace.spec_tree.ESetArgs",
+                     "fields": [
+                      {
+                       "name": "verb",
+                       "term": {
+                        "inject": {
+                         "typeName": "grace.spec_tree.Verb",
+                         "field": {
+                          "name": "VReplace",
+                          "term": "unit"
+                         }
+                        }
+                       }
+                      },
+                      {
+                       "name": "r",
+                       "term": {
+                        "literal": {
+                         "string": "rec_1"
+                        }
+                       }
+                      },
+                      {
+                       "name": "fld",
+                       "term": {
+                        "literal": {
+                         "string": "fld_1_2"
+                        }
+                       }
+                      },
+                      {
+                       "name": "src",
+                       "term": {
+                        "inject": {
+                         "typeName": "grace.spec_tree.Src",
+                         "field": {
+                          "name": "SVal",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Val",
+                            "field": {
+                             "name": "VRef",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Ref",
+                               "field": {
+                                "name": "RCarried",
+                                "term": {
+                                 "literal": {
+                                  "string": "inp_2_2"
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PHist",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Hist",
+           "field": {
+            "name": "HRule",
+            "term": {
+             "inject": {
+              "typeName": "grace.spec_tree.Stm",
+              "field": {
+               "name": "SNoChange",
+               "term": {
+                "record": {
+                 "typeName": "grace.spec_tree.SNoChangeArgs",
+                 "fields": [
+                  {
+                   "name": "r",
+                   "term": {
+                    "literal": {
+                     "string": "rec_1"
+                    }
+                   }
+                  },
+                  {
+                   "name": "fld",
+                   "term": {
+                    "literal": {
+                     "string": "fld_1_1"
+                    }
+                   }
+                  }
+                 ]
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_3"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CNone",
+                   "term": "unit"
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ETakeOut",
+                   "term": {
+                    "literal": {
+                     "string": "rec_1"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_2"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CCmp",
+                      "term": {
+                       "inject": {
+                        "typeName": "grace.spec_tree.Cmp",
+                        "field": {
+                         "name": "CmpOf",
+                         "term": {
+                          "record": {
+                           "typeName": "grace.spec_tree.CmpOfArgs",
+                           "fields": [
+                            {
+                             "name": "val",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VRef",
+                                "term": {
+                                 "inject": {
+                                  "typeName": "grace.spec_tree.Ref",
+                                  "field": {
+                                   "name": "RBare",
+                                   "term": {
+                                    "literal": {
+                                     "string": "inp_2_1"
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "op",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Op",
+                               "field": {
+                                "name": "OEq",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "val2",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VBlank",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ERefuse",
+                   "term": {
+                    "literal": {
+                     "string": "rfs_2_2"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_3"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CCmp",
+                      "term": {
+                       "inject": {
+                        "typeName": "grace.spec_tree.Cmp",
+                        "field": {
+                         "name": "CmpOf",
+                         "term": {
+                          "record": {
+                           "typeName": "grace.spec_tree.CmpOfArgs",
+                           "fields": [
+                            {
+                             "name": "val",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VRef",
+                                "term": {
+                                 "inject": {
+                                  "typeName": "grace.spec_tree.Ref",
+                                  "field": {
+                                   "name": "RBare",
+                                   "term": {
+                                    "literal": {
+                                     "string": "inp_3_1"
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "op",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Op",
+                               "field": {
+                                "name": "OEq",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "val2",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VBlank",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ERefuse",
+                   "term": {
+                    "literal": {
+                     "string": "rfs_3_2"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_1"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "COr",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.COrArgs",
+                        "fields": [
+                         {
+                          "name": "cmp",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Cmp",
+                            "field": {
+                             "name": "CmpOf",
+                             "term": {
+                              "record": {
+                               "typeName": "grace.spec_tree.CmpOfArgs",
+                               "fields": [
+                                {
+                                 "name": "val",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Val",
+                                   "field": {
+                                    "name": "VRef",
+                                    "term": {
+                                     "inject": {
+                                      "typeName": "grace.spec_tree.Ref",
+                                      "field": {
+                                       "name": "RBare",
+                                       "term": {
+                                        "literal": {
+                                         "string": "inp_1_1"
+                                        }
+                                       }
+                                      }
+                                     }
+                                    }
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "op",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Op",
+                                   "field": {
+                                    "name": "OEq",
+                                    "term": "unit"
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "val2",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Val",
+                                   "field": {
+                                    "name": "VBlank",
+                                    "term": "unit"
+                                   }
+                                  }
+                                 }
+                                }
+                               ]
+                              }
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "disj",
+                          "term": {
+                           "list": [
+                            {
+                             "inject": {
+                              "typeName": "grace.spec_tree.Disj",
+                              "field": {
+                               "name": "DisjOf",
+                               "term": {
+                                "inject": {
+                                 "typeName": "grace.spec_tree.Cmp",
+                                 "field": {
+                                  "name": "CmpOf",
+                                  "term": {
+                                   "record": {
+                                    "typeName": "grace.spec_tree.CmpOfArgs",
+                                    "fields": [
+                                     {
+                                      "name": "val",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Val",
+                                        "field": {
+                                         "name": "VRef",
+                                         "term": {
+                                          "inject": {
+                                           "typeName": "grace.spec_tree.Ref",
+                                           "field": {
+                                            "name": "RBare",
+                                            "term": {
+                                             "literal": {
+                                              "string": "inp_1_1"
+                                             }
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "name": "op",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Op",
+                                        "field": {
+                                         "name": "OExc",
+                                         "term": "unit"
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "name": "val2",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Val",
+                                        "field": {
+                                         "name": "VBound",
+                                         "term": {
+                                          "literal": {
+                                           "string": "bnd_1"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     }
+                                    ]
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ERefuse",
+                   "term": {
+                    "literal": {
+                     "string": "rfs_1_2"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_2"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "COr",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.COrArgs",
+                        "fields": [
+                         {
+                          "name": "cmp",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Cmp",
+                            "field": {
+                             "name": "CmpOf",
+                             "term": {
+                              "record": {
+                               "typeName": "grace.spec_tree.CmpOfArgs",
+                               "fields": [
+                                {
+                                 "name": "val",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Val",
+                                   "field": {
+                                    "name": "VRef",
+                                    "term": {
+                                     "inject": {
+                                      "typeName": "grace.spec_tree.Ref",
+                                      "field": {
+                                       "name": "RBare",
+                                       "term": {
+                                        "literal": {
+                                         "string": "inp_2_2"
+                                        }
+                                       }
+                                      }
+                                     }
+                                    }
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "op",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Op",
+                                   "field": {
+                                    "name": "OEq",
+                                    "term": "unit"
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "val2",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Val",
+                                   "field": {
+                                    "name": "VBlank",
+                                    "term": "unit"
+                                   }
+                                  }
+                                 }
+                                }
+                               ]
+                              }
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "disj",
+                          "term": {
+                           "list": [
+                            {
+                             "inject": {
+                              "typeName": "grace.spec_tree.Disj",
+                              "field": {
+                               "name": "DisjOf",
+                               "term": {
+                                "inject": {
+                                 "typeName": "grace.spec_tree.Cmp",
+                                 "field": {
+                                  "name": "CmpOf",
+                                  "term": {
+                                   "record": {
+                                    "typeName": "grace.spec_tree.CmpOfArgs",
+                                    "fields": [
+                                     {
+                                      "name": "val",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Val",
+                                        "field": {
+                                         "name": "VRef",
+                                         "term": {
+                                          "inject": {
+                                           "typeName": "grace.spec_tree.Ref",
+                                           "field": {
+                                            "name": "RBare",
+                                            "term": {
+                                             "literal": {
+                                              "string": "inp_2_2"
+                                             }
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "name": "op",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Op",
+                                        "field": {
+                                         "name": "OExc",
+                                         "term": "unit"
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "name": "val2",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Val",
+                                        "field": {
+                                         "name": "VBound",
+                                         "term": {
+                                          "literal": {
+                                           "string": "bnd_1"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     }
+                                    ]
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ERefuse",
+                   "term": {
+                    "literal": {
+                     "string": "rfs_2_3"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_1"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "COr",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.COrArgs",
+                        "fields": [
+                         {
+                          "name": "cmp",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Cmp",
+                            "field": {
+                             "name": "CmpOf",
+                             "term": {
+                              "record": {
+                               "typeName": "grace.spec_tree.CmpOfArgs",
+                               "fields": [
+                                {
+                                 "name": "val",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Val",
+                                   "field": {
+                                    "name": "VRef",
+                                    "term": {
+                                     "inject": {
+                                      "typeName": "grace.spec_tree.Ref",
+                                      "field": {
+                                       "name": "RBare",
+                                       "term": {
+                                        "literal": {
+                                         "string": "inp_1_2"
+                                        }
+                                       }
+                                      }
+                                     }
+                                    }
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "op",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Op",
+                                   "field": {
+                                    "name": "OEq",
+                                    "term": "unit"
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "val2",
+                                 "term": {
+                                  "inject": {
+                                   "typeName": "grace.spec_tree.Val",
+                                   "field": {
+                                    "name": "VBlank",
+                                    "term": "unit"
+                                   }
+                                  }
+                                 }
+                                }
+                               ]
+                              }
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "disj",
+                          "term": {
+                           "list": [
+                            {
+                             "inject": {
+                              "typeName": "grace.spec_tree.Disj",
+                              "field": {
+                               "name": "DisjOf",
+                               "term": {
+                                "inject": {
+                                 "typeName": "grace.spec_tree.Cmp",
+                                 "field": {
+                                  "name": "CmpOf",
+                                  "term": {
+                                   "record": {
+                                    "typeName": "grace.spec_tree.CmpOfArgs",
+                                    "fields": [
+                                     {
+                                      "name": "val",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Val",
+                                        "field": {
+                                         "name": "VRef",
+                                         "term": {
+                                          "inject": {
+                                           "typeName": "grace.spec_tree.Ref",
+                                           "field": {
+                                            "name": "RBare",
+                                            "term": {
+                                             "literal": {
+                                              "string": "inp_1_2"
+                                             }
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "name": "op",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Op",
+                                        "field": {
+                                         "name": "OExc",
+                                         "term": "unit"
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "name": "val2",
+                                      "term": {
+                                       "inject": {
+                                        "typeName": "grace.spec_tree.Val",
+                                        "field": {
+                                         "name": "VBound",
+                                         "term": {
+                                          "literal": {
+                                           "string": "bnd_1"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     }
+                                    ]
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ERefuse",
+                   "term": {
+                    "literal": {
+                     "string": "rfs_1_3"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_1"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CNone",
+                   "term": "unit"
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "EAnswer",
+                   "term": {
+                    "literal": {
+                     "string": "pay_1_1"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_2"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CNoExists",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.CNoExistsArgs",
+                        "fields": [
+                         {
+                          "name": "r",
+                          "term": {
+                           "literal": {
+                            "string": "rec_1"
+                           }
+                          }
+                         },
+                         {
+                          "name": "ref",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Ref",
+                            "field": {
+                             "name": "RBare",
+                             "term": {
+                              "literal": {
+                               "string": "inp_2_1"
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ERefuse",
+                   "term": {
+                    "literal": {
+                     "string": "rfs_2_4"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_2"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CNone",
+                   "term": "unit"
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "EAnswer",
+                   "term": {
+                    "literal": {
+                     "string": "pay_2_1"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_2"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CCmp",
+                      "term": {
+                       "inject": {
+                        "typeName": "grace.spec_tree.Cmp",
+                        "field": {
+                         "name": "CmpOf",
+                         "term": {
+                          "record": {
+                           "typeName": "grace.spec_tree.CmpOfArgs",
+                           "fields": [
+                            {
+                             "name": "val",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VRef",
+                                "term": {
+                                 "inject": {
+                                  "typeName": "grace.spec_tree.Ref",
+                                  "field": {
+                                   "name": "RCarried",
+                                   "term": {
+                                    "literal": {
+                                     "string": "inp_2_2"
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "op",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Op",
+                               "field": {
+                                "name": "OEq",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            },
+                            {
+                             "name": "val2",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.Val",
+                               "field": {
+                                "name": "VStored",
+                                "term": {
+                                 "record": {
+                                  "typeName": "grace.spec_tree.VStoredArgs",
+                                  "fields": [
+                                   {
+                                    "name": "r",
+                                    "term": {
+                                     "literal": {
+                                      "string": "rec_1"
+                                     }
+                                    }
+                                   },
+                                   {
+                                    "name": "fld",
+                                    "term": {
+                                     "literal": {
+                                      "string": "fld_1_2"
+                                     }
+                                    }
+                                   }
+                                  ]
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ENoWrite",
+                   "term": "unit"
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_3"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CNone",
+                   "term": "unit"
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "EAnswer",
+                   "term": {
+                    "literal": {
+                     "string": "pay_3_1"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_3"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CNoExists",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.CNoExistsArgs",
+                        "fields": [
+                         {
+                          "name": "r",
+                          "term": {
+                           "literal": {
+                            "string": "rec_1"
+                           }
+                          }
+                         },
+                         {
+                          "name": "ref",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Ref",
+                            "field": {
+                             "name": "RBare",
+                             "term": {
+                              "literal": {
+                               "string": "inp_3_1"
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ENoWrite",
+                   "term": "unit"
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_4"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CExists",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.CExistsArgs",
+                        "fields": [
+                         {
+                          "name": "r",
+                          "term": {
+                           "literal": {
+                            "string": "rec_1"
+                           }
+                          }
+                         },
+                         {
+                          "name": "ref",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Ref",
+                            "field": {
+                             "name": "RBare",
+                             "term": {
+                              "literal": {
+                               "string": "inp_4_1"
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "EAnswer",
+                   "term": {
+                    "literal": {
+                     "string": "pay_4_1"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_4"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CIf",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cond",
+                     "field": {
+                      "name": "CNoExists",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.CNoExistsArgs",
+                        "fields": [
+                         {
+                          "name": "r",
+                          "term": {
+                           "literal": {
+                            "string": "rec_1"
+                           }
+                          }
+                         },
+                         {
+                          "name": "ref",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Ref",
+                            "field": {
+                             "name": "RBare",
+                             "term": {
+                              "literal": {
+                               "string": "inp_4_1"
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "EAnswer",
+                   "term": {
+                    "literal": {
+                     "string": "pay_4_2"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PRun",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Run",
+           "field": {
+            "name": "RDo",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.RDoArgs",
+              "fields": [
+               {
+                "name": "a",
+                "term": {
+                 "literal": {
+                  "string": "act_4"
+                 }
+                }
+               },
+               {
+                "name": "cnd",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Cnd",
+                  "field": {
+                   "name": "CNone",
+                   "term": "unit"
+                  }
+                 }
+                }
+               },
+               {
+                "name": "eff",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Eff",
+                  "field": {
+                   "name": "ENoWrite",
+                   "term": "unit"
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PHist",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Hist",
+           "field": {
+            "name": "HRule",
+            "term": {
+             "inject": {
+              "typeName": "grace.spec_tree.Stm",
+              "field": {
+               "name": "SNoTwo",
+               "term": {
+                "record": {
+                 "typeName": "grace.spec_tree.SNoTwoArgs",
+                 "fields": [
+                  {
+                   "name": "r",
+                   "term": {
+                    "literal": {
+                     "string": "rec_1"
+                    }
+                   }
+                  },
+                  {
+                   "name": "fld",
+                   "term": {
+                    "literal": {
+                     "string": "fld_1_1"
+                    }
+                   }
+                  }
+                 ]
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PHist",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Hist",
+           "field": {
+            "name": "HRule",
+            "term": {
+             "inject": {
+              "typeName": "grace.spec_tree.Stm",
+              "field": {
+               "name": "SStays",
+               "term": {
+                "record": {
+                 "typeName": "grace.spec_tree.SStaysArgs",
+                 "fields": [
+                  {
+                   "name": "r",
+                   "term": {
+                    "literal": {
+                     "string": "rec_1"
+                    }
+                   }
+                  },
+                  {
+                   "name": "fld",
+                   "term": {
+                    "literal": {
+                     "string": "fld_1_1"
+                    }
+                   }
+                  }
+                 ]
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PHist",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Hist",
+           "field": {
+            "name": "HRule",
+            "term": {
+             "inject": {
+              "typeName": "grace.spec_tree.Stm",
+              "field": {
+               "name": "SSame",
+               "term": {
+                "record": {
+                 "typeName": "grace.spec_tree.SSameArgs",
+                 "fields": [
+                  {
+                   "name": "r",
+                   "term": {
+                    "literal": {
+                     "string": "rec_1"
+                    }
+                   }
+                  },
+                  {
+                   "name": "fld",
+                   "term": {
+                    "literal": {
+                     "string": "fld_1_3"
+                    }
+                   }
+                  }
+                 ]
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PHist",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Hist",
+           "field": {
+            "name": "HFind",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.HFindArgs",
+              "fields": [
+               {
+                "name": "actor",
+                "term": {
+                 "literal": {
+                  "string": "actor_7"
+                 }
+                }
+               },
+               {
+                "name": "stm",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Stm",
+                  "field": {
+                   "name": "SCarries",
+                   "term": {
+                    "record": {
+                     "typeName": "grace.spec_tree.SCarriesArgs",
+                     "fields": [
+                      {
+                       "name": "r",
+                       "term": {
+                        "literal": {
+                         "string": "rec_1"
+                        }
+                       }
+                      },
+                      {
+                       "name": "faae",
+                       "term": {
+                        "list": [
+                         {
+                          "inject": {
+                           "typeName": "grace.spec_tree.FaaE",
+                           "field": {
+                            "name": "FaaOf",
+                            "term": {
+                             "record": {
+                              "typeName": "grace.spec_tree.FaaOfArgs",
+                              "fields": [
+                               {
+                                "name": "r",
+                                "term": {
+                                 "literal": {
+                                  "string": "rec_1"
+                                 }
+                                }
+                               },
+                               {
+                                "name": "fld",
+                                "term": {
+                                 "literal": {
+                                  "string": "fld_1_1"
+                                 }
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "inject": {
+                           "typeName": "grace.spec_tree.FaaE",
+                           "field": {
+                            "name": "FaaOf",
+                            "term": {
+                             "record": {
+                              "typeName": "grace.spec_tree.FaaOfArgs",
+                              "fields": [
+                               {
+                                "name": "r",
+                                "term": {
+                                 "literal": {
+                                  "string": "rec_1"
+                                 }
+                                }
+                               },
+                               {
+                                "name": "fld",
+                                "term": {
+                                 "literal": {
+                                  "string": "fld_1_2"
+                                 }
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "inject": {
+                           "typeName": "grace.spec_tree.FaaE",
+                           "field": {
+                            "name": "FaaOf",
+                            "term": {
+                             "record": {
+                              "typeName": "grace.spec_tree.FaaOfArgs",
+                              "fields": [
+                               {
+                                "name": "r",
+                                "term": {
+                                 "literal": {
+                                  "string": "rec_1"
+                                 }
+                                }
+                               },
+                               {
+                                "name": "fld",
+                                "term": {
+                                 "literal": {
+                                  "string": "fld_1_3"
+                                 }
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PHist",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Hist",
+           "field": {
+            "name": "HFind",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.HFindArgs",
+              "fields": [
+               {
+                "name": "actor",
+                "term": {
+                 "literal": {
+                  "string": "actor_7"
+                 }
+                }
+               },
+               {
+                "name": "stm",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Stm",
+                  "field": {
+                   "name": "SNoTwo",
+                   "term": {
+                    "record": {
+                     "typeName": "grace.spec_tree.SNoTwoArgs",
                      "fields": [
                       {
                        "name": "r",
@@ -4463,1159 +6857,34 @@
        "inject": {
         "typeName": "grace.spec_tree.Rule",
         "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RReplaceIf",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RReplaceIfArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_2"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "CCmp",
-                   "term": {
-                    "inject": {
-                     "typeName": "grace.spec_tree.Cmp",
-                     "field": {
-                      "name": "CmpOf",
-                      "term": {
-                       "record": {
-                        "typeName": "grace.spec_tree.CmpOfArgs",
-                        "fields": [
-                         {
-                          "name": "val",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VRef",
-                             "term": {
-                              "inject": {
-                               "typeName": "grace.spec_tree.Ref",
-                               "field": {
-                                "name": "RCarried",
-                                "term": {
-                                 "literal": {
-                                  "string": "inp_2_2"
-                                 }
-                                }
-                               }
-                              }
-                             }
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "op",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Op",
-                            "field": {
-                             "name": "ONeq",
-                             "term": "unit"
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "val2",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VStored",
-                             "term": {
-                              "record": {
-                               "typeName": "grace.spec_tree.VStoredArgs",
-                               "fields": [
-                                {
-                                 "name": "r",
-                                 "term": {
-                                  "literal": {
-                                   "string": "rec_1"
-                                  }
-                                 }
-                                },
-                                {
-                                 "name": "fld",
-                                 "term": {
-                                  "literal": {
-                                   "string": "fld_1_2"
-                                  }
-                                 }
-                                }
-                               ]
-                              }
-                             }
-                            }
-                           }
-                          }
-                         }
-                        ]
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "f",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_2"
-                 }
-                }
-               },
-               {
-                "name": "val",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Val",
-                  "field": {
-                   "name": "VRef",
-                   "term": {
-                    "inject": {
-                     "typeName": "grace.spec_tree.Ref",
-                     "field": {
-                      "name": "RCarried",
-                      "term": {
-                       "literal": {
-                        "string": "inp_2_2"
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
          "name": "PHist",
          "term": {
           "inject": {
            "typeName": "grace.spec_tree.Hist",
            "field": {
-            "name": "DNoActionChange",
+            "name": "HFind",
             "term": {
              "record": {
-              "typeName": "grace.spec_tree.DNoActionChangeArgs",
+              "typeName": "grace.spec_tree.HFindArgs",
               "fields": [
                {
-                "name": "r",
+                "name": "actor",
                 "term": {
                  "literal": {
-                  "string": "rec_1"
+                  "string": "actor_7"
                  }
                 }
                },
                {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RTakeOut",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RTakeOutArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_3"
-                 }
-                }
-               },
-               {
-                "name": "rec",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RRefuse",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RRefuseArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_2"
-                 }
-                }
-               },
-               {
-                "name": "cond",
+                "name": "stm",
                 "term": {
                  "inject": {
-                  "typeName": "grace.spec_tree.Cond",
+                  "typeName": "grace.spec_tree.Stm",
                   "field": {
-                   "name": "CCmp",
-                   "term": {
-                    "inject": {
-                     "typeName": "grace.spec_tree.Cmp",
-                     "field": {
-                      "name": "CmpOf",
-                      "term": {
-                       "record": {
-                        "typeName": "grace.spec_tree.CmpOfArgs",
-                        "fields": [
-                         {
-                          "name": "val",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VRef",
-                             "term": {
-                              "inject": {
-                               "typeName": "grace.spec_tree.Ref",
-                               "field": {
-                                "name": "RBare",
-                                "term": {
-                                 "literal": {
-                                  "string": "inp_2_1"
-                                 }
-                                }
-                               }
-                              }
-                             }
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "op",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Op",
-                            "field": {
-                             "name": "OEq",
-                             "term": "unit"
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "val2",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VBlank",
-                             "term": "unit"
-                            }
-                           }
-                          }
-                         }
-                        ]
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "rfs",
-                "term": {
-                 "literal": {
-                  "string": "rfs_2_2"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RRefuse",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RRefuseArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_3"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "CCmp",
-                   "term": {
-                    "inject": {
-                     "typeName": "grace.spec_tree.Cmp",
-                     "field": {
-                      "name": "CmpOf",
-                      "term": {
-                       "record": {
-                        "typeName": "grace.spec_tree.CmpOfArgs",
-                        "fields": [
-                         {
-                          "name": "val",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VRef",
-                             "term": {
-                              "inject": {
-                               "typeName": "grace.spec_tree.Ref",
-                               "field": {
-                                "name": "RBare",
-                                "term": {
-                                 "literal": {
-                                  "string": "inp_3_1"
-                                 }
-                                }
-                               }
-                              }
-                             }
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "op",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Op",
-                            "field": {
-                             "name": "OEq",
-                             "term": "unit"
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "val2",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VBlank",
-                             "term": "unit"
-                            }
-                           }
-                          }
-                         }
-                        ]
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "rfs",
-                "term": {
-                 "literal": {
-                  "string": "rfs_3_2"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RRefuse",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RRefuseArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_1"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "COr",
+                   "name": "SSame",
                    "term": {
                     "record": {
-                     "typeName": "grace.spec_tree.COrArgs",
-                     "fields": [
-                      {
-                       "name": "cmp",
-                       "term": {
-                        "inject": {
-                         "typeName": "grace.spec_tree.Cmp",
-                         "field": {
-                          "name": "CmpOf",
-                          "term": {
-                           "record": {
-                            "typeName": "grace.spec_tree.CmpOfArgs",
-                            "fields": [
-                             {
-                              "name": "val",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Val",
-                                "field": {
-                                 "name": "VRef",
-                                 "term": {
-                                  "inject": {
-                                   "typeName": "grace.spec_tree.Ref",
-                                   "field": {
-                                    "name": "RBare",
-                                    "term": {
-                                     "literal": {
-                                      "string": "inp_1_1"
-                                     }
-                                    }
-                                   }
-                                  }
-                                 }
-                                }
-                               }
-                              }
-                             },
-                             {
-                              "name": "op",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Op",
-                                "field": {
-                                 "name": "OEq",
-                                 "term": "unit"
-                                }
-                               }
-                              }
-                             },
-                             {
-                              "name": "val2",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Val",
-                                "field": {
-                                 "name": "VBlank",
-                                 "term": "unit"
-                                }
-                               }
-                              }
-                             }
-                            ]
-                           }
-                          }
-                         }
-                        }
-                       }
-                      },
-                      {
-                       "name": "disj",
-                       "term": {
-                        "list": [
-                         {
-                          "inject": {
-                           "typeName": "grace.spec_tree.Disj",
-                           "field": {
-                            "name": "DisjOf",
-                            "term": {
-                             "inject": {
-                              "typeName": "grace.spec_tree.Cmp",
-                              "field": {
-                               "name": "CmpOf",
-                               "term": {
-                                "record": {
-                                 "typeName": "grace.spec_tree.CmpOfArgs",
-                                 "fields": [
-                                  {
-                                   "name": "val",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Val",
-                                     "field": {
-                                      "name": "VRef",
-                                      "term": {
-                                       "inject": {
-                                        "typeName": "grace.spec_tree.Ref",
-                                        "field": {
-                                         "name": "RBare",
-                                         "term": {
-                                          "literal": {
-                                           "string": "inp_1_1"
-                                          }
-                                         }
-                                        }
-                                       }
-                                      }
-                                     }
-                                    }
-                                   }
-                                  },
-                                  {
-                                   "name": "op",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Op",
-                                     "field": {
-                                      "name": "OExc",
-                                      "term": "unit"
-                                     }
-                                    }
-                                   }
-                                  },
-                                  {
-                                   "name": "val2",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Val",
-                                     "field": {
-                                      "name": "VBound",
-                                      "term": {
-                                       "literal": {
-                                        "string": "bnd_1"
-                                       }
-                                      }
-                                     }
-                                    }
-                                   }
-                                  }
-                                 ]
-                                }
-                               }
-                              }
-                             }
-                            }
-                           }
-                          }
-                         }
-                        ]
-                       }
-                      }
-                     ]
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "rfs",
-                "term": {
-                 "literal": {
-                  "string": "rfs_1_2"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RRefuse",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RRefuseArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_2"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "COr",
-                   "term": {
-                    "record": {
-                     "typeName": "grace.spec_tree.COrArgs",
-                     "fields": [
-                      {
-                       "name": "cmp",
-                       "term": {
-                        "inject": {
-                         "typeName": "grace.spec_tree.Cmp",
-                         "field": {
-                          "name": "CmpOf",
-                          "term": {
-                           "record": {
-                            "typeName": "grace.spec_tree.CmpOfArgs",
-                            "fields": [
-                             {
-                              "name": "val",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Val",
-                                "field": {
-                                 "name": "VRef",
-                                 "term": {
-                                  "inject": {
-                                   "typeName": "grace.spec_tree.Ref",
-                                   "field": {
-                                    "name": "RBare",
-                                    "term": {
-                                     "literal": {
-                                      "string": "inp_2_2"
-                                     }
-                                    }
-                                   }
-                                  }
-                                 }
-                                }
-                               }
-                              }
-                             },
-                             {
-                              "name": "op",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Op",
-                                "field": {
-                                 "name": "OEq",
-                                 "term": "unit"
-                                }
-                               }
-                              }
-                             },
-                             {
-                              "name": "val2",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Val",
-                                "field": {
-                                 "name": "VBlank",
-                                 "term": "unit"
-                                }
-                               }
-                              }
-                             }
-                            ]
-                           }
-                          }
-                         }
-                        }
-                       }
-                      },
-                      {
-                       "name": "disj",
-                       "term": {
-                        "list": [
-                         {
-                          "inject": {
-                           "typeName": "grace.spec_tree.Disj",
-                           "field": {
-                            "name": "DisjOf",
-                            "term": {
-                             "inject": {
-                              "typeName": "grace.spec_tree.Cmp",
-                              "field": {
-                               "name": "CmpOf",
-                               "term": {
-                                "record": {
-                                 "typeName": "grace.spec_tree.CmpOfArgs",
-                                 "fields": [
-                                  {
-                                   "name": "val",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Val",
-                                     "field": {
-                                      "name": "VRef",
-                                      "term": {
-                                       "inject": {
-                                        "typeName": "grace.spec_tree.Ref",
-                                        "field": {
-                                         "name": "RBare",
-                                         "term": {
-                                          "literal": {
-                                           "string": "inp_2_2"
-                                          }
-                                         }
-                                        }
-                                       }
-                                      }
-                                     }
-                                    }
-                                   }
-                                  },
-                                  {
-                                   "name": "op",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Op",
-                                     "field": {
-                                      "name": "OExc",
-                                      "term": "unit"
-                                     }
-                                    }
-                                   }
-                                  },
-                                  {
-                                   "name": "val2",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Val",
-                                     "field": {
-                                      "name": "VBound",
-                                      "term": {
-                                       "literal": {
-                                        "string": "bnd_1"
-                                       }
-                                      }
-                                     }
-                                    }
-                                   }
-                                  }
-                                 ]
-                                }
-                               }
-                              }
-                             }
-                            }
-                           }
-                          }
-                         }
-                        ]
-                       }
-                      }
-                     ]
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "rfs",
-                "term": {
-                 "literal": {
-                  "string": "rfs_2_3"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RRefuse",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RRefuseArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_1"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "COr",
-                   "term": {
-                    "record": {
-                     "typeName": "grace.spec_tree.COrArgs",
-                     "fields": [
-                      {
-                       "name": "cmp",
-                       "term": {
-                        "inject": {
-                         "typeName": "grace.spec_tree.Cmp",
-                         "field": {
-                          "name": "CmpOf",
-                          "term": {
-                           "record": {
-                            "typeName": "grace.spec_tree.CmpOfArgs",
-                            "fields": [
-                             {
-                              "name": "val",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Val",
-                                "field": {
-                                 "name": "VRef",
-                                 "term": {
-                                  "inject": {
-                                   "typeName": "grace.spec_tree.Ref",
-                                   "field": {
-                                    "name": "RBare",
-                                    "term": {
-                                     "literal": {
-                                      "string": "inp_1_2"
-                                     }
-                                    }
-                                   }
-                                  }
-                                 }
-                                }
-                               }
-                              }
-                             },
-                             {
-                              "name": "op",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Op",
-                                "field": {
-                                 "name": "OEq",
-                                 "term": "unit"
-                                }
-                               }
-                              }
-                             },
-                             {
-                              "name": "val2",
-                              "term": {
-                               "inject": {
-                                "typeName": "grace.spec_tree.Val",
-                                "field": {
-                                 "name": "VBlank",
-                                 "term": "unit"
-                                }
-                               }
-                              }
-                             }
-                            ]
-                           }
-                          }
-                         }
-                        }
-                       }
-                      },
-                      {
-                       "name": "disj",
-                       "term": {
-                        "list": [
-                         {
-                          "inject": {
-                           "typeName": "grace.spec_tree.Disj",
-                           "field": {
-                            "name": "DisjOf",
-                            "term": {
-                             "inject": {
-                              "typeName": "grace.spec_tree.Cmp",
-                              "field": {
-                               "name": "CmpOf",
-                               "term": {
-                                "record": {
-                                 "typeName": "grace.spec_tree.CmpOfArgs",
-                                 "fields": [
-                                  {
-                                   "name": "val",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Val",
-                                     "field": {
-                                      "name": "VRef",
-                                      "term": {
-                                       "inject": {
-                                        "typeName": "grace.spec_tree.Ref",
-                                        "field": {
-                                         "name": "RBare",
-                                         "term": {
-                                          "literal": {
-                                           "string": "inp_1_2"
-                                          }
-                                         }
-                                        }
-                                       }
-                                      }
-                                     }
-                                    }
-                                   }
-                                  },
-                                  {
-                                   "name": "op",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Op",
-                                     "field": {
-                                      "name": "OExc",
-                                      "term": "unit"
-                                     }
-                                    }
-                                   }
-                                  },
-                                  {
-                                   "name": "val2",
-                                   "term": {
-                                    "inject": {
-                                     "typeName": "grace.spec_tree.Val",
-                                     "field": {
-                                      "name": "VBound",
-                                      "term": {
-                                       "literal": {
-                                        "string": "bnd_1"
-                                       }
-                                      }
-                                     }
-                                    }
-                                   }
-                                  }
-                                 ]
-                                }
-                               }
-                              }
-                             }
-                            }
-                           }
-                          }
-                         }
-                        ]
-                       }
-                      }
-                     ]
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "rfs",
-                "term": {
-                 "literal": {
-                  "string": "rfs_1_3"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RAnswer",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RAnswerArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_1"
-                 }
-                }
-               },
-               {
-                "name": "pay",
-                "term": {
-                 "literal": {
-                  "string": "pay_1_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RRefuse",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RRefuseArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_2"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "CNoExists",
-                   "term": {
-                    "record": {
-                     "typeName": "grace.spec_tree.CNoExistsArgs",
+                     "typeName": "grace.spec_tree.SSameArgs",
                      "fields": [
                       {
                        "name": "r",
@@ -5626,18 +6895,10 @@
                        }
                       },
                       {
-                       "name": "ref",
+                       "name": "fld",
                        "term": {
-                        "inject": {
-                         "typeName": "grace.spec_tree.Ref",
-                         "field": {
-                          "name": "RBare",
-                          "term": {
-                           "literal": {
-                            "string": "inp_2_1"
-                           }
-                          }
-                         }
+                        "literal": {
+                         "string": "fld_1_3"
                         }
                        }
                       }
@@ -5647,14 +6908,6 @@
                   }
                  }
                 }
-               },
-               {
-                "name": "rfs",
-                "term": {
-                 "literal": {
-                  "string": "rfs_2_4"
-                 }
-                }
                }
               ]
              }
@@ -5669,239 +6922,34 @@
        "inject": {
         "typeName": "grace.spec_tree.Rule",
         "field": {
-         "name": "PRun",
+         "name": "PHist",
          "term": {
           "inject": {
-           "typeName": "grace.spec_tree.Run",
+           "typeName": "grace.spec_tree.Hist",
            "field": {
-            "name": "RAnswer",
+            "name": "HFind",
             "term": {
              "record": {
-              "typeName": "grace.spec_tree.RAnswerArgs",
+              "typeName": "grace.spec_tree.HFindArgs",
               "fields": [
                {
-                "name": "a",
+                "name": "actor",
                 "term": {
                  "literal": {
-                  "string": "act_2"
+                  "string": "actor_7"
                  }
                 }
                },
                {
-                "name": "pay",
-                "term": {
-                 "literal": {
-                  "string": "pay_2_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RNoWriteIf",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RNoWriteIfArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_2"
-                 }
-                }
-               },
-               {
-                "name": "cond",
+                "name": "stm",
                 "term": {
                  "inject": {
-                  "typeName": "grace.spec_tree.Cond",
+                  "typeName": "grace.spec_tree.Stm",
                   "field": {
-                   "name": "CCmp",
-                   "term": {
-                    "inject": {
-                     "typeName": "grace.spec_tree.Cmp",
-                     "field": {
-                      "name": "CmpOf",
-                      "term": {
-                       "record": {
-                        "typeName": "grace.spec_tree.CmpOfArgs",
-                        "fields": [
-                         {
-                          "name": "val",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VRef",
-                             "term": {
-                              "inject": {
-                               "typeName": "grace.spec_tree.Ref",
-                               "field": {
-                                "name": "RCarried",
-                                "term": {
-                                 "literal": {
-                                  "string": "inp_2_2"
-                                 }
-                                }
-                               }
-                              }
-                             }
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "op",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Op",
-                            "field": {
-                             "name": "OEq",
-                             "term": "unit"
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "val2",
-                          "term": {
-                           "inject": {
-                            "typeName": "grace.spec_tree.Val",
-                            "field": {
-                             "name": "VStored",
-                             "term": {
-                              "record": {
-                               "typeName": "grace.spec_tree.VStoredArgs",
-                               "fields": [
-                                {
-                                 "name": "r",
-                                 "term": {
-                                  "literal": {
-                                   "string": "rec_1"
-                                  }
-                                 }
-                                },
-                                {
-                                 "name": "fld",
-                                 "term": {
-                                  "literal": {
-                                   "string": "fld_1_2"
-                                  }
-                                 }
-                                }
-                               ]
-                              }
-                             }
-                            }
-                           }
-                          }
-                         }
-                        ]
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RAnswer",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RAnswerArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_3"
-                 }
-                }
-               },
-               {
-                "name": "pay",
-                "term": {
-                 "literal": {
-                  "string": "pay_3_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RNoWriteIf",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RNoWriteIfArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_3"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "CNoExists",
+                   "name": "SKeep",
                    "term": {
                     "record": {
-                     "typeName": "grace.spec_tree.CNoExistsArgs",
+                     "typeName": "grace.spec_tree.SKeepArgs",
                      "fields": [
                       {
                        "name": "r",
@@ -5912,18 +6960,26 @@
                        }
                       },
                       {
-                       "name": "ref",
+                       "name": "fld",
                        "term": {
-                        "inject": {
-                         "typeName": "grace.spec_tree.Ref",
-                         "field": {
-                          "name": "RBare",
-                          "term": {
-                           "literal": {
-                            "string": "inp_3_1"
-                           }
-                          }
-                         }
+                        "literal": {
+                         "string": "fld_1_2"
+                        }
+                       }
+                      },
+                      {
+                       "name": "fld2",
+                       "term": {
+                        "literal": {
+                         "string": "fld_1_1"
+                        }
+                       }
+                      },
+                      {
+                       "name": "fld3",
+                       "term": {
+                        "literal": {
+                         "string": "fld_1_3"
                         }
                        }
                       }
@@ -5947,34 +7003,81 @@
        "inject": {
         "typeName": "grace.spec_tree.Rule",
         "field": {
-         "name": "PRun",
+         "name": "PHist",
          "term": {
           "inject": {
-           "typeName": "grace.spec_tree.Run",
+           "typeName": "grace.spec_tree.Hist",
            "field": {
-            "name": "RAnswerIf",
+            "name": "HFind",
             "term": {
              "record": {
-              "typeName": "grace.spec_tree.RAnswerIfArgs",
+              "typeName": "grace.spec_tree.HFindArgs",
               "fields": [
                {
-                "name": "a",
+                "name": "actor",
                 "term": {
                  "literal": {
-                  "string": "act_4"
+                  "string": "actor_7"
                  }
                 }
                },
                {
-                "name": "cond",
+                "name": "stm",
                 "term": {
                  "inject": {
-                  "typeName": "grace.spec_tree.Cond",
+                  "typeName": "grace.spec_tree.Stm",
                   "field": {
-                   "name": "CExists",
+                   "name": "SAfter",
+                   "term": {
+                    "literal": {
+                     "string": "rec_1"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Rule",
+        "field": {
+         "name": "PHist",
+         "term": {
+          "inject": {
+           "typeName": "grace.spec_tree.Hist",
+           "field": {
+            "name": "HFind",
+            "term": {
+             "record": {
+              "typeName": "grace.spec_tree.HFindArgs",
+              "fields": [
+               {
+                "name": "actor",
+                "term": {
+                 "literal": {
+                  "string": "actor_7"
+                 }
+                }
+               },
+               {
+                "name": "stm",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Stm",
+                  "field": {
+                   "name": "SRepeat",
                    "term": {
                     "record": {
-                     "typeName": "grace.spec_tree.CExistsArgs",
+                     "typeName": "grace.spec_tree.SRepeatArgs",
                      "fields": [
                       {
                        "name": "r",
@@ -5985,99 +7088,10 @@
                        }
                       },
                       {
-                       "name": "ref",
-                       "term": {
-                        "inject": {
-                         "typeName": "grace.spec_tree.Ref",
-                         "field": {
-                          "name": "RBare",
-                          "term": {
-                           "literal": {
-                            "string": "inp_4_1"
-                           }
-                          }
-                         }
-                        }
-                       }
-                      }
-                     ]
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "pay",
-                "term": {
-                 "literal": {
-                  "string": "pay_4_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RAnswerIf",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.RAnswerIfArgs",
-              "fields": [
-               {
-                "name": "a",
-                "term": {
-                 "literal": {
-                  "string": "act_4"
-                 }
-                }
-               },
-               {
-                "name": "cond",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Cond",
-                  "field": {
-                   "name": "CNoExists",
-                   "term": {
-                    "record": {
-                     "typeName": "grace.spec_tree.CNoExistsArgs",
-                     "fields": [
-                      {
-                       "name": "r",
+                       "name": "fld",
                        "term": {
                         "literal": {
-                         "string": "rec_1"
-                        }
-                       }
-                      },
-                      {
-                       "name": "ref",
-                       "term": {
-                        "inject": {
-                         "typeName": "grace.spec_tree.Ref",
-                         "field": {
-                          "name": "RBare",
-                          "term": {
-                           "literal": {
-                            "string": "inp_4_1"
-                           }
-                          }
-                         }
+                         "string": "fld_1_2"
                         }
                        }
                       }
@@ -6085,534 +7099,6 @@
                     }
                    }
                   }
-                 }
-                }
-               },
-               {
-                "name": "pay",
-                "term": {
-                 "literal": {
-                  "string": "pay_4_2"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PRun",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Run",
-           "field": {
-            "name": "RNoWrite",
-            "term": {
-             "literal": {
-              "string": "act_4"
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DNameOne",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DNameOneArgs",
-              "fields": [
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DNoRevive",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DNoReviveArgs",
-              "fields": [
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DNeverChange",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DNeverChangeArgs",
-              "fields": [
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_3"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DAuditAll",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DAuditAllArgs",
-              "fields": [
-               {
-                "name": "actor",
-                "term": {
-                 "literal": {
-                  "string": "actor_7"
-                 }
-                }
-               },
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "faae",
-                "term": {
-                 "list": [
-                  {
-                   "inject": {
-                    "typeName": "grace.spec_tree.FaaE",
-                    "field": {
-                     "name": "FaaOf",
-                     "term": {
-                      "record": {
-                       "typeName": "grace.spec_tree.FaaOfArgs",
-                       "fields": [
-                        {
-                         "name": "r",
-                         "term": {
-                          "literal": {
-                           "string": "rec_1"
-                          }
-                         }
-                        },
-                        {
-                         "name": "fld",
-                         "term": {
-                          "literal": {
-                           "string": "fld_1_1"
-                          }
-                         }
-                        }
-                       ]
-                      }
-                     }
-                    }
-                   }
-                  },
-                  {
-                   "inject": {
-                    "typeName": "grace.spec_tree.FaaE",
-                    "field": {
-                     "name": "FaaOf",
-                     "term": {
-                      "record": {
-                       "typeName": "grace.spec_tree.FaaOfArgs",
-                       "fields": [
-                        {
-                         "name": "r",
-                         "term": {
-                          "literal": {
-                           "string": "rec_1"
-                          }
-                         }
-                        },
-                        {
-                         "name": "fld",
-                         "term": {
-                          "literal": {
-                           "string": "fld_1_2"
-                          }
-                         }
-                        }
-                       ]
-                      }
-                     }
-                    }
-                   }
-                  },
-                  {
-                   "inject": {
-                    "typeName": "grace.spec_tree.FaaE",
-                    "field": {
-                     "name": "FaaOf",
-                     "term": {
-                      "record": {
-                       "typeName": "grace.spec_tree.FaaOfArgs",
-                       "fields": [
-                        {
-                         "name": "r",
-                         "term": {
-                          "literal": {
-                           "string": "rec_1"
-                          }
-                         }
-                        },
-                        {
-                         "name": "fld",
-                         "term": {
-                          "literal": {
-                           "string": "fld_1_3"
-                          }
-                         }
-                        }
-                       ]
-                      }
-                     }
-                    }
-                   }
-                  }
-                 ]
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DAuditNoTwo",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DAuditNoTwoArgs",
-              "fields": [
-               {
-                "name": "actor",
-                "term": {
-                 "literal": {
-                  "string": "actor_7"
-                 }
-                }
-               },
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DAuditSame",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DAuditSameArgs",
-              "fields": [
-               {
-                "name": "actor",
-                "term": {
-                 "literal": {
-                  "string": "actor_7"
-                 }
-                }
-               },
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_3"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DAuditKeep",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DAuditKeepArgs",
-              "fields": [
-               {
-                "name": "actor",
-                "term": {
-                 "literal": {
-                  "string": "actor_7"
-                 }
-                }
-               },
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_2"
-                 }
-                }
-               },
-               {
-                "name": "fld2",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_1"
-                 }
-                }
-               },
-               {
-                "name": "fld3",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_3"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DAuditNoAfter",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DAuditNoAfterArgs",
-              "fields": [
-               {
-                "name": "actor",
-                "term": {
-                 "literal": {
-                  "string": "actor_7"
-                 }
-                }
-               },
-               {
-                "name": "rec",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               }
-              ]
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Rule",
-        "field": {
-         "name": "PHist",
-         "term": {
-          "inject": {
-           "typeName": "grace.spec_tree.Hist",
-           "field": {
-            "name": "DAuditNoTwoSame",
-            "term": {
-             "record": {
-              "typeName": "grace.spec_tree.DAuditNoTwoSameArgs",
-              "fields": [
-               {
-                "name": "actor",
-                "term": {
-                 "literal": {
-                  "string": "actor_7"
-                 }
-                }
-               },
-               {
-                "name": "r",
-                "term": {
-                 "literal": {
-                  "string": "rec_1"
-                 }
-                }
-               },
-               {
-                "name": "fld",
-                "term": {
-                 "literal": {
-                  "string": "fld_1_2"
                  }
                 }
                }

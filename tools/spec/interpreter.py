@@ -493,12 +493,23 @@ def run_defs() -> list[dict]:
     cx = V("cx")
     act = lambda: get("Ctx", "act", cx)
     out = []
-    # the refusal rules of the action
-    refusal_rules = lambda: prim("lists.bind", get("Ctx", "rules", cx), lam("r", TT("Rule"), tcases("Rule", V("r"), [
-        ("PRun", "u", TT("Run"), tcases("Run", V("u"), [
-            ("RRefuse", "x", TT("RRefuseArgs"), ite(eqs(tget("RRefuseArgs", "a", V("x")), get("ActDecl", "name", act())), lst(V("x")), lst()))],
-                                        default=lst()))], default=lst())))
-    out.append(F("refusalRules", [("cx", TY("Ctx"))], L(TT("RRefuseArgs")), refusal_rules(), "the refusal rules of the action"))
+    # the rules of one call the action has, each with its condition (or none) and its one effect
+    out.append(F("actionRules", [("cx", TY("Ctx"))], L(TT("RDoArgs")),
+                 prim("lists.bind", get("Ctx", "rules", cx), lam("r", TT("Rule"), tcases("Rule", V("r"), [
+                     ("PRun", "u", TT("Run"), tcases("Run", V("u"), [
+                         ("RDo", "x", TT("RDoArgs"), ite(eqs(tget("RDoArgs", "a", V("x")), get("ActDecl", "name", act())), lst(V("x")), lst()))],
+                                                 default=lst()))], default=lst()))),
+                 "the rules of one call the action has"))
+    # the refusal a rule gives, where its effect is a refusal
+    out.append(F("refusalWord", [("x", TT("RDoArgs"))], O(S),
+                 tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ERefuse", "w", S, SOME(V("w")))], default=NONE()),
+                 "the refusal a rule of one call gives, where its effect is one"))
+    out.append(F("refusalWordOf", [("x", TT("RDoArgs"))], S,
+                 match(call("refusalWord", V("x")), lit(""), "w", S, V("w")),
+                 "the refusal a refusal rule gives (a rule that gives none says none)"))
+    out.append(F("refusalRules", [("cx", TY("Ctx"))], L(TT("RDoArgs")),
+                 prim("lists.filter", lam("x", TT("RDoArgs"), not_(prim("optionals.isNone", call("refusalWord", V("x"))))), call("actionRules", cx)),
+                 "the refusal rules of the action"))
     # the comparisons the refusal rules of the action make
     out.append(F("condCmps", [("c", TT("Cond"))], L(TT("Cmp")),
                  tcases("Cond", V("c"), [
@@ -516,6 +527,12 @@ def run_defs() -> list[dict]:
                      ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "cmp", V("x"))),
                                                        prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), V("m"))])), tget("COrArgs", "disj", V("x")))))],
                        default=lst()), "the comparisons a condition names an answer by: the one comparison of a rule, each side of an OR; none under AND"))
+    out.append(F("cndNameCmps", [("k", TT("Cnd"))], L(TT("Cmp")),
+                 tcases("Cnd", V("k"), [("CNone", "u", UNIT, lst()), ("CIf", "c", TT("Cond"), call("nameCmps", V("c")))]),
+                 "the comparisons a rule's condition names an answer by: none where it has none"))
+    out.append(F("cndHolds", [("cx", TY("Ctx")), ("k", TT("Cnd"))], B,
+                 tcases("Cnd", V("k"), [("CNone", "u", UNIT, TRUE), ("CIf", "c", TT("Cond"), call("condHolds", cx, V("c")))]),
+                 "a rule's condition holds: it has none, or the one it has holds"))
     # does a comparison say of the input `n`: (blank) it equals blank, (cap) it exceeds a bound
     out.append(F("cmpSays", [("c", TT("Cmp")), ("n", S), ("blank", B)], B,
                  tcases("Cmp", V("c"), [("CmpOf", "x", TT("CmpOfArgs"),
@@ -528,7 +545,7 @@ def run_defs() -> list[dict]:
                  "a comparison says of the input `n` that it equals blank (blank), or that it exceeds a bound"))
     out.append(F("named", [("cx", TY("Ctx")), ("n", S), ("blank", B)], B,
                  any_of(prim("lists.map", lam("c", TT("Cmp"), call("cmpSays", V("c"), V("n"), V("blank"))),
-                             prim("lists.bind", call("refusalRules", cx), lam("x", TT("RRefuseArgs"), call("nameCmps", tget("RRefuseArgs", "cond", V("x"))))))),
+                             prim("lists.bind", call("refusalRules", cx), lam("x", TT("RDoArgs"), call("cndNameCmps", tget("RDoArgs", "cnd", V("x"))))))),
                  "a refusal rule of the action names an answer for the input `n` blank (blank), or over its bound (Input 8, Input 10)"))
     # the contract's refusals
     nm = lambda: prim("strings.concat", lst(lit("inp_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("k"))))
@@ -561,7 +578,7 @@ def run2_defs() -> list[dict]:
                  or_(and_(call("oneBound", cx), match(prim("lists.head", get("Host", "bounds", host())), FALSE, "cap", I32,
                                                        call("gtZ", app(get("Host", "length", host()), V("t")), V("cap")))),
                      any_of(prim("lists.map", lam("c", TT("Cmp"), and_(call("cmpSays", V("c"), V("n"), FALSE), call("cmpHolds", cx, V("c")))),
-                                 prim("lists.bind", call("refusalRules", cx), lam("x", TT("RRefuseArgs"), call("nameCmps", tget("RRefuseArgs", "cond", V("x")))))))),
+                                 prim("lists.bind", call("refusalRules", cx), lam("x", TT("RDoArgs"), call("cndNameCmps", tget("RDoArgs", "cnd", V("x")))))))),
                  "a text is over the cap of the input n: over the page's one bound, or a refusal rule of the action says the input exceeds a bound and does"))
     out.append(F("inputBad", [("cx", TY("Ctx")), ("n", S), ("i", TY("Input"))], B,
                  cases(f"{NS}.Input", V("i"), [("notText", "u", UNIT, TRUE),
@@ -599,11 +616,14 @@ def run2_defs() -> list[dict]:
                                       tget("COrArgs", "disj", V("x")))))) ],
                        default=and_(call("condHolds", cx, V("c")), not_(call("condBad", cx, V("c"))))),
                  "a condition holds, and is decided: a side of an OR on the record, by an input that is bad, is put aside, and a side that is not still counts (Refusal 2)"))
+    out.append(F("cndHeld", [("cx", TY("Ctx")), ("k", TT("Cnd"))], B,
+                 tcases("Cnd", V("k"), [("CNone", "u", UNIT, TRUE), ("CIf", "c", TT("Cond"), call("condHeld", cx, V("c")))]),
+                 "a rule's condition holds and is decided: it has none, or the one it has does (Refusal 2)"))
     # the refuses line, in order
     out.append(F("refusalHolds", [("cx", TY("Ctx")), ("n", S)], B,
-                 any_of(prim("lists.map", lam("x", TT("RRefuseArgs"),
-                                              and_(eqs(tget("RRefuseArgs", "rfs", V("x")), V("n")),
-                                                   call("condHeld", cx, tget("RRefuseArgs", "cond", V("x"))))),
+                 any_of(prim("lists.map", lam("x", TT("RDoArgs"),
+                                              and_(eqs(call("refusalWordOf", V("x")), V("n")),
+                                                   call("cndHeld", cx, tget("RDoArgs", "cnd", V("x"))))),
                              call("refusalRules", cx))),
                  "a rule of the action gives this refusal and its condition holds and is decided (Refusal 2)"))
     out.append(F("holdsAt", [("cx", TY("Ctx")), ("j", I32)], B,
@@ -636,15 +656,16 @@ def run2_defs() -> list[dict]:
     step = lambda r_, f_, v_: match(call("operandText", call("operandOf", cx, v_)), lst(), "t", S,
                                     match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=V("t")))))
     out.append(F("replSteps", [("cx", TY("Ctx"))], L(TY("Repl")),
-                 prim("lists.bind", get("Ctx", "rules", cx), lam("r", TT("Rule"), tcases("Rule", V("r"), [
-                     ("PRun", "u", TT("Run"), tcases("Run", V("u"), [
-                         ("RReplace", "x", TT("RReplaceArgs"),
-                          ite(eqs(tget("RReplaceArgs", "a", V("x")), get("ActDecl", "name", act())),
-                              step(tget("RReplaceArgs", "r", V("x")), tget("RReplaceArgs", "f", V("x")), tget("RReplaceArgs", "val", V("x"))), lst())),
-                         ("RReplaceIf", "x", TT("RReplaceIfArgs"),
-                          ite(and_(eqs(tget("RReplaceIfArgs", "a", V("x")), get("ActDecl", "name", act())), call("condHolds", cx, tget("RReplaceIfArgs", "cond", V("x")))),
-                              step(tget("RReplaceIfArgs", "r", V("x")), tget("RReplaceIfArgs", "f", V("x")), tget("RReplaceIfArgs", "val", V("x"))), lst()))],
-                                                   default=lst()))], default=lst()))),
+                 prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
+                     ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
+                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [
+                             ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
+                                 ("VReplace", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
+                                     ("SVal", "v", TT("Val"), step(tget("ESetArgs", "r", V("y")), tget("ESetArgs", "fld", V("y")), V("v")))],
+                                                              default=lst()))],
+                                                                  default=lst()))],
+                                default=lst()),
+                         lst()))),
                  "each field a rule of the action replaces whose condition holds, with the text it becomes: every value and condition read from the record as the call found it"))
     out.append(F("replRecs", [("cx", TY("Ctx"))], L(S),
                  prim("lists.foldl", lam("acc", L(S), lam("p", TY("Repl"),
@@ -658,21 +679,23 @@ def run2_defs() -> list[dict]:
                                                                             get("Stored", "cells", V("s")), call("replSteps", cx)))))),
                  "the one put of a record whose fields rules replace: the record as the call found it, each field replaced"))
     out.append(F("writesOf", [("cx", TY("Ctx"))], L(TY("Write")),
-                 prim("lists.concat2", prim("lists.bind", get("Ctx", "rules", cx), lam("r", TT("Rule"), tcases("Rule", V("r"), [
-                     ("PRun", "u", TT("Run"), tcases("Run", V("u"), [
-                         ("RGive", "x", TT("RGiveArgs"),
-                          ite(eqs(tget("RGiveArgs", "a", V("x")), get("ActDecl", "name", act())),
-                              lst(inj("Write", "put", rec("Stored", rec=tget("RGiveArgs", "r", V("x")),
-                                                           cells=call("givenCells", cx, tget("RGiveArgs", "r", V("x")),
-                                                                      tcases("Hv", tget("RGiveArgs", "hv", V("x")), [("HostGave", "h", TT("HostGaveArgs"), tget("HostGaveArgs", "fld", V("h")))]),
-                                                                      get("Ctx", "allocated", cx))))),
-                              lst())),
-                         ("RTakeOut", "x", TT("RTakeOutArgs"),
-                          ite(eqs(tget("RTakeOutArgs", "a", V("x")), get("ActDecl", "name", act())),
-                              match(call("keyText", cx, tget("RTakeOutArgs", "rec", V("x"))), lst(), "k", S,
-                                    match(call("storedFor", cx, tget("RTakeOutArgs", "rec", V("x")), V("k")), lst(), "s", TY("Stored"),
-                                          lst(inj("Write", "remove", rec("Removal", rec=tget("RTakeOutArgs", "rec", V("x")), key=V("k")))))),
-                              lst()))], default=lst()))], default=lst()))),
+                 prim("lists.concat2", prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
+                     ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
+                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [
+                             ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
+                                 ("VGive", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
+                                     ("SHost", "h", UNIT,
+                                      lst(inj("Write", "put", rec("Stored", rec=tget("ESetArgs", "r", V("y")),
+                                                                   cells=call("givenCells", cx, tget("ESetArgs", "r", V("y")), tget("ESetArgs", "fld", V("y")),
+                                                                              get("Ctx", "allocated", cx))))))],
+                                                              default=lst()))],
+                                                                  default=lst())),
+                             ("ETakeOut", "rc", S,
+                              match(call("keyText", cx, V("rc")), lst(), "k", S,
+                                    match(call("storedFor", cx, V("rc"), V("k")), lst(), "s", TY("Stored"),
+                                          lst(inj("Write", "remove", rec("Removal", rec=V("rc"), key=V("k")))))))],
+                                default=lst()),
+                         lst()))),
                                   prim("lists.bind", call("replRecs", cx), lam("r", S, call("replacedPut", cx, V("r"))))),
                  "every effect rule of the action whose condition holds, as a write: a record given or taken out as the rule says, a record replaced in is put once"))
     return out
@@ -709,13 +732,10 @@ def run3_defs() -> list[dict]:
                      ("ArmCall", "x", TT("ArmCallArgs"), arm_call())]),
                  "what an answer arm says in this call: a member's word, a field of the record the call leaves, or a member and fields"))
     out.append(F("answerPay", [("cx", TY("Ctx"))], O(S),
-                 prim("lists.head", prim("lists.bind", get("Ctx", "rules", cx), lam("r", TT("Rule"), tcases("Rule", V("r"), [
-                     ("PRun", "u", TT("Run"), tcases("Run", V("u"), [
-                         ("RAnswer", "x", TT("RAnswerArgs"),
-                          ite(eqs(tget("RAnswerArgs", "a", V("x")), get("ActDecl", "name", act())), lst(tget("RAnswerArgs", "pay", V("x"))), lst())),
-                         ("RAnswerIf", "x", TT("RAnswerIfArgs"),
-                          ite(and_(eqs(tget("RAnswerIfArgs", "a", V("x")), get("ActDecl", "name", act())), call("condHolds", cx, tget("RAnswerIfArgs", "cond", V("x")))),
-                              lst(tget("RAnswerIfArgs", "pay", V("x"))), lst()))], default=lst()))], default=lst())))),
+                 prim("lists.head", prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
+                     ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
+                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [("EAnswer", "p", S, lst(V("p")))], default=lst()),
+                         lst())))),
                  "the answer rule of the action whose condition holds: the arm it names"))
     out.append(F("answerOf", [("cx", TY("Ctx")), ("ws", L(TY("Write")))], O(TY("Answer")),
                  match(call("answerPay", cx), NONE(), "p", S,

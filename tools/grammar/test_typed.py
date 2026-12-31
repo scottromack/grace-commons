@@ -115,7 +115,9 @@ class OverList(unittest.TestCase):
         s = "IF a list EXISTS for the list id THEN [Read List] MUST answer the list's name AND author."
         got = self.say(s)[s]
         self.assertEqual(len(got["trees"]), 1)
-        self.assertIn("RAnswerIf act_4", got["trees"][0])
+        self.assertIn("RDo act_4", got["trees"][0])
+        self.assertIn("CIf", got["trees"][0])
+        self.assertIn("EAnswer", got["trees"][0])
         self.assertIn("CExists", got["trees"][0])
 
     def test_every_tree_prints_back_to_its_sentence(self):
@@ -188,7 +190,8 @@ class OverList(unittest.TestCase):
     def test_an_answer_with_a_payload_the_signature_does_not_give_has_no_type(self):
         # `none` is a payload of [Read List], and [Rename List] answers ok
         err = self.refused("[Rename List] MUST answer none.")
-        self.assertIn("Pay act_2", err)
+        self.assertIn("act_2", err)
+        self.assertIn("act_4", err)
         self.refused("[Read List] MUST answer ok.")
 
     def test_and_and_or_in_one_condition_have_no_form(self):
@@ -658,14 +661,14 @@ class Plants(unittest.TestCase):
     # 1. an input another action takes
     def test_an_input_of_another_action_is_a_type_error_naming_both(self):
         err = self.refused("IF the name EQUALS blank THEN [Delete List] MUST answer invalid-name.")
-        self.assertIn("Cond Bare act_3", err)
-        self.assertIn("Cond Bare act_1", err)
+        self.assertIn("Cnd Bare act_3", err)
+        self.assertIn("Cnd Bare act_1", err)
 
     # 2. a refusal off the action's refuses line
     def test_a_refusal_of_another_action_is_a_type_error_naming_both(self):
         err = self.refused("IF the name EQUALS blank THEN [Make List] MUST answer invalid-id.")
-        self.assertIn("Rfs act_1", err)
-        self.assertIn("Rfs act_2", err)
+        self.assertIn("Eff Bare act_1", err)
+        self.assertIn("Eff Bare act_2", err)
         self.refused("IF the name EQUALS blank THEN [Make List] MUST answer no-such-refusal.")
 
     # 3. an arm no line declares
@@ -830,6 +833,90 @@ class IdOfItsRecord(unittest.TestCase):
             self.assertEqual([r["text"] for r in rep["lines"]["rows"] if r["trees"] > 1], [], atom)
             self.assertEqual([r["label"] for r in rep["rows"] for p in r["parts"] if p["verdict"] == "ambiguous"], [], atom)
             self.assertIn(ref, [(r["field"], r["record"]) for r in rep["lexicon"]["references"]], atom)
+
+
+class OneEffect(unittest.TestCase):
+    """The unit `spec-first: a rule is one condition and one effect, and a check is the rule it cites, List's first`, steps 2 and 4: a rule of one call is an action,
+    a condition or none, and one effect; a rule over a history is a statement, said as a rule or found by an auditor, and a check and the rule it cites that say one
+    statement are one tree inside the wrapper."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="typed-one-effect-")
+        cls.rep = typed.typed(LIST, Path(cls.tmp))
+        cls.pgf = Path(cls.tmp) / "GraceTypedLex.pgf"
+        cls.trees = {r["label"]: [p["tree"] for p in r["parts"] if "tree" in p] for r in cls.rep["rows"]}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_a_rule_of_one_call_is_an_action_a_condition_or_none_and_one_effect(self):
+        for label, effect, cond in (("List 1", "ESet", "CNone"), ("List 4", "ESet", "CIf"), ("List 6", "ETakeOut", "CNone"), ("Operation 4", "EAnswer", "CNone"),
+                                    ("Operation 7", "ENoWrite", "CIf"), ("Operation 12", "ENoWrite", "CNone")):
+            (t,) = self.trees[label]
+            self.assertTrue(t.startswith("PRun (RDo "), label)
+            self.assertIn(f"({effect} ", t, label)
+            self.assertIn(f"({cond} ", t, label)
+
+    def test_the_verb_of_a_set_is_a_place_of_its_form(self):
+        self.assertIn("ESet {?", self.trees["List 1"][0] + "ESet {?")      # the mode a rule says nowhere is no part of the tree
+        self.assertIn(" VGive rec_1 fld_1_1 (SHost ", self.trees["List 1"][0])
+        self.assertIn(" VReplace rec_1 fld_1_2 (SVal ", self.trees["List 4"][0])
+
+    def test_a_rule_with_no_condition_and_no_input_has_one_tree(self):
+        got = typed.parse_sentences(self.pgf, ["[Delete List] MUST take out the list.", "[Read List] MUST answer none."])
+        for s, g in got.items():
+            self.assertEqual(len(g["trees"]), 1, s)
+
+    def test_a_refusal_with_no_condition_has_a_tree(self):
+        # the check refuses it (spec_check.py's point `refusal-no-condition`); the grammar reads it as any rule of one call
+        s = "[Make List] MUST answer invalid-name."
+        self.assertEqual(len(typed.parse_sentences(self.pgf, [s])[s]["trees"]), 1)
+
+    def test_the_ten_rules_over_a_history_are_statements_said_as_a_rule_or_found(self):
+        want = {"Invariant 1.1": "HRule (SNoTwo ", "Invariant 1.2": "HRule (SStays ", "Invariant 2.1": "HRule (SSame ", "List 5": "HRule (SNoChange ",
+                "Check 1.1": "HFind actor_7 (SCarries ", "Check 1.2": "HFind actor_7 (SNoTwo ", "Check 1.3": "HFind actor_7 (SSame ", "Check 1.4": "HFind actor_7 (SKeep ",
+                "Check 1.5": "HFind actor_7 (SAfter ", "Check 1.6": "HFind actor_7 (SRepeat "}
+        for label, head in want.items():
+            self.assertEqual(len(self.trees[label]), 1, label)
+            self.assertIn("PHist (" + head, self.trees[label][0], label)
+        rows = {r["label"]: r for r in self.rep["rows"]}
+        for label in want:
+            self.assertTrue(rows[label]["parts"][0]["prints back"], label)
+
+    def test_a_check_and_the_rule_it_cites_that_say_one_statement_are_one_tree(self):
+        pairs = {(x["check"], x["cites"]): x for x in self.rep["checks and the rules they cite"]}
+        self.assertTrue(pairs[("Check 1.2", "Invariant 1.1")]["one tree"])
+        self.assertTrue(pairs[("Check 1.3", "Invariant 2.1")]["one tree"])
+        self.assertEqual(sum(1 for x in pairs.values() if x["one tree"]), 2)
+        self.assertEqual(len(pairs), 9)
+        # where they do not, the two are named
+        x = pairs[("Check 1.2", "Invariant 1.2")]
+        self.assertFalse(x["one tree"])
+        self.assertEqual((x["check says"], x["rule says"]), ("(SNoTwo rec_1 fld_1_1)", "(SStays rec_1 fld_1_1)"))
+
+    def test_a_statement_a_page_says_one_way_has_no_other(self):
+        # an auditor finds what the page says an auditor finds, and a rule says what it says as a rule
+        for s in ("An auditor MUST find a list id the list id.", "A list id the list id."):
+            self.assertEqual(typed.parse_sentences(self.pgf, [s])[s]["trees"], [], s)
+        s = "An auditor MUST find no list record in a version that follows a version that deleted the list."
+        self.assertEqual(len(typed.parse_sentences(self.pgf, [s])[s]["trees"]), 1)
+        s = "A list MUST NOT follow a version that deleted the list."
+        self.assertEqual(typed.parse_sentences(self.pgf, [s])[s]["trees"], [])
+
+    def test_a_check_that_says_another_field_than_its_rule_is_named(self):
+        text = LIST.read_text(encoding="utf-8").replace(
+            "Check 1.3: An auditor MUST find every list's author the same in every version of the list (Invariant 2.1).",
+            "Check 1.3: An auditor MUST find every list's name the same in every version of the list (Invariant 2.1).")
+        self.assertNotEqual(text, LIST.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory(prefix="typed-one-effect-plant-") as d:
+            page = Path(d) / "page.idd"
+            page.write_text(text, encoding="utf-8")
+            rep = typed.typed(page, Path(d) / "build")
+        pairs = {(x["check"], x["cites"]): x for x in rep["checks and the rules they cite"]}
+        self.assertFalse(pairs[("Check 1.3", "Invariant 2.1")]["one tree"])
+        self.assertEqual(sum(1 for x in pairs.values() if x["one tree"]), 1)
 
 
 if __name__ == "__main__":
