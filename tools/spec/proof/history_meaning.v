@@ -6,13 +6,14 @@
    the record, the fields and the actor come from the rule's own places, and what a record is the place of (its table and the cell of the field the atom identifies
    it by) from the spec's declarations (`keyFld`).
    A history here is `HistL sp st steps`: the store, and the steps that led to it, newest first, each step the store the call found, the action called, and what the
-   call committed (`commit_writes_sp` of stores_kept.v, Database 1: of the writes to one record the last). The store after a step is what the step's commits make of the
+   call committed (`commit_writes_sp` of stores_kept.v, Generation acceptance 1: of the writes to one record the last). The store after a step is what the step's commits make of the
    store before it (`apply_write_sp`: a put takes the place of the record at its place, a removal takes out the record it names). A step is ANY outcome that keeps every rule
    of the spec on that call (`meaning.kept`); the host's one law is `host_law` (Identity 4, read from the spec's own HAllocate rules). List's `Hist` (list_history.v) is
    the case at `lst` (`hist_histl`, `histl_hist`).
-   Which action makes a record is read from the spec's own RGive rules (`gives_kind`), as `host_law` reads the HAllocate rules; no rule needs a place for it. Invariant 1.1,
-   List 5 and Check 1.2 say more of the id for it (`make_fresh`, `no_new_place`): a put takes the place of the record with its id, so no store holds two of one id whatever a
-   build does, and the clause of the store alone says nothing of a program. A removal names no list (`names_id`). Each of the ten clauses has a short list of steps, any writes
+   Which action makes a record is read from the spec's own rules that give the record the field the atom identifies it by (`gives_kind`), as `host_law` reads the HAllocate
+   rules; no rule needs a place for it. An invariant (Invariant 1.1, List 5) says more of the id for it (`make_fresh`, `no_new_place`): a put takes the place of the record
+   with its id, so no store holds two of one id whatever a build does, and the clause of the store alone says nothing of a program. An auditor (`An auditor MUST find`) reads
+   the committed versions and nothing else, so no clause under it reads the action of a step. A removal names no list (`names_id`). Each of the ten clauses has a short list of steps, any writes
    at all, of which it is false (`broken_*`, at the foot).
    Written by hand, once. *)
 From Stdlib Require Import micromega.Lia.
@@ -62,10 +63,11 @@ Inductive HistL (sp : Spec) : list Stored -> list Step -> Prop :=
 (* ================================================================================================ what a rule over a history says *)
 (* the words of each clause, in the rule's own places *)
 
-(* no two records of the kind r carry one value of f *)
+(* no two records of the kind r carry one value of f: two places of the store, i and j, that hold records of the kind carrying one value of f are one place. Two rows are two
+   records whatever they hold, so a store that holds one row twice fails it. *)
 Definition no_two_share (st : list Stored) (r f : string) : Prop :=
-  forall s t, In s st -> In t st -> stored_rec s = r -> stored_rec t = r ->
-    (exists v, cellOf s f = Some v /\ cellOf t f = Some v) -> s = t.
+  forall i j s t, nth_error st i = Some s -> nth_error st j = Some t -> stored_rec s = r -> stored_rec t = r ->
+    (exists v, cellOf s f = Some v /\ cellOf t f = Some v) -> i = j.
 (* every record of the kind r carries each of the fields *)
 Definition carries_every (st : list Stored) (r : string) (fs : list string) : Prop :=
   forall s, In s st -> stored_rec s = r -> forall f, In f fs -> exists v, cellOf s f = Some v.
@@ -84,9 +86,11 @@ Definition versions_agree (ds : Decls) (lg : list Commit) (r f : string) : Prop 
 Definition of_one_record (ds : Decls) (steps : list Step) (r : string) (P : Stored -> Stored -> Prop) : Prop :=
   forall stp q s, In stp steps -> In (Write_Put q) (swrites stp) -> In s (sbefore stp) -> stored_rec q = r -> same_place_sp ds s q = true -> P s q.
 
-(* the action a gives a new record of the kind r: a rule of the spec says so (the RGive form, List 1), as `host_law` reads the HAllocate rules. No rule needs a place for it *)
+(* the action a makes a record of the kind r: a rule of the spec gives the record the field the atom identifies it by (`keyFld`), and not any other field. A rule that gives
+   a record another field (a `[Complete]` that gives the task the completer) makes no record. As `host_law` reads the HAllocate rules; no rule needs a place for it *)
 Definition gives_kind (sp : Spec) (a r : string) : Prop :=
-  exists x, In (Rule_PRun (Run_RGive x)) (spec_rules sp) /\ rGiveArgs_a x = a /\ rGiveArgs_r x = r.
+  exists x y, In (Rule_PRun (Run_RDo x)) (spec_rules sp) /\ rDoArgs_a x = a /\ rDoArgs_eff x = Eff_ESet y /\ eSetArgs_verb y = Verb_VGive tt /\ eSetArgs_r y = r /\
+    keyFld (declsOf sp) r = Some (eSetArgs_fld y).
 (* where f is the field the atom identifies the kind r by (its id): no step of an action that makes a record of the kind puts one whose id a record of the store the step
    found carries. The id named two records then, and the second took the first's place *)
 Definition make_fresh (sp : Spec) (steps : list Step) (r f : string) : Prop :=
@@ -105,57 +109,66 @@ Definition not_revived (lg : list Commit) (st : list Stored) (r f : string) : Pr
   (forall cm rm s, In cm lg -> wrote cm = Write_Remove rm -> removal_rec rm = r -> In s st ->
      ~ (stored_rec s = r /\ cellOf s f = Some (removal_key rm))).
 
-Definition mean_hist (sp : Spec) (h : grace.spec_tree.Hist) (st : list Stored) (steps : list Step) : Prop :=
+(* what a statement says of a history. A statement is under a rule (`Hist_HRule`: the atom's own rule, an invariant) or under `An auditor MUST find` (`Hist_HFind`): the
+   auditor reads the committed versions and nothing else (a check is a read query over the records: Execution Contract, *Regulated atoms*; Generation acceptance 1), what the
+   database keeps being each version and its place in the one order (Database 5, Order 1), never which action wrote it. So no clause under an auditor reads the action of a
+   step (`make_fresh`, `no_new_place`); an invariant keeps both halves. One clause for each constructor of the tree's type and no `_` at the end. *)
+Definition mean_stm (sp : Spec) (auditor : bool) (st : list Stored) (steps : list Step) (m : Stm) : Prop :=
   let ds := declsOf sp in
   let lg := log_of steps in
   let states := st :: List.map sbefore steps in
-  match h with
-  (* Invariant 1.1, `A list id MUST NOT name two list records.` Execution Contract Database 8: a check that no two records share an id holds at every commit; the
-     rule says it of the state, and every state of a history is the state of a history (each prefix of one is one), so the head state is the clause. A put takes the place of
-     the record with its id, so no store holds two of one id whatever a build does: the clause alone says nothing of a program. With it goes what the id is: where the field is
-     the id, no step of an action that makes a record of the kind (read from the spec's RGive rules) puts one whose id a record of the store it found carries (`make_fresh`). *)
-  | Hist_DNameOne x => no_two_share st (dNameOneArgs_r x) (dNameOneArgs_fld x) /\ make_fresh sp steps (dNameOneArgs_r x) (dNameOneArgs_fld x)
-  (* Invariant 1.2, `A list id a deleted list carried MUST NOT name a list again.` No commit after one that takes out a list with the id names a list with it, and no list
-     of the store carries it. A removal names no list: `name` is Invariant 1.1's word, where an id names a record that carries it, so a later commit names an id by a put.
-     Execution Contract Database 4: no committed record disappears except by an action the spec declares; there is no line of the contract that says a deleted id stays
-     deleted, the rule is the spec's own. *)
-  | Hist_DNoRevive x => not_revived lg st (dNoReviveArgs_r x) (dNoReviveArgs_fld x)
-  (* Invariant 2.1, `A list's author MUST NOT change between two versions of the list.` Execution Contract Database 5 and Generation acceptance 1: a check comparing a
-     record with an earlier state reads its committed versions, each the record as it stood at the commit that wrote it. Two versions of one list are two commits that put
-     a record of the kind with one key; the field is the same in both. *)
-  | Hist_DNeverChange x => versions_agree ds lg (dNeverChangeArgs_r x) (dNeverChangeArgs_fld x)
+  match m with
+  (* Invariant 1.1, `A list id MUST NOT name two list records.` Execution Contract Database 8: a check that no two records share an id holds at every commit; the rule says it of
+     the state, and every state of a history is the state of a history (each prefix of one is one), so the head state is the clause. A put takes the place of the record with its
+     id, so no store holds two of one id whatever a build does: the clause alone says nothing of a program. With it goes what the id is: where the field is the id, no step of an
+     action that makes a record of the kind (read from the spec's own rules, `gives_kind`) puts one whose id a record of the store it found carries (`make_fresh`).
+     Check 1.2, `An auditor MUST find no two list records sharing a list id across the committed versions.` Database 8 at every commit's state, and none revived (`not_revived`):
+     the sentence says *across the committed versions*, and an auditor reads the versions alone. *)
+  | Stm_SNoTwo x =>
+      if auditor
+      then (forall stt, In stt states -> no_two_share stt (sNoTwoArgs_r x) (sNoTwoArgs_fld x)) /\ not_revived lg st (sNoTwoArgs_r x) (sNoTwoArgs_fld x)
+      else no_two_share st (sNoTwoArgs_r x) (sNoTwoArgs_fld x) /\ make_fresh sp steps (sNoTwoArgs_r x) (sNoTwoArgs_fld x)
+  (* Invariant 2.1, `A list's author MUST NOT change between two versions of the list.` Execution Contract Database 5 and Generation acceptance 1: a check comparing a record
+     with an earlier state reads its committed versions, each the record as it stood at the commit that wrote it. Two versions of one list are two commits that put a record of
+     the kind with one key; the field is the same in both. Check 1.3, `An auditor MUST find every list's author the same in every version of the list.`, is the same. *)
+  | Stm_SSame x => versions_agree ds lg (sSameArgs_r x) (sSameArgs_fld x)
   (* List 5, `An action MUST NOT change a list's list id.` Of one step: the record the call put in place of the record the store held has the field as that record had it.
-     There is no line of the contract that says it; the clause is the sentence's. And where the field is the id, a step of an action that makes no record puts a record
-     only at a place the store it found held: a changed id shows as a new place and as nothing else (`no_new_place`). The sentence stays: a Make changes no id, it gives one. *)
-  | Hist_DNoActionChange x =>
-      of_one_record ds steps (dNoActionChangeArgs_r x) (fun s q => cellOf q (dNoActionChangeArgs_fld x) = cellOf s (dNoActionChangeArgs_fld x)) /\
-      no_new_place sp steps (dNoActionChangeArgs_r x) (dNoActionChangeArgs_fld x)
-  (* Check 1.1, `An auditor MUST find EVERY list carrying list id, name AND author.` At every commit (Database 8): in the state each commit left, and in the state before the first. *)
-  | Hist_DAuditAll x =>
-      forall stt, In stt states ->
-        carries_every stt (dAuditAllArgs_r x) (List.map (fun e => match e with FaaE_FaaOf y => faaOfArgs_fld y end) (dAuditAllArgs_faae x))
-  (* Check 1.2, `An auditor MUST find no two list records sharing a list id across the committed versions.` Database 8 at every commit's state, with what Invariant 1.1 and Invariant 1.2
-     say: the sentence says *across the committed versions* and cites the two. *)
-  | Hist_DAuditNoTwo x =>
-      (forall stt, In stt states -> no_two_share stt (dAuditNoTwoArgs_r x) (dAuditNoTwoArgs_fld x)) /\
-      make_fresh sp steps (dAuditNoTwoArgs_r x) (dAuditNoTwoArgs_fld x) /\ not_revived lg st (dAuditNoTwoArgs_r x) (dAuditNoTwoArgs_fld x)
-  (* Check 1.3, `An auditor MUST find every list's author the same in every version of the list.` Generation acceptance 1: every committed version of a record. *)
-  | Hist_DAuditSame x => versions_agree ds lg (dAuditSameArgs_r x) (dAuditSameArgs_fld x)
+     There is no line of the contract that says it; the clause is the sentence's. And where the field is the id, a step of an action that makes no record puts a record only at
+     a place the store it found held: a changed id shows as a new place and as nothing else (`no_new_place`). The sentence stays: a Make changes no id, it gives one. Under an
+     auditor, the first half alone. *)
+  | Stm_SNoChange x =>
+      of_one_record ds steps (sNoChangeArgs_r x) (fun s q => cellOf q (sNoChangeArgs_fld x) = cellOf s (sNoChangeArgs_fld x)) /\
+      (if auditor then True else no_new_place sp steps (sNoChangeArgs_r x) (sNoChangeArgs_fld x))
+  (* Invariant 1.2, `A list id a deleted list carried MUST NOT name a list again.` No commit after one that takes out a list with the id names a list with it, and no list of the
+     store carries it. A removal names no list: `name` is Invariant 1.1's word, where an id names a record that carries it, so a later commit names an id by a put. Execution
+     Contract Database 4: no committed record disappears except by an action the spec declares; no line of the contract says that a deleted id stays deleted, but Shared
+     vocabulary's `Term list id` does, in the word *never reused*, and this is the rule's statement of it. *)
+  | Stm_SStays x => not_revived lg st (sStaysArgs_r x) (sStaysArgs_fld x)
   (* Check 1.4, `An auditor MUST find, across two successive versions of a list whose names differ, the list id and the author unchanged.` Two successive versions: the
      record a step found and the record the step put in its place; where the field (fld, the name) differs, the other two are as they were. *)
-  | Hist_DAuditKeep x =>
-      of_one_record ds steps (dAuditKeepArgs_r x) (fun s q =>
-        cellOf q (dAuditKeepArgs_fld x) <> cellOf s (dAuditKeepArgs_fld x) ->
-        cellOf q (dAuditKeepArgs_fld2 x) = cellOf s (dAuditKeepArgs_fld2 x) /\ cellOf q (dAuditKeepArgs_fld3 x) = cellOf s (dAuditKeepArgs_fld3 x))
+  | Stm_SKeep x =>
+      of_one_record ds steps (sKeepArgs_r x) (fun s q =>
+        cellOf q (sKeepArgs_fld x) <> cellOf s (sKeepArgs_fld x) ->
+        cellOf q (sKeepArgs_fld2 x) = cellOf s (sKeepArgs_fld2 x) /\ cellOf q (sKeepArgs_fld3 x) = cellOf s (sKeepArgs_fld3 x))
   (* Check 1.5, `An auditor MUST find no list record in a version that follows a version that deleted the list.` Database 4 and 5: a version that deleted a record is a commit
      that took it out; a put of the kind after it that carries its key is a record in a later version. *)
-  | Hist_DAuditNoAfter x =>
-      forall l1 cm l2 rm, lg = (l1 ++ cm :: l2)%list -> wrote cm = Write_Remove rm -> removal_rec rm = dAuditNoAfterArgs_rec x ->
-        forall cm' s, In cm' l1 -> wrote cm' = Write_Put s -> stored_rec s = dAuditNoAfterArgs_rec x -> key_cell ds s <> Some (removal_key rm)
+  | Stm_SAfter r =>
+      forall l1 cm l2 rm, lg = (l1 ++ cm :: l2)%list -> wrote cm = Write_Remove rm -> removal_rec rm = r ->
+        forall cm' s, In cm' l1 -> wrote cm' = Write_Put s -> stored_rec s = r -> key_cell ds s <> Some (removal_key rm)
   (* Check 1.6, `An auditor MUST find no two successive versions of a list that carry one name, neither of which deleted the list.` Two successive versions, neither a
      deletion: the record a step found and the record the step put in its place do not carry one value of the field. *)
-  | Hist_DAuditNoTwoSame x =>
-      of_one_record ds steps (dAuditNoTwoSameArgs_r x) (fun s q => ~ (exists v, cellOf s (dAuditNoTwoSameArgs_fld x) = Some v /\ cellOf q (dAuditNoTwoSameArgs_fld x) = Some v))
+  | Stm_SRepeat x =>
+      of_one_record ds steps (sRepeatArgs_r x) (fun s q => ~ (exists v, cellOf s (sRepeatArgs_fld x) = Some v /\ cellOf q (sRepeatArgs_fld x) = Some v))
+  (* Check 1.1, `An auditor MUST find EVERY list carrying list id, name AND author.` At every commit (Database 8): in the state each commit left, and in the state before the first. *)
+  | Stm_SCarries x =>
+      forall stt, In stt states ->
+        carries_every stt (sCarriesArgs_r x) (List.map (fun e => match e with FaaE_FaaOf y => faaOfArgs_fld y end) (sCarriesArgs_faae x))
+  end.
+
+Definition mean_hist (sp : Spec) (h : grace.spec_tree.Hist) (st : list Stored) (steps : list Step) : Prop :=
+  match h with
+  | Hist_HRule m => mean_stm sp false st steps m
+  | Hist_HFind y => mean_stm sp true st steps (hFindArgs_stm y)
   end.
 
 (* ================================================================================================ List's `Hist` is the case at `lst` *)
@@ -301,19 +314,27 @@ Proof.
   - rewrite Hfw in Hq. destruct Hq.
 Qed.
 
-(* the one action of List that makes a list is Make: read from the spec's RGive rules *)
-Lemma gives_lst_rules : List.flat_map (fun ru => match ru with Rule_PRun (Run_RGive x) => [(rGiveArgs_a x, rGiveArgs_r x)] | _ => [] end) rules = [("act_1", "rec_1")].
+(* the one action of List that makes a list is Make: read from the spec's rules that give a record a field *)
+Definition gives_of (ru : Rule) : list (string * string * string) :=
+  match ru with
+  | Rule_PRun (Run_RDo x) => match rDoArgs_eff x with
+                             | Eff_ESet y => match eSetArgs_verb y with Verb_VGive _ => [(rDoArgs_a x, eSetArgs_r y, eSetArgs_fld y)] | _ => [] end
+                             | _ => []
+                             end
+  | _ => []
+  end.
+Lemma gives_lst_rules : List.flat_map gives_of rules = [("act_1", "rec_1", "fld_1_1")].
 Proof. vm_compute. reflexivity. Qed.
 Lemma gives_lst : forall a, gives_kind lst a "rec_1" <-> a = "act_1".
 Proof.
   intros a. unfold gives_kind. split.
-  - intros [x [Hin [Ha Hr]]].
-    assert (Hm : In (rGiveArgs_a x, rGiveArgs_r x) (List.flat_map (fun ru => match ru with Rule_PRun (Run_RGive x) => [(rGiveArgs_a x, rGiveArgs_r x)] | _ => [] end) rules)).
-    { apply in_flat_map. exists (Rule_PRun (Run_RGive x)). split; [exact Hin|left; reflexivity]. }
-    rewrite gives_lst_rules in Hm. destruct Hm as [E|[]]. injection E as E1 E2. rewrite <- Ha. symmetry. exact E1.
-  - intros ->. exists x_give. destruct give_facts as [Ha [Hr _]].
-    assert (Hin : In (Rule_PRun (Run_RGive x_give)) (List.filter keep_eff rules)) by (rewrite eff_rules; left; reflexivity).
-    apply filter_In in Hin. destruct Hin as [Hin _]. split; [exact Hin|]. split; assumption.
+  - intros [x [y [Hin [Ha [He [Hv [Hr _]]]]]]].
+    assert (Hm : In (a, "rec_1", eSetArgs_fld y) (List.flat_map gives_of rules)).
+    { apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|]. unfold gives_of. rewrite He, Hv. left. rewrite Ha, Hr. reflexivity. }
+    rewrite gives_lst_rules in Hm. destruct Hm as [E|[]]. injection E as E1 E2. symmetry. exact E1.
+  - intros ->. exists x_give, (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_1" (Src_SHost tt)).
+    assert (Hin : In (Rule_PRun (Run_RDo x_give)) (List.filter keep_eff rules)) by (rewrite eff_rules; left; reflexivity).
+    apply filter_In in Hin. destruct Hin as [Hin _]. split; [exact Hin|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. exact keyFld_lst.
 Qed.
 
 (* Invariant 1.1's second clause: Make takes the host's id, which no commit held, and every record of the store was committed *)
@@ -345,17 +366,35 @@ Qed.
 (* ================================================================================================ List's ten, proved of the meaning *)
 Definition hist_rules (rs : list Rule) : list grace.spec_tree.Hist := List.flat_map (fun r => match r with Rule_PHist h => [h] | _ => [] end) rs.
 Lemma hist_rules_lst : hist_rules rules =
-  [Hist_DNoActionChange (Build_DNoActionChangeArgs "rec_1" "fld_1_1"); Hist_DNameOne (Build_DNameOneArgs "rec_1" "fld_1_1");
-   Hist_DNoRevive (Build_DNoReviveArgs "rec_1" "fld_1_1"); Hist_DNeverChange (Build_DNeverChangeArgs "rec_1" "fld_1_3");
-   Hist_DAuditAll (Build_DAuditAllArgs "actor_7" "rec_1" [FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_1"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_2"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_3")]);
-   Hist_DAuditNoTwo (Build_DAuditNoTwoArgs "actor_7" "rec_1" "fld_1_1"); Hist_DAuditSame (Build_DAuditSameArgs "actor_7" "rec_1" "fld_1_3");
-   Hist_DAuditKeep (Build_DAuditKeepArgs "actor_7" "rec_1" "fld_1_2" "fld_1_1" "fld_1_3"); Hist_DAuditNoAfter (Build_DAuditNoAfterArgs "actor_7" "rec_1");
-   Hist_DAuditNoTwoSame (Build_DAuditNoTwoSameArgs "actor_7" "rec_1" "fld_1_2")].
+  [Hist_HRule (Stm_SNoChange (Build_SNoChangeArgs "rec_1" "fld_1_1")); Hist_HRule (Stm_SNoTwo (Build_SNoTwoArgs "rec_1" "fld_1_1"));
+   Hist_HRule (Stm_SStays (Build_SStaysArgs "rec_1" "fld_1_1")); Hist_HRule (Stm_SSame (Build_SSameArgs "rec_1" "fld_1_3"));
+   Hist_HFind (Build_HFindArgs "actor_7" (Stm_SCarries (Build_SCarriesArgs "rec_1" [FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_1"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_2"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_3")])));
+   Hist_HFind (Build_HFindArgs "actor_7" (Stm_SNoTwo (Build_SNoTwoArgs "rec_1" "fld_1_1"))); Hist_HFind (Build_HFindArgs "actor_7" (Stm_SSame (Build_SSameArgs "rec_1" "fld_1_3")));
+   Hist_HFind (Build_HFindArgs "actor_7" (Stm_SKeep (Build_SKeepArgs "rec_1" "fld_1_2" "fld_1_1" "fld_1_3"))); Hist_HFind (Build_HFindArgs "actor_7" (Stm_SAfter "rec_1"));
+   Hist_HFind (Build_HFindArgs "actor_7" (Stm_SRepeat (Build_SRepeatArgs "rec_1" "fld_1_2")))].
 Proof. vm_compute. reflexivity. Qed.
 
+Lemma same_place_refl : forall s, same_place s s = true.
+Proof. intros s. unfold same_place. rewrite eqb_reflx_str. simpl. apply opt_eqb_str. reflexivity. Qed.
+Lemma apply_write_nodup : forall st w, NoDup st -> NoDup (apply_write st w).
+Proof.
+  intros st w H. destruct w as [p|r]; simpl; [|apply NoDup_filter; exact H]. constructor; [|apply NoDup_filter; exact H].
+  intros Hin. apply filter_In in Hin. destruct Hin as [_ Hn]. rewrite same_place_refl in Hn. discriminate.
+Qed.
+Lemma fold_nodup : forall ws st, NoDup st -> NoDup (List.fold_left apply_write ws st).
+Proof. induction ws as [|w ws IH]; intros st H; simpl; [exact H|]. apply IH. apply apply_write_nodup. exact H. Qed.
+Lemma hist_nodup : forall st lg, Hist st lg -> NoDup st.
+Proof.
+  intros st lg H. induction H as [|st lg h c ans ws Hh IH Hk Hid]; [constructor|]. apply fold_nodup. exact IH.
+Qed.
+
+(* Invariant 1.1's first clause, of two places of the store *)
 Lemma no_two_lst : forall stt lg0, Hist stt lg0 -> no_two_share stt "rec_1" "fld_1_1".
 Proof.
-  intros stt lg0 H s t Hs Ht _ _ [v [E1 E2]]. apply (inv_uniq _ _ (hist_inv _ _ H) s t Hs Ht). unfold id_of. rewrite E1, E2. reflexivity.
+  intros stt lg0 H i j s t Hi Hj _ _ [v [E1 E2]].
+  assert (Hst : s = t) by (apply (inv_uniq _ _ (hist_inv _ _ H) s t (nth_error_In _ _ Hi) (nth_error_In _ _ Hj)); unfold id_of; rewrite E1, E2; reflexivity).
+  subst t. pose proof (hist_nodup _ _ H) as Hnd. apply (proj1 (NoDup_nth_error stt) Hnd i j); [apply nth_error_Some; rewrite Hi; discriminate|].
+  rewrite Hi, Hj. reflexivity.
 Qed.
 
 Lemma versions_lst : forall st steps, HistL lst st steps -> forall f, f = "fld_1_3" -> versions_agree dl (log_of steps) "rec_1" f.
@@ -404,14 +443,14 @@ Proof.
   intros st steps H h Hin. assert (Hh : In h (hist_rules rules)).
   { unfold hist_rules. apply in_flat_map. exists (Rule_PHist h). split; [exact Hin|left; reflexivity]. }
   rewrite hist_rules_lst in Hh. simpl in Hh.
-  destruct Hh as [<-|[<-|[<-|[<-|[<-|[<-|[<-|[<-|[<-|[<-|[]]]]]]]]]]]; unfold mean_hist; change (declsOf lst) with dl.
+  destruct Hh as [<-|[<-|[<-|[<-|[<-|[<-|[<-|[<-|[<-|[<-|[]]]]]]]]]]]; cbv beta iota zeta delta [mean_hist mean_stm]; change (declsOf lst) with dl.
   - exact (conj (no_change_lst st steps H) (no_new_place_lst st steps H)).
   - exact (conj (no_two_lst st _ (histl_hist _ _ H)) (make_fresh_lst st steps H)).
   - exact (no_revive_lst st steps H).
   - exact (versions_lst st steps H _ eq_refl).
   - intros stt Hstt. destruct (states_hist _ _ H stt Hstt) as [lg0 Hs]. intros s Hs0 Hr f Hf.
     pose proof (list_state_1 _ _ Hs s Hs0) as [_ [[i Hi] [[n Hn] [a Ha]]]]. simpl in Hf. destruct Hf as [<-|[<-|[<-|[]]]]; eauto.
-  - split; [|split; [exact (make_fresh_lst st steps H)|exact (no_revive_lst st steps H)]].
+  - split; [|exact (no_revive_lst st steps H)].
     intros stt Hstt. destruct (states_hist _ _ H stt Hstt) as [lg0 Hs]. exact (no_two_lst stt lg0 Hs).
   - exact (versions_lst st steps H _ eq_refl).
   - exact (keep_lst st steps H).
@@ -469,25 +508,25 @@ Proof.
 Qed.
 
 (* Invariant 2.1 said of the name and not of the author: a Rename changes the name, so two versions of one list carry two names *)
-Theorem plant_2_1_of_the_name : ~ mean_hist lst (Hist_DNeverChange (Build_DNeverChangeArgs "rec_1" "fld_1_2")) [pv2] steps2.
+Theorem plant_2_1_of_the_name : ~ mean_hist lst (Hist_HRule (Stm_SSame (Build_SSameArgs "rec_1" "fld_1_2"))) [pv2] steps2.
 Proof.
-  unfold mean_hist, versions_agree. intros H.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold versions_agree. intros H.
   assert (E : cellOf pv1 "fld_1_2" = cellOf pv2 "fld_1_2") by (apply (H pv1 pv2); [vm_compute; tauto|vm_compute; tauto|reflexivity|reflexivity|exists "N1"; vm_compute; split; reflexivity]).
   revert E. vm_compute. discriminate.
 Qed.
 
 (* Invariant 1.1 said of the author: two lists made by one author are two records that share it *)
-Theorem plant_1_1_of_the_author : ~ mean_hist lst (Hist_DNameOne (Build_DNameOneArgs "rec_1" "fld_1_3")) [pv3; pv1] steps3.
+Theorem plant_1_1_of_the_author : ~ mean_hist lst (Hist_HRule (Stm_SNoTwo (Build_SNoTwoArgs "rec_1" "fld_1_3"))) [pv3; pv1] steps3.
 Proof.
-  unfold mean_hist, no_two_share. intros [H _].
-  assert (E : pv3 = pv1) by (apply (H pv3 pv1); [vm_compute; tauto|vm_compute; tauto|reflexivity|reflexivity|exists "y"; vm_compute; split; reflexivity]).
-  revert E. vm_compute. discriminate.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold no_two_share. intros [H _].
+  assert (E : 0%nat = 1%nat) by (apply (H 0%nat 1%nat pv3 pv1); [reflexivity|reflexivity|reflexivity|reflexivity|exists "y"; vm_compute; split; reflexivity]).
+  discriminate E.
 Qed.
 
 (* Check 1.4 with the name among what stays: a Rename changes the name, so a name that differs and a name that stays cannot both be *)
-Theorem plant_1_4_with_the_name_staying : ~ mean_hist lst (Hist_DAuditKeep (Build_DAuditKeepArgs "actor_7" "rec_1" "fld_1_2" "fld_1_1" "fld_1_2")) [pv2] steps2.
+Theorem plant_1_4_with_the_name_staying : ~ mean_hist lst (Hist_HFind (Build_HFindArgs "actor_7" (Stm_SKeep (Build_SKeepArgs "rec_1" "fld_1_2" "fld_1_1" "fld_1_2")))) [pv2] steps2.
 Proof.
-  unfold mean_hist, of_one_record. intros H.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold of_one_record. intros H.
   destruct (H (mk_step [pv1] "act_2" [Write_Put pv2]) pv2 pv1 (or_introl eq_refl) (or_introl eq_refl) (or_introl eq_refl) eq_refl eq_refl) as [_ E].
   - vm_compute. discriminate.
   - revert E. vm_compute. discriminate.
@@ -523,9 +562,9 @@ Definition stepsF : list Step := [mk_step [pv1] "act_2" [Write_Put pk]; mk_step 
 (* a rename that puts the name the list had *)
 Definition stepsH : list Step := [mk_step [pv1] "act_2" [Write_Put pv1]; mk_step [] "act_1" [Write_Put pv1]].
 
-Theorem broken_invariant_1_1 : ~ mean_hist lst (Hist_DNameOne (Build_DNameOneArgs "rec_1" "fld_1_1")) (final stepsA) stepsA.
+Theorem broken_invariant_1_1 : ~ mean_hist lst (Hist_HRule (Stm_SNoTwo (Build_SNoTwoArgs "rec_1" "fld_1_1"))) (final stepsA) stepsA.
 Proof.
-  unfold mean_hist. intros [_ H]. refine (H keyFld_lst (mk_step [pv1] "act_1" [Write_Put pv1]) pv1 pv1 "N1" _ _ _ _ _ _ _ _).
+  cbv beta iota zeta delta [mean_hist mean_stm]. intros [_ H]. refine (H keyFld_lst (mk_step [pv1] "act_1" [Write_Put pv1]) pv1 pv1 "N1" _ _ _ _ _ _ _ _).
   - left. reflexivity.
   - apply gives_lst. reflexivity.
   - left. reflexivity.
@@ -536,9 +575,9 @@ Proof.
   - reflexivity.
 Qed.
 
-Theorem broken_invariant_1_2 : ~ mean_hist lst (Hist_DNoRevive (Build_DNoReviveArgs "rec_1" "fld_1_1")) (final stepsB) stepsB.
+Theorem broken_invariant_1_2 : ~ mean_hist lst (Hist_HRule (Stm_SStays (Build_SStaysArgs "rec_1" "fld_1_1"))) (final stepsB) stepsB.
 Proof.
-  unfold mean_hist, not_revived. intros [_ H]. apply (H (mk_commit "act_3" rm1) (Build_Removal "rec_1" "N1") pv1).
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold not_revived. intros [_ H]. apply (H (mk_commit "act_3" rm1) (Build_Removal "rec_1" "N1") pv1).
   - vm_compute. tauto.
   - reflexivity.
   - reflexivity.
@@ -546,60 +585,58 @@ Proof.
   - split; reflexivity.
 Qed.
 
-Theorem broken_invariant_2_1 : ~ mean_hist lst (Hist_DNeverChange (Build_DNeverChangeArgs "rec_1" "fld_1_3")) (final stepsC) stepsC.
+Theorem broken_invariant_2_1 : ~ mean_hist lst (Hist_HRule (Stm_SSame (Build_SSameArgs "rec_1" "fld_1_3"))) (final stepsC) stepsC.
 Proof.
-  unfold mean_hist, versions_agree. intros H.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold versions_agree. intros H.
   assert (E : cellOf pv1 "fld_1_3" = cellOf pw "fld_1_3") by (apply (H pv1 pw); [vm_compute; tauto|vm_compute; tauto|reflexivity|reflexivity|exists "N1"; vm_compute; split; reflexivity]).
   revert E. vm_compute. discriminate.
 Qed.
 
-Theorem broken_list_5 : ~ mean_hist lst (Hist_DNoActionChange (Build_DNoActionChangeArgs "rec_1" "fld_1_1")) (final stepsD) stepsD.
+Theorem broken_list_5 : ~ mean_hist lst (Hist_HRule (Stm_SNoChange (Build_SNoChangeArgs "rec_1" "fld_1_1"))) (final stepsD) stepsD.
 Proof.
-  unfold mean_hist. intros [_ H]. destruct (H keyFld_lst (mk_step [pv1] "act_2" [Write_Put pn]) pn (or_introl eq_refl)) as [s [Hs Hp]].
+  cbv beta iota zeta delta [mean_hist mean_stm]. intros [_ H]. destruct (H keyFld_lst (mk_step [pv1] "act_2" [Write_Put pn]) pn (or_introl eq_refl)) as [s [Hs Hp]].
   - intros Hg. apply gives_lst in Hg. discriminate.
   - left. reflexivity.
   - reflexivity.
   - destruct Hs as [<-|[]]. revert Hp. vm_compute. discriminate.
 Qed.
 
-Theorem broken_check_1_1 : ~ mean_hist lst (Hist_DAuditAll (Build_DAuditAllArgs "actor_7" "rec_1" [FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_1"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_2"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_3")])) (final stepsE) stepsE.
+Theorem broken_check_1_1 : ~ mean_hist lst (Hist_HFind (Build_HFindArgs "actor_7" (Stm_SCarries (Build_SCarriesArgs "rec_1" [FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_1"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_2"); FaaE_FaaOf (Build_FaaOfArgs "rec_1" "fld_1_3")])))) (final stepsE) stepsE.
 Proof.
-  unfold mean_hist. intros H. destruct (H (final stepsE) (or_introl eq_refl) pmiss (or_introl eq_refl) eq_refl "fld_1_2") as [v E].
+  cbv beta iota zeta delta [mean_hist mean_stm]. intros H. destruct (H (final stepsE) (or_introl eq_refl) pmiss (or_introl eq_refl) eq_refl "fld_1_2") as [v E].
   - vm_compute. tauto.
   - revert E. vm_compute. discriminate.
 Qed.
 
-Theorem broken_check_1_2 : ~ mean_hist lst (Hist_DAuditNoTwo (Build_DAuditNoTwoArgs "actor_7" "rec_1" "fld_1_1")) (final stepsA) stepsA.
+(* An auditor reads the versions: a list made again under an ended id (stepsB) is a revival, whatever action made it *)
+Theorem broken_check_1_2 : ~ mean_hist lst (Hist_HFind (Build_HFindArgs "actor_7" (Stm_SNoTwo (Build_SNoTwoArgs "rec_1" "fld_1_1")))) (final stepsB) stepsB.
 Proof.
-  unfold mean_hist. intros [_ [H _]]. refine (H keyFld_lst (mk_step [pv1] "act_1" [Write_Put pv1]) pv1 pv1 "N1" _ _ _ _ _ _ _ _).
-  - left. reflexivity.
-  - apply gives_lst. reflexivity.
-  - left. reflexivity.
-  - left. reflexivity.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold not_revived. intros [_ [_ H]]. apply (H (mk_commit "act_3" rm1) (Build_Removal "rec_1" "N1") pv1).
+  - vm_compute. tauto.
   - reflexivity.
   - reflexivity.
-  - reflexivity.
-  - reflexivity.
+  - vm_compute. tauto.
+  - split; reflexivity.
 Qed.
 
-Theorem broken_check_1_3 : ~ mean_hist lst (Hist_DAuditSame (Build_DAuditSameArgs "actor_7" "rec_1" "fld_1_3")) (final stepsC) stepsC.
+Theorem broken_check_1_3 : ~ mean_hist lst (Hist_HFind (Build_HFindArgs "actor_7" (Stm_SSame (Build_SSameArgs "rec_1" "fld_1_3")))) (final stepsC) stepsC.
 Proof.
-  unfold mean_hist, versions_agree. intros H.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold versions_agree. intros H.
   assert (E : cellOf pv1 "fld_1_3" = cellOf pw "fld_1_3") by (apply (H pv1 pw); [vm_compute; tauto|vm_compute; tauto|reflexivity|reflexivity|exists "N1"; vm_compute; split; reflexivity]).
   revert E. vm_compute. discriminate.
 Qed.
 
-Theorem broken_check_1_4 : ~ mean_hist lst (Hist_DAuditKeep (Build_DAuditKeepArgs "actor_7" "rec_1" "fld_1_2" "fld_1_1" "fld_1_3")) (final stepsF) stepsF.
+Theorem broken_check_1_4 : ~ mean_hist lst (Hist_HFind (Build_HFindArgs "actor_7" (Stm_SKeep (Build_SKeepArgs "rec_1" "fld_1_2" "fld_1_1" "fld_1_3")))) (final stepsF) stepsF.
 Proof.
-  unfold mean_hist, of_one_record. intros H.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold of_one_record. intros H.
   destruct (H (mk_step [pv1] "act_2" [Write_Put pk]) pk pv1 (or_introl eq_refl) (or_introl eq_refl) (or_introl eq_refl) eq_refl eq_refl) as [_ E].
   - vm_compute. discriminate.
   - revert E. vm_compute. discriminate.
 Qed.
 
-Theorem broken_check_1_5 : ~ mean_hist lst (Hist_DAuditNoAfter (Build_DAuditNoAfterArgs "actor_7" "rec_1")) (final stepsB) stepsB.
+Theorem broken_check_1_5 : ~ mean_hist lst (Hist_HFind (Build_HFindArgs "actor_7" (Stm_SAfter "rec_1"))) (final stepsB) stepsB.
 Proof.
-  unfold mean_hist. intros H. refine (H [mk_commit "act_1" (Write_Put pv1)] (mk_commit "act_3" rm1) [mk_commit "act_1" (Write_Put pv1)] (Build_Removal "rec_1" "N1") _ _ _ (mk_commit "act_1" (Write_Put pv1)) pv1 _ _ _ _).
+  cbv beta iota zeta delta [mean_hist mean_stm]. intros H. refine (H [mk_commit "act_1" (Write_Put pv1)] (mk_commit "act_3" rm1) [mk_commit "act_1" (Write_Put pv1)] (Build_Removal "rec_1" "N1") _ _ _ (mk_commit "act_1" (Write_Put pv1)) pv1 _ _ _ _).
   - vm_compute. reflexivity.
   - reflexivity.
   - reflexivity.
@@ -609,9 +646,9 @@ Proof.
   - vm_compute. reflexivity.
 Qed.
 
-Theorem broken_check_1_6 : ~ mean_hist lst (Hist_DAuditNoTwoSame (Build_DAuditNoTwoSameArgs "actor_7" "rec_1" "fld_1_2")) (final stepsH) stepsH.
+Theorem broken_check_1_6 : ~ mean_hist lst (Hist_HFind (Build_HFindArgs "actor_7" (Stm_SRepeat (Build_SRepeatArgs "rec_1" "fld_1_2")))) (final stepsH) stepsH.
 Proof.
-  unfold mean_hist, of_one_record. intros H.
+  cbv beta iota zeta delta [mean_hist mean_stm]; unfold of_one_record. intros H.
   apply (H (mk_step [pv1] "act_2" [Write_Put pv1]) pv1 pv1 (or_introl eq_refl) (or_introl eq_refl) (or_introl eq_refl) eq_refl eq_refl). exists "x". split; reflexivity.
 Qed.
 
