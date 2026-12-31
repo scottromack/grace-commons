@@ -789,10 +789,33 @@ def typed(page: Path, keep: Path | None = None) -> dict:
                        "the call carries": sorted(set(count["carried"]), key=rule_key)},
         "two rules": [{"label": r["label"], "parts": [p["two"] for p in r["parts"]]} for r in rows if len(r["parts"]) > 1],
         "cut citations": {r["label"]: r["parts"][0]["cite"] for r in rows if r["parts"] and r["parts"][0]["cite"]},
+        "checks and the rules they cite": check_pairs(rows),
         "decided": sorted(set(decided)),
         "rows": rows,
         "build": str(keep),
     }
+
+
+STATEMENT = re.compile(r"^PHist \((?:HRule|HFind \S+) (.*)\)$")
+
+
+def check_pairs(rows: list[dict]) -> list[dict]:
+    """A check is `An auditor MUST find` around the statement of the rule it cites (rule-forms.md, *The two compared, and settled*, 5): where the check's
+    sentence and a cited rule say one statement they are one tree inside the wrapper, and where they do not, the two are named, each with its own tree."""
+    by_label = {r["label"]: r for r in rows if r["parts"] and "tree" in r["parts"][0]}
+    out = []
+    for r in rows:
+        if not r["parts"] or not r["parts"][0].get("tree", "").startswith("PHist (HFind "):
+            continue
+        part = r["parts"][0]
+        chk = STATEMENT.match(part["tree"]).group(1)
+        for label in (c.strip() for c in part["cite"].split(",") if c.strip()):
+            cited = by_label.get(label)
+            tree = cited["parts"][0]["tree"] if cited else None
+            m = STATEMENT.match(tree) if tree else None
+            out.append({"check": r["label"], "cites": label, "one tree": bool(m and m.group(1) == chk),
+                        "check says": chk, "rule says": (m.group(1) if m else tree)})
+    return out
 
 
 def refusal_order(rows: list[dict], lx: Lexicon) -> list[dict]:
@@ -879,6 +902,11 @@ def main(argv: list[str]) -> int:
         print(f"\nLINE FAILED {f['line']}: {f['text']}\n  {f.get('error')}")
     for p in rep["lexicon"]["problems"]:
         print("LEXICON:", p)
+    pairs = rep["checks and the rules they cite"]
+    print(f"\nchecks and the rules they cite: {sum(1 for x in pairs if x['one tree'])} of {len(pairs)} pairs are one tree inside the wrapper")
+    for x in pairs:
+        if not x["one tree"]:
+            print(f"  {x['check']} and {x['cites']} say two: {x['check says']}  |  {x['rule says']}")
     print("\nrefusal rules out of the refuses line's order: " + (
         ", ".join(o["action"] for o in rep["refusal rules out of order"]) or "none"))
     print("cited from Shared vocabulary: " + ", ".join(f"{k} (line {v})" for k, v in rep["lexicon"]["cited"].items()))

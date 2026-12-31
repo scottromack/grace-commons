@@ -4,6 +4,7 @@
 concrete GraceTypedEng of GraceTyped = {
   param
     Alone = Said | NotSaid ;
+    Says = Both | RuleOnly | FindOnly ;     -- the ways a page says a statement over a history: as a rule, as what an auditor finds, or either
     Kind = Gives | Replaces ;     -- how a verb of a set says its record: `give the list ...`, `replace the list's name with ...`      -- whether a field may be said with no record beside it (see mkRefFld)
 
   lincat
@@ -13,6 +14,7 @@ concrete GraceTypedEng of GraceTyped = {
     Line, KindV, RoleV, Sw, [Sw], Snake, [Snake], Arm, [Arm], Rf, [Rf], Actr, [Actr], Cl, [Cl], FldE, [FldE] = Str ;
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
+    Stm = { rule : Str ; find : Str ; says : Says } ;
     Act, Rec, Actor, Bnd = Str ;
     Fld = { sg : Str ; pl : Str ; sn : Str ; alone : Alone } ;
     Inp, Rfs, Pay, Mode, Ref, Val, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
@@ -211,12 +213,12 @@ concrete GraceTypedEng of GraceTyped = {
     CIf m a c = "IF" ++ c ++ "THEN" ;
     ERefuse m a r = "answer" ++ r ;
     EAnswer m a p = "answer" ++ p ;
-    ESet m a v r f s = case v.k of { Gives => v.s ++ "the" ++ r ++ s ; Replaces => v.s ++ owned r f.sg ++ "with" ++ s } ;
+    ESet m a v r f s = case v.k of { Gives => v.s ++ "the" ++ r ++ "the" ++ f.sg ++ s ; Replaces => v.s ++ owned r f.sg ++ "with" ++ s } ;
     ETakeOut m a r = "take" ++ "out" ++ "the" ++ r ;
     ENoWrite m a = "NOT" ++ "write" ;
     VGive = { s = "give" ; k = Gives } ;
     VReplace = { s = "replace" ; k = Replaces } ;
-    SHost m a r f = "the" ++ f.sg ++ "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
+    SHost m a r = "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
     SVal m a r v = v ;
 
     BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ "a" ++ r ++ "by" ++ variants { owned r f.sg ; "the" ++ f.sg } ;    -- the record's own field, or the field with no owner said
@@ -226,16 +228,21 @@ concrete GraceTypedEng of GraceTyped = {
     HAllocate ac r f a = bareOnly f (ac ++ "MUST" ++ "allocate" ++ "the" ++ f.sg ++ "for" ++ a ++ "at" ++ "the" ++ "atom" ++ "'s" ++ "seam") ;
     HNoReuse ac r f = bareOnly f (ac ++ "MUST" ++ "NOT" ++ "reuse" ++ "a" ++ f.sg) ;
 
-    DNameOne r f = "a" ++ f.sg ++ "MUST" ++ "NOT" ++ "name" ++ "two" ++ r ++ "records" ;
-    DNoRevive r f = "a" ++ f.sg ++ "a" ++ "deleted" ++ r ++ "carried" ++ "MUST" ++ "NOT" ++ "name" ++ "a" ++ r ++ "again" ;
-    DNeverChange r f = "a" ++ r ++ "'s" ++ f.sg ++ "MUST" ++ "NOT" ++ "change" ++ "between" ++ "two" ++ "versions" ++ "of" ++ "the" ++ r ;
-    DNoActionChange r f = "an" ++ "action" ++ "MUST" ++ "NOT" ++ "change" ++ "a" ++ r ++ "'s" ++ f.sg ;
-    DAuditAll ac r fs = ac ++ "MUST" ++ "find" ++ "EVERY" ++ r ++ "carrying" ++ fs ;
-    DAuditNoTwo ac r f = ac ++ "MUST" ++ "find" ++ "no" ++ "two" ++ r ++ "records" ++ "sharing" ++ "a" ++ f.sg ++ "across" ++ "the" ++ "committed" ++ "versions" ;
-    DAuditSame ac r f = ac ++ "MUST" ++ "find" ++ "every" ++ r ++ "'s" ++ f.sg ++ "the" ++ "same" ++ "in" ++ "every" ++ "version" ++ "of" ++ "the" ++ r ;
-    DAuditKeep ac r d f g = ac ++ "MUST" ++ "find" ++ "across" ++ "two" ++ "successive" ++ "versions" ++ "of" ++ "a" ++ r ++ "whose" ++ d.pl ++ "differ" ++ "," ++ "the" ++ f.sg ++ "and" ++ "the" ++ g.sg ++ "unchanged" ;
-    DAuditNoAfter ac r = ac ++ "MUST" ++ "find" ++ "no" ++ r ++ "record" ++ "in" ++ "a" ++ "version" ++ "that" ++ "follows" ++ "a" ++ "version" ++ "that" ++ "deleted" ++ "the" ++ r ;
-    DAuditNoTwoSame ac r f = ac ++ "MUST" ++ "find" ++ "no" ++ "two" ++ "successive" ++ "versions" ++ "of" ++ "a" ++ r ++ "that" ++ "carry" ++ "one" ++ f.sg ++ "," ++ "neither" ++ "of" ++ "which" ++ "deleted" ++ "the" ++ r ;
+    HRule x = case x.says of { FindOnly => variants {} ; _ => x.rule } ;
+    HFind ac x = case x.says of { RuleOnly => variants {} ; _ => ac ++ "MUST" ++ "find" ++ x.find } ;
+    SNoTwo r f = { rule = "a" ++ f.sg ++ "MUST" ++ "NOT" ++ "name" ++ "two" ++ r ++ "records" ;
+                   find = "no" ++ "two" ++ r ++ "records" ++ "sharing" ++ "a" ++ f.sg ++ "across" ++ "the" ++ "committed" ++ "versions" ; says = Both } ;
+    SSame r f = { rule = "a" ++ r ++ "'s" ++ f.sg ++ "MUST" ++ "NOT" ++ "change" ++ "between" ++ "two" ++ "versions" ++ "of" ++ "the" ++ r ;
+                  find = "every" ++ r ++ "'s" ++ f.sg ++ "the" ++ "same" ++ "in" ++ "every" ++ "version" ++ "of" ++ "the" ++ r ; says = Both } ;
+    SNoChange r f = { rule = "an" ++ "action" ++ "MUST" ++ "NOT" ++ "change" ++ "a" ++ r ++ "'s" ++ f.sg ; find = "" ; says = RuleOnly } ;
+    SStays r f = { rule = "a" ++ f.sg ++ "a" ++ "deleted" ++ r ++ "carried" ++ "MUST" ++ "NOT" ++ "name" ++ "a" ++ r ++ "again" ; find = "" ; says = RuleOnly } ;
+    SKeep r d f g = { rule = "" ; says = FindOnly ;
+                      find = "across" ++ "two" ++ "successive" ++ "versions" ++ "of" ++ "a" ++ r ++ "whose" ++ d.pl ++ "differ" ++ "," ++ "the" ++ f.sg ++ "and" ++ "the" ++ g.sg ++ "unchanged" } ;
+    SAfter r = { rule = "" ; says = FindOnly ;
+                 find = "no" ++ r ++ "record" ++ "in" ++ "a" ++ "version" ++ "that" ++ "follows" ++ "a" ++ "version" ++ "that" ++ "deleted" ++ "the" ++ r } ;
+    SRepeat r f = { rule = "" ; says = FindOnly ;
+                    find = "no" ++ "two" ++ "successive" ++ "versions" ++ "of" ++ "a" ++ r ++ "that" ++ "carry" ++ "one" ++ f.sg ++ "," ++ "neither" ++ "of" ++ "which" ++ "deleted" ++ "the" ++ r } ;
+    SCarries r fs = { rule = "" ; says = FindOnly ; find = "EVERY" ++ r ++ "carrying" ++ fs } ;
 
     -- ---------------------------------------------------------------- the references
     Bare = "" ;
