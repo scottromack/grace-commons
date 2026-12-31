@@ -728,6 +728,100 @@ class Plants(unittest.TestCase):
 
 
 @unittest.skipUnless(gf_found(), "gf not found")
+class FieldOfTwo(unittest.TestCase):
+    """A field two records carry is one Field entry whose `Field of:` line names both Types, joined by `and`, the first the one it identifies
+    (the unit `spec-first: a field two records carry names both of them, and the tools read it`, steps 2 and 6). Each is a copy of List's page
+    with a second Type entry beside the list's (the memo's) and the list id's line naming both."""
+
+    MEMO_ENTRY = "#### Memo Record\n\nKind: Type\nProjection: memo\n\n"
+    NOTE_ENTRY = "#### Note Record\n\nKind: Type\nProjection: note\n\n"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.list_text = LIST.read_text(encoding="utf-8")
+
+    def page(self, owners, types=("Memo",), records=("Term records: memo \u2014 one note under one list id.",)):
+        text = self.list_text.replace("#### List Id\n\nKind:       Field\nField of:   List Record\n", "#### List Id\n\nKind:       Field\nField of:   " + owners + "\n", 1)
+        entries = "".join(self.MEMO_ENTRY if t == "Memo" else self.NOTE_ENTRY for t in types)
+        text = text.replace("#### List Id\n", entries + "#### List Id\n", 1)
+        out = []
+        for ln in text.split("\n"):
+            out.append(ln)
+            if ln.startswith("Term records:"):
+                out += [""] + list(records)
+        return "\n".join(out)
+
+    def built(self, text):
+        with tempfile.TemporaryDirectory(prefix="typed-two-") as d:
+            page = Path(d) / "page.idd"
+            page.write_text(text, encoding="utf-8")
+            return typed.typed(page, Path(d) / "build")
+
+    def test_a_field_of_two_types_has_one_tree_and_is_a_field_of_the_first(self):
+        rep = self.built(self.page("List Record and Memo Record"))
+        row = next(r for r in rep["lines"]["rows"] if r["text"].startswith("Field of:") and "Memo Record" in r["text"])
+        self.assertEqual(row["trees"], 1)
+        self.assertIn("EFieldOf ", row["tree"])        # one name to the grammar, as before: the names are its words divided at `and`
+        self.assertEqual(rep["lexicon"]["problems"], [])
+        self.assertEqual(rep["lines"]["failed"], [])
+        self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (30, 30))
+
+    def test_the_record_with_the_field_among_its_fields_is_each_of_the_two(self):
+        # the list id's line names both Types: the memo has the list id among its fields as the list does, and the Identity line that identifies the
+        # list by it alone says whose it is, whichever Type the line says first
+        for owners in ("List Record and Memo Record", "Memo Record and List Record"):
+            rep = self.built(self.page(owners))
+            lx = rep["lexicon"]
+            self.assertEqual(lx["problems"], [], owners)
+            self.assertEqual([(r["field"], r["record"], r["identified by it alone"]) for r in lx["references"]], [("list id", "memo", "list")], owners)
+            self.assertEqual(lx["shared"], [], owners)
+        rep = self.built(self.page("List Record"))                  # the line names the list alone: the memo has no field
+        self.assertEqual(rep["lexicon"]["references"], [])
+
+    def test_a_name_no_type_has_is_a_problem_in_either_place(self):
+        for owners, name in (("List Record and Note Record", "Note Record"), ("Note Record and List Record", "Note Record")):
+            rep = self.built(self.page(owners))
+            self.assertTrue(any(name in p and "no Type entry has that heading" in p for p in rep["lexicon"]["problems"]), (owners, rep["lexicon"]["problems"]))
+
+    def test_the_same_name_twice_is_a_problem(self):
+        rep = self.built(self.page("List Record and List Record"))
+        self.assertTrue(any("List Record" in p and "twice" in p for p in rep["lexicon"]["problems"]), rep["lexicon"]["problems"])
+
+    SELECTIVE = ROOT / "library" / "atoms" / "selective-disclosure.idd"
+
+    def test_a_projection_that_is_a_path_into_a_field_is_read(self):
+        # a sub-field of a structured field (Selective Disclosure's `authority.type`) is a Projection of words joined by a dot
+        text = self.list_text.replace("#### Name\n", "#### Author Name\n\nKind:       Field\nField of:   List Record\nProjection: author.name\n\n#### Name\n", 1)
+        rep = self.built(text)
+        row = next(r for r in rep["lines"]["rows"] if r["text"] == "Projection: author.name")
+        self.assertEqual(row["trees"], 1)
+        self.assertIn("EProj ", row["tree"])           # one word, as before: the path is the word divided at the dot
+        self.assertEqual(rep["lines"]["failed"], [])
+        self.assertEqual(rep["lexicon"]["problems"], [])
+
+    def test_selective_disclosure_with_a_type_entry_reads_its_identity_and_state_lines(self):
+        # rounds/side/atoms-declared/put-back.txt, 5: with a Type entry written for `disclosure record`, Identity 1 and State 1 had no tree, the
+        # two sub-fields' Projection being a path (`authority.type`): one fault, and cured by the form above
+        text = self.SELECTIVE.read_text(encoding="utf-8")
+        text = text.replace("Field of:   the disclosure record", "Field of:   Disclosure Record").replace("Field of:   the authority field", "Field of:   Disclosure Record")
+        text = text.replace("#### Disclosure Id\n", "#### Disclosure Record\n\nKind: Type\nProjection: disclosure_record\n\n#### Disclosure Id\n", 1)
+        text = re.sub(r"^Term records: disclosure record \u2014 .*$", "Term records: disclosure record \u2014 one recorded disclosure.", text, flags=re.M)
+        rep = self.built(text)
+        self.assertEqual(rep["lexicon"]["problems"], [])
+        self.assertEqual([r["label"] for r in rep["rules"]["failed"] if r["label"] in ("Identity 1", "State 1")], [])
+        self.assertFalse([r["text"] for r in rep["lines"]["failed"] if r["text"].startswith(("Projection: authority", "#### Authority"))])
+
+    def test_three_names_are_a_problem(self):
+        rep = self.built(self.page("List Record and Memo Record and Note Record", types=("Memo", "Note"),
+                                   records=("Term records: memo \u2014 one note under one list id.", "Term records: note \u2014 one note under one list id.")))
+        self.assertTrue(any("3 Types" in p for p in rep["lexicon"]["problems"]), rep["lexicon"]["problems"])
+
+    def test_names_joined_by_a_comma_have_no_tree_and_are_named(self):
+        rep = self.built(self.page("List Record, Memo Record"))
+        self.assertIn("Field of:   List Record, Memo Record", [r["text"] for r in rep["lines"]["failed"]])
+
+
+@unittest.skipUnless(gf_found(), "gf not found")
 class IdOfItsRecord(unittest.TestCase):
     """Where two records carry a field of the same words, a name alone is the field of the record that an Identity line
     identifies by it alone and the other holds it as a reference (the unit `spec-first: an id two records carry is read

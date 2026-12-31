@@ -72,7 +72,8 @@ def decl_tokens(line: str) -> list[str]:
     joined = line.startswith(JOINED_FORMS)
     records = line.startswith("Term records:")
     out = []
-    for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
+    path = line.startswith("Projection:")        # a path into a structured field, `authority.type`, is one word (a sub-field is no input of a signature)
+    for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|" + (r"[A-Za-z][A-Za-z-]*(?:\.[A-Za-z][A-Za-z-]*)+|" if path else "") + r"[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
         t = m.group(0).replace(" ", "_") if m.group(0).startswith("`") else m.group(0)
         if records and t == "carrying" and out and out[-1] == ",":
             out[-1] = CARRYING
@@ -516,6 +517,47 @@ def projection_words(lines: list[Tree], word_of: dict[str, str]) -> list[str] | 
     return None
 
 
+def field_owners(lines: list[Tree], word_of: dict[str, str]) -> list[list[str]]:
+    """The Types a Field entry's `Field of:` line names, in the order the line says them: one, or two or more joined by the word `and` (a field
+    two records carry belongs to both, the first the one it identifies where it identifies one). The line is one name to the grammar, as it
+    was before this form, and the names are its words divided at `and`: no Type has the word in its heading. No such line: none."""
+    for ln in lines:
+        if ln.name == "EFieldOf":
+            names, cur = [], []
+            for w in words_of(ln.args[0], word_of):
+                if w == "and":
+                    names.append(cur)
+                    cur = []
+                else:
+                    cur.append(w)
+            return names + [cur]
+    return []
+
+
+def field_owner_problems(trees: dict, by_form: dict, word_of: dict[str, str], lx: "Lexicon") -> None:
+    """A `Field of:` line that joins names (a field two records carry) names each a Type entry (or, on a page whose `Term records` line says the fields itself, a record that line names), no name twice, and two names and no more
+    (one `and`: three Types for one field is a record that needs a Type of its own, and no page has it). Each fault is a problem, named; the
+    line with it still has its tree and the field is read where its names are the Types."""
+    types = {tuple(w.lower() for w in words_of(t.args[0].args[0], word_of)) for e, t in trees["entries"] if t.name == "EntryOf" and t.args[1].name == "KType"}
+    types |= {tuple(w.lower() for w in words_of(nm, word_of)) for _lno, nm, _clause in record_items(by_form)}
+    unknown = bool(types)       # a page with no Type entry and no record the tool read (its records line has no tree) declares nothing to name a Type by: the names are not checked there
+    for e, t in trees["entries"]:
+        if t.name != "EntryOf" or t.args[1].name != "KField":
+            continue
+        names = field_owners(elems(t.args[2]), word_of)
+        if len(names) < 2:
+            continue
+        head = " ".join(words_of(t.args[0].args[0], word_of))
+        keys = [tuple(w.lower() for w in n) for n in names]
+        if len(keys) > 2:
+            lx.problems.append(f"the Field entry {head} names {len(keys)} Types in its `Field of:` line, and a field belongs to two")
+        for i, k in enumerate(keys):
+            if unknown and k not in types:
+                lx.problems.append(f"the Field entry {head} names `{' '.join(names[i])}` in its `Field of:` line, and no Type entry has that heading and no `Term records` line that record")
+            if k in keys[:i]:
+                lx.problems.append(f"the Field entry {head} names `{' '.join(names[i])}` twice in its `Field of:` line")
+
+
 def field_entries(trees: dict, rec_words: list[str], word_of: dict[str, str], lx: "Lexicon", line: int) -> list[tuple[list[str], list[str] | None]]:
     """The fields of a record whose line says its gloss only: the Field entries whose `Field of:` is the heading of the Type
     entry that has the record's name as its Projection, in the order they stand on the page. The Type entry is tied to the
@@ -534,7 +576,7 @@ def field_entries(trees: dict, rec_words: list[str], word_of: dict[str, str], lx
         if t.name != "EntryOf" or t.args[1].name != "KField":
             continue
         lines = elems(t.args[2])
-        if any(ln.name == "EFieldOf" and words_of(ln.args[0], word_of) == type_head for ln in lines):
+        if any(o == type_head for o in field_owners(lines, word_of)):
             proj = projection_words(lines, word_of)
             if proj is None:
                 lx.problems.append(f"line {line}: the Field entry {' '.join(words_of(t.args[0].args[0], word_of))} has no Projection, so no signature spells it")
@@ -549,6 +591,7 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
     by_form: dict[str, list[tuple[dict, Tree]]] = {}
     for d, t in trees["lines"]:
         by_form.setdefault(d["form"], []).append((d, t))
+    field_owner_problems(trees, by_form, word_of, lx)
     for ri, (lno, nm, clause) in enumerate(record_items(by_form), 1):
         rec_words = words_of(nm, word_of)
         rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), lno)
