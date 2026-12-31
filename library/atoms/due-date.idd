@@ -34,7 +34,7 @@ Term due date: the record of the day one item is due, carrying the item's refere
 #### Due Date Record
 
 Kind: Type
-Projection: due date
+Projection: due_date
 
 ```
 Identity 1: The atom MUST identify a due date by the item reference.

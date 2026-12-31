@@ -40,7 +40,6 @@ Term session: one bounded-lifetime attestation that a principal completed authen
 #### Session
 
 Kind: Type
-Projection: session
 
 ```
 Identity 1: The atom MUST identify a session by the session token digest.
@@ -118,7 +117,7 @@ Kind:       Field
 Field of:   Session
 Projection: expires_at
 
-Term status: not cancelled, or cancelled — the stored [Status].
+Term status: active | revoked, not cancelled or cancelled — the stored [Status].
 
 #### Status
 
@@ -811,13 +810,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern); a business caller; a caller; a guard; a principal; an auditor; the database; a session; a status; a lapse; a liveness query; a rejection; a write; an action; a string input; an opaque reference; the session count; the session token's random material.
 
-Term records: session — one bounded-lifetime attestation.
+Term records: session — one bounded-lifetime attestation, carrying session token digest, session id, principal reference (an actor id), credential id, issued by reference, issuance instant, expiry instant, status and, once cancelled, revocation instant and, where [Revoke] cancelled it, revoked by reference and revocation reason.
 
 Term record verbs: identify, serve, offer, compare, allocate, reuse, change, carry, share, draw, interpret, confirm, configure, supply, generate, fall, own, hold, record, stand, answer, apply, accept, stamp, recompute, derive, surface, write, fire, schedule, read, refuse, leave, rest, remove, merge, return, find, reproduce, reconstruct, verify, sequence, decide, extend, call, revoke, bind, check, bound, enforce, propagate, define, enumerate, seal, compose, trim, normalize, case-fold, set, differ, give, reduce, detect, reconcile, declare, deliver, authorize, take, ask, start.
 
 Term value sets: status = active | revoked.
 
-Term bounds: token entropy, default session duration, zero duration, maximum length.
+Term bounds: token entropy (the floor a session token's random material is drawn from); default session duration (the window [Issue] applies where the call supplies none); zero duration (the floor a session duration must exceed); maximum length (the cap per string input).
 
 Term maximum length: the cap per string input in Unicode code points, counted as the call supplies the value, PER Execution Contract Input 2; 1,024 code points where a deployment declares none; a filter's value on principal reference or issued by reference takes the cap of that field's string input.
 

@@ -34,7 +34,6 @@ Term attestation: one recorded binding of an actor to an action — an [Attestat
 #### Attestation
 
 Kind: Type
-Projection: attestation
 
 ```
 Identity 1: The atom MUST identify an attestation by the attestation id.
@@ -82,12 +81,6 @@ Kind:       Field
 Field of:   Attestation
 Projection: attested_at
 
-#### Attestation Id
-
-Kind:       Field
-Field of:   Attestation
-Projection: attestation_id
-
 Term attested: the atom's one state — recorded, and nothing further to become.
 
 #### Attested
@@ -108,6 +101,8 @@ State 6: The atom MUST NOT offer a deletion surface.
 State 7: The atom MUST NOT hold the actor registry's public material.
 ```
 
+Term attestation field: attestation id | action reference | actor reference | proof | attestation instant.
+
 Term public material: what the actor registry holds for an actor reference and a verifier reads — the current material, and any historical material the registry keeps (Registry view 2), each carried with its era.
 
 Term era: the span of instants on the deployment's clock over which one public material was in force for an actor reference, holding its first instant and not its last, which the registry answer carries with the material (Capability requirement 3).
@@ -125,7 +120,6 @@ Term actor: one party who acts, as the atom knows the party: the actor id the at
 #### Actor
 
 Kind: Type
-Projection: actor
 
 #### Actor Id
 
@@ -180,7 +174,7 @@ Deleted: Operation 34. Execution Contract Read 1 owns it.
 Deleted: Operation 35. Execution Contract Refusal 1 owns it.
 ```
 
-Term registry answer: what the actor registry gives [Attest] or a verifier for an actor reference, the reference in the canonical form Execution Contract Logic confinement 13 gives it; unknown-actor is the registry holding no material for the actor reference, an actor reference no actor carries included (Capability requirement 12).
+Term registry answer: material | unknown-actor | unreachable — what the actor registry gives [Attest] or a verifier for an actor reference, the reference in the canonical form Execution Contract Logic confinement 13 gives it; unknown-actor is the registry holding no material for the actor reference, an actor reference no actor carries included (Capability requirement 12).
 
 Term registry view: the registry answer for an actor reference and the public material the answer carries, taken together; a rotation, an outage or a removal from the registry changes the registry view.
 
@@ -268,7 +262,7 @@ Kind:         Parameter
 Parameter of: Attest
 Projection:   credential
 
-Term credential check: the supplied credential run against the current material the registry answer carries for the actor reference; failed where no era the registry answer carries holds now; unavailable where the credential mechanism supplies no credential check or no proof at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the credential, or where a revocation status says the credential is revoked and the mechanism supplies no effective instant for the revocation (Revocation status 5); where more than one of held, failed and unavailable applies to one call, the credential check is failed ahead of unavailable and unavailable ahead of held.
+Term credential check: held | failed | unavailable — the supplied credential run against the current material the registry answer carries for the actor reference; failed where no era the registry answer carries holds now; unavailable where the credential mechanism supplies no credential check or no proof at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the credential, or where a revocation status says the credential is revoked and the mechanism supplies no effective instant for the revocation (Revocation status 5); where more than one of held, failed and unavailable applies to one call, the credential check is failed ahead of unavailable and unavailable ahead of held.
 
 The case space, and the rule that owns each case:
 
@@ -326,7 +320,7 @@ Operation 41: IF an attestation EXISTS for the attestation id AND registry answe
 Operation 42: [Verify] MUST read a revocation status as of attestation instant.
 ```
 
-Term proof check: the recorded proof run against the recorded action reference and actor reference under the public material, held where the proof verifies under any one material the public material holds for the actor reference, the current material and any historical material alike, and failed where it verifies under none; failed also where a revocation status names the credential revoked as of attestation instant (Operation 42, Revocation status 1, Revocation status 3); unavailable where the credential mechanism supplies no proof check at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the proof, or where a revocation status says the credential is revoked and the mechanism supplies no effective instant for the revocation (Revocation status 5); where more than one of held, failed and unavailable applies to one attestation, the proof check is failed ahead of unavailable and unavailable ahead of held.
+Term proof check: held | failed | unavailable — the recorded proof run against the recorded action reference and actor reference under the public material, held where the proof verifies under any one material the public material holds for the actor reference, the current material and any historical material alike, and failed where it verifies under none; failed also where a revocation status names the credential revoked as of attestation instant (Operation 42, Revocation status 1, Revocation status 3); unavailable where the credential mechanism supplies no proof check at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the proof, or where a revocation status says the credential is revoked and the mechanism supplies no effective instant for the revocation (Revocation status 5); where more than one of held, failed and unavailable applies to one attestation, the proof check is failed ahead of unavailable and unavailable ahead of held.
 
 Term verification set: the attestation id the call carries and the attestation's own fields together with the registry view for the actor reference, the mechanism identity (Term cryptographic material) and the proof check computed at the seam (Term proof check, which takes in the revocation status a live revocation service answers, Revocation status 3) — and, where the credential mechanism embeds it, the revocation status the proof carries (Revocation status 1, Revocation status 2); and a verification result an implementation caches (Verification caching 1); everything [Verify] is allowed to read, and nothing else.
 
@@ -340,7 +334,7 @@ The case space, and the rule that owns each case:
 | [Verify] | attestation found, material in hand, no revocation status naming the credential revoked as of attestation instant, and the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 41) |
 | [Verify] | attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant | [Proof Invalid] | none (Operation 18) |
 | [Verify] | attestation found, material in hand, proof holds, no revocation status names the credential revoked as of attestation instant or says it is revoked with no effective instant, and no live revocation service the mechanism rests on is down | [Verified] | none (Operation 19, Operation 32) |
-| [Verify] | attestation found, a cached verification result stands for the [Attestation Id], the registry view and the credential mechanism | the cached answer | none (Verification caching 5) |
+| [Verify] | attestation found, a cached verification result stands for the attestation id, the registry view and the credential mechanism | the cached answer | none (Verification caching 5) |
 
 Where two [Verify] cases hold at once, a cached verification result answers ahead of the proof check (Verification caching 5), and the proof check answers in the order Term proof check gives: failed, then unavailable, then held. A proof does not hold, as the [Proof Invalid] row words it, where the proof check is failed, never where it is only unavailable (Operation 18, Operation 41).
 
@@ -767,13 +761,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern, a writer); a business caller; a verifier; an auditor; an actor; the actor registry; the attestation records; a credential mechanism (also: a mechanism); an attestation; a rotation; a proof.
 
-Term records: attestation — one binding; actor — one party who acts.
+Term records: attestation — one binding, carrying attestation id, action reference, actor reference, proof and attestation instant; actor — one party who acts, carrying the actor id the atom minted and its actor type.
 
 Term record verbs: identify, allocate, supply, reuse, carry, stand, offer, store, log, hold, compute, record, stamp, answer, consume, alter, read, mint, write, verify, consult, set, change, share, bind, reinterpret, delete, register, retire, compose, authenticate, decide, manage, invalidate, detect, vouch, turn, own, retain, keep, rest, cache, reconstruct, need, confirm, declare, trust, renumber, add, fail, refuse, evaluate, take, find.
 
-Term value sets: registry answer = material | unknown-actor | unreachable; proof check = held | failed | unavailable; credential check = held | failed | unavailable; actor type = human | ai; attestation field = attestation id | action reference | actor reference | proof | attestation instant.
+Term value sets: registry answer = material | unknown-actor | unreachable. proof check = held | failed | unavailable. credential check = held | failed | unavailable. actor type = human | ai. attestation field = attestation id | action reference | actor reference | proof | attestation instant.
 
-Term bounds: string cap.
+Term bounds: string cap (declared once at Term string cap, cited here under GRACE-lang Closed vocabulary 15).
 
 Term cadences: empty.
 
@@ -804,7 +798,6 @@ Term cited: actor id, attestation id: Shared vocabulary.
 [Actor Reference]: #actor-reference
 [Proof]: #proof
 [Attestation Instant]: #attestation-instant
-[Attestation Id]: #attestation-id
 [Credential]: #credential
 [Attested]: #attested
 [Verified]: #verified

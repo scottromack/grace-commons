@@ -60,7 +60,7 @@ NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 
 NOTE: watch the id's length against the cap (Identity 2, Execution Contract Input 2).
 
-Term disclosure record: one recorded disclosure of one subject's data to one recipient under one authority — a [Disclosure]; the record this atom holds.
+Term disclosure record: one recorded disclosure of one subject's data to one recipient under one authority — the record this atom holds.
 
 Term subject reference: the opaque reference naming the data subject whose data was disclosed — a [Subject Reference]; a property of the record, never the record's identity — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
@@ -84,53 +84,6 @@ State 10: The atom MUST NOT record a receipt instant.
 ```
 
 Term receipt instant: the instant the deployment received a [Record] call, which a backdated disclosure instant precedes; this atom records none (State 10), and a composing event log pattern holds it as the recording instant of the event the app action making the call logs, a reading that action's one clock reading fixes as this atom's now (Execution Contract Logic confinement 19), and External check 3 clears Invariant 4.1 against the future bound, the receipt instant plus the clock allowance the record's creation read (Execution Contract Logic confinement 17).
-
-#### Disclosure
-
-Kind: Type
-Projection: disclosure
-
-#### Disclosure Id
-
-Kind:       Field
-Field of:   Disclosure
-Projection: disclosure_id
-
-#### Subject Reference
-
-Kind:       Field
-Field of:   Disclosure
-Projection: subject_ref
-
-#### Recipient
-
-Kind:       Field
-Field of:   Disclosure
-Projection: recipient
-
-#### Scope
-
-Kind:       Field
-Field of:   Disclosure
-Projection: scope
-
-#### Authority Type
-
-Kind:       Field
-Field of:   Disclosure
-Projection: authority.type
-
-#### Authority Reference
-
-Kind:       Field
-Field of:   Disclosure
-Projection: authority.reference
-
-#### Disclosure Instant
-
-Kind:       Field
-Field of:   Disclosure
-Projection: disclosed_at
 
 #### Disclosure Id
 
@@ -198,7 +151,7 @@ Projection: disclosed_at
 
 Term authority: the structured field naming the basis the disclosure was made under — an [Authority]; the type carries the two sub-fields, authority type and authority reference, and a sub-field of an authority beyond those two is further content of the type; a call's authority carrying a further field is still an authority (Execution Contract Input 1), no rule of this atom refuses it for the further field, and the further field is not recorded.
 
-Term authority type: an [Authority Type], set at record and never changed.
+Term authority type: consent | legal-hold | regulatory — an [Authority Type], set at record and never changed.
 
 Term authority reference: the opaque string naming the specific authority — an [Authority Reference]; a consent record's id, a legal hold's id, or a regulatory citation.
 
@@ -232,8 +185,8 @@ The case space, and the rule that owns each case:
 
 | # | Condition | [Record] answers |
 |---|---|---|
-| 1 | a field is blank, a string input exceeds the string cap, a non-blank supplied [Disclosure Instant] is no instant, or the resolved disclosure instant follows the future bound | invalid-request |
-| 2 | every field passes, [Authority Type] stands outside the authority types | unknown-authority-type |
+| 1 | a field is blank, a string input exceeds the string cap, a non-blank supplied disclosure instant is no instant, or the resolved disclosure instant follows the future bound | invalid-request |
+| 2 | every field passes, authority type stands outside the authority types | unknown-authority-type |
 | 3 | every precondition passes, the database refuses the write | storage-failure |
 | 4 | every precondition passes, the database accepts the write | `recorded(disclosure_id)`, the stored record's fields standing from then on (Invariant 1.1) |
 
@@ -360,7 +313,7 @@ The case space, and the rule that owns each case:
 
 | # | Condition | [Read] answers |
 |---|---|---|
-| 1 | every filter is admitted and a disclosure record matches | the matching disclosure records, in disclosure instant then [Disclosure Id] ascending order (Operation 18, Operation 19, Operation 27, Operation 28) |
+| 1 | every filter is admitted and a disclosure record matches | the matching disclosure records, in disclosure instant then disclosure id ascending order (Operation 18, Operation 19, Operation 27, Operation 28) |
 | 2 | every filter is admitted and no disclosure record matches | an empty record sequence (Operation 20) |
 | 3 | a filter's axis is no filter axis, a value is blank, an authority type stands outside the authority types, a range is reversed, a value exceeds the string cap, or a filter is malformed | invalid-query (Operation 22 through 25, Operation 36, Operation 45) |
 
@@ -602,13 +555,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment; a composing pattern; a caller; a guard; an auditor; a regulator; a data subject; the database; a disclosure record; a stored disclosure record; a correcting disclosure record; a refused [Record]; a query; a filter; a transmission; a string input; an opaque reference.
 
-Term records: disclosure — one recorded disclosure.
+Term records: disclosure record — one recorded disclosure, carrying disclosure id, subject reference, recipient, scope, authority type, authority reference and disclosure instant.
 
 Term record verbs: identify, allocate, change, carry, stand, answer, record, resolve, take, stamp, leave, own, match, normalize, interpret, confirm, admit, offer, detect, route, share, precede, follow, exceed, compare, trim, case-fold, refuse, write, find, read, remove, edit, retract, order, bound, decide, compose, declare, wire, rest, apply, supply, serialize, name, claim, transmit, redact, retrieve, persist, call, produce, evaluate, agree.
 
 Term value sets: authority type = consent | legal-hold | regulatory.
 
-Term bounds: string cap.
+Term bounds: string cap (the bound on a string input's length and on a disclosure id's length, 1,024 code points where a deployment declares none, Execution Contract Input 2).
 
 Term cadences: empty.
 
@@ -638,14 +591,6 @@ Term cited: now, resolved disclosure instant, reference, string cap, committed v
 [Unknown Authority Type]: #unknown-authority-type
 [Storage Failure]: #storage-failure
 [Invalid Query]: #invalid-query
-[Disclosure]: #disclosure
-[Disclosure Id]: #disclosure-id
-[Subject Reference]: #subject-reference
-[Recipient]: #recipient
-[Scope]: #scope
-[Authority Type]: #authority-type
-[Authority Reference]: #authority-reference
-[Disclosure Instant]: #disclosure-instant
 
 ---
 
