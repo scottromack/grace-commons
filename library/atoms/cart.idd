@@ -52,11 +52,12 @@ Term total: the sum, over every line the cart carries, of (quantity * unit price
 #### Cart
 
 Kind: Type
+Projection: cart
 
 #### Cart Id
 
 Kind:       Field
-Field of:   Cart
+Field of:   Cart and Line
 Projection: cart_id
 
 #### Currency
@@ -84,6 +85,7 @@ Term currency: the unit of account a cart's prices and total are counted in, suc
 #### Line
 
 Kind: Type
+Projection: line
 
 #### Line Id
 
@@ -525,13 +527,13 @@ External check 3: An auditor needing an item reference, a currency, a cart id an
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a cart; a line; a cart action; a line action; an auditor.
 
-Term records: cart — a set of lines gathered toward one purchase, carrying cart id and currency; line — one item on a cart, carrying line id, cart id, item reference, quantity and unit price.
+Term records: cart — a set of lines gathered toward one purchase; line — one item on a cart.
 
 Term record verbs: identify, reuse, normalize, compare, carry, remove, supply, compute, record, answer, set, write, take, share, change, name, find, read, price, apply, hold, compose, turn, close, check, convert, expire, merge, order, limit, own, refuse, declare.
 
-Term value sets: cart action and line action are declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection — invalid-currency | not-known | invalid-item-reference | invalid-quantity | invalid-price | already-in-cart | cart-full | storage-failure.
+Term value sets: action rejection = invalid-currency | not-known | invalid-item-reference | invalid-quantity | invalid-price | already-in-cart | cart-full | storage-failure.
 
-Term bounds: positive count (one, the floor of a quantity); whole amount (zero, the floor of a unit price); string cap (the bound on an item reference's, a cart id's and a line id's length in Unicode code points, 1,024 where a deployment declares none); line cap (the most lines a cart holds, 500 where a deployment declares none).
+Term bounds: positive count, whole amount, string cap, line cap.
 
 Term cadences: empty.
 

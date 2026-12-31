@@ -28,6 +28,7 @@ Term delegation: one person's grant to one client of one scope, kept from the gr
 #### Delegation
 
 Kind: Type
+Projection: delegation
 
 ```
 Identity 1: The atom MUST identify a delegation by the delegation id.
@@ -38,7 +39,7 @@ Identity 3: [Grant] MUST NOT take a delegation id from the business caller.
 #### Delegation Id
 
 Kind:       Field
-Field of:   Delegation
+Field of:   Delegation and Token
 Projection: delegation_id
 
 Term person reference: the actor id naming the person whose delegation this is — a [Person Reference].
@@ -119,6 +120,7 @@ Term token: the record of a delegation's grant of one capability, joining the de
 #### Token
 
 Kind: Type
+Projection: token
 
 ```
 Identity 4: The atom MUST identify a token by the capability id.
@@ -684,13 +686,13 @@ External check 3: An auditor needing the answers of [Validate Token] confirmed v
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; the business caller; a person; a client; a delegation; a token; a writing action; an auditor.
 
-Term records: delegation — one person's grant to one client of one scope, carrying delegation id, person reference, credential id, scope, grant instant, status and, once revoked, revocation instant; token — the record of a delegation's grant of one capability, carrying delegation id and capability id.
+Term records: delegation — one person's grant to one client of one scope; token — the record of a delegation's grant of one capability.
 
 Term record verbs: identify, allocate, take, carry, stand, remove, hold, record, give, stamp, answer, write, change, share, name, leave, supply, declare, find, read, tell, check, register, interpret, end, draw, define, notify, own, act, call.
 
-Term value sets: status — granted | revoked; token failure is declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection — invalid-request | storage-failure; Add Token rejection — invalid-request | not-known | already-terminal | storage-failure; Grant answer — granted; Revoke answer — revoked | none; Add Token answer — added; Validate Token answer — valid | invalid(token failure); Read Delegation answer — found | none.
+Term value sets: status = granted | revoked; action rejection = invalid-request | storage-failure; Add Token rejection = invalid-request | not-known | already-terminal | storage-failure; Grant answer = granted; Revoke answer = revoked | none; Add Token answer = added; Validate Token answer = valid | invalid(token failure); Read Delegation answer = found | none.
 
-Term bounds: string cap (the bound on a person reference's, a credential id's, a scope's, a delegation id's and a capability id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 

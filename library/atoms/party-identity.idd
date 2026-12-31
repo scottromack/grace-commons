@@ -49,13 +49,15 @@ Identity 16: The atom MUST NOT match two party records as one natural person.
 
 Term party record: the record this atom holds — one external party's enrollment, verification history and current state.
 
+Term verification event list: the verification events of one party record, in the order they were added — a [Verification Event List].
+
 Term verification event: the record of one identity check — its method, result, evidence and acting reference — appended to a party record and never changed.
 
 Term transition record: the party events record a transitioning action appends through the atom's journal need (Operation 62) — one transition of one party record, carrying the party id, the prior state, the new state, the acting reference, now (Operation 34) and, for a reasoned action, the reason; the journal keeps it, not the party record.
 
 Term journal order: the order the app's journal reads the party events back in, the place each append answered (Bonds journal 2).
 
-Term enrollment field: name | date of birth | document type | document reference | enrollment instant | enrolling actor reference — what a party record carries from enrollment and the atom never changes.
+Term enrollment field: what a party record carries from enrollment and the atom never changes.
 
 Term acting reference: enrolling actor reference, verifying actor reference, suspending actor reference, reinstating actor reference OR closing actor reference — the one reference an action's call carries for who acted, which the action records. On the transition record an admitted verify appends, the acting reference is the verifying actor reference.
 
@@ -106,7 +108,7 @@ Kind: Type
 The opaque, immutable identity of a [Party Record], assigned on [Enroll] from the id material the seam supplies. Never a content field, because a legal name changes and a document is renewed without the party becoming a different party.
 
 Kind:       Field
-Field of:   Party Record
+Field of:   Party Record and Transition Record
 Projection: party_id
 
 #### Name
@@ -172,6 +174,12 @@ The party record's [Verification Event] list length at the party record's most r
 Kind:       Field
 Field of:   Party Record
 Projection: suspension_mark
+
+#### Verification Event List
+
+Kind:       Field
+Field of:   Party Record
+Projection: verification_event_list
 
 #### Verification Id
 
@@ -281,8 +289,6 @@ Term fresh verification: a verification event whose verification result EQUALS p
 Term suspension mark: the party record's verification event list length the most recent admitted suspend found; a party record no admitted suspend has reached carries none (a [Suspension Mark]).
 
 Term verification place: a verification event's position in its party record's verification event list, counted from one in insertion order.
-
-Term state: unverified | verified | suspended | closed.
 
 ## What people do
 
@@ -861,11 +867,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the deployment; the database; the database instance; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; an investigator; a party; a verification event; a transition record; the journal; an action; a party action; a transitioning action; a reasoned action; an admitted enroll; an admitted verify; an admitted suspend; an admitted reinstate; an admitted close; an admitted read; a writing action; a refused action; a required string input; an assigned id; an opaque reference; a string input; a filter; a filter axis; a filter value; a query; a party record's verification event list length.
 
-Term records: party record — one external party, carrying party id, name, date of birth, document type, document reference, enrollment instant, enrolling actor reference, a state, a verification event list and, once suspended, a suspension mark. verification event — one identity check, carrying verification id, verifying actor reference, verification method, verification result, evidence reference and verification instant. The transition records are party events records in the app's journal, each carrying the party id, the prior state, the new state, an acting reference, now and, for a reasoned action, a reason (Operation 34, Operation 35, Operation 63).
+Term records: party record — one external party; verification event — one identity check.
 
 Term record verbs: identify, assign, generate, change, share, carry, stand, read, answer, record, append, remove, leave, admit, offer, hold, refuse, write, find, resolve, name, compare, normalize, confirm, match, route, register, create, pass, attest, cover, call, fall, precede, follow, sample, consume, supply, declare, compose, bind, decide, define, bound, reach, accept, trim, case-fold, compute, reproduce, reconstruct, replay, verify, detect, guarantee, take, derive, expose, store, own, enumerate, distinguish, select, order, deduplicate, scrub, parse, gate, count, schedule, propagate, terminate, link, suspend, reinstate, close, enroll, ignore, partition, retry, exceed, perform, score, model.
 
-Term value sets: state = unverified | verified | suspended | closed. verification result = passed | failed. enrollment field = name | date of birth | document type | document reference | enrollment instant | enrolling actor reference. action rejection = invalid-request | storage-failure — the codes every writing action's refuses line carries. party-action rejection = not-known | already-closed — the codes every party action's refuses line carries.
+Term value sets: state = unverified | verified | suspended | closed; verification result = passed | failed; enrollment field = name | date of birth | document type | document reference | enrollment instant | enrolling actor reference; action rejection = invalid-request | storage-failure — the codes every writing action's refuses line carries; party-action rejection = not-known | already-closed — the codes every party action's refuses line carries.
 
 Term bounds: length bound.
 
@@ -898,6 +904,7 @@ Term cited: Execution Contract Database 1 through 7 — one transaction per acti
 [Enrolling Actor Reference]: #enrolling-actor-reference
 [Current State]: #current-state
 [Suspension Mark]: #suspension-mark
+[Verification Event List]: #verification-event-list
 [Verification Id]: #verification-id
 [Verifying Actor Reference]: #verifying-actor-reference
 [Verification Method]: #verification-method

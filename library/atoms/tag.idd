@@ -25,13 +25,14 @@ Term tag: one named tag in the atom's tag list — a [Tag].
 #### Tag
 
 Kind: Type
+Projection: tag
 
 Term tag id: the string the atom assigns a tag when the tag is created — a [Tag Id].
 
 #### Tag Id
 
 Kind:       Field
-Field of:   Tag
+Field of:   Tag and Tagging
 Projection: tag_id
 
 ```
@@ -52,6 +53,7 @@ Term tagging: the record that one tag is on one item — a [Tagging].
 #### Tagging
 
 Kind: Type
+Projection: tagging
 
 ```
 Identity 3: The atom MUST identify a tagging by the tagging's tag id AND item reference.
@@ -404,13 +406,13 @@ External check 1: An auditor needing an item reference confirmed as naming a rea
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a tag; a tagging; a naming action; a tag action; a tagging action; a changing action; a reading action; an auditor.
 
-Term records: tag — one named tag, carrying tag id and tag name; tagging — one tag on one item, carrying tag id and item reference.
+Term records: tag — one named tag; tagging — one tag on one item.
 
 Term record verbs: identify, assign, normalize, compare, carry, remove, supply, declare, record, answer, replace, write, share, find, read, tell, check, give, nest, turn, count, own.
 
-Term value sets: naming action, tag action, tagging action, changing action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection — invalid-tag-name | name-taken | unknown-tag | invalid-item-reference | storage-failure.
+Term value sets: action rejection = invalid-tag-name | name-taken | unknown-tag | invalid-item-reference | storage-failure.
 
-Term bounds: string cap (the bound on an item reference's length and on a tag name's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
