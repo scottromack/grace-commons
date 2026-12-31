@@ -133,8 +133,36 @@ Identity 11: The host MUST allocate an actor id for [Mint Actor Id] at the atom'
 Identity 12: [Mint Actor Id] MUST NOT take an actor id from the business caller.
 ```
 
+Term actor type: what kind of party the actor is, one of the actor types, human or ai — the [Actor Type].
+
+#### Actor Type
+
+Kind:       Field
+Field of:   Actor
+Projection: actor_type
+
+Term human: the actor type of a person — [Human].
+
+#### Human
+
+Kind:       Member
+Member of:  the actor type
+Projection: human
+
+Term ai: the actor type of an artificial intelligence, a program that acts as a party of its own — [Artificial Intelligence].
+
+#### Artificial Intelligence
+
+Kind:       Member
+Member of:  the actor type
+Projection: ai
+
+Term actor types: human | ai.
+
+Term default actor type: human — the actor type an admitted [Mint Actor Id] records where the call supplies none.
+
 ```
-State 8: EVERY actor MUST carry actor id.
+State 8: EVERY actor MUST carry actor id AND actor type.
 ```
 
 ## What people do
@@ -254,7 +282,7 @@ Where two [Attest] cases hold at once, the refusal listed first on [Attest]'s re
 #### Invalid Request
 
 Kind:       Member
-Member of:  the Attest rejection
+Member of:  the Attest rejection and the Mint Actor Id rejection
 Role:       Outcome
 Projection: invalid-request
 
@@ -372,7 +400,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the attestation records |
 |---|---|---|---|
 | [Read] | any call | every attestation, with its stored fields | none (Operation 27 through 29) |
-| [Read Actor] | an actor carries the actor id | the actor's actor id | none (Operation 47, Operation 48) |
+| [Read Actor] | an actor carries the actor id | the actor's actor id and actor type | none (Operation 47, Operation 48) |
 | [Read Actor] | no actor exists for the actor id | [Not Known] | none — the call reads (Operation 46, Operation 48) |
 
 ### Mint Actor Id
@@ -380,24 +408,30 @@ The case space, and the rule that owns each case:
 Kind: Operation
 
 ```
-mint_actor_id()
+mint_actor_id(optional actor_type)
   answers actor_id
-  refuses storage-failure
+  refuses invalid-request | storage-failure
 ```
 
 ```
 Operation 43: [Mint Actor Id] MUST record EXACTLY ONE actor per admitted call.
 Operation 44: [Mint Actor Id] MUST answer the actor id the host allocated for the call.
+Operation 52: IF the actor type DOES NOT EQUAL blank AND the actor type IS NOT IN the actor types THEN [Mint Actor Id] MUST answer invalid-request.
+Operation 53: An admitted [Mint Actor Id] MUST record a supplied actor type.
+Operation 54: IF actor type EQUALS blank THEN an admitted [Mint Actor Id] MUST record the default actor type.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the attestation records |
 |---|---|---|---|
-| [Mint Actor Id] | database accepts | the new [Actor Id] | one actor lands, carrying the actor id (Identity 11, Operation 43, Operation 44, State 8) |
+| [Mint Actor Id] | an actor type supplied that is neither human nor ai | [Invalid Request] | none (Operation 52) |
+| [Mint Actor Id] | database accepts | the new [Actor Id] | one actor lands, carrying the actor id and the actor type, the one supplied or, where the call supplies none, human (Identity 11, Operation 43, Operation 44, Operation 53, Operation 54, State 8) |
 | [Mint Actor Id] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
-- `mint_actor_id()` — answers an actor id, say `act-7`: one actor stands, and `act-7` names that party wherever a record names the party.
+- `mint_actor_id()` — answers an actor id, say `act-7`: one actor stands, a human, and `act-7` names that party wherever a record names the party.
+- `mint_actor_id(actor_type: "ai")` — answers an actor id, say `act-8`: one actor stands, an artificial intelligence, and the actor type is kept as it was minted.
+- `mint_actor_id(actor_type: "robot")` — answers invalid-request: `robot` is neither human nor ai, and no actor stands.
 
 ### Read Actor
 
@@ -411,7 +445,7 @@ read_actor(actor_id)
 
 ```
 Operation 46: IF no actor EXISTS for the actor id THEN [Read Actor] MUST answer not-known.
-Operation 47: [Read Actor] MUST answer the actor's actor id.
+Operation 47: [Read Actor] MUST answer the actor's actor id AND the actor's actor type.
 Operation 48: [Read Actor] MUST NOT write.
 ```
 
@@ -464,6 +498,10 @@ The case space, and the rule that owns each case:
   ```
   Invariant 10.1: Two actors MUST NOT share an actor id.
   ```
+- **Invariant 11 — Actor type stability.**
+  ```
+  Invariant 11.1: The actor type of a recorded actor MUST NOT change.
+  ```
 - **Invariant 7 — Verification consistency under fixed registry state.**
   ```
   Invariant 7.1: IF no verification answering mechanism-unavailable EXISTS among two verifications of one attestation under one registry view AND under one revocation status AND under one credential mechanism THEN the two verifications MUST answer alike.
@@ -494,7 +532,7 @@ NOTE: watch the external answer that moves (Invariant 2.1, Invariant 3.1, Invari
 
 NOTE: watch the host's state (Invariant 6.3).
 
-Action binding and actor binding give the *attribution* property — *who authorized this?* answered structurally. Immutability and self-containment give *survivability* — an attestation stays verifiable independent of the system that recorded it. The non-repudiation contract names the bar the atom is built to clear, and its condition. No writing action of this atom is undone: the atom offers no revocation surface and no deletion surface (State 5, State 6), Invariant 1.1 and Invariant 9.1 keep what [Attest] writes, and the atom retires no actor that [Mint Actor Id] records (Non-goal 2), so no undo is owed (Execution Contract Undo 4).
+Action binding and actor binding give the *attribution* property — *who authorized this?* answered structurally. Immutability and self-containment give *survivability* — an attestation stays verifiable independent of the system that recorded it. The non-repudiation contract names the bar the atom is built to clear, and its condition. No writing action of this atom is undone: the atom offers no revocation surface and no deletion surface (State 5, State 6), Invariant 1.1 and Invariant 9.1 keep what [Attest] writes, and the atom retires no actor that [Mint Actor Id] records (Non-goal 2), so no undo is owed (Execution Contract Undo 4); no action changes an actor's actor type (Invariant 11.1), so a wrong one is cured by minting another actor, and an actor that was minted stands.
 
 ## When something happens
 
@@ -591,6 +629,8 @@ Non-goal 14: A host whose action content is mutable MUST bind an immutable refer
 Non-goal 15: The atom MUST NOT carry an actor reference across trust domains.
 Deleted: Non-goal 16. Composition note 4 owns it: a composing pattern owns the retention of an attestation.
 Deleted: Non-goal 17. Non-goal 15 owns it: the atom carries no actor reference across trust domains, and which pattern does is the app's choice.
+Non-goal 18: The atom MUST NOT confirm that the actor type of an actor names the kind of party the actor is.
+Non-goal 19: The atom MUST NOT decide for whom an actor of the actor type ai acts.
 ```
 
 <details markdown="block">
@@ -600,7 +640,7 @@ Binding a mutable action is the quiet failure, because the proof stays valid whi
 
 </details>
 
-NOTE: the owners — patterns the app chooses: one that keeps an actor's public material and lifecycle (Non-goal 1, Non-goal 2); one that authenticates an actor (Non-goal 4); one that decides permission (Non-goal 5); one that manages a credential (Non-goal 7); one for witness signatures, m-of-n approvals and dual control (Non-goal 8); one that discloses a compromise (Non-goal 9); one that makes records tamper-evident (Non-goal 10); one that vouches for the clock (Non-goal 12); one that carries an actor reference across trust domains (Non-goal 15); retention, the composing pattern's (Composition note 4).
+NOTE: the owners — patterns the app chooses: one that keeps an actor's public material and lifecycle (Non-goal 1, Non-goal 2); one that authenticates an actor (Non-goal 4); one that decides permission (Non-goal 5); one that manages a credential (Non-goal 7); one for witness signatures, m-of-n approvals and dual control (Non-goal 8); one that discloses a compromise (Non-goal 9); one that makes records tamper-evident (Non-goal 10); one that vouches for the clock (Non-goal 12); one that carries an actor reference across trust domains (Non-goal 15); one that confirms what kind of party an actor is (Non-goal 18); one that says for whom an artificial intelligence acts, which is the app's (Non-goal 19); retention, the composing pattern's (Composition note 4).
 
 Where the atom breaks down: when authorization cannot be reduced to one actor — truly anonymous attestation in a regulated context is a contradiction; when the credential mechanism cannot produce a verifiable proof — a shared secret anyone holding it could forge with; when the deployment has no actor registry a verifier can consult.
 
@@ -662,6 +702,9 @@ Actor Identity is a foundational compliance primitive with deep regulatory ancho
 - **GDPR (European Union General Data Protection Regulation) Article 32 (Security of Processing)** — names "ensuring the ongoing confidentiality, integrity, availability and resilience of processing systems and services"; non-repudiation is a recognized security property under Article 32's scope.
 - **Sarbanes-Oxley section 302 and section 404** — officer certifications and internal control over financial reporting. Authenticated attestations on financial-system changes are section 302 / section 404 evidence.
 - **PCI DSS (Payment Card Industry Data Security Standard — the card networks' mandatory security rules for handling cardholder data) Requirement 8 (Identify and Authenticate Access)** — for payment systems handling cardholder data.
+- **The World Wide Web Consortium's Activity Streams 2.0 vocabulary, its Actor Types** — names an actor as an object "capable of performing activities" and gives five types, for a person, a group, an organization, a software program and a service. It says nothing of whether an actor's type can change and gives no default. This atom keeps two types, human and ai, since a composing app asks one yes-or-no question of an actor; the vocabulary's person is the human, its software program and service are what the app calls an artificial intelligence, and its group and organization name collectives, which this atom does not mint as one actor. The type is fixed when the actor is minted (Invariant 11.1), and the ruling's default is human (Operation 54), where the vocabulary gives none.
+- **Slack's user object** — one object for people and bots alike, told apart by the field `is_bot`, which "indicates whether the user is actually a bot user", Slackbot being the one exception, and a second field, `is_app_user`, saying whether the user is an authorized user of the calling app. It is the same shape this atom takes: one kind of record for every party, and one field that says what kind of party it is.
+- **GitHub's interface for a user** — the pages read (the users page, the apps page and the event types page of its reference) list a user's `type` as a required string and name no values, and say nothing of how a bot is marked; so this atom takes nothing from GitHub's interface, and the summary says so.
 
 It inherits from:
 
@@ -690,6 +733,7 @@ Check 4.1: An auditor MUST read verified, failed-verification and not-known as t
 Check 4.2: An auditor MUST read proof-invalid, actor-unknown-in-registry, registry-unavailable and mechanism-unavailable as four distinct reasons (Operation 16 through 18, Operation 41).
 Deleted: Check 5.1. Execution Contract Conformance 9 owns it.
 Check 6.1: An auditor MUST find no two actors sharing an actor id (Invariant 10.1, State 8).
+Check 8.1: An auditor MUST find the actor type of EVERY actor the same in every committed version of the actor (Invariant 11.1, State 8).
 Check 7.1: An auditor MUST find no two attestations sharing an attestation id (Invariant 5.1, State 3).
 ```
 
@@ -710,11 +754,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern, a writer); a business caller; a verifier; an auditor; an actor; the actor registry; the attestation records; a credential mechanism (also: a mechanism); an attestation; a rotation; a proof.
 
-Term records: attestation — one binding, carrying attestation id, action reference, actor reference, proof and attestation instant; actor — one party who acts, carrying the actor id the atom minted.
+Term records: attestation — one binding, carrying attestation id, action reference, actor reference, proof and attestation instant; actor — one party who acts, carrying the actor id the atom minted and its actor type.
 
 Term record verbs: identify, allocate, supply, reuse, carry, stand, offer, store, log, hold, compute, record, stamp, answer, consume, alter, read, mint, write, verify, consult, set, change, share, bind, reinterpret, delete, register, retire, compose, authenticate, decide, manage, invalidate, detect, vouch, turn, own, retain, keep, rest, cache, reconstruct, need, confirm, declare, trust, renumber, add, fail, refuse, evaluate, take, find.
 
-Term value sets: registry answer = material | unknown-actor | unreachable. proof check = held | failed | unavailable. credential check = held | failed | unavailable. attestation field = attestation id | action reference | actor reference | proof | attestation instant.
+Term value sets: registry answer = material | unknown-actor | unreachable. proof check = held | failed | unavailable. credential check = held | failed | unavailable. actor type = human | ai. attestation field = attestation id | action reference | actor reference | proof | attestation instant.
 
 Term bounds: string cap (declared once at Term string cap, cited here under GRACE-lang Closed vocabulary 15).
 
@@ -722,7 +766,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12); uncompromised — a credential no disclosure names as compromised at or before the instant in question.
 
-Term terms: actor, now, verification set, attestation, action reference, action content, actor reference, seam, transition, business caller, attested, proof, attestation instant, credential, public material, current material, attestation field, cryptographic material, registry answer, registry view, credential check, proof check, verification failure, string cap, string input, revocation status, admitted attest, era, current material at attestation instant.
+Term terms: actor, now, verification set, attestation, action reference, action content, actor reference, seam, transition, business caller, attested, proof, attestation instant, credential, public material, current material, attestation field, cryptographic material, registry answer, registry view, credential check, proof check, verification failure, string cap, string input, revocation status, admitted attest, era, current material at attestation instant, actor type, human, ai, actor types, default actor type.
 
 Term cited: actor id, attestation id: Shared vocabulary.
 
@@ -738,6 +782,9 @@ Term cited: actor id, attestation id: Shared vocabulary.
 [Read Actor]: #read-actor
 [Read Attestation]: #read-attestation
 [Mint Actor Id]: #mint-actor-id
+[Actor Type]: #actor-type
+[Human]: #human
+[Artificial Intelligence]: #artificial-intelligence
 [Actor]: #actor
 [Actor Id]: #actor-id
 [Action Reference]: #action-reference
