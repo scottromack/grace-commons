@@ -85,6 +85,9 @@ class OverList(unittest.TestCase):
         text = LIST.read_text(encoding="utf-8")
         return typed.decl_lines(text)
 
+    def rep_rows_report(self):
+        return self.rep["lines"]["rows"]
+
     def test_the_order_of_refusals_is_the_refuses_lines_tree(self):
         self.assertEqual(self.rep["lexicon"]["refusal order"]["make_list"],
                          ["invalid-request", "invalid-name", "invalid-author", "storage-failure"])
@@ -111,7 +114,7 @@ class OverList(unittest.TestCase):
         s = "IF a list EXISTS for the list id THEN [Read List] MUST answer the list's name AND author."
         got = self.say(s)[s]
         self.assertEqual(len(got["trees"]), 1)
-        self.assertIn("RAnswerIf act_read_list", got["trees"][0])
+        self.assertIn("RAnswerIf act_4", got["trees"][0])
         self.assertIn("CExists", got["trees"][0])
 
     def test_every_tree_prints_back_to_its_sentence(self):
@@ -184,7 +187,7 @@ class OverList(unittest.TestCase):
     def test_an_answer_with_a_payload_the_signature_does_not_give_has_no_type(self):
         # `none` is a payload of [Read List], and [Rename List] answers ok
         err = self.refused("[Rename List] MUST answer none.")
-        self.assertIn("Pay act_rename_list", err)
+        self.assertIn("Pay act_2", err)
         self.refused("[Read List] MUST answer ok.")
 
     def test_and_and_or_in_one_condition_have_no_form(self):
@@ -194,7 +197,7 @@ class OverList(unittest.TestCase):
 
     def test_an_input_of_another_action_has_no_type(self):
         err = self.refused("IF the name EQUALS blank THEN [Delete List] MUST answer invalid-name.")
-        self.assertIn("act_delete_list", err)
+        self.assertIn("act_3", err)
 
     def test_a_refusal_off_the_refuses_line_has_no_type(self):
         self.refused("IF the name EQUALS blank THEN [Make List] MUST answer invalid-id.")
@@ -221,16 +224,52 @@ class OverList(unittest.TestCase):
             rep = typed.typed(page, Path(d) / "build")
         self.assertEqual([o["action"] for o in rep["refusal rules out of order"]], ["make_list"])
 
-    def test_a_signature_with_no_heading_is_a_problem_of_the_lexicon(self):
-        text = LIST.read_text(encoding="utf-8").replace("### Delete List", "### Remove List")
-        with tempfile.TemporaryDirectory(prefix="typed-head-") as d:
+    def build(self, text, label):
+        with tempfile.TemporaryDirectory(prefix=f"typed-{label}-") as d:
             page = Path(d) / "list.idd"
             page.write_text(text, encoding="utf-8")
-            rep = typed.typed(page, Path(d) / "build")
-        self.assertTrue(any("delete_list" in p for p in rep["lexicon"]["problems"]))
+            return typed.typed(page, Path(d) / "build")
 
-    def test_what_typed_py_decided_is_printed(self):
-        self.assertTrue(self.rep["decided"])
+    # --- an entry and a signature are trees (step 1a): no word is lowercased or joined to tie a marker to its signature
+    def test_an_actions_marker_is_its_headings_and_the_place_ties_it_to_its_signature(self):
+        # the heading is the marker and the signature is the first fence under it: rename the heading and the action is
+        # [Remove List] with the same signature, so a rule that names [Delete List] has no tree and no problem is found
+        # by comparing words
+        rep = self.build(LIST.read_text(encoding="utf-8").replace("### Delete List", "### Remove List"), "head")
+        self.assertEqual(rep["lexicon"]["problems"], [])
+        self.assertEqual(rep["lines"]["one tree"], rep["lines"]["count"])
+        gone = {f["label"] for f in rep["rules"]["failed"]}
+        self.assertTrue({"Operation 8", "Operation 9"} <= gone, gone)
+
+    def test_an_entry_is_one_tree(self):
+        rows = {r["line"]: r for r in self.rep_rows_report()}
+        member = next(r for r in rows.values() if r["text"] == "#### Invalid Id")
+        kind = next(r for r in rows.values() if r["text"] == "Projection: invalid-id")
+        self.assertEqual(member["tree"], kind["tree"])      # one tree for the heading and the lines under it
+        self.assertEqual(member["entry"], kind["entry"])
+
+    def test_a_signature_is_one_tree_with_or_without_a_refuses_line(self):
+        trees = {r["text"]: r["tree"] for r in self.rep_rows_report() if r["form"] == "sig call"}
+        self.assertIn("SigOf", trees["make_list(name, author)"])
+        self.assertIn("SigNoRefuses", trees["read_list(list_id)"])
+
+    def test_an_answer_arm_no_entry_declares_has_no_tree(self):
+        rep = self.build(LIST.read_text(encoding="utf-8").replace("answers found(name, author) | none",
+                                                                  "answers found(name, author) | nothing"), "arm")
+        bad = [r for r in rep["lines"]["failed"] if "nothing" in r["text"] or r["text"] == "### Read List"]
+        self.assertTrue(bad, rep["lines"]["failed"])
+        self.assertIn("Operation 10", {f["label"] for f in rep["rules"]["failed"]})
+
+    def test_an_answer_arm_two_entries_declare_has_no_tree(self):
+        text = LIST.read_text(encoding="utf-8").replace("  answers list id\n", "  answers name\n")
+        text = text.replace("#### Unknown List\n", "#### Name\n\nKind:       Member\nMember of:  the action answer\n"
+                            "Role:       Outcome\nProjection: name\n\n#### Unknown List\n")
+        rep = self.build(text, "twice")
+        made = [r for r in rep["lines"]["failed"] if r["text"] in ("### Make List", "make_list(name, author)")]
+        self.assertTrue(made and all(r["trees"] == 2 for r in made), rep["lines"]["failed"])
+
+    def test_what_typed_py_decided_is_empty(self):
+        self.assertEqual(self.rep["decided"], [])
 
 
 if __name__ == "__main__":
