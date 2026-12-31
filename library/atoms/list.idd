@@ -16,6 +16,8 @@ audience: common
 
 List holds a name, an author and an id for each list an app makes, such as a shopping list or a reading list: make a list, rename it, delete it, read it. It holds neither the items of a list nor who may see it or change it.
 
+*Also known as: a to-do list, a task list, a checklist, a project list.*
+
 ## What it keeps
 
 ### The lists

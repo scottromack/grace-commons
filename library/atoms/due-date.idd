@@ -16,6 +16,8 @@ audience: common
 
 Due Date keeps the day something is due: a library book, an invoice, a thing to do. Each item has one due day or none, and a due day is a date on the calendar with no time of day and no place, such as December 9, 2026. Setting a due day again moves it, and clearing it leaves the item with none. The atom is given the item by a reference it reads nothing in, so the same due date serves a task, a loan and a bill alike. Whether a due day is today, or has already passed, depends on where the person reading it is, since December 9 starts at a different moment in Chicago and in Berlin, so the atom answers the date and leaves that question to the pattern that knows the reader's place. It reminds no one, repeats nothing, and holds no time of day.
 
+*Also known as: a deadline, a due day, a target date, a cutoff date.*
+
 <details markdown="block">
 <summary>WHY</summary>
 

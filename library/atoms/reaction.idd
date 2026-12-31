@@ -16,6 +16,8 @@ audience: common
 
 Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry. Choosing a reaction holds it, taking it back leaves the counts as if the person had never reacted, and the same request twice changes nothing the second time. The business sets the list, how many reactions a person holds on one item (one in all, as on Facebook, or every one of the list, as on Slack and GitHub) and how many one item holds in all. A reaction says the item drew a person's attention, an angry one included, so it is no vote, no saved item and no comment; who may react, what the item is, telling its author and any score built from the counts belong to other patterns. Also known as a like, an upvote or an emoji.
 
+*Also known as: an emoji reaction, a like, a thumbs-up.*
+
 ## What it keeps
 
 ### The record
