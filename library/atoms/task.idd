@@ -518,7 +518,7 @@ Kind: Operation
 
 ```
 delete_list_tasks(list_id)
-  answers task ids
+  answers every task_id
   refuses storage-failure
 ```
 
@@ -545,7 +545,7 @@ Kind: Operation
 
 ```
 read(list_id, optional window)
-  answers tasks
+  answers every task
 ```
 
 ```
@@ -588,7 +588,7 @@ Kind: Operation
 
 ```
 read_active(list_id)
-  answers tasks
+  answers every task
 ```
 
 ```
