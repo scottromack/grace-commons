@@ -10,7 +10,7 @@ concrete GraceTypedEng of GraceTyped = {
   lincat
     Wd, Gw, Nm = Str ;
     [Wd], [Gw], [Nm] = Str ;
-    Sx, [Sx], Rc, [Rc] = Str ;
+    Sx, [Sx], Dp, [Dp], Rc, [Rc] = Str ;
     Line, KindV, RoleV, Sw, [Sw], Snake, [Snake], Arm, [Arm], Rf, [Rf], Actr, [Actr], Cl, [Cl], FldE, [FldE] = Str ;
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
@@ -72,6 +72,10 @@ concrete GraceTypedEng of GraceTyped = {
     SxOf w = w ;
     BaseSx a b = a ++ "_" ++ b ;
     ConsSx a as = a ++ "_" ++ as ;
+    DpOf w = w ;
+    BaseDp a b = a ++ "." ++ b ;
+    ConsDp a as = a ++ "." ++ as ;
+    EProjPath ws = "Projection" ++ ":" ++ ws ;
     EProjSn ws = "Projection" ++ ":" ++ ws ;
     BaseELn e = e ;
     ConsELn e es = e ++ "¶" ++ es ;
@@ -200,6 +204,7 @@ concrete GraceTypedEng of GraceTyped = {
     BaseNj a b = a ++ "AND" ++ b ;
     ConsNj a as = a ++ "," ++ as ;
     EParamOfMany ns = "Parameter" ++ "of" ++ ":" ++ ns ;
+    EFieldOfMany ns = "Field" ++ "of" ++ ":" ++ ns ;
     EMemberOfMany ns = "Member" ++ "of" ++ ":" ++ ns ;
 
     -- ---------------------------------------------------------------- the rule, in four places

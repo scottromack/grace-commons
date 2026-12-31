@@ -157,7 +157,8 @@ class Lexicon:
     identities: dict[str, str] = field(default_factory=dict)    # another record of the page -> its key
     writing: str = ""                                           # the member a writing action answers (Storage Failure)
     defaults: dict[str, str] = field(default_factory=dict)      # optional input -> the Term it takes when omitted
-    field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner
+    field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner (the first, where it names two)
+    fields_of: dict[str, list[str]] = field(default_factory=dict)   # the same field's owners, each of them (a field two records carry: `Field of: A and B`)
     state: str = ""                 # the Term naming the record's state: `task state`, or `status` (Permissions)
     state_proj: str = "state"       # the state field's projection: state, or status
     field_sets: set[str] = field(default_factory=set)           # value sets whose members are the record's fields
@@ -263,11 +264,14 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             # `Field of: Permissions`, the atom's own name, is its record's field as `Field of: List Record` is, where
             # no Field entry names the record itself (Event Log's `Field of: Event Log` is a stream's, beside `Event`)
             title = (re.search(r"^# (.+)$", text, re.M) or [None, ""])[1].strip().lower()
-            owners = {o.strip().lower().removesuffix(" record") for o in re.findall(r"^Field of:\s+(.*)$", text, re.M)}
+            owners = {o.strip().lower().removesuffix(" record") for line in re.findall(r"^Field of:\s+(.*)$", text, re.M) for o in re.split(r"\s*,\s*|\s+and\s+", line)}
             own = (lx.record, "") + ((title,) if lx.record not in owners else ())
             # (Deletion Record's `Field of: Deletion Record`: a record named for its record keeps the word)
-            if of and of.strip().lower() not in own and of.strip().lower().removesuffix(" record") not in own:
-                lx.field_of[head.lower()] = of.strip()
+            # `Field of: A and B` is a field two records carry (the first the one it identifies): the page's record is one of them or it is not
+            names = [o.strip() for o in re.split(r"\s*,\s*|\s+and\s+", of)] if of else []
+            if names and not any(n.lower() in own or n.lower().removesuffix(" record") in own for n in names):
+                lx.field_of[head.lower()] = names[0]
+                lx.fields_of[head.lower()] = names
         if kind == "Member" and proj:
             lx.members.setdefault(proj, (of or "").strip())
     # actions: a heading `### X`, Kind: Operation, then a signature block

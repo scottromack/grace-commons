@@ -328,7 +328,7 @@ Term link: a field of every record of one record type naming a record of a recor
 
 Term range: a field of every record of one record type holding a whole number of one or more, `positive`, or of zero or more, `whole`, the bound named by a term the specification declares.
 
-Term record type: a record a specification keeps, declared in a term entry of Kind Type, each of the record's fields a term entry of Kind Field whose `Field of` line names the record type (the section titled The term entry in `spec-format.md`).
+Term record type: a record a specification keeps, declared in a term entry of Kind Type, each of the record's fields a term entry of Kind Field whose `Field of` line names the record type, or two record types joined by `and` where two records carry the field, the first the one it identifies (the section titled The term entry in `spec-format.md`).
 
 Term standard sentence: the one sentence form of a data claim, Standard sentence 1 through 4; in a form, `<Type>` and `<Owner>` are record types the specification declares, `<Type>s` the record type's regular English plural (lines, categories, boxes), `<field>` a field of the record type the sentence names (in a link, of the record type either side names, since a record carrying another record's id carries that record's field), and `<Term>` a term the specification declares whose name opens with the bound's word, as positive count and whole amount do.
 

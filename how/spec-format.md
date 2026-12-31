@@ -147,7 +147,7 @@ What the word names is said once, in its `Term` line, so a term entry carries no
 | Field | What it says | Required with | Also found with |
 |---|---|---|---|
 | `Kind` | which of the five kinds the entry is | every kind | |
-| `Field of` | the Type the field belongs to | Field | |
+| `Field of` | the Type the field belongs to, or two Types joined by `and` where two records carry it, the first the one it identifies | Field | |
 | `Parameter of` | the operation, or the operations, the parameter belongs to | Parameter | |
 | `Member of` | the value set the member belongs to | Member | |
 | `Projection` | the spelling the term takes where a record or a call carries it: a field's name, a parameter's name, a member's token, and a Type's own, the record's name as the `Term records` line gives it | Field, Parameter, Member | Type |

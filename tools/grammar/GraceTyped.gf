@@ -27,7 +27,7 @@ abstract GraceTyped = {
     [Wd]{1} ; [Gw]{1} ; [Nm]{1} ;
     -- the lines of a fixed form
     Line ; KindV ; RoleV ; Sw ; [Sw]{1} ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
-    Cl ; [Cl]{1} ; FldE ; [FldE]{2} ; Sx ; [Sx]{2} ; Rc ; [Rc]{2} ;
+    Cl ; [Cl]{1} ; FldE ; [FldE]{2} ; Sx ; [Sx]{2} ; Dp ; [Dp]{2} ; Rc ; [Rc]{2} ;
     -- value sets, bounds, cited names and need/offer fields, as lines of several parts
     Gi ; [Gi]{1} ; Gp ; [Gp]{1} ; Gd ; [Gd]{1} ; Mb ; [Mb]{1} ; Ps ; Pw ; Pp ; Qp ; [Qp]{2} ; Qs ;
     Bd ; Bq ; [Bq]{1} ; Nc ; [Nc]{1} ; Ci ; [Ci]{2} ;
@@ -63,6 +63,8 @@ abstract GraceTyped = {
     EProj : Wd -> ELn ;                                  -- Projection: invalid-id
     SxOf : Wd -> Sx ;                                    -- one word of a projection of two or more words: cart_id is cart, _, id
     EProjSn : [Sx] -> ELn ;                              -- Projection: cart_id (a field's name said as a signature's input is)
+    DpOf : Wd -> Dp ;                                    -- one word of a projection that is a path into a field: authority.type is authority, ., type
+    EProjPath : [Dp] -> ELn ;                            -- Projection: authority.type (a sub-field of a structured field: no input of a signature)
     -- a signature: the call, the answers, the refusals
     SwOf : Wd -> Sw ;                                    -- one word of an identifier: list_id is list, _, id
     MkSnake : [Sw] -> Snake ;
@@ -155,6 +157,7 @@ abstract GraceTyped = {
     EParamOf : Nm -> ELn ;                               -- Parameter of: Read
     NjOf : Nm -> Nj ;                                    -- one of several names an entry line joins with a comma and `and`
     EParamOfMany : [Nj] -> ELn ;                         -- Parameter of: Suspend, Reinstate and Close
+    EFieldOfMany : [Nj] -> ELn ;                         -- Field of: Sighting and Standing Record (two Types the field belongs to, the first the one it identifies)
     EMemberOfMany : [Nj] -> ELn ;                        -- Member of: the Attest rejection and the Mint Actor Id rejection
 
     -- ---------------------------------------------------------------- the rule, in four places
