@@ -22,7 +22,7 @@ Term follow-up call: the app's call of a need's runs action for one answer of th
 ```
 Follow-up 1: IF a followed action answers in an app action an answer the parent key names under answering THEN the app MUST make the follow-up call once (Bond 21).
 Follow-up 2: The app MUST take EVERY value the need names under takes from the followed action's answer, the value in each place of the need's takes from the value in the same place of the answer.
-Follow-up 3: An app MUST NOT write a line for a follow-up call, the bond instance of an ambiguous need excepted (Bond 4, Bond 7), the value Follow-up 8 has the app's Actions table name being no such line.
+Follow-up 3: An app MUST NOT write a line for a follow-up call, the bond instance of an ambiguous need excepted (Bond 4, Bond 7); the value Follow-up 8 has the app's Actions table name is no line for the call.
 Follow-up 4: An app MUST NOT read an atom's records to make a follow-up call (Follow-up 2, Follow-up 8).
 Follow-up 5: IF a follow-up call refuses THEN the followed action MUST commit nothing.
 Follow-up 6: IF a follow-up need meets no offer of the app's atoms THEN the app MUST make no follow-up call for the need.
