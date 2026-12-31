@@ -703,6 +703,19 @@ def run2_defs() -> list[dict]:
 
 
 
+# The arms of an answers line that no run gives a meaning yet (unit `spec-first: what an action answers has one form for each thing`): the
+# grammar reads them and the interpreter does not run them. A clause that matches on an arm has no `_`, so each of these says what it takes
+# (nothing, false, no answer), and the check refuses a spec that has one (point `form-without-a-meaning`).
+NEW_ARMS = [("ArmSet", "ArmSetArgs"), ("ArmRec", "ArmRecArgs"), ("ArmRecCall", "ArmRecCallArgs"), ("ArmEveryRec", "ArmEveryRecArgs"),
+            ("ArmEveryFld", "ArmEveryFldArgs"), ("ArmEveryCall", "ArmEveryCallArgs"), ("ArmCite", None), ("ArmCiteCall", "ArmCiteCallArgs"),
+            ("ArmTrm", None)]
+
+
+def new_arm_cases(value) -> list[tuple]:
+    """The cases of a match on an arm for the arms no run gives a meaning yet, each with the one value."""
+    return [(c, "x", TT(a) if a else S, value) for c, a in NEW_ARMS]
+
+
 def run3_defs() -> list[dict]:
     cx = V("cx")
     act = lambda: get("Ctx", "act", cx)
@@ -729,7 +742,7 @@ def run3_defs() -> list[dict]:
                      ("ArmMem", "m", S, match(call("memWord", cx, V("m")), NONE(), "w", S, SOME(inj("Answer", "member", V("w"))))),
                      ("ArmFld", "x", TT("ArmFldArgs"),
                       match(cell_of(tget("ArmFldArgs", "r", V("x")), tget("ArmFldArgs", "fld", V("x"))), NONE(), "v", S, SOME(inj("Answer", "value", V("v"))))),
-                     ("ArmCall", "x", TT("ArmCallArgs"), arm_call())]),
+                     ("ArmCall", "x", TT("ArmCallArgs"), arm_call())] + new_arm_cases(NONE())),
                  "what an answer arm says in this call: a member's word, a field of the record the call leaves, or a member and fields"))
     out.append(F("answerPay", [("cx", TY("Ctx"))], O(S),
                  prim("lists.head", prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),

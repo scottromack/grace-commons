@@ -95,6 +95,17 @@ class Module(unittest.TestCase):
             self.assertIn(cat, self.ab.lists, cat)
         self.assertEqual(self.ab.lists["FldE"], 2)
 
+    def test_the_arms_no_run_gives_a_meaning_are_the_grammars_own(self):
+        """The interpreter's list of the arms it does not run (NEW_ARMS) is the grammar's arms but the three it runs: a new arm of the
+        grammar has a clause in every match on an arm, or this test says which one is missing (the matches have no `_`)."""
+        sys.path.insert(0, str(HERE))
+        import interpreter
+        runs = {"ArmMem", "ArmFld", "ArmCall"}
+        self.assertEqual({c for c, _ in interpreter.NEW_ARMS}, set(self.ab.constructors("Arm")) - runs)
+        for c, a in interpreter.NEW_ARMS:
+            args = self.ab.funs[c][0]
+            self.assertEqual(a, f"{c}Args" if len(args) > 1 else None, c)
+
     def test_the_tools_name_no_constructor(self):
         for f in ("tree.py", "carry.py"):
             src = (HERE / f).read_text(encoding="utf-8")

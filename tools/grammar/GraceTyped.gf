@@ -38,11 +38,13 @@ abstract GraceTyped = {
     Rule ; Run ; Chk ; Hst ; Hist ; Stm ;
     -- the typed places
     Act ; Rec ; Fld Rec ; Actor ; Bnd ;
+    -- the names an answer's arm may be made of beside a record's fields: a record said as an identifier, a value set, a name a page cites, a term it defines
+    Rsn Rec ; Vs ; Cit ; [Cit]{1} ; Trm ;
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
     Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
     Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
-    FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{2} ;
+    FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{1} ;
 
   fun
     -- ---------------------------------------------------------------- words and names
@@ -75,7 +77,17 @@ abstract GraceTyped = {
     ArmMem : Mem -> Arm ;                                -- none
     ArmFld : (r : Rec) -> Fld r -> Arm ;                 -- list id
     ArmCall : Mem -> (r : Rec) -> [FlE r] -> Arm ;       -- found(name, author)
-    FlOf : (r : Rec) -> Fld r -> FlE r ;                 -- name, author: two or more fields of one record
+    FlOf : (r : Rec) -> Fld r -> FlE r ;                 -- name, author: one field or more of one record
+    -- what an action answers beside those (library/execution-contract.md, the paragraph on return values; how/GRACE-lang.md, Term signature form):
+    ArmSet : Mem -> Vs -> Arm ;                          -- failed-verification(credential failure): an outcome and its reason, one value set of the page
+    ArmRec : (r : Rec) -> Rsn r -> Arm ;                 -- credential: a record, whole
+    ArmRecCall : (r : Rec) -> Rsn r -> [FlE r] -> Arm ;  -- gift_card(balance, currency): some fields of one record
+    ArmEveryRec : (r : Rec) -> Rsn r -> Arm ;            -- every credential
+    ArmEveryFld : (r : Rec) -> Fld r -> Arm ;            -- every credential_id
+    ArmEveryCall : (r : Rec) -> Rsn r -> [FlE r] -> Arm ; -- every post(post_id, title, status)
+    ArmCite : Cit -> Arm ;                               -- event_id: a name the page cites from another
+    ArmCiteCall : Mem -> [Cit] -> Arm ;                  -- accepted(event_id, sequence): a member and the names it carries, each cited
+    ArmTrm : Trm -> Arm ;                                -- day_span: anything else the page defines by a Term line
     SigRefuses : [Rf] -> SigR ;                          -- refuses invalid-request | invalid-name
     RfOf : Wd -> Rf ;
     -- the need and the offer line

@@ -196,6 +196,24 @@ export function armPoints (ds: $type_spec_interp.Decls, act: string, rs: Readonl
             point : "member-undeclared",
             action : act,
             at : [n]}])) ((u as any).value);
+        case "ArmSet" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmRec" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmRecCall" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryRec" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryFld" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryCall" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmCite" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmCiteCall" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmTrm" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -278,6 +296,24 @@ export function armReads (ds: $type_spec_interp.Decls, a: string, p: string) : a
         return ((x: any) => [x.r]) ((u as any).value);
         case "ArmCall" :
         return ((x: any) => [x.r]) ((u as any).value);
+        case "ArmSet" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmRec" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmRecCall" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryRec" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryFld" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryCall" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmCite" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmCiteCall" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmTrm" :
+        return ((x: any) => ([] as any)) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -483,7 +519,7 @@ export function checkAction (
                                   armPoints (ds, a.name, rs),
                                   $mod_core_lib_lists.concat2 (
                                     boundNamePoints (ds, a.name, infos),
-                                    $mod_core_lib_lists.concat2 (refusalCondPoints (ds, a.name, rs), verbPoints (ds, a.name, rs)))))))))))))))))));
+                                    $mod_core_lib_lists.concat2 (refusalCondPoints (ds, a.name, rs), $mod_core_lib_lists.concat2 (verbPoints (ds, a.name, rs), formPoints (a))))))))))))))))))));
 }
 
 /**
@@ -859,6 +895,72 @@ export function fldWords (ds: $type_spec_interp.Decls, r: string, f: string) : a
       (g: any) => ({
         tag : "given",
         value : g.words} as any)));
+}
+
+/**
+ * point 30: every arm of an answers line is a form some run gives a meaning
+ */
+export function formPoints (a: $type_spec_interp.ActDecl) : any {
+  function _hoist_grace_spec_check_formPoints_1 (a: $type_spec_interp.ActDecl, v1: $type_spec_tree.Arm) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ArmMem" :
+        return ((w: any) => ([] as any)) ((u as any).value);
+        case "ArmFld" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmCall" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "ArmSet" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmRec" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmRecCall" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmEveryRec" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmEveryFld" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmEveryCall" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmCite" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmCiteCall" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        case "ArmTrm" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : a.name,
+          at : ([] as any)}]) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (a.arms, (m: any) => _hoist_grace_spec_check_formPoints_1 (a, m));
 }
 
 /**
@@ -1665,6 +1767,24 @@ export function uncarriedPoints (ds: $type_spec_interp.Decls, act: string, rs: R
           fld : x2.fld}]) ((u as any).value);
         case "ArmCall" :
         return ((x2: any) => $mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_check_uncarriedPoints_1 (x2, e), x2.fle)) ((u as any).value);
+        case "ArmSet" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmRec" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmRecCall" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryRec" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryFld" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmEveryCall" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmCite" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmCiteCall" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
+        case "ArmTrm" :
+        return ((x2: any) => ([] as any)) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }

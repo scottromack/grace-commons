@@ -169,16 +169,23 @@ Definition arm_reads (arm : Arm) : list (string * string) :=
   | Arm_ArmMem _ => []
   | Arm_ArmFld x => [(armFldArgs_r x, armFldArgs_fld x)]
   | Arm_ArmCall x => List.map (fun e => match e with FlE_FlOf y => (armCallArgs_r x, flOfArgs_fld y) end) (armCallArgs_fle x)
+  | Arm_ArmSet _ | Arm_ArmRec _ | Arm_ArmRecCall _ | Arm_ArmEveryRec _ | Arm_ArmEveryFld _ | Arm_ArmEveryCall _ | Arm_ArmCite _ | Arm_ArmCiteCall _ | Arm_ArmTrm _ => []
   end.
 Definition arm_mems (arm : Arm) : list string :=
-  match arm with Arm_ArmMem m => [m] | Arm_ArmFld _ => [] | Arm_ArmCall x => [armCallArgs_mem x] end.
+  match arm with Arm_ArmMem m => [m] | Arm_ArmFld _ => [] | Arm_ArmCall x => [armCallArgs_mem x] | Arm_ArmSet _ | Arm_ArmRec _ | Arm_ArmRecCall _ | Arm_ArmEveryRec _ | Arm_ArmEveryFld _ | Arm_ArmEveryCall _ | Arm_ArmCite _ | Arm_ArmCiteCall _ | Arm_ArmTrm _ => [] end.
+
+(* the three arms a run gives a meaning: the other nine are read by the grammar and run by nothing (formPoints refuses them) *)
+Definition arm_old (arm : Arm) : Prop :=
+  match arm with Arm_ArmMem _ | Arm_ArmFld _ | Arm_ArmCall _ => True | _ => False end.
 
 Lemma payAnswer_some : forall cx ws arm,
+  arm_old arm ->
   (forall m, In m (arm_mems arm) -> exists w, memWord cx m = Some w) ->
   (forall r f, In (r, f) (arm_reads arm) -> exists s v, leftRecord cx ws r = Some s /\ cellOf s f = Some v) ->
   exists ans, payAnswer cx ws arm = Some ans.
 Proof.
-  intros cx ws arm Hm Hr. destruct arm as [m|x|x]; unfold payAnswer; simpl.
+  intros cx ws arm Hold Hm Hr. destruct arm as [m|x|x|?|?|?|?|?|?|?|?|?]; unfold payAnswer; simpl.
+  4-12: contradiction.
   - destruct (Hm m (or_introl eq_refl)) as [w Hw]. rewrite Hw. simpl. eexists. reflexivity.
   - destruct (Hr (armFldArgs_r x) (armFldArgs_fld x) (or_introl eq_refl)) as [s [v [Hl Hc]]]. rewrite Hl. simpl. rewrite Hc. simpl. eexists. reflexivity.
   - destruct (Hm (armCallArgs_mem x) (or_introl eq_refl)) as [w Hw].
@@ -208,7 +215,7 @@ Definition stands (cx : Ctx) (c : bool) (r : string) : Prop :=
 (* what the check owes an answer rule of the action: the arm it names is the action's, its members are declared, and each field it reads is one its record kind
    is said to carry, of a record that stands *)
 Definition answer_ok (cx : Ctx) (pay : string) (c : bool) : Prop :=
-  exists arm, arm_of cx pay = Some arm /\
+  exists arm, arm_of cx pay = Some arm /\ arm_old arm /\
     (forall m, In m (arm_mems arm) -> exists w, memWord cx m = Some w) /\
     (forall r f, In (r, f) (arm_reads arm) -> carried_in cx r f /\ stands cx c r).
 
@@ -229,8 +236,8 @@ Proof.
   destruct (List.find fst (answer_rules cx)) as [q0|] eqn:Ef.
   2:{ exfalso. apply find_none_all with (i := q) in Ef; [|exact Hq]. rewrite Hqt in Ef. discriminate. }
   apply find_some in Ef. destruct Ef as [Hq0 Hq0t].
-  destruct (Rd q0 Hq0) as [arm [Harm [Hmem Hread]]]. rewrite Harm.
-  apply payAnswer_some; [exact Hmem|].
+  destruct (Rd q0 Hq0) as [arm [Harm [Hold [Hmem Hread]]]]. rewrite Harm.
+  apply payAnswer_some; [exact Hold|exact Hmem|].
   intros r f Hrf. destruct (Hread r f Hrf) as [Hcar Hst].
   apply left_carries; [| exact Car | exact Hcar | ].
   - intros s Hs Hsr. rewrite <- Hsr in Hcar. apply (puts_carry cx Wf Car GC GT Hc s f Hs Hcar).
@@ -277,6 +284,7 @@ Definition arm_chk (ds : Decls) (act : string) (n : Z) (d : ActDecl) (pay : stri
      | Arm_ArmCall v_1 =>
          logic.ifElse (lists.foldl (fun a b : bool => logic.or a b) false (lists.map (fun d2 : MemDecl => eqStr (memDecl_name d2) (armCallArgs_mem v_1)) (decls_mems ds))) []
            (lists.cons_ {| problem_point := "member-undeclared"; problem_action := act; problem_at_ := lists.cons_ n [] |} [])
+     | Arm_ArmSet _ | Arm_ArmRec _ | Arm_ArmRecCall _ | Arm_ArmEveryRec _ | Arm_ArmEveryFld _ | Arm_ArmEveryCall _ | Arm_ArmCite _ | Arm_ArmCiteCall _ | Arm_ArmTrm _ => []
      end).
 
 Lemma decl_mem_of : forall ds m, hydra.core.lib.lists.foldl (fun a b : bool => hydra.core.lib.logic.or a b) false
@@ -287,12 +295,31 @@ Proof.
   rewrite any_b_map in H. apply existsb_exists in H. destruct H as [md [Hi He]]. rewrite eqStr_spec in He. apply String.eqb_eq in He. exists md. split; assumption.
 Qed.
 
+Lemma at_in : forall {A} (xs : list A) (k : Z) x, hydra.core.lib.lists.at_ k xs = Some x -> In x xs.
+Proof.
+  intros A xs k x H. unfold hydra.core.lib.lists.at_ in H. destruct (Z.ltb k 0); [discriminate H|]. rewrite atNat_nth in H. exact (nth_error_In _ _ H).
+Qed.
+
+Lemma arm_find_in : forall d pay arm, arm_find d pay = Some arm -> In arm (actDecl_arms d).
+Proof.
+  intros d pay arm H. unfold arm_find, hydra.core.lib.optionals.match_ in H. destruct (hydra.core.lib.lists.find _ _) as [i|]; [|discriminate H].
+  exact (at_in _ _ _ H).
+Qed.
+
+(* the check's point of the forms: every arm of an action's answers line is one a run gives a meaning *)
+Lemma form_check : forall a, formPoints a = [] -> forall arm, In arm (actDecl_arms a) -> arm_old arm.
+Proof.
+  intros a H arm Hin. unfold formPoints, hydra.core.lib.lists.bind in H. specialize (flat_map_nil_in _ _ H arm Hin) as Hn. cbv beta in Hn.
+  destruct arm; try exact I; discriminate Hn.
+Qed.
+
 Lemma arm_chk_nil : forall ds act n d pay, arm_chk ds act n d pay = [] ->
   exists arm, arm_find d pay = Some arm /\ (forall m, In m (arm_mems arm) -> exists md, In md (decls_mems ds) /\ memDecl_name md = m).
 Proof.
   intros ds act n d pay H. unfold arm_chk in H. destruct (arm_find d pay) as [arm|] eqn:E; [|discriminate H].
   exists arm. split; [reflexivity|]. intros m Hm. unfold hydra.core.lib.optionals.match_ in H.
-  destruct arm as [w|x|x]; simpl in Hm.
+  destruct arm as [w|x|x|?|?|?|?|?|?|?|?|?]; simpl in Hm.
+  4-12: contradiction.
   - destruct Hm as [<-|[]]. unfold hydra.core.lib.logic.ifElse in H. destruct (hydra.core.lib.lists.foldl _ _ _) eqn:Ef; [apply decl_mem_of; exact Ef|discriminate H].
   - contradiction.
   - destruct Hm as [<-|[]]. unfold hydra.core.lib.logic.ifElse in H. destruct (hydra.core.lib.lists.foldl _ _ _) eqn:Ef; [apply decl_mem_of; exact Ef|discriminate H].
@@ -347,14 +374,17 @@ Proof.
 Qed.
 
 Lemma arm_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
-  forall q, In q (answer_rules cx) -> exists arm, arm_of cx (snd q) = Some arm /\ (forall m, In m (arm_mems arm) -> exists w, memWord cx m = Some w).
+  forall q, In q (answer_rules cx) -> exists arm, arm_of cx (snd q) = Some arm /\ arm_old arm /\ (forall m, In m (arm_mems arm) -> exists w, memWord cx m = Some w).
 Proof.
   intros sp h st c cx Hc Hr q Hq. pose proof (ca_of_check sp h st c cx Hc Hr) as CA.
+  assert (Hform : formPoints (ctx_act cx) = []).
+  { eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
   destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru [Hf _]]]. pose proof (actOf_ctx cx Hf) as Ha.
   destruct (answer_rule_in cx q Hq) as [n [ru [Hin Hra]]].
   assert (Hp : armPoints (ctx_decls cx) (actDecl_name (ctx_act cx)) (ctx_rules cx) = []).
   { eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
   destruct (arm_check _ _ _ _ _ _ _ Ha Hp Hin Hra) as [arm [Hf2 Hm]]. exists arm. rewrite arm_of_find. split; [exact Hf2|].
+  split; [exact (form_check _ Hform arm (arm_find_in _ _ _ Hf2))|].
   intros m Hmm. apply memWord_of. exact (Hm m Hmm).
 Qed.
 
@@ -431,6 +461,7 @@ Definition uc_arm (rs : list Rule) (act : string) (n : Z) (m : Arm) : list Probl
     | Arm_ArmMem _ => []
     | Arm_ArmFld v_1 => lists.cons_ {| ident_at_ := 0; ident_rec := armFldArgs_r v_1; ident_fld := armFldArgs_fld v_1 |} []
     | Arm_ArmCall v_1 => lists.map (fun e : FlE => match e with FlE_FlOf v_2 => {| ident_at_ := 0; ident_rec := armCallArgs_r v_1; ident_fld := flOfArgs_fld v_2 |} end) (armCallArgs_fle v_1)
+    | Arm_ArmSet _ | Arm_ArmRec _ | Arm_ArmRecCall _ | Arm_ArmEveryRec _ | Arm_ArmEveryFld _ | Arm_ArmEveryCall _ | Arm_ArmCite _ | Arm_ArmCiteCall _ | Arm_ArmTrm _ => []
     end.
 
 Lemma uc_ident_in : forall rs x2, uc_ident rs x2 = true -> exists x, In (Rule_PChk (Chk_BCarry x)) rs /\ bCarryArgs_r x = ident_rec x2 /\ exists y, In (FaE_FaOf y) (bCarryArgs_fae x) /\ faOfArgs_fld y = ident_fld x2.
@@ -451,10 +482,12 @@ Proof.
     | Arm_ArmMem _ => []
     | Arm_ArmFld v_1 => lists.cons_ {| ident_at_ := 0; ident_rec := armFldArgs_r v_1; ident_fld := armFldArgs_fld v_1 |} []
     | Arm_ArmCall v_1 => lists.map (fun e : FlE => match e with FlE_FlOf v_2 => {| ident_at_ := 0; ident_rec := armCallArgs_r v_1; ident_fld := flOfArgs_fld v_2 |} end) (armCallArgs_fle v_1)
+    | Arm_ArmSet _ | Arm_ArmRec _ | Arm_ArmRecCall _ | Arm_ArmEveryRec _ | Arm_ArmEveryFld _ | Arm_ArmEveryCall _ | Arm_ArmCite _ | Arm_ArmCiteCall _ | Arm_ArmTrm _ => []
     end) -> uc_ident rs x2 = true).
   { intros x2 Hx2. unfold uc_arm in H. specialize (flat_map_nil_in _ _ H _ Hx2) as Hn. cbv beta in Hn. unfold hydra.core.lib.logic.ifElse in Hn.
     destruct (uc_ident rs x2); [reflexivity|discriminate Hn]. }
-  destruct m as [w|a|a]; simpl in Hrf.
+  destruct m as [w|a|a|?|?|?|?|?|?|?|?|?]; simpl in Hrf.
+  4-12: contradiction.
   - contradiction.
   - destruct Hrf as [E|[]]. injection E as <- <-. specialize (Hid {| ident_at_ := 0; ident_rec := armFldArgs_r a; ident_fld := armFldArgs_fld a |} (or_introl eq_refl)).
     apply uc_ident_in in Hid. exact Hid.
@@ -1012,7 +1045,8 @@ Lemma armReads_in : forall ds act d pay arm r f, actOf ds act = Some d -> arm_fi
 Proof.
   intros ds act d pay arm r f Hd Ha Hrf. unfold armReads. rewrite Hd. unfold hydra.core.lib.optionals.match_ at 1. cbv iota.
   unfold arm_find in Ha. unfold hydra.core.lib.optionals.match_ in Ha |- *. rewrite Ha.
-  destruct arm as [w|x|x]; simpl in Hrf.
+  destruct arm as [w|x|x|?|?|?|?|?|?|?|?|?]; simpl in Hrf.
+  4-12: contradiction.
   - contradiction.
   - destruct Hrf as [E|[]]. injection E as <- _. left. reflexivity.
   - apply in_map_iff in Hrf. destruct Hrf as [[y] [E _]]. injection E as <- _. left. reflexivity.
@@ -1029,8 +1063,8 @@ Qed.
 
 Theorem readable_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Readable cx.
 Proof.
-  intros sp h st c cx Hc Hr q Hq. destruct (arm_of_check sp h st c cx Hc Hr q Hq) as [arm [Ha Hm]].
-  exists arm. split; [exact Ha|]. split; [exact Hm|]. intros r f Hrf. split; [exact (carried_of_check sp h st c cx Hc Hr q arm Hq Ha r f Hrf)|].
+  intros sp h st c cx Hc Hr q Hq. destruct (arm_of_check sp h st c cx Hc Hr q Hq) as [arm [Ha [Hold Hm]]].
+  exists arm. split; [exact Ha|]. split; [exact Hold|]. split; [exact Hm|]. intros r f Hrf. split; [exact (carried_of_check sp h st c cx Hc Hr q arm Hq Ha r f Hrf)|].
   destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru [Hf _]]]. pose proof (actOf_ctx cx Hf) as Hact.
   destruct (answer_rule_shape cx q Hq) as [n [ru [Hin [x [p [E1 [E1e [E2 E3]]]]]]]]; subst ru q; simpl in Ha |- *; rewrite arm_of_find in Ha.
   pose proof (infos_in (ctx_decls cx) (ctx_rules cx) n (Run_RDo x) Hin) as Hi.

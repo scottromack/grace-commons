@@ -277,7 +277,7 @@ Kind: Operation
 
 ```
 read(filter)
-  answers the matching grants
+  answers every grant
 ```
 
 ```

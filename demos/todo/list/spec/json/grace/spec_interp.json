@@ -20651,6 +20651,132 @@
                     }
                    }
                   }
+                 },
+                 {
+                  "name": "ArmSet",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmSetArgs"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmRec",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmRecArgs"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmRecCall",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmRecCallArgs"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmEveryRec",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmEveryRecArgs"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmEveryFld",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmEveryFldArgs"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmEveryCall",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmEveryCallArgs"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmCite",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "literal": "string"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmCiteCall",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmCiteCallArgs"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmTrm",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "literal": "string"
+                    },
+                    "body": {
+                     "optional": null
+                    }
+                   }
+                  }
                  }
                 ]
                }

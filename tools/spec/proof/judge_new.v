@@ -77,6 +77,7 @@ Definition arm_says_m (cx : Ctx) (ws : list Write) (arm : Arm) : option Answer :
       | Some vs, Some w => Some (Answer_Found (Build_Found w vs))
       | _, _ => None
       end
+  | Arm_ArmSet _ | Arm_ArmRec _ | Arm_ArmRecCall _ | Arm_ArmEveryRec _ | Arm_ArmEveryFld _ | Arm_ArmEveryCall _ | Arm_ArmCite _ | Arm_ArmCiteCall _ | Arm_ArmTrm _ => None
   end.
 
 (* ------------------------------------------------------------------------------------------------ equal to the interpreter's, on every call *)
@@ -142,7 +143,9 @@ Qed.
 
 Lemma arm_says_eq : forall cx ws arm, arm_says_m cx ws arm = payAnswer cx ws arm.
 Proof.
-  intros cx ws arm. destruct arm as [m|x|x]; unfold arm_says_m, payAnswer.
+  intros cx ws arm. destruct arm as [m|x|x|?|?|?|?|?|?|?|?|?]; unfold arm_says_m, payAnswer.
+  (* the nine arms no run gives a meaning: the interpreter has no answer for them, and neither has this one *)
+  4-12: reflexivity.
   - simpl. destruct (memWord cx m); reflexivity.
   - simpl. unfold field_left. rewrite left_eq.
     destruct (leftRecord cx ws (armFldArgs_r x)) as [s|]; simpl; [|reflexivity].
