@@ -12,17 +12,17 @@ Theorem bond_renameList_4_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_
 Proof. bond_proof 4. Qed.
 Print Assumptions bond_renameList_4_w2_holds.
 
-Theorem bond_addTask_3_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_addTask_3_w1 rt.
-Proof. bond_proof 3. Qed.
-Print Assumptions bond_addTask_3_w1_holds.
+Theorem bond_addTask_2_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_addTask_2_w1 rt.
+Proof. bond_proof 2. Qed.
+Print Assumptions bond_addTask_2_w1_holds.
 
-Theorem bond_addTask_3_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_addTask_3_w2 rt.
-Proof. bond_proof 3. Qed.
-Print Assumptions bond_addTask_3_w2_holds.
+Theorem bond_addTask_2_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_addTask_2_w2 rt.
+Proof. bond_proof 2. Qed.
+Print Assumptions bond_addTask_2_w2_holds.
 
-Theorem bond_addTask_3_w3_holds (rt : grace.shared_todo_seam.Runtime) : bond_addTask_3_w3 rt.
-Proof. bond_proof 3. Qed.
-Print Assumptions bond_addTask_3_w3_holds.
+Theorem bond_addTask_2_w3_holds (rt : grace.shared_todo_seam.Runtime) : bond_addTask_2_w3 rt.
+Proof. bond_proof 2. Qed.
+Print Assumptions bond_addTask_2_w3_holds.
 
 Theorem bond_editTask_3_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_editTask_3_w1 rt.
 Proof. bond_proof 3. Qed.

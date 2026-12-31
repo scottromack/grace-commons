@@ -471,12 +471,67 @@ test("given ana has the list home, when ana calls add task on home with \"milk\"
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home and bo is on home, when bo calls add task on home with \"eggs\", then it answers denied and nothing changes", async () => {
+test("given ana has the list home and bo is on home, when bo calls add task on home with \"eggs\", then it answers the new task's id and home reads 1 eggs", async () => {
   // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
   const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("eggs", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, home holds milk and bo is on home, when bo calls add task on home with \"eggs\", then it answers the new task's id and home reads 1 milk, 2 eggs", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.joins("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("eggs", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, ana made the agent bot, bot has a key and bot is on home, when bot calls add task on home with \"eggs\", then it answers the new task's id and home reads 1 eggs", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("eggs", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, ana made the agent bot and bot has a key, when bot calls add task on home with \"eggs\", then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
   const before = await w.everything();
   const input: any = { "list id": w.list("home"), description: "eggs" };
   const sent: any[] = [];
@@ -987,6 +1042,38 @@ test("given ana has the list home and bo is on home, when bo calls delete list o
   await w.has("ana", "home");
   await w.joins("bo", "home");
   const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when bot calls delete list on home, then it answers ok and home is gone", async () => {
+  // rules: List Operation 8, Operation 9
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.gone("home");
+});
+
+test("given ana has the list home, ana made the agent bot, bot has a key and bot is on home, when bot calls delete list on home, then it answers denied and nothing changes", async () => {
+  // rules: List Operation 8, Operation 9
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
   const before = await w.everything();
   const input: any = { "list id": w.list("home") };
   const sent: any[] = [];
@@ -5303,7 +5390,7 @@ test("given ana is signed in, when no one calls sign in with an email one over t
 });
 
 test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee's email reads dee@example.org; dee holds 1 google credential", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   // no person stands
   const session = null;
@@ -5319,7 +5406,7 @@ test("given no one has an account, when no one calls sign in with a provider wit
 });
 
 test("given dee signed in with google as g-1, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee holds 1 google credential", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   await w.providerPerson("dee", "google", "g-1");
   const session = null;
@@ -5334,7 +5421,7 @@ test("given dee signed in with google as g-1, when no one calls sign in with a p
 });
 
 test("given dee signed in with google as g-1, when no one calls sign in with a provider with \"google\" with \"dee.new@example.org\" and \"g-1\" and \"Dee\", then it answers a session and dee holds the session the call answered; dee's email reads dee@example.org; dee holds 1 google credential", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   await w.providerPerson("dee", "google", "g-1");
   const session = null;
@@ -5350,7 +5437,7 @@ test("given dee signed in with google as g-1, when no one calls sign in with a p
 });
 
 test("given ana has the list home, when no one calls sign in with a provider with \"github\" with \"ana@example.org\" and \"gh-9\" and \"Ana\", then it answers a session and ana holds the session the call answered; ana holds 1 github credential; ana can sign in with ana's password; ana's lists read: home (by ana, 0 pending)", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   await w.has("ana", "home");
   const session = null;
@@ -5367,7 +5454,7 @@ test("given ana has the list home, when no one calls sign in with a provider wit
 });
 
 test("given dee signed in with google as g-1, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-2\" and \"Dee\", then it answers failed-verification and nothing changes", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   await w.providerPerson("dee", "google", "g-1");
   const session = null;
@@ -5380,7 +5467,7 @@ test("given dee signed in with google as g-1, when no one calls sign in with a p
 });
 
 test("given ana is signed in, when no one calls sign in with a provider with \"facebook\" with \"ana@example.org\" and \"fb-1\" and \"Ana\", then it answers invalid-request and nothing changes", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   await w.person("ana");
   const session = null;
@@ -5393,7 +5480,7 @@ test("given ana is signed in, when no one calls sign in with a provider with \"f
 });
 
 test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"x@agent.invalid\" and \"g-1\" and \"X\", then it answers invalid-email and nothing changes", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   // no person stands
   const session = null;
@@ -5406,7 +5493,7 @@ test("given no one has an account, when no one calls sign in with a provider wit
 });
 
 test("given no one has an account, when no one calls sign in with a provider with \"google\" with \"dee@example.org\" and \"g-1\" and a user name one over the cap, then it answers a session and dee holds the session the call answered; dee holds 1 google credential", async () => {
-  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 3, State 18
+  // rules: Bonds Key 22, Credential Operation 85, Key 24, Operation 11, Operation 3
   const w = await Stand.make();
   // no person stands
   const session = null;
