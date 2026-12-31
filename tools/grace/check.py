@@ -2180,7 +2180,7 @@ def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, st
         for needer, server in bad:
             findings.append(Finding(app, 1, "B-app-layer",
                                     f"{needer} needs a layered kind of {server}, which sits at layer "
-                                    f"{layers.get(server, '?')} and not below it (bonds.md Direction 5 and 6)"))
+                                    f"{layers.get(server, '?')} and not below it (bonds.md Direction 2 and Term layer)"))
     return findings
 
 
