@@ -3746,7 +3746,7 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.RRefuseArgs",
+    "name": "grace.spec_tree.RDoArgs",
     "body": {
      "variables": [],
      "body": {
@@ -3760,15 +3760,15 @@
           }
          },
          {
-          "name": "cond",
+          "name": "cnd",
           "type": {
-           "variable": "grace.spec_tree.Cond"
+           "variable": "grace.spec_tree.Cnd"
           }
          },
          {
-          "name": "rfs",
+          "name": "eff",
           "type": {
-           "literal": "string"
+           "variable": "grace.spec_tree.Eff"
           }
          }
         ]
@@ -3781,350 +3781,7 @@
           },
           "value": {
            "literal": {
-            "string": "The arguments of RRefuse, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.RAnswerArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "a",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "pay",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of RAnswer, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.RAnswerIfArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "a",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "cond",
-          "type": {
-           "variable": "grace.spec_tree.Cond"
-          }
-         },
-         {
-          "name": "pay",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of RAnswerIf, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.RGiveArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "a",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "hv",
-          "type": {
-           "variable": "grace.spec_tree.Hv"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of RGive, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.RReplaceArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "a",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "f",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "val",
-          "type": {
-           "variable": "grace.spec_tree.Val"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of RReplace, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.RReplaceIfArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "a",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "cond",
-          "type": {
-           "variable": "grace.spec_tree.Cond"
-          }
-         },
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "f",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "val",
-          "type": {
-           "variable": "grace.spec_tree.Val"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of RReplaceIf, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.RTakeOutArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "a",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "rec",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of RTakeOut, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.RNoWriteIfArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "a",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "cond",
-          "type": {
-           "variable": "grace.spec_tree.Cond"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of RNoWriteIf, in the order the grammar gives them"
+            "string": "The arguments of RDo, in the order the grammar gives them"
            }
           }
          }
@@ -4146,57 +3803,9 @@
        "body": {
         "union": [
          {
-          "name": "RRefuse",
+          "name": "RDo",
           "type": {
-           "variable": "grace.spec_tree.RRefuseArgs"
-          }
-         },
-         {
-          "name": "RAnswer",
-          "type": {
-           "variable": "grace.spec_tree.RAnswerArgs"
-          }
-         },
-         {
-          "name": "RAnswerIf",
-          "type": {
-           "variable": "grace.spec_tree.RAnswerIfArgs"
-          }
-         },
-         {
-          "name": "RGive",
-          "type": {
-           "variable": "grace.spec_tree.RGiveArgs"
-          }
-         },
-         {
-          "name": "RReplace",
-          "type": {
-           "variable": "grace.spec_tree.RReplaceArgs"
-          }
-         },
-         {
-          "name": "RReplaceIf",
-          "type": {
-           "variable": "grace.spec_tree.RReplaceIfArgs"
-          }
-         },
-         {
-          "name": "RTakeOut",
-          "type": {
-           "variable": "grace.spec_tree.RTakeOutArgs"
-          }
-         },
-         {
-          "name": "RNoWrite",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "RNoWriteIf",
-          "type": {
-           "variable": "grace.spec_tree.RNoWriteIfArgs"
+           "variable": "grace.spec_tree.RDoArgs"
           }
          }
         ]
@@ -4568,179 +4177,7 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.DNameOneArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "fld",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of DNameOne, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.DNoReviveArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "fld",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of DNoRevive, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.DNeverChangeArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "fld",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of DNeverChange, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.DNoActionChangeArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "fld",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of DNoActionChange, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.DAuditAllArgs",
+    "name": "grace.spec_tree.HFindArgs",
     "body": {
      "variables": [],
      "body": {
@@ -4754,17 +4191,9 @@
           }
          },
          {
-          "name": "r",
+          "name": "stm",
           "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "faae",
-          "type": {
-           "list": {
-            "variable": "grace.spec_tree.FaaE"
-           }
+           "variable": "grace.spec_tree.Stm"
           }
          }
         ]
@@ -4777,7 +4206,7 @@
           },
           "value": {
            "literal": {
-            "string": "The arguments of DAuditAll, in the order the grammar gives them"
+            "string": "The arguments of HFind, in the order the grammar gives them"
            }
           }
          }
@@ -4791,29 +4220,23 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.DAuditNoTwoArgs",
+    "name": "grace.spec_tree.Hist",
     "body": {
      "variables": [],
      "body": {
       "annotated": {
        "body": {
-        "record": [
+        "union": [
          {
-          "name": "actor",
+          "name": "HRule",
           "type": {
-           "literal": "string"
+           "variable": "grace.spec_tree.Stm"
           }
          },
          {
-          "name": "r",
+          "name": "HFind",
           "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "fld",
-          "type": {
-           "literal": "string"
+           "variable": "grace.spec_tree.HFindArgs"
           }
          }
         ]
@@ -4826,7 +4249,7 @@
           },
           "value": {
            "literal": {
-            "string": "The arguments of DAuditNoTwo, in the order the grammar gives them"
+            "string": "A Hist of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }
@@ -4840,19 +4263,13 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.DAuditSameArgs",
+    "name": "grace.spec_tree.SNoTwoArgs",
     "body": {
      "variables": [],
      "body": {
       "annotated": {
        "body": {
         "record": [
-         {
-          "name": "actor",
-          "type": {
-           "literal": "string"
-          }
-         },
          {
           "name": "r",
           "type": {
@@ -4875,7 +4292,7 @@
           },
           "value": {
            "literal": {
-            "string": "The arguments of DAuditSame, in the order the grammar gives them"
+            "string": "The arguments of SNoTwo, in the order the grammar gives them"
            }
           }
          }
@@ -4889,7 +4306,7 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.DAuditKeepArgs",
+    "name": "grace.spec_tree.SSameArgs",
     "body": {
      "variables": [],
      "body": {
@@ -4897,11 +4314,134 @@
        "body": {
         "record": [
          {
-          "name": "actor",
+          "name": "r",
           "type": {
            "literal": "string"
           }
          },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of SSame, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.SNoChangeArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of SNoChange, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.SStaysArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of SStays, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.SKeepArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
          {
           "name": "r",
           "type": {
@@ -4936,7 +4476,7 @@
           },
           "value": {
            "literal": {
-            "string": "The arguments of DAuditKeep, in the order the grammar gives them"
+            "string": "The arguments of SKeep, in the order the grammar gives them"
            }
           }
          }
@@ -4950,62 +4490,13 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.DAuditNoAfterArgs",
+    "name": "grace.spec_tree.SRepeatArgs",
     "body": {
      "variables": [],
      "body": {
       "annotated": {
        "body": {
         "record": [
-         {
-          "name": "actor",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "rec",
-          "type": {
-           "literal": "string"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of DAuditNoAfter, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.DAuditNoTwoSameArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "actor",
-          "type": {
-           "literal": "string"
-          }
-         },
          {
           "name": "r",
           "type": {
@@ -5028,7 +4519,7 @@
           },
           "value": {
            "literal": {
-            "string": "The arguments of DAuditNoTwoSame, in the order the grammar gives them"
+            "string": "The arguments of SRepeat, in the order the grammar gives them"
            }
           }
          }
@@ -5042,71 +4533,25 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.Hist",
+    "name": "grace.spec_tree.SCarriesArgs",
     "body": {
      "variables": [],
      "body": {
       "annotated": {
        "body": {
-        "union": [
+        "record": [
          {
-          "name": "DNameOne",
+          "name": "r",
           "type": {
-           "variable": "grace.spec_tree.DNameOneArgs"
+           "literal": "string"
           }
          },
          {
-          "name": "DNoRevive",
+          "name": "faae",
           "type": {
-           "variable": "grace.spec_tree.DNoReviveArgs"
-          }
-         },
-         {
-          "name": "DNeverChange",
-          "type": {
-           "variable": "grace.spec_tree.DNeverChangeArgs"
-          }
-         },
-         {
-          "name": "DNoActionChange",
-          "type": {
-           "variable": "grace.spec_tree.DNoActionChangeArgs"
-          }
-         },
-         {
-          "name": "DAuditAll",
-          "type": {
-           "variable": "grace.spec_tree.DAuditAllArgs"
-          }
-         },
-         {
-          "name": "DAuditNoTwo",
-          "type": {
-           "variable": "grace.spec_tree.DAuditNoTwoArgs"
-          }
-         },
-         {
-          "name": "DAuditSame",
-          "type": {
-           "variable": "grace.spec_tree.DAuditSameArgs"
-          }
-         },
-         {
-          "name": "DAuditKeep",
-          "type": {
-           "variable": "grace.spec_tree.DAuditKeepArgs"
-          }
-         },
-         {
-          "name": "DAuditNoAfter",
-          "type": {
-           "variable": "grace.spec_tree.DAuditNoAfterArgs"
-          }
-         },
-         {
-          "name": "DAuditNoTwoSame",
-          "type": {
-           "variable": "grace.spec_tree.DAuditNoTwoSameArgs"
+           "list": {
+            "variable": "grace.spec_tree.FaaE"
+           }
           }
          }
         ]
@@ -5119,7 +4564,86 @@
           },
           "value": {
            "literal": {
-            "string": "A Hist of tools/grammar/GraceTyped.gf: one variant for each constructor"
+            "string": "The arguments of SCarries, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Stm",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "SNoTwo",
+          "type": {
+           "variable": "grace.spec_tree.SNoTwoArgs"
+          }
+         },
+         {
+          "name": "SSame",
+          "type": {
+           "variable": "grace.spec_tree.SSameArgs"
+          }
+         },
+         {
+          "name": "SNoChange",
+          "type": {
+           "variable": "grace.spec_tree.SNoChangeArgs"
+          }
+         },
+         {
+          "name": "SStays",
+          "type": {
+           "variable": "grace.spec_tree.SStaysArgs"
+          }
+         },
+         {
+          "name": "SKeep",
+          "type": {
+           "variable": "grace.spec_tree.SKeepArgs"
+          }
+         },
+         {
+          "name": "SAfter",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "SRepeat",
+          "type": {
+           "variable": "grace.spec_tree.SRepeatArgs"
+          }
+         },
+         {
+          "name": "SCarries",
+          "type": {
+           "variable": "grace.spec_tree.SCarriesArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Stm of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }
@@ -5755,23 +5279,21 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.HostGaveArgs",
+    "name": "grace.spec_tree.Cnd",
     "body": {
      "variables": [],
      "body": {
       "annotated": {
        "body": {
-        "record": [
+        "union": [
          {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
+          "name": "CNone",
+          "type": "unit"
          },
          {
-          "name": "fld",
+          "name": "CIf",
           "type": {
-           "literal": "string"
+           "variable": "grace.spec_tree.Cond"
           }
          }
         ]
@@ -5784,7 +5306,7 @@
           },
           "value": {
            "literal": {
-            "string": "The arguments of HostGave, in the order the grammar gives them"
+            "string": "A Cnd of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }
@@ -5798,17 +5320,35 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.Hv",
+    "name": "grace.spec_tree.ESetArgs",
     "body": {
      "variables": [],
      "body": {
       "annotated": {
        "body": {
-        "union": [
+        "record": [
          {
-          "name": "HostGave",
+          "name": "verb",
           "type": {
-           "variable": "grace.spec_tree.HostGaveArgs"
+           "variable": "grace.spec_tree.Verb"
+          }
+         },
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "src",
+          "type": {
+           "variable": "grace.spec_tree.Src"
           }
          }
         ]
@@ -5821,7 +5361,146 @@
           },
           "value": {
            "literal": {
-            "string": "A Hv of tools/grammar/GraceTyped.gf: one variant for each constructor"
+            "string": "The arguments of ESet, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Eff",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "ERefuse",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "EAnswer",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "ESet",
+          "type": {
+           "variable": "grace.spec_tree.ESetArgs"
+          }
+         },
+         {
+          "name": "ETakeOut",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "ENoWrite",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Eff of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Src",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "SHost",
+          "type": "unit"
+         },
+         {
+          "name": "SVal",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Src of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Verb",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "VGive",
+          "type": "unit"
+         },
+         {
+          "name": "VReplace",
+          "type": "unit"
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Verb of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }

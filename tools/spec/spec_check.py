@@ -17,7 +17,8 @@ step 4; assets/design/spec-first/step-1.md, item 8).
                         missing record by the key's own input stands ahead of it (on the refuses line, for a refusal) and it does not say EXISTS
                         of the key's own input itself
   refusal-no-rule       a refusal on the refuses line is no rule's and not the contract's
-  no-key-input          a rule addresses a record by an input, and no input of the action is spelled as the record's key
+  no-key-input          a rule addresses a record by an input, and no input of the action is spelled as the record's key and no rule of the action gives the record
+                        with no condition of its own (a give under a condition leaves the record unnamed on a call where it does not hold, and an answer that reads it unread)
   not-canonical         a pair of conditions is not of the form the check decides (a rule with OR), refused and named, never guessed:
                         the one answer rule of an action, two answer rules, two rules replacing one field, a take out and a replace
   takeout-and-replace   a take out and a replace of one record in one action can both hold

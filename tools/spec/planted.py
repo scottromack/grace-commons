@@ -323,7 +323,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
 
     def give_if(v):   # the host gives the list its id only where the name is not blank: a list made under no condition is no longer the one Make answers
         rs(v)[5] = run("RGive", a="act_1", r="rec_1", fld="fld_1_1", cond=V("Cond", "CCmp", cmp_(V("Val", "VRef", V("Ref", "RBare", "inp_1_1")), "ONeq", V("Val", "VBlank"))))
-    make_("an answer reads a record the action gives only where a condition holds", give_if, [("read-unguarded", "act_1")])
+    make_("a record the action gives only where a condition holds is addressed by no input", give_if, [("no-key-input", "act_1")])
 
     def uncarried(v):   # U: no rule says a list carries an author, and no input gives one; Read answers it
         del rs(v)[4]["value"]["value"]["fae"][2]
