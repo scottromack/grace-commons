@@ -56,7 +56,7 @@ OK = "ok"          # the one word the tool holds: the Execution Contract says it
 MARKER = re.compile(r"\[[^\]\n]+\]")
 SIG_CALL = re.compile(r"^[a-z][a-z0-9_]*\(.*\)$")
 LINE_FORMS = re.compile(r"^(Kind|Field of|Member of|Parameter of|Role|Projection|Wire):\s+\S")
-JOINED_FORMS = ("Member of", "Parameter of", "Field of")      # the lines that name several things joined by a comma and `and`
+JOINED_FORMS = ("Member of", "Parameter of")      # the lines that name several things joined by a comma and `and`
 AND = "AND"                                         # `and` on those lines, a connective and no word of a name
 CARRYING = "CARRYING"                               # `, carrying` on a Term records line: the older form's clause, no word of a gloss
 TERM_FORMS = re.compile(r"^Term (need|offer) \S+:|^Term (actors|records|record verbs|value sets|bounds|cited):")
@@ -72,7 +72,8 @@ def decl_tokens(line: str) -> list[str]:
     joined = line.startswith(JOINED_FORMS)
     records = line.startswith("Term records:")
     out = []
-    for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
+    path = line.startswith("Projection:")        # a path into a structured field, `authority.type`, is one word (a sub-field is no input of a signature)
+    for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|" + (r"[A-Za-z][A-Za-z-]*(?:\.[A-Za-z][A-Za-z-]*)+|" if path else "") + r"[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
         t = m.group(0).replace(" ", "_") if m.group(0).startswith("`") else m.group(0)
         if records and t == "carrying" and out and out[-1] == ",":
             out[-1] = CARRYING
@@ -513,19 +514,23 @@ def projection_words(lines: list[Tree], word_of: dict[str, str]) -> list[str] | 
             return [word_of[ln.args[0].name]]
         if ln.name == "EProjSn":
             return [word_of[x.args[0].name] for x in elems(ln.args[0], base=2)]
-        if ln.name == "EProjPath":
-            return [word_of[x.args[0].name] for x in elems(ln.args[0], base=2)]
     return None
 
 
 def field_owners(lines: list[Tree], word_of: dict[str, str]) -> list[list[str]]:
-    """The Types a Field entry's `Field of:` line names, in the order the line says them: one, or two or more joined by `and` (a field two
-    records carry belongs to both, the first the one it identifies where it identifies one). No such line: none."""
+    """The Types a Field entry's `Field of:` line names, in the order the line says them: one, or two or more joined by the word `and` (a field
+    two records carry belongs to both, the first the one it identifies where it identifies one). The line is one name to the grammar, as it
+    was before this form, and the names are its words divided at `and`: no Type has the word in its heading. No such line: none."""
     for ln in lines:
         if ln.name == "EFieldOf":
-            return [words_of(ln.args[0], word_of)]
-        if ln.name == "EFieldOfMany":
-            return [words_of(x.args[0], word_of) for x in elems(ln.args[0], base=2)]
+            names, cur = [], []
+            for w in words_of(ln.args[0], word_of):
+                if w == "and":
+                    names.append(cur)
+                    cur = []
+                else:
+                    cur.append(w)
+            return names + [cur]
     return []
 
 

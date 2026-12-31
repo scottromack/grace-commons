@@ -761,7 +761,7 @@ class FieldOfTwo(unittest.TestCase):
         rep = self.built(self.page("List Record and Memo Record"))
         row = next(r for r in rep["lines"]["rows"] if r["text"].startswith("Field of:") and "Memo Record" in r["text"])
         self.assertEqual(row["trees"], 1)
-        self.assertIn("EFieldOfMany (BaseNj", row["tree"])
+        self.assertIn("EFieldOf ", row["tree"])        # one name to the grammar, as before: the names are its words divided at `and`
         self.assertEqual(rep["lexicon"]["problems"], [])
         self.assertEqual(rep["lines"]["failed"], [])
         self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (30, 30))
@@ -795,7 +795,7 @@ class FieldOfTwo(unittest.TestCase):
         rep = self.built(text)
         row = next(r for r in rep["lines"]["rows"] if r["text"] == "Projection: author.name")
         self.assertEqual(row["trees"], 1)
-        self.assertIn("EProjPath (BaseDp", row["tree"])
+        self.assertIn("EProj ", row["tree"])           # one word, as before: the path is the word divided at the dot
         self.assertEqual(rep["lines"]["failed"], [])
         self.assertEqual(rep["lexicon"]["problems"], [])
 
@@ -812,9 +812,13 @@ class FieldOfTwo(unittest.TestCase):
         self.assertFalse([r["text"] for r in rep["lines"]["failed"] if r["text"].startswith(("Projection: authority", "#### Authority"))])
 
     def test_three_names_are_a_problem(self):
-        rep = self.built(self.page("List Record, Memo Record and Note Record", types=("Memo", "Note"),
+        rep = self.built(self.page("List Record and Memo Record and Note Record", types=("Memo", "Note"),
                                    records=("Term records: memo \u2014 one note under one list id.", "Term records: note \u2014 one note under one list id.")))
         self.assertTrue(any("3 Types" in p for p in rep["lexicon"]["problems"]), rep["lexicon"]["problems"])
+
+    def test_names_joined_by_a_comma_have_no_tree_and_are_named(self):
+        rep = self.built(self.page("List Record, Memo Record"))
+        self.assertIn("Field of:   List Record, Memo Record", [r["text"] for r in rep["lines"]["failed"]])
 
 
 @unittest.skipUnless(gf_found(), "gf not found")
