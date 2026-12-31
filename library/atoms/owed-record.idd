@@ -50,11 +50,12 @@ State 8: The atom MUST NOT offer a transition from flagged to open.
 State 9: The atom MUST NOT remove an owed record from the database.
 ```
 
-Term status: open | flagged | discharged — owed and not yet flagged, owed and flagged for a person, met. A [Status] is an [Open], [Flagged] or [Discharged] value.
+Term status: owed and not yet flagged, owed and flagged for a person, met. A [Status] is an [Open], [Flagged] or [Discharged] value.
 
 #### Owed Record
 
 Kind: Type
+Projection: owed_record
 
 #### Owing Pattern
 
@@ -360,7 +361,7 @@ Kind: Operation
 
 ```
 read_owed(owed_id)
-  answers the owed record
+  answers owed_record
   refuses not-known | invalid-request
 ```
 
@@ -405,7 +406,7 @@ The case space, and the rule that owns each case:
   Invariant 5.1: The atom MUST NOT offer a removal surface.
   ```
 
-Term settlement field: fulfilment id | discharge instant | flag instant | actor reference — what [Discharge] and [Flag] write and nothing else does.
+Term settlement field: what [Discharge] and [Flag] write and nothing else does.
 
 ## When something happens
 
@@ -583,13 +584,13 @@ External check 1: An auditor MUST read whether a fulfilment id names a real reco
 
 Term actors: the atom; the host; the deployment; a composing pattern; a caller; a guard; an auditor; the database; an owed record; a write; an action; a call; a string input; an opaque reference; an override; a bound; a sweep.
 
-Term records: owed record — the record that one write is owed, carrying owing pattern, owed id, cause id, recording instant, due-by instant and status and, once settled, fulfilment id and discharge instant, or flag instant and actor reference, or all four where a flagged owed record is discharged.
+Term records: owed record — the record that one write is owed.
 
 Term record verbs: allocate, reuse, identify, interpret, stand, carry, offer, remove, supply, override, exceed, record, stamp, answer, accept, read, write, order, change, share, refuse, leave, fall, find, make, confirm, run, decide, retain, attest, compose, compare, trim, normalize, case-fold, call, own.
 
-Term value sets: status = open | flagged | discharged. listed status = open | flagged | discharged. settlement field = fulfilment id | discharge instant | flag instant | actor reference.
+Term value sets: status = open | flagged | discharged; listed status = open | flagged | discharged; settlement field = fulfilment id | discharge instant | flag instant | actor reference.
 
-Term bounds: id cap (the longest id the atom accepts); pattern name cap (the longest owing pattern the atom accepts); window cap (the longest due-by window the atom accepts); zero (the floor a due-by window must exceed).
+Term bounds: id cap, pattern name cap, window cap, zero.
 
 Term cadences: empty.
 

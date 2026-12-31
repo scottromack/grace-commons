@@ -98,6 +98,7 @@ State 14: The atom MUST NOT normalize a recording instant's time zone.
 The record this atom defines: one measurement about one subject, carrying its [Observation Id], [Subject Reference], [Recording Actor], [Observation Type], [Value], [Unit], [Recording Instant] and [State], and the transition metadata a chain action writes. A correction is a new Observation, never an edit. [Record] is undone by [Retract]; [Amend] leaves the original kept (Invariant 2.2) and its successor is withdrawn by [Retract]; [Retract] is final (State 2, Invariant 6.1), and no action removes a record (State 5, Invariant 7.1), so no undo is owed beyond these (Execution Contract Undo 4).
 
 Kind: Type
+Projection: observation
 
 #### Observation Id
 
@@ -771,13 +772,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the deployment; a composing pattern; a business caller; a caller; a guard; an auditor; a regulator; an observer; a subject; an investigator; the database; an observation; a successor observation; an original; an amended observation; a retracted observation; a chain action; a content-checking action; a writing action; a refused action; an action; a query; a filter; a state filter; a range filter; an amendment chain; a string input; an opaque reference.
 
-Term records: observation — one recorded measurement, carrying observation id, subject reference, recording actor, observation type, value, unit, recording instant and a state, plus the transition metadata a chain action writes.
+Term records: observation — one recorded measurement.
 
 Term record verbs: identify, allocate, change, carry, stand, answer, record, set, take, stamp, leave, own, match, equal, normalize, interpret, confirm, admit, offer, detect, route, share, precede, follow, exceed, raise, compare, trim, case-fold, refuse, write, read, find, bound, decide, declare, compose, wire, supply, remove, order, sort, name, bind, derive, map, define, apply, return, store, fail, accept, rest, capture.
 
 Term value sets: state = recorded | amended | retracted.
 
-Term bounds: clock allowance (the margin a deployment declares between a caller's clock and the seam's); value constraint (the bound a deployment declares per observation type); string cap (the bound on a string input's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: clock allowance, value constraint, string cap.
 
 Term cadences: empty.
 

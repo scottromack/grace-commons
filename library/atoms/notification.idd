@@ -75,11 +75,11 @@ State 11: The atom MUST NOT hold a transport.
 State 12: The atom MUST NOT hold a retry.
 ```
 
-Term status: pending | delivered | failed | expired — the [Status] field's four values: awaiting an outcome, reached, ended as failed, or ended as expired.
+Term status: the [Status] field's four values: awaiting an outcome, reached, ended as failed, or ended as expired.
 
 Term terminal: delivered | failed | expired — a status that ends a notification.
 
-Term terminal stamp: delivery instant | failure instant | lapse instant — the one stamp a terminal status carries.
+Term terminal stamp: the one stamp a terminal status carries.
 
 Term creation instant: the instant the notification was recorded — a [Creation Instant].
 
@@ -88,6 +88,7 @@ Term notification set: the notifications the database holds.
 #### Notification Record
 
 Kind: Type
+Projection: notification
 
 #### Notification Id
 
@@ -651,13 +652,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the deployment; a composing pattern (also: a pattern); a business caller; a caller; a recipient; an auditor; the database; a notification; a status.
 
-Term records: notification — one delivery record, carrying notification id, recipient reference, payload, creation instant, status and, once it ends, one terminal stamp.
+Term records: notification — one delivery record.
 
 Term record verbs: identify, allocate, supply, reuse, carry, compare, trim, normalize, case-fold, read, stand, stamp, offer, delete, hold, record, answer, accept, leave, refuse, order, write, change, move, set, share, shrink, keep, own, evaluate, choose, retry, create, deliver, validate, deduplicate, purge, gate, expire, enumerate, call, compose, guard, declare, find, reconstruct, raise, require, precede.
 
-Term value sets: status = pending | delivered | failed | expired. terminal stamp = delivery instant | failure instant | lapse instant. action rejection = not-known | not-pending | storage-failure. Create rejection = invalid-request.
+Term value sets: status = pending | delivered | failed | expired; terminal stamp = delivery instant | failure instant | lapse instant; action rejection = not-known | not-pending | storage-failure. Create rejection = invalid-request.
 
-Term bounds: string cap (the bound on the recipient reference's length, measured in Unicode code points, 256 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty — a delivery window is the composing pattern's (Operation 14b).
 
