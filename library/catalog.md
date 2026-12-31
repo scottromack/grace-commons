@@ -18,11 +18,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints actor id, attestation id. Offers key actor id; key attestation id.
 
-**[Approval Step](./atoms/approval-step.idd)** (951 lines). Approval Step records a single authorization gate.
+**[Approval Step](./atoms/approval-step.idd)** *(also known as an approval gate, a sign-off, an authorization step, a review gate)* (951 lines). Approval Step records a single authorization gate.
 
 - Mints step id. Needs key actor id. Offers key step id.
 
-**[Assignment](./atoms/assignment.idd)** (760 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
+**[Assignment](./atoms/assignment.idd)** *(also known as a work assignment, a responsibility binding, a task owner, an owner of record)* (760 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
 
 - Mints assignment id. Needs key item; key actor id; journal assignment events. Offers key assignment id.
 
@@ -166,7 +166,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints notification id. Needs key party. Offers key notification id.
 
-**[Observation](./atoms/observation.idd)** (909 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
+**[Observation](./atoms/observation.idd)** *(also known as a reading, a charted measurement, a result record)* (909 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
@@ -210,7 +210,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints chain id. Needs key actor id. Offers key chain id.
 
-**[Provisional Commitment](./atoms/provisional-commitment.idd)** (806 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
+**[Provisional Commitment](./atoms/provisional-commitment.idd)** *(also known as a hold, a reservation, a tentative reservation, a two-phase reservation)* (806 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
 
 - Mints commitment id. Needs key actor id; journal commitment events. Offers key commitment id.
 
@@ -254,11 +254,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock opaque; journal log record; seal.
 
-**[Selective Disclosure](./atoms/selective-disclosure.idd)** (675 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
+**[Selective Disclosure](./atoms/selective-disclosure.idd)** *(also known as a disclosure log, an accounting of disclosures, a data-sharing register)* (675 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
 
 - Mints disclosure id. Offers key disclosure id.
 
-**[Session](./atoms/session.idd)** (970 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
+**[Session](./atoms/session.idd)** *(also known as a login session, an authenticated session, an access token, a session ticket)* (970 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
@@ -274,7 +274,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[State Machine](./atoms/state-machine.idd)** (1017 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
+**[State Machine](./atoms/state-machine.idd)** *(also known as a workflow instance, a process instance, a declared finite state machine)* (1017 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
 
 - Mints workflow id. Needs key actor id; journal workflow events. Offers key workflow id.
 
