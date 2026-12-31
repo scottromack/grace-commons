@@ -278,7 +278,71 @@ def result_row(d: dict, r: dict, toks: list[str], back: str | None) -> dict:
     return row
 
 
-def lines_pass(page_text: str, out: Path) -> dict:
+def compile_pre(lx: Lexicon, out: Path) -> Path:
+    """GraceTypedPre: the words and what the lines and entries of no action made constants."""
+    fun = "  fun\n" + "\n".join(lx.abs) + "\n" if lx.abs else ""
+    lin = "  lin\n" + "\n".join(lx.lin) + "\n" if lx.lin else ""
+    (out / "GraceTypedPre.gf").write_text("abstract GraceTypedPre = GraceTypedWords ** {\n" + fun + "}\n", encoding="utf-8")
+    (out / "GraceTypedPreEng.gf").write_text(
+        "concrete GraceTypedPreEng of GraceTypedPre = GraceTypedWordsEng ** {\n" + lin + "}\n", encoding="utf-8")
+    return compile_pgf(out, "GraceTypedPreEng.gf", [])
+
+
+def shared_fields(lx: Lexicon) -> dict[tuple, list[str]]:
+    """The fields two records or more carry under the same words, by the words: the constants of each."""
+    by_words: dict[tuple, list[str]] = {}
+    for fc, (rc, rw, fw) in lx.fld_info.items():
+        by_words.setdefault(tuple(fw), []).append(fc)
+    return {fw: fcs for fw, fcs in by_words.items() if len({lx.fld_info[f][0] for f in fcs}) > 1}
+
+
+def read_identities(lx: Lexicon, out: Path, texts: list[tuple[int, str]]) -> None:
+    """One rule of reading (the council's assets/design/spec-first/declarations.md, *What the first three pages showed*, 1):
+    where two records carry a field of the same words, a name alone is the field of the record that an Identity line
+    identifies by it alone (`The atom MUST identify a quorum by the quorum's quorum id.`), and the other record holds it as
+    a reference, said with its owner and nowhere else. An Identity line is read as a tree like any rule; a record identified
+    by several fields (`quorum id AND member`) has no tree there, so it identifies by none of them. Where no Identity line
+    decides, both stand, and the phrase has two trees. An id that identifies two records alone is a problem, named, and
+    decides for neither. `texts` are the page's Identity rules, each with its line number."""
+    shared = shared_fields(lx)
+    if not shared:
+        return
+    rec_words = {rc: rw for rc, rw, _ in lx.fld_info.values()}
+    alone: dict[tuple, dict[str, int]] = {}                  # field words -> record constant -> the Identity line's number
+    if texts:
+        items = []
+        for i, (no, text) in enumerate(texts):
+            items.append((f"I{i}", grammar.tokenize(prepare(text)[0][0][1])))
+        for lab, p in parse_many(compile_pre(lx, out), items, "Rule", "GraceTypedPreEng").items():
+            if len(p["trees"]) != 1:
+                continue
+            stack = [read_tree(p["trees"][0])]
+            while stack:
+                n = stack.pop()
+                stack += n.args
+                if n.name == "BIdentify":
+                    rc, fc = n.args[1].name, n.args[2].name
+                    alone.setdefault(tuple(lx.fld_info[fc][2]), {}).setdefault(rc, texts[int(lab[1:])][0])
+    for fw, fcs in shared.items():
+        words, holders = " ".join(fw), alone.get(fw, {})
+        if len(holders) == 1:
+            owner = next(iter(holders))
+            for fc in fcs:
+                rc = lx.fld_info[fc][0]
+                if rc != owner:
+                    lx.lin = [l.replace(" = mkFld ", " = mkRefFld ", 1) if l.startswith(f"    {fc} = mkFld ") else l for l in lx.lin]
+                    lx.references.append({"field": words, "record": " ".join(rec_words[rc]),
+                                          "identified by it alone": " ".join(rec_words[owner]), "line": holders[owner]})
+            continue
+        if holders:
+            lx.problems.append(f"`{words}` identifies {len(holders)} records alone ("
+                               + ", ".join(f"{' '.join(rec_words[r])}, line {n}" for r, n in holders.items())
+                               + "), so it is read as the field of neither")
+        lx.shared.append({"field": words, "records": [" ".join(rec_words[lx.fld_info[f][0]]) for f in fcs],
+                          "why": "it identifies more than one record alone" if holders else "no Identity line identifies a record by it alone"})
+
+
+def lines_pass(page_text: str, out: Path, identities: list[tuple[int, str]] = ()) -> dict:
     """The page's lines as trees. A line of a fixed form that stands alone (a need, an offer, a Vocabulary list) is a
     `Line`; an entry is one `Entry` (its heading and the lines of its form, or an action's heading and signature).
     Two parses: the lines and the entries that are no action's, from which the page's records, fields and members
@@ -315,13 +379,9 @@ def lines_pass(page_text: str, out: Path) -> dict:
                  "entries": [(e, read_tree(tree1[f"E{e}"])) for e in by_entry if f"E{e}" in tree1]}
     pre_lexicon(lx, pre_trees, by_entry, word_of)
     # the second parse: the actions' entries, against the words and what the first made constants
+    read_identities(lx, out, list(identities))
     if any(is_op.values()):
-        fun = "  fun\n" + "\n".join(lx.abs) + "\n" if lx.abs else ""
-        lin = "  lin\n" + "\n".join(lx.lin) + "\n" if lx.lin else ""
-        (out / "GraceTypedPre.gf").write_text("abstract GraceTypedPre = GraceTypedWords ** {\n" + fun + "}\n", encoding="utf-8")
-        (out / "GraceTypedPreEng.gf").write_text(
-            "concrete GraceTypedPreEng of GraceTypedPre = GraceTypedWordsEng ** {\n" + lin + "}\n", encoding="utf-8")
-        pgf2 = compile_pgf(out, "GraceTypedPreEng.gf", [])
+        pgf2 = compile_pre(lx, out)
         res2 = parse_many(pgf2, [(f"E{e}", etoks[e]) for e in by_entry if is_op[e]], "Entry", "GraceTypedPreEng")
         res.update(res2)
         tree2 = {k: v["trees"][0] for k, v in res2.items() if len(v["trees"]) == 1}
@@ -379,6 +439,8 @@ class Lexicon:
         self.fields: dict[tuple, tuple] = {}                 # a field's words -> (record constant, record words, field constant)
         self.fld_info: dict[str, tuple] = {}                 # a field constant -> (record constant, record words, field words)
         self.mem_word: dict[str, str] = {}                   # a member constant -> the member's word
+        self.references: list[dict] = []                     # a field a record holds as a reference to the record an Identity line identifies by it
+        self.shared: list[dict] = []                         # fields of the same words in two records that no Identity line decides: both trees stand
 
     def add(self, name: str, typ: str, lin: str, line: int) -> str:
         """A constant is named by its place on the page (`act_2`: the page's second action; see PLACE), never by its
@@ -623,7 +685,7 @@ def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng") -> list[dic
             meta[lab] = (r, who, sent, cite, len(parts))
     res = parse_many(pgf, items, "Rule", lang)
     one = {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1}
-    back = linearize_many(pgf, lang, one)
+    back = linearize_all(pgf, lang, one)
     rows = []
     for r in rules:
         sub = []
@@ -639,7 +701,10 @@ def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng") -> list[dic
                 t = read_tree(p["trees"][0])
                 row["tree"] = p["trees"][0]
                 row["place"] = t.name
-                row["prints back"] = grammar.tokenize(back.get(lab, "")) == toks
+                said = back.get(lab, [])
+                row["prints back"] = any(grammar.tokenize(b) == toks for b in said)
+                # an older spelling: the tree prints back to the sentence, though not in the form's first spelling
+                row["older spelling"] = row["prints back"] and grammar.tokenize(said[0]) != toks
                 row["uses"] = [c for c in constructors(t) if c in ("RBare", "RCarried")]
             sub.append(row)
         rows.append({"label": r["label"], "family": r.get("family"), "text": r["text"], "line": r.get("line"),
@@ -657,7 +722,9 @@ def typed(page: Path, keep: Path | None = None) -> dict:
     keep.mkdir(parents=True, exist_ok=True)
     text = page.read_text(encoding="utf-8")
     doc = ir.parse(page, ROOT)
-    lp = lines_pass(text, keep)
+    identities = [(r.get("line") or 0, r["text"]) for r in doc["rules"]
+                  if r.get("family") == "Identity" and r["text"].lstrip().startswith("The atom MUST identify")]
+    lp = lines_pass(text, keep, identities)
     decided: list[str] = []          # what typed.py decides beside carrying trees: empty, since an entry and a signature are trees
     lx = lp["lx"]
     pgf = write_lexicon(lx, keep)
@@ -694,7 +761,7 @@ def typed(page: Path, keep: Path | None = None) -> dict:
                                         for r in lp["rows"] if r.get("older spelling")}),
                   "paragraph ahead of Kind": sum(1 for r in lp["rows"] if r["form"] == "heading" and r.get("paragraph")),
                   "failed": [r for r in lp["rows"] if r["trees"] != 1 or not r.get("prints back")]},
-        "lexicon": {"constants": len(lx.abs), "problems": lx.problems, "refusal order": lx.refusal_order,
+        "lexicon": {"constants": len(lx.abs), "problems": lx.problems, "references": lx.references, "shared": lx.shared, "refusal order": lx.refusal_order,
                     "answer arms": lx.answer_arms, "cited": lx.cited},
         "words": lp["word_of"],                 # a word's constant (w_make) -> the page's own text (make), what a term carries
         "refusal rules out of order": order,

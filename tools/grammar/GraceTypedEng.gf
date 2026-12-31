@@ -2,6 +2,9 @@
 -- (tools/grammar/grammar.py's tokenizer reads both sides). The page's own names are not here: they are
 -- the constants of GraceTypedLex, written from the page's declarations by tools/grammar/typed.py.
 concrete GraceTypedEng of GraceTyped = {
+  param
+    Alone = Said | NotSaid ;      -- whether a field may be said with no record beside it (see mkRefFld)
+
   lincat
     Wd, Gw, Nm = Str ;
     [Wd], [Gw], [Nm] = Str ;
@@ -10,7 +13,7 @@ concrete GraceTypedEng of GraceTyped = {
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
     Act, Rec, Actor, Bnd = Str ;
-    Fld = { sg : Str ; pl : Str ; sn : Str } ;
+    Fld = { sg : Str ; pl : Str ; sn : Str ; alone : Alone } ;
     Inp, Rfs, Pay, Mode, Ref, Val, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
     Hv, FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
     Gi, [Gi], Gp, [Gp], Gd, [Gd], Mb, [Mb], Ps, Pw, Pp, Qp, [Qp], Qs, Bd, Bq, [Bq], Nc, [Nc], Ci, [Ci] = Str ;
@@ -19,7 +22,12 @@ concrete GraceTypedEng of GraceTyped = {
   oper
     -- a field's two numbers: the plural is the last word with an s ("whose names differ"), and it is said here once
     -- sn is the same field said as a signature's input is (list_id)
-    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake } ;
+    -- A field may be said with no record beside it (a signature's answer, a rule that takes, allocates or reuses one) only where it
+    -- is the field of the record that an Identity line identifies by it alone. A record that holds it as a reference says it
+    -- with its owner and nowhere else (mkRefFld), so the phrase that says it bare has no tree for that field and one for the other's.
+    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said } ;
+    mkRefFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid } ;
+    bareOnly : { sg : Str ; pl : Str ; sn : Str ; alone : Alone } -> Str -> Str = \f, s -> case f.alone of { Said => s ; NotSaid => variants {} } ;
     -- a stored field said with its owner, and the list of the fields an answer carries
     owned : Str -> Str -> Str = \r, f -> "the" ++ r ++ "'s" ++ f ;
     and2 : Str -> Str -> Str = \x, y -> x ++ "AND" ++ y ;
@@ -75,7 +83,7 @@ concrete GraceTypedEng of GraceTyped = {
     MkSnakeOpt ws = "optional" ++ ws ;
     SigAnswers as = "answers" ++ as ;
     ArmMem m = m ;
-    ArmFld r f = variants { f.sn ; f.sg } ;           -- list_id, and the older spelling: list id
+    ArmFld r f = bareOnly f (variants { f.sn ; f.sg }) ;           -- list_id, and the older spelling: list id
     ArmCall m r fl = m ++ "(" ++ fl ++ ")" ;
     FlOf r f = variants { f.sn ; f.sg } ;             -- user_name, and the older spelling: user name
     BaseFlE r a b = a ++ "," ++ b ;
@@ -206,12 +214,12 @@ concrete GraceTypedEng of GraceTyped = {
     RNoWriteIf a m c = "IF" ++ c ++ "THEN" ++ a ++ "MUST" ++ "NOT" ++ "write" ;
     HostGave r f = "the" ++ f.sg ++ "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
 
-    BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ "a" ++ r ++ "by" ++ owned r f.sg ;
+    BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ "a" ++ r ++ "by" ++ variants { owned r f.sg ; "the" ++ f.sg } ;    -- the record's own field, or the field with no owner said
     BCarry r fa = "EVERY" ++ r ++ "MUST" ++ "carry" ++ fa ;
-    BNoTake a r f ac = a ++ "MUST" ++ "NOT" ++ "take" ++ "a" ++ f.sg ++ "from" ++ ac ;
+    BNoTake a r f ac = bareOnly f (a ++ "MUST" ++ "NOT" ++ "take" ++ "a" ++ f.sg ++ "from" ++ ac) ;
 
-    HAllocate ac r f a = ac ++ "MUST" ++ "allocate" ++ "the" ++ f.sg ++ "for" ++ a ++ "at" ++ "the" ++ "atom" ++ "'s" ++ "seam" ;
-    HNoReuse ac r f = ac ++ "MUST" ++ "NOT" ++ "reuse" ++ "a" ++ f.sg ;
+    HAllocate ac r f a = bareOnly f (ac ++ "MUST" ++ "allocate" ++ "the" ++ f.sg ++ "for" ++ a ++ "at" ++ "the" ++ "atom" ++ "'s" ++ "seam") ;
+    HNoReuse ac r f = bareOnly f (ac ++ "MUST" ++ "NOT" ++ "reuse" ++ "a" ++ f.sg) ;
 
     DNameOne r f = "a" ++ f.sg ++ "MUST" ++ "NOT" ++ "name" ++ "two" ++ r ++ "records" ;
     DNoRevive r f = "a" ++ f.sg ++ "a" ++ "deleted" ++ r ++ "carried" ++ "MUST" ++ "NOT" ++ "name" ++ "a" ++ r ++ "again" ;
