@@ -2,7 +2,7 @@
    points arm-missing and member-undeclared. Written by hand, once. *)
 From Stdlib Require Import micromega.Lia Sorting.Sorted.
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading writes iface writes_link lits judge_inputs theorems answered_core.
+Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading writes iface writes_link lits judge_inputs theorems wf_link answered_core.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 Definition rule_ans (ru : Rule) : option (string * string) :=
@@ -510,4 +510,105 @@ Proof.
   unfold hydra.core.lib.logic.ifElse in H2. destruct (hydra.core.lib.lists.foldl _ _ _) eqn:E; [|discriminate H2].
   change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b in E. unfold hydra.core.lib.lists.map in E. rewrite any_b_map in E.
   apply existsb_exists in E. destruct E as [b [Hb He]]. rewrite eqStr_spec in He. apply String.eqb_eq in He. subst b. exact Hb.
+Qed.
+
+Lemma nameCmps_alone : forall c, nameCmps c = alone_cmps c.
+Proof.
+  intros c. destruct c as [m|x|x|x|x]; try reflexivity.
+Qed.
+
+Lemma cmpBad_named : forall cx n m, names_answer_m false n m = true -> cmpBad cx m = false.
+Proof.
+  intros cx n [x] H. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | |] eqn:Ev; try discriminate.
+  destruct (cmpOfArgs_op x) eqn:Eo; destruct (cmpOfArgs_val2 x) eqn:Ev2; simpl in H; try (rewrite andb_false_r in H; discriminate); try (destruct (String.eqb (refName r) n); discriminate).
+  unfold cmpBad. rewrite Ev, Ev2. reflexivity.
+Qed.
+
+Lemma named_shape : forall n m, names_answer_m false n m = true -> exists x r s, m = Cmp_CmpOf x /\ cmpOfArgs_val x = Val_VRef r /\ refName r = n /\ cmpOfArgs_val2 x = Val_VBound s.
+Proof.
+  intros n [x] H. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | |] eqn:Ev; try discriminate.
+  destruct (cmpOfArgs_op x) eqn:Eo; destruct (cmpOfArgs_val2 x) eqn:Ev2; simpl in H; try (rewrite andb_false_r in H; discriminate); try (destruct (String.eqb (refName r) n); discriminate).
+  apply andb_prop in H. destruct H as [H _]. apply String.eqb_eq in H. exists x, r, s. auto.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ a call no refusal refuses has no input over its cap *)
+Section NotBad.
+Variable cx : Ctx.
+Variable sp : Spec.
+Hypothesis Hwf : WfRefusals cx.
+Hypothesis Hnone : refusalOf cx = None.
+Hypothesis Hc : contractRefuses cx = false.
+Hypothesis Hd : ctx_decls cx = declsOf sp.
+Hypothesis Hbound : forall m x w c, In c (refusal_conds cx) -> In m (alone_cmps c) -> m = Cmp_CmpOf x -> cmpOfArgs_val2 x = Val_VBound w -> In w (decls_bounds (ctx_decls cx)).
+
+(* a rule that names an answer for the input over its cap, and the cap named holds of it, would have refused the call *)
+Lemma named_cap_fires : forall n t c m, inputOf cx n = Some (Input_Text t) -> In c (refusal_conds cx) -> In m (alone_cmps c) -> names_answer_m false n m = true ->
+  exceeds_named_bound cx m t = true -> False.
+Proof.
+  intros n t c m Hin Hcc Hm Hn He. pose proof (cmp_says_cap_holds cx n t m Hin Hn) as Hh. rewrite He in Hh.
+  destruct (refusal_conds_in cx c Hcc) as [x [Hx [Ha Hcd]]]. subst c.
+  pose proof (alone_held cx _ m Hm Hh (cmpBad_named cx n m Hn)) as Hheld. exact (held_refuses cx x Hwf Hx Ha Hheld Hnone).
+Qed.
+
+Lemma not_bad : forall n i, inputOf cx n = Some i -> inputBad cx n i = false.
+Proof.
+  intros n i Hin. pose proof (refuses_of_contract cx n i Hc Hin) as Hr. rewrite (inputBad_eq cx n i Hin). destruct i as [t|u]; [|discriminate Hr].
+  unfold bad_input_m. unfold refuses_input_m in Hr. apply orb_false_iff in Hr. destruct Hr as [Hr _]. apply orb_false_iff in Hr. destruct Hr as [Hmal Hcap].
+  rewrite Hmal. simpl. unfold over_cap_m. apply orb_false_iff. split.
+  - destruct (page_cap_exceeded cx t) eqn:Ep; [exfalso|reflexivity].
+    simpl in Hcap. apply negb_false_iff in Hcap. unfold answer_named in Hcap. apply existsb_exists in Hcap. destruct Hcap as [c [Hcc Hex]].
+    apply existsb_exists in Hex. destruct Hex as [m [Hm Hn]]. destruct (named_shape n m Hn) as [x [r [s [Em [Ev [Er Ev2]]]]]]. subst m.
+    unfold page_cap_exceeded in Ep. apply andb_prop in Ep. destruct Ep as [Ep1 Ep2].
+    destruct (List.hd_error (host_bounds (ctx_host cx))) as [cap|] eqn:Eh; [|discriminate Ep2].
+    assert (H1 : oneBound cx = true).
+    { apply Nat.eqb_eq in Ep1. unfold oneBound, eqZ, isZero, hydra.core.lib.math.sub, hydra.core.lib.math.div, hydra.core.lib.optionals.isNone, hydra.core.lib.lists.length. rewrite Ep1. reflexivity. }
+    pose proof (Hbound _ x s c Hcc Hm eq_refl Ev2) as Hdecl.
+    pose proof (bound_operand cx cap s H1 Hdecl Eh (spec_lines sp) (eq_trans (f_equal decls_bounds Hd) (eq_refl : decls_bounds (declsOf sp) = boundsOf (spec_lines sp)))) as Hop.
+    refine (named_cap_fires n t c (Cmp_CmpOf x) Hin Hcc Hm Hn _). unfold exceeds_named_bound. rewrite Ev2. rewrite Hop. exact Ep2.
+  - destruct (existsb _ (refusal_conds cx)) eqn:E; [exfalso|reflexivity].
+    apply existsb_exists in E. destruct E as [c [Hcc Hex]]. apply existsb_exists in Hex. destruct Hex as [m [Hm Hb]]. apply andb_prop in Hb. destruct Hb as [Hn He].
+    exact (named_cap_fires n t c m Hin Hcc Hm Hn He).
+Qed.
+End NotBad.
+
+Lemma existsFor_name : forall cx r ref ref', refName ref = refName ref' -> existsFor cx r ref = existsFor cx r ref'.
+Proof. intros cx r ref ref' H. unfold existsFor, refOperand. rewrite H. reflexivity. Qed.
+
+Lemma addressed_of_exists : forall sp h st c cx r ref, read_call sp h st c = Some cx ->
+  refName ref = keyOf (ctx_decls cx) (actDecl_name (ctx_act cx)) r -> existsFor cx r ref = true -> addressed cx r <> None.
+Proof.
+  intros sp h st c cx r ref Hr Hn He Ha. pose proof (names_one_ex sp h st c cx r Hr) as E.
+  rewrite <- (existsFor_name cx r ref (Ref_RBare (keyOf (ctx_decls cx) (actDecl_name (ctx_act cx)) r))) in E by (simpl; exact Hn).
+  rewrite He in E. unfold names_one in E. rewrite Ha in E. discriminate.
+Qed.
+
+Lemma hbound_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
+  forall m x w c0, In c0 (refusal_conds cx) -> In m (alone_cmps c0) -> m = Cmp_CmpOf x -> cmpOfArgs_val2 x = Val_VBound w -> In w (decls_bounds (ctx_decls cx)).
+Proof.
+  intros sp h st c cx Hc Hr m x w c0 Hcc Hm Em Ev. pose proof (ca_of_check sp h st c cx Hc Hr) as CA.
+  destruct (refusal_conds_in cx c0 Hcc) as [x' [Hx' [Ha Hcd]]]. subst c0.
+  assert (Hp : boundNamePoints (ctx_decls cx) (actDecl_name (ctx_act cx)) (infosOf (ctx_decls cx) (ctx_rules cx)) = []).
+  { eapply nil_sub; [exact CA|]. intros z Hz. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
+  destruct (ixs_of_in (ctx_rules cx) (Rule_PRun (Run_RRefuse x')) 1 Hx') as [n Hn]. pose proof (infos_in (ctx_decls cx) (ctx_rules cx) n (Run_RRefuse x') Hn) as Hgi.
+  apply on_action_eq in Ha.
+  refine (bound_check _ _ _ _ x w Hp Hgi _ eq_refl _ Ev).
+  - simpl. exact Ha.
+  - simpl. rewrite nameCmps_alone. subst m. exact Hm.
+Qed.
+
+Lemma guard_stands : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> refusalOf cx = None -> contractRefuses cx = false ->
+  forall x r ref, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true -> rRefuseArgs_cond x = Cond_CNoExists (Build_CNoExistsArgs r ref) ->
+  refName ref = keyOf (ctx_decls cx) (actDecl_name (ctx_act cx)) r -> addressed cx r <> None.
+Proof.
+  intros sp h st c cx Hc Hr Hn Hcr x r ref Hx Ha Hcd Hk.
+  pose proof (wf_of_check sp Hc h st c cx Hr) as [Hwf _].
+  destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru [Hf _]]].
+  destruct (existsFor cx r ref) eqn:Ee; [exact (addressed_of_exists sp h st c cx r ref Hr Hk Ee)|]. exfalso.
+  assert (Hheld : condHeld cx (rRefuseArgs_cond x) = true).
+  { rewrite Hcd. unfold condHeld. unfold hydra.core.lib.logic.and, hydra.core.lib.logic.not.
+    assert (Hh : condHolds cx (Cond_CNoExists (Build_CNoExistsArgs r ref)) = true) by (unfold condHolds; simpl; unfold hydra.core.lib.logic.not; rewrite Ee; reflexivity).
+    rewrite Hh. simpl. unfold condBad. simpl. unfold refBad. unfold hydra.core.lib.optionals.match_.
+    destruct (inputOf cx (refName ref)) as [i|] eqn:Ei; [|reflexivity].
+    rewrite (not_bad cx sp Hwf Hn Hcr Hd (hbound_of_check sp h st c cx Hc Hr) _ _ Ei). reflexivity. }
+  exact (held_refuses cx x Hwf Hx Ha Hheld Hn).
 Qed.
