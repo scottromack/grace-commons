@@ -10,10 +10,16 @@ printed to Rocq and to TypeScript`, step 3).
      rule's condition holds, and `invalid-request` holds, at its own place on the line, also where the contract refuses (Execution
      Contract Input 3, Input 8, Input 10: Refusal 1). A refusal a rule gives on the record the call names (no record EXISTS for an
      input, or a field of it is read) is not decided where the input that names that record is no string, is malformed or is over
-     its cap (Refusal 2): where that input is blank it is;
+     its cap (Refusal 2): where that input is blank it is. Of a rule with OR only the sides decided on that record are put aside, and a
+     side that reads the inputs alone still holds the rule. A comparison under AND names no answer for a blank or an over-long input
+     (Input 8, Input 10), so the contract refuses that input where no other rule says it;
   2. every effect rule of the action whose condition holds, one write for each record: a record that rules replace two fields of is
      put once, with each field replaced, every value and condition read from the record as the call found it;
-  3. the answer rule whose condition holds.
+  3. the answer rule whose condition holds. An answer that carries a field the record does not have is no answer: the call has no outcome
+     (`unreadable`), as a call that names no action does.
+
+A call has the inputs its action's signature has: an input the call does not carry is an input that is no string (Execution Contract Input 3),
+and one the signature does not have is no input of the action.
 
 The interpreter is handed the spec's own term and nothing else. It holds no table of frames and no table of names:
 a constant of the tree is the place of a declaration (`act_2`: the second action entry; `inp_2_1`: its first input; `rfs_2_3`;
@@ -420,6 +426,14 @@ def run_defs() -> list[dict]:
                      ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "cmp", V("x"))),
                                                        prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), V("m"))])), tget("COrArgs", "disj", V("x")))))],
                        default=lst()), "the comparisons a condition is made of"))
+    # the comparisons of a condition that name an answer: the one a rule is, and each side of an OR (where it holds the rule does); a comparison
+    # under AND names nothing, for the rule holds only where a second thing does too (Input 8, Input 10)
+    out.append(F("nameCmps", [("c", TT("Cond"))], L(TT("Cmp")),
+                 tcases("Cond", V("c"), [
+                     ("CCmp", "m", TT("Cmp"), lst(V("m"))),
+                     ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "cmp", V("x"))),
+                                                       prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), V("m"))])), tget("COrArgs", "disj", V("x")))))],
+                       default=lst()), "the comparisons a condition names an answer by: the one comparison of a rule, each side of an OR; none under AND"))
     # does a comparison say of the input `n`: (blank) it equals blank, (cap) it exceeds a bound
     out.append(F("cmpSays", [("c", TT("Cmp")), ("n", S), ("blank", B)], B,
                  tcases("Cmp", V("c"), [("CmpOf", "x", TT("CmpOfArgs"),
@@ -432,7 +446,7 @@ def run_defs() -> list[dict]:
                  "a comparison says of the input `n` that it equals blank (blank), or that it exceeds a bound"))
     out.append(F("named", [("cx", TY("Ctx")), ("n", S), ("blank", B)], B,
                  any_of(prim("lists.map", lam("c", TT("Cmp"), call("cmpSays", V("c"), V("n"), V("blank"))),
-                             prim("lists.bind", call("refusalRules", cx), lam("x", TT("RRefuseArgs"), call("condCmps", tget("RRefuseArgs", "cond", V("x"))))))),
+                             prim("lists.bind", call("refusalRules", cx), lam("x", TT("RRefuseArgs"), call("nameCmps", tget("RRefuseArgs", "cond", V("x"))))))),
                  "a refusal rule of the action names an answer for the input `n` blank (blank), or over its bound (Input 8, Input 10)"))
     # the contract's refusals
     nm = lambda: prim("strings.concat", lst(lit("inp_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("k"))))
@@ -465,7 +479,7 @@ def run2_defs() -> list[dict]:
                  or_(and_(call("oneBound", cx), match(prim("lists.head", get("Host", "bounds", host())), FALSE, "cap", I32,
                                                        call("gtZ", app(get("Host", "length", host()), V("t")), V("cap")))),
                      any_of(prim("lists.map", lam("c", TT("Cmp"), and_(call("cmpSays", V("c"), V("n"), FALSE), call("cmpHolds", cx, V("c")))),
-                                 prim("lists.bind", call("refusalRules", cx), lam("x", TT("RRefuseArgs"), call("condCmps", tget("RRefuseArgs", "cond", V("x")))))))),
+                                 prim("lists.bind", call("refusalRules", cx), lam("x", TT("RRefuseArgs"), call("nameCmps", tget("RRefuseArgs", "cond", V("x")))))))),
                  "a text is over the cap of the input n: over the page's one bound, or a refusal rule of the action says the input exceeds a bound and does"))
     out.append(F("inputBad", [("cx", TY("Ctx")), ("n", S), ("i", TY("Input"))], B,
                  cases(f"{NS}.Input", V("i"), [("notText", "u", UNIT, TRUE),
@@ -485,20 +499,31 @@ def run2_defs() -> list[dict]:
                        match(nth(inputs(), V("k")), FALSE, "i", TY("Input"), call("inputBad", cx, inp_name(V("k")), V("i")))),
                  "the input that names the record r by its key is bad: no string, malformed or over its cap"))
     val_bad = lambda v: tcases("Val", v, [("VStored", "x", TT("VStoredArgs"), call("keyBad", cx, tget("VStoredArgs", "r", V("x"))))], default=FALSE)
+    out.append(F("cmpBad", [("cx", TY("Ctx")), ("m", TT("Cmp"))], B,
+                 tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), or_(val_bad(tget("CmpOfArgs", "val", V("x"))), val_bad(tget("CmpOfArgs", "val2", V("x")))))]),
+                 "a comparison reads a field of the record the call names, by an input that is bad"))
     out.append(F("condBad", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
-                 or_(any_of(prim("lists.map", lam("m", TT("Cmp"), tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"),
-                                                                                         or_(val_bad(tget("CmpOfArgs", "val", V("x"))), val_bad(tget("CmpOfArgs", "val2", V("x")))))])),
-                                 call("condCmps", V("c")))),
+                 or_(any_of(prim("lists.map", lam("m", TT("Cmp"), call("cmpBad", cx, V("m"))), call("condCmps", V("c")))),
                      tcases("Cond", V("c"), [("CExists", "x", TT("CExistsArgs"), call("refBad", cx, tget("CExistsArgs", "ref", V("x")))),
                                              ("CNoExists", "x", TT("CNoExistsArgs"), call("refBad", cx, tget("CNoExistsArgs", "ref", V("x"))))], default=FALSE)),
                  "a condition is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)"))
+    # a condition holds and is decided: a side of an OR that is decided on the record by a bad input is put aside, and the others still count (Refusal 2)
+    out.append(F("condHeld", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
+                 tcases("Cond", V("c"), [
+                     ("COr", "x", TT("COrArgs"),
+                      or_(and_(call("cmpHolds", cx, tget("COrArgs", "cmp", V("x"))), not_(call("cmpBad", cx, tget("COrArgs", "cmp", V("x"))))),
+                          any_of(prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"),
+                                                                                                and_(call("cmpHolds", cx, V("m")), not_(call("cmpBad", cx, V("m")))))])),
+                                      tget("COrArgs", "disj", V("x")))))) ],
+                       default=and_(call("condHolds", cx, V("c")), not_(call("condBad", cx, V("c"))))),
+                 "a condition holds, and is decided: a side of an OR on the record, by an input that is bad, is put aside, and a side that is not still counts (Refusal 2)"))
     # the refuses line, in order
     out.append(F("refusalHolds", [("cx", TY("Ctx")), ("n", S)], B,
                  any_of(prim("lists.map", lam("x", TT("RRefuseArgs"),
                                               and_(eqs(tget("RRefuseArgs", "rfs", V("x")), V("n")),
-                                                   and_(call("condHolds", cx, tget("RRefuseArgs", "cond", V("x"))), not_(call("condBad", cx, tget("RRefuseArgs", "cond", V("x"))))))),
+                                                   call("condHeld", cx, tget("RRefuseArgs", "cond", V("x"))))),
                              call("refusalRules", cx))),
-                 "a rule of the action gives this refusal, its condition holds, and it is not decided on a record by an input that is bad (Refusal 2)"))
+                 "a rule of the action gives this refusal and its condition holds and is decided (Refusal 2)"))
     out.append(F("holdsAt", [("cx", TY("Ctx")), ("j", I32)], B,
                  or_(call("refusalHolds", cx, prim("strings.concat", lst(lit("rfs_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("j"))))),
                      and_(match(nth(get("ActDecl", "refuses", act()), V("j")), FALSE, "w", S, eqs(V("w"), lit("invalid-request"))), call("contractRefuses", cx))),
@@ -522,8 +547,10 @@ def run2_defs() -> list[dict]:
     out.append(F("operandText", [("o", TY("Operand"))], O(S),
                  cases(f"{NS}.Operand", V("o"), [("text", "t", S, SOME(V("t")))], default=NONE()), "an operand that is a text"))
     out.append(F("replaceCell", [("cs", L(TY("Cell"))), ("f", S), ("v", S)], L(TY("Cell")),
-                 prim("lists.map", lam("c", TY("Cell"), ite(eqs(get("Cell", "name", V("c")), V("f")), rec("Cell", name=V("f"), value=V("v")), V("c"))), V("cs")),
-                 "a cell replaced"))
+                 ite(any_of(prim("lists.map", lam("c", TY("Cell"), eqs(get("Cell", "name", V("c")), V("f"))), V("cs"))),
+                     prim("lists.map", lam("c", TY("Cell"), ite(eqs(get("Cell", "name", V("c")), V("f")), rec("Cell", name=V("f"), value=V("v")), V("c"))), V("cs")),
+                     prim("lists.concat2", V("cs"), lst(rec("Cell", name=V("f"), value=V("v"))))),
+                 "a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none"))
     step = lambda r_, f_, v_: match(call("operandText", call("operandOf", cx, v_)), lst(), "t", S,
                                     match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=V("t")))))
     out.append(F("replSteps", [("cx", TY("Ctx"))], L(TY("Repl")),
@@ -587,9 +614,11 @@ def run3_defs() -> list[dict]:
     def arm_call():
         field_value = lam("e", TT("FlE"), tcases("FlE", V("e"), [
             ("FlOf", "y", TT("FlOfArgs"), cell_of(tget("ArmCallArgs", "r", V("x")), tget("FlOfArgs", "fld", V("y"))))]))
-        values = prim("optionals.givens", prim("lists.map", field_value, tget("ArmCallArgs", "fle", V("x"))))
-        found = inj("Answer", "found", rec("Found", member=V("w"), values=values))
-        return match(call("memWord", cx, tget("ArmCallArgs", "mem", V("x"))), NONE(), "w", S, SOME(found))
+        vs = prim("lists.map", field_value, tget("ArmCallArgs", "fle", V("x")))
+        found = inj("Answer", "found", rec("Found", member=V("w"), values=prim("optionals.givens", vs)))
+        # a field the record does not have is no answer: the call has no outcome
+        return ite(any_of(prim("lists.map", lam("o", O(S), prim("optionals.isNone", V("o"))), vs)), NONE(),
+                   match(call("memWord", cx, tget("ArmCallArgs", "mem", V("x"))), NONE(), "w", S, SOME(found)))
     out.append(F("payAnswer", [("cx", TY("Ctx")), ("ws", L(TY("Write"))), ("arm", TT("Arm"))], O(TY("Answer")),
                  tcases("Arm", V("arm"), [
                      ("ArmMem", "m", S, match(call("memWord", cx, V("m")), NONE(), "w", S, SOME(inj("Answer", "member", V("w"))))),
@@ -611,12 +640,16 @@ def run3_defs() -> list[dict]:
                        match(named(prim("strings.concat", lst(lit("pay_"), get("ActDecl", "no", act()), lit("_"))), get("ActDecl", "arms", act()), V("p"), TT("Arm")),
                              NONE(), "arm", TT("Arm"), call("payAnswer", cx, V("ws"), V("arm")))),
                  "the answer of the call"))
+    out.append(F("callInputs", [("a", TY("ActDecl")), ("is", L(TY("Input")))], L(TY("Input")),
+                 prim("lists.map", lam("k", I32, match(nth(V("is"), V("k")), inj("Input", "notText"), "i", TY("Input"), V("i"))),
+                      indices(prim("lists.length", get("ActDecl", "ins", V("a"))))),
+                 "the inputs of a call, as the action's signature has them: an input the call does not carry is an input that is no string (Execution Contract Input 3), and one the signature does not have is not an input of the action"))
     out.append(F("interpret", [("sp", TY("Spec")), ("host", TY("Host")), ("call", TY("Call")), ("store", L(TY("Stored")))], TY("Outcome"),
                  let([("ds", call("declsOf", V("sp")))],
                      match(prim("lists.find", lam("a", TY("ActDecl"), eqs(get("ActDecl", "name", V("a")), get("Call", "action", V("call")))), get("Decls", "acts", V("ds"))),
                            inj("Outcome", "unreadable"), "a", TY("ActDecl"),
                            let([("cx", rec("Ctx", host=V("host"), decls=V("ds"), rules=get("Spec", "rules", V("sp")), act=V("a"),
-                                           inputs=get("Call", "inputs", V("call")), store=V("store"), allocated=get("Call", "allocated", V("call"))))],
+                                           inputs=call("callInputs", V("a"), get("Call", "inputs", V("call"))), store=V("store"), allocated=get("Call", "allocated", V("call"))))],
                                match(call("refusalOf", cx),
                                      let([("ws", call("writesOf", cx))],
                                          match(call("answerOf", cx, V("ws")), inj("Outcome", "unreadable"), "ans", TY("Answer"),

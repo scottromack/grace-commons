@@ -1,0 +1,284 @@
+(* meaning_i.v: the forms as the proofs use them, with the interpreter's own judges; meaning.v says them in the contract's words and bridge.v proves the two
+   kept equal.
+
+   (earlier head, meaning.v:) what each form of a run rule says of a build (unit `spec-first: what each rule form means, the two theorems, and List
+   checked, in Rocq`, step 3). Written by hand, once. A DRAFT for an outside reader to attack before a theorem is built on it (step 4).
+
+   A BUILD is a function from the host's four judgments, a snapshot of the store and a call to an outcome. It is any program that
+   answers calls: the interpreter is one, a render of a page in a language is another. A form of a rule of the spec is KEPT by a build
+   where the build's outcome says what the form says, on every call (`keeps_*` below, each a decision on one outcome; a build keeps a
+   form where it does on every host, snapshot and call).
+
+   Two things are shared with the interpreter and are not said again here: how a call is READ (which action it names, the inputs the
+   action's signature has, what a phrase of a rule names: a record's key, a field's words, the record an input names, a cell) and how a
+   CONDITION is read (`condHolds`: a comparison, EXISTS, AND, OR; and `condHeld`, which a refusal rule's condition also must be: a side decided
+   on the record the call names by an input that is bad is put aside, Refusal 2). These are the
+   spec's own reading of its lines, written once in Hydra (tools/spec/interpreter.py), proved about in theorems.v. Everything else a
+   rule says is said here, and in Rocq's own words: which refusal is answered (Execution Contract Refusal 1, Refusal 2, Input 3, 8, 10),
+   which writes are made (Read 4, Read 8), which answer is given (Closed vocabulary 37).
+
+   WHAT THIS DOES NOT SAY (planning, 2026-12-31 03:02Z): Read 1, Read 9 and Input 17 are the runner's. A build here is a function of a store that was
+   read, and its outcome is what it hands over to be written. That the database fails (Read 1, Read 9), or that no id is left to allocate
+   (Input 17), is the runner's (step 3 of the plan): `storage-failure` and `state-unavailable` are answered by no outcome of a build here.
+
+   A place in the tree is a declaration's number: `rfs_2_3` is the third refusal on the refuses line of the second action, `pay_4_1`
+   the first answer of the fourth, `rec_1` the first Term records line, `fld_1_2` its second field. The words come from the spec's
+   own declarations. *)
+Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
+Require Import grace.spec_tree grace.spec_interp.
+Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
+
+(* ------------------------------------------------------------------------------------------------ a build, and a call read *)
+Definition Build := Host -> list Stored -> Call -> Outcome.
+
+(* The call read in a spec: nothing where the call names no action of the spec. *)
+Definition read_call (sp : Spec) (h : Host) (st : list Stored) (c : Call) : option Ctx :=
+  let ds := declsOf sp in
+  match List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts ds) with
+  | None => None
+  | Some a => Some (Build_Ctx h ds (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c))
+  end.
+
+Definition admitted (o : Outcome) : bool := match o with Outcome_Refused _ => false | _ => true end.
+(* an admitted call that has an outcome: a call whose answer cannot be read (its arm reads a field the record lacks) has none, and what it wrote is
+   no outcome's, so a form about the writes of a call says nothing of it *)
+Definition answered (o : Outcome) : bool := match o with Outcome_Answered _ => true | _ => false end.
+Definition writes_of (o : Outcome) : list Write := match o with Outcome_Answered a => answered_writes a | _ => [] end.
+Definition is_unreadable (o : Outcome) : bool := match o with Outcome_Unreadable _ => true | _ => false end.
+
+Definition on_action (cx : Ctx) (a : string) : bool := String.eqb a (actDecl_name (ctx_act cx)).
+Definition opt_eqb {A} (f : A -> A -> bool) (x y : option A) : bool :=
+  match x, y with Some a, Some b => f a b | None, None => true | _, _ => false end.
+
+(* ------------------------------------------------------------------------------------------------ the refuses line (Refusal 1) *)
+(* The k-th place of the action's refuses line: its word, and the constant a rule gives it by. *)
+Definition places (cx : Ctx) : list Z := indices (hydra.core.lib.lists.length (actDecl_refuses (ctx_act cx))).
+Definition word_at (cx : Ctx) (j : Z) : option string := hydra.core.lib.lists.at_ (j - 1) (actDecl_refuses (ctx_act cx)).
+Definition rfs_name (cx : Ctx) (j : Z) : string :=
+  "rfs_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 j.
+
+(* A rule of the action gives the refusal at place j, and its condition holds and is decided on the record it speaks of (Refusal 2). *)
+Definition rule_gives (cx : Ctx) (j : Z) : bool :=
+  existsb (fun r => match r with
+                    | Rule_PRun (Run_RRefuse x) => on_action cx (rRefuseArgs_a x) && String.eqb (rRefuseArgs_rfs x) (rfs_name cx j) && condHeld cx (rRefuseArgs_cond x)
+                    | _ => false end) (ctx_rules cx).
+(* The contract refuses a call whose input is no string, malformed, over its cap or blank with no rule naming an answer for it: with
+   `invalid-request`, where the action's refuses line lists it (Input 3, 8, 10). It stands at the place the line gives it. *)
+Definition contract_gives (cx : Ctx) (j : Z) : bool :=
+  match word_at cx j with Some w => String.eqb w "invalid-request" && contractRefuses cx | None => false end.
+Definition refusal_holds (cx : Ctx) (j : Z) : bool := rule_gives cx j || contract_gives cx j.
+
+(* Where a refusal at place j holds, the call is refused, with that refusal or one listed before it (Refusal 1: the refusal listed first
+   wins; and a refusal rule says: IF <condition> THEN <action> MUST answer <refusal>). *)
+Definition listed_by (cx : Ctx) (w : string) (j : Z) : bool :=
+  existsb (fun i => Z.leb i j && opt_eqb String.eqb (word_at cx i) (Some w)) (places cx).
+Definition keeps_refuse (cx : Ctx) (x : RRefuseArgs) (o : Outcome) : bool :=
+  if on_action cx (rRefuseArgs_a x) && condHeld cx (rRefuseArgs_cond x)
+  then existsb (fun j => String.eqb (rfs_name cx j) (rRefuseArgs_rfs x) &&
+                         match o with Outcome_Refused w => listed_by cx w j | _ => false end) (places cx)
+  else true.
+(* A call is refused only with a refusal that holds, and the first that holds on the line (Refusal 1, Closed vocabulary 37); and where no
+   refusal holds the call is not refused, and where one holds it is (a refusal the contract gives, Input 3, 8, 10, is no rule's, so no rule
+   says the call is refused). *)
+Definition keeps_refusal_line (cx : Ctx) (o : Outcome) : bool :=
+  match o with
+  | Outcome_Refused w =>
+      existsb (fun j => opt_eqb String.eqb (word_at cx j) (Some w) && refusal_holds cx j &&
+                        forallb (fun i => negb (Z.ltb i j && refusal_holds cx i)) (places cx)) (places cx)
+  | _ => forallb (fun j => negb (refusal_holds cx j)) (places cx)
+  end.
+
+(* ------------------------------------------------------------------------------------------------ the writes (Read 4, Read 8) *)
+(* A record is the same where its table is and a look-up of each of its fields answers the same (the order of the cells says nothing, and a look-up of a
+   field neither has answers nothing for both). *)
+Definition same_look_up (s t : Stored) (c : Cell) : bool :=
+  opt_eqb String.eqb (cellOf s (cell_name c)) (cellOf t (cell_name c)).
+Definition stored_same (s t : Stored) : bool :=
+  String.eqb (stored_rec s) (stored_rec t) && forallb (same_look_up s t) (stored_cells s ++ stored_cells t).
+Definition answer_same (a b : Answer) : bool :=
+  match a, b with
+  | Answer_Member x, Answer_Member y => String.eqb x y
+  | Answer_Value x, Answer_Value y => String.eqb x y
+  | Answer_Found f, Answer_Found g =>
+      String.eqb (found_member f) (found_member g) && Nat.eqb (List.length (found_values f)) (List.length (found_values g)) &&
+      forallb (fun p => String.eqb (fst p) (snd p)) (List.combine (found_values f) (found_values g))
+  | _, _ => false
+  end.
+
+(* A write is of a record by its table and key (Execution Contract Database; plan.md): the key of a put is the cell of the field the atom
+   identifies the record by. Of the writes to one record the last stands, and a record put twice is one put. *)
+Definition wkey (cx : Ctx) (w : Write) : option (string * string) :=
+  match w with
+  | Write_Put s => match keyField cx (stored_rec s) with
+                   | Some kf => match cellOf s kf with Some k => Some (stored_rec s, k) | None => None end
+                   | None => None end
+  | Write_Remove r => Some (removal_rec r, removal_key r)
+  end.
+Definition key_same (a b : string * string) : bool := String.eqb (fst a) (fst b) && String.eqb (snd a) (snd b).
+(* what the writes leave of one record: nothing said, taken out, or put as this *)
+Definition final (cx : Ctx) (ws : list Write) (k : string * string) : option (option Stored) :=
+  List.fold_left (fun acc w => match wkey cx w with
+                               | Some k' => if key_same k' k then Some (match w with Write_Put s => Some s | Write_Remove _ => None end) else acc
+                               | None => acc end) ws None.
+Definition same_final (a b : option (option Stored)) : bool :=
+  match a, b with
+  | None, None => true
+  | Some x, Some y => opt_eqb stored_same x y
+  | _, _ => false
+  end.
+Definition keyed (cx : Ctx) (ws : list Write) : bool := forallb (fun w => match wkey cx w with Some _ => true | None => false end) ws.
+(* two lists of writes are the same where each leaves every record as the other does *)
+Definition same_writes (cx : Ctx) (a b : list Write) : bool :=
+  keyed cx a && keyed cx b &&
+  forallb (fun w => match wkey cx w with Some k => same_final (final cx a k) (final cx b k) | None => false end) (a ++ b).
+
+(* The key of a stored record: the cell of the field the atom identifies its kind by. *)
+Definition key_text_of (cx : Ctx) (s : Stored) : option string :=
+  match keyField cx (stored_rec s) with Some kf => cellOf s kf | None => None end.
+
+(* The writes the rules of the action name, for an admitted call. *)
+Definition put_of_give (cx : Ctx) (x : RGiveArgs) : Write :=
+  Write_Put (Build_Stored (rGiveArgs_r x)
+               (givenCells cx (rGiveArgs_r x) (match rGiveArgs_hv x with Hv_HostGave h => hostGaveArgs_fld h end) (ctx_allocated cx))).
+(* the fields a rule of the action that holds replaces of record r, each with the text it becomes, in the order of the rules: a replacement of a blank or
+   a bound is none *)
+Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
+  List.flat_map (fun ru =>
+      match ru with
+      | Rule_PRun (Run_RReplace x) =>
+          if on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r
+          then match operandText (operandOf cx (rReplaceArgs_val x)) with Some t => [(rReplaceArgs_f x, t)] | None => [] end else []
+      | Rule_PRun (Run_RReplaceIf x) =>
+          if on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && condHolds cx (rReplaceIfArgs_cond x)
+          then match operandText (operandOf cx (rReplaceIfArgs_val x)) with Some t => [(rReplaceIfArgs_f x, t)] | None => [] end else []
+      | _ => []
+      end) (ctx_rules cx).
+Definition replacement (cx : Ctx) (r f : string) : option string :=
+  match List.find (fun p => String.eqb (fst p) f) (repl_pairs cx r) with Some p => Some (snd p) | None => None end.
+Definition replaces_any (cx : Ctx) (r : string) : bool := match repl_pairs cx r with [] => false | _ => true end.
+(* the record as the call found it, each field a rule replaces replaced, and put with the record where the record lacks it *)
+Definition replaced_record (cx : Ctx) (r : string) (s : Stored) : Stored :=
+  Build_Stored r (List.map (fun c => match replacement cx r (cell_name c) with Some t => Build_Cell (cell_name c) t | None => c end) (stored_cells s)
+                  ++ List.map (fun p => Build_Cell (fst p) (snd p))
+                       (List.filter (fun p => negb (existsb (fun c => String.eqb (cell_name c) (fst p)) (stored_cells s))) (repl_pairs cx r))).
+Definition put_of_replace (cx : Ctx) (r : string) : option Write :=
+  if replaces_any cx r then match addressed cx r with Some s => Some (Write_Put (replaced_record cx r s)) | None => None end else None.
+Definition remove_of (cx : Ctx) (r : string) : option Write :=
+  match keyText cx r with
+  | Some k => match storedFor cx r k with Some _ => Some (Write_Remove (Build_Removal r k)) | None => None end
+  | None => None
+  end.
+
+Definition has_write (cx : Ctx) (o : Outcome) (w : Write) : bool := existsb (fun v => same_writes cx [v] [w]) (writes_of o).
+Definition has_opt_write (cx : Ctx) (o : Outcome) (w : option Write) : bool := match w with Some w => has_write cx o w | None => true end.
+
+(* MUST give the new record a value (Operation; Identity 2: the host allocates the key): the put of the new record is among the writes. *)
+Definition keeps_give (cx : Ctx) (x : RGiveArgs) (o : Outcome) : bool :=
+  if on_action cx (rGiveArgs_a x) && answered o then has_write cx o (put_of_give cx x) else true.
+(* MUST replace a field with a value [IF ...]: the record, as the call found it, is among the writes put with this field changed.
+   (The record is put once with every field its rules replace: no other field changes, which Read 8 says below.) *)
+Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : bool) (o : Outcome) : bool :=
+  if on_action cx a && c && answered o then
+    match operandText (operandOf cx v), addressed cx r with
+    | Some t, Some _ => existsb (fun w => match w with
+                                          | Write_Put s => String.eqb (stored_rec s) r && opt_eqb String.eqb (cellOf s f) (Some t)
+                                                           && match addressed cx r with Some s0 => opt_eqb String.eqb (key_text_of cx s) (key_text_of cx s0) | None => false end
+                                          | _ => false end) (writes_of o)
+    | _, _ => true
+    end
+  else true.
+(* MUST take out the record: the record the call names is among the writes taken out. *)
+Definition keeps_takeout (cx : Ctx) (x : RTakeOutArgs) (o : Outcome) : bool :=
+  if on_action cx (rTakeOutArgs_a x) && answered o then has_opt_write cx o (remove_of cx (rTakeOutArgs_rec x)) else true.
+(* MUST NOT write [IF ...]: an admitted call writes nothing. *)
+Definition keeps_nowrite (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool :=
+  if on_action cx a && c && answered o then match writes_of o with [] => true | _ => false end else true.
+
+(* The writes the rules of the action name, all of them (Read 8: an admitted call writes only what a rule of its action names). *)
+Definition named_writes (cx : Ctx) : list Write :=
+  List.flat_map (fun ru => match ru with
+                           | Rule_PRun (Run_RGive x) => if on_action cx (rGiveArgs_a x) then [put_of_give cx x] else []
+                           | Rule_PRun (Run_RTakeOut x) => if on_action cx (rTakeOutArgs_a x) then (match remove_of cx (rTakeOutArgs_rec x) with Some w => [w] | None => [] end) else []
+                           | Rule_PRun (Run_RReplace x) => match put_of_replace cx (rReplaceArgs_r x) with Some w => if on_action cx (rReplaceArgs_a x) then [w] else [] | None => [] end
+                           | Rule_PRun (Run_RReplaceIf x) => match put_of_replace cx (rReplaceIfArgs_r x) with Some w => if on_action cx (rReplaceIfArgs_a x) then [w] else [] | None => [] end
+                           | _ => []
+                           end) (ctx_rules cx).
+Definition keeps_writes_named (cx : Ctx) (o : Outcome) : bool :=
+  if answered o then same_writes cx (writes_of o) (named_writes cx) else true.
+
+(* ------------------------------------------------------------------------------------------------ the answer (Closed vocabulary 37) *)
+(* The arm of the action an answer rule names: the k-th arm is `pay_<action>_<k>`. *)
+Definition arm_of (cx : Ctx) (pay : string) : option Arm :=
+  match List.find (fun k => String.eqb ("pay_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k) pay)
+                  (indices (hydra.core.lib.lists.length (actDecl_arms (ctx_act cx)))) with
+  | Some k => hydra.core.lib.lists.at_ (k - 1) (actDecl_arms (ctx_act cx))
+  | None => None
+  end.
+(* what the arm says of the call: read from the records the call leaves, which are those the rules' writes make *)
+Definition arm_says (cx : Ctx) (pay : string) : option Answer :=
+  match arm_of cx pay with Some arm => payAnswer cx (named_writes cx) arm | None => None end.
+
+(* An answer rule of the action that holds, and the arm it names. *)
+Definition answer_rules (cx : Ctx) : list (bool * string) :=
+  List.flat_map (fun ru => match ru with
+                           | Rule_PRun (Run_RAnswer x) => if on_action cx (rAnswerArgs_a x) then [(true, rAnswerArgs_pay x)] else []
+                           | Rule_PRun (Run_RAnswerIf x) => if on_action cx (rAnswerIfArgs_a x) then [(condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x)] else []
+                           | _ => []
+                           end) (ctx_rules cx).
+(* The call's answer is the one of the answer rule that holds: IF <condition> THEN <action> MUST answer <answer>. An admitted call
+   no answer rule answers, or whose answer carries a field the record does not have, has no outcome. *)
+Definition says_answer (cx : Ctx) (pay : string) (o : Outcome) : bool :=
+  match arm_says cx pay, o with
+  | Some ans, Outcome_Answered a => answer_same ans (answered_answer a)
+  | None, Outcome_Unreadable _ => true
+  | _, _ => false
+  end.
+Definition keeps_answer (cx : Ctx) (a : string) (c : bool) (pay : string) (o : Outcome) : bool :=
+  if on_action cx a && c && admitted o then says_answer cx pay o else true.
+(* An outcome with an answer is an answer some rule that holds gives; a call no answer rule that holds answers has no outcome. *)
+Definition keeps_answers_only (cx : Ctx) (o : Outcome) : bool :=
+  match o with
+  | Outcome_Answered a => existsb (fun p => fst p && match arm_says cx (snd p) with Some ans => answer_same ans (answered_answer a) | None => false end) (answer_rules cx)
+  | Outcome_Unreadable _ => forallb (fun p => negb (fst p) || match arm_says cx (snd p) with Some _ => false | None => true end) (answer_rules cx)
+  | Outcome_Refused _ => true
+  end.
+
+(* ------------------------------------------------------------------------------------------------ every rule, and the whole *)
+Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
+  match ru with
+  | Rule_PRun (Run_RRefuse x) => keeps_refuse cx x o
+  | Rule_PRun (Run_RAnswer x) => keeps_answer cx (rAnswerArgs_a x) true (rAnswerArgs_pay x) o
+  | Rule_PRun (Run_RAnswerIf x) => keeps_answer cx (rAnswerIfArgs_a x) (condHolds cx (rAnswerIfArgs_cond x)) (rAnswerIfArgs_pay x) o
+  | Rule_PRun (Run_RGive x) => keeps_give cx x o
+  | Rule_PRun (Run_RReplace x) => keeps_replace cx (rReplaceArgs_a x) (rReplaceArgs_r x) (rReplaceArgs_f x) (rReplaceArgs_val x) true o
+  | Rule_PRun (Run_RReplaceIf x) => keeps_replace cx (rReplaceIfArgs_a x) (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) (rReplaceIfArgs_val x) (condHolds cx (rReplaceIfArgs_cond x)) o
+  | Rule_PRun (Run_RTakeOut x) => keeps_takeout cx x o
+  | Rule_PRun (Run_RNoWrite a) => keeps_nowrite cx a true o
+  | Rule_PRun (Run_RNoWriteIf x) => keeps_nowrite cx (rNoWriteIfArgs_a x) (condHolds cx (rNoWriteIfArgs_cond x)) o
+  | _ => true     (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller) or said of a history: no call runs it *)
+  end.
+
+(* The lines that no one rule says: the order of the refuses line, what is written, what is answered. *)
+Definition keeps_lines (cx : Ctx) (o : Outcome) : bool := keeps_refusal_line cx o && keeps_writes_named cx o && keeps_answers_only cx o.
+
+(* A build keeps every run rule on a call where its outcome keeps each rule of the spec and each line; a call that names no action of
+   the spec has no outcome. *)
+Definition kept (sp : Spec) (h : Host) (st : list Stored) (c : Call) (o : Outcome) : bool :=
+  match read_call sp h st c with
+  | None => is_unreadable o
+  | Some cx => forallb (fun ru => keeps_rule cx ru o) (ctx_rules cx) && keeps_lines cx o
+  end.
+Definition keeps_every_rule (sp : Spec) (b : Build) : Prop := forall h st c, kept sp h st c (b h st c) = true.
+
+(* The same outcome: the same answer, and writes that leave every record as the other's do. *)
+Definition same_outcome (sp : Spec) (h : Host) (st : list Stored) (c : Call) (o p : Outcome) : bool :=
+  match read_call sp h st c with
+  | None => is_unreadable o && is_unreadable p
+  | Some cx =>
+      match o, p with
+      | Outcome_Refused v, Outcome_Refused w => String.eqb v w
+      | Outcome_Answered a, Outcome_Answered b => answer_same (answered_answer a) (answered_answer b) && same_writes cx (answered_writes a) (answered_writes b)
+      | Outcome_Unreadable _, Outcome_Unreadable _ => true
+      | _, _ => false
+      end
+  end.

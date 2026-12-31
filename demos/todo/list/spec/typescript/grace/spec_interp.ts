@@ -315,6 +315,16 @@ export function boundsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
 }
 
 /**
+ * the inputs of a call, as the action's signature has them: an input the call does not carry is an input that is no string (Execution Contract Input 3), and one the signature does not have is not an input of the action
+ */
+export function callInputs (a: ActDecl, is_: ReadonlyArray<Input>) : any {
+  return $mod_core_lib_lists.map (
+    (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), is_), () => ({
+      tag : "notText"} as any), (i: any) => i),
+    indices ($mod_core_lib_lists.length (a.ins)));
+}
+
+/**
  * a cell of a stored record
  */
 export function cellOf (s: Stored, f: string) : any {
@@ -325,6 +335,40 @@ export function cellOf (s: Stored, f: string) : any {
     (c: any) => ({
       tag : "given",
       value : c.value} as any));
+}
+
+/**
+ * a comparison reads a field of the record the call names, by an input that is bad
+ */
+export function cmpBad (cx: Ctx, m: $type_spec_tree.Cmp) : any {
+  function _hoist_grace_spec_interp_cmpBad_1 (cx: Ctx, v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => keyBad (cx, x2.r)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_cmpBad_2 (cx: Ctx, v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => keyBad (cx, x2.r)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "CmpOf" :
+      return ((x: any) => $mod_core_lib_logic.or (_hoist_grace_spec_interp_cmpBad_1 (cx, x.val), _hoist_grace_spec_interp_cmpBad_2 (cx, x.val2))) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (m);
 }
 
 /**
@@ -421,37 +465,7 @@ export function cmpSays (c: $type_spec_tree.Cmp, n: string, blank: boolean) : an
  * a condition is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)
  */
 export function condBad (cx: Ctx, c: $type_spec_tree.Cond) : any {
-  function _hoist_grace_spec_interp_condBad_1 (cx: Ctx, v1: $type_spec_tree.Val) : boolean {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "VStored" :
-        return ((x2: any) => keyBad (cx, x2.r)) ((u as any).value);
-        default:
-        return false;
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_condBad_2 (cx: Ctx, v1: $type_spec_tree.Val) : boolean {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "VStored" :
-        return ((x2: any) => keyBad (cx, x2.r)) ((u as any).value);
-        default:
-        return false;
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_condBad_3 (cx: Ctx, v1: $type_spec_tree.Cmp) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "CmpOf" :
-        return ((x: any) => $mod_core_lib_logic.or (_hoist_grace_spec_interp_condBad_1 (cx, x.val), _hoist_grace_spec_interp_condBad_2 (cx, x.val2))) ((u as any).value);
-        default:
-        return (() => { throw new Error('unmatched case'); }) ();
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_condBad_4 (cx: Ctx, v1: $type_spec_tree.Cond) : boolean {
+  function _hoist_grace_spec_interp_condBad_1 (cx: Ctx, v1: $type_spec_tree.Cond) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
         case "CExists" :
@@ -467,8 +481,8 @@ export function condBad (cx: Ctx, c: $type_spec_tree.Cond) : any {
     $mod_core_lib_lists.foldl (
       (a: any, b: any) => $mod_core_lib_logic.or (a, b),
       false,
-      $mod_core_lib_lists.map ((m: any) => _hoist_grace_spec_interp_condBad_3 (cx, m), condCmps (c))),
-    _hoist_grace_spec_interp_condBad_4 (cx, c));
+      $mod_core_lib_lists.map ((m: any) => cmpBad (cx, m), condCmps (c))),
+    _hoist_grace_spec_interp_condBad_1 (cx, c));
 }
 
 /**
@@ -505,6 +519,35 @@ export function condCmps (c: $type_spec_tree.Cond) : any {
       return ((x: any) => $mod_core_lib_lists.concat2 ([x.cmp], $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_condCmps_2 (y), x.disj))) ((u as any).value);
       default:
       return ([] as any);
+    }
+  }) (c);
+}
+
+/**
+ * a condition holds, and is decided: a side of an OR on the record, by an input that is bad, is put aside, and a side that is not still counts (Refusal 2)
+ */
+export function condHeld (cx: Ctx, c: $type_spec_tree.Cond) : any {
+  function _hoist_grace_spec_interp_condHeld_1 (cx: Ctx, v1: $type_spec_tree.Disj) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "DisjOf" :
+        return ((m: any) => $mod_core_lib_logic.and (cmpHolds (cx, m), $mod_core_lib_logic.not (cmpBad (cx, m)))) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "COr" :
+      return ((x: any) => $mod_core_lib_logic.or (
+        $mod_core_lib_logic.and (cmpHolds (cx, x.cmp), $mod_core_lib_logic.not (cmpBad (cx, x.cmp))),
+        $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_condHeld_1 (cx, y), x.disj)))) ((u as any).value);
+      default:
+      return $mod_core_lib_logic.and (condHolds (cx, c), $mod_core_lib_logic.not (condBad (cx, c)));
     }
   }) (c);
 }
@@ -819,7 +862,7 @@ export function interpret (sp: Spec, host: Host, call: Call, store: ReadonlyArra
         decls : ds,
         rules : sp.rules,
         act : a,
-        inputs : call.inputs,
+        inputs : callInputs (a, call.inputs),
         store : store,
         allocated : call.allocated};
       return $mod_core_lib_optionals.match (
@@ -1053,13 +1096,39 @@ export function memsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
 }
 
 /**
+ * the comparisons a condition names an answer by: the one comparison of a rule, each side of an OR; none under AND
+ */
+export function nameCmps (c: $type_spec_tree.Cond) : any {
+  function _hoist_grace_spec_interp_nameCmps_1 (v1: $type_spec_tree.Disj) : $type_spec_tree.Cmp {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "DisjOf" :
+        return ((m: any) => m) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "CCmp" :
+      return ((m: any) => [m]) ((u as any).value);
+      case "COr" :
+      return ((x: any) => $mod_core_lib_lists.concat2 ([x.cmp], $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_nameCmps_1 (y), x.disj))) ((u as any).value);
+      default:
+      return ([] as any);
+    }
+  }) (c);
+}
+
+/**
  * a refusal rule of the action names an answer for the input `n` blank (blank), or over its bound (Input 8, Input 10)
  */
 export function named (cx: Ctx, n: string, blank: boolean) : any {
   return $mod_core_lib_lists.foldl (
     (a: any, b: any) => $mod_core_lib_logic.or (a, b),
     false,
-    $mod_core_lib_lists.map ((c: any) => cmpSays (c, n, blank), $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => condCmps (x.cond))));
+    $mod_core_lib_lists.map ((c: any) => cmpSays (c, n, blank), $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => nameCmps (x.cond))));
 }
 
 /**
@@ -1196,7 +1265,7 @@ export function overCap (cx: Ctx, n: string, t: string) : boolean {
       false,
       $mod_core_lib_lists.map (
         (c: any) => $mod_core_lib_logic.and (cmpSays (c, n, false), cmpHolds (cx, c)),
-        $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => condCmps (x.cond)))));
+        $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => nameCmps (x.cond)))));
 }
 
 /**
@@ -1204,6 +1273,17 @@ export function overCap (cx: Ctx, n: string, t: string) : boolean {
  */
 export function payAnswer (cx: Ctx, ws: ReadonlyArray<Write>, arm: $type_spec_tree.Arm) : any {
   function _hoist_grace_spec_interp_payAnswer_1 (cx: Ctx, ws: ReadonlyArray<Write>, x: $type_spec_tree.ArmCallArgs, v1: $type_spec_tree.FlE) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "FlOf" :
+        return ((y: any) => $mod_core_lib_optionals.match (leftRecord (cx, ws, x.r), () => ({
+          tag : "none"} as any), (s: any) => cellOf (s, y.fld))) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_payAnswer_2 (cx: Ctx, ws: ReadonlyArray<Write>, x: $type_spec_tree.ArmCallArgs, v1: $type_spec_tree.FlE) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "FlOf" :
@@ -1238,17 +1318,26 @@ export function payAnswer (cx: Ctx, ws: ReadonlyArray<Write>, arm: $type_spec_tr
             tag : "value",
             value : v} as any)} as any))) ((u as any).value);
       case "ArmCall" :
-      return ((x: any) => $mod_core_lib_optionals.match (
-        memWord (cx, x.mem),
+      return ((x: any) => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map (
+            (o: any) => $mod_core_lib_optionals.isNone (o),
+            $mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_interp_payAnswer_1 (cx, ws, x, e), x.fle))),
         () => ({
           tag : "none"} as any),
-        (w: any) => ({
-          tag : "given",
-          value : ({
-            tag : "found",
-            value : {
-              member : w,
-              values : $mod_core_lib_optionals.givens ($mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_interp_payAnswer_1 (cx, ws, x, e), x.fle))}} as any)} as any))) ((u as any).value);
+        () => $mod_core_lib_optionals.match (
+          memWord (cx, x.mem),
+          () => ({
+            tag : "none"} as any),
+          (w: any) => ({
+            tag : "given",
+            value : ({
+              tag : "found",
+              value : {
+                member : w,
+                values : $mod_core_lib_optionals.givens ($mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_interp_payAnswer_2 (cx, ws, x, e), x.fle))}} as any)} as any)))) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -1336,17 +1425,13 @@ export function refOperand (cx: Ctx, r: $type_spec_tree.Ref) : Operand {
 }
 
 /**
- * a rule of the action gives this refusal, its condition holds, and it is not decided on a record by an input that is bad (Refusal 2)
+ * a rule of the action gives this refusal and its condition holds and is decided (Refusal 2)
  */
 export function refusalHolds (cx: Ctx, n: string) : any {
   return $mod_core_lib_lists.foldl (
     (a: any, b: any) => $mod_core_lib_logic.or (a, b),
     false,
-    $mod_core_lib_lists.map (
-      (x: any) => $mod_core_lib_logic.and (
-        eqStr (x.rfs, n),
-        $mod_core_lib_logic.and (condHolds (cx, x.cond), $mod_core_lib_logic.not (condBad (cx, x.cond)))),
-      refusalRules (cx)));
+    $mod_core_lib_lists.map ((x: any) => $mod_core_lib_logic.and (eqStr (x.rfs, n), condHeld (cx, x.cond)), refusalRules (cx)));
 }
 
 /**
@@ -1457,17 +1542,27 @@ export function replSteps (cx: Ctx) : any {
 }
 
 /**
- * a cell replaced
+ * a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none
  */
 export function replaceCell (cs: ReadonlyArray<Cell>, f: string, v: string) : any {
-  return $mod_core_lib_lists.map (
-    (c: any) => $mod_core_lib_logic.ifElse (
-      eqStr (c.name, f),
-      () => ({
+  return $mod_core_lib_logic.ifElse (
+    $mod_core_lib_lists.foldl (
+      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+      false,
+      $mod_core_lib_lists.map ((c: any) => eqStr (c.name, f), cs)),
+    () => $mod_core_lib_lists.map (
+      (c: any) => $mod_core_lib_logic.ifElse (
+        eqStr (c.name, f),
+        () => ({
+          name : f,
+          value : v}),
+        () => c),
+      cs),
+    () => $mod_core_lib_lists.concat2 (
+      cs,
+      [{
         name : f,
-        value : v}),
-      () => c),
-    cs);
+        value : v}]));
 }
 
 /**
