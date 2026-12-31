@@ -22,12 +22,17 @@ step 4; assets/design/spec-first/step-1.md, item 8).
                         the one answer rule of an action, two answer rules, two rules replacing one field, a take out and a replace
   takeout-and-replace   a take out and a replace of one record in one action can both hold
   replace-not-text      a field is replaced with blank or with a bound: the interpreter leaves it unwritten and no meaning is made for it
-  no-invalid-request    an action has an effect rule and its refuses line does not list invalid-request (Execution Contract Input 3, 8, 10)
+  no-invalid-request    an action has an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, and
+                        its refuses line does not list invalid-request (Execution Contract Input 3, 8, 10)
   carry-broken          an action gives a record a field that is neither the key the host allocates nor one of the action's inputs, where a
                         rule says EVERY record MUST carry the field
   take-from-caller      an input of an action is spelled as the field a rule says the action MUST NOT take from the business caller
   identify-twice        two rules say the atom identifies one record by two different fields
   bound-unnamed         the page declares more than one bound and an input of an action has no rule naming an answer over its cap
+  replace-key           a rule replaces the field a record is identified by (the put would go in under the new key and the old record stand)
+  host-gives-nonkey     a rule has the host give a field of a record other than the one the record is identified by
+  give-and-name         one action gives a record and a rule of it names a record of the same kind: `the list` would mean two lists
+  read-uncarried        an answer arm reads a field no rule says EVERY record of its kind carries
 
 A condition is put in one canonical form: a conjunction of literals, a literal being an atom and its sign: `a list EXISTS for the
 input` (the literal carries its input: EXISTS for one input is no denial of EXISTS for another, and only the input the record's key is
@@ -42,6 +47,10 @@ a conjunction of more than one comparison and its denial (the denial of a conjun
 it stands on a pair the check decides (the one answer rule, two answer rules, two rules replacing one field, a take out and a replace). A refusal
 rule with OR stands: it is run, never compared. What no check here decides, and so is left to the host's own statements: that a history rule
 (a field no action changes, an author that never changes) holds of the effect rules.
+
+`no-invalid-request` also refuses the many right actions whose own rule answers a malformed id with not-known and that list no invalid-request
+(Task, Cart, Gift Card): the form that says so comes with the first of them. `give-and-name` refuses Credential's [Rotate]: until a form says which of
+two records `the credential` means, it is refused under its own name.
 
 What the contract refuses, and so needs no rule: `invalid-request` (Input 3, 8, 10) and `storage-failure` (Read 4, Input 17).
 """
@@ -195,7 +204,7 @@ def info_defs() -> list[dict]:
         return crec("RInfo", at=V("n"), action=act, kind=lit(kind), rec=rec if rec != "" else lit(""), fld=fld_ if fld_ != "" else lit(""),
                     rfs=rfs if rfs != "" else lit(""), canon=canon, lits=lits, reads=rd,
                     addr=addr if addr is not None else (ccall("condAddr", cond) if cond is not None else lst()),
-                    cmps=icall("condCmps", cond) if cond is not None else lst(), textual=textual if textual is not None else TRUE)
+                    cmps=icall("nameCmps", cond) if cond is not None else lst(), textual=textual if textual is not None else TRUE)
     ra = lambda n, f: tget(n, f, V("x"))
     textual = lambda v_: tcases("Val", v_, [("VBlank", "w", UNIT, FALSE), ("VBound", "w", S, FALSE)], default=TRUE)
     body = tcases("Run", u, [
@@ -334,12 +343,18 @@ def point_defs() -> list[dict]:
                   "point 5: a rule that reads a field of the record the call names stands behind a refusal for the missing record by the key's own input "
                   "(ahead of it on the refuses line, where the rule is a refusal), or says EXISTS of that input itself"))
     # a refuses line that lists invalid-request where an action has an effect rule
+    behind_refusal = lambda r: any_of(prim("lists.map", lam("rec", S, and_(not_(eqs(ccall("keyOf", V("ds"), V("act"), V("rec")), lit(""))), guard_ahead(r, V("rec")))), cget("RInfo", "reads", r)))
+    names_record = lambda act, infos: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act),
+                                                                                    or_(or_(or_(eqs(cget("RInfo", "kind", V("r")), lit("replace")), eqs(cget("RInfo", "kind", V("r")), lit("give"))),
+                                                                                            eqs(cget("RInfo", "kind", V("r")), lit("takeout"))),
+                                                                                        behind_refusal(V("r"))))), infos)
     out.append(CF("effectPoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
-                  match(prim("lists.head", eff(V("act"), V("infos"))), lst(), "r", TYC("RInfo"),
+                  match(prim("lists.head", names_record(V("act"), V("infos"))), lst(), "r", TYC("RInfo"),
                         match(ccall("actOf", V("ds"), V("act")), lst(), "d", TYI("ActDecl"),
                               ite(any_of(prim("lists.map", lam("w", S, eqs(V("w"), lit("invalid-request"))), I.get("ActDecl", "refuses", V("d")))), lst(),
                                   lst(p("no-invalid-request", V("act"), at(V("r"))))))),
-                  "point 8: an action with an effect rule lists invalid-request on its refuses line (Execution Contract Input 3, 8, 10)"))
+                  "point 8: an action with an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, lists invalid-request on its "
+                  "refuses line (Execution Contract Input 3, 8, 10): else a bad input names no record, no refusal is decided and the call is answered"))
     return out
 
 
@@ -377,6 +392,47 @@ def chk_defs() -> list[dict]:
                                    and_(eqs(cget("Ident", "rec", V("x0")), cget("Ident", "rec", V("x1"))), not_(eqs(cget("Ident", "fld", V("x0")), cget("Ident", "fld", V("x1")))))),
                               lst(crec("Problem", point=lit("identify-twice"), action=lit(""), at=lst(cget("Ident", "at", V("x0")), cget("Ident", "at", V("x1"))))), lst())))))),
                   "point 11: no two rules identify one record by two fields"))
+    # the key: not replaced, not given by the host except as the key, not named by a call that gives a record of its kind
+    mine = lambda kind: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act), eqs(cget("RInfo", "kind", V("r")), lit(kind)))), V("infos"))
+    pr = lambda point, r: crec("Problem", point=lit(point), action=act, at=lst(cget("RInfo", "at", r)))
+    names_given = lambda g: prim("lists.bind", prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act),
+                                                    or_(or_(eqs(cget("RInfo", "kind", V("r")), lit("refuse")), eqs(cget("RInfo", "kind", V("r")), lit("replace"))),
+                                                        eqs(cget("RInfo", "kind", V("r")), lit("takeout"))))), V("infos")),
+                                 lam("r", TYC("RInfo"), ite(any_of(prim("lists.map", lam("x", S, eqs(V("x"), cget("RInfo", "rec", g))), cget("RInfo", "addr", V("r")))),
+                                                            lst(pr("give-and-name", V("r"))), lst())))
+    out.append(CF("identityPoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
+                  concat2(prim("lists.bind", mine("replace"), lam("r", TYC("RInfo"),
+                                match(ccall("keyFld", V("ds"), cget("RInfo", "rec", V("r"))), lst(), "k", S,
+                                      ite(eqs(V("k"), cget("RInfo", "fld", V("r"))), lst(pr("replace-key", V("r"))), lst())))),
+                          concat2(prim("lists.bind", mine("give"), lam("g", TYC("RInfo"),
+                                      match(ccall("keyFld", V("ds"), cget("RInfo", "rec", V("g"))), lst(pr("host-gives-nonkey", V("g"))), "k", S,
+                                            ite(eqs(V("k"), cget("RInfo", "fld", V("g"))), lst(), lst(pr("host-gives-nonkey", V("g"))))))),
+                                  prim("lists.bind", mine("give"), lam("g", TYC("RInfo"), names_given(V("g")))))),
+                  "points 13 to 15: the field a record is identified by is never replaced; the host gives a record's key and no other field; "
+                  "one action does not give a record and name another of its kind"))
+    # an answer reads only fields a rule says every record carries
+    idf = lambda r_, f_: crec("Ident", at=num(0), rec=r_, fld=f_)
+    arm_flds = lambda m: tcases("Arm", m, [("ArmMem", "w", S, lst()),
+                                           ("ArmFld", "x", TT("ArmFldArgs"), lst(idf(tget("ArmFldArgs", "r", V("x")), tget("ArmFldArgs", "fld", V("x"))))),
+                                           ("ArmCall", "x", TT("ArmCallArgs"),
+                                            prim("lists.map", lam("e", TT("FlE"), tcases("FlE", V("e"), [("FlOf", "y", TT("FlOfArgs"), idf(tget("ArmCallArgs", "r", V("x")), tget("FlOfArgs", "fld", V("y"))))])),
+                                                 tget("ArmCallArgs", "fle", V("x"))))])
+    fae_has = lambda y, x: any_of(prim("lists.map", lam("e", TT("FaE"), tcases("FaE", V("e"), [
+        ("FaOf", "z", TT("FaOfArgs"), eqs(tget("FaOfArgs", "fld", V("z")), cget("Ident", "fld", x)))])), tget("BCarryArgs", "fae", y)))
+    carry_says = lambda y, x: and_(eqs(tget("BCarryArgs", "r", y), cget("Ident", "rec", x)), fae_has(y, x))
+    chk_says = lambda c, x: tcases("Chk", c, [("BCarry", "y", TT("BCarryArgs"), carry_says(V("y"), x))], default=FALSE)
+    carried = lambda x: any_of(prim("lists.map", lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), chk_says(V("c"), x))], default=FALSE)), V("rs")))
+    uncarried = lambda d, n, a_, pay: ite(eqs(a_, act),
+        match(I.named(cat(lit("pay_"), I.get("ActDecl", "no", d), lit("_")), I.get("ActDecl", "arms", d), pay, TT("Arm")), lst(), "m", TT("Arm"),
+              prim("lists.bind", arm_flds(V("m")), lam("x", TYC("Ident"),
+                   ite(carried(V("x")), lst(), lst(crec("Problem", point=lit("read-uncarried"), action=act, at=lst(n))))))), lst())
+    out.append(CF("uncarriedPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
+                  match(ccall("actOf", ds, act), lst(), "d", TYI("ActDecl"),
+                        over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [
+                            ("RAnswer", "x", TT("RAnswerArgs"), uncarried(V("d"), V("n"), tget("RAnswerArgs", "a", V("x")), tget("RAnswerArgs", "pay", V("x")))),
+                            ("RAnswerIf", "x", TT("RAnswerIfArgs"), uncarried(V("d"), V("n"), tget("RAnswerIfArgs", "a", V("x")), tget("RAnswerIfArgs", "pay", V("x"))))],
+                                                                          default=lst()))], default=lst()))),
+                  "point 16: an answer arm reads only fields a rule says EVERY record of its kind carries"))
     # a page of more than one bound: each input of an action has a rule that names an answer over its cap
     d = lambda: V("d")
     inp_c = lambda: cat(lit("inp_"), I.get("ActDecl", "no", d()), lit("_"), prim("literals.printInt32", V("j")))
@@ -422,7 +478,8 @@ def action_defs() -> list[dict]:
     nm = I.get("ActDecl", "name", act)
     cs = [ccall("answerPoints", nm, V("infos")), ccall("writePoints", nm, V("infos")), ccall("readPoints", V("ds"), nm, V("infos")),
           ccall("refusalPoints", act, V("infos")), ccall("keyPoints", V("ds"), act, V("infos")), ccall("effectPoints", V("ds"), nm, V("infos")),
-          ccall("takePoints", V("ds"), nm, V("rs")), ccall("carryPoints", V("ds"), nm, V("rs"), V("infos")), ccall("boundPoints", V("ds"), nm, V("infos"))]
+          ccall("takePoints", V("ds"), nm, V("rs")), ccall("carryPoints", V("ds"), nm, V("rs"), V("infos")), ccall("boundPoints", V("ds"), nm, V("infos")),
+          ccall("identityPoints", V("ds"), nm, V("infos")), ccall("uncarriedPoints", V("ds"), nm, V("rs"))]
     body = cs[-1]
     for c in reversed(cs[:-1]):
         body = concat2(c, body)
