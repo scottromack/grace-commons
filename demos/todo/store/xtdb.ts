@@ -25,6 +25,12 @@ const NAME = /^[a-z_][a-z0-9_]*$/;
 const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const TOKEN = /^[A-Za-z0-9+/=_-]+$/;
 const VERSION = "CAST(_system_from AS VARCHAR)";
+/** The most writes one commit may send (store/xtdb.sdd, unit `build: a commit writes each record once, so a list of hundreds of
+ *  tasks can be deleted`). A commit past what the database's heap takes does not fail as a refusal: ingestion stops, and the database
+ *  takes no write from anyone until it is started again. Found on a fresh container of the live heap (768 MB): delete list of 200
+ *  tasks, 10,580 writes and 1,009 checks, landed; of 225, 13,227 writes and 1,134 checks, stopped the database. The bound is half of
+ *  the largest that landed, to the thousand. */
+export const MAX_WRITES = 5000;
 /** The members one ASSERT of a set check names (a part of it); XTDB 2.2.1 compiles ~160 and not ~200 (store/xtdb.sdd). */
 const PART = 100;
 /** Every read is at the end of valid time (./proof/09). The store writes no valid time of its own, so a record's valid
@@ -218,6 +224,10 @@ export class XtdbStore implements Store {
   }
 
   async commit(writes: Write[], checks: Check[]): Promise<Committed> {
+    if (writes.length > MAX_WRITES) {
+      console.error(`xtdb store: refused a commit of ${writes.length} writes (the bound is ${MAX_WRITES}); nothing was sent`);
+      throw new StorageFailure(`a commit of ${writes.length} writes is over the bound of ${MAX_WRITES}`);
+    }
     let c: postgres.ReservedSql;
     try {
       c = await this.sql.reserve();

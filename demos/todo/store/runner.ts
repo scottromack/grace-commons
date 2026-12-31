@@ -98,6 +98,36 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
   return refusal(STORAGE_FAILURE); // the checks failed every try
 }
 
+/** The questions an app action has put to the store, each with its answer (see readAt). */
+type Asked = Map<string, Promise<unknown>>;
+function once<T>(asked: Asked | undefined, name: unknown[], ask: () => Promise<T>): Promise<T> {
+  if (!asked) return ask();
+  const k = JSON.stringify(name);
+  if (!asked.has(k)) asked.set(k, ask());
+  return asked.get(k) as Promise<T>;
+}
+
+/** What a commit sends (Database 1, Database 5): each row's last write and each check once. A put or a remove is left out
+ *  where a later write of the same commit names the same row (the table's name and keyOf); an erase always stays, and so
+ *  does an append; the order of what stays is the order it was in. No reader can tell: the writes of one commit are seen
+ *  together, and a row's version is the record as its commit left it. Two checks are the same where the kind, the table, the
+ *  key, the version, the condition and the members are: all of an action's reads are at one snapshot, so the same question
+ *  has the same answer. */
+export function sentOnce(writes: Write[], checks: Check[]): { writes: Write[]; checks: Check[] } {
+  const row = (w: Write) => w.kind === "append" ? null : `${w.table.name}\u0000${w.kind === "put" ? keyOf(w.table, w.record) : w.key}`;
+  const last = new Map<string, number>();
+  writes.forEach((w, i) => { const r = row(w); if (r !== null) last.set(r, i); });
+  const seen = new Set<string>();
+  return {
+    writes: writes.filter((w, i) => w.kind === "append" || w.kind === "erase" || last.get(row(w)!) === i),
+    checks: checks.filter((c) => {
+      const k = JSON.stringify(c.kind === "set" ? [c.kind, c.table.name, c.where, c.members]
+        : c.kind === "version" ? [c.kind, c.table.name, c.key, c.version] : [c.kind, c.table.name, c.key]);
+      return seen.has(k) ? false : (seen.add(k), true);
+    }),
+  };
+}
+
 /** Make the reads a plan names, at one snapshot, in the plan's order; a read that depends on a record another read
  *  did not find is not made (its condition names nothing). Answers the records, each once, and a check per read. */
 export async function readPlan(store: Store, table: Table, plan: Plan, args: unknown[],
@@ -106,7 +136,11 @@ export async function readPlan(store: Store, table: Table, plan: Plan, args: unk
 }
 
 async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, args: unknown[],
-                      tables: Atom["tables"] = {}, seam: Record<string, unknown> = {}, rt: unknown = {}) {
+                      tables: Atom["tables"] = {}, seam: Record<string, unknown> = {}, rt: unknown = {}, asked?: Asked) {
+  // an app action's reads are all at one snapshot, so a question it has asked has the same answer: the table and the key, or
+  // the table and the condition, name it, and the store is not asked again (`asked` is the action's, handed in by runApp)
+  const readKey = (t: Table, key: string) => once(asked, ["key", t.name, key], () => store.readKey(snap, t, key));
+  const readSet = (t: Table, where: Eq[]) => once(asked, ["set", t.name, where], () => store.readSet(snap, t, where));
   const input = Object.fromEntries(plan.inputs.map((n, i) => [n, args[i]]));
   const found = new Map<string, Found | null>();
   const sets = new Map<string, Found[]>();
@@ -125,7 +159,7 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
         const where = conditions(r, input, found, seam, each, rt);
         if (!where || seen.has(JSON.stringify(where))) continue;
         seen.add(JSON.stringify(where));
-        const fs = await store.readSet(snap, table, where);
+        const fs = await readSet(table, where);
         checks.push({ kind: "set", table, where, members: fs.map((f) => ({ key: keyOf(table, f.record), version: f.version })) });
         for (const f of fs) { records.set(keyOf(table, f.record), f.record); all.push(f); }
       }
@@ -141,12 +175,12 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
     if (r.kind === "key") {
       // the key from every key condition (one, or each field of a key of several fields)
       const key = keyOf(table, Object.fromEntries(where.map((w) => [w.field, w.value ?? ""])));
-      const f = await store.readKey(snap, table, key);
+      const f = await readKey(table, key);
       found.set(r.name, f);
       checks.push(f ? { kind: "version", table, key, version: f.version } : { kind: "absent", table, key });
       if (f) records.set(keyOf(table, f.record), f.record);
     } else {
-      const fs = await store.readSet(snap, table, where);
+      const fs = await readSet(table, where);
       sets.set(r.name, fs);
       checks.push({ kind: "set", table, where, members: fs.map((f) => ({ key: keyOf(table, f.record), version: f.version })) });
       for (const f of fs) records.set(keyOf(table, f.record), f.record);
@@ -244,6 +278,7 @@ export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unkn
     let decided: { answer: any; writes: Write[]; checks: Check[] } | Outcome;
     try {
       decided = await store.reading(async (snap) => {
+        const asked: Asked = new Map();
         const writes: Write[] = [];
         const checks: Check[] = [];
         const refuse: AppRefuse = (tag, value) => {
@@ -253,7 +288,7 @@ export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unkn
           const plan = atom.plans[action];
           const fn = fnOf(atom, action);
           if (!plan || !fn) throw new Error(`no action ${action} in the atom`);
-          const read = await readAt(store, snap, atom.table, plan, cargs, atom.tables, { ...deps.seam, ...opts?.seam }, atom.rt);
+          const read = await readAt(store, snap, atom.table, plan, cargs, atom.tables, { ...deps.seam, ...opts?.seam }, atom.rt, asked);
           checks.push(...read.checks);
           const others = Object.fromEntries(Object.entries(read.others).map(([n, rs]) => {
             const t = Object.values(atom.tables ?? {}).find((x) => x.read.records === n);
@@ -298,7 +333,8 @@ export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unkn
     if (!decided.writes.length) return out;
     if (deps.beforeCommit) await deps.beforeCommit(attempt);
     try {
-      await store.commit(decided.writes, decided.checks);
+      const sent = sentOnce(decided.writes, decided.checks);
+      await store.commit(sent.writes, sent.checks);
       return out;
     } catch (e) {
       if (e instanceof Conflict) continue; // Database 2: read again and decide again
