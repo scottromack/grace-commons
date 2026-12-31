@@ -1967,6 +1967,13 @@ class Stand {{
     const name = (id: string) => [...this.lists].find(([, l]) => l.id === id)?.[0] ?? id;
     return out.agents.map((a: any) => `${{a.displayName}} (${{a.keyActive ? "key" : "no key"}}, ${{a.listIds.length ? a.listIds.map(name).join(", ") : "no lists"}})`);
   }}
+  /** the actor type Actor Identity's Read Actor answers for a person or an agent of the run (Actor Identity Invariant 11.1) */
+  async actorTypeOf(name: string): Promise<string> {{
+    const actor = (this.agents.get(name) ?? this.people.get(name))!.actor;
+    const out: any = await runApp(this.s, this.deps(), async (call) => call(ATOMS["Actor Identity"], "readActor", [actor]), []);
+    assert.equal(out.tag, "right");
+    return out.value.answer.actorType;
+  }}
   /** the clock reads the instant, in UTC */
   at(instant: string): void {{ this.clock = Date.parse(instant); }}
   async done(words: string, by?: string): Promise<void> {{
@@ -2473,6 +2480,8 @@ def app_test(action: str, before: str, run: str, answer: str, after: str, names:
             body.append(f"  await w.deletionRecordStands({js(m3[1])});")
         elif m3 := re.fullmatch(r"(\w+) holds (\d+) (\w+) credentials?", fact):
             body.append(f"  assert.equal(await w.credentials({js(m3[1])}, {js(m3[3])}), {m3[2]});")
+        elif m3 := re.fullmatch(r"(\w+)'s actor type reads (human|ai)", fact):
+            body.append(f"  assert.equal(await w.actorTypeOf({js(m3[1])}), {js(m3[2])});")
         elif m3 := re.fullmatch(r"(\w+)'s agents read: (.+)", fact):
             body.append(f"  assert.deepEqual(await w.agentsOf({js(m3[1])}), {js([] if m3[2] == 'none' else split_top(m3[2]))});")
         elif m3 := re.fullmatch(r"(\w+)'s (key|first key) opens (a session|no session)", fact):

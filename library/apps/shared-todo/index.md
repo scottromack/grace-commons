@@ -635,6 +635,8 @@ The runs of edit task, made as the runs of add task are.
 | ana has the list home; home holds milk; bo is signed in | bo: edit task(home, milk, "oat milk") | denied | unchanged |
 | ana has the list home; home holds milk | no session: edit task(home, milk, "oat milk") | invalid | unchanged |
 | ana has the list home; home holds milk; home is deleted | ana: edit task(home, milk, "oat milk") | not-known | unchanged |
+| ana has the list home; home holds milk; ana made the agent bot; bot has a key; bot is on home | bot: edit task(home, milk, "oat milk") | denied | unchanged |
+| ana made the agent bot; bot has a key; bot has the list home; home holds milk | bot: edit task(home, milk, "oat milk") | ok | home reads: 1 oat milk |
 
 ### move task
 
@@ -654,6 +656,7 @@ The runs of move task, made as the runs of add task are; a place is a place of t
 | ana has the list home; home holds milk; bo is signed in | bo: move task(home, milk, 1) | denied | unchanged |
 | ana has the list home; home holds milk | no session: move task(home, milk, 1) | invalid | unchanged |
 | ana has the list home; home holds milk; home is deleted | ana: move task(home, milk, 1) | not-known | unchanged |
+| ana made the agent bot; bot has a key; bot has the list home; home holds milk, eggs | bot: move task(home, eggs, 1) | the place 1 | home reads: 1 eggs, 2 milk |
 
 ### reopen task
 
@@ -685,6 +688,7 @@ The runs of delete task, made as the runs of add task are; a removed task keeps 
 | ana has the list home; home holds milk; bo is signed in | bo: delete task(home, milk) | denied | unchanged |
 | ana has the list home; home holds milk | no session: delete task(home, milk) | invalid | unchanged |
 | ana has the list home; home holds milk; home is deleted | ana: delete task(home, milk) | not-known | unchanged |
+| ana made the agent bot; bot has a key; bot has the list home; home holds milk, eggs | bot: delete task(home, eggs) | ok | home reads: 1 milk |
 
 ### restore task
 
@@ -720,6 +724,7 @@ The runs of invite, made as the runs of add task are; a person's email is `<name
 | ana has the list home | no session: invite(home, "bo@example.org") | invalid | unchanged |
 | ana has the list home | ana: invite(a list no one made, "bo@example.org") | denied | unchanged |
 | ana has the list home; home is deleted | ana: invite(home, "bo@example.org") | not-known | unchanged |
+| ana made the agent bot; bot has a key; bot has the list home; bo is signed in | bot: invite(home, "bo@example.org") | denied | unchanged |
 
 ### accept
 
@@ -915,6 +920,8 @@ The runs of set due date, made as the runs of add task are; a due day is read in
 | ana has the list home; bo is on home; home holds milk | bo: set due date(home, milk, "2026-12-12") | denied | unchanged |
 | ana has the list home; home holds milk; bo is signed in | bo: set due date(home, milk, "2026-12-12") | denied | unchanged |
 | ana has the list home; home holds milk | no session: set due date(home, milk, "2026-12-12") | invalid | unchanged |
+| ana has the list home; home holds milk; ana made the agent bot; bot has a key; bot is on home | bot: set due date(home, milk, "2026-12-12") | denied | unchanged |
+| ana made the agent bot; bot has a key; bot has the list home; home holds milk | bot: set due date(home, milk, "2026-12-12") | ok | home reads: 1 milk (due 2026-12-12) |
 
 ### clear due date
 
@@ -1018,7 +1025,7 @@ The runs of finish sign up, made as the runs of request sign up are; `dee asked 
 
 | Before | Run | Answer | After |
 |---|---|---|---|
-| dee asked to sign up | no session: finish sign up(dee's sign-up link, "dee@example.org", dee's password, "Dee") | a session | dee holds the session the call answered; dee can sign in with dee's password; dee's email reads dee@example.org |
+| dee asked to sign up | no session: finish sign up(dee's sign-up link, "dee@example.org", dee's password, "Dee") | a session | dee holds the session the call answered; dee can sign in with dee's password; dee's email reads dee@example.org; dee's actor type reads human |
 | dee asked to sign up | no session: finish sign up(dee's sign-up link, "dee@example.org", dee's password, omitted) | a session | dee holds the session the call answered; dee can sign in with dee's password |
 | dee asked to sign up | no session: finish sign up(dee's sign-up link, "dee@example.org", "fifteen chars!!", "Dee") | a session | dee can sign in with "fifteen chars!!" |
 | dee asked to sign up | no session: finish sign up(dee's sign-up link, "dee@example.org", a password of 15 emoji, "Dee") | a session | dee can sign in with a password of 15 emoji |
@@ -1149,7 +1156,7 @@ The runs of make agent, made as the runs of add task are; `ana's agents read: bo
 
 | Before | Run | Answer | After |
 |---|---|---|---|
-| ana is signed in | ana: make agent("bot") | the new agent's id | ana's agents read: bot (no key, no lists) |
+| ana is signed in | ana: make agent("bot") | the new agent's id | ana's agents read: bot (no key, no lists); bot's actor type reads ai; ana's actor type reads human |
 | ana is signed in; bo is signed in | ana: make agent("bot") | the new agent's id | ana's agents read: bot (no key, no lists); bo's agents read: none |
 | ana is signed in | ana: make agent("  bot  ") | the new agent's id | ana's agents read: bot (no key, no lists) |
 | ana is signed in | ana: make agent("  ") | invalid-user-name | unchanged |

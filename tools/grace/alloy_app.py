@@ -13,7 +13,7 @@ What it reads, from the page and its atoms alone:
   `<new list id>:<standing>` for the new list the call carries; bonds.md Term per-action field), as resolve.py reads
   them; on a page that names its gates in rules, the resolved `App permission` gate rules (the standing and the list
   the call carries) and the forms `The app MUST gate <actions> on the scope `<standing>` of the [new] list the call
-  carries`, which resolve.py stops on; a scope of an agent or of the caller (`keeper`, `is-agent`) is reported, not
+  carries`, which resolve.py stops on; a scope of an agent or of the caller (`keeper`) is reported, not
   modeled;
 - the referential integrity checks, in the refusal order (Term refusal order): the resolved confirm and refuse-where forms (App check 1
   and 7, 3 and 8, 5, 17 and 18), App check 1's `the read of Task the action's row names` where the row names Task's Read
@@ -483,8 +483,8 @@ class AppPrinter:
             else:
                 gm = re.search(r"Permissions' Grant of the scope `(\w[\w-]*)` of the (list|new agent)", row)
                 if not gm or gm.group(2) != "list":
-                    self.report["unstated"].append(f"{a}: Permissions' Grant of a scope of an agent (`keeper`, "
-                                                   f"`is-agent`), no list scope: its grants are left out")
+                    self.report["unstated"].append(f"{a}: Permissions' Grant of a scope of an agent (`keeper`), "
+                                                   f"no list scope: its grants are left out")
                     gm = None
                 st = gm.group(1) if gm else None
                 subj = "x"
