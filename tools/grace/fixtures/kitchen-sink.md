@@ -4,6 +4,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 
 ## Atoms
 
+- [Actor Identity](../../../library/atoms/actor-identity.idd)
 - [Approval Step](../../../library/atoms/approval-step.idd)
 - [Assignment](../../../library/atoms/assignment.idd)
 - [Calendar Time](../../../library/atoms/calendar-time.idd)

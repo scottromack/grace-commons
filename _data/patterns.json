@@ -2,7 +2,7 @@
  "actor-identity": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 11,
   "kind": "atom",
   "models": {
@@ -11,7 +11,7 @@
    "twins": 36
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-31",
   "title": "Actor Identity"
  },
  "approval-step": {

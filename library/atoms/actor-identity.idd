@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Actor Identity answers one question: "who authorized this action, and can you prove it?" It works through attestations — immutable records that tie a specific person or system to a specific action by way of a proof, a tamper-resistant artifact computed from the actor's private credential that anyone can later check without needing the credential itself. Creating an attestation consumes the credential to produce the proof and then throws the credential away, keeping only the proof; checking one is purely read-only: given an attestation's identifier, the system re-checks the stored proof against the recorded action and actor, using only public information about the actor. The guarantee is non-repudiation: if the check passes, the named actor really did authorize the named action and cannot credibly deny it — short of claiming their credential was stolen. This is the mechanism behind supervisor sign-off on large wire transfers, doctors' electronic prescriptions for controlled drugs, chip-and-PIN (personal identification number) card payments, legally binding e-signatures, and signed code commits in regulated software: attest when the action happens, verify at audit time, and the answer is provable from the record and the registry's public material. It also mints the actor id, the one value naming a party who acts, and keeps one actor record for each actor id it mints, holding the actor id and the actor type and nothing else about the actor, whose public material, credential and lifecycle are left to others.
+Actor Identity answers one question: "who authorized this action, and can you prove it?" It works through attestations — immutable records that tie a specific person or system to a specific action by way of a proof, a tamper-resistant artifact computed from the actor's private credential that anyone can later check without needing the credential itself. Creating an attestation consumes the credential at the seam to produce the proof, and the credential is then thrown away, keeping only the proof; checking one is purely read-only: given an attestation's identifier, the system re-checks the stored proof against the recorded action and actor, using only public information about the actor and the credential. The guarantee is non-repudiation: if the check passes, the named actor really did authorize the named action and cannot credibly deny it — short of claiming their credential was stolen. This is the mechanism behind supervisor sign-off on large wire transfers, doctors' electronic prescriptions for controlled drugs, chip-and-PIN (personal identification number) card payments, legally binding e-signatures, and signed code commits in regulated software: attest when the action happens, verify at audit time, and the answer is provable from the record, the registry's public material and, where the credential mechanism rests on a live revocation service, the revocation status that service answers. It also mints the actor id, the value naming a party who acts, and keeps one actor record for each actor id it mints, holding the actor id and the actor type and nothing else about the actor, whose public material, credential and lifecycle are left to others.
 
 *Also known as: a signed attestation, a non-repudiation record, an authorization proof, an audit attribution.*
 
@@ -174,7 +174,7 @@ Deleted: Operation 34. Execution Contract Read 1 owns it.
 Deleted: Operation 35. Execution Contract Refusal 1 owns it.
 ```
 
-Term registry answer: material | unknown-actor | unreachable — what the actor registry gives [Attest] or a verifier for an actor reference, the reference in the canonical form Execution Contract Logic confinement 13 gives it.
+Term registry answer: material | unknown-actor | unreachable — what the actor registry gives [Attest] or a verifier for an actor reference, the reference in the canonical form Execution Contract Logic confinement 13 gives it; unknown-actor is the registry holding no material for the actor reference, an actor reference no actor carries included (Capability requirement 12).
 
 Term registry view: the registry answer for an actor reference and the public material the answer carries, taken together; a rotation, an outage or a removal from the registry changes the registry view.
 
@@ -277,7 +277,7 @@ The case space, and the rule that owns each case:
 | [Attest] | a revocation status names the credential revoked | [Invalid Credential] | none (Operation 36) |
 | [Attest] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4, Execution Contract Read 9) |
 
-Where two [Attest] cases hold at once, the refusal listed first on [Attest]'s refuses line answers (Execution Contract Refusal 1).
+Where two [Attest] cases hold at once, the refusal listed first on [Attest]'s refuses line answers (Execution Contract Refusal 1): a revocation status naming the credential revoked beside a credential check of unavailable answers [Mechanism Unavailable] (Operation 36, Operation 40), where [Verify] answers [Proof Invalid] for the same two by Term proof check.
 
 #### Invalid Request
 
@@ -331,7 +331,7 @@ The case space, and the rule that owns each case:
 | [Verify] | no attestation under that id | [Not Known] | none — the call reads (Operation 15, Operation 20) |
 | [Verify] | attestation found, registry holds no material for the actor | [Actor Unknown In Registry] | none (Operation 16) |
 | [Verify] | attestation found, registry unreachable | [Registry Unavailable] | none (Operation 17) |
-| [Verify] | attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 41) |
+| [Verify] | attestation found, material in hand, no revocation status naming the credential revoked as of attestation instant, and the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 41) |
 | [Verify] | attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant | [Proof Invalid] | none (Operation 18) |
 | [Verify] | attestation found, material in hand, proof holds, no revocation status names the credential revoked as of attestation instant or says it is revoked with no effective instant, and no live revocation service the mechanism rests on is down | [Verified] | none (Operation 19, Operation 32) |
 | [Verify] | attestation found, a cached verification result stands for the attestation id, the registry view and the credential mechanism | the cached answer | none (Verification caching 5) |
@@ -452,7 +452,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the attestation records |
 |---|---|---|---|
 | [Read Actor] | an actor carries the actor id | the actor's actor id and actor type | none (Operation 47, Operation 48) |
-| [Read Actor] | no actor exists for the actor id, a blank or malformed one included | [Not Known] | none — the call reads (Operation 46, Operation 48) |
+| [Read Actor] | no actor exists for the actor id, a blank or malformed one included, the actor id compared as the seam carried it (Execution Contract Logic confinement 22) | [Not Known] | none — the call reads (Operation 46, Operation 48) |
 
 ### Read Attestation
 
@@ -597,7 +597,7 @@ Capability requirement 11: The deployment MUST supply at the seam on [Mint Actor
 Capability requirement 12: IF no actor EXISTS for the actor reference THEN the deployment MUST supply unknown-actor as the registry answer for the actor reference.
 ```
 
-Term cryptographic material: what the deployment's credential mechanism computes at the seam — at [Attest], the proof, computed from the credential over the action reference and the actor reference, each in the canonical form the record holds (Execution Contract Logic confinement 13, Execution Contract Input 4), the credential check and, where the mechanism reads a revocation status for the credential, that revocation status as of now (Operation 36); at [Verify], the proof check — together with, at [Verify], the mechanism identity the deployment gives, one identity naming one credential mechanism under one software and one configuration, a change to either making another credential mechanism. Where the mechanism computes nothing at the seam, the host injects the credential check or the proof check as unavailable, or as failed where Term credential check or Term proof check gives failed.
+Term cryptographic material: what the deployment's credential mechanism computes at the seam — at [Attest], the proof, computed from the credential over the action reference and the actor reference, each in the canonical form the record holds (Execution Contract Logic confinement 13, Execution Contract Input 4), the credential check and, where the mechanism reads a revocation status for the credential, that revocation status as of now (Operation 36), each judged on the one reading Term now gives and on none of the mechanism's own (Execution Contract Logic confinement 11); at [Verify], the proof check, with the revocation status it reads as of the attestation's attestation instant (Operation 42) — together with, at [Verify], the mechanism identity the deployment gives, one identity naming one credential mechanism under one software and one configuration, a change to either making another credential mechanism. Where the mechanism computes nothing at the seam, the host injects the credential check or the proof check as unavailable, or as failed where Term credential check or Term proof check gives failed.
 
 Term seam: the atom's I/O (input and output) boundary, as Execution Contract Logic confinement 14 declares it; the host injects the clock reading, the attestation id on [Attest], the actor id on [Mint Actor Id], the cryptographic material and the registry answer here.
 
@@ -813,7 +813,7 @@ Term cited: actor id, attestation id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-31` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -821,13 +821,9 @@ Term cited: actor id, attestation id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-31
 formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capability requirement 1, 5 and 7 and Composition note 5 deleted, each owned by the line its tombstone names), so its models and proofs are generated again in the rewrite's last stage; the models verified before it (actor-identity.als + 16 twins, actor-identity.tla + 20 twins) are left as they were
-last gate: 2026-12-31 — Final Critique 37, a full round, frozen at 30fcca88 — foundational count 4, not clean
-foundational: 2026-12-31 — Final Critique 37 — no rule tied an attestation's actor reference to an actor the atom minted, so one build recorded an attestation for an actor reference no actor carried and a read of the actor answered not-known, and another refused it (Term actor reference, Operation 31, Operation 39)
-foundational: 2026-12-31 — Final Critique 37 — Invariant 8.2 and Non-goal 9 barred reading an attestation under a later compromise outright, while Operation 18 and Operation 42 answered proof-invalid for a credential a revocation status named revoked as of attestation instant
-foundational: 2026-12-31 — Final Critique 37 — Operation 36 decided on a revocation status that Term cryptographic material did not list among what the seam injects at [Attest], so a build that supplied none recorded the attestation of a credential another refused
-foundational: 2026-12-31 — Final Critique 37 — no rule said the registry answer at [Attest] is the registry as it stands at now, so a build that read the registry before the clock read recorded a proof under material a later rotation had ended, and Verify answered verified for it
+last gate: 2026-12-31 — Final Critique 38, a delta round, frozen at dd6d0405 — foundational count 0, clean
 
 retired labels: 40
 open: none
