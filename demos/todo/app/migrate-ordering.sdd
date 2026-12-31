@@ -30,8 +30,9 @@ Must:
   Refuse to write the store with no copy file named; with --dry-run, read, copy where a file is named, report, and write nothing to the store.
   Carry every entry in one commit, all or none (Execution Contract Database 1), with one version check per entry carried, so a write that comes between the read and the commit answers Conflict and nothing is carried.
   Keep each entry's key text, item id and place: the key of several fields is the JSON text of its values in order (store.sdd), the same before and after, so an entry keeps its row and its history (Database 5).
-  Refuse, writing nothing, where one sequence holds entries of both forms (an entry the rebuilt Ordering wrote beside the old ones), since carrying them would put two entries at one place (Ordering 1).
-  Read back after the commit: every carried entry under its sequence key at its place, and no entry keeping the list id.
+  Carry a sequence that holds entries of both forms (an entry the rebuilt Ordering wrote beside the old ones) too: each entry with a sequence key keeps its place, and the old entries follow them at the bottom, in the order they stood among themselves (by their old place, then by item id), as the page says of a list no order holds ("placed once, at the bottom of its subject's order", Term caller's order of lists; Ordering 2). No entry is dropped, and none that a person has placed since moves. The place of each is the one Ordering's own Place Item answers, each placement seeing the ones before it (as ./place-lists.ts makes its own), with no arithmetic of this script's. An item with an entry of each form cannot stand: both would have one key text and so one row (Database 5), and no branch is made for it. A sequence that holds the old form alone is carried as it stands, its places as they were.
+  Check, for each entry the plan read in a mixed sequence, its version too (the entries with a sequence key as well as the old ones), so that a write between the read and the commit answers Conflict. Name each mixed sequence, and how many of its entries went to the bottom, in the report and in the copy.
+  Read back after the commit: every carried entry under its sequence key at its place, no entry keeping the list id, and, for each mixed sequence, its places running from 1 with none missing (Ordering 1).
   Write nothing on a second run: every entry already carried.
   Run against no live store from a test: the tests use the store GRACE_STORE names (memory by default) and a fixture of old-form entries.
 
@@ -40,6 +41,6 @@ Depends on:
   ./app.ts
 
 Exposes:
-  migrateOrdering(store, tables, { copy, dryRun }): the migration, answering per table the entries read, carried and already carried, and the commit's position
+  migrateOrdering(store, atoms, { copy, dryRun, clock }): the migration (atoms: each instance as app.ts declares it, its table and its Place Item), answering per table the entries read, carried and already carried, the mixed sequences it carried (each with the entries kept and the old ones sent to the bottom), and the commit's position
   oldTable(table): the table as the build before declared it, the list id in `list_id`
   the command line: `npx tsx app/migrate-ordering.ts --copy <file> [--dry-run]`, on the store GRACE_STORE names, as screen/serve.ts opens it

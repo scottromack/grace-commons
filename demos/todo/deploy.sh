@@ -168,7 +168,7 @@ run app/migrate-credentials.ts --dry-run --copy "$copies/credentials-dry-run.jso
 did+=("read the credentials as a dry run (copy credentials-dry-run.json)")
 run app/migrate-actor-types.ts --dry-run --copy "$copies/actor-types-dry-run.json" || die "the actor type dry run failed."
 did+=("read the actors as a dry run (copy actor-types-dry-run.json)")
-run app/migrate-ordering.ts --dry-run --copy "$copies/ordering-dry-run.json" || die "the ordering dry run failed (a person's sequence holding entries of both forms stops it; nothing was written)."
+run app/migrate-ordering.ts --dry-run --copy "$copies/ordering-dry-run.json" || die "the ordering dry run failed (nothing was written)."
 did+=("read the orders' entries as a dry run (copy ordering-dry-run.json)")
 run app/migrate-credentials.ts --copy "$copies/credentials.json" || die "the credential carry failed."
 did+=("carried the credentials (copy credentials.json)")

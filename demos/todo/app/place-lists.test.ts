@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ATOMS, TABLES } from "./app.js";
 import { placeLists } from "./place-lists.js";
-import { INSTANCES, migrateOrdering, oldTable } from "./migrate-ordering.js";
+import { migrateOrdering, oldTable } from "./migrate-ordering.js";
 import { run, runApp, type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { end, fresh } from "../store/fixtures.js";
@@ -182,8 +182,7 @@ test("an entry that keeps its sequence in the old column refuses the placing, na
 
 test("after the entries are carried to the sequence key the placing counts them as placed and places the rest", async () => {
   const { s, a, b } = await oldFormStore();
-  const tables = Object.fromEntries(INSTANCES.map((i) => [i, ATOMS[i].table]));
-  await migrateOrdering(s, tables, { copy: copyPath() });
+  await migrateOrdering(s, ATOMS, { copy: copyPath() });
   const r = await placeLists(s, atoms, { copy: copyPath(), clock: () => "2026-12-29T12:00:00Z" });
   assert.equal(r.already, 1);                            // Ann's a, carried
   assert.deepEqual(summary(r), [["ann", b, 2]]);
