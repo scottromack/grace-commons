@@ -139,24 +139,10 @@ walk(DEPTH, callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT]), [], [], []);
 const mainRuns = runs, mainCompared = compared;
 walk(2, callsOver([...TEXTS, ...CORNERS], ["", "L1", "abc", ...CORNERS]), [], [], []);
 
-// ---- the eleven runs of List's table, as the page says them (no run reads today's code)
+// ---- the eleven runs of List's table, as the page says them (no run reads today's code): tools/spec/rows.json
 type Run = { row: number; calls: [keyof typeof ACT, Val[]][]; expect: any[] };
-const T: Run[] = [
-  { row: 1, calls: [["make", [NOT, "x"]], ["make", ["n", NOT]], ["rename", [NOT, "n"]], ["rename", ["abcd", "n"]], ["del", ["abcd"]], ["del", [NOT]]],
-    expect: [{ refused: "invalid-request" }, { refused: "invalid-request" }, { refused: "invalid-request" }, { refused: "invalid-request" }, { refused: "invalid-request" }, { refused: "invalid-request" }] },
-  { row: 2, calls: [["rename", ["", "n"]], ["del", [""]], ["make", ["", "x"]], ["make", ["abcd", "x"]], ["rename", ["L1", ""]], ["make", ["n", ""]], ["make", ["n", "abcd"]]],
-    expect: [{ refused: "invalid-id" }, { refused: "invalid-id" }, { refused: "invalid-name" }, { refused: "invalid-name" }, { refused: "invalid-name" }, { refused: "invalid-author" }, { refused: "invalid-author" }] },
-  { row: 3, calls: [["make", ["", ""]], ["rename", ["", ""]]], expect: [{ refused: "invalid-name" }, { refused: "invalid-id" }] },
-  { row: 4, calls: [["make", ["n", "a"]]], expect: [{ answer: "L1", writes: ["put L1|n|a"] }] },
-  { row: 5, calls: [["make", ["n", "a"]], ["rename", ["L1", "m"]]], expect: [{ answer: "L1", writes: ["put L1|n|a"] }, { answer: "ok", writes: ["put L1|m|a"] }] },
-  { row: 6, calls: [["make", ["n", "a"]], ["rename", ["L1", "n"]]], expect: [{ answer: "L1", writes: ["put L1|n|a"] }, { answer: "ok", writes: [] }] },
-  { row: 7, calls: [["rename", ["L9", "n"]]], expect: [{ refused: "unknown-list" }] },
-  { row: 8, calls: [["make", ["n", "a"]], ["del", ["L1"]]], expect: [{ answer: "L1", writes: ["put L1|n|a"] }, { answer: "ok", writes: ["remove L1"] }] },
-  { row: 9, calls: [["del", ["L9"]]], expect: [{ answer: "ok", writes: [] }] },
-  { row: 10, calls: [["make", ["n", "a"]], ["read", ["L1"]]], expect: [{ answer: "L1", writes: ["put L1|n|a"] }, { answer: "found:n,a", writes: [] }] },
-  { row: 11, calls: [["read", ["L9"]], ["read", [""]], ["read", ["abcd"]], ["read", [NOT]], ["make", ["n", "a"]], ["del", ["L1"]], ["read", ["L1"]]],
-    expect: [{ answer: "none", writes: [] }, { answer: "none", writes: [] }, { answer: "none", writes: [] }, { answer: "none", writes: [] }, { answer: "L1", writes: ["put L1|n|a"] }, { answer: "ok", writes: ["remove L1"] }, { answer: "none", writes: [] }] },
-];
+const T: Run[] = JSON.parse(fs.readFileSync(new URL("./rows.json", import.meta.url), "utf8")).map((r: any) => ({   // tools/spec/rows.json: the runs, as calls.ts reads them too
+  row: r.row, expect: r.expect, calls: r.calls.map(([k, a]: [keyof typeof ACT, (string | null)[]]) => [k, a.map((x) => (x === null ? NOT : x))]) }));
 const table: any[] = [];
 for (const r of T) {
   let st: I.Stored[] = []; const got: any[] = []; let makes = 0;   // the host allocates the next id to each make: L1, L2, ...
