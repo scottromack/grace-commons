@@ -418,6 +418,22 @@ class ReachTest(unittest.TestCase):
                     "library/compositions/gamma-comp.md", "library/atoms/alpha-atom.md"):
             self.assertEqual(self.corpus.reach(rel), (1, ["nothing"]), rel)
 
+    def test_a_change_on_a_kind_page_of_bonds_reaches_the_rules_that_rest_on_it(self) -> None:
+        # Bonds is one spec on several pages and carries no `migrated` line: a rule on a kind page, the rule of the
+        # first page that rests on it and the atom's rule that cites it are each in a reach
+        self.corpus.write("library/bonds.md", "---\nnav_order: 1\n---\n\n# Bonds\n\n```\nBond 1: An app MUST check a key as Key 1 says.\n"
+                                              "Bond 2: An app MUST name each bond.\n```\n\n## Status\n\nDraft.\n")
+        self.corpus.write("library/bonds/key.md", "---\nnav_order: 1\n---\n\n# Key\n\n```\nKey 1: An app MUST check the key once.\n```\n")
+        self.corpus.write("library/atoms/eta-atom.idd", "# Eta Atom\n\n```\nRule 1: The atom MUST take a key, as Bonds Key 1 says.\n"
+                                                        "Rule 2: The atom MUST keep a record.\n```\n")
+        git(self.corpus.root, "add", ".")
+        git(self.corpus.root, "commit", "-q", "-m", "bonds")
+        self.corpus.base = git(self.corpus.root, "rev-parse", "HEAD")
+        self.assertEqual(self.corpus.reach("library/bonds.md"), (1, ["nothing"]))
+        self.corpus.edit("library/bonds/key.md", "the key once", "the key twice")
+        self.assertEqual(self.corpus.reach("library/bonds.md"), (0, ["Bond 1", "Key 1"]))
+        self.assertEqual(self.corpus.reach("library/atoms/eta-atom.idd"), (0, ["Rule 1"]))
+
     def test_a_spec_the_tools_do_not_read_is_no_reach(self) -> None:
         self.corpus.write("library/compositions/zeta-comp.md", "# Zeta Comp\n\nno marker.\n")
         out = io.StringIO()
