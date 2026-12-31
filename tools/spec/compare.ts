@@ -164,28 +164,31 @@ for (const r of T) {
   table.push({ row: r.row, ok: JSON.stringify(got) === JSON.stringify(r.expect), got: JSON.stringify(got) === JSON.stringify(r.expect) ? undefined : got });
 }
 
-// ---- speed (step 8): the same calls to both, over stores of 10 and 1,000 records; microseconds a call, no target
+// ---- speed (step 8): the same calls to both, over stores of 1, 100 and 10,000 records; microseconds a call, no target.
+// The cap is raised to 8 here so that a record's id is one the page lets a call name.
+function timed(f: () => void): number {
+  const t0 = process.hrtime.bigint(); let reps = 0;
+  do { f(); reps++; } while (reps < 3 || Number(process.hrtime.bigint() - t0) < 300e6);     // at least 3 calls and 0.3 s
+  return Number(process.hrtime.bigint() - t0) / 1000 / reps;
+}
 function bench() {
   const out: any = {};
-  for (const n of [10, 1000]) {
+  (rt as any).stringCap = 8; (host as any).bounds = [8];
+  for (const n of [1, 100, 10000]) {
     const recs: Rec[] = Array.from({ length: n }, (_, i) => ({ listId: `${i}`, name: "n", author: "a" }));
     const stored: I.Stored[] = recs.map((r) => ({ rec: REC, cells: [{ name: cellName(0), value: r.listId }, { name: cellName(1), value: r.name }, { name: cellName(2), value: r.author }] } as any));
-    const mid = `${n >> 1}`;   // ids of at most the cap's three characters
-    for (const [label, kind, args] of [["read, a record there", "read", [mid]], ["read, none there", "read", ["Lx"]], ["rename, a new name", "rename", [mid, "m"]], ["make", "make", ["n", "a"]]] as [string, keyof typeof ACT, Val[]][]) {
-      const reps = n === 10 ? 20000 : 2000;
-      let t = process.hrtime.bigint();
-      for (let i = 0; i < reps; i++) oldStep(kind, args, recs, "Lx");
-      const a = Number(process.hrtime.bigint() - t) / 1000 / reps;
-      t = process.hrtime.bigint();
-      for (let i = 0; i < reps; i++) newStep(kind, args, stored, "Lx");
-      const b = Number(process.hrtime.bigint() - t) / 1000 / reps;
+    const mid = `${n >> 1}`;
+    for (const [label, kind, args] of [["read, a record there", "read", [mid]], ["read, none there", "read", ["x"]], ["rename, a new name", "rename", [mid, "m"]], ["delete, a record there", "del", [mid]], ["make", "make", ["n", "a"]]] as [string, keyof typeof ACT, Val[]][]) {
+      const a = timed(() => oldStep(kind, args, recs, "x"));
+      const b = timed(() => newStep(kind, args, stored, "x"));
       out[`${label}, ${n} records`] = { todayUs: +a.toFixed(2), interpreterUs: +b.toFixed(2), times: +(b / a).toFixed(1) };
     }
   }
   return out;
 }
 
+const speed = process.env.SPEC_BENCH ? bench() : undefined;
 console.log(JSON.stringify({
-  speed: process.env.SPEC_BENCH ? bench() : undefined, actions: ACT, cap: CAP, depth: {depth: DEPTH, calls: callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT]).length, runs: mainRuns, compared: mainCompared },
+  speed, actions: ACT, cap: CAP, depth: {depth: DEPTH, calls: callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT]).length, runs: mainRuns, compared: mainCompared },
   compared, differences: diffs, todayThrows: Object.fromEntries([...throws.entries()].sort()), reached: Object.fromEntries([...reached.entries()].sort()), table, ms: Date.now() - t0,
 }));
