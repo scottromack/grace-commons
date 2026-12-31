@@ -60,6 +60,12 @@ export async function placeLists(store: Store, atoms: Atoms, o: Options = {}): P
     const [grants, lists, entries] = await Promise.all(tables.map((t) => store.readSet(snap, t, [])));
     return { grants, lists, entries };
   });
+  // An entry that keeps its sequence in the old column (`list_id`, no sequence key) reads with no sequence key, and its row id is the
+  // key text of the old fields: the check below would name a key no row has (the commit answers Conflict, check:2, with nothing
+  // written in between), and the persons' lists it holds would be counted as not placed. They are carried first (./migrate-ordering.ts).
+  const old = read.entries.filter((f) => f.record.sequenceKey == null || f.record.sequenceKey === "");
+  if (old.length)
+    throw new Error(`place-lists: ${ordering.table.name} holds ${old.length} entr${old.length === 1 ? "y" : "ies"} with no sequence key (kept in the old column list_id), so the lists they place cannot be told from the lists to place; nothing was copied and nothing was placed. Carry them first: npx tsx app/migrate-ordering.ts --copy <file> (deploy.sh does, ahead of this)`);
   // the checks: every record of the three tables as read, and no other (Database 2); a write between fails them
   const checks: Check[] = tables.map((t, i) => ({ kind: "set", table: t, where: [],
     members: [read.grants, read.lists, read.entries][i].map((f) => ({ key: keyOf(t, f.record), version: f.version })) }));

@@ -56,7 +56,24 @@ const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catc
 /** What the scripts report on the store as it stands, read without writing: the credentials and the actors and the lists they would carry. */
 function wouldDo() {
   const run = (f: string) => execFileSync("npx", ["tsx", f, "--dry-run"], { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb" }, stdio: "pipe" }).toString();
-  return { credentials: JSON.parse(run("app/migrate-credentials.ts")), actorTypes: JSON.parse(run("app/migrate-actor-types.ts")), lists: JSON.parse(run("app/place-lists.ts")) };
+  return { credentials: JSON.parse(run("app/migrate-credentials.ts")), actorTypes: JSON.parse(run("app/migrate-actor-types.ts")),
+           ordering: JSON.parse(run("app/migrate-ordering.ts")), lists: placing() };
+}
+/** What the placing would do; where it refuses (an entry still in the old column), the refusal. */
+function placing() {
+  try { return JSON.parse(execFileSync("npx", ["tsx", "app/place-lists.ts", "--dry-run"], { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb" }, stdio: "pipe" }).toString()); }
+  catch (e: any) { return { refused: String(e.stderr), placed: [] as unknown[] }; }
+}
+/** The rows list Ordering's table holds, as the store keeps them (the column `list_id` of the build before the sequence key, or `sequence_key`). */
+function listEntryRows(): any[] {
+  const out = execFileSync("npx", ["tsx", "--eval", `(async () => {
+    const { connect, VALID } = await import("./store/xtdb.js");
+    const { ATOMS } = await import("./app/app.js");
+    const sql = connect({ host: process.env.XTDB_HOST, port: Number(process.env.XTDB_PORT) });
+    try { console.log(JSON.stringify(await sql.unsafe("SELECT * FROM " + ATOMS["list Ordering"].table.name + " " + VALID))); } finally { await sql.end(); }
+  })().catch((e) => { console.error(String(e)); process.exit(1); });`],
+    { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb", XTDB_HOST: "127.0.0.1", XTDB_PORT: xtdbPort }, stdio: "pipe" }).toString();
+  return JSON.parse(out.trim().split("\n").pop()!);
 }
 
 /** The lists a person holds stand in their order from the first (the old build places them); take that order out, as it was before list
@@ -67,6 +84,17 @@ function unplace() {
     const { ATOMS } = await import("./app/app.js");
     const sql = connect({ host: process.env.XTDB_HOST, port: Number(process.env.XTDB_PORT) });
     try { await sql.unsafe("ERASE FROM " + ATOMS["list Ordering"].table.name + " WHERE _id IS NOT NULL"); } finally { await sql.end(); }
+  })().catch((e) => { console.error(String(e)); process.exit(1); });`],
+    { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb", XTDB_HOST: "127.0.0.1", XTDB_PORT: xtdbPort }, stdio: "pipe" });
+}
+
+/** One entry of list Ordering as the builds before the sequence key wrote it: the sequence in the column list_id, no sequence_key. */
+function writeOldFormEntry() {
+  execFileSync("npx", ["tsx", "--eval", `(async () => {
+    const { connect } = await import("./store/xtdb.js");
+    const { ATOMS } = await import("./app/app.js");
+    const sql = connect({ host: process.env.XTDB_HOST, port: Number(process.env.XTDB_PORT) });
+    try { await sql.unsafe("INSERT INTO " + ATOMS["list Ordering"].table.name + " RECORDS {_id: '[\\"old-sequence\\",\\"old-item\\"]', item_id: 'old-item', place: '1', list_id: 'old-sequence'}"); } finally { await sql.end(); }
   })().catch((e) => { console.error(String(e)); process.exit(1); });`],
     { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb", XTDB_HOST: "127.0.0.1", XTDB_PORT: xtdbPort }, stdio: "pipe" });
 }
@@ -92,6 +120,12 @@ test("the store is filled by the last deployed build, which signs in on it befor
   expect(wouldDo().credentials.carried).toBeGreaterThan(0);
   expect(wouldDo().actorTypes.carried).toBeGreaterThan(0);   // the old build wrote the actor id alone
   expect(wouldDo().lists.placed.length).toBeGreaterThan(0);
+  // the builds before the sequence key kept an order in the column list_id: one such entry beside, as the staging store held them. The placing
+  // refuses it (the stop of 2026-12-31, `a check no longer holds: check:2`, was this) and the carry of Ordering's entries comes first.
+  writeOldFormEntry();
+  const refused = wouldDo();
+  expect(refused.lists.refused).toMatch(/with no sequence key.*migrate-ordering/s);
+  expect(refused.ordering.tables.map((t: any) => [t.table, t.carried])).toEqual([["entries", 0], ["list_entries", 1]]);
 });
 
 test("a full disk, a dirty tree and a word that is not the name each stop before anything is changed", async () => {
@@ -150,13 +184,17 @@ test("a whole run carries the store and places the lists, copies outside every r
   expect(calls().find((c) => c.startsWith("machine update"))).toBe("machine update m1 -a grace-todo-staging --autostart=false --skip-start --yes");
   expect(calls().find((c) => c.startsWith("proxy"))).toMatch(/^proxy \d+:5432 -a grace-todo-staging-xtdb$/);
   // the store carried and the lists placed
-  // the reports in order: the credentials dry, the actors dry, the credentials, the actors
+  // the reports in order: the credentials dry, the actors dry, Ordering's two tables dry, the credentials, the actors, Ordering's two tables
   const carried = [...r.out.matchAll(/"carried": (\d+)/g)].map((m) => Number(m[1]));
-  expect(carried.length).toBe(4);
+  expect(carried.length).toBe(8);
   expect(carried[0]).toBeGreaterThan(0);
   expect(carried[1]).toBeGreaterThan(0);
-  expect(carried[2]).toBe(carried[0]);
-  expect(carried[3]).toBe(carried[1]);
+  expect(carried.slice(2, 4)).toEqual([0, 1]);     // task Ordering's entries, list Ordering's: the one old-form entry
+  expect(carried[4]).toBe(carried[0]);
+  expect(carried[5]).toBe(carried[1]);
+  expect(carried.slice(6, 8)).toEqual([0, 1]);
+  expect(wouldDo().ordering.tables.map((t: any) => t.carried)).toEqual([0, 0]);
+  expect(listEntryRows().every((e) => e.sequence_key && e.list_id == null)).toBe(true);
   expect(wouldDo().credentials.carried).toBe(0);
   expect(wouldDo().actorTypes.carried).toBe(0);
   expect(r.out).toMatch(/"placed": \[\s*\{/);
@@ -167,7 +205,8 @@ test("a whole run carries the store and places the lists, copies outside every r
   expect(made).toMatch(/^grace-todo-staging-\d{8}T\d{6}Z$/);
   expect(statSync(join(dir, made)).mode & 0o077).toBe(0);
   const files = readdirSync(join(dir, made)).sort();
-  expect(files).toEqual(["actor-types-dry-run.json", "actor-types.json", "credentials-dry-run.json", "credentials.json", "lists-dry-run.json", "lists.json"]);
+  expect(files).toEqual(["actor-types-dry-run.json", "actor-types.json", "credentials-dry-run.json", "credentials.json", "lists-dry-run.json", "lists.json",
+                         "ordering-dry-run.json", "ordering.json"]);
   for (const f of files) expect(statSync(join(dir, made, f)).mode & 0o077).toBe(0);
   expect(r.out).toContain(join(dir, made));
   // no key, token or secret is read, printed or passed on a command line
@@ -189,7 +228,7 @@ test("a whole run carries the store and places the lists, copies outside every r
   reset();
   const again = deploy();
   expect(again.status, again.all).toBe(0);
-  expect([...again.out.matchAll(/"carried": (\d+)/g)].map((m) => Number(m[1]))).toEqual([0, 0, 0, 0]);
+  expect([...again.out.matchAll(/"carried": (\d+)/g)].map((m) => Number(m[1]))).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   expect(again.out).toMatch(/"placed": \[\]/);
   expect(readdirSync(dir).length).toBe(2);
   stopApp();

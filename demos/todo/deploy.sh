@@ -90,7 +90,7 @@ git fetch -q origin main || die "git could not read origin's main. Nothing was c
 fly auth whoami >/dev/null 2>&1 || die "fly is not signed in (fly auth login). Nothing was changed."
 commit="$(git rev-parse --short=10 HEAD)"
 say "commit $commit: $(git log -1 --format=%s)"
-say "On $target ($app on $db) this will: stop $app; carry the credentials and the actor types (each once as a dry run, then for real) and place the lists;"
+say "On $target ($app on $db) this will: stop $app; carry the credentials, the actor types and the lists' orders (each once as a dry run, then for real) and place the lists;"
 say "deploy $toml; and read the app's address until it answers. Copies of what it reads go to ~/grace-todo-copies/."
 printf 'Type %s to go on: ' "$target"
 read -r word || word=""
@@ -168,11 +168,15 @@ run app/migrate-credentials.ts --dry-run --copy "$copies/credentials-dry-run.jso
 did+=("read the credentials as a dry run (copy credentials-dry-run.json)")
 run app/migrate-actor-types.ts --dry-run --copy "$copies/actor-types-dry-run.json" || die "the actor type dry run failed."
 did+=("read the actors as a dry run (copy actor-types-dry-run.json)")
+run app/migrate-ordering.ts --dry-run --copy "$copies/ordering-dry-run.json" || die "the ordering dry run failed (a person's sequence holding entries of both forms stops it; nothing was written)."
+did+=("read the orders' entries as a dry run (copy ordering-dry-run.json)")
 run app/migrate-credentials.ts --copy "$copies/credentials.json" || die "the credential carry failed."
 did+=("carried the credentials (copy credentials.json)")
 stage="carried"
 run app/migrate-actor-types.ts --copy "$copies/actor-types.json" || die "the actor type carry failed."
 did+=("carried the actor types and ended the agents' is-agent grants (copy actor-types.json)")
+run app/migrate-ordering.ts --copy "$copies/ordering.json" || die "the ordering carry failed."
+did+=("carried the orders' entries from list_id to the sequence key (copy ordering.json)")
 run app/place-lists.ts --dry-run --copy "$copies/lists-dry-run.json" || die "the list placing dry run failed."
 did+=("read the lists as a dry run (copy lists-dry-run.json)")
 run app/place-lists.ts --copy "$copies/lists.json" || die "the list placing failed."
