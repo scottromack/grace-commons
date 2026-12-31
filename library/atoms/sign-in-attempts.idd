@@ -32,6 +32,7 @@ Term tally: one pair's count of failed sign-ins inside one attempt span, and the
 #### Tally
 
 Kind: Type
+Projection: tally
 
 Term principal reference: the actor id naming whose failed sign-ins a tally counts — a [Principal Reference]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
@@ -169,23 +170,14 @@ Operation 11: IF the credential failure EQUALS no-active-credential THEN [Count 
 Operation 5: [Count Failure] MUST answer ok.
 ```
 
-Term ok: an answer that carries nothing.
-
 | Call | Case | Answer | Effect on the tallies |
 |---|---|---|---|
-| [Count Failure] | material-mismatch, no tally for the pair | [Ok] | one tally lands, its failure count 1, its span opened at now, its span end the end bound (Operation 2, Operation 5) |
-| [Count Failure] | material-mismatch, the tally's span has passed and no lock stands on it | [Ok] | the failure count goes back to 1 and the span opens at now, its span end the end bound (Operation 3, Operation 5) |
-| [Count Failure] | material-mismatch, the tally's span has not passed and no lock stands on it | [Ok] | the failure count rises by one; the span opened instant stands (Operation 4, Invariant 2.1, Operation 5) |
-| [Count Failure] | material-mismatch, no lock stands, and the count the call leaves reaches the attempt limit | [Ok] | as above, and the locked instant is set to now and the lock end to the end bound, so the lock lasts one attempt span from this failure (Operation 17, Invariant 4.1, Operation 5) |
-| [Count Failure] | material-mismatch, a lock stands on the tally | [Ok] | none, no write: the lock and its end stand (Operation 16, Operation 5) |
-| [Count Failure] | no-active-credential | [Ok] | none, no write (Operation 11, Operation 5) |
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
+| [Count Failure] | material-mismatch, no tally for the pair | ok | one tally lands, its failure count 1, its span opened at now, its span end the end bound (Operation 2, Operation 5) |
+| [Count Failure] | material-mismatch, the tally's span has passed and no lock stands on it | ok | the failure count goes back to 1 and the span opens at now, its span end the end bound (Operation 3, Operation 5) |
+| [Count Failure] | material-mismatch, the tally's span has not passed and no lock stands on it | ok | the failure count rises by one; the span opened instant stands (Operation 4, Invariant 2.1, Operation 5) |
+| [Count Failure] | material-mismatch, no lock stands, and the count the call leaves reaches the attempt limit | ok | as above, and the locked instant is set to now and the lock end to the end bound, so the lock lasts one attempt span from this failure (Operation 17, Invariant 4.1, Operation 5) |
+| [Count Failure] | material-mismatch, a lock stands on the tally | ok | none, no write: the lock and its end stand (Operation 16, Operation 5) |
+| [Count Failure] | no-active-credential | ok | none, no write (Operation 11, Operation 5) |
 
 ### Check Lock
 
@@ -252,8 +244,8 @@ Operation 15: [Unlock] MUST answer ok.
 
 | Call | Case | Answer | Effect on the tallies |
 |---|---|---|---|
-| [Unlock] | a tally for the pair, database accepts | [Ok] | the tally leaves; its earlier versions stay readable (Operation 13, Operation 15, Execution Contract Database 5) |
-| [Unlock] | no tally for the pair | [Ok] | none, no write (Operation 14, Operation 15) |
+| [Unlock] | a tally for the pair, database accepts | ok | the tally leaves; its earlier versions stay readable (Operation 13, Operation 15, Execution Contract Database 5) |
+| [Unlock] | no tally for the pair | ok | none, no write (Operation 14, Operation 15) |
 
 - `unlock("u1", "password")` at 10:10, after the ten failures above — answers ok and takes u1's password tally out; `check_lock("u1", "password")` then answers open (Operation 13, Operation 6).
 - `unlock("u1", "password")` again — answers ok and writes nothing (Operation 14).
@@ -423,19 +415,19 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor.
 
-Term records: tally — one pair's count of failed sign-ins inside one attempt span, carrying principal reference, credential type, failure count, span opened instant and span end, and a locked instant and a lock end once a counted failure brings it to or past the attempt limit.
+Term records: tally — one pair's count of failed sign-ins inside one attempt span.
 
 Term record verbs: identify, carry, remove, answer, record, set, write, change, supply, declare, find, name, verify, refuse, issue, end, unlock, count, read, tell, call, share, take, take out.
 
-Term value sets: the Check Lock answer — open | locked; the action answer — ok; action rejection — invalid-request | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: the Check Lock answer = open | locked; the action answer = ok; action rejection = invalid-request | storage-failure.
 
-Term bounds: attempt limits (no less than 1 and no more than 100, the bound of the attempt limit, 10 where a deployment declares none); zero duration (the floor an attempt span exceeds, 30 minutes where a deployment declares none); string cap (the bound on a principal reference's or a credential type's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: attempt limits, zero duration, string cap.
 
 Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
-Term terms: tally, earlier version, principal reference, credential type, pair, failure count, span opened instant, span end, locked instant, lock end, positive count, raised count, left count, end bound, locked tallies, ok, now, attempt limit, attempt limits, attempt span, window length, zero duration, string cap.
+Term terms: tally, earlier version, principal reference, credential type, pair, failure count, span opened instant, span end, locked instant, lock end, positive count, raised count, left count, end bound, locked tallies, now, attempt limit, attempt limits, attempt span, window length, zero duration, string cap.
 
 Term cited: actor id, credential failure: Shared vocabulary.
 
@@ -455,7 +447,6 @@ Term cited: actor id, credential failure: Shared vocabulary.
 [Lock End]: #lock-end
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
-[Ok]: #ok
 [Open]: #open
 [Locked]: #locked
 [Attempt Limit]: #attempt-limit

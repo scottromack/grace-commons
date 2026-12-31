@@ -25,6 +25,7 @@ Term punch card: one count of stamps collected toward a goal and traded for a fr
 #### Punch Card
 
 Kind: Type
+Projection: punch_card
 
 Term card id: the opaque value naming one punch card in the shop's records — a [Card Id]; unique for the instance's life, and it claims nothing.
 
@@ -83,6 +84,12 @@ Term redemptions: the number of free items a punch card has given — the [Redem
 Kind:       Field
 Field of:   Punch Card
 Projection: redemptions
+
+#### Card Code Digest
+
+Kind:       Field
+Field of:   Punch Card
+Projection: card_code_digest
 
 ```
 State 1: EVERY punch card MUST carry card id, card code digest, goal, stamps and redemptions PER Execution Contract Logic confinement 21.
@@ -188,7 +195,7 @@ Operation 11: [Stamp] MUST answer the punch card's new stamps.
 
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
-| [Stamp] | stamps below the goal, database accepts | the new stamps | the stamps rise by one; the card code digest and the goal stand (Operation 10, Invariant 2.1, Invariant 2.2) |
+| [Stamp] | stamps below the goal, database accepts | the new stamps | the stamps rise by one; the [Card Code Digest] and the goal stand (Operation 10, Invariant 2.1, Invariant 2.2) |
 | [Stamp] | stamps at the goal | [Full] | none (Operation 9, Invariant 3.1) |
 
 #### Full
@@ -235,7 +242,7 @@ Kind: Operation
 
 ```
 read(card_id)
-  answers punch card(card_id, goal, stamps, redemptions)
+  answers punch_card(card_id, goal, stamps, redemptions)
   refuses not-known
 ```
 
@@ -411,13 +418,13 @@ External check 2: An auditor MUST clear from the deployment's own declaration of
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a punch card; a code action; an auditor.
 
-Term records: punch card — one count of stamps collected toward a goal, carrying card id, card code digest, goal, stamps and redemptions.
+Term records: punch card — one count of stamps collected toward a goal.
 
 Term record verbs: identify, find, serve, reuse, normalize, compare, carry, remove, store, supply, declare, draw, fall, record, set, answer, write, change, lower, share, read, add, take, transfer, expire, cancel, tell, choose, price, limit, hold, own, stamp, clear, refuse.
 
 Term value sets: code action is declared above and cited here (GRACE-lang Closed vocabulary 15).
 
-Term bounds: positive count (one, the floor of a goal and a stamp goal); whole count (zero, the floor of stamps and redemptions); code entropy (64 bits, the floor of a card code's random material).
+Term bounds: positive count, whole count, code entropy.
 
 Term cadences: empty.
 
@@ -440,6 +447,7 @@ Term terms: punch card, card id, card code, card code digest, code entropy, seam
 [Goal]: #goal
 [Stamps]: #stamps
 [Redemptions]: #redemptions
+[Card Code Digest]: #card-code-digest
 [Stamp Goal]: #stamp-goal
 [Not Known]: #not-known
 [Full]: #full

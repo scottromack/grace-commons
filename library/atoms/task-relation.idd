@@ -32,6 +32,7 @@ Term relation: one relation of one kind from one item to another — a [Relation
 #### Relation
 
 Kind: Type
+Projection: relation
 
 Term from item: the item reference a relation runs from, in the deployment's own scheme — a [From Item]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
@@ -327,13 +328,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor.
 
-Term records: relation — one relation of one kind from one item to another, carrying from item, to item and kind.
+Term records: relation — one relation of one kind from one item to another.
 
 Term record verbs: identify, carry, answer, record, remove, write, supply, declare, find, read, change, hold, refuse, tell, check, keep, relate, act, share, start.
 
-Term value sets: action rejection — invalid-item-reference | invalid-kind | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-item-reference | invalid-kind | storage-failure.
 
-Term bounds: relation kinds (at least one kind pair, no name blank or over the string cap and none in two pairs; the six pairs of the default where a deployment declares none); string cap (the bound on an item reference's length and on a kind's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: relation kinds, string cap.
 
 Term cadences: empty.
 

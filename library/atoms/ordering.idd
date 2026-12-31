@@ -36,6 +36,7 @@ Term sequence: the entries carrying one sequence key, in order — a [Sequence].
 #### Sequence
 
 Kind: Type
+Projection: sequence
 
 ```
 Identity 1: The atom MUST identify a sequence by the sequence's sequence key.
@@ -46,6 +47,7 @@ Term entry: one item's position in one sequence — an [Entry].
 #### Entry
 
 Kind: Type
+Projection: entry
 
 ```
 Identity 2: The atom MUST identify an entry by the entry's sequence key and item id.
@@ -389,11 +391,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor.
 
-Term records: entry — one item's position in one sequence, carrying sequence key, item id and place; sequence — the entries carrying one sequence key, in order.
+Term records: entry — one item's position in one sequence; sequence — the entries carrying one sequence key, in order.
 
 Term record verbs: identify, carry, hold, keep, share, tell, give, remove, place, move, read, answer, write, change, supply, find, name, close, enter, take, leave, judge, decide, detect, record, replace.
 
-Term value sets: action rejection — invalid-id | invalid-place | unknown-item | storage-failure.
+Term value sets: action rejection = invalid-id | invalid-place | unknown-item | storage-failure.
 
 Term bounds: empty.
 

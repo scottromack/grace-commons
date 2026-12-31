@@ -32,6 +32,7 @@ Term link: an item's one parent — a [Link].
 #### Link
 
 Kind: Type
+Projection: link
 
 Term item reference: a reference to an item, in the deployment's own scheme, which a link's child item and parent item each are and by which a read names the item whose parent or children it reads; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
@@ -307,13 +308,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor.
 
-Term records: link — an item's one parent, carrying child item and parent item.
+Term records: link — an item's one parent.
 
 Term record verbs: identify, carry, answer, record, replace, remove, write, supply, declare, find, read, change, keep, tell, check, bound, share, set, appear.
 
-Term value sets: action rejection — invalid-item-reference | would-loop | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-item-reference | would-loop | storage-failure.
 
-Term bounds: string cap (the bound on an item reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 

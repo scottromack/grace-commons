@@ -32,6 +32,7 @@ Term kept content: the content of one event, kept apart from the event — a [Ke
 #### Kept Content Record
 
 Kind: Type
+Projection: kept_content
 
 Term event reference: the event id of the event whose content a kept content holds — an [Event Reference]; an id stored as the seam carried it (Execution Contract Logic confinement 22).
 
@@ -122,13 +123,11 @@ Operation 4: [Keep Content] MUST record EXACTLY ONE kept content carrying the ev
 Operation 5: [Keep Content] MUST answer ok.
 ```
 
-Term ok: an answer that carries nothing.
-
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
 | [Keep Content] | the content carries no byte or is over the content cap | [Invalid Request] | none (Operation 2) |
 | [Keep Content] | a kept content, standing or erased, carries the event reference, and the content carries a byte and does not exceed the content cap | [Duplicate] | none (Operation 3, Execution Contract Refusal 1) |
-| [Keep Content] | no kept content carries the event reference, and the content carries a byte, whitespace alone included, and does not exceed the content cap | [Ok] | one standing content lands, carrying the event reference and the content (Operation 4, Operation 5) |
+| [Keep Content] | no kept content carries the event reference, and the content carries a byte, whitespace alone included, and does not exceed the content cap | ok | one standing content lands, carrying the event reference and the content (Operation 4, Operation 5) |
 
 #### Duplicate
 
@@ -136,13 +135,6 @@ Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: duplicate
-
-#### Ok
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
 
 ### Read Content
 
@@ -216,8 +208,8 @@ Operation 15: The atom MUST declare [Erase Content] an irreversible action (Exec
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
 | [Erase Content] | no kept content for the event | [Unknown Content] | none (Operation 10) |
-| [Erase Content] | a standing content for the event | [Ok] | every version that carried the content is removed whole, and the kept content carries the erasure instant now (Operation 11, Operation 12, Operation 14) |
-| [Erase Content] | an erased content for the event | [Ok] | none, no write; the first erasure instant stands (Operation 13, Operation 14, Invariant 2.2) |
+| [Erase Content] | a standing content for the event | ok | every version that carried the content is removed whole, and the kept content carries the erasure instant now (Operation 11, Operation 12, Operation 14) |
+| [Erase Content] | an erased content for the event | ok | none, no write; the first erasure instant stands (Operation 13, Operation 14, Invariant 2.2) |
 
 #### Unknown Content
 
@@ -353,19 +345,19 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the deployment (also: a deployment); a composing pattern; the database; an auditor.
 
-Term records: kept content — the content of one event, kept apart from the event, carrying event reference, and content until it is erased, then erasure instant.
+Term records: kept content — the content of one event, kept apart from the event.
 
 Term record verbs: identify, carry, remove, answer, record, write, erase, set, declare, supply, name, change, become, weigh, refuse, shred, decide, notify, promise, find, share.
 
-Term value sets: the Read Content answer — kept | erased | none; the action answer — ok; action rejection — invalid-request | duplicate | unknown-content | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: the Read Content answer = kept | erased | none; the action answer = ok; action rejection = invalid-request | duplicate | unknown-content | storage-failure.
 
-Term bounds: content caps (no less than 1 byte, the bound of the content cap, 65,536 bytes where a deployment declares none); string cap (the bound on an event reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: content caps, string cap.
 
 Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
-Term terms: kept content, event reference, content, erasure instant, erased content, standing content, ok, kept, erased, none, now, content cap, content caps, string cap.
+Term terms: kept content, event reference, content, erasure instant, erased content, standing content, kept, erased, none, now, content cap, content caps, string cap.
 
 Term cited: event id: Shared vocabulary.
 
@@ -383,7 +375,6 @@ Term cited: event id: Shared vocabulary.
 [Storage Failure]: #storage-failure
 [Duplicate]: #duplicate
 [Unknown Content]: #unknown-content
-[Ok]: #ok
 [Kept]: #kept
 [Erased]: #erased
 [None]: #none

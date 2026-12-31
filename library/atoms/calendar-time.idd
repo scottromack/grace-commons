@@ -60,6 +60,7 @@ Term offset: how far a place's clock stands from UTC (Coordinated Universal Time
 #### Place
 
 Kind: Type
+Projection: place
 
 #### Local Date
 
@@ -844,13 +845,13 @@ Term cited: place id: Shared vocabulary.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern (also: a pattern); the database; a place; a person; a reader; a zone action; a place action; a date action; a query action; an auditor.
 
-Term records: place — a time zone and the day the weeks start on there, where dates are read, carrying place id, time zone and week start.
+Term records: place — a time zone and the day the weeks start on there, where dates are read.
 
 Term record verbs: identify, reuse, normalize, compare, carry, remove, supply, record, answer, write, change, derive, find, read, name, share, repeat, count, hold, phrase, lay, act, own, show, keep, resolve, shift, move, refuse, declare.
 
 Term value sets: day of the week, choice, forward choice, first choice, overflow, relative day, zone action, place action, known place action, date action and query action are declared above and cited here (GRACE-lang Closed vocabulary 15).
 
-Term bounds: date range (the calendar dates from 0001-01-01 through 9999-12-31); times of day (00:00:00 through 23:59:59); default place (a time zone among the zone names and a day of the week).
+Term bounds: date range, times of day, default place.
 
 Term cadences: empty.
 

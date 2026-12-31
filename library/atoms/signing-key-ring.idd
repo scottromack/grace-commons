@@ -32,6 +32,7 @@ Term key: one signing key of a ring, named by its key id — a [Key Record].
 #### Key Record
 
 Kind: Type
+Projection: key
 
 ```
 Identity 1: The atom MUST identify a key by the key's key id.
@@ -391,13 +392,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
 
-Term records: key — one signing key of a ring, carrying key id, ring reference and end instant.
+Term records: key — one signing key of a ring.
 
 Term record verbs: identify, carry, change, remove, answer, record, set, write, supply, declare, find, name, allocate, take, reuse, hold, sign, check, rotate, publish, tell, decide, revoke, give.
 
-Term value sets: action rejection — invalid-request | not-known | key-is-current | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection = invalid-request | not-known | key-is-current | storage-failure.
 
-Term bounds: retired window (above the zero duration, 8 hours where a deployment declares none); string cap (the bound on a ring reference's length and on a key id's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: retired window, string cap.
 
 Term cadences: empty.
 

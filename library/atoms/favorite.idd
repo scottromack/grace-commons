@@ -25,6 +25,7 @@ Term favorite: one person's mark on one item, kept from the first mark on — a 
 #### Favorite
 
 Kind: Type
+Projection: favorite
 
 ```
 Identity 1: The atom MUST identify a favorite by the favorite's pair.
@@ -386,13 +387,13 @@ External check 1: An auditor needing an item reference confirmed as naming a rea
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a favorite; a writing action; an auditor.
 
-Term records: favorite — one person's mark on one item, carrying person reference, item reference, first marked instant and status.
+Term records: favorite — one person's mark on one item.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, write, change, share, find, read, tell, check, hold, order, count, own, refuse.
 
-Term value sets: writing action is declared above and cited here (GRACE-lang Closed vocabulary 15); status — marked | unmarked; action rejection — invalid-person-reference | invalid-item-reference | storage-failure.
+Term value sets: status = marked | unmarked; action rejection = invalid-person-reference | invalid-item-reference | storage-failure.
 
-Term bounds: string cap (the bound on a person reference's length and on an item reference's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 

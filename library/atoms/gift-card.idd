@@ -25,6 +25,7 @@ Term gift card: one stored value loaded once in one currency and spent down — 
 #### Gift Card
 
 Kind: Type
+Projection: gift_card
 
 ```
 Identity 1: The atom MUST identify a gift card by the card id.
@@ -81,6 +82,12 @@ Term currency: the unit of account a gift card's value and balance are counted i
 Kind:       Field
 Field of:   Gift Card
 Projection: currency
+
+#### Card Code Digest
+
+Kind:       Field
+Field of:   Gift Card
+Projection: card_code_digest
 
 Term minor unit: the unit the minor unit exponent of a currency's ISO 4217 code gives — the cent of a dollar, or the yen itself.
 
@@ -227,7 +234,7 @@ Term spent balance: (the gift card's balance - the amount) — the balance a [Sp
 
 | Call | Case | Answer | Effect on the gift cards |
 |---|---|---|---|
-| [Spend] | amount a positive amount, not over the balance, database accepts | the new balance | the balance falls by the amount; the card code digest, the currency and the value stand (Operation 12, Invariant 3.1, Invariant 3.2, Invariant 3.3) |
+| [Spend] | amount a positive amount, not over the balance, database accepts | the new balance | the balance falls by the amount; the [Card Code Digest], the currency and the value stand (Operation 12, Invariant 3.1, Invariant 3.2, Invariant 3.3) |
 | [Spend] | amount not a positive amount | [Invalid Amount] | none (Operation 10) |
 | [Spend] | amount over the balance | [Insufficient Balance] | none (Operation 11, Invariant 4.1) |
 
@@ -251,7 +258,7 @@ Kind: Operation
 
 ```
 read(card_id)
-  answers gift card(card_id, currency, value, balance)
+  answers gift_card(card_id, currency, value, balance)
   refuses not-known
 ```
 
@@ -435,13 +442,13 @@ External check 2: An auditor MUST clear from the deployment's own declaration of
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a gift card; a code action; an auditor.
 
-Term records: gift card — one stored value loaded once in one currency, carrying card id, card code digest, currency, value and balance.
+Term records: gift card — one stored value loaded once in one currency.
 
 Term record verbs: identify, find, serve, reuse, normalize, compare, carry, remove, store, supply, declare, draw, record, set, answer, write, raise, change, spend, take, share, read, reload, split, transfer, refund, cancel, expire, charge, apply, convert, limit, report, hold, tell, own, clear, refuse, accept, give.
 
 Term value sets: code action is declared above and cited here (GRACE-lang Closed vocabulary 15).
 
-Term bounds: positive amount (one, the floor of a value and an amount); whole amount (zero, the floor of a balance); code entropy (64 bits, the floor of a card code's random material); string cap (the bound on a card id's and a card code's length in Unicode code points, 1,024 where a deployment declares none); code length floor (4 code points, the floor of the string cap).
+Term bounds: positive amount, whole amount, code entropy, string cap, code length floor.
 
 Term cadences: empty.
 
@@ -463,6 +470,7 @@ Term terms: gift card, card id, card code, card code digest, code entropy, code 
 [Value]: #value
 [Balance]: #balance
 [Currency]: #currency
+[Card Code Digest]: #card-code-digest
 [Amount]: #amount
 [Card Cap]: #card-cap
 [Invalid Currency]: #invalid-currency

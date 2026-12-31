@@ -32,6 +32,7 @@ Term event type: one kind of booking and its terms under one event type id — a
 #### Event Type Record
 
 Kind: Type
+Projection: event_type
 
 ```
 Identity 1: The atom MUST identify an event type by the event type's event type id.
@@ -138,6 +139,12 @@ Kind:       Field
 Field of:   Event Type Record
 Projection: approval
 
+#### Event Type Id
+
+Kind:       Field
+Field of:   Event Type Record
+Projection: event_type_id
+
 Term required: the approval of an event type whose bookings wait for a person's yes — [Required].
 
 #### Required
@@ -168,13 +175,9 @@ Term slot intervals: the minute counts no less than 1.
 
 Term capacities: the whole numbers no less than 1, carried as a whole number and never as text (Execution Contract Input 1).
 
-Term standings: open | retired.
-
 Term minimum notices: the minute counts no less than zero.
 
 Term day limits: the whole numbers no less than 1, carried as a whole number and never as text (Execution Contract Input 1).
-
-Term approvals: required | not required.
 
 ```
 State 1: EVERY event type MUST carry event type id, name, length, buffer before, buffer after, slot interval, capacity, standing, minimum notice AND approval.
@@ -217,7 +220,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the event types |
 |---|---|---|---|
-| a writing action | an input not of its declared type, or the event type id over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 2) |
+| a writing action | an input not of its declared type, or the [Event Type Id] over the string cap | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 2) |
 | [Set Terms] | the event type id blank | [Invalid Id] | none (Operation 1) |
 | [Make Event Type] or [Set Terms] | the name blank or over the string cap, or the length not one of the lengths | [Invalid Name] for the name, [Invalid Length] for the length; with two at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1) | none (Operation 2, Operation 3) |
 | [Make Event Type] or [Set Terms] | a buffer, the slot interval, the capacity, the standing, the minimum notice, the days ahead or the approval not one of its set, the days ahead alone allowed blank | [Invalid Buffer], [Invalid Interval], [Invalid Capacity], [Invalid Standing], [Invalid Notice], [Invalid Days Ahead] or [Invalid Approval] | none (Operation 5, Operation 6, Operation 7, Operation 8, Operation 15, Operation 16, Operation 17) |
@@ -523,13 +526,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); the app; a composing pattern; the database; an auditor; the business caller.
 
-Term records: event type — one kind of booking and its terms under one event type id, carrying event type id, name, length, buffer before, buffer after, slot interval, capacity, standing, minimum notice and approval, and days ahead where it has a limit.
+Term records: event type — one kind of booking and its terms under one event type id.
 
 Term record verbs: identify, carry, hold, keep, tell, give, record, make, read, answer, write, change, replace, supply, find, name, allocate, declare, reuse, take, remove, stand, set, count, refuse, book, decide, end, retire, share, approve.
 
-Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-length | invalid-buffer | invalid-interval | invalid-capacity | invalid-standing | invalid-notice | invalid-days-ahead | invalid-approval | unknown-event-type | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member. standings — open | retired; approvals — required | not required.
+Term value sets: action rejection = invalid-request | invalid-id | invalid-name | invalid-length | invalid-buffer | invalid-interval | invalid-capacity | invalid-standing | invalid-notice | invalid-days-ahead | invalid-approval | unknown-event-type | storage-failure; standings = open | retired; approvals = required | not required.
 
-Term bounds: lengths (minute counts no less than 1); buffers (minute counts no less than zero); slot intervals (minute counts no less than 1); capacities (whole numbers no less than 1); minimum notices (minute counts no less than zero); day limits (whole numbers no less than 1); string cap (the bound on the number of Unicode code points in an event type id and in a name, 1,024 where a deployment declares none).
+Term bounds: lengths, buffers, slot intervals, capacities, minimum notices, day limits, string cap.
 
 Term cadences: empty.
 
@@ -558,6 +561,7 @@ Term cited: event type id: Shared vocabulary.
 [Minimum Notice]: #minimum-notice
 [Days Ahead]: #days-ahead
 [Approval]: #approval
+[Event Type Id]: #event-type-id
 [Required]: #required
 [Not Required]: #not-required
 [Invalid Id]: #invalid-id
