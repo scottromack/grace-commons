@@ -121,18 +121,21 @@ class Plants(unittest.TestCase):
         cls.term, cls.left = spec_term.spec_term(LIST)
         cls.plants = planted.plants(cls.term)
 
-    def test_each_plant_is_lists_term_with_its_rules_changed(self):
+    def test_each_plant_is_lists_term_with_one_thing_changed(self):
+        """Every plant keeps List's lines; the rules differ, or (the key-input plant) one entry's signature does."""
         base = planted.rules_of(self.term)
         self.assertGreaterEqual(len(base), 30)
+        field = lambda t, i: json.dumps(t["record"]["fields"][i])
         for name, t, expect in self.plants:
-            self.assertNotEqual(json.dumps(planted.rules_of(t)), json.dumps(base), name)
-            self.assertEqual(json.dumps(t["record"]["fields"][0]), json.dumps(self.term["record"]["fields"][0]), name)   # the lines
-            self.assertEqual(json.dumps(t["record"]["fields"][1]), json.dumps(self.term["record"]["fields"][1]), name)   # the entries
+            self.assertNotEqual(json.dumps(t), json.dumps(self.term), name)
+            self.assertEqual(field(t, 0), field(self.term, 0), name)                     # the lines
+            same_rules = json.dumps(planted.rules_of(t)) == json.dumps(base)
+            self.assertEqual(same_rules, field(t, 1) != field(self.term, 1), name)      # one of the entries or the rules, not both
             self.assertTrue(expect, name)
 
     def test_the_plants_cover_every_point_the_check_can_refuse_here(self):
         got = {p for _, _, e in self.plants for p, _a in e}
-        self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical"})
+        self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical", "no-key-input"})
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))
@@ -148,6 +151,10 @@ class TypeScriptPrint(unittest.TestCase):
         self.assertGreater(out["compared"], 50000)
         self.assertTrue(all(t["ok"] for t in out["table"]), [t for t in out["table"] if not t["ok"]])
         self.assertEqual(len(out["table"]), 11)
+
+    def test_demos_todo_list_spec_is_what_the_tools_print(self):
+        import emit
+        self.assertEqual(emit.main([RUN, "--check"]), 0)
 
     def test_the_checks_print_passes_list_and_refuses_each_plant_for_its_own_reason(self):
         out = harness.checks(Path(RUN))

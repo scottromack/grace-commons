@@ -83,6 +83,27 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
             if f["name"] == "cond":
                 f["term"] = cond
     make("a pair of conditions the check does not decide", p7, [("not-canonical", "act_4")])
+
+    def p8(t):   # Read's one input is spelled list_ident: no input of Read is spelled as the key of a list, list id
+        ents = next(f["term"] for f in t["record"]["fields"] if f["name"] == "entries")["list"]
+        n = 0
+        for e in ents:
+            g = e["inject"]["field"]
+            if g["name"] != "EntryOp":
+                continue
+            sig = {x["name"]: x["term"] for x in g["term"]["record"]["fields"]}["sig"]
+            sigc = {x["name"]: x["term"] for x in sig["inject"]["field"]["term"]["record"]["fields"]}["sigc"]
+            call = {x["name"]: x["term"] for x in sigc["inject"]["field"]["term"]["record"]["fields"]}
+            for sn in call["snake2"]["list"]:
+                words = sn["inject"]["field"]["term"]["list"]
+                if [w["inject"]["field"]["term"]["literal"]["string"] for w in words] == ["list", "id"] and g["term"]["record"]["fields"][0]["term"]["inject"]["field"]["term"]["inject"]["field"]["term"]["list"][0]["literal"]["string"] == "Read":
+                    words[1]["inject"]["field"]["term"]["literal"]["string"] = "ident"
+                    n += 1
+        if n != 1:
+            raise ValueError(f"Read List's input: {n} edits")
+    t8 = copy.deepcopy(term)
+    p8(t8)
+    out.append(("an action addresses a record by an input that is not spelled as its key", t8, {("no-key-input", "act_4")}))
     return out
 
 

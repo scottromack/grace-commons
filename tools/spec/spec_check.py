@@ -63,9 +63,9 @@ def types() -> list[dict]:
     return [
         cdef("Lit", {"record": [fld("atom", S), fld("positive", B)]}, "a literal of a canonical condition: an atom and its sign"),
         cdef("RInfo", {"record": [fld("at", I32), fld("action", S), fld("kind", S), fld("rec", S), fld("fld", S), fld("rfs", S),
-                                  fld("canon", B), fld("lits", L(TYC("Lit"))), fld("reads", L(S))]},
+                                  fld("canon", B), fld("lits", L(TYC("Lit"))), fld("reads", L(S)), fld("addr", L(S))]},
              "what the check takes of a rule of one call: its place, its action, its kind, the record and field it writes, the refusal it gives, "
-             "whether its condition is canonical, the condition as literals, the records whose field it reads"),
+             "whether its condition is canonical, the condition as literals, the records whose field it reads, the records it addresses"),
         cdef("Problem", {"record": [fld("point", S), fld("action", S), fld("at", L(I32))]}, "a problem: the point, the action and the places of the rules"),
     ]
 
@@ -113,6 +113,11 @@ def lit_defs() -> list[dict]:
                                                           prim("lists.bind", tget("COrArgs", "disj", V("x")),
                                                                lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), ccall("cmpReads", V("m")))])))))],
                          default=lst()), "the records whose field a condition reads"))
+    out.append(CF("condAddr", [("c", TT("Cond"))], L(S),
+                  concat2(ccall("condReads", V("c")), tcases("Cond", V("c"), [
+                      ("CExists", "x", TT("CExistsArgs"), lst(tget("CExistsArgs", "r", V("x")))),
+                      ("CNoExists", "x", TT("CNoExistsArgs"), lst(tget("CNoExistsArgs", "r", V("x"))))], default=lst())),
+                  "the records a condition addresses: those whose field it reads and those it says EXISTS of"))
     return out
 
 
@@ -120,12 +125,13 @@ def info_defs() -> list[dict]:
     u, a = V("u"), V("a")
     exists = lambda r: crec("Lit", atom=cat(lit("E "), r), positive=TRUE)
 
-    def info(kind, act, rec="", fld_="", rfs="", cond=None, extra=None, reads=None):
+    def info(kind, act, rec="", fld_="", rfs="", cond=None, extra=None, reads=None, addr=None):
         lits = concat2(ccall("condLits", cond), extra or lst()) if cond is not None else (extra or lst())
         canon = ccall("condCanon", cond) if cond is not None else TRUE
         rd = reads if reads is not None else (ccall("condReads", cond) if cond is not None else lst())
         return crec("RInfo", at=V("n"), action=act, kind=lit(kind), rec=rec if rec != "" else lit(""), fld=fld_ if fld_ != "" else lit(""),
-                    rfs=rfs if rfs != "" else lit(""), canon=canon, lits=lits, reads=rd)
+                    rfs=rfs if rfs != "" else lit(""), canon=canon, lits=lits, reads=rd,
+                    addr=addr if addr is not None else (ccall("condAddr", cond) if cond is not None else lst()))
     ra = lambda n, f: tget(n, f, V("x"))
     body = tcases("Run", u, [
         ("RRefuse", "x", TT("RRefuseArgs"), info("refuse", ra("RRefuseArgs", "a"), rfs=ra("RRefuseArgs", "rfs"), cond=ra("RRefuseArgs", "cond"))),
@@ -134,12 +140,14 @@ def info_defs() -> list[dict]:
         ("RGive", "x", TT("RGiveArgs"), info("give", ra("RGiveArgs", "a"), rec=ra("RGiveArgs", "r"))),
         ("RReplace", "x", TT("RReplaceArgs"),
          info("replace", ra("RReplaceArgs", "a"), rec=ra("RReplaceArgs", "r"), fld_=ra("RReplaceArgs", "f"), extra=lst(exists(ra("RReplaceArgs", "r"))),
-              reads=ccall("valReads", ra("RReplaceArgs", "val")))),
+              reads=ccall("valReads", ra("RReplaceArgs", "val")), addr=concat2(lst(ra("RReplaceArgs", "r")), ccall("valReads", ra("RReplaceArgs", "val"))))),
         ("RReplaceIf", "x", TT("RReplaceIfArgs"),
          info("replace", ra("RReplaceIfArgs", "a"), rec=ra("RReplaceIfArgs", "r"), fld_=ra("RReplaceIfArgs", "f"), cond=ra("RReplaceIfArgs", "cond"),
               extra=lst(exists(ra("RReplaceIfArgs", "r"))),
-              reads=concat2(ccall("condReads", ra("RReplaceIfArgs", "cond")), ccall("valReads", ra("RReplaceIfArgs", "val"))))),
-        ("RTakeOut", "x", TT("RTakeOutArgs"), info("takeout", ra("RTakeOutArgs", "a"), rec=ra("RTakeOutArgs", "rec"), extra=lst(exists(ra("RTakeOutArgs", "rec"))))),
+              reads=concat2(ccall("condReads", ra("RReplaceIfArgs", "cond")), ccall("valReads", ra("RReplaceIfArgs", "val"))),
+              addr=concat2(lst(ra("RReplaceIfArgs", "r")), concat2(ccall("condAddr", ra("RReplaceIfArgs", "cond")), ccall("valReads", ra("RReplaceIfArgs", "val")))))),
+        ("RTakeOut", "x", TT("RTakeOutArgs"), info("takeout", ra("RTakeOutArgs", "a"), rec=ra("RTakeOutArgs", "rec"), extra=lst(exists(ra("RTakeOutArgs", "rec"))),
+                                                           addr=lst(ra("RTakeOutArgs", "rec")))),
         ("RNoWrite", "x", S, info("nowrite", V("x"))),
         ("RNoWriteIf", "x", TT("RNoWriteIfArgs"), info("nowrite", ra("RNoWriteIfArgs", "a"), cond=ra("RNoWriteIfArgs", "cond")))])
     out = [CF("runInfo", [("n", I32), ("u", TT("Run"))], TYC("RInfo"), body, "what the check takes of a rule of one call, placed at n")]
@@ -232,6 +240,19 @@ def point_defs() -> list[dict]:
 def action_defs() -> list[dict]:
     out = []
     act = V("a")
+    out.append(CF("hasKeyInput", [("ds", TYI("Decls")), ("a", TYI("ActDecl")), ("r", S)], B,
+                  match(prim("lists.find", lam("k", TYI("Keyed"), eqs(I.get("Keyed", "rec", V("k")), V("r"))), I.get("Decls", "keys", V("ds"))), FALSE, "k", TYI("Keyed"),
+                        match(prim("lists.find", lam("d", TYI("RecDecl"), eqs(I.get("RecDecl", "name", V("d")), V("r"))), I.get("Decls", "recs", V("ds"))), FALSE, "d", TYI("RecDecl"),
+                              match(prim("lists.find", lam("g", TYI("FldDecl"), eqs(I.get("FldDecl", "name", V("g")), I.get("Keyed", "fld", V("k")))), I.get("RecDecl", "fields", V("d"))), FALSE,
+                                    "g", TYI("FldDecl"),
+                                    any_of(prim("lists.map", lam("w", L(S), icall("eqWords", V("w"), I.get("FldDecl", "words", V("g")))), I.get("ActDecl", "ins", act)))))),
+                  "an input of the action is spelled as the key of the record r is (Execution Contract Input 4: an input and a field sharing a name)"))
+    out.append(CF("keyPoints", [("ds", TYI("Decls")), ("a", TYI("ActDecl")), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
+                  prim("lists.bind", prim("lists.filter", lam("r", TYC("RInfo"), eqs(cget("RInfo", "action", V("r")), I.get("ActDecl", "name", act))), V("infos")),
+                       lam("r", TYC("RInfo"), prim("lists.bind", cget("RInfo", "addr", V("r")), lam("rec", S,
+                           ite(ccall("hasKeyInput", V("ds"), act, V("rec")), lst(),
+                               lst(crec("Problem", point=lit("no-key-input"), action=I.get("ActDecl", "name", act), at=lst(cget("RInfo", "at", V("r")))))))))),
+                  "point 7: a rule that addresses a record names it by an input spelled as the record's key"))
     contract = lambda w: prim("logic.or", eqs(w, lit("invalid-request")), eqs(w, lit("storage-failure")))
     out.append(CF("refusalPoints", [("a", TYI("ActDecl")), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
                   prim("lists.bind", prim("lists.zipWith", lam("j", I32, lam("w", S, crec("Lit", atom=cat(lit("rfs_"), I.get("ActDecl", "no", act), lit("_"), prim("literals.printInt32", V("j"))), positive=not_(contract(V("w")))))),
@@ -241,15 +262,16 @@ def action_defs() -> list[dict]:
                                                                                                                                        eqs(cget("RInfo", "rfs", V("r")), cget("Lit", "atom", V("l"))))), V("infos"))), num(0))),
                                                 lst(crec("Problem", point=lit("refusal-no-rule"), action=I.get("ActDecl", "name", act), at=lst())), lst()))),
                   "point 6: every refusal on a refuses line is a rule's or the contract's"))
-    out.append(CF("checkAction", [("a", TYI("ActDecl")), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
+    out.append(CF("checkAction", [("ds", TYI("Decls")), ("a", TYI("ActDecl")), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
                   concat2(ccall("answerPoints", I.get("ActDecl", "name", act), V("infos")),
                           concat2(ccall("writePoints", I.get("ActDecl", "name", act), V("infos")),
-                                  concat2(ccall("readPoints", I.get("ActDecl", "name", act), V("infos")), ccall("refusalPoints", act, V("infos"))))),
+                                  concat2(ccall("readPoints", I.get("ActDecl", "name", act), V("infos")),
+                                          concat2(ccall("refusalPoints", act, V("infos")), ccall("keyPoints", V("ds"), act, V("infos")))))),
                   "every point of one action"))
     out.append(CF("check", [("sp", TYI("Spec"))], L(TYC("Problem")),
                   let([("ds", icall("declsOf", V("sp")))],
                       prim("lists.bind", I.get("Decls", "acts", V("ds")), lam("a", TYI("ActDecl"),
-                                                                                ccall("checkAction", V("a"), ccall("infosOf", I.get("Spec", "rules", V("sp"))))))),
+                                                                                ccall("checkAction", V("ds"), V("a"), ccall("infosOf", I.get("Spec", "rules", V("sp"))))))),
                   "the problems of a spec: none where it is well formed"))
     return out
 
