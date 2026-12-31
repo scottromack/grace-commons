@@ -453,7 +453,7 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
         c, a, *r = t.args[1].args
         aid = sn(c.args[0])
         key = "_".join(aid)
-        ins = [sn(x.args[0] if x.name == "InOpt" else x) for x in (elems(c.args[1]) if c.name == "SigCall" else [])]
+        ins = [sn(x) for x in (elems(c.args[1]) if c.name == "SigCall" else [])]
         ac = lx.add(f"act_{ai}", "Act", gf_str("[" + "_".join(hw) + "]"), hl)
         lx.act_of[key] = ac
         for ii, i in enumerate(ins, 1):

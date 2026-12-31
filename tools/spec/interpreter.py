@@ -210,8 +210,9 @@ def named(prefix, xs, name, xt):
 def decl_defs() -> list[dict]:
     e, a, s, w = V("e"), V("a"), V("s"), V("w")
     snake_words = F("snakeWords", [("s", TT("Snake"))], L(S),
-                    tcases("Snake", s, [("MkSnake", "ws", L(TT("Sw")),
-                                         prim("lists.map", lam("w", TT("Sw"), tcases("Sw", w, [("SwOf", "t", S, V("t"))])), V("ws")))]),
+                    tcases("Snake", s, [(k, "ws", L(TT("Sw")),
+                                         prim("lists.map", lam("w", TT("Sw"), tcases("Sw", w, [("SwOf", "t", S, V("t"))])), V("ws")))
+                                        for k in ("MkSnake", "MkSnakeOpt")]),
                     "the words of an identifier")
     nm_words = F("nmWords", [("n", TT("Nm"))], L(S), tcases("Nm", V("n"), [("MkNm", "ws", L(S), V("ws"))]), "the words of a name")
     sig_call = F("sigCall", [("g", TT("Sig"))], TT("SigC"),
@@ -243,7 +244,8 @@ def decl_defs() -> list[dict]:
                          name=prim("strings.concat2", lit("act_"), prim("literals.printInt32", V("n"))),
                          no=prim("literals.printInt32", V("n")),
                          ins=prim("lists.map", lam("sn", TT("Snake"), call("snakeWords", V("sn"))),
-                                  tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k")))])),
+                                  tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k"))),
+                                                 ("SigCall0", "k", TT("Snake"), lst())])),
                          arms=call("sigArms", V("sg")), refuses=call("sigRefuses", V("sg")))))),
                      indices(prim("lists.length", V("os"))), V("os"))),
              "the actions of a spec: the n-th action entry is `act_n`")

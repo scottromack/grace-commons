@@ -365,12 +365,12 @@ class Forms(unittest.TestCase):
     def test_optional_before_an_input(self):
         rep = self.build(self.list_text.replace("make_list(name, author)", "make_list(name, optional author)"), "opt")
         self.whole(rep)
-        self.assertIn("InOpt", self.entry_tree(rep, "### Make List"))
+        self.assertIn("MkSnakeOpt", self.entry_tree(rep, "### Make List"))
         self.assertEqual(rep["rules"]["typed"], 30, rep["rules"]["failed"])
         other = self.build(others(self.list_text).replace("make_list(label, first_marked_instant)",
                                                           "make_list(optional label, optional first_marked_instant)"), "optx")
         self.whole(other)
-        self.assertIn("InOpt", self.entry_tree(other, "### Make List"))
+        self.assertIn("MkSnakeOpt", self.entry_tree(other, "### Make List"))
 
     def test_a_call_with_no_input(self):
         text = self.list_text.replace("read_list(list_id)", "read_list()")

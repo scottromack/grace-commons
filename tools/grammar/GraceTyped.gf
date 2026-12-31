@@ -65,7 +65,7 @@ abstract GraceTyped = {
     SigNoRefuses : SigC -> SigA -> Sig ;                 -- a read that refuses nothing says no refuses line
     SigCall : Snake -> [Snake] -> SigC ;                 -- make_list(name, author)
     SigCall0 : Snake -> SigC ;                           -- read()  a call that takes no input
-    InOpt : Snake -> Snake ;                             -- optional reason   an input the call may leave out
+    MkSnakeOpt : [Sw] -> Snake ;                         -- optional reason   an input the call may leave out (no tree is its own argument)
     SigAnswers : [Arm] -> SigA ;                         -- answers list id   |   answers found(name, author) | none
     ArmMem : Mem -> Arm ;                                -- none
     ArmFld : (r : Rec) -> Fld r -> Arm ;                 -- list id
