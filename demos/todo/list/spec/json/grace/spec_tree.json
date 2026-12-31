@@ -233,6 +233,51 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.LRecordsGlossArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "gw",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gw"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LRecordsGloss, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.LValueSetsArgs",
     "body": {
      "variables": [],
@@ -628,6 +673,20 @@
           "name": "LRecords",
           "type": {
            "variable": "grace.spec_tree.LRecordsArgs"
+          }
+         },
+         {
+          "name": "LRecordsGloss",
+          "type": {
+           "variable": "grace.spec_tree.LRecordsGlossArgs"
+          }
+         },
+         {
+          "name": "LRecordsMany",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Rc"
+           }
           }
          },
          {
@@ -1638,6 +1697,147 @@
           "value": {
            "literal": {
             "string": "A Sx of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.RcGlossArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "gw",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gw"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of RcGloss, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.RcCarryArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nm",
+          "type": {
+           "variable": "grace.spec_tree.Nm"
+          }
+         },
+         {
+          "name": "gw",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Gw"
+           }
+          }
+         },
+         {
+          "name": "flde",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.FldE"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of RcCarry, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Rc",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "RcGloss",
+          "type": {
+           "variable": "grace.spec_tree.RcGlossArgs"
+          }
+         },
+         {
+          "name": "RcCarry",
+          "type": {
+           "variable": "grace.spec_tree.RcCarryArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Rc of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }

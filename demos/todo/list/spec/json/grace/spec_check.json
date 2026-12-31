@@ -25538,6 +25538,112 @@
   },
   {
    "term": {
+    "name": "grace.spec_check.unreadPoints",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "sp",
+       "type": {
+        "variable": "grace.spec_interp.Spec"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "variable": "grace.spec_check.Problem"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "sp",
+        "domain": {
+         "variable": "grace.spec_interp.Spec"
+        },
+        "body": {
+         "application": {
+          "function": {
+           "application": {
+            "function": {
+             "variable": "hydra.core.lib.lists.map"
+            },
+            "argument": {
+             "lambda": {
+              "parameter": "f",
+              "domain": {
+               "literal": "string"
+              },
+              "body": {
+               "record": {
+                "typeName": "grace.spec_check.Problem",
+                "fields": [
+                 {
+                  "name": "point",
+                  "term": {
+                   "literal": {
+                    "string": "unread-form"
+                   }
+                  }
+                 },
+                 {
+                  "name": "action",
+                  "term": {
+                   "variable": "f"
+                  }
+                 },
+                 {
+                  "name": "at",
+                  "term": {
+                   "list": []
+                  }
+                 }
+                ]
+               }
+              }
+             }
+            }
+           }
+          },
+          "argument": {
+           "application": {
+            "function": {
+             "variable": "grace.spec_interp.unreadForms"
+            },
+            "argument": {
+             "variable": "sp"
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "point 27: every line and entry of the spec is a form the interpreter has a reading of"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
     "name": "grace.spec_check.checkAction",
     "signature": {
      "typeParameters": [],
@@ -26514,15 +26620,36 @@
               "argument": {
                "application": {
                 "function": {
-                 "variable": "grace.spec_check.specPoints"
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.lists.concat2"
+                  },
+                  "argument": {
+                   "application": {
+                    "function": {
+                     "variable": "grace.spec_check.specPoints"
+                    },
+                    "argument": {
+                     "application": {
+                      "function": {
+                       "project": {
+                        "typeName": "grace.spec_interp.Spec",
+                        "fieldName": "rules"
+                       }
+                      },
+                      "argument": {
+                       "variable": "sp"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
                 },
                 "argument": {
                  "application": {
                   "function": {
-                   "project": {
-                    "typeName": "grace.spec_interp.Spec",
-                    "fieldName": "rules"
-                   }
+                   "variable": "grace.spec_check.unreadPoints"
                   },
                   "argument": {
                    "variable": "sp"

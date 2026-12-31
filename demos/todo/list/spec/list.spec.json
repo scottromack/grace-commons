@@ -531,10 +531,10 @@
        "inject": {
         "typeName": "grace.spec_tree.Line",
         "field": {
-         "name": "LRecords",
+         "name": "LRecordsGloss",
          "term": {
           "record": {
-           "typeName": "grace.spec_tree.LRecordsArgs",
+           "typeName": "grace.spec_tree.LRecordsGlossArgs",
            "fields": [
             {
              "name": "nm",
@@ -672,93 +672,6 @@
                   "term": {
                    "literal": {
                     "string": "id"
-                   }
-                  }
-                 }
-                }
-               }
-              ]
-             }
-            },
-            {
-             "name": "flde",
-             "term": {
-              "list": [
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.FldE",
-                 "field": {
-                  "name": "FldOf",
-                  "term": {
-                   "inject": {
-                    "typeName": "grace.spec_tree.Nm",
-                    "field": {
-                     "name": "MkNm",
-                     "term": {
-                      "list": [
-                       {
-                        "literal": {
-                         "string": "list"
-                        }
-                       },
-                       {
-                        "literal": {
-                         "string": "id"
-                        }
-                       }
-                      ]
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.FldE",
-                 "field": {
-                  "name": "FldOf",
-                  "term": {
-                   "inject": {
-                    "typeName": "grace.spec_tree.Nm",
-                    "field": {
-                     "name": "MkNm",
-                     "term": {
-                      "list": [
-                       {
-                        "literal": {
-                         "string": "name"
-                        }
-                       }
-                      ]
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.FldE",
-                 "field": {
-                  "name": "FldOf",
-                  "term": {
-                   "inject": {
-                    "typeName": "grace.spec_tree.Nm",
-                    "field": {
-                     "name": "MkNm",
-                     "term": {
-                      "list": [
-                       {
-                        "literal": {
-                         "string": "author"
-                        }
-                       }
-                      ]
-                     }
-                    }
                    }
                   }
                  }
@@ -1253,10 +1166,10 @@
        "inject": {
         "typeName": "grace.spec_tree.Line",
         "field": {
-         "name": "LValueSetsNote",
+         "name": "LValueSets",
          "term": {
           "record": {
-           "typeName": "grace.spec_tree.LValueSetsNoteArgs",
+           "typeName": "grace.spec_tree.LValueSetsArgs",
            "fields": [
             {
              "name": "nm",
@@ -1367,365 +1280,6 @@
                }
               ]
              }
-            },
-            {
-             "name": "gw",
-             "term": {
-              "list": [
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "the"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "set"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "is"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "what"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "the"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "actions"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "'"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "refuses"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "lines"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "carry"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwComma",
-                  "term": "unit"
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "so"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "`state-unavailable`"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwComma",
-                  "term": "unit"
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "which"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "a"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "failed"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "read"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "answers"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "and"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "no"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "refuses"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "line"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "lists"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwComma",
-                  "term": "unit"
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "is"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "no"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "member"
-                   }
-                  }
-                 }
-                }
-               }
-              ]
-             }
             }
            ]
           }
@@ -1737,439 +1291,27 @@
        "inject": {
         "typeName": "grace.spec_tree.Line",
         "field": {
-         "name": "LBounds",
+         "name": "LBounds1",
          "term": {
-          "record": {
-           "typeName": "grace.spec_tree.LBoundsArgs",
-           "fields": [
-            {
-             "name": "nm",
-             "term": {
-              "inject": {
-               "typeName": "grace.spec_tree.Nm",
-               "field": {
-                "name": "MkNm",
-                "term": {
-                 "list": [
-                  {
-                   "literal": {
-                    "string": "string"
-                   }
-                  },
-                  {
-                   "literal": {
-                    "string": "cap"
-                   }
-                  }
-                 ]
-                }
+          "inject": {
+           "typeName": "grace.spec_tree.Nm",
+           "field": {
+            "name": "MkNm",
+            "term": {
+             "list": [
+              {
+               "literal": {
+                "string": "string"
+               }
+              },
+              {
+               "literal": {
+                "string": "cap"
                }
               }
-             }
-            },
-            {
-             "name": "gw",
-             "term": {
-              "list": [
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "the"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "bound"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "on"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "a"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "list"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "id"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "'s"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "length"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwComma",
-                  "term": "unit"
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "on"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "a"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "name"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "'s"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "length"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "and"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "on"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "an"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "author"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "'s"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "length"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "in"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "Unicode"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "code"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "points"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwComma",
-                  "term": "unit"
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "1,024"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "where"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "a"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "deployment"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "declares"
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.Gw",
-                 "field": {
-                  "name": "GwWord",
-                  "term": {
-                   "literal": {
-                    "string": "none"
-                   }
-                  }
-                 }
-                }
-               }
-              ]
-             }
+             ]
             }
-           ]
+           }
           }
          }
         }
@@ -2277,10 +1419,10 @@
        "inject": {
         "typeName": "grace.spec_tree.Entry",
         "field": {
-         "name": "EntryKind",
+         "name": "EntryOf",
          "term": {
           "record": {
-           "typeName": "grace.spec_tree.EntryKindArgs",
+           "typeName": "grace.spec_tree.EntryOfArgs",
            "fields": [
             {
              "name": "hd",
@@ -2325,6 +1467,161 @@
                 "term": "unit"
                }
               }
+             }
+            },
+            {
+             "name": "eln",
+             "term": {
+              "list": [
+               {
+                "inject": {
+                 "typeName": "grace.spec_tree.ELn",
+                 "field": {
+                  "name": "EProj",
+                  "term": {
+                   "literal": {
+                    "string": "list"
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           ]
+          }
+         }
+        }
+       }
+      },
+      {
+       "inject": {
+        "typeName": "grace.spec_tree.Entry",
+        "field": {
+         "name": "EntryOf",
+         "term": {
+          "record": {
+           "typeName": "grace.spec_tree.EntryOfArgs",
+           "fields": [
+            {
+             "name": "hd",
+             "term": {
+              "inject": {
+               "typeName": "grace.spec_tree.Hd",
+               "field": {
+                "name": "H4",
+                "term": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Nm",
+                  "field": {
+                   "name": "MkNm",
+                   "term": {
+                    "list": [
+                     {
+                      "literal": {
+                       "string": "List"
+                      }
+                     },
+                     {
+                      "literal": {
+                       "string": "Id"
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            {
+             "name": "kindv",
+             "term": {
+              "inject": {
+               "typeName": "grace.spec_tree.KindV",
+               "field": {
+                "name": "KField",
+                "term": "unit"
+               }
+              }
+             }
+            },
+            {
+             "name": "eln",
+             "term": {
+              "list": [
+               {
+                "inject": {
+                 "typeName": "grace.spec_tree.ELn",
+                 "field": {
+                  "name": "EFieldOf",
+                  "term": {
+                   "inject": {
+                    "typeName": "grace.spec_tree.Nm",
+                    "field": {
+                     "name": "MkNm",
+                     "term": {
+                      "list": [
+                       {
+                        "literal": {
+                         "string": "List"
+                        }
+                       },
+                       {
+                        "literal": {
+                         "string": "Record"
+                        }
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "inject": {
+                 "typeName": "grace.spec_tree.ELn",
+                 "field": {
+                  "name": "EProjSn",
+                  "term": {
+                   "list": [
+                    {
+                     "inject": {
+                      "typeName": "grace.spec_tree.Sx",
+                      "field": {
+                       "name": "SxOf",
+                       "term": {
+                        "literal": {
+                         "string": "list"
+                        }
+                       }
+                      }
+                     }
+                    },
+                    {
+                     "inject": {
+                      "typeName": "grace.spec_tree.Sx",
+                      "field": {
+                       "name": "SxOf",
+                       "term": {
+                        "literal": {
+                         "string": "id"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   ]
+                  }
+                 }
+                }
+               }
+              ]
              }
             }
            ]
@@ -3696,7 +2993,7 @@
                             "name": "ArmMem",
                             "term": {
                              "literal": {
-                              "string": "mem_7"
+                              "string": "mem_ok"
                              }
                             }
                            }
@@ -3937,133 +3234,6 @@
        "inject": {
         "typeName": "grace.spec_tree.Entry",
         "field": {
-         "name": "EntryOf",
-         "term": {
-          "record": {
-           "typeName": "grace.spec_tree.EntryOfArgs",
-           "fields": [
-            {
-             "name": "hd",
-             "term": {
-              "inject": {
-               "typeName": "grace.spec_tree.Hd",
-               "field": {
-                "name": "H4",
-                "term": {
-                 "inject": {
-                  "typeName": "grace.spec_tree.Nm",
-                  "field": {
-                   "name": "MkNm",
-                   "term": {
-                    "list": [
-                     {
-                      "literal": {
-                       "string": "Ok"
-                      }
-                     }
-                    ]
-                   }
-                  }
-                 }
-                }
-               }
-              }
-             }
-            },
-            {
-             "name": "kindv",
-             "term": {
-              "inject": {
-               "typeName": "grace.spec_tree.KindV",
-               "field": {
-                "name": "KMember",
-                "term": "unit"
-               }
-              }
-             }
-            },
-            {
-             "name": "eln",
-             "term": {
-              "list": [
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.ELn",
-                 "field": {
-                  "name": "EMemberOf",
-                  "term": {
-                   "inject": {
-                    "typeName": "grace.spec_tree.Nm",
-                    "field": {
-                     "name": "MkNm",
-                     "term": {
-                      "list": [
-                       {
-                        "literal": {
-                         "string": "the"
-                        }
-                       },
-                       {
-                        "literal": {
-                         "string": "action"
-                        }
-                       },
-                       {
-                        "literal": {
-                         "string": "answer"
-                        }
-                       }
-                      ]
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.ELn",
-                 "field": {
-                  "name": "ERole",
-                  "term": {
-                   "inject": {
-                    "typeName": "grace.spec_tree.RoleV",
-                    "field": {
-                     "name": "ROutcome",
-                     "term": "unit"
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "inject": {
-                 "typeName": "grace.spec_tree.ELn",
-                 "field": {
-                  "name": "EProj",
-                  "term": {
-                   "literal": {
-                    "string": "ok"
-                   }
-                  }
-                 }
-                }
-               }
-              ]
-             }
-            }
-           ]
-          }
-         }
-        }
-       }
-      },
-      {
-       "inject": {
-        "typeName": "grace.spec_tree.Entry",
-        "field": {
          "name": "EntryOp",
          "term": {
           "record": {
@@ -4233,7 +3403,7 @@
                             "name": "ArmMem",
                             "term": {
                              "literal": {
-                              "string": "mem_7"
+                              "string": "mem_ok"
                              }
                             }
                            }
@@ -4491,7 +3661,7 @@
                                 "name": "mem",
                                 "term": {
                                  "literal": {
-                                  "string": "mem_8"
+                                  "string": "mem_7"
                                  }
                                 }
                                },
@@ -4585,7 +3755,7 @@
                             "name": "ArmMem",
                             "term": {
                              "literal": {
-                              "string": "mem_9"
+                              "string": "mem_8"
                              }
                             }
                            }

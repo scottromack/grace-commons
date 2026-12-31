@@ -153,6 +153,16 @@ export interface RecDecl {
 
 
 /**
+ * a record as a Term records line says it: its name, and the fields of its carrying clause where it has one (the older form)
+ */
+export interface RecSrc {
+  readonly name: ReadonlyArray<string>;
+  readonly clause: ReadonlyArray<$type_spec_tree.FldE>;
+  readonly carried: boolean;
+}
+
+
+/**
  * a member's declaration: its constant and its word
  */
 export interface MemDecl {
@@ -651,10 +661,48 @@ export function contractRefuses (cx: Ctx) : any {
 export function declsOf (sp: Spec) : Decls {
   return {
     acts : actsOf (sp.entries),
-    recs : recsOf (sp.lines),
+    recs : recsOf (sp.lines, sp.entries),
     mems : memsOf (sp.entries),
     keys : keysOf (sp.rules),
     bounds : boundsOf (sp.lines)};
+}
+
+/**
+ * the fields of a record whose line says its gloss only: the Field entries of its Type entry, in the order of the page, each by the words a signature spells it with
+ */
+export function entryFieldWords (es: ReadonlyArray<$type_spec_tree.Entry>, name: ReadonlyArray<string>) : any {
+  function _hoist_grace_spec_interp_entryFieldWords_1 (hh: ReadonlyArray<string>, v1: $type_spec_tree.ELn) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EFieldOf" :
+        return ((n: any) => eqWords (nmWords (n), hh)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_entryFieldWords_2 (hh: ReadonlyArray<string>, v1: $type_spec_tree.Entry) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EntryOf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (
+            isField (x.kindv),
+            $mod_core_lib_lists.foldl (
+              (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+              false,
+              $mod_core_lib_lists.map ((l: any) => _hoist_grace_spec_interp_entryFieldWords_1 (hh, l), x.eln))),
+          () => $mod_core_lib_optionals.match ($mod_core_lib_lists.head (projOf (x.eln)), () => ([] as any), (p: any) => [p]),
+          () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.head (typeHeads (es, name)),
+    () => ([] as any),
+    (hh: any) => $mod_core_lib_lists.bind (es, (e: any) => _hoist_grace_spec_interp_entryFieldWords_2 (hh, e)));
 }
 
 /**
@@ -789,6 +837,22 @@ export function gtZ (a: number, b: number) : any {
 }
 
 /**
+ * the words of an entry's heading
+ */
+export function hdWords (h: $type_spec_tree.Hd) : ReadonlyArray<string> {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "H3" :
+      return ((n: any) => nmWords (n)) ((u as any).value);
+      case "H4" :
+      return ((n: any) => nmWords (n)) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (h);
+}
+
+/**
  * the refusal at the j-th place of the refuses line holds: a rule gives it, or it is invalid-request and the contract refuses (Refusal 1, Input 8)
  */
 export function holdsAt (cx: Ctx, j: number) : boolean {
@@ -908,12 +972,54 @@ export function isBlankOp (cx: Ctx, o: Operand) : boolean {
 }
 
 /**
+ * Kind: Field
+ */
+export function isField (k: $type_spec_tree.KindV) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "KField" :
+      return ((u: any) => true) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (k);
+}
+
+/**
  * Kind: Member
  */
 export function isMember (k: $type_spec_tree.KindV) : boolean {
   return ((u) => {
     switch ((u as any).tag) {
       case "KMember" :
+      return ((u: any) => true) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (k);
+}
+
+/**
+ * Kind: Parameter
+ */
+export function isParameter (k: $type_spec_tree.KindV) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "KParameter" :
+      return ((u: any) => true) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (k);
+}
+
+/**
+ * Kind: Type
+ */
+export function isType (k: $type_spec_tree.KindV) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "KType" :
       return ((u: any) => true) ((u as any).value);
       default:
       return false;
@@ -1067,7 +1173,7 @@ export function memWord (cx: Ctx, m: string) : any {
 }
 
 /**
- * the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`
+ * the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`, and `ok`, which the contract says, is `mem_ok` where no entry declares it
  */
 export function memsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
   const ws = (() => {
@@ -1093,12 +1199,19 @@ export function memsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
     }
     return $mod_core_lib_lists.bind (es, (e: any) => _hoist_ws_2 (e));
   }) ();
-  return $mod_core_lib_lists.zipWith (
-    (n: any, p: any) => ({
-      name : $mod_core_lib_strings.concat2 ("mem_", $mod_core_lib_literals.printInt32 (n)),
-      word : p}),
-    indices ($mod_core_lib_lists.length (ws)),
-    ws);
+  return $mod_core_lib_lists.concat2 (
+    $mod_core_lib_lists.zipWith (
+      (n: any, p: any) => ({
+        name : $mod_core_lib_strings.concat2 ("mem_", $mod_core_lib_literals.printInt32 (n)),
+        word : p}),
+      indices ($mod_core_lib_lists.length (ws)),
+      ws),
+    $mod_core_lib_logic.ifElse (
+      $mod_core_lib_lists.foldl ((a: any, b: any) => $mod_core_lib_logic.or (a, b), false, $mod_core_lib_lists.map ((p: any) => eqStr (p, "ok"), ws)),
+      () => ([] as any),
+      () => [{
+        name : "mem_ok",
+        word : "ok"}]));
 }
 
 /**
@@ -1351,6 +1464,35 @@ export function payAnswer (cx: Ctx, ws: ReadonlyArray<Write>, arm: $type_spec_tr
 }
 
 /**
+ * the words of each Projection line of an entry: a word, or the words of a name said as a signature's input is
+ */
+export function projOf (ls: ReadonlyArray<$type_spec_tree.ELn>) : any {
+  function _hoist_grace_spec_interp_projOf_1 (v1: $type_spec_tree.Sx) : string {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "SxOf" :
+        return ((t: any) => t) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_projOf_2 (v1: $type_spec_tree.ELn) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EProj" :
+        return ((p: any) => [[p]]) ((u as any).value);
+        case "EProjSn" :
+        return ((p: any) => [$mod_core_lib_lists.map ((x: any) => _hoist_grace_spec_interp_projOf_1 (x), p)]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_interp_projOf_2 (l));
+}
+
+/**
  * a record's declaration
  */
 export function recDecl (cx: Ctx, n: string) : any {
@@ -1358,22 +1500,55 @@ export function recDecl (cx: Ctx, n: string) : any {
 }
 
 /**
- * the records of a spec: the n-th Term records line is `rec_n`, its k-th field `fld_n_k`
+ * the records the Term records lines declare, in the order of the page
  */
-export function recsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
-  const rs = (() => {
-    function _hoist_rs_1 (v1: $type_spec_tree.Line) : any {
-      return ((u) => {
-        switch ((u as any).tag) {
-          case "LRecords" :
-          return ((x: any) => [x]) ((u as any).value);
-          default:
-          return ([] as any);
-        }
-      }) (v1);
-    }
-    return $mod_core_lib_lists.bind (ls, (l: any) => _hoist_rs_1 (l));
-  }) ();
+export function recSrcs (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_interp_recSrcs_1 (v1: $type_spec_tree.Rc) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "RcGloss" :
+        return ((y: any) => ({
+          name : nmWords (y.nm),
+          clause : ([] as any),
+          carried : false})) ((u as any).value);
+        case "RcCarry" :
+        return ((y: any) => ({
+          name : nmWords (y.nm),
+          clause : y.flde,
+          carried : true})) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_recSrcs_2 (v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LRecords" :
+        return ((x: any) => [{
+          name : nmWords (x.nm),
+          clause : x.flde,
+          carried : true}]) ((u as any).value);
+        case "LRecordsGloss" :
+        return ((x: any) => [{
+          name : nmWords (x.nm),
+          clause : ([] as any),
+          carried : false}]) ((u as any).value);
+        case "LRecordsMany" :
+        return ((x: any) => $mod_core_lib_lists.map ((c: any) => _hoist_grace_spec_interp_recSrcs_1 (c), x)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_interp_recSrcs_2 (l));
+}
+
+/**
+ * the records of a spec: the n-th record a Term records line says is `rec_n`, its k-th field `fld_n_k`: of its carrying clause (the older form), or of the Field entries of its Type entry
+ */
+export function recsOf (ls: ReadonlyArray<$type_spec_tree.Line>, es: ReadonlyArray<$type_spec_tree.Entry>) : any {
+  const rs = recSrcs (ls);
   return $mod_core_lib_lists.zipWith (
     (n: any, x: any) => (() => {
       function _hoist_ns_body_1 (v1: $type_spec_tree.FldE) : ReadonlyArray<string> {
@@ -1389,12 +1564,23 @@ export function recsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
       const ns = $mod_core_lib_literals.printInt32 (n);
       return {
         name : $mod_core_lib_strings.concat2 ("rec_", ns),
-        fields : $mod_core_lib_lists.zipWith (
-          (k: any, f: any) => ({
-            name : $mod_core_lib_strings.concat (["fld_", ns, "_", $mod_core_lib_literals.printInt32 (k)]),
-            words : _hoist_ns_body_1 (f)}),
-          indices ($mod_core_lib_lists.length (x.flde)),
-          x.flde)};
+        fields : $mod_core_lib_logic.ifElse (
+          x.carried,
+          () => $mod_core_lib_lists.zipWith (
+            (k: any, f: any) => ({
+              name : $mod_core_lib_strings.concat (["fld_", ns, "_", $mod_core_lib_literals.printInt32 (k)]),
+              words : _hoist_ns_body_1 (f)}),
+            indices ($mod_core_lib_lists.length (x.clause)),
+            x.clause),
+          () => (() => {
+            const ws = entryFieldWords (es, x.name);
+            return $mod_core_lib_lists.zipWith (
+              (k: any, w: any) => ({
+                name : $mod_core_lib_strings.concat (["fld_", ns, "_", $mod_core_lib_literals.printInt32 (k)]),
+                words : w}),
+              indices ($mod_core_lib_lists.length (ws)),
+              ws);
+          }) ())};
     }) (),
     indices ($mod_core_lib_lists.length (rs)),
     rs);
@@ -1629,6 +1815,26 @@ export function sameOp (cx: Ctx, l: Operand, r: Operand) : any {
 }
 
 /**
+ * a Projection line of several words, said as a signature's input is
+ */
+export function severalWords (ls: ReadonlyArray<$type_spec_tree.ELn>) : any {
+  function _hoist_grace_spec_interp_severalWords_1 (v1: $type_spec_tree.ELn) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EProjSn" :
+        return ((p: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map ((l: any) => _hoist_grace_spec_interp_severalWords_1 (l), ls));
+}
+
+/**
  * an action's answers
  */
 export function sigArms (g: $type_spec_tree.Sig) : any {
@@ -1761,6 +1967,70 @@ export function storedFor (cx: Ctx, r: string, k: string) : any {
     (kf: any) => $mod_core_lib_lists.find (
       (s: any) => $mod_core_lib_logic.and (eqStr (s.rec, r), $mod_core_lib_optionals.match (cellOf (s, kf), () => false, (v: any) => eqStr (v, k))),
       cx.store));
+}
+
+/**
+ * the headings of the Type entries whose Projection is the record's name: the tie of a record to its entry, by the Projection and by no likeness of names
+ */
+export function typeHeads (es: ReadonlyArray<$type_spec_tree.Entry>, name: ReadonlyArray<string>) : any {
+  function _hoist_grace_spec_interp_typeHeads_1 (name: ReadonlyArray<string>, v1: $type_spec_tree.Entry) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EntryOf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (
+            isType (x.kindv),
+            $mod_core_lib_optionals.match ($mod_core_lib_lists.head (projOf (x.eln)), () => false, (p: any) => eqWords (p, name))),
+          () => [hdWords (x.hd)],
+          () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (es, (e: any) => _hoist_grace_spec_interp_typeHeads_1 (name, e));
+}
+
+/**
+ * the forms of a spec's lines and entries that the interpreter has no reading of, each named by its form (none for a spec it reads whole)
+ */
+export function unreadForms (sp: Spec) : any {
+  function _hoist_es_body_1 (v1: $type_spec_tree.Entry) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EntryOf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          isParameter (x.kindv),
+          () => ["kind-parameter"],
+          () => $mod_core_lib_logic.ifElse (
+            $mod_core_lib_logic.and (isMember (x.kindv), severalWords (x.eln)),
+            () => ["member-projection-several"],
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_logic.and (
+                isField (x.kindv),
+                $mod_core_lib_optionals.match ($mod_core_lib_lists.head (projOf (x.eln)), () => true, (p: any) => false)),
+              () => ["field-no-projection"],
+              () => ([] as any))))) ((u as any).value);
+        case "EntryKind" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          isParameter (x.kindv),
+          () => ["kind-parameter"],
+          () => $mod_core_lib_logic.ifElse (isField (x.kindv), () => ["field-no-projection"], () => ([] as any)))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  const es = sp.entries;
+  return $mod_core_lib_lists.concat2 (
+    $mod_core_lib_lists.map (
+      (r: any) => "term-records-untied",
+      $mod_core_lib_lists.filter (
+        (r: any) => $mod_core_lib_logic.and (
+          $mod_core_lib_logic.not (r.carried),
+          $mod_core_lib_logic.not ($mod_core_lib_optionals.match ($mod_core_lib_lists.head (typeHeads (es, r.name)), () => false, (h: any) => true))),
+        recSrcs (sp.lines))),
+    $mod_core_lib_lists.bind (es, (e: any) => _hoist_es_body_1 (e)));
 }
 
 /**

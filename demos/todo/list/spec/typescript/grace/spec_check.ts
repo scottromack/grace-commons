@@ -471,7 +471,9 @@ export function carryPoints (ds: $type_spec_interp.Decls, act: string, rs: Reado
 export function check (sp: $type_spec_interp.Spec) : any {
   const ds = $mod_spec_interp.declsOf (sp);
   const infos = infosOf (ds, sp.rules);
-  return $mod_core_lib_lists.concat2 ($mod_core_lib_lists.bind (ds.acts, (a: any) => checkAction (ds, sp.rules, a, infos)), specPoints (sp.rules));
+  return $mod_core_lib_lists.concat2 (
+    $mod_core_lib_lists.bind (ds.acts, (a: any) => checkAction (ds, sp.rules, a, infos)),
+    $mod_core_lib_lists.concat2 (specPoints (sp.rules), unreadPoints (sp)));
 }
 
 /**
@@ -1750,6 +1752,18 @@ export function undeclaredPoints (ds: $type_spec_interp.Decls, a: $type_spec_int
         point : "record-undeclared",
         action : a.name,
         at : [r.at]}]));
+}
+
+/**
+ * point 27: every line and entry of the spec is a form the interpreter has a reading of
+ */
+export function unreadPoints (sp: $type_spec_interp.Spec) : any {
+  return $mod_core_lib_lists.map (
+    (f: any) => ({
+      point : "unread-form",
+      action : f,
+      at : ([] as any)}),
+    $mod_spec_interp.unreadForms (sp));
 }
 
 /**
