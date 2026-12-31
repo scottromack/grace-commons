@@ -212,7 +212,7 @@
  "credential": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 12,
   "kind": "atom",
   "models": {
@@ -221,7 +221,7 @@
    "twins": 19
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2026-12-31",
   "title": "Credential"
  },
  "delegation": {

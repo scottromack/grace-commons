@@ -1,0 +1,13 @@
+[
+{"row":1,"calls":[["make",[null,"x"]],["make",["n",null]],["rename",[null,"n"]],["rename",["abcd","n"]],["del",["abcd"]],["del",[null]]],"expect":[{"refused":"invalid-request"},{"refused":"invalid-request"},{"refused":"invalid-request"},{"refused":"invalid-request"},{"refused":"invalid-request"},{"refused":"invalid-request"}]},
+{"row":2,"calls":[["rename",["","n"]],["del",[""]],["make",["","x"]],["make",["abcd","x"]],["rename",["L1",""]],["make",["n",""]],["make",["n","abcd"]]],"expect":[{"refused":"invalid-id"},{"refused":"invalid-id"},{"refused":"invalid-name"},{"refused":"invalid-name"},{"refused":"invalid-name"},{"refused":"invalid-author"},{"refused":"invalid-author"}]},
+{"row":3,"calls":[["make",["",""]],["rename",["",""]]],"expect":[{"refused":"invalid-name"},{"refused":"invalid-id"}]},
+{"row":4,"calls":[["make",["n","a"]]],"expect":[{"answer":"L1","writes":["put L1|n|a"]}]},
+{"row":5,"calls":[["make",["n","a"]],["rename",["L1","m"]]],"expect":[{"answer":"L1","writes":["put L1|n|a"]},{"answer":"ok","writes":["put L1|m|a"]}]},
+{"row":6,"calls":[["make",["n","a"]],["rename",["L1","n"]]],"expect":[{"answer":"L1","writes":["put L1|n|a"]},{"answer":"ok","writes":[]}]},
+{"row":7,"calls":[["rename",["L9","n"]]],"expect":[{"refused":"unknown-list"}]},
+{"row":8,"calls":[["make",["n","a"]],["del",["L1"]]],"expect":[{"answer":"L1","writes":["put L1|n|a"]},{"answer":"ok","writes":["remove L1"]}]},
+{"row":9,"calls":[["del",["L9"]]],"expect":[{"answer":"ok","writes":[]}]},
+{"row":10,"calls":[["make",["n","a"]],["read",["L1"]]],"expect":[{"answer":"L1","writes":["put L1|n|a"]},{"answer":"found:n,a","writes":[]}]},
+{"row":11,"calls":[["read",["L9"]],["read",[""]],["read",["abcd"]],["read",[null]],["make",["n","a"]],["del",["L1"]],["read",["L1"]]],"expect":[{"answer":"none","writes":[]},{"answer":"none","writes":[]},{"answer":"none","writes":[]},{"answer":"none","writes":[]},{"answer":"L1","writes":["put L1|n|a"]},{"answer":"ok","writes":["remove L1"]},{"answer":"none","writes":[]}]}
+]

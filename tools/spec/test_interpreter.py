@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the interpreter and the check (unit `spec-first: the tree's type, the check and the interpreter are Hydra modules, printed to
-Rocq and to TypeScript`, steps 3 to 7).
+Rocq and to TypeScript`, steps 3 to 7; unit `spec-first: what no build can keep is refused by the check, and each refusal answers in its place`).
 
     python3 tools/spec/test_interpreter.py
 
@@ -96,7 +96,8 @@ class Modules(unittest.TestCase):
         allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
         words = {"", "blank", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "act_"}
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
-                  "refusal-no-rule", "no-key-input", "not-canonical"}
+                  "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
+                  "take-from-caller", "identify-twice", "bound-unnamed"}
         for n, m in self.mods.items():
             for s in literals(m):
                 if s in words or s in points or s.startswith(allowed_prefix) or s == "":
@@ -122,20 +123,32 @@ class Plants(unittest.TestCase):
         cls.plants = planted.plants(cls.term)
 
     def test_each_plant_is_lists_term_with_one_thing_changed(self):
-        """Every plant keeps List's lines; the rules differ, or (the key-input plant) one entry's signature does."""
+        """Every plant differs from List in one of the three parts only: the lines (a second bound), the entries (a signature) or the rules."""
         base = planted.rules_of(self.term)
         self.assertGreaterEqual(len(base), 30)
         field = lambda t, i: json.dumps(t["record"]["fields"][i])
         for name, t, expect in self.plants:
             self.assertNotEqual(json.dumps(t), json.dumps(self.term), name)
-            self.assertEqual(field(t, 0), field(self.term, 0), name)                     # the lines
-            same_rules = json.dumps(planted.rules_of(t)) == json.dumps(base)
-            self.assertEqual(same_rules, field(t, 1) != field(self.term, 1), name)      # one of the entries or the rules, not both
+            differ = [i for i in range(3) if field(t, i) != field(self.term, i)]
+            # one part; two where a plant gives an action an input and has one rule name it (the two EXISTS plants), or takes a word off a
+            # refuses line and moves the refusals' places in the rules after it
+            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule")) else 1, f"{name}: parts that differ {differ}")
             self.assertTrue(expect, name)
+
+    def test_each_plant_is_refused_for_a_point_of_its_own_unless_it_is_one_the_unit_before_named(self):
+        """Each new case of the check is one plant, and the plants of the first unit keep their points."""
+        own = [e for _, _, e in self.plants if len(e) == 1 or len({p for p, _a in e}) == 1]
+        self.assertGreaterEqual(len(own), 18)
 
     def test_the_plants_cover_every_point_the_check_can_refuse_here(self):
         got = {p for _, _, e in self.plants for p, _a in e}
-        self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical", "no-key-input"})
+        self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical", "no-key-input",
+                               "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "bound-unnamed"})
+
+    def test_the_answers_are_calls_on_specs_that_differ_from_list_in_one_part(self):
+        cases = planted.answers(self.term)
+        self.assertEqual([c["name"] for c in cases], ["two rules replace two fields of one record", "a refusal answered where it stands on the refuses line", "a page's bounds are counted by the page"])
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 14)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))
@@ -162,6 +175,12 @@ class TypeScriptPrint(unittest.TestCase):
         for name, expect in out["expect"].items():
             got = sorted({(p["point"], p["action"]) for p in out["problems"][name]})
             self.assertEqual(got, sorted(map(tuple, expect)), name)
+
+    def test_the_interpreters_print_answers_the_calls_on_the_specs_the_check_passes_as_the_page_says(self):
+        """Two rules replacing two fields of one record put it once, with both; a refusal is answered at its own place on the refuses line;
+        the page's own bounds are counted (the host's are not)."""
+        out = harness.checks(Path(RUN))
+        self.assertEqual(out["answers"], out["answers expect"])
 
 
 @unittest.skipUnless(RUN and HYDRA and shutil.which("npx") and shutil.which("coqc"), "GRACE_HYDRA, GRACE_HYDRA_RUN and coqc are not all there")

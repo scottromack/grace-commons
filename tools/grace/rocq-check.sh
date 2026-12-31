@@ -105,7 +105,7 @@ for atom in $ATOMS; do
     states=$(printf '%s' "$states" | sed '/^$/d' | awk '!seen[$0]++')    # a rule a second promise states again (the entries form's are the flat form's) is kept once
     : > "$WORK/key_rules.txt"
     while IFS= read -r rule; do
-      line=$(grep -E "^$rule: " "$ROOT/library/bonds.md" || true)
+      line=$(cat "$ROOT/library/bonds.md" "$ROOT"/library/bonds/*.md 2>/dev/null | grep -E "^$rule: " || true)    # the bonds spec is its pages (tools/grace/spec_pages.py)
       [ -n "$line" ] || { echo "rocq-check: shared-todo: a promise of the app proof folder states $rule, and library/bonds.md has no such rule" >&2; exit 1; }
       printf '%s\n' "$line" >> "$WORK/key_rules.txt"
     done <<< "$states"

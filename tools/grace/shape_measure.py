@@ -76,6 +76,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import ir  # noqa: E402
+import spec_pages  # noqa: E402
 
 APP = Path("library/apps/shared-todo/index.md")
 BONDS = Path("library/bonds.md")
@@ -312,7 +313,7 @@ def twins(root: Path, atoms: list[str], data: dict, lib: dict | None = None,
 # --- 4. bonds and rules over time ------------------------------------------------------------------------------------
 
 def bond_kinds(root: Path) -> list[str]:
-    text = (root / BONDS).read_text(encoding="utf-8")
+    text = spec_pages.text(root / BONDS)
     m = re.search(r"^\| Kind \|.*\n\|[-| ]+\|\n((?:\|.*\n)+)", text, re.M)
     return [row.split("|")[1].strip() for row in m[1].splitlines()] if m else []
 
@@ -388,7 +389,7 @@ def pages_read(root: Path, atoms: list[str]) -> dict:
     pages = [str(page_of(root, a).relative_to(root)) for a in atoms] + [str(APP), str(BONDS)]
     rows = []
     for rel in pages:
-        word, frozen, clean = status_of((root / rel).read_text(encoding="utf-8"))
+        word, frozen, clean = status_of(spec_pages.text(root / rel))
         row = {"page": rel, "status": word, "frozen": frozen, "clean": clean, "grounded": word == "done",
                "final": False, "why": ""}
         if not frozen:

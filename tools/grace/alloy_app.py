@@ -72,6 +72,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 import derive_bonds as DB  # noqa: E402
+import spec_pages  # noqa: E402
 import resolve as R  # noqa: E402
 
 # Each plant: (its twin, the page line the fault breaks, the checks it runs)
@@ -283,7 +284,7 @@ class AppPrinter:
         found = {}
         # a referential integrity check the page no longer states is Bonds Key 21, Key 24 and Key 33 (the key taken, not only written)
         bonds = page_bonds = (Path(self.page_path).parent.parent.parent / "bonds.md") if hasattr(self, "page_path") else None
-        widened = bool(bonds and bonds.exists() and "Term foreign key value:" in bonds.read_text(encoding="utf-8"))
+        widened = bool(bonds and bonds.exists() and "Term foreign key value:" in spec_pages.text(bonds))
         owed = {"App check 7": ["edit task", "delete task", "move task", "take", "complete", "reopen task", "drop", "reassign",
                                  "move to list", "set due date", "clear due date", "set reaction", "clear reaction"],
                 "App check 8": ["cancel invitation", "read list", "leave list", "add agent", "remove agent"],
