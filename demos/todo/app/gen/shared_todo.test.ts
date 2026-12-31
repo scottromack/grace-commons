@@ -31,6 +31,7 @@ class Stand {
   held = new Map<string, string[]>();      // every session token the stand has had issued to a person, earliest first
   answered = new Map<string, string>();    // the session a call's own answer carried, by the person it signed in
   deleted = new Set<string>();
+  mails: any[] = [];   // the mail a story's call of invite handed the transport: the link it carried is kept by `keeps`
   deps = (): Deps => ({ clock: () => new Date(this.clock).toISOString(), id: () => `id${++this.n}` });
   static async make(): Promise<Stand> {
     const w = new Stand(); w.s = await shared(TABLES);   // one set of tables for the process, emptied before each run (store/fixtures.ts)
@@ -106,10 +107,15 @@ class Stand {
   /** the author invites the person, whose email is `<name>@example.org`: the link the mail carries and the invitation's id are kept */
   async invites(name: string, list: string, account = true): Promise<void> {
     if (account) await this.person(name);
-    const l = this.lists.get(list)!, sent: any[] = [], author = await this.session(l.author), email = this.people.get(name)?.email ?? `${name}@example.org`;
-    this.ok(await act(this.s, this.deps(), "invite", author, { "list id": l.id, email }, (m) => sent.push(m)));
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)?.email ?? `${name}@example.org`;
+    this.ok(await act(this.s, this.deps(), "invite", author, { "list id": l.id, email }, (m) => this.mails.push(m)));
+    await this.keeps(name, list);
+  }
+  /** the link the mail of an invitation just made carries, and the invitation's id: kept for the person, as `invites` keeps them */
+  async keeps(name: string, list: string): Promise<void> {
+    const l = this.lists.get(list)!, author = await this.session(l.author), email = this.people.get(name)?.email ?? `${name}@example.org`;
     const pending = this.ok(await act(this.s, this.deps(), "read invitations", author, { "list id": l.id }));
-    this.invs.set(`${name}|${list}`, { token: sent.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" });
+    this.invs.set(`${name}|${list}`, { token: this.mails.pop().token, id: pending.find((i: any) => i.invitedEmail === email)?.invitationId ?? "" });
     this.clock += 1000;   // a second between two invitations: read invitations answers them in the order they were made
   }
   inv(name: string, list: string): { token: string; id: string } { return this.invs.get(`${name}|${list}`)!; }
@@ -312,6 +318,8 @@ class Stand {
   shapeLists(out: any): string[] {
     return out.map((l: any) => {
       assert.equal(l.authorShownName, this.shown(l.author));
+      const known = this.lists.get(l.name);   // a list read by a name the stand knows is the list made under it (a renamed one is read by its new name)
+      if (known) assert.equal(l.listId, known.id);
       return `${l.name} (by ${this.who(l.author)}, ${l.pendingTaskCount} pending)`;
     });
   }
@@ -6874,4 +6882,80 @@ test("given ana made the agent bot, bot has a key and ana deleted the account, w
   const opened = await openAgentSession(w.s, w.deps(), w.agents.get("bot")!.keys.at(-1)!);
   assert.equal(typeof opened, "undefined");
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and home holds milk, when ana: invite(home, \"bo@example.org\") answers ok, then no session: accept and sign up(bo's link to home, bo's password, \"bo\") answers a session, then bo: read my lists() answers the lists: home (by ana, 1 pending), then bo: read list(home) answers the tasks: 1 milk, then bo: take(home, milk) answers the assignment's id, then bo: complete(home, milk) answers ok, then bo: rename list(home, \"mine\") answers denied (the story of Job 7, Share a list)", async () => {
+  // Job 7's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  { // row 1: ana: invite(home, "bo@example.org")
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => { sent.push(m); w.mails.push(m); });
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.keeps("bo", "home");
+  assert.deepEqual(await w.invitationsOf("ana", "home"), ["bo@example.org"]);
+  }
+  { // row 2: no session: accept and sign up(bo's link to home, bo's password, "bo")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("bo", "home").token, password: "bo pass phrase long", "user name": "bo" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("bo", "bo@example.org", input.password, issued);
+  await w.holdsSession("bo");
+  assert.deepEqual(await w.invitationsOf("ana", "home"), []);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
+  }
+  { // row 3: bo: read my lists()
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 1 pending)"]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: bo: take(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(typeof w.ok(out), "string");
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
+  }
+  { // row 6: bo: complete(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: "bo", due: null, mark: null, reaction: null }]);
+  }
+  { // row 7: bo: rename list(home, "mine")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), name: "mine" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
 });

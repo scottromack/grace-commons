@@ -137,7 +137,11 @@ def app_tests() -> list[str]:
             ('assert.equal(await w.opens("bot", w.agents.get("bot")!.keys.at(-1)!), true);', "a key that opens a session"),
             ('const opened = await openAgentSession(w.s, w.deps(), w.agents.get("bot")!.keys.at(-1)!);', "the connector's sign in by a key"),
             ('assert.equal(out.value.value?.tag, "exhausted");', "a refusal that carries its failure"),
-            ('w.deleted.add("ana");', "a person who has left")):
+            ('w.deleted.add("ana");', "a person who has left"),
+            ('{ // row 2: no session: accept and sign up(bo\'s link to home, bo\'s password, "bo")', "a job's story: one block for each row, one store; a person signs up on the way"),
+            ('(m) => { sent.push(m); w.mails.push(m); }', "a story's call of invite handing its mail to the stand"),
+            ('await w.keeps("bo", "home");', "the link an invite of a story leaves for a later row"),
+            (' (the story of Job 7, Share a list)", async', "a story's test, named given, when and then, and the job")):
         if want not in src:
             fails.append(f"the app: missing {why}: {want}")
     for t in re.findall(r'^test\((".*?"), async', src, re.M):
@@ -168,7 +172,13 @@ def app_tests() -> list[str]:
                 ("bot's key opens a session; ana's agents read: bot (key, no lists)", "bot's key works; ana's agents read: bot (key, no lists)", "an agent's key fact in no form"),
                 ("a sign-up link was mailed to dee@example.org |", "a sign-up link was sent to dee@example.org |", "a mail in no form"),
                 ("| the connector: agent sign in(bot's key) |", "| the connector: agent sign in(bot's lock) |", "a key in no form"),
-                ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not")):
+                ("The runs of complete,", "The runs of finish,", "a table of an action the Actions table has not"),
+                ("| | bo: read my lists() |", "| ana has the list work | bo: read my lists() |", "a story row after the first with a Before of its own"),
+                ("| | bo: take(home, milk) |", "| | bo: snatch(home, milk) |", "a story row of an action the Actions table has not"),
+                ("| ana has the list home; home holds milk | ana: invite(home, \"bo@example.org\") |",
+                 "| ana has the list home; home holds milk | ana: invite(home, \"bo@elsewhere.net\") |", "an invite of a story to an email no person's"),
+                ("| | bo: read list(home) |", "| | cy: read list(home) |", "a story row by a person no row has made"),
+                ("The story of Job 7,", "The tale of Job 7,", "a story with no lead-in of its own")):
             p = Path(d) / "shared-todo" / "index.md"
             p.parent.mkdir(exist_ok=True)
             if old not in text:
