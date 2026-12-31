@@ -2120,6 +2120,70 @@
                 }
                }
               }
+             },
+             {
+              "name": "MkSnakeOpt",
+              "handler": {
+               "lambda": {
+                "parameter": "ws",
+                "domain": {
+                 "list": {
+                  "variable": "grace.spec_tree.Sw"
+                 }
+                },
+                "body": {
+                 "application": {
+                  "function": {
+                   "application": {
+                    "function": {
+                     "variable": "hydra.core.lib.lists.map"
+                    },
+                    "argument": {
+                     "lambda": {
+                      "parameter": "w",
+                      "domain": {
+                       "variable": "grace.spec_tree.Sw"
+                      },
+                      "body": {
+                       "application": {
+                        "function": {
+                         "cases": {
+                          "typeName": "grace.spec_tree.Sw",
+                          "default": null,
+                          "cases": [
+                           {
+                            "name": "SwOf",
+                            "handler": {
+                             "lambda": {
+                              "parameter": "t",
+                              "domain": {
+                               "literal": "string"
+                              },
+                              "body": {
+                               "variable": "t"
+                              }
+                             }
+                            }
+                           }
+                          ]
+                         }
+                        },
+                        "argument": {
+                         "variable": "w"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "argument": {
+                   "variable": "ws"
+                  }
+                 }
+                }
+               }
+              }
              }
             ]
            }
@@ -3010,6 +3074,20 @@
                                        "variable": "k"
                                       }
                                      }
+                                    }
+                                   }
+                                  }
+                                 },
+                                 {
+                                  "name": "SigCall0",
+                                  "handler": {
+                                   "lambda": {
+                                    "parameter": "k",
+                                    "domain": {
+                                     "variable": "grace.spec_tree.Snake"
+                                    },
+                                    "body": {
+                                     "list": []
                                     }
                                    }
                                   }
@@ -4137,9 +4215,99 @@
                         "body": {
                          "list": [
                           {
-                           "variable": "x"
+                           "literal": {
+                            "string": ""
+                           }
                           }
                          ]
+                        }
+                       }
+                      }
+                     },
+                     {
+                      "name": "LBounds1",
+                      "handler": {
+                       "lambda": {
+                        "parameter": "x",
+                        "domain": {
+                         "variable": "grace.spec_tree.Nm"
+                        },
+                        "body": {
+                         "list": [
+                          {
+                           "literal": {
+                            "string": ""
+                           }
+                          }
+                         ]
+                        }
+                       }
+                      }
+                     },
+                     {
+                      "name": "LBoundsN",
+                      "handler": {
+                       "lambda": {
+                        "parameter": "x",
+                        "domain": {
+                         "variable": "grace.spec_tree.LBoundsNArgs"
+                        },
+                        "body": {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "variable": "hydra.core.lib.lists.concat2"
+                            },
+                            "argument": {
+                             "list": [
+                              {
+                               "literal": {
+                                "string": ""
+                               }
+                              }
+                             ]
+                            }
+                           }
+                          },
+                          "argument": {
+                           "application": {
+                            "function": {
+                             "application": {
+                              "function": {
+                               "variable": "hydra.core.lib.lists.map"
+                              },
+                              "argument": {
+                               "lambda": {
+                                "parameter": "q",
+                                "domain": {
+                                 "variable": "grace.spec_tree.Bq"
+                                },
+                                "body": {
+                                 "literal": {
+                                  "string": ""
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            },
+                            "argument": {
+                             "application": {
+                              "function": {
+                               "project": {
+                                "typeName": "grace.spec_tree.LBoundsNArgs",
+                                "fieldName": "bq"
+                               }
+                              },
+                              "argument": {
+                               "variable": "x"
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
                         }
                        }
                       }
@@ -4235,7 +4403,7 @@
          },
          "value": {
           "literal": {
-           "string": "the bounds the page declares: the n-th Term bounds line is `bnd_n`"
+           "string": "the bounds the page declares: the n-th bound of the Term bounds lines, one line's several bounds in turn, is `bnd_n`"
           }
          }
         }

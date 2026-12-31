@@ -210,8 +210,9 @@ def named(prefix, xs, name, xt):
 def decl_defs() -> list[dict]:
     e, a, s, w = V("e"), V("a"), V("s"), V("w")
     snake_words = F("snakeWords", [("s", TT("Snake"))], L(S),
-                    tcases("Snake", s, [("MkSnake", "ws", L(TT("Sw")),
-                                         prim("lists.map", lam("w", TT("Sw"), tcases("Sw", w, [("SwOf", "t", S, V("t"))])), V("ws")))]),
+                    tcases("Snake", s, [(k, "ws", L(TT("Sw")),
+                                         prim("lists.map", lam("w", TT("Sw"), tcases("Sw", w, [("SwOf", "t", S, V("t"))])), V("ws")))
+                                        for k in ("MkSnake", "MkSnakeOpt")]),
                     "the words of an identifier")
     nm_words = F("nmWords", [("n", TT("Nm"))], L(S), tcases("Nm", V("n"), [("MkNm", "ws", L(S), V("ws"))]), "the words of a name")
     sig_call = F("sigCall", [("g", TT("Sig"))], TT("SigC"),
@@ -243,7 +244,8 @@ def decl_defs() -> list[dict]:
                          name=prim("strings.concat2", lit("act_"), prim("literals.printInt32", V("n"))),
                          no=prim("literals.printInt32", V("n")),
                          ins=prim("lists.map", lam("sn", TT("Snake"), call("snakeWords", V("sn"))),
-                                  tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k")))])),
+                                  tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k"))),
+                                                 ("SigCall0", "k", TT("Snake"), lst())])),
                          arms=call("sigArms", V("sg")), refuses=call("sigRefuses", V("sg")))))),
                      indices(prim("lists.length", V("os"))), V("os"))),
              "the actions of a spec: the n-th action entry is `act_n`")
@@ -280,9 +282,14 @@ def decl_defs() -> list[dict]:
              "the field each record is identified by (a rule The atom MUST identify a record by a field)")
     bnds = F("boundsOf", [("ls", L(TT("Line")))], L(S),
              let([("bs", prim("lists.bind", V("ls"), lam("l", TT("Line"),
-                                                          tcases("Line", V("l"), [("LBounds", "x", TT("LBoundsArgs"), lst(V("x")))], default=lst()))))],
+                                                          tcases("Line", V("l"), [("LBounds", "x", TT("LBoundsArgs"), lst(lit(""))),
+                                                                        ("LBounds1", "x", TT("Nm"), lst(lit(""))),
+                                                                        ("LBoundsN", "x", TT("LBoundsNArgs"),
+                                                                         prim("lists.concat2", lst(lit("")),
+                                                                              prim("lists.map", lam("q", TT("Bq"), lit("")), tget("LBoundsNArgs", "bq", V("x")))))],
+                                                          default=lst()))))],
                  prim("lists.map", lam("n", I32, prim("strings.concat2", lit("bnd_"), prim("literals.printInt32", V("n")))), indices(prim("lists.length", V("bs"))))),
-             "the bounds the page declares: the n-th Term bounds line is `bnd_n`")
+             "the bounds the page declares: the n-th bound of the Term bounds lines, one line's several bounds in turn, is `bnd_n`")
     decls = F("declsOf", [("sp", TY("Spec"))], TY("Decls"),
               rec("Decls", acts=call("actsOf", get("Spec", "entries", V("sp"))), recs=call("recsOf", get("Spec", "lines", V("sp"))),
                   mems=call("memsOf", get("Spec", "entries", V("sp"))), keys=call("keysOf", get("Spec", "rules", V("sp"))),
