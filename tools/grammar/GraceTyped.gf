@@ -35,13 +35,14 @@ abstract GraceTyped = {
     -- the entry: its heading, its form lines, an action's signature, a member's name
     Entry ; Hd ; ELn ; [ELn]{1} ; Sig ; SigC ; SigA ; SigR ; Mem ;
     -- the rule, in the four places of step-1.md item 5
-    Rule ; Run ; Chk ; Hst ; Hist ;
+    Rule ; Run ; Chk ; Hst ; Hist ; Stm ;
     -- the typed places
     Act ; Rec ; Fld Rec ; Actor ; Bnd ;
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
     Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
-    Hv Rec ; FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{2} ;
+    Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
+    FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{2} ;
 
   fun
     -- ---------------------------------------------------------------- words and names
@@ -162,17 +163,21 @@ abstract GraceTyped = {
     PHst : Hst -> Rule ;                                 -- a host rule, a hypothesis by name
     PHist : Hist -> Rule ;                               -- a statement over every history
 
-    -- a rule of one call (run)
-    RRefuse : (a : Act) -> ({m} : Mode) -> Cond m a -> Rfs a -> Run ;      -- IF c THEN [A] MUST answer invalid-name.
-    RAnswer : (a : Act) -> Pay a -> Run ;                -- [A] MUST answer ok.
-    RAnswerIf : (a : Act) -> ({m} : Mode) -> Cond m a -> Pay a -> Run ;    -- IF c THEN [A] MUST answer none.
-    RGive : (a : Act) -> (r : Rec) -> Hv r -> Run ;      -- [A] MUST give the list the list id the host allocated for the call.
-    RReplace : (a : Act) -> ({m} : Mode) -> (r : Rec) -> (f : Fld r) -> Val m a -> Run ;
-    RReplaceIf : (a : Act) -> ({m} : Mode) -> Cond m a -> (r : Rec) -> (f : Fld r) -> Val m a -> Run ;
-    RTakeOut : (a : Act) -> Rec -> Run ;                 -- [A] MUST take out the list.
-    RNoWrite : Act -> Run ;                              -- [A] MUST NOT write.
-    RNoWriteIf : (a : Act) -> ({m} : Mode) -> Cond m a -> Run ;
-    HostGave : (r : Rec) -> Fld r -> Hv r ;              -- the list id the host allocated for the call
+    -- a rule of one call (run): an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2 and 5).
+    -- The effects are the language's verbs (GRACE-lang Term effect verbs): answer a refusal or a payload, set a field (its verb a place of the form:
+    -- give, replace), take out, and MUST NOT write. An effect that names no input has no mode, so a rule with no condition and none says the mode
+    -- twice over; the two trees differ in an index the tree does not carry and are one tree (typed.py).
+    RDo : (a : Act) -> ({m} : Mode) -> Cnd m a -> Eff m a -> Run ;       -- IF c THEN [A] MUST answer invalid-name.   |   [A] MUST take out the list.
+    CNone : ({m} : Mode) -> ({a} : Act) -> Cnd m a ;                     -- no condition
+    CIf : ({m} : Mode) -> ({a} : Act) -> Cond m a -> Cnd m a ;           -- IF c THEN
+    ERefuse : ({m} : Mode) -> ({a} : Act) -> Rfs a -> Eff m a ;          -- answer invalid-name
+    EAnswer : ({m} : Mode) -> ({a} : Act) -> Pay a -> Eff m a ;          -- answer none
+    ESet : ({m} : Mode) -> ({a} : Act) -> Verb -> (r : Rec) -> Fld r -> Src m a r -> Eff m a ;   -- give the list the list id the host allocated for the call   |   replace the list's name with the name the call carries
+    ETakeOut : ({m} : Mode) -> ({a} : Act) -> Rec -> Eff m a ;           -- take out the list
+    ENoWrite : ({m} : Mode) -> ({a} : Act) -> Eff m a ;                  -- NOT write
+    VGive, VReplace : Verb ;                                             -- the verb of a set: its sense is GRACE-lang Term effect verbs'
+    SHost : ({m} : Mode) -> ({a} : Act) -> ({r} : Rec) -> Src m a r ;      -- the host allocated for the call (give the list the list id the host allocated for the call)
+    SVal : ({m} : Mode) -> ({a} : Act) -> ({r} : Rec) -> Val m a -> Src m a r ;           -- a value: an input, a stored field, blank, a bound
 
     -- a rule checked against the declarations
     BIdentify : Actor -> (r : Rec) -> Fld r -> Chk ;     -- The atom MUST identify a list by the list's list id.
@@ -183,18 +188,20 @@ abstract GraceTyped = {
     HAllocate : Actor -> (r : Rec) -> Fld r -> Act -> Hst ;     -- The host MUST allocate the list id for [A] at the atom's seam.
     HNoReuse : Actor -> (r : Rec) -> Fld r -> Hst ;             -- The host MUST NOT reuse a list id.
 
-    -- a statement over every history
-    DNameOne : (r : Rec) -> Fld r -> Hist ;                     -- A list id MUST NOT name two list records.
-    DNoRevive : (r : Rec) -> Fld r -> Hist ;                    -- A list id a deleted list carried MUST NOT name a list again.
-    DNeverChange : (r : Rec) -> Fld r -> Hist ;                 -- A list's author MUST NOT change between two versions of the list.
-    DNoActionChange : (r : Rec) -> Fld r -> Hist ;              -- An action MUST NOT change a list's list id.
-    DAuditAll : Actor -> (r : Rec) -> [FaaE r] -> Hist ;        -- An auditor MUST find EVERY list carrying list id, name AND author.
-    DAuditNoTwo : Actor -> (r : Rec) -> Fld r -> Hist ;         -- ... no two list records sharing a list id across the committed versions.
-    DAuditSame : Actor -> (r : Rec) -> Fld r -> Hist ;          -- ... every list's author the same in every version of the list.
-    DAuditKeep : Actor -> (r : Rec) -> Fld r -> Fld r -> Fld r -> Hist ;
-                                                                -- ... across two successive versions of a list whose names differ, the list id and the author unchanged.
-    DAuditNoAfter : Actor -> Rec -> Hist ;                      -- ... no list record in a version that follows a version that deleted the list.
-    DAuditNoTwoSame : Actor -> (r : Rec) -> Fld r -> Hist ;     -- ... no two successive versions of a list that carry one name, neither of which deleted the list.
+    -- a statement over every history (rule-forms.md, *The two compared, and settled*, 5 and 7): what a record of a kind carries, or how two of its fields
+    -- compare, that no two share a key, what stays the same between versions, what stays once it is reached. A rule over a history says one as it stands (HRule),
+    -- or an auditor finds it (HFind): `An auditor MUST find` is a wrapper, no form of its own. A statement a page says only one way has only that wording. Where a
+    -- check's sentence and the rule it cites say one statement they are one tree inside the wrapper (typed.py names the pairs that are not).
+    HRule : Stm -> Hist ;
+    HFind : Actor -> Stm -> Hist ;
+    SNoTwo : (r : Rec) -> Fld r -> Stm ;                        -- A list id MUST NOT name two list records.   |   ... no two list records sharing a list id across the committed versions.
+    SSame : (r : Rec) -> Fld r -> Stm ;                         -- A list's author MUST NOT change between two versions of the list.   |   ... every list's author the same in every version of the list.
+    SNoChange : (r : Rec) -> Fld r -> Stm ;                     -- An action MUST NOT change a list's list id.
+    SStays : (r : Rec) -> Fld r -> Stm ;                        -- A list id a deleted list carried MUST NOT name a list again.
+    SKeep : (r : Rec) -> Fld r -> Fld r -> Fld r -> Stm ;       -- ... across two successive versions of a list whose names differ, the list id and the author unchanged.
+    SAfter : Rec -> Stm ;                                       -- ... no list record in a version that follows a version that deleted the list.
+    SRepeat : (r : Rec) -> Fld r -> Stm ;                       -- ... no two successive versions of a list that carry one name, neither of which deleted the list.
+    SCarries : (r : Rec) -> [FaaE r] -> Stm ;                   -- ... EVERY list carrying list id, name AND author.
 
     -- ---------------------------------------------------------------- the references
     -- An input is said one way in a rule: every input of a rule is bare ("the name"), or every one is said with

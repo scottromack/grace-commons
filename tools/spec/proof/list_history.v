@@ -22,24 +22,51 @@ Require Import wf_link stores_kept answered_total.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.
-Definition x_give : RGiveArgs := match List.flat_map (fun r => match r with Rule_PRun (Run_RGive x) => [x] | _ => [] end) rules with x :: _ => x | [] => Build_RGiveArgs "" "" (Hv_HostGave (Build_HostGaveArgs "" "")) end.
-Definition x_take : RTakeOutArgs := match List.flat_map (fun r => match r with Rule_PRun (Run_RTakeOut x) => [x] | _ => [] end) rules with x :: _ => x | [] => Build_RTakeOutArgs "" "" end.
-Definition x_repl : RReplaceIfArgs := match List.flat_map (fun r => match r with Rule_PRun (Run_RReplaceIf x) => [x] | _ => [] end) rules with x :: _ => x | [] => Build_RReplaceIfArgs "" (Cond_CNoExists (Build_CNoExistsArgs "" (Ref_RBare ""))) "" "" (Val_VBlank tt) end.
+Definition x_give : RDoArgs := Build_RDoArgs "act_1" (Cnd_CNone tt) (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_1" (Src_SHost tt))).
+Definition x_take : RDoArgs := Build_RDoArgs "act_3" (Cnd_CNone tt) (Eff_ETakeOut "rec_1").
+Definition x_repl : RDoArgs := Build_RDoArgs "act_2"
+  (Cnd_CIf (Cond_CCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_2_2")) (Op_ONeq tt) (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2"))))))
+  (Eff_ESet (Build_ESetArgs (Verb_VReplace tt) "rec_1" "fld_1_2" (Src_SVal (Val_VRef (Ref_RCarried "inp_2_2"))))).
 
-Definition keep_eff (r : Rule) : bool := match r with Rule_PRun (Run_RGive _) | Rule_PRun (Run_RTakeOut _) => true | _ => false end.
-Definition keep_repl (r : Rule) : bool := match r with Rule_PRun (Run_RReplace _) | Rule_PRun (Run_RReplaceIf _) => true | _ => false end.
-Lemma eff_rules : List.filter keep_eff rules = [Rule_PRun (Run_RGive x_give); Rule_PRun (Run_RTakeOut x_take)].
+Definition keep_eff (r : Rule) : bool :=
+  match r with
+  | Rule_PRun (Run_RDo x) => match rDoArgs_eff x with
+                             | Eff_ESet y => match eSetArgs_verb y with Verb_VGive _ => true | _ => false end
+                             | Eff_ETakeOut _ => true
+                             | _ => false
+                             end
+  | _ => false
+  end.
+Definition keep_repl (r : Rule) : bool :=
+  match r with
+  | Rule_PRun (Run_RDo x) => match rDoArgs_eff x with
+                             | Eff_ESet y => match eSetArgs_verb y with Verb_VReplace _ => true | _ => false end
+                             | _ => false
+                             end
+  | _ => false
+  end.
+Lemma eff_rules : List.filter keep_eff rules = [Rule_PRun (Run_RDo x_give); Rule_PRun (Run_RDo x_take)].
 Proof. vm_compute. reflexivity. Qed.
-Lemma repl_rules : List.filter keep_repl rules = [Rule_PRun (Run_RReplaceIf x_repl)].
+Lemma repl_rules : List.filter keep_repl rules = [Rule_PRun (Run_RDo x_repl)].
 Proof. vm_compute. reflexivity. Qed.
-Lemma give_facts : rGiveArgs_a x_give = "act_1" /\ rGiveArgs_r x_give = "rec_1" /\ host_key x_give = "fld_1_1".
-Proof. vm_compute. auto. Qed.
-Lemma take_facts : rTakeOutArgs_a x_take = "act_3" /\ rTakeOutArgs_rec x_take = "rec_1".
-Proof. vm_compute. auto. Qed.
-Lemma repl_facts : rReplaceIfArgs_a x_repl = "act_2" /\ rReplaceIfArgs_r x_repl = "rec_1" /\ rReplaceIfArgs_f x_repl = "fld_1_2".
-Proof. vm_compute. auto. Qed.
 
-Opaque x_give x_take x_repl.
+Lemma eff_rule_off : forall cx r, keep_eff r = false -> eff_rule cx r = [].
+Proof.
+  intros cx [u|u|u|u] H; try reflexivity. destruct u as [x]. unfold eff_rule. destruct (on_action cx (rDoArgs_a x)); [|reflexivity]. unfold eff_do.
+  destruct (cndHolds cx (rDoArgs_cnd x)); [|reflexivity]. unfold keep_eff in H. revert H. destruct (rDoArgs_eff x) as [w|p|y|r0|w]; intros H; try reflexivity; try discriminate H.
+  destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity; discriminate H.
+Qed.
+Lemma step_rule_off : forall cx r, keep_repl r = false -> step_rule cx r = [].
+Proof.
+  intros cx [u|u|u|u] H; try reflexivity. destruct u as [x]. unfold step_rule. destruct (on_action cx (rDoArgs_a x)); [|reflexivity].
+  destruct (cndHolds cx (rDoArgs_cnd x)); [|reflexivity]. unfold keep_repl in H. revert H. destruct (rDoArgs_eff x) as [w|p|y|r0|w]; intros H; try reflexivity.
+  destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity; discriminate H.
+Qed.
+Lemma pair_rule_off : forall cx r0 r, keep_repl r = false -> pair_rule cx r0 r = [].
+Proof.
+  intros cx r0 [u|u|u|u] H; try reflexivity. destruct u as [x]. unfold pair_rule. unfold keep_repl in H. revert H. destruct (rDoArgs_eff x) as [w|p|y|r|w]; intros H; try reflexivity.
+  destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity; discriminate H.
+Qed.
 
 Lemma flat_map_filter : forall {A B} (f : A -> list B) (p : A -> bool) l, (forall x, p x = false -> f x = []) -> List.flat_map f l = List.flat_map f (List.filter p l).
 Proof.
@@ -49,25 +76,24 @@ Qed.
 
 Lemma eff_flat : forall cx, ctx_rules cx = rules ->
   List.flat_map (eff_rule cx) (ctx_rules cx) =
-  ((if on_action cx "act_1" then [put_of_give cx x_give] else []) ++ (if on_action cx "act_3" then (match remove_of cx "rec_1" with Some w => [w] | None => [] end) else []))%list.
+  ((if on_action cx "act_1" then [put_of_give cx "rec_1" "fld_1_1"] else []) ++ (if on_action cx "act_3" then (match remove_of cx "rec_1" with Some w => [w] | None => [] end) else []))%list.
 Proof.
-  intros cx Hr. rewrite Hr. rewrite (flat_map_filter (eff_rule cx) keep_eff rules); [|intros x Hx; destruct x as [u|u|u|u]; try reflexivity; destruct u; try reflexivity; discriminate].
-  rewrite eff_rules. simpl. destruct give_facts as [Ha _]. destruct take_facts as [Hb Hc]. rewrite Ha, Hb, Hc. rewrite app_nil_r. reflexivity.
+  intros cx Hr. rewrite Hr. rewrite (flat_map_filter (eff_rule cx) keep_eff rules (eff_rule_off cx)).
+  rewrite eff_rules. simpl. rewrite app_nil_r. reflexivity.
 Qed.
 
-Lemma repl_cond_val : rReplaceIfArgs_cond x_repl = Cond_CCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_2_2")) (Op_ONeq tt) (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2"))))
-  /\ rReplaceIfArgs_val x_repl = Val_VRef (Ref_RCarried "inp_2_2").
-Proof. vm_compute. auto. Qed.
+Lemma repl_cond_val : rDoArgs_cnd x_repl = Cnd_CIf (Cond_CCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_2_2")) (Op_ONeq tt) (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2"))))).
+Proof. reflexivity. Qed.
 
 (* the rule's own condition: the name the call carries is not the one the stored list has *)
 Definition rn_holds (cx : Ctx) (t : string) (s0 : Stored) : Prop :=
   operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")) = Operand_Text t /\ addressed cx "rec_1" = Some s0 /\ cellOf s0 "fld_1_2" <> Some t.
 
-Lemma cond_unfold : forall cx, condHolds cx (rReplaceIfArgs_cond x_repl) = negb (sameOp cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) (operandOf cx (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2")))).
-Proof. intros cx. rewrite (proj1 repl_cond_val). reflexivity. Qed.
+Lemma cond_unfold : forall cx, cndHolds cx (rDoArgs_cnd x_repl) = negb (sameOp cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) (operandOf cx (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2")))).
+Proof. intros cx. reflexivity. Qed.
 
 Lemma cond_true : forall cx t s0, operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")) = Operand_Text t -> addressed cx "rec_1" = Some s0 ->
-  condHolds cx (rReplaceIfArgs_cond x_repl) = true -> cellOf s0 "fld_1_2" <> Some t.
+  cndHolds cx (rDoArgs_cnd x_repl) = true -> cellOf s0 "fld_1_2" <> Some t.
 Proof.
   intros cx t s0 Ho Ha Hc. rewrite cond_unfold in Hc. rewrite Ho in Hc. cbn [operandOf] in Hc.
   cbn [vStoredArgs_r vStoredArgs_fld] in Hc. rewrite Ha in Hc. unfold hydra.core.lib.optionals.match_ in Hc.
@@ -75,9 +101,9 @@ Proof.
   unfold sameOp in Hc. simpl in Hc. rewrite eqStr_spec, eqb_reflx_str in Hc. discriminate.
 Qed.
 
-Lemma replSteps_lst : forall cx, ctx_rules cx = rules -> replSteps cx = step_rule cx (Rule_PRun (Run_RReplaceIf x_repl)).
+Lemma replSteps_lst : forall cx, ctx_rules cx = rules -> replSteps cx = step_rule cx (Rule_PRun (Run_RDo x_repl)).
 Proof.
-  intros cx Hr. rewrite replSteps_flat, Hr. rewrite (flat_map_filter (step_rule cx) keep_repl rules); [|intros x Hx; destruct x as [u|u|u|u]; try reflexivity; destruct u; try reflexivity; discriminate].
+  intros cx Hr. rewrite replSteps_flat, Hr. rewrite (flat_map_filter (step_rule cx) keep_repl rules (step_rule_off cx)).
   rewrite repl_rules. simpl. apply app_nil_r.
 Qed.
 
@@ -86,26 +112,34 @@ Proof. intros cx H. unfold replRecs. rewrite H. reflexivity. Qed.
 Lemma replRecs_one : forall cx p, replSteps cx = [p] -> replRecs cx = [repl_rec p].
 Proof. intros cx p H. unfold replRecs. rewrite H. reflexivity. Qed.
 
+Lemma step_x_repl : forall cx, step_rule cx (Rule_PRun (Run_RDo x_repl)) =
+  if on_action cx "act_2" then if cndHolds cx (rDoArgs_cnd x_repl) then
+    match operandText (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) with Some t => match addressed cx "rec_1" with Some _ => [Build_Repl "rec_1" "fld_1_2" t] | None => [] end | None => [] end
+  else [] else [].
+Proof. intros cx. reflexivity. Qed.
+Lemma pair_x_repl : forall cx r, pair_rule cx r (Rule_PRun (Run_RDo x_repl)) =
+  if on_action cx "act_2" && String.eqb "rec_1" r && cndHolds cx (rDoArgs_cnd x_repl) then
+    match operandText (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) with Some t => [("fld_1_2", t)] | None => [] end else [].
+Proof. intros cx r. reflexivity. Qed.
+
 Lemma repl_part : forall cx, ctx_rules cx = rules ->
   List.flat_map (replacedPut cx) (replRecs cx) = [] \/
   exists s0 t, on_action cx "act_2" = true /\ rn_holds cx t s0 /\
     List.flat_map (replacedPut cx) (replRecs cx) = [Write_Put (Build_Stored "rec_1" (replaceCell (stored_cells s0) "fld_1_2" t))].
 Proof.
-  intros cx Hr. pose proof (replSteps_lst cx Hr) as Hs. unfold step_rule in Hs.
-  destruct repl_facts as [Ha [Hrr Hf]]. 
-  destruct (on_action cx (rReplaceIfArgs_a x_repl) && condHolds cx (rReplaceIfArgs_cond x_repl)) eqn:E1; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
-  destruct (operandText (operandOf cx (rReplaceIfArgs_val x_repl))) as [t|] eqn:E2; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
-  destruct (addressed cx (rReplaceIfArgs_r x_repl)) as [s0|] eqn:E3; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
-  right. rewrite (replRecs_one cx _ Hs). simpl. rewrite Hrr in E3. rewrite Hrr, Hf in Hs.
-  apply andb_prop in E1. destruct E1 as [E1a E1b]. rewrite Ha in E1a. rewrite (proj2 repl_cond_val) in E2.
+  intros cx Hr. pose proof (replSteps_lst cx Hr) as Hs. rewrite step_x_repl in Hs.
+  destruct (on_action cx "act_2") eqn:E1a; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
+  destruct (cndHolds cx (rDoArgs_cnd x_repl)) eqn:E1b; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
+  destruct (operandText (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")))) as [t|] eqn:E2; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
+  destruct (addressed cx "rec_1") as [s0|] eqn:E3; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
+  right. rewrite (replRecs_one cx _ Hs). simpl.
   assert (Eo : operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")) = Operand_Text t).
   { destruct (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) eqn:Eo; try discriminate. simpl in E2. inversion E2. reflexivity. }
-  exists s0, t. split; [exact E1a|]. split; [split; [exact Eo|split; [exact E3|]]; apply (cond_true cx t s0 Eo E3); exact E1b|].
-  rewrite app_nil_r. rewrite Hrr. rewrite replacedPut_spec, E3. f_equal. f_equal. f_equal.
+  exists s0, t. split; [reflexivity|]. split; [split; [exact Eo|split; [exact E3|]]; apply (cond_true cx t s0 Eo E3); exact E1b|].
+  rewrite app_nil_r. rewrite replacedPut_spec, E3. f_equal. f_equal. f_equal.
   assert (Hp : repl_pairs cx "rec_1" = [("fld_1_2", t)]).
-  { rewrite repl_pairs_flat, Hr. rewrite (flat_map_filter (pair_rule cx "rec_1") keep_repl rules); [|intros x Hx; destruct x as [u|u|u|u]; try reflexivity; destruct u; try reflexivity; discriminate].
-    rewrite repl_rules. simpl. unfold pair_rule. rewrite Ha, Hrr, Hf. rewrite E1a. rewrite eqb_reflx_str. simpl.
-    rewrite E1b, (proj2 repl_cond_val), E2. reflexivity. }
+  { rewrite repl_pairs_flat, Hr. rewrite (flat_map_filter (pair_rule cx "rec_1") keep_repl rules (pair_rule_off cx "rec_1")).
+    rewrite repl_rules. cbn [List.flat_map]. rewrite app_nil_r. rewrite pair_x_repl. rewrite E1a, E1b, E2. simpl. reflexivity. }
   rewrite Hp. simpl. unfold rc. reflexivity.
 Qed.
 
@@ -277,7 +311,7 @@ Proof.
       destruct (inputs_text2 cx) as [t1 [t2 Hi]]; [|exact Hc|].
       { rewrite Hin, Ha. apply callInputs_two. right. left. exact Fi. }
       exists t1, t2. rewrite on_action_name, on_action_name, Ha, Fn. simpl. unfold put_of_give.
-      destruct give_facts as [_ [Gr Gk]]. rewrite Gr. unfold host_key in Gk. rewrite Gk, Hal. rewrite (givenCells_lst cx _ t1 t2 Hd); [reflexivity| |exact Hi]. rewrite Ha. exact Fi.
+      rewrite Hal. rewrite (givenCells_lst cx _ t1 t2 Hd); [reflexivity| |exact Hi]. rewrite Ha. exact Fi.
     + (* Rename, no write *)
       destruct F1 as [Fn _]. right. left. split; [rewrite <- Hn; exact Fn|]. left. rewrite on_action_name, on_action_name, Ha, Fn. reflexivity.
     + (* Delete *)

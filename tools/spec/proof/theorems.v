@@ -49,22 +49,27 @@ Proof.
 Qed.
 
 Lemma refusalHolds_any : forall cx n,
-  refusalHolds cx n = any_b (List.map (fun x => (eqStr (rRefuseArgs_rfs x) n && condHeld cx (rRefuseArgs_cond x))%bool) (refusalRules cx)).
+  refusalHolds cx n = any_b (List.map (fun x => (eqStr (refusalWordOf x) n && cndHeld cx (rDoArgs_cnd x))%bool) (refusalRules cx)).
 Proof. intros. reflexivity. Qed.
+
+Lemma flat_map_single : forall {A} (l : list A), List.flat_map (fun x => [x]) l = l.
+Proof. induction l as [|a l IH]; simpl; [reflexivity|]. rewrite IH. reflexivity. Qed.
 
 Lemma refusalRules_flat : forall cx,
   refusalRules cx = List.flat_map (fun r => match r with
-                                            | Rule_PRun (Run_RRefuse x) => if eqStr (rRefuseArgs_a x) (actDecl_name (ctx_act cx)) then [x] else []
+                                            | Rule_PRun (Run_RDo x) => if String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx)) then match rDoArgs_eff x with Eff_ERefuse _ => [x] | _ => [] end else []
                                             | _ => [] end) (ctx_rules cx).
-Proof. intros. reflexivity. Qed.
+Proof.
+  intros cx. rewrite <- (bind_refusalRules cx (fun x => [x])). unfold hydra.core.lib.lists.bind. rewrite flat_map_single. reflexivity.
+Qed.
 
 Lemma refusalHolds_spec : forall cx j, refusalHolds cx (rfs_name cx j) = rule_gives cx j.
 Proof.
   intros cx j. rewrite refusalHolds_any, refusalRules_flat, any_b_flat_map. unfold rule_gives.
-  apply existsb_congr. intros [x|x|x|x]; try reflexivity.
-  destruct x; try reflexivity. simpl. unfold on_action. rewrite eqStr_spec.
-  destruct (String.eqb (rRefuseArgs_a r) (actDecl_name (ctx_act cx))); simpl; [|reflexivity].
-  rewrite eqStr_spec. reflexivity.
+  apply existsb_congr. intros [u|c|h|h]; try reflexivity. destruct u as [x]. unfold on_action.
+  destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); simpl; [|reflexivity].
+  unfold refusalWordOf, refusalWord, hydra.core.lib.optionals.match_. simpl. unfold any_b. simpl.
+  destruct (rDoArgs_eff x) as [w|p|y|r|w] eqn:Ee; try reflexivity. simpl. rewrite eqStr_spec. rewrite Ee. rewrite ?orb_false_r. reflexivity.
 Qed.
 
 Lemma holdsAt_spec : forall cx j, holdsAt cx j = refusal_holds cx j.
@@ -123,26 +128,26 @@ Proof.
 Qed.
 
 (* a refusal rule of the action whose condition holds, decided: the refusal at its place on the line holds *)
-Lemma rule_gives_of : forall cx x j, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true -> condHeld cx (rRefuseArgs_cond x) = true ->
-  rfs_name cx j = rRefuseArgs_rfs x -> rule_gives cx j = true.
+Lemma rule_gives_of : forall cx x j w, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> on_action cx (rDoArgs_a x) = true -> rDoArgs_eff x = Eff_ERefuse w -> cndHeld cx (rDoArgs_cnd x) = true ->
+  rfs_name cx j = w -> rule_gives cx j = true.
 Proof.
-  intros cx x j Hin Ha Hc Hj. unfold rule_gives. apply existsb_exists. exists (Rule_PRun (Run_RRefuse x)). split; [exact Hin|].
-  rewrite Ha, Hc, andb_true_l, andb_true_r. rewrite <- Hj. apply eqb_reflx_str.
+  intros cx x j w Hin Ha He Hc Hj. unfold rule_gives. apply existsb_exists. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|].
+  rewrite Ha, He, Hc. simpl. rewrite <- Hj. rewrite eqb_reflx_str. reflexivity.
 Qed.
 
-Theorem refuse_kept : forall cx x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) ->
-  (on_action cx (rRefuseArgs_a x) = true -> exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x) ->
-  keeps_refuse cx x (run_cx cx) = true.
+Theorem refuse_kept : forall cx x w, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> rDoArgs_eff x = Eff_ERefuse w ->
+  (on_action cx (rDoArgs_a x) = true -> exists j, In j (places cx) /\ rfs_name cx j = w) ->
+  keeps_refuse cx (rDoArgs_a x) (rDoArgs_cnd x) w (run_cx cx) = true.
 Proof.
-  intros cx x Hin Hline. unfold keeps_refuse.
-  destruct (on_action cx (rRefuseArgs_a x)) eqn:Ha; [|reflexivity].
-  destruct (condHeld cx (rRefuseArgs_cond x)) eqn:Hc; [|reflexivity]. cbv beta iota delta [andb].
+  intros cx x w Hin He Hline. unfold keeps_refuse.
+  destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|reflexivity].
+  destruct (cndHeld cx (rDoArgs_cnd x)) eqn:Hc; [|reflexivity]. cbv beta iota delta [andb].
   destruct (Hline eq_refl) as [j [Hj Hn]].
-  assert (Hh : refusal_holds cx j = true) by (unfold refusal_holds; rewrite (rule_gives_of cx x j Hin Ha Hc Hn); reflexivity).
+  assert (Hh : refusal_holds cx j = true) by (unfold refusal_holds; rewrite (rule_gives_of cx x j w Hin Ha He Hc Hn); reflexivity).
   unfold run_cx. rewrite refusalOf_spec.
   destruct (List.find (refusal_holds cx) (places cx)) as [j'|] eqn:Ef.
   - destruct (find_first_sorted _ _ _ (indices_sorted _) Ef) as [H1 [H2 H3]].
-    destruct (word_at_some cx j' H2) as [w Hw]. rewrite Hw. cbv beta iota.
+    destruct (word_at_some cx j' H2) as [w' Hw]. rewrite Hw. cbv beta iota.
     apply existsb_exists. exists j. split; [exact Hj|]. rewrite Hn. rewrite eqb_reflx_str. try rewrite andb_true_l.
     unfold listed_by. apply existsb_exists. exists j'. split; [exact H2|].
     assert (Hle : j' <= j).
@@ -190,8 +195,8 @@ Qed.
      nowrite-over-effect);
    - answers.v's WfAnswers (answer-twice, answer-uncovered). *)
 Definition WfRefusals (cx : Ctx) : Prop :=
-  forall x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true ->
-            exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x.
+  forall x w, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> rDoArgs_eff x = Eff_ERefuse w -> on_action cx (rDoArgs_a x) = true ->
+              exists j, In j (places cx) /\ rfs_name cx j = w.
 (* some answer rule of the call's action holds (the cover points: answer-missing, answer-not-total, answer-uncovered; answers_cover.v proves it
    from the check, wf_from_check.v's `cover_of_check`) *)
 Definition WfCover (cx : Ctx) : Prop := exists q, In q (answer_rules cx) /\ fst q = true.
@@ -206,47 +211,44 @@ Proof. intros cx H. unfold run_cx, oI. rewrite H. reflexivity. Qed.
 
 Ltac unread := unfold keeps_rule, keeps_give, keeps_replace, keeps_takeout, keeps_nowrite; simpl; rewrite ?andb_false_r; reflexivity.
 (* a rule that is not a refusal says nothing of a refused call *)
-Lemma keeps_vac : forall cx ru w, (match ru with Rule_PRun (Run_RRefuse _) => False | _ => True end) -> keeps_rule cx ru (Outcome_Refused w) = true.
+Lemma keeps_vac : forall cx ru w, (match ru with Rule_PRun (Run_RDo x) => match rDoArgs_eff x with Eff_ERefuse _ => False | _ => True end | _ => True end) -> keeps_rule cx ru (Outcome_Refused w) = true.
 Proof.
-  intros cx ru w H. destruct ru as [u|c|c|c]; try reflexivity. destruct u; try (exfalso; exact H);
-  unfold keeps_rule, keeps_answer, keeps_give, keeps_replace, keeps_takeout, keeps_nowrite; simpl; rewrite ?andb_false_r; reflexivity.
+  intros cx ru w H. destruct ru as [[x]|c|h|h]; try reflexivity. unfold keeps_rule. simpl. destruct (rDoArgs_eff x) as [v|p|y|r|v]; try (exfalso; exact H);
+  unfold keeps_answer, keeps_give, keeps_replace, keeps_takeout, keeps_nowrite; simpl; rewrite ?andb_false_r; try reflexivity.
+  destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; simpl; try reflexivity; unfold keeps_give, keeps_replace; simpl; rewrite ?andb_false_r; reflexivity.
 Qed.
+
+(* one rule of one call, its form read of the effect the rule has *)
+Ltac kr Ee := unfold keeps_rule; cbv zeta; cbv iota; rewrite Ee; cbv iota.
+Ltac refd Ef Ee := unfold run_cx; rewrite Ef; apply keeps_vac; simpl; rewrite Ee; exact I.
 
 Lemma rule_kept : forall cx, WfCall cx -> forall ru, In ru (ctx_rules cx) -> keeps_rule cx ru (run_cx cx) = true.
 Proof.
-  intros cx [Wr [Ww [Wa Wcv]]] ru Hin. destruct ru as [u|c|c|c]; try reflexivity.
-  destruct u as [x|x|x|x|x|x|x|a|x].
-  - (* refuse *) apply refuse_kept; [exact Hin|]. intros Ha. exact (Wr x Hin Ha).
+  intros cx [Wr [Ww [Wa Wcv]]] ru Hin. destruct ru as [[x]|c|h|h]; try reflexivity.
+  destruct (rDoArgs_eff x) as [w|p|y|r|v] eqn:Ee.
+  - (* refuse *) kr Ee. apply refuse_kept; [exact Hin|exact Ee|]. intros Ha. exact (Wr x w Hin Ee Ha).
   - (* answer *) destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). apply (answers_kept cx (Hpay_of cx Ww) Wa); [exact Hin|reflexivity].
-  - destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). apply (answers_kept cx (Hpay_of cx Ww) Wa); [exact Hin|reflexivity].
-  - (* give *) destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
-      apply give_kept; assumption.
-  - destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
-      apply replace_kept; assumption.
-  - destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
-      apply replace_if_kept; assumption.
-  - destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
-      apply takeout_kept; assumption.
-  - destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
-      apply nowrite_kept; assumption.
-  - destruct (refusalOf cx) as [w|] eqn:Ef.
-    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
-    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
-      apply nowrite_if_kept; assumption.
+    + refd Ef Ee.
+    + rewrite (run_cx_none cx Ef). apply (answers_kept cx (Hpay_of cx Ww) Wa); [exact Hin|]. unfold is_answer_rule; rewrite Ee; reflexivity.
+  - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; destruct v.
+    + (* give *) destruct (refusalOf cx) as [w|] eqn:Ef.
+      * refd Ef Ee.
+      * rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|kr Ee; unfold keeps_give; simpl; rewrite ?andb_false_r; reflexivity].
+        kr Ee. destruct sr. apply give_kept; [assumption|exact Hin|exact Ee].
+    + kr Ee. reflexivity.
+    + kr Ee. reflexivity.
+    + (* replace *) destruct (refusalOf cx) as [w|] eqn:Ef.
+      * refd Ef Ee.
+      * rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|kr Ee; unfold keeps_replace; simpl; rewrite ?andb_false_r; reflexivity].
+        kr Ee. apply replace_kept; [assumption|exact Hin|exact Ee].
+  - (* take out *) destruct (refusalOf cx) as [w|] eqn:Ef.
+    + refd Ef Ee.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|kr Ee; unfold keeps_takeout; simpl; rewrite ?andb_false_r; reflexivity].
+      kr Ee. apply takeout_kept; [exact Hin|exact Ee].
+  - (* not write *) destruct (refusalOf cx) as [w|] eqn:Ef.
+    + refd Ef Ee.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|kr Ee; unfold keeps_nowrite; simpl; rewrite ?andb_false_r; reflexivity].
+      kr Ee. eapply nowrite_kept; [assumption|exact Hin|exact Ee].
 Qed.
 
 Lemma lines_kept : forall cx, WfCall cx -> keeps_lines cx (run_cx cx) = true.

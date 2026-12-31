@@ -7,6 +7,7 @@ the stop (a phrase nothing on the page reads stops the build at its rule and nam
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -153,6 +154,14 @@ def main() -> int:
     elx = R.build_lexicon(epage)
     ap = [elx.actions["Append"]]
     check("a Field of another owner", elx.field_of.get("next sequence number") == "Event Log", elx.field_of)
+    # a field two records carry, `Field of: A and B`: another owner's where neither is the page's record, the page's own where one is
+    ptext = epage.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as td:
+        for owners, want, many in (("Event Log and Stream", "Event Log", ["Event Log", "Stream"]), ("Event and Event Log", None, None), ("Event Log, Stream and Extra", "Event Log", ["Event Log", "Stream", "Extra"])):
+            q = Path(td) / "event-log.idd"
+            q.write_text(re.sub(r"(Kind:\s+Field\nField of:\s+)Event Log(\nProjection: next_sequence_number)", lambda m: m.group(1) + owners + m.group(2), ptext, count=1), encoding="utf-8")
+            qlx = R.build_lexicon(q)
+            check(f"Field of: {owners}", (qlx.field_of.get("next sequence number"), qlx.fields_of.get("next sequence number")) == (want, many), (qlx.field_of, qlx.fields_of))
     sup = R.resolve("the supplied stream".split(), elx, ap)
     check("supplied at the seam", sup.shape == "constant" and sup.detail.get("constant") == "supplied"
           and sup.detail.get("field") == "stream", sup)
@@ -475,7 +484,6 @@ def main() -> int:
           and "recorded and unfinished, or finished" not in tlx.members,
           (tlx.fields.get("task state"), sorted(tlx.members)[:6]))
     # the split at the top level, on a page of the test's own: a comma or a semicolon inside a parenthesis splits nothing
-    import tempfile
     with tempfile.TemporaryDirectory() as d:
         tp = Path(d) / "bounds.idd"
         tp.write_text("# Bounds\n\nTerm bounds: zero duration (the floor a duration must exceed); maximum length "
@@ -734,7 +742,6 @@ def main() -> int:
           == ["prior", "successor"], cres["Operation 93"])
     # ... and each of the five actions lowers, Verify's one write holding the chosen record with the verifier changed,
     # the derivation asked for inside the renewal test's arm (a match on its answer, never an `and` or a binding ahead)
-    import tempfile
     with tempfile.TemporaryDirectory() as td:
         done = subprocess.run([sys.executable, str(ROOT / "tools/grace/lower_actions.py"), str(ROOT / "library/atoms/credential.idd"),
                                td], capture_output=True, text=True)

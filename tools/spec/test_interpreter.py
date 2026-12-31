@@ -94,11 +94,11 @@ class Modules(unittest.TestCase):
     def test_the_modules_name_no_page_word_and_no_table_of_names(self):
         """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
         allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
-        words = {"", "ok", "mem_ok", "blank", "in", "st", "bnd", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
+        words = {"", "ok", "mem_ok", "blank", "in", "st", "bnd", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
                   "take-from-caller", "identify-twice", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
-                  "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form"}
+                  "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field"}
         for n, m in self.mods.items():
             for s in literals(m):
                 if s in words or s in points or s.startswith(allowed_prefix) or s == "":
@@ -146,7 +146,7 @@ class Plants(unittest.TestCase):
         self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical", "no-key-input",
                                "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "bound-unnamed",
                                "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried", "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared",
-                               "arm-missing", "member-undeclared", "bound-undeclared", "unread-form"})
+                               "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field"})
 
     def test_the_answers_are_calls_on_specs_that_differ_from_list_in_one_part(self):
         cases = planted.answers(self.term)

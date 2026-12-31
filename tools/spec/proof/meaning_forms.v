@@ -11,7 +11,7 @@ Definition host3 : Host := Build_Host (fun s => String.eqb s "") (fun s => Strin
 Definition lst : Spec := grace.spec_data.List.
 Definition L1 : Stored := Build_Stored "rec_1" [Build_Cell "fld_1_1" "L1"; Build_Cell "fld_1_2" "a"; Build_Cell "fld_1_3" "u"].
 Definition store1 : list Stored := [L1].
-Definition rule (n : nat) : Rule := nth n (spec_rules lst) (Rule_PRun (Run_RNoWrite "")).
+Definition rule (n : nat) : Rule := nth n (spec_rules lst) (Rule_PRun (Run_RDo (Build_RDoArgs "" (Cnd_CNone tt) (Eff_ENoWrite tt)))).
 Definition txt (s : string) : Input := Input_Text s.
 Definition call (a : string) (ins : list string) : Call := Build_Call a (List.map txt ins) "N1".
 Definition call_i (a : string) (ins : list Input) : Call := Build_Call a ins "N1".

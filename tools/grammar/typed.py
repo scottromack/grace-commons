@@ -72,7 +72,8 @@ def decl_tokens(line: str) -> list[str]:
     joined = line.startswith(JOINED_FORMS)
     records = line.startswith("Term records:")
     out = []
-    for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
+    path = line.startswith("Projection:")        # a path into a structured field, `authority.type`, is one word (a sub-field is no input of a signature)
+    for m in re.finditer(r"#{3,4}|`[^`\n]+`|\d[\d,]*\d|\d+|" + (r"[A-Za-z][A-Za-z-]*(?:\.[A-Za-z][A-Za-z-]*)+|" if path else "") + r"[A-Za-z][A-Za-z-]*|'s\b|—|[(),:;|_]|\S", line):
         t = m.group(0).replace(" ", "_") if m.group(0).startswith("`") else m.group(0)
         if records and t == "carrying" and out and out[-1] == ",":
             out[-1] = CARRYING
@@ -214,6 +215,18 @@ def constructors(t: Tree) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------ running gf
+def one_of_each(trees: list[str]) -> list[str]:
+    """Trees that differ only in an index the tree does not carry are one tree: a rule that names no input (`[A] MUST answer ok.`) has the mode
+    `Bare` and `Carried` alike, and the implicit `{m}` (and the mode a list category takes first) is all that tells the two apart."""
+    seen, out = set(), []
+    for t in trees:
+        key = re.sub(r"\b(Bare|Carried)\b", "M", re.sub(r"\{[^{}]*\}", "", t))
+        if key not in seen:
+            seen.add(key)
+            out.append(t)
+    return out
+
+
 def parse_many(pgf: Path, items: list[tuple[str, list[str]]], cat: str, lang: str) -> dict[str, dict]:
     cmds = []
     for label, toks in items:
@@ -226,7 +239,7 @@ def parse_many(pgf: Path, items: list[tuple[str, list[str]]], cat: str, lang: st
         if bad:
             err = " ".join(lines[bad[0]:bad[0] + 4])
         trees = [ln for i, ln in enumerate(lines) if not bad or i < bad[0]]
-        res[label] = {"trees": trees, "error": err}
+        res[label] = {"trees": one_of_each(trees), "error": err}
     return res
 
 
@@ -504,6 +517,47 @@ def projection_words(lines: list[Tree], word_of: dict[str, str]) -> list[str] | 
     return None
 
 
+def field_owners(lines: list[Tree], word_of: dict[str, str]) -> list[list[str]]:
+    """The Types a Field entry's `Field of:` line names, in the order the line says them: one, or two or more joined by the word `and` (a field
+    two records carry belongs to both, the first the one it identifies where it identifies one). The line is one name to the grammar, as it
+    was before this form, and the names are its words divided at `and`: no Type has the word in its heading. No such line: none."""
+    for ln in lines:
+        if ln.name == "EFieldOf":
+            names, cur = [], []
+            for w in words_of(ln.args[0], word_of):
+                if w == "and":
+                    names.append(cur)
+                    cur = []
+                else:
+                    cur.append(w)
+            return names + [cur]
+    return []
+
+
+def field_owner_problems(trees: dict, by_form: dict, word_of: dict[str, str], lx: "Lexicon") -> None:
+    """A `Field of:` line that joins names (a field two records carry) names each a Type entry (or, on a page whose `Term records` line says the fields itself, a record that line names), no name twice, and two names and no more
+    (one `and`: three Types for one field is a record that needs a Type of its own, and no page has it). Each fault is a problem, named; the
+    line with it still has its tree and the field is read where its names are the Types."""
+    types = {tuple(w.lower() for w in words_of(t.args[0].args[0], word_of)) for e, t in trees["entries"] if t.name == "EntryOf" and t.args[1].name == "KType"}
+    types |= {tuple(w.lower() for w in words_of(nm, word_of)) for _lno, nm, _clause in record_items(by_form)}
+    unknown = bool(types)       # a page with no Type entry and no record the tool read (its records line has no tree) declares nothing to name a Type by: the names are not checked there
+    for e, t in trees["entries"]:
+        if t.name != "EntryOf" or t.args[1].name != "KField":
+            continue
+        names = field_owners(elems(t.args[2]), word_of)
+        if len(names) < 2:
+            continue
+        head = " ".join(words_of(t.args[0].args[0], word_of))
+        keys = [tuple(w.lower() for w in n) for n in names]
+        if len(keys) > 2:
+            lx.problems.append(f"the Field entry {head} names {len(keys)} Types in its `Field of:` line, and a field belongs to two")
+        for i, k in enumerate(keys):
+            if unknown and k not in types:
+                lx.problems.append(f"the Field entry {head} names `{' '.join(names[i])}` in its `Field of:` line, and no Type entry has that heading and no `Term records` line that record")
+            if k in keys[:i]:
+                lx.problems.append(f"the Field entry {head} names `{' '.join(names[i])}` twice in its `Field of:` line")
+
+
 def field_entries(trees: dict, rec_words: list[str], word_of: dict[str, str], lx: "Lexicon", line: int) -> list[tuple[list[str], list[str] | None]]:
     """The fields of a record whose line says its gloss only: the Field entries whose `Field of:` is the heading of the Type
     entry that has the record's name as its Projection, in the order they stand on the page. The Type entry is tied to the
@@ -522,7 +576,7 @@ def field_entries(trees: dict, rec_words: list[str], word_of: dict[str, str], lx
         if t.name != "EntryOf" or t.args[1].name != "KField":
             continue
         lines = elems(t.args[2])
-        if any(ln.name == "EFieldOf" and words_of(ln.args[0], word_of) == type_head for ln in lines):
+        if any(o == type_head for o in field_owners(lines, word_of)):
             proj = projection_words(lines, word_of)
             if proj is None:
                 lx.problems.append(f"line {line}: the Field entry {' '.join(words_of(t.args[0].args[0], word_of))} has no Projection, so no signature spells it")
@@ -537,6 +591,7 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
     by_form: dict[str, list[tuple[dict, Tree]]] = {}
     for d, t in trees["lines"]:
         by_form.setdefault(d["form"], []).append((d, t))
+    field_owner_problems(trees, by_form, word_of, lx)
     for ri, (lno, nm, clause) in enumerate(record_items(by_form), 1):
         rec_words = words_of(nm, word_of)
         rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), lno)
@@ -777,10 +832,33 @@ def typed(page: Path, keep: Path | None = None) -> dict:
                        "the call carries": sorted(set(count["carried"]), key=rule_key)},
         "two rules": [{"label": r["label"], "parts": [p["two"] for p in r["parts"]]} for r in rows if len(r["parts"]) > 1],
         "cut citations": {r["label"]: r["parts"][0]["cite"] for r in rows if r["parts"] and r["parts"][0]["cite"]},
+        "checks and the rules they cite": check_pairs(rows),
         "decided": sorted(set(decided)),
         "rows": rows,
         "build": str(keep),
     }
+
+
+STATEMENT = re.compile(r"^PHist \((?:HRule|HFind \S+) (.*)\)$")
+
+
+def check_pairs(rows: list[dict]) -> list[dict]:
+    """A check is `An auditor MUST find` around the statement of the rule it cites (rule-forms.md, *The two compared, and settled*, 5): where the check's
+    sentence and a cited rule say one statement they are one tree inside the wrapper, and where they do not, the two are named, each with its own tree."""
+    by_label = {r["label"]: r for r in rows if r["parts"] and "tree" in r["parts"][0]}
+    out = []
+    for r in rows:
+        if not r["parts"] or not r["parts"][0].get("tree", "").startswith("PHist (HFind "):
+            continue
+        part = r["parts"][0]
+        chk = STATEMENT.match(part["tree"]).group(1)
+        for label in (c.strip() for c in part["cite"].split(",") if c.strip()):
+            cited = by_label.get(label)
+            tree = cited["parts"][0]["tree"] if cited else None
+            m = STATEMENT.match(tree) if tree else None
+            out.append({"check": r["label"], "cites": label, "one tree": bool(m and m.group(1) == chk),
+                        "check says": chk, "rule says": (m.group(1) if m else tree)})
+    return out
 
 
 def refusal_order(rows: list[dict], lx: Lexicon) -> list[dict]:
@@ -795,9 +873,12 @@ def refusal_order(rows: list[dict], lx: Lexicon) -> list[dict]:
                     continue
                 t = read_tree(p["tree"])
                 inner = t.args[0]
-                if inner.name != "RRefuse" or inner.args[0].name != lx.act_of.get(key):
+                if inner.name != "RDo" or inner.args[0].name != lx.act_of.get(key):
                     continue
-                rf = lx.refusal_of.get(inner.args[-1].name)
+                eff = explicit(inner)[2]
+                if eff.name != "ERefuse":
+                    continue
+                rf = lx.refusal_of.get(explicit(eff)[-1].name)
                 if rf and rf[1] not in stood:
                     stood.append(rf[1])
         want = [w for w in line_order if w in stood]
@@ -864,6 +945,11 @@ def main(argv: list[str]) -> int:
         print(f"\nLINE FAILED {f['line']}: {f['text']}\n  {f.get('error')}")
     for p in rep["lexicon"]["problems"]:
         print("LEXICON:", p)
+    pairs = rep["checks and the rules they cite"]
+    print(f"\nchecks and the rules they cite: {sum(1 for x in pairs if x['one tree'])} of {len(pairs)} pairs are one tree inside the wrapper")
+    for x in pairs:
+        if not x["one tree"]:
+            print(f"  {x['check']} and {x['cites']} say two: {x['check says']}  |  {x['rule says']}")
     print("\nrefusal rules out of the refuses line's order: " + (
         ", ".join(o["action"] for o in rep["refusal rules out of order"]) or "none"))
     print("cited from Shared vocabulary: " + ", ".join(f"{k} (line {v})" for k, v in rep["lexicon"]["cited"].items()))

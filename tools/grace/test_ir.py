@@ -246,6 +246,28 @@ class StandardSentences(unittest.TestCase):
         got = self.read(rule("Invariant 2.1", "EVERY item's box id MUST name a box."))
         self.assertEqual([(x["thing"], x["fields"], x["field_of"], x["target"]) for x in got["links"]], [("item", ["box_id"], "box", "box")])
 
+    def test_a_field_two_records_carry_names_both_and_is_a_field_of_each(self):
+        tag = [kinded("Tag", 1, Kind="Type"), kinded("Tagging", 2, Kind="Type"),
+               kinded("Tag Id", 3, Kind="Field", **{"Field of": "Tag and Tagging", "Projection": "tag_id"}),
+               kinded("Label", 4, Kind="Field", **{"Field of": "Tag", "Projection": "label"})]
+        types = ir.record_types(tag)
+        self.assertEqual([f["name"] for f in types["tag"]["fields"]], ["Tag Id", "Label"])
+        self.assertEqual([f["name"] for f in types["tagging"]["fields"]], ["Tag Id"])
+        got = ir.standard([rule("Invariant 2.1", "EVERY tagging's tag id MUST name a tag.")], tag, set())
+        self.assertEqual(got["departures"], [])
+        self.assertEqual([(x["thing"], x["fields"], x["field_of"], x["target"]) for x in got["links"]], [("tagging", ["tag_id"], "tag", "tag")])
+
+    def test_a_field_of_two_names_no_type_twice_or_three_or_one_that_is_not_there(self):
+        def departures(owners):
+            ents = [kinded("Tag", 1, Kind="Type"), kinded("Tagging", 2, Kind="Type"), kinded("Note", 3, Kind="Type"),
+                    kinded("Tag Id", 4, Kind="Field", **{"Field of": owners, "Projection": "tag_id"})]
+            return [d[3] for d in ir.standard([], ents, set())["departures"]]
+        self.assertEqual(departures("Tag and Tagging"), [])
+        self.assertEqual(departures("Tag and Tag"), ["`Field of: Tag and Tag` names a Type twice"])
+        self.assertEqual(departures("Tag, Tagging and Note"), ["`Field of: Tag, Tagging and Note` names 3 Types, and a field belongs to one or two"])
+        self.assertEqual(departures("Tag and Label"), ["`Field of: Tag and Label` names `label`, no Type the pattern declares"])
+        self.assertEqual(departures("Label and Count"), ["`Field of: Label and Count` names `label` and `count`, no Type the pattern declares"])
+
     def test_a_range_names_its_bound_and_the_term(self):
         got = self.read(rule("Invariant 3.1", "EVERY item MUST carry a positive count as the item's count."))
         self.assertEqual([(x["thing"], x["fields"], x["bound"], x["term"]) for x in got["ranges"]], [("item", ["count"], "positive", "positive count")])

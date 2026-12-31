@@ -586,89 +586,19 @@ export type Rule = { readonly tag: "PRun"; readonly value: Run } | { readonly ta
 
 
 /**
- * The arguments of RRefuse, in the order the grammar gives them
+ * The arguments of RDo, in the order the grammar gives them
  */
-export interface RRefuseArgs {
+export interface RDoArgs {
   readonly a: string;
-  readonly cond: Cond;
-  readonly rfs: string;
-}
-
-
-/**
- * The arguments of RAnswer, in the order the grammar gives them
- */
-export interface RAnswerArgs {
-  readonly a: string;
-  readonly pay: string;
-}
-
-
-/**
- * The arguments of RAnswerIf, in the order the grammar gives them
- */
-export interface RAnswerIfArgs {
-  readonly a: string;
-  readonly cond: Cond;
-  readonly pay: string;
-}
-
-
-/**
- * The arguments of RGive, in the order the grammar gives them
- */
-export interface RGiveArgs {
-  readonly a: string;
-  readonly r: string;
-  readonly hv: Hv;
-}
-
-
-/**
- * The arguments of RReplace, in the order the grammar gives them
- */
-export interface RReplaceArgs {
-  readonly a: string;
-  readonly r: string;
-  readonly f: string;
-  readonly val: Val;
-}
-
-
-/**
- * The arguments of RReplaceIf, in the order the grammar gives them
- */
-export interface RReplaceIfArgs {
-  readonly a: string;
-  readonly cond: Cond;
-  readonly r: string;
-  readonly f: string;
-  readonly val: Val;
-}
-
-
-/**
- * The arguments of RTakeOut, in the order the grammar gives them
- */
-export interface RTakeOutArgs {
-  readonly a: string;
-  readonly rec: string;
-}
-
-
-/**
- * The arguments of RNoWriteIf, in the order the grammar gives them
- */
-export interface RNoWriteIfArgs {
-  readonly a: string;
-  readonly cond: Cond;
+  readonly cnd: Cnd;
+  readonly eff: Eff;
 }
 
 
 /**
  * A Run of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Run = { readonly tag: "RRefuse"; readonly value: RRefuseArgs } | { readonly tag: "RAnswer"; readonly value: RAnswerArgs } | { readonly tag: "RAnswerIf"; readonly value: RAnswerIfArgs } | { readonly tag: "RGive"; readonly value: RGiveArgs } | { readonly tag: "RReplace"; readonly value: RReplaceArgs } | { readonly tag: "RReplaceIf"; readonly value: RReplaceIfArgs } | { readonly tag: "RTakeOut"; readonly value: RTakeOutArgs } | { readonly tag: "RNoWrite"; readonly value: string } | { readonly tag: "RNoWriteIf"; readonly value: RNoWriteIfArgs };
+export type Run = { readonly tag: "RDo"; readonly value: RDoArgs };
 
 
 /**
@@ -735,76 +665,60 @@ export type Hst = { readonly tag: "HAllocate"; readonly value: HAllocateArgs } |
 
 
 /**
- * The arguments of DNameOne, in the order the grammar gives them
+ * The arguments of HFind, in the order the grammar gives them
  */
-export interface DNameOneArgs {
-  readonly r: string;
-  readonly fld: string;
-}
-
-
-/**
- * The arguments of DNoRevive, in the order the grammar gives them
- */
-export interface DNoReviveArgs {
-  readonly r: string;
-  readonly fld: string;
-}
-
-
-/**
- * The arguments of DNeverChange, in the order the grammar gives them
- */
-export interface DNeverChangeArgs {
-  readonly r: string;
-  readonly fld: string;
-}
-
-
-/**
- * The arguments of DNoActionChange, in the order the grammar gives them
- */
-export interface DNoActionChangeArgs {
-  readonly r: string;
-  readonly fld: string;
-}
-
-
-/**
- * The arguments of DAuditAll, in the order the grammar gives them
- */
-export interface DAuditAllArgs {
+export interface HFindArgs {
   readonly actor: string;
-  readonly r: string;
-  readonly faae: ReadonlyArray<FaaE>;
+  readonly stm: Stm;
 }
 
 
 /**
- * The arguments of DAuditNoTwo, in the order the grammar gives them
+ * A Hist of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export interface DAuditNoTwoArgs {
-  readonly actor: string;
-  readonly r: string;
-  readonly fld: string;
-}
+export type Hist = { readonly tag: "HRule"; readonly value: Stm } | { readonly tag: "HFind"; readonly value: HFindArgs };
 
 
 /**
- * The arguments of DAuditSame, in the order the grammar gives them
+ * The arguments of SNoTwo, in the order the grammar gives them
  */
-export interface DAuditSameArgs {
-  readonly actor: string;
+export interface SNoTwoArgs {
   readonly r: string;
   readonly fld: string;
 }
 
 
 /**
- * The arguments of DAuditKeep, in the order the grammar gives them
+ * The arguments of SSame, in the order the grammar gives them
  */
-export interface DAuditKeepArgs {
-  readonly actor: string;
+export interface SSameArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of SNoChange, in the order the grammar gives them
+ */
+export interface SNoChangeArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of SStays, in the order the grammar gives them
+ */
+export interface SStaysArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of SKeep, in the order the grammar gives them
+ */
+export interface SKeepArgs {
   readonly r: string;
   readonly fld: string;
   readonly fld2: string;
@@ -813,28 +727,27 @@ export interface DAuditKeepArgs {
 
 
 /**
- * The arguments of DAuditNoAfter, in the order the grammar gives them
+ * The arguments of SRepeat, in the order the grammar gives them
  */
-export interface DAuditNoAfterArgs {
-  readonly actor: string;
-  readonly rec: string;
-}
-
-
-/**
- * The arguments of DAuditNoTwoSame, in the order the grammar gives them
- */
-export interface DAuditNoTwoSameArgs {
-  readonly actor: string;
+export interface SRepeatArgs {
   readonly r: string;
   readonly fld: string;
 }
 
 
 /**
- * A Hist of tools/grammar/GraceTyped.gf: one variant for each constructor
+ * The arguments of SCarries, in the order the grammar gives them
  */
-export type Hist = { readonly tag: "DNameOne"; readonly value: DNameOneArgs } | { readonly tag: "DNoRevive"; readonly value: DNoReviveArgs } | { readonly tag: "DNeverChange"; readonly value: DNeverChangeArgs } | { readonly tag: "DNoActionChange"; readonly value: DNoActionChangeArgs } | { readonly tag: "DAuditAll"; readonly value: DAuditAllArgs } | { readonly tag: "DAuditNoTwo"; readonly value: DAuditNoTwoArgs } | { readonly tag: "DAuditSame"; readonly value: DAuditSameArgs } | { readonly tag: "DAuditKeep"; readonly value: DAuditKeepArgs } | { readonly tag: "DAuditNoAfter"; readonly value: DAuditNoAfterArgs } | { readonly tag: "DAuditNoTwoSame"; readonly value: DAuditNoTwoSameArgs };
+export interface SCarriesArgs {
+  readonly r: string;
+  readonly faae: ReadonlyArray<FaaE>;
+}
+
+
+/**
+ * A Stm of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Stm = { readonly tag: "SNoTwo"; readonly value: SNoTwoArgs } | { readonly tag: "SSame"; readonly value: SSameArgs } | { readonly tag: "SNoChange"; readonly value: SNoChangeArgs } | { readonly tag: "SStays"; readonly value: SStaysArgs } | { readonly tag: "SKeep"; readonly value: SKeepArgs } | { readonly tag: "SAfter"; readonly value: string } | { readonly tag: "SRepeat"; readonly value: SRepeatArgs } | { readonly tag: "SCarries"; readonly value: SCarriesArgs };
 
 
 /**
@@ -941,18 +854,38 @@ export type Disj = { readonly tag: "DisjOf"; readonly value: Cmp };
 
 
 /**
- * The arguments of HostGave, in the order the grammar gives them
+ * A Cnd of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export interface HostGaveArgs {
+export type Cnd = { readonly tag: "CNone" } | { readonly tag: "CIf"; readonly value: Cond };
+
+
+/**
+ * The arguments of ESet, in the order the grammar gives them
+ */
+export interface ESetArgs {
+  readonly verb: Verb;
   readonly r: string;
   readonly fld: string;
+  readonly src: Src;
 }
 
 
 /**
- * A Hv of tools/grammar/GraceTyped.gf: one variant for each constructor
+ * A Eff of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Hv = { readonly tag: "HostGave"; readonly value: HostGaveArgs };
+export type Eff = { readonly tag: "ERefuse"; readonly value: string } | { readonly tag: "EAnswer"; readonly value: string } | { readonly tag: "ESet"; readonly value: ESetArgs } | { readonly tag: "ETakeOut"; readonly value: string } | { readonly tag: "ENoWrite" };
+
+
+/**
+ * A Src of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Src = { readonly tag: "SHost" } | { readonly tag: "SVal"; readonly value: Val };
+
+
+/**
+ * A Verb of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Verb = { readonly tag: "VGive" } | { readonly tag: "VReplace" };
 
 
 /**

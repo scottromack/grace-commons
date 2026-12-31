@@ -172,8 +172,8 @@ Lemma written_put_kind : forall cx, WfWrites cx -> forall q, In (Write_Put q) (w
   (exists d, recDecl cx (stored_rec q) = Some d) \/ (exists s0, In s0 (ctx_store cx) /\ stored_rec s0 = stored_rec q).
 Proof.
   intros cx Wf q H. rewrite writesOf_split in H. apply in_app_or in H. destruct H as [H|H].
-  - apply in_flat_map in H. destruct H as [ru [Hru Hw]]. destruct (in_eff_rule cx ru _ Hw) as [[x [-> [Ha E]]]|[x [-> [Ha Hr]]]].
-    + left. destruct (wf_give cx Wf x Hru Ha) as [Hd _]. unfold put_of_give in E. inversion E. subst q. simpl. exact Hd.
+  - apply in_flat_map in H. destruct H as [ru [Hru Hw]]. destruct (in_eff_rule cx ru _ Hw) as [[x [r [fld [-> [Hg [Ha [_ E]]]]]]]|[x [r [-> [Ht [Ha [_ Hr]]]]]]].
+    + left. destruct (wf_give cx Wf x r fld Hru Hg Ha) as [Hd _]. unfold put_of_give in E. inversion E. subst q. simpl. exact Hd.
     + destruct (remove_of_some cx _ _ Hr) as [k [s0 [_ [_ E]]]]. discriminate.
   - apply in_flat_map in H. destruct H as [r [Hr Hw]]. destruct (replacedPut_in cx Wf r _ Hw) as [s0 [Ha E]]. inversion E. subst q. simpl.
     destruct (addressed_in cx r s0 Ha) as [Hi Hs0]. right. exists s0. split; [exact Hi|exact Hs0].

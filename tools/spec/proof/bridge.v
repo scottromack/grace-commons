@@ -51,15 +51,24 @@ Qed.
 (* ------------------------------------------------------------------------------------------------ the forms, one by one *)
 (* A definition of meaning.v that no judgment reaches is the same text as meaning_i.v's, and equal by unfolding. Each that one does reach is shown equal
    from the definitions it rests on, bottom up. *)
-Ltac cases ru := destruct ru as [[x|x|x|x|x|x|x|x|x]|c|h|h].
+Ltac cases ru := destruct ru as [[x]|c|h|h].
 
-Lemma put_of_give_is : forall cx x, meaning.put_of_give cx x = meaning_i.put_of_give cx x.
-Proof. intros cx x. unfold meaning.put_of_give, meaning_i.put_of_give. rewrite new_record_eq. reflexivity. Qed.
+Lemma holds_k_is : forall cx k, meaning.holds_k cx k = cndHolds cx k.
+Proof. intros cx [u|c]; [reflexivity|]. exact (holds_is cx c). Qed.
+Lemma decided_k_is : forall cx k, meaning.decided_k cx k = cndHeld cx k.
+Proof. intros cx [u|c]; [reflexivity|]. exact (decided_is cx c). Qed.
+
+(* the effect of a rule of one call, taken apart: the tactic leaves the four cases of a set (give or replace, from the host or of a value) one each *)
+Ltac eff x := destruct (rDoArgs_eff x) as [w|p|y|r|w]; try (destruct y as [v r f sr]; destruct v as [v|v], sr as [sr|sr]).
+
+Lemma put_of_give_is : forall cx r fld, meaning.put_of_give cx r fld = meaning_i.put_of_give cx r fld.
+Proof. intros cx r fld. unfold meaning.put_of_give, meaning_i.put_of_give. rewrite new_record_eq. reflexivity. Qed.
 
 Lemma repl_pairs_is : forall cx r, meaning.repl_pairs cx r = meaning_i.repl_pairs cx r.
 Proof.
   intros cx r. unfold meaning.repl_pairs, meaning_i.repl_pairs. apply flat_map_ext. intros ru. cases ru; try reflexivity.
-  rewrite holds_is. reflexivity.
+  destruct (rDoArgs_eff x) as [w|p|y|r0|w]; try reflexivity. destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
+  simpl. rewrite holds_k_is. reflexivity.
 Qed.
 
 Lemma replacement_is : forall cx r f, meaning.replacement cx r f = meaning_i.replacement cx r f.
@@ -82,16 +91,18 @@ Qed.
 Lemma named_writes_is : forall cx, meaning.named_writes cx = meaning_i.named_writes cx.
 Proof.
   intros cx. unfold meaning.named_writes, meaning_i.named_writes. apply flat_map_ext. intros ru. cases ru; try reflexivity.
-  - cbn. rewrite put_of_give_is. reflexivity.
-  - cbn. rewrite put_of_replace_is. reflexivity.
-  - cbn. rewrite put_of_replace_is. reflexivity.
+  destruct (rDoArgs_eff x) as [w|p|y|r|w]; try reflexivity.
+  - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
+    + cbn. rewrite holds_k_is, put_of_give_is. reflexivity.
+    + cbn. rewrite put_of_replace_is. reflexivity.
+  - cbn. rewrite holds_k_is. reflexivity.
 Qed.
 
 Lemma keeps_writes_named_is : forall cx o, meaning.keeps_writes_named cx o = meaning_i.keeps_writes_named cx o.
 Proof. intros cx o. unfold meaning.keeps_writes_named, meaning_i.keeps_writes_named. rewrite named_writes_is. reflexivity. Qed.
 
-Lemma keeps_give_is : forall cx x o, meaning.keeps_give cx x o = meaning_i.keeps_give cx x o.
-Proof. intros cx x o. unfold meaning.keeps_give, meaning_i.keeps_give. rewrite put_of_give_is. reflexivity. Qed.
+Lemma keeps_give_is : forall cx a c r fld o, meaning.keeps_give cx a c r fld o = meaning_i.keeps_give cx a c r fld o.
+Proof. intros cx a c r fld o. unfold meaning.keeps_give, meaning_i.keeps_give. rewrite put_of_give_is. reflexivity. Qed.
 
 Lemma arm_says_is : forall cx pay, meaning.arm_says cx pay = meaning_i.arm_says cx pay.
 Proof.
@@ -101,8 +112,8 @@ Qed.
 
 Lemma answer_rules_is : forall cx, meaning.answer_rules cx = meaning_i.answer_rules cx.
 Proof.
-  intros cx. unfold meaning.answer_rules, meaning_i.answer_rules. apply flat_map_ext. intros ru. cases ru; try reflexivity.
-  cbn. rewrite holds_is. reflexivity.
+  intros cx. unfold meaning.answer_rules, meaning_i.answer_rules. apply flat_map_ext. intros ru. unfold meaning.answer_rule_of, meaning_i.answer_rule_of. cases ru; try reflexivity.
+  destruct (rDoArgs_eff x); try reflexivity. cbn. rewrite holds_k_is. reflexivity.
 Qed.
 
 Lemma says_answer_is : forall cx pay o, meaning.says_answer cx pay o = meaning_i.says_answer cx pay o.
@@ -121,7 +132,7 @@ Qed.
 Lemma rule_gives_is : forall cx j, meaning.rule_gives cx j = meaning_i.rule_gives cx j.
 Proof.
   intros cx j. unfold meaning.rule_gives, meaning_i.rule_gives. apply existsb_congr. intros ru. cases ru; try reflexivity.
-  cbn. rewrite decided_is. reflexivity.
+  destruct (rDoArgs_eff x); try reflexivity. cbn. rewrite decided_k_is. reflexivity.
 Qed.
 
 Lemma contract_gives_is : forall cx j, meaning.contract_gives cx j = meaning_i.contract_gives cx j.
@@ -133,8 +144,8 @@ Qed.
 Lemma refusal_holds_is : forall cx j, meaning.refusal_holds cx j = meaning_i.refusal_holds cx j.
 Proof. intros cx j. unfold meaning.refusal_holds, meaning_i.refusal_holds. rewrite rule_gives_is, contract_gives_is. reflexivity. Qed.
 
-Lemma keeps_refuse_is : forall cx x o, meaning.keeps_refuse cx x o = meaning_i.keeps_refuse cx x o.
-Proof. intros cx x o. unfold meaning.keeps_refuse, meaning_i.keeps_refuse. rewrite decided_is. reflexivity. Qed.
+Lemma keeps_refuse_is : forall cx a k w o, meaning.keeps_refuse cx a k w o = meaning_i.keeps_refuse cx a k w o.
+Proof. intros cx a k w o. unfold meaning.keeps_refuse, meaning_i.keeps_refuse. rewrite decided_k_is. reflexivity. Qed.
 
 Lemma keeps_refusal_line_is : forall cx o, meaning.keeps_refusal_line cx o = meaning_i.keeps_refusal_line cx o.
 Proof.
@@ -147,12 +158,14 @@ Qed.
 Lemma keeps_rule_is : forall cx ru o, meaning.keeps_rule cx ru o = meaning_i.keeps_rule cx ru o.
 Proof.
   intros cx ru o. unfold meaning.keeps_rule, meaning_i.keeps_rule. cases ru; try reflexivity.
+  destruct (rDoArgs_eff x) as [w|p|y|r|w]; cbn zeta.
   - apply keeps_refuse_is.
-  - apply keeps_answer_is.
-  - rewrite holds_is. apply keeps_answer_is.
-  - apply keeps_give_is.
-  - rewrite holds_is. reflexivity.
-  - rewrite holds_is. reflexivity.
+  - rewrite holds_k_is. apply keeps_answer_is.
+  - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
+    + rewrite holds_k_is. apply keeps_give_is.
+    + rewrite holds_k_is. reflexivity.
+  - rewrite holds_k_is. reflexivity.
+  - rewrite holds_k_is. reflexivity.
 Qed.
 
 Lemma keeps_lines_is : forall cx o, meaning_i.keeps_lines cx o = (meaning.keeps_lines cx o && meaning_i.keeps_answers_only cx o)%bool.

@@ -262,70 +262,9 @@ Inductive Cond : Type :=
 | Cond_CExists : forall (_ : grace.spec_tree.CExistsArgs) , Cond
 | Cond_CNoExists : forall (_ : grace.spec_tree.CNoExistsArgs) , Cond.
 
-Record FaaOfArgs : Type := Build_FaaOfArgs {
-faaOfArgs_r : string ;
-faaOfArgs_fld : string ;
-}.
-
-Inductive FaaE : Type :=
-| FaaE_FaaOf : forall (_ : grace.spec_tree.FaaOfArgs) , FaaE.
-
-Record DAuditAllArgs : Type := Build_DAuditAllArgs {
-dAuditAllArgs_actor : string ;
-dAuditAllArgs_r : string ;
-dAuditAllArgs_faae : (list) (grace.spec_tree.FaaE) ;
-}.
-
-Record DAuditKeepArgs : Type := Build_DAuditKeepArgs {
-dAuditKeepArgs_actor : string ;
-dAuditKeepArgs_r : string ;
-dAuditKeepArgs_fld : string ;
-dAuditKeepArgs_fld2 : string ;
-dAuditKeepArgs_fld3 : string ;
-}.
-
-Record DAuditNoAfterArgs : Type := Build_DAuditNoAfterArgs {
-dAuditNoAfterArgs_actor : string ;
-dAuditNoAfterArgs_rec : string ;
-}.
-
-Record DAuditNoTwoArgs : Type := Build_DAuditNoTwoArgs {
-dAuditNoTwoArgs_actor : string ;
-dAuditNoTwoArgs_r : string ;
-dAuditNoTwoArgs_fld : string ;
-}.
-
-Record DAuditNoTwoSameArgs : Type := Build_DAuditNoTwoSameArgs {
-dAuditNoTwoSameArgs_actor : string ;
-dAuditNoTwoSameArgs_r : string ;
-dAuditNoTwoSameArgs_fld : string ;
-}.
-
-Record DAuditSameArgs : Type := Build_DAuditSameArgs {
-dAuditSameArgs_actor : string ;
-dAuditSameArgs_r : string ;
-dAuditSameArgs_fld : string ;
-}.
-
-Record DNameOneArgs : Type := Build_DNameOneArgs {
-dNameOneArgs_r : string ;
-dNameOneArgs_fld : string ;
-}.
-
-Record DNeverChangeArgs : Type := Build_DNeverChangeArgs {
-dNeverChangeArgs_r : string ;
-dNeverChangeArgs_fld : string ;
-}.
-
-Record DNoActionChangeArgs : Type := Build_DNoActionChangeArgs {
-dNoActionChangeArgs_r : string ;
-dNoActionChangeArgs_fld : string ;
-}.
-
-Record DNoReviveArgs : Type := Build_DNoReviveArgs {
-dNoReviveArgs_r : string ;
-dNoReviveArgs_fld : string ;
-}.
+Inductive Cnd : Type :=
+| Cnd_CNone : forall (_ : unit) , Cnd
+| Cnd_CIf : forall (_ : grace.spec_tree.Cond) , Cnd.
 
 Inductive Nj : Type :=
 | Nj_NjOf : forall (_ : grace.spec_tree.Nm) , Nj.
@@ -345,6 +284,28 @@ Inductive ELn : Type :=
 | ELn_EParamOf : forall (_ : grace.spec_tree.Nm) , ELn
 | ELn_EParamOfMany : forall (_ : (list) (grace.spec_tree.Nj)) , ELn
 | ELn_EMemberOfMany : forall (_ : (list) (grace.spec_tree.Nj)) , ELn.
+
+Inductive Src : Type :=
+| Src_SHost : forall (_ : unit) , Src
+| Src_SVal : forall (_ : grace.spec_tree.Val) , Src.
+
+Inductive Verb : Type :=
+| Verb_VGive : forall (_ : unit) , Verb
+| Verb_VReplace : forall (_ : unit) , Verb.
+
+Record ESetArgs : Type := Build_ESetArgs {
+eSetArgs_verb : grace.spec_tree.Verb ;
+eSetArgs_r : string ;
+eSetArgs_fld : string ;
+eSetArgs_src : grace.spec_tree.Src ;
+}.
+
+Inductive Eff : Type :=
+| Eff_ERefuse : forall (_ : string) , Eff
+| Eff_EAnswer : forall (_ : string) , Eff
+| Eff_ESet : forall (_ : grace.spec_tree.ESetArgs) , Eff
+| Eff_ETakeOut : forall (_ : string) , Eff
+| Eff_ENoWrite : forall (_ : unit) , Eff.
 
 Inductive Hd : Type :=
 | Hd_H3 : forall (_ : grace.spec_tree.Nm) , Hd
@@ -417,6 +378,14 @@ Inductive Entry : Type :=
 | Entry_EntryKind : forall (_ : grace.spec_tree.EntryKindArgs) , Entry
 | Entry_EntryOp : forall (_ : grace.spec_tree.EntryOpArgs) , Entry.
 
+Record FaaOfArgs : Type := Build_FaaOfArgs {
+faaOfArgs_r : string ;
+faaOfArgs_fld : string ;
+}.
+
+Inductive FaaE : Type :=
+| FaaE_FaaOf : forall (_ : grace.spec_tree.FaaOfArgs) , FaaE.
+
 Inductive FldE : Type :=
 | FldE_FldOf : forall (_ : grace.spec_tree.Nm) , FldE.
 
@@ -436,6 +405,58 @@ hAllocateArgs_fld : string ;
 hAllocateArgs_act : string ;
 }.
 
+Record SCarriesArgs : Type := Build_SCarriesArgs {
+sCarriesArgs_r : string ;
+sCarriesArgs_faae : (list) (grace.spec_tree.FaaE) ;
+}.
+
+Record SKeepArgs : Type := Build_SKeepArgs {
+sKeepArgs_r : string ;
+sKeepArgs_fld : string ;
+sKeepArgs_fld2 : string ;
+sKeepArgs_fld3 : string ;
+}.
+
+Record SNoChangeArgs : Type := Build_SNoChangeArgs {
+sNoChangeArgs_r : string ;
+sNoChangeArgs_fld : string ;
+}.
+
+Record SNoTwoArgs : Type := Build_SNoTwoArgs {
+sNoTwoArgs_r : string ;
+sNoTwoArgs_fld : string ;
+}.
+
+Record SRepeatArgs : Type := Build_SRepeatArgs {
+sRepeatArgs_r : string ;
+sRepeatArgs_fld : string ;
+}.
+
+Record SSameArgs : Type := Build_SSameArgs {
+sSameArgs_r : string ;
+sSameArgs_fld : string ;
+}.
+
+Record SStaysArgs : Type := Build_SStaysArgs {
+sStaysArgs_r : string ;
+sStaysArgs_fld : string ;
+}.
+
+Inductive Stm : Type :=
+| Stm_SNoTwo : forall (_ : grace.spec_tree.SNoTwoArgs) , Stm
+| Stm_SSame : forall (_ : grace.spec_tree.SSameArgs) , Stm
+| Stm_SNoChange : forall (_ : grace.spec_tree.SNoChangeArgs) , Stm
+| Stm_SStays : forall (_ : grace.spec_tree.SStaysArgs) , Stm
+| Stm_SKeep : forall (_ : grace.spec_tree.SKeepArgs) , Stm
+| Stm_SAfter : forall (_ : string) , Stm
+| Stm_SRepeat : forall (_ : grace.spec_tree.SRepeatArgs) , Stm
+| Stm_SCarries : forall (_ : grace.spec_tree.SCarriesArgs) , Stm.
+
+Record HFindArgs : Type := Build_HFindArgs {
+hFindArgs_actor : string ;
+hFindArgs_stm : grace.spec_tree.Stm ;
+}.
+
 Record HNoReuseArgs : Type := Build_HNoReuseArgs {
 hNoReuseArgs_actor : string ;
 hNoReuseArgs_r : string ;
@@ -443,28 +464,12 @@ hNoReuseArgs_fld : string ;
 }.
 
 Inductive Hist : Type :=
-| Hist_DNameOne : forall (_ : grace.spec_tree.DNameOneArgs) , Hist
-| Hist_DNoRevive : forall (_ : grace.spec_tree.DNoReviveArgs) , Hist
-| Hist_DNeverChange : forall (_ : grace.spec_tree.DNeverChangeArgs) , Hist
-| Hist_DNoActionChange : forall (_ : grace.spec_tree.DNoActionChangeArgs) , Hist
-| Hist_DAuditAll : forall (_ : grace.spec_tree.DAuditAllArgs) , Hist
-| Hist_DAuditNoTwo : forall (_ : grace.spec_tree.DAuditNoTwoArgs) , Hist
-| Hist_DAuditSame : forall (_ : grace.spec_tree.DAuditSameArgs) , Hist
-| Hist_DAuditKeep : forall (_ : grace.spec_tree.DAuditKeepArgs) , Hist
-| Hist_DAuditNoAfter : forall (_ : grace.spec_tree.DAuditNoAfterArgs) , Hist
-| Hist_DAuditNoTwoSame : forall (_ : grace.spec_tree.DAuditNoTwoSameArgs) , Hist.
-
-Record HostGaveArgs : Type := Build_HostGaveArgs {
-hostGaveArgs_r : string ;
-hostGaveArgs_fld : string ;
-}.
+| Hist_HRule : forall (_ : grace.spec_tree.Stm) , Hist
+| Hist_HFind : forall (_ : grace.spec_tree.HFindArgs) , Hist.
 
 Inductive Hst : Type :=
 | Hst_HAllocate : forall (_ : grace.spec_tree.HAllocateArgs) , Hst
 | Hst_HNoReuse : forall (_ : grace.spec_tree.HNoReuseArgs) , Hst.
-
-Inductive Hv : Type :=
-| Hv_HostGave : forall (_ : grace.spec_tree.HostGaveArgs) , Hv.
 
 Record LBoundsArgs : Type := Build_LBoundsArgs {
 lBoundsArgs_nm : grace.spec_tree.Nm ;
@@ -609,64 +614,14 @@ Inductive Mode : Type :=
 | Mode_Bare : forall (_ : unit) , Mode
 | Mode_Carried : forall (_ : unit) , Mode.
 
-Record RAnswerArgs : Type := Build_RAnswerArgs {
-rAnswerArgs_a : string ;
-rAnswerArgs_pay : string ;
-}.
-
-Record RAnswerIfArgs : Type := Build_RAnswerIfArgs {
-rAnswerIfArgs_a : string ;
-rAnswerIfArgs_cond : grace.spec_tree.Cond ;
-rAnswerIfArgs_pay : string ;
-}.
-
-Record RGiveArgs : Type := Build_RGiveArgs {
-rGiveArgs_a : string ;
-rGiveArgs_r : string ;
-rGiveArgs_hv : grace.spec_tree.Hv ;
-}.
-
-Record RNoWriteIfArgs : Type := Build_RNoWriteIfArgs {
-rNoWriteIfArgs_a : string ;
-rNoWriteIfArgs_cond : grace.spec_tree.Cond ;
-}.
-
-Record RRefuseArgs : Type := Build_RRefuseArgs {
-rRefuseArgs_a : string ;
-rRefuseArgs_cond : grace.spec_tree.Cond ;
-rRefuseArgs_rfs : string ;
-}.
-
-Record RReplaceArgs : Type := Build_RReplaceArgs {
-rReplaceArgs_a : string ;
-rReplaceArgs_r : string ;
-rReplaceArgs_f : string ;
-rReplaceArgs_val : grace.spec_tree.Val ;
-}.
-
-Record RReplaceIfArgs : Type := Build_RReplaceIfArgs {
-rReplaceIfArgs_a : string ;
-rReplaceIfArgs_cond : grace.spec_tree.Cond ;
-rReplaceIfArgs_r : string ;
-rReplaceIfArgs_f : string ;
-rReplaceIfArgs_val : grace.spec_tree.Val ;
-}.
-
-Record RTakeOutArgs : Type := Build_RTakeOutArgs {
-rTakeOutArgs_a : string ;
-rTakeOutArgs_rec : string ;
+Record RDoArgs : Type := Build_RDoArgs {
+rDoArgs_a : string ;
+rDoArgs_cnd : grace.spec_tree.Cnd ;
+rDoArgs_eff : grace.spec_tree.Eff ;
 }.
 
 Inductive Run : Type :=
-| Run_RRefuse : forall (_ : grace.spec_tree.RRefuseArgs) , Run
-| Run_RAnswer : forall (_ : grace.spec_tree.RAnswerArgs) , Run
-| Run_RAnswerIf : forall (_ : grace.spec_tree.RAnswerIfArgs) , Run
-| Run_RGive : forall (_ : grace.spec_tree.RGiveArgs) , Run
-| Run_RReplace : forall (_ : grace.spec_tree.RReplaceArgs) , Run
-| Run_RReplaceIf : forall (_ : grace.spec_tree.RReplaceIfArgs) , Run
-| Run_RTakeOut : forall (_ : grace.spec_tree.RTakeOutArgs) , Run
-| Run_RNoWrite : forall (_ : string) , Run
-| Run_RNoWriteIf : forall (_ : grace.spec_tree.RNoWriteIfArgs) , Run.
+| Run_RDo : forall (_ : grace.spec_tree.RDoArgs) , Run.
 
 Inductive Rule : Type :=
 | Rule_PRun : forall (_ : grace.spec_tree.Run) , Rule

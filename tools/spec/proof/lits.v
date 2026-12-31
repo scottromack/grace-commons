@@ -251,24 +251,27 @@ Qed.
 (* ------------------------------------------------------------------------------------------------ a rule's literals *)
 Definition ex_src (ds : Decls) (a r : string) : Src := SEx r (Ref_RBare (keyOf ds a r)) true.
 
+(* the literals of a rule's condition: none for a rule with none *)
+Definition cndSrcs (k : Cnd) : list Src := match k with Cnd_CNone _ => [] | Cnd_CIf c => condSrcs c end.
+Lemma cndLits_srcs : forall k, cndLits k = List.map src_lit (cndSrcs k).
+Proof. intros [u|c]; [reflexivity|]. apply condLits_srcs. Qed.
+
+(* a rule's literals: its condition's, and for a replacement or a take out the record's existing *)
 Definition run_srcs (ds : Decls) (u : Run) : list Src :=
   match u with
-  | Run_RRefuse x => condSrcs (rRefuseArgs_cond x)
-  | Run_RAnswer _ => []
-  | Run_RAnswerIf x => condSrcs (rAnswerIfArgs_cond x)
-  | Run_RGive _ => []
-  | Run_RReplace x => [ex_src ds (rReplaceArgs_a x) (rReplaceArgs_r x)]
-  | Run_RReplaceIf x => condSrcs (rReplaceIfArgs_cond x) ++ [ex_src ds (rReplaceIfArgs_a x) (rReplaceIfArgs_r x)]
-  | Run_RTakeOut x => [ex_src ds (rTakeOutArgs_a x) (rTakeOutArgs_rec x)]
-  | Run_RNoWrite _ => []
-  | Run_RNoWriteIf x => condSrcs (rNoWriteIfArgs_cond x)
+  | Run_RDo x =>
+      cndSrcs (rDoArgs_cnd x) ++
+      match rDoArgs_eff x with
+      | Eff_ESet y => match eSetArgs_verb y with Verb_VReplace _ => [ex_src ds (rDoArgs_a x) (eSetArgs_r y)] | Verb_VGive _ => [] end
+      | Eff_ETakeOut r => [ex_src ds (rDoArgs_a x) r]
+      | _ => []
+      end
   end.
 
 Lemma info_lits : forall ds n u, rInfo_lits (runInfo ds n u) = List.map src_lit (run_srcs ds u).
 Proof.
-  intros ds n u. destruct u as [x|x|x|x|x|x|x|a|x]; simpl; try rewrite condLits_srcs; unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.cons_; try apply app_nil_r; try reflexivity.
-  all: try (rewrite List.map_app; simpl; try rewrite concat4; reflexivity).
-  all: try (rewrite concat4; reflexivity).
+  intros ds n [x]. unfold run_srcs, runInfo. destruct (rDoArgs_eff x) as [w|p|y|r|w]; simpl; unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.cons_; rewrite ?cndLits_srcs; rewrite ?List.map_app; rewrite ?app_nil_r; try reflexivity.
+  destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; simpl; unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.cons_; rewrite ?cndLits_srcs; rewrite ?List.map_app; rewrite ?app_nil_r; reflexivity.
 Qed.
 
 Lemma condHeld_srcs : forall cx c, condHeld cx c = true -> forall s, In s (condSrcs c) -> src_true cx s = true.
@@ -283,24 +286,30 @@ Qed.
 Lemma on_action_eq : forall cx a, on_action cx a = true -> a = actDecl_name (ctx_act cx).
 Proof. intros cx a H. unfold on_action in H. apply String.eqb_eq in H. exact H. Qed.
 
+Lemma cndHolds_srcs : forall cx k, cndHolds cx k = true -> forall s, In s (cndSrcs k) -> src_true cx s = true.
+Proof. intros cx [u|c] H s Hs; [destruct Hs|]. exact (condHolds_srcs cx c H s Hs). Qed.
+Lemma cndHeld_srcs : forall cx k, cndHeld cx k = true -> forall s, In s (cndSrcs k) -> src_true cx s = true.
+Proof. intros cx [u|c] H s Hs; [destruct Hs|]. exact (condHeld_srcs cx c H s Hs). Qed.
+
 Lemma rule_holds_srcs : forall sp h st c cx u, read_call sp h st c = Some cx -> on_action cx (run_act u) = true -> rule_holds cx u = true ->
   forall s, In s (run_srcs (ctx_decls cx) u) -> src_true cx s = true.
 Proof.
   intros sp h st c cx u Hr Ha Hh s Hs. pose proof (on_action_eq cx _ Ha) as Ea. simpl in Ea.
   assert (Hex : forall r, names_one cx r = true -> src_true cx (ex_src (ctx_decls cx) (actDecl_name (ctx_act cx)) r) = true).
   { intros r Hn. unfold ex_src. simpl. rewrite <- (names_one_ex sp h st c cx r Hr). rewrite Hn. reflexivity. }
-  destruct u as [x|x|x|x|x|x|x|a|x]; simpl in Hs, Hh, Ea.
-  - exact (condHeld_srcs cx _ Hh s Hs).
-  - destruct Hs.
-  - exact (condHolds_srcs cx _ Hh s Hs).
-  - destruct Hs.
-  - destruct Hs as [<-|[]]. rewrite Ea. apply Hex. exact Hh.
-  - apply andb_prop in Hh. destruct Hh as [H1 H2]. apply in_app_or in Hs. destruct Hs as [Hs|[<-|[]]].
-    + exact (condHolds_srcs cx _ H1 s Hs).
+  destruct u as [x]. unfold rule_holds in Hh. unfold run_srcs in Hs. apply in_app_or in Hs.
+  destruct (rDoArgs_eff x) as [w|p|y|r|w]; simpl in Hh, Hs, Ea.
+  - destruct Hs as [Hs|[]]. exact (cndHeld_srcs cx _ Hh s Hs).
+  - destruct Hs as [Hs|[]]. exact (cndHolds_srcs cx _ Hh s Hs).
+  - destruct (eSetArgs_verb y) as [u|u].
+    + destruct Hs as [Hs|[]]. exact (cndHolds_srcs cx _ Hh s Hs).
+    + apply andb_prop in Hh. destruct Hh as [H1 H2]. destruct Hs as [Hs|[<-|[]]].
+      * exact (cndHolds_srcs cx _ H1 s Hs).
+      * rewrite Ea. apply Hex. exact H2.
+  - apply andb_prop in Hh. destruct Hh as [H1 H2]. destruct Hs as [Hs|[<-|[]]].
+    + exact (cndHolds_srcs cx _ H1 s Hs).
     + rewrite Ea. apply Hex. exact H2.
-  - destruct Hs as [<-|[]]. rewrite Ea. apply Hex. exact Hh.
-  - destruct Hs.
-  - exact (condHolds_srcs cx _ Hh s Hs).
+  - destruct Hs as [Hs|[]]. exact (cndHolds_srcs cx _ Hh s Hs).
 Qed.
 
 Theorem hexcl : forall sp h st c cx, read_call sp h st c = Some cx -> Hexcl cx.
