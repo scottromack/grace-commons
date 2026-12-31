@@ -733,7 +733,7 @@ Check 4.1: An auditor MUST read verified, failed-verification and not-known as t
 Check 4.2: An auditor MUST read proof-invalid, actor-unknown-in-registry, registry-unavailable and mechanism-unavailable as four distinct reasons (Operation 16 through 18, Operation 41).
 Deleted: Check 5.1. Execution Contract Conformance 9 owns it.
 Check 6.1: An auditor MUST find no two actors sharing an actor id (Invariant 10.1, State 8).
-Check 8.1: An auditor MUST find the actor type of EVERY actor the same in every committed version of the actor (Invariant 11.1, State 8).
+Check 8.1: An auditor MUST find the actor type of EVERY actor the same in every version of the actor (Invariant 11.1, State 8).
 Check 7.1: An auditor MUST find no two attestations sharing an attestation id (Invariant 5.1, State 3).
 ```
 
