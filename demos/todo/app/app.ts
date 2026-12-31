@@ -518,7 +518,6 @@ async function shownParts(c: ReturnType<typeof callOf>, actor: string | undefine
   const name = p?.tag === "found" ? p.value.displayName : "a former member";
   if (!grants) return { name };
   const all = await grants();
-  if (!(await isAgent(c, actor))) return { name };
   const keeper = all.find((g) => g.actionScope === `${actor}:keeper`)?.subjectRef;
   return keeper ? { name, keeperShownName: await shownName(c, keeper) } : { name };
 }

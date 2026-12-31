@@ -522,6 +522,10 @@ test("the deployment's declarations hold every rule that bounds them, and a decl
   assert.deepEqual(deploymentFails(rt), []);
   assert.deepEqual(deploymentFails({ ...rt, lengthBound: 8, maximumLength: 9 }),
                    ["App permission 7", "App permission 11", "App permission 19", "App permission 20", "App permission 21", "Capability requirement 12"]);
+  // an actor id's scope `keeper` is its length plus 7 (App permission 48, Term scope length): a cap under it names the rule
+  const { declarations } = await import("./host.js");
+  assert.ok(deploymentFails({ ...rt, stringCap: declarations.idLength + 6 }).includes("App permission 48"));
+  assert.ok(!deploymentFails({ ...rt, stringCap: declarations.idLength + 7 }).includes("App permission 48"));
 });
 
 // The social sign-in and account module: sign in with a provider, set user name, change password (App answer 3, 11, 15,
