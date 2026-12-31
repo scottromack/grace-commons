@@ -2782,7 +2782,8 @@ export const flows = {
         "atom": "Profile",
         "action": "Read Profile"
        }
-      ]
+      ],
+      "agent parts": true
      },
      {
       "mark": "author",

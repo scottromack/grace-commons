@@ -26,6 +26,7 @@ class Stand {
   tasks = new Map<string, { list: string; id: string }>();
   invs = new Map<string, { token: string; id: string }>();
   agents = new Map<string, { keeper: string; actor: string; keys: string[] }>();
+  named_ = new Map<string, string>();
   links = new Map<string, { token: string; actorId: string }>();   // a person's mailed link, by `<name>|<kind>`
   held = new Map<string, string[]>();      // every session token the stand has had issued to a person, earliest first
   answered = new Map<string, string>();    // the session a call's own answer carried, by the person it signed in
@@ -276,7 +277,12 @@ class Stand {
     const agent = [...this.agents].find(([, a]) => a.actor === actor);
     if (agent) return agent[0];
     const name = [...this.people].find(([, p]) => p.actor === actor)![0];
-    return this.deleted.has(name) ? "a former member" : name;
+    return this.deleted.has(name) ? "a former member" : this.named_.get(name) ?? name;
+  }
+  /** a person's user name set to the words, which may hold a comma and `for` (Term shown name: the words are the name) */
+  async named(name: string, words: string): Promise<void> {
+    this.ok(await act(this.s, this.deps(), "set user name", await this.session(name), { "user name": words }));
+    this.named_.set(name, words);
   }
   /** the tasks of a read list's answer: each with its place, its words, its note and who checked it off, whose shown name
    *  is the person's own, and a pending task carries none */
@@ -327,7 +333,14 @@ class Stand {
   async peopleOf(list: string): Promise<string[]> {
     const l = this.lists.get(list)!;
     const out = this.ok(await act(this.s, this.deps(), "read list", await this.session(l.author), { "list id": l.id }));
-    return out.persons.map((p: any) => { assert.equal(p.shownName, this.who(p.actorId)); return p.shownName; });
+    return out.persons.map((p: any) => {
+      // a person has no agent's parts beside the shown name, and an agent its own name and its keeper's (Term shown name)
+      const agent = [...this.agents].find(([, a]) => a.actor === p.actorId);
+      assert.equal(p.shownName, this.shown(p.actorId));
+      assert.equal(p.agentName, agent ? agent[0] : undefined);
+      assert.equal(p.keeperShownName, agent ? this.who(this.people.get(agent[1].keeper)!.actor) : undefined);
+      return agent ? agent[0] : p.shownName;
+    });
   }
   async listsOf(person: string): Promise<string[]> {
     return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {})));
@@ -1373,6 +1386,23 @@ test("given ana has the list home, home holds milk and eggs and bo is on home, w
   const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, home holds milk, ana made the agent bot, bot has a key and bot is on home, when ana calls read list on home, then it answers the tasks: 1 milk and home's people read: ana, bot", async () => {
+  // rules: Assignment Operation 25, Bonds Key 21, Due Date Operation 13, Key 24, List Operation 10, Operation 27, Ordering Operation 6, Permissions Operation 26, Permissions Operation 40, Task Operation 28
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bot"]);
 });
 
 test("given ana has the list home and bo is signed in, when bo calls read list on home, then it answers denied and nothing changes", async () => {
@@ -2450,6 +2480,23 @@ test("given ana has the list home and bo is invited to home, when bo calls accep
   assert.deepEqual(await w.listsOf("bo"), ["home (by ana, 0 pending)"]);
   assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
   assert.deepEqual(await w.invitationsOf("ana", "home"), []);
+});
+
+test("given ana has the list home, bo is signed in, bo is named \"Cake, for Ana\" and bo is invited to home, when bo calls accept with bo's link to home, then it answers accepted and home's people read: ana, \"Cake, for Ana\"", async () => {
+  // rules: Ordering 2
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.person("bo");
+  await w.named("bo", "Cake, for Ana");
+  await w.invites("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("bo", "home").token };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.equal(answer?.tag ?? answer, "accepted");
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "Cake, for Ana"]);
 });
 
 test("given ana has the list home, bo has the list work and bo is invited to home, when bo calls accept with bo's link to home, then it answers accepted and bo's lists read: work (by bo, 0 pending), home (by ana, 0 pending)", async () => {

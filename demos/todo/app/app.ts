@@ -506,14 +506,21 @@ async function isAgent(c: ReturnType<typeof callOf>, actor: string): Promise<boo
 // name of the agent's keeper (Term agent's keeper: the subject of the grant on the scope `keeper` of the agent, active
 // or revoked), read from Permissions' Read.
 async function shownName(c: ReturnType<typeof callOf>, actor: string | undefined, grants?: () => Promise<any[]>) {
+  const parts = await shownParts(c, actor, grants);
+  return parts && (parts.keeperShownName === undefined ? parts.name : `${parts.name}, for ${parts.keeperShownName}`);
+}
+/** The agent's own name and its keeper's shown name, each of its own, where the actor is an agent (Term shown name: a read
+ *  answers them beside the shown name, and the screen reads nothing out of a name); the name alone where it is not. */
+async function shownParts(c: ReturnType<typeof callOf>, actor: string | undefined, grants?: () => Promise<any[]>)
+  : Promise<{ name: string; keeperShownName?: string } | undefined> {
   if (actor === undefined) return undefined;
   const p = await c("Profile", "Read Profile", [actor]);
   const name = p?.tag === "found" ? p.value.displayName : "a former member";
-  if (!grants) return name;
+  if (!grants) return { name };
   const all = await grants();
-  if (!(await isAgent(c, actor))) return name;
+  if (!(await isAgent(c, actor))) return { name };
   const keeper = all.find((g) => g.actionScope === `${actor}:keeper`)?.subjectRef;
-  return keeper ? `${name}, for ${await shownName(c, keeper)}` : name;
+  return keeper ? { name, keeperShownName: await shownName(c, keeper) } : { name };
 }
 
 // AI-built: a read's join evaluated from the flow (flow.read, from App check 6 and 10 to 16): which records, the
@@ -575,8 +582,14 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
         const suffix = it.bytes.replace(/^<[^>]+>/, "");
         row[camel(it.projection)] = callerGrants.some((g) => g.actionScope === `${r[camel(it["of projection"])]}${suffix}`);
       } else if (it.term === "shown name") {
-        const sn = await shownName(c, given(r[camel(it.projection)]), grants);
-        if (sn !== undefined) row[`${camel(it.projection)}ShownName`] = sn;
+        const sp = await shownParts(c, given(r[camel(it.projection)]), grants);
+        if (sp !== undefined) {
+          row[`${camel(it.projection)}ShownName`] = sp.keeperShownName === undefined ? sp.name : `${sp.name}, for ${sp.keeperShownName}`;
+          if (it["agent parts"] && sp.keeperShownName !== undefined) {   // the agent's own name and its keeper's, items of their own
+            row[`${camel(it.projection)}AgentName`] = sp.name;
+            row[`${camel(it.projection)}KeeperShownName`] = sp.keeperShownName;
+          }
+        }
       } else if (it["count of"]) {   // App check 19: how many records the call answers for this record, in one state
         const args = Object.entries(it.in.inputs).map(([n, v]: any) =>
           v.from === "the record" ? r[camel(v.field.replace(/ /g, "_"))] : v.from === "the call" ? ctx.input[n]

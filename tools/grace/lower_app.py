@@ -181,7 +181,11 @@ def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
         for f in [i["field"] for i in items]:
             if f"its {f} with the {f}'s shown name" in row:
                 items.append({"term": "shown name", "of field": f, "projection": rec.fields[f],
-                              "calls": R.term_calls(lx, "shown name")})
+                              "calls": R.term_calls(lx, "shown name"),
+                              # where the field's record is an agent, its own name and its keeper's shown name beside it,
+                              # each an item of its own (Term shown name)
+                              **({"agent parts": True} if f"its {f} with the {f}'s shown name and, where the {f} is an agent, its "
+                                 "own name and its keeper's shown name, each as an item of its own" in row else {})})
         # the mark `author` where the caller is its author (Term author of the list): an active grant of the caller on the
         # scope `author` of the record's key, read from the grants the row's Read already answers
         if "the mark `author` where the caller is its author" in row and "author" in lx.scopes:
@@ -2070,9 +2074,10 @@ LIST_ANSWER = [
     ("reaction", "its emoji where it has one, the reaction name of the task's reaction, its setter and its setter's shown "
      "name"),
     ("marks", "the mark overdue where the task is overdue and the mark due today where the task is due today"),
-    ("persons", "the persons on the list, each with its shown name, in the order Permissions' Read answers their active "
-     "grants"),
-    ("author", "the list's author List's Read List answers with its shown name"),
+    ("persons", "the persons on the list, each with its shown name and, where it is an agent, its own name and its "
+     "keeper's shown name, each as an item of its own, in the order Permissions' Read answers their active grants"),
+    ("author", "the list's author List's Read List answers with its shown name and, where it is an agent, its own name and "
+     "its keeper's shown name, each as an item of its own"),
 ]
 # the name an answer holds a value under, where the row's words give a word and not the name (the screen and the tests
 # read these names)
@@ -2081,7 +2086,9 @@ LIST_NAMES = {"active assignment": "assignment", "history": "history", "place": 
               "tasks": "tasks", "author": "author", "completer's shown name": "completedByShownName",
               "assignee's shown name": "assigneeShownName", "shown name": "shownName", "actor id": "actorId",
               "reaction name": "reactionName", "setter": "setter", "setter's shown name": "setterShownName",
-              "author's shown name": "authorShownName"}
+              "author's shown name": "authorShownName", "agent's own name": "agentName",
+              "agent's keeper's shown name": "keeperShownName", "author's own name": "authorAgentName",
+              "author's keeper's shown name": "authorKeeperShownName"}
 
 
 def list_read(sl: dict, name: str):
@@ -2232,7 +2239,13 @@ def list_read(sl: dict, name: str):
                 ("if", ("is absent", keeper), plain(keys, prof_p, var("a")),
                  ("join", [plain(keys, prof_p, var("a")), ("text", ", for "), plain(kkeys, kprof_p, keeper)])))
         moves.append({"kind": "let", "name": fname, "value": ("fn", "a", body), "rule": f"the {name} row, Term shown name"})
-        return lambda x: ("apply", fname, x)
+        # the agent's parts for the render (Term shown name): its own name and its keeper's shown name, each an item of its own
+        keeper_of = lambda x: fld(subject, ("only", ("for key", keys, A(kg_p), x)))
+        out = lambda x: ("apply", fname, x)
+        out.parts = lambda x: (("not", ("is absent", keeper_of(x))),
+                               [(LIST_NAMES["agent's own name"], plain(keys, prof_p, x)),
+                                (LIST_NAMES["agent's keeper's shown name"], plain(kkeys, kprof_p, keeper_of(x)))])
+        return out
 
     shown1 = shown_fn("shown", actors, pro1["place"], kg1["place"], keepers1, pro2["place"])
     shown2 = shown_fn("setterShown", setters, pro3["place"], kg2["place"], keepers2, pro4["place"])
@@ -2269,11 +2282,16 @@ def list_read(sl: dict, name: str):
     placed = ("placed", ("items", A(seq["place"])))
     answered = ("keep list", "r", placed, ("holds", task_ids, fld("p0", var("r"))))
     tasks_out = ("list of", ("map list", "r", answered, row_of(fld("p0", var("r")), fld("p1", var("r")))))
-    persons = ("list of", ("map list", "p", ("once", [people]), ("record", [
-        (LIST_NAMES["actor id"], var("p")), (LIST_NAMES["shown name"], shown1(var("p")))])))
+    parts1 = shown1.parts         # the parts of the first shown name function (the one over the persons and the author)
+    pcond, pitems = parts1(var("p"))
+    persons = ("list of", ("map list", "p", ("once", [people]), ("record+", [
+        (LIST_NAMES["actor id"], var("p")), (LIST_NAMES["shown name"], shown1(var("p")))], [(pcond, pitems)])))
     author = fld(author_f, ("value", A(rl["place"])))
-    answer = ("record", [(LIST_NAMES["tasks"], tasks_out), (LIST_NAMES["persons on the list"], persons),
-                         (LIST_NAMES["author"], author), (LIST_NAMES["author's shown name"], shown1(author))])
+    acond, aitems = parts1(author)
+    aitems = [(LIST_NAMES["author's own name"], aitems[0][1]), (LIST_NAMES["author's keeper's shown name"], aitems[1][1])]
+    answer = ("record+", [(LIST_NAMES["tasks"], tasks_out), (LIST_NAMES["persons on the list"], persons),
+                          (LIST_NAMES["author"], author), (LIST_NAMES["author's shown name"], shown1(author))],
+              [(acond, aitems)])
     return moves, answer, f"the {name} row"
 
 
@@ -2305,7 +2323,7 @@ def list_read_checked(name: str, moves: list[dict]) -> None:
             and cv[2][3][0] == "nonempty"):
         raise bad("Reaction's Look Up is made where Reaction's Count of the task answers no reaction name")
     ans = next((m for m in moves if m["kind"] == "answer"), None)
-    tasks_out = ans["value"][1][0][1][1] if ans and ans["value"][0] == "record" and ans["value"][1][0][1][0] == "list of" else None
+    tasks_out = ans["value"][1][0][1][1] if ans and ans["value"][0] in ("record", "record+") and ans["value"][1][0][1][0] == "list of" else None
     ok = (isinstance(tasks_out, tuple) and tasks_out[0] == "map list" and isinstance(tasks_out[2], tuple)
           and tasks_out[2][0] == "keep list" and tasks_out[2][2] == ("placed", ("items", ("answer", ro[0]["place"])))
           and tasks_out[2][3][:2] == ("holds", ("list var", "taskIds")))
