@@ -3,7 +3,8 @@
 -- the constants of GraceTypedLex, written from the page's declarations by tools/grammar/typed.py.
 concrete GraceTypedEng of GraceTyped = {
   param
-    Alone = Said | NotSaid ;      -- whether a field may be said with no record beside it (see mkRefFld)
+    Alone = Said | NotSaid ;
+    Kind = Gives | Replaces ;     -- how a verb of a set says its record: `give the list ...`, `replace the list's name with ...`      -- whether a field may be said with no record beside it (see mkRefFld)
 
   lincat
     Wd, Gw, Nm = Str ;
@@ -15,7 +16,9 @@ concrete GraceTypedEng of GraceTyped = {
     Act, Rec, Actor, Bnd = Str ;
     Fld = { sg : Str ; pl : Str ; sn : Str ; alone : Alone } ;
     Inp, Rfs, Pay, Mode, Ref, Val, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
-    Hv, FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
+    Cnd, Eff, Src = Str ;
+    Verb = { s : Str ; k : Kind } ;
+    FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
     Gi, [Gi], Gp, [Gp], Gd, [Gd], Mb, [Mb], Ps, Pw, Pp, Qp, [Qp], Qs, Bd, Bq, [Bq], Nc, [Nc], Ci, [Ci] = Str ;
     Nj, [Nj], Ft, Fy, Fl, Fo, Fw, Na, [Na], ArC, [ArC] = Str ;
 
@@ -203,16 +206,18 @@ concrete GraceTypedEng of GraceTyped = {
     PHst x = x ;
     PHist x = x ;
 
-    RRefuse a m c r = "IF" ++ c ++ "THEN" ++ a ++ "MUST" ++ "answer" ++ r ;
-    RAnswer a p = a ++ "MUST" ++ "answer" ++ p ;
-    RAnswerIf a m c p = "IF" ++ c ++ "THEN" ++ a ++ "MUST" ++ "answer" ++ p ;
-    RGive a r h = a ++ "MUST" ++ "give" ++ "the" ++ r ++ h ;
-    RReplace a m r f v = a ++ "MUST" ++ "replace" ++ owned r f.sg ++ "with" ++ v ;
-    RReplaceIf a m c r f v = "IF" ++ c ++ "THEN" ++ a ++ "MUST" ++ "replace" ++ owned r f.sg ++ "with" ++ v ;
-    RTakeOut a r = a ++ "MUST" ++ "take" ++ "out" ++ "the" ++ r ;
-    RNoWrite a = a ++ "MUST" ++ "NOT" ++ "write" ;
-    RNoWriteIf a m c = "IF" ++ c ++ "THEN" ++ a ++ "MUST" ++ "NOT" ++ "write" ;
-    HostGave r f = "the" ++ f.sg ++ "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
+    RDo a m c e = c ++ a ++ "MUST" ++ e ;
+    CNone m a = "" ;
+    CIf m a c = "IF" ++ c ++ "THEN" ;
+    ERefuse m a r = "answer" ++ r ;
+    EAnswer m a p = "answer" ++ p ;
+    ESet m a v r f s = case v.k of { Gives => v.s ++ "the" ++ r ++ s ; Replaces => v.s ++ owned r f.sg ++ "with" ++ s } ;
+    ETakeOut m a r = "take" ++ "out" ++ "the" ++ r ;
+    ENoWrite m a = "NOT" ++ "write" ;
+    VGive = { s = "give" ; k = Gives } ;
+    VReplace = { s = "replace" ; k = Replaces } ;
+    SHost m a r f = "the" ++ f.sg ++ "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
+    SVal m a r v = v ;
 
     BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ "a" ++ r ++ "by" ++ variants { owned r f.sg ; "the" ++ f.sg } ;    -- the record's own field, or the field with no owner said
     BCarry r fa = "EVERY" ++ r ++ "MUST" ++ "carry" ++ fa ;

@@ -41,7 +41,8 @@ abstract GraceTyped = {
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
     Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
-    Hv Rec ; FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{2} ;
+    Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
+    FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{2} ;
 
   fun
     -- ---------------------------------------------------------------- words and names
@@ -162,17 +163,21 @@ abstract GraceTyped = {
     PHst : Hst -> Rule ;                                 -- a host rule, a hypothesis by name
     PHist : Hist -> Rule ;                               -- a statement over every history
 
-    -- a rule of one call (run)
-    RRefuse : (a : Act) -> ({m} : Mode) -> Cond m a -> Rfs a -> Run ;      -- IF c THEN [A] MUST answer invalid-name.
-    RAnswer : (a : Act) -> Pay a -> Run ;                -- [A] MUST answer ok.
-    RAnswerIf : (a : Act) -> ({m} : Mode) -> Cond m a -> Pay a -> Run ;    -- IF c THEN [A] MUST answer none.
-    RGive : (a : Act) -> (r : Rec) -> Hv r -> Run ;      -- [A] MUST give the list the list id the host allocated for the call.
-    RReplace : (a : Act) -> ({m} : Mode) -> (r : Rec) -> (f : Fld r) -> Val m a -> Run ;
-    RReplaceIf : (a : Act) -> ({m} : Mode) -> Cond m a -> (r : Rec) -> (f : Fld r) -> Val m a -> Run ;
-    RTakeOut : (a : Act) -> Rec -> Run ;                 -- [A] MUST take out the list.
-    RNoWrite : Act -> Run ;                              -- [A] MUST NOT write.
-    RNoWriteIf : (a : Act) -> ({m} : Mode) -> Cond m a -> Run ;
-    HostGave : (r : Rec) -> Fld r -> Hv r ;              -- the list id the host allocated for the call
+    -- a rule of one call (run): an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2 and 5).
+    -- The effects are the language's verbs (GRACE-lang Term effect verbs): answer a refusal or a payload, set a field (its verb a place of the form:
+    -- give, replace), take out, and MUST NOT write. An effect that names no input has no mode, so a rule with no condition and none says the mode
+    -- twice over; the two trees differ in an index the tree does not carry and are one tree (typed.py).
+    RDo : (a : Act) -> ({m} : Mode) -> Cnd m a -> Eff m a -> Run ;       -- IF c THEN [A] MUST answer invalid-name.   |   [A] MUST take out the list.
+    CNone : ({m} : Mode) -> ({a} : Act) -> Cnd m a ;                     -- no condition
+    CIf : ({m} : Mode) -> ({a} : Act) -> Cond m a -> Cnd m a ;           -- IF c THEN
+    ERefuse : ({m} : Mode) -> ({a} : Act) -> Rfs a -> Eff m a ;          -- answer invalid-name
+    EAnswer : ({m} : Mode) -> ({a} : Act) -> Pay a -> Eff m a ;          -- answer none
+    ESet : ({m} : Mode) -> ({a} : Act) -> Verb -> (r : Rec) -> Fld r -> Src m a r -> Eff m a ;   -- give the list the list id the host allocated for the call   |   replace the list's name with the name the call carries
+    ETakeOut : ({m} : Mode) -> ({a} : Act) -> Rec -> Eff m a ;           -- take out the list
+    ENoWrite : ({m} : Mode) -> ({a} : Act) -> Eff m a ;                  -- NOT write
+    VGive, VReplace : Verb ;                                             -- the verb of a set: its sense is GRACE-lang Term effect verbs'
+    SHost : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Src m a r ;   -- the list id the host allocated for the call
+    SVal : ({m} : Mode) -> ({a} : Act) -> ({r} : Rec) -> Val m a -> Src m a r ;           -- a value: an input, a stored field, blank, a bound
 
     -- a rule checked against the declarations
     BIdentify : Actor -> (r : Rec) -> Fld r -> Chk ;     -- The atom MUST identify a list by the list's list id.
