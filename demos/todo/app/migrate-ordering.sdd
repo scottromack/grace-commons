@@ -34,10 +34,12 @@ Must:
   Check, for each entry the plan read in a mixed sequence, its version too (the entries with a sequence key as well as the old ones), so that a write between the read and the commit answers Conflict. Name each mixed sequence, and how many of its entries went to the bottom, in the report and in the copy.
   Read back after the commit: every carried entry under its sequence key at its place, no entry keeping the list id, and, for each mixed sequence, its places running from 1 with none missing (Ordering 1).
   Write nothing on a second run: every entry already carried.
+  Refuse, dry run or not, a carry of more writes than one commit takes (MAX_WRITES of ../store/xtdb.ts, 5,000), as soon as it is planned and before any copy is written, with a line that names the writes the carry holds and the number one commit takes: the store refuses such a commit before it is sent (since 78b268cf), and deploy.sh would meet that with the credentials carried and the app stopped, while the dry run stands before them.
   Run against no live store from a test: the tests use the store GRACE_STORE names (memory by default) and a fixture of old-form entries.
 
 Depends on:
   ../store/store.ts
+  ../store/xtdb.ts
   ./app.ts
 
 Exposes:

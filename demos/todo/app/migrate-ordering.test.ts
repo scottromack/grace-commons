@@ -3,11 +3,12 @@
 // both instances the app holds, carried by app/migrate-ordering.ts and read back through the rebuilt Ordering.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { act, ATOMS, TABLES } from "./app.js";
 import { INSTANCES, migrateOrdering, oldTable } from "./migrate-ordering.js";
+import { MAX_WRITES } from "../store/xtdb.js";
 import { run, runApp, type Deps } from "../store/runner.js";
 import { type Store, type Table } from "../store/store.js";
 import { end, fresh } from "../store/fixtures.js";
@@ -71,6 +72,22 @@ test("a dry run reads, writes the copy, reports, and writes nothing to the store
   const rows = (t: string) => c.tables[t].map((e: any) => [e.entry.listId, e.entry.itemId, e.entry.place]).sort();
   assert.deepEqual(rows("entries"), [...OLD["task Ordering"]].sort());
   assert.deepEqual(rows("list_entries"), [...OLD["list Ordering"]].sort());
+});
+
+test("a carry of more writes than one commit takes is refused in the dry run, naming both numbers, before a copy or a write", async () => {
+  const s = fresh();
+  for (const t of TABLES) await s.declare(t);
+  const t = oldTable(tables["task Ordering"]);
+  const put = (i: number) => ({ kind: "put" as const, table: t, record: { listId: "l" + (i % 7), itemId: "i" + i, place: i } });
+  await s.commit(Array.from({ length: MAX_WRITES + 1 }, (_, i) => put(i)), []);       // XTDB itself would refuse such a commit; the memory store takes it, so the fixture stands
+  const before = await s.positions();
+  for (const dryRun of [true, false]) {
+    const copy = copyPath();
+    await assert.rejects(migrateOrdering(s, ATOMS, { copy, dryRun }),
+      (e: Error) => e.message.includes(`${MAX_WRITES + 1} writes`) && e.message.includes(`takes ${MAX_WRITES}`));
+    assert.equal(existsSync(copy), false, "no copy written");
+    assert.deepEqual(await s.positions(), before, "nothing written to the store");
+  }
 });
 
 test("the migration copies first, then carries every entry to its sequence key in one commit; the order reads as it stood", async () => {

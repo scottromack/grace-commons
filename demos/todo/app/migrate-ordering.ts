@@ -20,9 +20,15 @@
 // --copy is required: the old entries, every table's, are written to the file before the store is written. --dry-run
 // reads, writes the copy where one is named, reports, and writes nothing to the store. A second run finds every entry
 // carried and writes nothing.
+//
+// A carry of more writes than one commit takes (MAX_WRITES of store/xtdb.ts, since 78b268cf) is refused as soon as it is
+// planned, dry run or not, naming both numbers, before any copy is written: the store would refuse the commit before
+// sending it, and deploy.sh would meet that with the credentials carried and the app stopped, while the dry run stands
+// before them.
 import { writeFileSync } from "node:fs";
 import { type Check, type Found, type Rec, type Store, type Table, type Write, keyOf } from "../store/store.js";
 import type { Atom } from "../store/runner.js";
+import { MAX_WRITES } from "../store/xtdb.js";
 
 /** The instances of Ordering the app holds, by the name the page gives them (app.ts ATOMS). */
 export const INSTANCES = ["task Ordering", "list Ordering"] as const;
@@ -113,6 +119,9 @@ export async function migrateOrdering(store: Store, atoms: Record<string, Atom>,
     for (const i of INSTANCES) out.push(await planOf(store, snap, i, atoms[i], now));
     return out;
   });
+  const carried = plans.reduce((n, p) => n + p.carry.length, 0);
+  if (carried > MAX_WRITES)
+    throw new Error(`migrate-ordering: the carry is ${carried} writes, and one commit takes ${MAX_WRITES} (MAX_WRITES of store/xtdb.ts): nothing was copied or written`);
   const report: Report = { dryRun: !!o.dryRun, ...(o.copy ? { copy: o.copy } : {}),
     tables: plans.map((p) => ({ instance: p.instance, table: p.table, read: p.read, carried: p.carry.length, already: p.already, mixed: p.mixed })) };
   if (o.copy) {
