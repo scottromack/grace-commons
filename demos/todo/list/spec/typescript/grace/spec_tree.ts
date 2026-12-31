@@ -82,9 +82,45 @@ export interface LCitedArgs {
 
 
 /**
+ * The arguments of LSets2, in the order the grammar gives them
+ */
+export interface LSets2Args {
+  readonly ps: Ps;
+  readonly qs: Qs;
+}
+
+
+/**
+ * The arguments of LSetsW2, in the order the grammar gives them
+ */
+export interface LSetsW2Args {
+  readonly pw: Pw;
+  readonly qp: Qp;
+}
+
+
+/**
+ * The arguments of LSetsN, in the order the grammar gives them
+ */
+export interface LSetsNArgs {
+  readonly pp: Pp;
+  readonly qp: ReadonlyArray<Qp>;
+}
+
+
+/**
+ * The arguments of LBoundsN, in the order the grammar gives them
+ */
+export interface LBoundsNArgs {
+  readonly bd: Bd;
+  readonly bq: ReadonlyArray<Bq>;
+}
+
+
+/**
  * A Line of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Line = { readonly tag: "LNeed"; readonly value: LNeedArgs } | { readonly tag: "LOffer"; readonly value: LOfferArgs } | { readonly tag: "LActors"; readonly value: ReadonlyArray<Actr> } | { readonly tag: "LRecords"; readonly value: LRecordsArgs } | { readonly tag: "LVerbs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "LValueSets"; readonly value: LValueSetsArgs } | { readonly tag: "LValueSetsNote"; readonly value: LValueSetsNoteArgs } | { readonly tag: "LBounds"; readonly value: LBoundsArgs } | { readonly tag: "LCited"; readonly value: LCitedArgs };
+export type Line = { readonly tag: "LNeed"; readonly value: LNeedArgs } | { readonly tag: "LOffer"; readonly value: LOfferArgs } | { readonly tag: "LActors"; readonly value: ReadonlyArray<Actr> } | { readonly tag: "LRecords"; readonly value: LRecordsArgs } | { readonly tag: "LVerbs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "LValueSets"; readonly value: LValueSetsArgs } | { readonly tag: "LValueSetsNote"; readonly value: LValueSetsNoteArgs } | { readonly tag: "LBounds"; readonly value: LBoundsArgs } | { readonly tag: "LCited"; readonly value: LCitedArgs } | { readonly tag: "LSets2"; readonly value: LSets2Args } | { readonly tag: "LSetsW2"; readonly value: LSetsW2Args } | { readonly tag: "LSetsN"; readonly value: LSetsNArgs } | { readonly tag: "LSetsW1"; readonly value: Pw } | { readonly tag: "LBounds1"; readonly value: Nm } | { readonly tag: "LBoundsN"; readonly value: LBoundsNArgs } | { readonly tag: "LCitedMany"; readonly value: ReadonlyArray<Ci> } | { readonly tag: "LCitedW1"; readonly value: ReadonlyArray<Gd> } | { readonly tag: "LRecordsNone"; readonly value: Nm };
 
 
 /**
@@ -108,7 +144,7 @@ export type Sw = { readonly tag: "SwOf"; readonly value: string };
 /**
  * A Snake of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Snake = { readonly tag: "MkSnake"; readonly value: ReadonlyArray<Sw> };
+export type Snake = { readonly tag: "MkSnake"; readonly value: ReadonlyArray<Sw> } | { readonly tag: "MkSnakeOpt"; readonly value: ReadonlyArray<Sw> };
 
 
 /**
@@ -152,21 +188,263 @@ export interface ActrAlsoArgs {
 
 
 /**
+ * The arguments of ActrAlsoMany, in the order the grammar gives them
+ */
+export interface ActrAlsoManyArgs {
+  readonly nm: Nm;
+  readonly nm2: Nm;
+  readonly nm3: ReadonlyArray<Nm>;
+}
+
+
+/**
  * A Actr of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Actr = { readonly tag: "ActrOf"; readonly value: Nm } | { readonly tag: "ActrAlso"; readonly value: ActrAlsoArgs };
+export type Actr = { readonly tag: "ActrOf"; readonly value: Nm } | { readonly tag: "ActrAlso"; readonly value: ActrAlsoArgs } | { readonly tag: "ActrAlsoMany"; readonly value: ActrAlsoManyArgs };
+
+
+/**
+ * The arguments of ClTyped, in the order the grammar gives them
+ */
+export interface ClTypedArgs {
+  readonly ft: Ft;
+  readonly nm: Nm;
+}
+
+
+/**
+ * The arguments of ClTypedList, in the order the grammar gives them
+ */
+export interface ClTypedListArgs {
+  readonly fy: Fy;
+  readonly na: ReadonlyArray<Na>;
+}
+
+
+/**
+ * The arguments of ClList, in the order the grammar gives them
+ */
+export interface ClListArgs {
+  readonly fl: Fl;
+  readonly na: ReadonlyArray<Na>;
+}
+
+
+/**
+ * The arguments of ClOneAction, in the order the grammar gives them
+ */
+export interface ClOneActionArgs {
+  readonly fo: Fo;
+  readonly nm: Nm;
+}
+
+
+/**
+ * The arguments of ClWords, in the order the grammar gives them
+ */
+export interface ClWordsArgs {
+  readonly fw: Fw;
+  readonly nm: Nm;
+}
 
 
 /**
  * A Cl of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Cl = { readonly tag: "ClKey"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClPairs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClCarried"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClEnds"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClCalls"; readonly value: ReadonlyArray<Nm> };
+export type Cl = { readonly tag: "ClKey"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClPairs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClCarried"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClEnds"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClCalls"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "ClTyped"; readonly value: ClTypedArgs } | { readonly tag: "ClTypedList"; readonly value: ClTypedListArgs } | { readonly tag: "ClList"; readonly value: ClListArgs } | { readonly tag: "ClOneAction"; readonly value: ClOneActionArgs } | { readonly tag: "ClWords"; readonly value: ClWordsArgs } | { readonly tag: "ClArms"; readonly value: ReadonlyArray<Na> } | { readonly tag: "ClArmsPer"; readonly value: ReadonlyArray<ArC> };
 
 
 /**
  * A FldE of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
 export type FldE = { readonly tag: "FldOf"; readonly value: Nm };
+
+
+/**
+ * A Sx of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Sx = { readonly tag: "SxOf"; readonly value: string };
+
+
+/**
+ * A Gi of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Gi = { readonly tag: "GiWord"; readonly value: string } | { readonly tag: "GiComma" } | { readonly tag: "GiSemi" } | { readonly tag: "GiColon" } | { readonly tag: "GiDash" };
+
+
+/**
+ * A Gp of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Gp = { readonly tag: "GpWord"; readonly value: string } | { readonly tag: "GpComma" } | { readonly tag: "GpGroup"; readonly value: ReadonlyArray<Gi> };
+
+
+/**
+ * A Gd of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Gd = { readonly tag: "GdWord"; readonly value: string } | { readonly tag: "GdComma" } | { readonly tag: "GdDash" };
+
+
+/**
+ * The arguments of MbMany, in the order the grammar gives them
+ */
+export interface MbManyArgs {
+  readonly wd: string;
+  readonly wd2: ReadonlyArray<string>;
+}
+
+
+/**
+ * A Mb of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Mb = { readonly tag: "MbOne"; readonly value: string } | { readonly tag: "MbMany"; readonly value: MbManyArgs } | { readonly tag: "MbSn"; readonly value: ReadonlyArray<Sx> };
+
+
+/**
+ * The arguments of PsOf, in the order the grammar gives them
+ */
+export interface PsOfArgs {
+  readonly nm: Nm;
+  readonly mb: ReadonlyArray<Mb>;
+}
+
+
+/**
+ * The arguments of PsNoted, in the order the grammar gives them
+ */
+export interface PsNotedArgs {
+  readonly nm: Nm;
+  readonly mb: ReadonlyArray<Mb>;
+  readonly gp: ReadonlyArray<Gp>;
+}
+
+
+/**
+ * A Ps of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Ps = { readonly tag: "PsOf"; readonly value: PsOfArgs } | { readonly tag: "PsNoted"; readonly value: PsNotedArgs };
+
+
+/**
+ * A Pw of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Pw = { readonly tag: "PwOf"; readonly value: ReadonlyArray<Gp> };
+
+
+/**
+ * A Pp of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Pp = { readonly tag: "PpS"; readonly value: Ps } | { readonly tag: "PpW"; readonly value: Pw };
+
+
+/**
+ * A Qp of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Qp = { readonly tag: "QpSemi"; readonly value: Pp } | { readonly tag: "QpDot"; readonly value: Pp };
+
+
+/**
+ * A Qs of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Qs = { readonly tag: "QsSemi"; readonly value: Ps } | { readonly tag: "QsDot"; readonly value: Ps };
+
+
+/**
+ * The arguments of BdNote, in the order the grammar gives them
+ */
+export interface BdNoteArgs {
+  readonly nm: Nm;
+  readonly gi: ReadonlyArray<Gi>;
+}
+
+
+/**
+ * A Bd of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Bd = { readonly tag: "BdBare"; readonly value: Nm } | { readonly tag: "BdNote"; readonly value: BdNoteArgs };
+
+
+/**
+ * A Bq of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Bq = { readonly tag: "BqSemi"; readonly value: Bd } | { readonly tag: "BqComma"; readonly value: Bd };
+
+
+/**
+ * A Nc of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Nc = { readonly tag: "NcOf"; readonly value: Nm } | { readonly tag: "NcSn"; readonly value: ReadonlyArray<Sx> };
+
+
+/**
+ * The arguments of CiNames, in the order the grammar gives them
+ */
+export interface CiNamesArgs {
+  readonly nc: ReadonlyArray<Nc>;
+  readonly nm: Nm;
+}
+
+
+/**
+ * A Ci of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Ci = { readonly tag: "CiNames"; readonly value: CiNamesArgs } | { readonly tag: "CiWords"; readonly value: ReadonlyArray<Gd> };
+
+
+/**
+ * A Nj of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Nj = { readonly tag: "NjOf"; readonly value: Nm };
+
+
+/**
+ * A Ft of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Ft = { readonly tag: "FtHolder" } | { readonly tag: "FtSpan" } | { readonly tag: "FtKeep" } | { readonly tag: "FtTamper" } | { readonly tag: "FtSubject" } | { readonly tag: "FtScope" };
+
+
+/**
+ * A Fy of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Fy = { readonly tag: "FyTakes" } | { readonly tag: "FyCarries" };
+
+
+/**
+ * A Fl of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Fl = { readonly tag: "FlWrites" } | { readonly tag: "FlRecords" } | { readonly tag: "FlAnswering" } | { readonly tag: "FlPlaces" } | { readonly tag: "FlControls" };
+
+
+/**
+ * A Fo of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Fo = { readonly tag: "FoOnEnd" } | { readonly tag: "FoRuns" } | { readonly tag: "FoAfter" };
+
+
+/**
+ * A Fw of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Fw = { readonly tag: "FwCase" } | { readonly tag: "FwRow" } | { readonly tag: "FwReach" } | { readonly tag: "FwStream" } | { readonly tag: "FwOrder" };
+
+
+/**
+ * A Na of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Na = { readonly tag: "NaOf"; readonly value: Nm } | { readonly tag: "NaSn"; readonly value: ReadonlyArray<Sx> };
+
+
+/**
+ * The arguments of ArCall, in the order the grammar gives them
+ */
+export interface ArCallArgs {
+  readonly na: Na;
+  readonly na2: ReadonlyArray<Na>;
+}
+
+
+/**
+ * A ArC of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type ArC = { readonly tag: "ArCall"; readonly value: ArCallArgs };
 
 
 /**
@@ -212,7 +490,7 @@ export type Hd = { readonly tag: "H3"; readonly value: Nm } | { readonly tag: "H
 /**
  * A ELn of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type ELn = { readonly tag: "EFieldOf"; readonly value: Nm } | { readonly tag: "EMemberOf"; readonly value: Nm } | { readonly tag: "ERole"; readonly value: RoleV } | { readonly tag: "EProj"; readonly value: string };
+export type ELn = { readonly tag: "EFieldOf"; readonly value: Nm } | { readonly tag: "EMemberOf"; readonly value: Nm } | { readonly tag: "ERole"; readonly value: RoleV } | { readonly tag: "EProj"; readonly value: string } | { readonly tag: "EProjSn"; readonly value: ReadonlyArray<Sx> } | { readonly tag: "EWirePinned" } | { readonly tag: "EParamOf"; readonly value: Nm } | { readonly tag: "EParamOfMany"; readonly value: ReadonlyArray<Nj> } | { readonly tag: "EMemberOfMany"; readonly value: ReadonlyArray<Nj> };
 
 
 /**
@@ -252,7 +530,7 @@ export interface SigCallArgs {
 /**
  * A SigC of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type SigC = { readonly tag: "SigCall"; readonly value: SigCallArgs };
+export type SigC = { readonly tag: "SigCall"; readonly value: SigCallArgs } | { readonly tag: "SigCall0"; readonly value: Snake };
 
 
 /**

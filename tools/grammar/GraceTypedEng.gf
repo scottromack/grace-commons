@@ -5,17 +5,21 @@ concrete GraceTypedEng of GraceTyped = {
   lincat
     Wd, Gw, Nm = Str ;
     [Wd], [Gw], [Nm] = Str ;
+    Sx, [Sx] = Str ;
     Line, KindV, RoleV, Sw, [Sw], Snake, [Snake], Arm, [Arm], Rf, [Rf], Actr, [Actr], Cl, [Cl], FldE, [FldE] = Str ;
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
     Act, Rec, Actor, Bnd = Str ;
-    Fld = { sg : Str ; pl : Str } ;
+    Fld = { sg : Str ; pl : Str ; sn : Str } ;
     Inp, Rfs, Pay, Mode, Ref, Val, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
     Hv, FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
+    Gi, [Gi], Gp, [Gp], Gd, [Gd], Mb, [Mb], Ps, Pw, Pp, Qp, [Qp], Qs, Bd, Bq, [Bq], Nc, [Nc], Ci, [Ci] = Str ;
+    Nj, [Nj], Ft, Fy, Fl, Fo, Fw, Na, [Na], ArC, [ArC] = Str ;
 
   oper
     -- a field's two numbers: the plural is the last word with an s ("whose names differ"), and it is said here once
-    mkFld : Str -> Str -> { sg : Str ; pl : Str } = \init, last -> { sg = init ++ last ; pl = init ++ (last + "s") } ;
+    -- sn is the same field said as a signature's input is (list_id)
+    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake } ;
     -- a stored field said with its owner, and the list of the fields an answer carries
     owned : Str -> Str -> Str = \r, f -> "the" ++ r ++ "'s" ++ f ;
     and2 : Str -> Str -> Str = \x, y -> x ++ "AND" ++ y ;
@@ -52,6 +56,10 @@ concrete GraceTypedEng of GraceTyped = {
     RRejection = "Rejection" ;
     RScope = "Scope" ;
     EProj w = "Projection" ++ ":" ++ w ;
+    SxOf w = w ;
+    BaseSx a b = a ++ "_" ++ b ;
+    ConsSx a as = a ++ "_" ++ as ;
+    EProjSn ws = "Projection" ++ ":" ++ ws ;
     BaseELn e = e ;
     ConsELn e es = e ++ "¶" ++ es ;
     SwOf w = w ;
@@ -63,11 +71,13 @@ concrete GraceTypedEng of GraceTyped = {
     SigOf c a r = c ++ "¶" ++ a ++ "¶" ++ r ;
     SigNoRefuses c a = c ++ "¶" ++ a ;
     SigCall s ss = s ++ "(" ++ ss ++ ")" ;
+    SigCall0 s = s ++ "(" ++ ")" ;
+    MkSnakeOpt ws = "optional" ++ ws ;
     SigAnswers as = "answers" ++ as ;
     ArmMem m = m ;
-    ArmFld r f = f.sg ;
+    ArmFld r f = variants { f.sn ; f.sg } ;           -- list_id, and the older spelling: list id
     ArmCall m r fl = m ++ "(" ++ fl ++ ")" ;
-    FlOf r f = f.sg ;
+    FlOf r f = variants { f.sn ; f.sg } ;             -- user_name, and the older spelling: user name
     BaseFlE r a b = a ++ "," ++ b ;
     ConsFlE r a as = a ++ "," ++ as ;
     BaseArm a = a ;
@@ -88,6 +98,7 @@ concrete GraceTypedEng of GraceTyped = {
     LActors as = "Term" ++ "actors" ++ ":" ++ as ;
     ActrOf n = n ;
     ActrAlso n m = n ++ "(" ++ "also" ++ ":" ++ m ++ ")" ;
+    ActrAlsoMany n m ms = n ++ "(" ++ "also" ++ ":" ++ m ++ "," ++ ms ++ ")" ;
     BaseActr a = a ;
     ConsActr a as = a ++ ";" ++ as ;
     LRecords n g fs = "Term" ++ "records" ++ ":" ++ n ++ "—" ++ g ++ "," ++ "carrying" ++ fs ;
@@ -95,10 +106,82 @@ concrete GraceTypedEng of GraceTyped = {
     BaseFldE a b = a ++ "and" ++ b ;
     ConsFldE a as = a ++ "," ++ as ;
     LVerbs ns = "Term" ++ "record" ++ "verbs" ++ ":" ++ ns ;
-    LValueSets n rs = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ "—" ++ rs ;
-    LValueSetsNote n rs g = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ "—" ++ rs ++ ";" ++ g ;
+    LValueSets n rs = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "—" ; "=" } ++ rs ;
+    LValueSetsNote n rs g = "Term" ++ "value" ++ "sets" ++ ":" ++ n ++ variants { "—" ; "=" } ++ rs ++ ";" ++ g ;
     LBounds n g = "Term" ++ "bounds" ++ ":" ++ n ++ "(" ++ g ++ ")" ;
     LCited ns src = "Term" ++ "cited" ++ ":" ++ ns ++ ":" ++ src ;
+
+    -- ---------------------------------------------------------------- several parts on one line
+    FtHolder = "holder" ; FtSpan = "span" ; FtKeep = "keep" ; FtTamper = "tamper" ; FtSubject = "subject" ; FtScope = "scope" ;
+    FyTakes = "takes" ; FyCarries = "carries" ;
+    FlWrites = "writes" ; FlRecords = "records" ; FlAnswering = "answering" ; FlPlaces = "places" ; FlControls = "controls" ;
+    FoOnEnd = "on" ++ "end" ; FoRuns = "runs" ; FoAfter = "after" ;
+    FwCase = "case" ; FwRow = "row" ; FwReach = "reach" ; FwStream = "stream" ; FwOrder = "order" ;
+    ClTyped f n = f ++ n ;
+    ClTypedList f ns = f ++ ns ;
+    ClList f ns = f ++ ns ;
+    ClOneAction f n = f ++ n ;
+    ClWords f n = f ++ n ;
+    NaOf n = n ;
+    NaSn ss = ss ;
+    BaseNa a = a ;
+    ConsNa a as = a ++ "," ++ as ;
+    ClArms as = "arms" ++ as ;
+    ArCall a as = a ++ ":" ++ as ;
+    BaseArC c = c ;
+    ConsArC c cs = c ++ "/" ++ cs ;
+    ClArmsPer cs = "arms" ++ cs ;
+
+    GiWord w = w ; GiComma = "," ; GiSemi = ";" ; GiColon = ":" ; GiDash = "—" ;
+    BaseGi g = g ; ConsGi g gs = g ++ gs ;
+    GpWord w = w ; GpComma = "," ; GpGroup gs = "(" ++ gs ++ ")" ;
+    BaseGp g = g ; ConsGp g gs = g ++ gs ;
+    GdWord w = w ; GdComma = "," ; GdDash = "—" ;
+    BaseGd g = g ; ConsGd g gs = g ++ gs ;
+    MbOne w = w ;
+    MbMany w ws = w ++ ws ;
+    MbSn ss = ss ;
+    BaseMb m = m ;
+    ConsMb m ms = m ++ "|" ++ ms ;
+    PsOf n ms = n ++ variants { "—" ; "=" } ++ ms ;
+    PsNoted n ms gs = n ++ variants { "—" ; "=" } ++ ms ++ "—" ++ gs ;
+    PwOf gs = gs ;
+    PpS p = p ;
+    PpW p = p ;
+    QpSemi p = ";" ++ p ;
+    QpDot p = "." ++ p ;
+    QsSemi p = ";" ++ p ;
+    QsDot p = "." ++ p ;
+    BaseQp a b = a ++ b ;
+    ConsQp a as = a ++ as ;
+    LSets2 a b = "Term" ++ "value" ++ "sets" ++ ":" ++ a ++ b ;
+    LSetsW2 a b = "Term" ++ "value" ++ "sets" ++ ":" ++ a ++ b ;
+    LSetsN a bs = "Term" ++ "value" ++ "sets" ++ ":" ++ a ++ bs ;
+    LSetsW1 a = "Term" ++ "value" ++ "sets" ++ ":" ++ a ;
+    BdBare n = n ;
+    BdNote n gs = n ++ "(" ++ gs ++ ")" ;
+    BqSemi b = ";" ++ b ;
+    BqComma b = "," ++ b ;
+    BaseBq b = b ; ConsBq b bs = b ++ bs ;
+    LBounds1 n = "Term" ++ "bounds" ++ ":" ++ n ;
+    LBoundsN b bs = "Term" ++ "bounds" ++ ":" ++ b ++ bs ;
+    NcOf n = n ;
+    NcSn ss = ss ;
+    BaseNc n = n ; ConsNc n ns = n ++ "," ++ ns ;
+    CiNames ns o = ns ++ ":" ++ o ;
+    CiWords gs = gs ;
+    BaseCi a b = a ++ "." ++ b ;
+    ConsCi a as = a ++ "." ++ as ;
+    LCitedMany cs = "Term" ++ "cited" ++ ":" ++ cs ;
+    LCitedW1 gs = "Term" ++ "cited" ++ ":" ++ gs ;
+    LRecordsNone n = "Term" ++ "records" ++ ":" ++ n ;
+    EWirePinned = "Wire" ++ ":" ++ "pinned" ;
+    EParamOf n = "Parameter" ++ "of" ++ ":" ++ n ;
+    NjOf n = n ;
+    BaseNj a b = a ++ "AND" ++ b ;
+    ConsNj a as = a ++ "," ++ as ;
+    EParamOfMany ns = "Parameter" ++ "of" ++ ":" ++ ns ;
+    EMemberOfMany ns = "Member" ++ "of" ++ ":" ++ ns ;
 
     -- ---------------------------------------------------------------- the rule, in four places
     PRun x = x ;

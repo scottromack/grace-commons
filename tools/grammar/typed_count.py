@@ -144,6 +144,7 @@ def count(page: Path) -> dict:
             "own": split["own"], "decl": split["declaration"],
             "lines": len(lines["rows"]), "l_one": lc["one"], "l_none": lc["none"], "l_two": lc["two"],
             "l_unprinted": lc["unprinted"], "sig_ok": sig_ok, "sig_all": sig_all,
+            "older": lines.get("older spelling", 0), "paragraph": lines.get("paragraph ahead of Kind", 0),
             "none_rows": [{"label": r["label"], "shape": shape(next(p["sentence"] for p in r["parts"] if p["verdict"] == "failed")),
                            "why": own_or_declaration(r, failed_lines)} for r in none_rows],
             "failed_lines": [{"form": r["form"], "entry": r.get("entry"), "at": re.sub(r"^.*failed at token \d+: ", "", r.get("error") or "no tree").strip('"')}
@@ -163,12 +164,14 @@ def table(results: list[dict]) -> list[str]:
         out.append(f"| {r['atom']} | {r['rules']} | {r['one'] + r['unprinted']} | {r['none']} | {r['two']} | {r['own']} | {r['decl']} "
                    f"| {r['lines']} | {r['l_one'] + r['l_unprinted']} | {r['l_none']} | {r['l_two']} | {r['sig_ok']} of {r['sig_all']} |")
         for k in ("rules", "one", "unprinted", "none", "two", "own", "decl", "lines", "l_one", "l_unprinted", "l_none", "l_two",
-                  "sig_ok", "sig_all"):
+                  "sig_ok", "sig_all", "older", "paragraph"):
             tot[k] += r[k]
         tot["atoms"] += 1
     out.append(f"| **{tot['atoms']} atoms counted** | {tot['rules']} | {tot['one'] + tot['unprinted']} | {tot['none']} | {tot['two']} "
                f"| {tot['own']} | {tot['decl']} | {tot['lines']} | {tot['l_one'] + tot['l_unprinted']} | {tot['l_none']} | {tot['l_two']} "
                f"| {tot['sig_ok']} of {tot['sig_all']} |")
+    out += ["", f"Read as an older spelling of a form (the same tree, counted apart): {tot['older']} lines or entries. "
+                f"Entries whose `Kind:` line follows a paragraph, passed over and not read: {tot['paragraph']}."]
     return out
 
 
