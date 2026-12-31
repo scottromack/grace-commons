@@ -803,3 +803,30 @@ Proof.
     + simpl. unfold hydra.core.lib.lists.concat2. rewrite app_nil_r. apply condLits_srcs.
     + intros Hh s Hs. exact (condHolds_srcs cx _ Hh s Hs).
 Qed.
+
+(* ================================================================================================ the statement *)
+(* The store it is said of: every stored record of a kind has a look-up for each field a rule of the spec says EVERY record of that kind carries. *)
+Definition Stores (sp : Spec) (st : list Stored) : Prop :=
+  forall s f, In s st ->
+    (exists x, In (Rule_PChk (Chk_BCarry x)) (spec_rules sp) /\ bCarryArgs_r x = stored_rec s /\ exists y, In (FaE_FaOf y) (bCarryArgs_fae x) /\ faOfArgs_fld y = f) ->
+    exists v, cellOf s f = Some v.
+
+Lemma read_call_store : forall sp h st c cx, read_call sp h st c = Some cx -> ctx_store cx = st.
+Proof.
+  intros sp h st c cx H. unfold read_call in H. destruct (List.find _ _) as [a|]; [|discriminate]. inversion H. reflexivity.
+Qed.
+
+(* a call that names an action of a spec the check passes, on a store that carries what the spec's rules say, is refused or answered *)
+Theorem answered_or_refused : forall sp, check sp = [] -> forall h st c cx, read_call sp h st c = Some cx -> Stores sp st ->
+  (exists w, run_cx cx = Outcome_Refused w) \/ (exists ans, run_cx cx = Outcome_Answered (Build_Answered ans (writesOf cx))).
+Proof.
+  intros sp Hc h st c cx Hr Hs. unfold run_cx. destruct (refusalOf cx) as [w|] eqn:Ef; [left; exists w; reflexivity|]. right.
+  destruct (wf_of_check sp Hc h st c cx Hr) as [_ [Hw [_ Hcov]]].
+  assert (Hcar : Carrying cx).
+  { intros s f Hin Hcf. destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]]. rewrite (read_call_store sp h st c cx Hr) in Hin. apply (Hs s f Hin).
+    destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. exists x. auto. }
+  destruct (answered_of_readable cx Hw Hcov Hcar (gives_carry_of_check sp h st c cx Hc Hr) (gives_text_of_check sp h st c cx Hc Hr Ef) (incount_of sp h st c cx Hr)
+              (readable_of_check sp h st c cx Hc Hr) Ef) as [ans Ha].
+  rewrite Ha. exists ans. reflexivity.
+Qed.
+Print Assumptions answered_or_refused.
