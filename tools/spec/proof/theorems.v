@@ -2,7 +2,7 @@
    rule form means, the two theorems, and List checked, in Rocq`, step 5). DRAFT: the refuses line first. *)
 From Stdlib Require Import micromega.Lia.
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp meaning reading.
+Require Import grace.spec_tree grace.spec_interp meaning reading answers writes.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ the call as the interpreter runs it *)
@@ -181,6 +181,90 @@ Proof.
   rewrite forallb_forall in H; specialize (H j H2); rewrite H1 in H; discriminate.
 Qed.
 
-Print Assumptions refused_agree.
-Print Assumptions unrefused_agree.
-Print Assumptions refusal_line_kept.
+
+(* ================================================================================================ the two theorems *)
+(* What a spec the check passes gives, of one call, that the theorems lean on (each a point of the check; the Prop for each, and where it
+   comes from, is beside its definition):
+   - the refusals a rule gives stand on its action's refuses line (point refusal-no-rule);
+   - writes.v's WfWrites (identify-twice, host-gives-nonkey, two-writes-one-field, replace-key, give-and-name, takeout-and-replace,
+     nowrite-over-effect);
+   - answers.v's WfAnswers (answer-twice, answer-uncovered). *)
+Definition WfRefusals (cx : Ctx) : Prop :=
+  forall x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true ->
+            exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x.
+Definition WfCall (cx : Ctx) : Prop := WfRefusals cx /\ WfWrites cx /\ WfAnswers cx.
+Definition WfSpec (sp : Spec) : Prop := forall h st c cx, read_call sp h st c = Some cx -> WfCall cx.
+
+Lemma Hpay_of : forall cx, WfWrites cx -> Hpay cx.
+Proof. intros cx Wf pay. exact (says_interface cx pay Wf). Qed.
+
+Lemma run_cx_none : forall cx, refusalOf cx = None -> run_cx cx = oI cx.
+Proof. intros cx H. unfold run_cx, oI. rewrite H. reflexivity. Qed.
+
+Ltac unread := unfold keeps_rule, keeps_give, keeps_replace, keeps_takeout, keeps_nowrite; simpl; rewrite ?andb_false_r; reflexivity.
+(* a rule that is not a refusal says nothing of a refused call *)
+Lemma keeps_vac : forall cx ru w, (match ru with Rule_PRun (Run_RRefuse _) => False | _ => True end) -> keeps_rule cx ru (Outcome_Refused w) = true.
+Proof.
+  intros cx ru w H. destruct ru as [u|c|c|c]; try reflexivity. destruct u; try (exfalso; exact H);
+  unfold keeps_rule, keeps_answer, keeps_give, keeps_replace, keeps_takeout, keeps_nowrite; simpl; rewrite ?andb_false_r; reflexivity.
+Qed.
+
+Lemma rule_kept : forall cx, WfCall cx -> forall ru, In ru (ctx_rules cx) -> keeps_rule cx ru (run_cx cx) = true.
+Proof.
+  intros cx [Wr [Ww Wa]] ru Hin. destruct ru as [u|c|c|c]; try reflexivity.
+  destruct u as [x|x|x|x|x|x|x|a|x].
+  - (* refuse *) apply refuse_kept; [exact Hin|]. intros Ha. exact (Wr x Hin Ha).
+  - (* answer *) destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). apply (answers_kept cx (Hpay_of cx Ww) Wa); [exact Hin|reflexivity].
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). apply (answers_kept cx (Hpay_of cx Ww) Wa); [exact Hin|reflexivity].
+  - (* give *) destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
+      apply give_kept; assumption.
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
+      apply replace_kept; assumption.
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
+      apply replace_if_kept; assumption.
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
+      apply takeout_kept; assumption.
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
+      apply nowrite_kept; assumption.
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; apply keeps_vac; exact I.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
+      apply nowrite_if_kept; assumption.
+Qed.
+
+Lemma lines_kept : forall cx, WfCall cx -> keeps_lines cx (run_cx cx) = true.
+Proof.
+  intros cx [Wr [Ww Wa]]. unfold keeps_lines. apply andb_true_intro. split; [apply andb_true_intro; split|].
+  - apply refusal_line_kept.
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; reflexivity.
+    + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|unread].
+      apply writes_named_kept; assumption.
+  - destruct (refusalOf cx) as [w|] eqn:Ef.
+    + unfold run_cx; rewrite Ef; reflexivity.
+    + rewrite (run_cx_none cx Ef). apply (answers_only_kept cx (Hpay_of cx Ww) Wa).
+Qed.
+
+(* THE FIRST THEOREM: for a spec the check passes, the interpreter keeps every run rule, on every host, every snapshot and every call. *)
+Theorem interpreter_keeps_every_rule : forall sp, WfSpec sp -> keeps_every_rule sp (fun h st c => interpret sp h c st).
+Proof.
+  intros sp Wf h st c. unfold kept. destruct (read_call sp h st c) as [cx|] eqn:Er.
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W.
+    apply andb_true_intro. split; [apply forallb_forall; intros ru Hin; apply (rule_kept cx W ru Hin)|apply lines_kept, W].
+  - rewrite (interpret_none sp h c st Er). reflexivity.
+Qed.
+Print Assumptions interpreter_keeps_every_rule.

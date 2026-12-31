@@ -927,7 +927,7 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the second theorem's half for writes *)
-Lemma writes_complete : forall cx o, WfWrites cx -> admitted o = true -> keeps_writes_named cx o = true -> same_writes cx (writes_of o) (writesOf cx) = true.
+Lemma writes_complete : forall cx o, WfWrites cx -> answered o = true -> keeps_writes_named cx o = true -> same_writes cx (writes_of o) (writesOf cx) = true.
 Proof.
   intros cx o Wf Ha Hk. unfold keeps_writes_named in Hk. rewrite Ha in Hk. eapply same_writes_trans; [exact Hk|]. apply same_writes_sym, writes_named, Wf.
 Qed.

@@ -33,6 +33,9 @@ Definition read_call (sp : Spec) (h : Host) (st : list Stored) (c : Call) : opti
   end.
 
 Definition admitted (o : Outcome) : bool := match o with Outcome_Refused _ => false | _ => true end.
+(* an admitted call that has an outcome: a call whose answer cannot be read (its arm reads a field the record lacks) has none, and what it wrote is
+   no outcome's, so a form about the writes of a call says nothing of it *)
+Definition answered (o : Outcome) : bool := match o with Outcome_Answered _ => true | _ => false end.
 Definition writes_of (o : Outcome) : list Write := match o with Outcome_Answered a => answered_writes a | _ => [] end.
 Definition is_unreadable (o : Outcome) : bool := match o with Outcome_Unreadable _ => true | _ => false end.
 
@@ -163,11 +166,11 @@ Definition has_opt_write (cx : Ctx) (o : Outcome) (w : option Write) : bool := m
 
 (* MUST give the new record a value (Operation; Identity 2: the host allocates the key): the put of the new record is among the writes. *)
 Definition keeps_give (cx : Ctx) (x : RGiveArgs) (o : Outcome) : bool :=
-  if on_action cx (rGiveArgs_a x) && admitted o then has_write cx o (put_of_give cx x) else true.
+  if on_action cx (rGiveArgs_a x) && answered o then has_write cx o (put_of_give cx x) else true.
 (* MUST replace a field with a value [IF ...]: the record, as the call found it, is among the writes put with this field changed.
    (The record is put once with every field its rules replace: no other field changes, which Read 8 says below.) *)
 Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : bool) (o : Outcome) : bool :=
-  if on_action cx a && c && admitted o then
+  if on_action cx a && c && answered o then
     match operandText (operandOf cx v), addressed cx r with
     | Some t, Some _ => existsb (fun w => match w with
                                           | Write_Put s => String.eqb (stored_rec s) r && opt_eqb String.eqb (cellOf s f) (Some t)
@@ -178,10 +181,10 @@ Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : b
   else true.
 (* MUST take out the record: the record the call names is among the writes taken out. *)
 Definition keeps_takeout (cx : Ctx) (x : RTakeOutArgs) (o : Outcome) : bool :=
-  if on_action cx (rTakeOutArgs_a x) && admitted o then has_opt_write cx o (remove_of cx (rTakeOutArgs_rec x)) else true.
+  if on_action cx (rTakeOutArgs_a x) && answered o then has_opt_write cx o (remove_of cx (rTakeOutArgs_rec x)) else true.
 (* MUST NOT write [IF ...]: an admitted call writes nothing. *)
 Definition keeps_nowrite (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool :=
-  if on_action cx a && c && admitted o then match writes_of o with [] => true | _ => false end else true.
+  if on_action cx a && c && answered o then match writes_of o with [] => true | _ => false end else true.
 
 (* The writes the rules of the action name, all of them (Read 8: an admitted call writes only what a rule of its action names). *)
 Definition named_writes (cx : Ctx) : list Write :=
@@ -193,7 +196,7 @@ Definition named_writes (cx : Ctx) : list Write :=
                            | _ => []
                            end) (ctx_rules cx).
 Definition keeps_writes_named (cx : Ctx) (o : Outcome) : bool :=
-  if admitted o then same_writes cx (writes_of o) (named_writes cx) else true.
+  if answered o then same_writes cx (writes_of o) (named_writes cx) else true.
 
 (* ------------------------------------------------------------------------------------------------ the answer (Closed vocabulary 37) *)
 (* The arm of the action an answer rule names: the k-th arm is `pay_<action>_<k>`. *)
