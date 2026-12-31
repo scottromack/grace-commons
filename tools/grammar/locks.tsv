@@ -22,7 +22,7 @@ duplicate-prevention	40	0			15
 durable-intent	317	38			42
 erasable-content	45	0			7
 escalation	89	21			35
-event-log	100	0	0	0	27
+event-log	95	0	0	0	27
 event-type	59	1			6
 favorite	59	0	0	0	8
 gift-card	75	4			18

@@ -100,14 +100,6 @@ Term event field: event id | stream | sequence number | recording instant | data
 
 Term landed: an event a successful [Append] wrote.
 
-Term log name: the name a deployment supplies to tell one log instance from another, two names compared code point for code point (Execution Contract Input 5) — a [Log Name].
-
-#### Log Name
-
-Kind:       Field
-Field of:   Event Log
-Projection: name
-
 ```
 Identity 10: A composing pattern MUST own how many log instances a deployment runs.
 ```
@@ -125,7 +117,7 @@ Projection: next_sequence_number
 ```
 State 1: The log MUST hold the events of EVERY stream, those of one stream in EXACTLY ONE total order, the stream's order.
 State 2: EVERY event MUST carry event id, stream, sequence number, recording instant and data.
-State 3: The log MUST carry log name.
+Deleted: State 3. Execution Contract Database 7 owns it: each log instance has a database instance of its own, and that tells one from another.
 State 4: The log MUST carry the next sequence number of EVERY stream a landed event carries.
 State 5: The log MUST begin the next sequence number of EVERY stream at one.
 State 6: [Append] MUST replace the next sequence number of the supplied stream with the following sequence number.
@@ -347,10 +339,10 @@ Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns 
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 4, Execution Contract Read 6 and Execution Contract Query 1 through 4.
 Capability requirement 3: The deployment MUST supply EVERY event id PER Execution Contract Logic confinement 16.
 Capability requirement 4: The deployment MAY declare the max payload size PER Execution Contract Input 2.
-Capability requirement 5: The deployment MUST supply the log name of EVERY log instance the deployment runs PER Execution Contract Logic confinement 15 and Execution Contract Logic confinement 17.
+Deleted: Capability requirement 5. Execution Contract Database 7 owns it.
 Capability requirement 6: The deployment MUST begin a fresh log instance at the first start for EVERY log instance a composing pattern owns PER Identity 10 and Execution Contract Logic confinement 17.
-Capability requirement 7: The deployment MUST NOT supply one log name for two log instances.
-Capability requirement 8: The deployment MUST NOT change the log name of a log instance after the instance's first start.
+Deleted: Capability requirement 7. Execution Contract Database 7 owns it.
+Deleted: Capability requirement 8. Execution Contract Database 7 owns it.
 ```
 
 Term max payload size: the per-instance bound on the number of bytes the composing pattern supplies as data, counted PER Execution Contract Input 2, a whole number no less than 0, which a deployment declares only above 0 (Execution Contract Input 9); 65,536 bytes where a deployment declares none.
@@ -459,8 +451,8 @@ Check 3.7: An auditor MUST find [Read] answering invalid-stream for a malformed 
 Check 3.8: An auditor MUST find [Read Event] answering the landed event of the supplied stream that carries the event id the call carries, none where no landed event of the supplied stream carries the event id the call carries, and no change to the log (Operation 28, Operation 29, Operation 30).
 Check 4.1: An auditor MUST find EVERY event carrying event id, stream, sequence number, recording instant AND data (State 2).
 Check 4.2: An auditor MUST find the first landed event of EVERY stream carrying sequence number one (State 5).
-Check 4.3: An auditor MUST find the log carrying log name (State 3).
-Check 4.4: An auditor MUST find the log name of the log unchanged across EVERY committed version of the log (Capability requirement 8; Execution Contract Generation acceptance 1).
+Deleted: Check 4.3. Execution Contract Database 7 owns it.
+Deleted: Check 4.4. Execution Contract Database 7 owns it.
 Check 5.2: An auditor MUST NOT read a falling recording instant as an order finding (Invariant 7.2).
 ```
 
@@ -474,7 +466,7 @@ Term committed version: a record as it stood at the commit that wrote it.
 External check 4: An auditor needing the log confirmed free of tampering MUST compose Tamper Evidence (Non-goal 4).
 External check 5: An auditor needing an event's writer confirmed MUST compose Actor Identity (Non-goal 6).
 External check 6: An auditor needing the max payload size confirmed MUST read the max payload size the instance holds PER Execution Contract Input 2 (Operation 5, Capability requirement 4).
-External check 7: An auditor needing the log names confirmed distinct MUST read the log name each log instance the deployment runs holds PER Execution Contract Logic confinement 17 (Capability requirement 7).
+Deleted: External check 7. Execution Contract Database 7 owns it.
 ```
 
 ### Vocabulary
@@ -483,7 +475,7 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the log (also: a log instance, a fresh log instance); the host; the app; the transition; a composing pattern (also: a pattern, a writer); a business caller; a caller; an implementation; the deployment; the database; an event; a read; an append; an auditor.
 
-Term records: event — one recorded fact, carrying event id, stream, sequence number, recording instant and data; the log carries log name and the next sequence number of each stream.
+Term records: event — one recorded fact, carrying event id, stream, sequence number, recording instant and data; the log carries the next sequence number of each stream.
 
 Term record verbs: derive, identify, allocate, supply, reuse, reassign, compare, order, own, hold, carry, begin, raise, offer, write, stamp, answer, accept, refuse, read, remain, remove, change, share, stand, fall, land, prune, detect, record, index, collapse, push, append, compose, cite, renumber, add, erase, match, find, declare, give, replace, leave.
 
@@ -495,7 +487,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); landed (declared once, at `Term landed`; cited here by GRACE-lang Closed vocabulary 15).
 
-Term terms: seam, now, transition, business caller, event, stream, supplied stream, sequence number, recording instant, data, log name, next sequence number, landed, event field, query, max payload size, committed version.
+Term terms: seam, now, transition, business caller, event, stream, supplied stream, sequence number, recording instant, data, next sequence number, landed, event field, query, max payload size, committed version.
 
 Term cited: malformed, omitted, event id: Shared vocabulary.
 
@@ -513,7 +505,6 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 [Sequence Number]: #sequence-number
 [Recording Instant]: #recording-instant
 [Data]: #data
-[Log Name]: #log-name
 [Next Sequence Number]: #next-sequence-number
 [Query]: #query
 [Stream]: #stream
@@ -538,7 +529,7 @@ formal: pending — the rewrite changed the pattern's rules on 2026-12-25 (Capab
 last gate: 2026-12-30 — Final Critique 31, a delta round, frozen at c18effc1 — foundational count 1, not clean
 foundational: 2026-12-30 — Final Critique 31 — the log name was a field the log carries (State 3, Check 4.3) and a name the deployment supplies and may change at a restart (Capability requirement 5, Execution Contract Logic confinement 17), and no rule said which name the log carries once the setting changed, so one build kept the name it first carried and another carried the name the setting then held and Check 4.3 and External check 7 named different logs (State 3, Check 4.3, Capability requirement 5, Capability requirement 7, External check 7)
 
-retired labels: 35
+retired labels: 42
 open: none
 ```
 

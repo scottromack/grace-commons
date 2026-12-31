@@ -106,7 +106,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock lock key; key invocation id; journal closing record.
 
-**[Event Log](./atoms/event-log.idd)** *(also known as an audit log, an activity log, an event stream, an append-only journal)* (592 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
+**[Event Log](./atoms/event-log.idd)** *(also known as an audit log, an activity log, an event stream, an append-only journal)* (583 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
 - Mints event id. Offers journal; key event id; follow-up Append.
 

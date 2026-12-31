@@ -9,7 +9,7 @@ header says; one twin at a time, never in the proof folder.
 
 A twin whose fault the printed code cannot carry is listed with no edits and why: its fault lies in what the code
 takes as given (the host's query match, the store across a restart, the allocator) or in a record the lowering does
-not print (the log name), or it adds a surface the page has no action for. Each of those is planted in the generated
+not print, or it adds a surface the page has no action for. Each of those is planted in the generated
 time model instead, where it can be (tools/grace/alloy_time.py --plant; run-alloy-time.sh).
 
     python3 plants.py list
@@ -60,11 +60,6 @@ PLANTS: dict[str, tuple[str, str, list | str]] = {
           "(grace.event_log.Build_Event) ((fun r_ => (read_suppliedStream) (r_)) (reads)) "
           "((((match_) (streamRow)) ((1)%Z)) (fun (row : grace.event_log.EventLogStream) => "
           "(fun r_ => (eventLogStream_nextSequenceNumber) (r_)) (row))) (\"\"%string)", 1)]),
-    "name-dropped": (
-        "[Append] leaves a version without the log name it found (State 3)",
-        "not planted: the printed code carries no log name (the lowering gives the log only its streams' next "
-        "sequence numbers, EventLogStream; State 3 is a contract the one-call printer does not lower)",
-        []),
     "next-dropped": (
         "[Append] leaves a version without a next sequence number (State 4, State 6)",
         "Append writes no row for the supplied stream",
