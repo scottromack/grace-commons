@@ -84,7 +84,7 @@ Kind:       Field
 Field of:   Invitation
 Projection: invitation_id
 
-Term property: inviter reference | invitee reference | context | offered scope | initiation instant | expiry instant — what an invitation carries from initiation that is not the invitation's identity, invitation id or status.
+Term property: what an invitation carries from initiation that is not the invitation's identity, invitation id or status.
 
 Term reference: invitation token, inviter reference, invitee reference, accepting identity reference OR revoked by reference — every opaque reference a call of this atom carries; the invitation id a [Revoke] or [Read] call carries is Shared vocabulary's, not an opaque reference (Term cited).
 
@@ -138,9 +138,7 @@ Kind:       Field
 Field of:   Invitation
 Projection: expires_at
 
-Term status: pending | accepted | declined | revoked — the value an invitation stores, its [Status].
-
-Term stored terminal: accepted | declined | revoked.
+Term status: the value an invitation stores, its [Status].
 
 #### Status
 
@@ -224,7 +222,7 @@ Term revoked by reference: the opaque reference naming who withdrew the invitati
 
 Term revocation reason: the reason given for the withdrawal — a [Revocation Reason].
 
-Term resolution field: accepting identity reference | acceptance instant | declination instant | revocation instant | revoked by reference | revocation reason — every field that records how an invitation was resolved.
+Term resolution field: every field that records how an invitation was resolved.
 
 Term resolution instant: acceptance instant | declination instant | revocation instant.
 
@@ -245,7 +243,7 @@ Member of: the effective status
 Role:      Outcome
 Projection: expired
 
-Term window reading: live | lapsed — how a pending invitation's window reads against now.
+Term window reading: how a pending invitation's window reads against now.
 
 Term live: the window reading of a pending invitation where now PRECEDES the invitation's expiry instant.
 
@@ -853,11 +851,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment; the database; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; an investigator; a reader; an invitation; a pending invitation; an accepted invitation; a declined invitation; a revoked invitation; a lapsed invitation; an action; a resolving write; a refused action; an answer; a token holder; an opaque reference; a string input; a filter.
 
-Term records: invitation — one invitation issued by one inviter to join one list, carrying invitation id, token digest, inviter reference (an actor id), context (a list id), offered scope (an action scope), initiation instant, expiry instant, a status and, where supplied or set, invitee reference, accepting identity reference (an actor id), acceptance instant, declination instant, revoked by reference, revocation reason and revocation instant.
+Term records: invitation — one invitation issued by one inviter to join one list.
 
 Term record verbs: identify, allocate, give, assign, generate, change, share, reuse, carry, stand, read, answer, record, leave, admit, offer, hold, refuse, write, find, resolve, name, compare, normalize, confirm, match, route, append, register, create, pass, attest, cover, call, fall, precede, sample, consume, supply, deliver, declare, compose, remove, bind, decide, define, bound, reach, accept, trim, case-fold, compute, reproduce, reconstruct, draw, verify, sequence, issue, detect, guarantee, take, store.
 
-Term value sets: status = pending | accepted | declined | revoked. effective status = pending | accepted | declined | revoked | expired. stored terminal = accepted | declined | revoked. window reading = live | lapsed. property = inviter reference | invitee reference | context | offered scope | initiation instant | expiry instant. resolution field = accepting identity reference | acceptance instant | declination instant | revocation instant | revoked by reference | revocation reason. action rejection = invalid-request | storage-failure. resolving-write rejection = not-known | already-resolved | expired.
+Term value sets: status = pending | accepted | declined | revoked; effective status = pending | accepted | declined | revoked | expired; stored terminal = accepted | declined | revoked; window reading = live | lapsed; property = inviter reference | invitee reference | context | offered scope | initiation instant | expiry instant; resolution field = accepting identity reference | acceptance instant | declination instant | revocation instant | revoked by reference | revocation reason; action rejection = invalid-request | storage-failure; resolving-write rejection = not-known | already-resolved | expired.
 
 Term bounds: lifespan bounds, default lifespan, expiry bound, string cap.
 

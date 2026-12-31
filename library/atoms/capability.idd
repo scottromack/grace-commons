@@ -38,7 +38,7 @@ Deleted: Identity 15. Execution Contract Logic confinement 14 owns it, with Exec
 Identity 16: Two capabilities MUST NOT share a capability id.
 ```
 
-Term capability: one bearer-token authorization with a redemption envelope — the record this atom holds.
+Term capability: one bearer-token authorization with a redemption envelope — a [Capability]; the record this atom holds.
 
 Term allocator reference: the opaque reference naming the actor that created the capability — an [Allocator Reference].
 
@@ -60,9 +60,9 @@ State 16: EVERY capability MUST carry a capability id.
 State 17: The atom MUST NOT store the capability token.
 ```
 
-Term revocation field: revocation instant | revoked by reference | revocation reason — what [Revoke] and [Revoke Capabilities For Scope] write and nothing else does.
+Term revocation field: what [Revoke] and [Revoke Capabilities For Scope] write and nothing else does.
 
-Term status: allocated | redeemed | revoked — redeemable, exhausted, or cancelled — a [Status]; expired is not a value of it.
+Term status: redeemable, exhausted, or cancelled — a [Status]; expired is not a value of it.
 
 #### Expiry
 
@@ -76,6 +76,11 @@ Expiry 7: [Read] MUST surface a lapse as the effective status.
 ```
 
 Term capability id: the opaque value the host allocates at the seam for each [Allocate] call, naming one capability and no other — a [Capability Id]; the key the atom offers, and never the authority to act (Bonds Key 19).
+
+#### Capability
+
+Kind: Type
+Projection: capability
 
 #### Capability Id
 
@@ -161,6 +166,12 @@ Kind:       Field
 Field of:   Capability
 Projection: effective_status
 
+#### Capability Token Digest
+
+Kind:       Field
+Field of:   Capability
+Projection: capability_token_digest
+
 #### Allocated
 
 Kind:      Member
@@ -207,7 +218,7 @@ Term capability token: the opaque value naming one capability — a [Capability 
 
 Term token material: the random value the deployment draws from a cryptographically secure random source (Execution Contract Standard 2) and supplies at the seam for one [Allocate] call; the atom answers that value, unchanged, as the capability token; a value whose digest another retained capability carries is refused by the database's write (Invariant 12.2), so [Allocate] answers storage-failure and writes none (Identity 6, Identity 17, Execution Contract Read 4).
 
-Term token digest: the digest of a capability token, computed at the seam (Execution Contract Logic confinement 8); the record carries it in place of the token and every rule that keys or compares by the capability token reads it, so no stored field and no answer of a read is the live bearer credential (Execution Contract Logic confinement 21).
+Term token digest: the digest of a capability token, computed at the seam (Execution Contract Logic confinement 8); the record carries it in place of the token and every rule that keys or compares by the capability token reads it, so no stored field and no answer of a read is the live bearer credential (Execution Contract Logic confinement 21) — a [Capability Token Digest].
 
 ## What people do
 
@@ -954,13 +965,13 @@ External check 7: An auditor needing whether a [Redeem] that lowered remaining r
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern); a business caller; a caller; a guard; a bearer; a redeemer; an allocator; an auditor; the database; a capability; a status; a lapse; a liveness query; a write; an action; a string input; an opaque reference; the capability count; the token material.
 
-Term records: capability — one bearer-token authorization, carrying capability id, capability token digest, allocator reference, scope, max redemptions, remaining redemptions, allocation instant, status, an expiry instant unless its allocation asked for no expiry, and, once terminal, redemption instant or revocation instant with revoked by reference and revocation reason.
+Term records: capability — one bearer-token authorization.
 
 Term record verbs: identify, serve, offer, supply, assign, store, check, compare, allocate, reuse, change, carry, share, draw, refuse, interpret, confirm, apply, accept, record, stand, answer, stamp, recompute, set, lower, rise, fall, reach, leave, derive, surface, write, fire, schedule, read, rest, remove, evaluate, hold, merge, admit, infer, reduce, range, find, reproduce, own, gate, bind, narrow, deliver, protect, notify, purge, forbid, distinguish, guarantee, seal, compose, trim, normalize, case-fold, exceed, reconcile, attest, declare, call, configure, name, match, retain, wire, take, start.
 
-Term value sets: status = allocated | redeemed | revoked. revocation field = revocation instant | revoked by reference | revocation reason. redemption failure is declared above and cited here (GRACE-lang Closed vocabulary 15). action outcome = not-known. Revoke rejection = already-terminal. action rejection = invalid-request | storage-failure. derived effective status = allocated | redeemed | revoked | expired.
+Term value sets: status = allocated | redeemed | revoked; revocation field = revocation instant | revoked by reference | revocation reason; action outcome = not-known. Revoke rejection = already-terminal; action rejection = invalid-request | storage-failure; derived effective status = allocated | redeemed | revoked | expired.
 
-Term bounds: default capability lifespan (the validity duration [Allocate] applies where the call supplies none, 24 hours unless the deployment configures another); single-use default (the max redemptions [Allocate] applies where the call supplies none); zero duration (the floor a supplied lifespan and the default capability lifespan must each exceed); zero (the floor a max redemptions must exceed); whole count (the whole numbers a supplied max redemptions is drawn from); window length (the whole numbers of seconds a supplied lifespan and the default capability lifespan carry); token entropy (the floor the token material is drawn from); maximum length (the cap per string input, 1,024 code points where a deployment declares none).
+Term bounds: default capability lifespan, single-use default, zero duration, zero, whole count, window length, token entropy, maximum length.
 
 Term cadences: empty.
 
@@ -994,6 +1005,7 @@ Term cited: malformed: Shared vocabulary.
 [Revoked By Reference]: #revoked-by-reference
 [Revocation Reason]: #revocation-reason
 [Effective Status]: #effective-status
+[Capability Token Digest]: #capability-token-digest
 [Lifespan]: #lifespan
 [Reason]: #reason
 [Now]: #now
@@ -1006,6 +1018,7 @@ Term cited: malformed: Shared vocabulary.
 [Already Terminal]: #already-terminal
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
+[Capability]: #capability
 
 ## Status
 

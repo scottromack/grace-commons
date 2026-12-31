@@ -651,7 +651,7 @@ class Printer:
                 # resolver names `held` of credential check in Operation 32, a member both value sets carry (unit
                 # `proof: generated checks for Actor Identity`)
                 mem = rd.get("member", "")
-                if mem not in LA.Lowering.value_set(self.lx.terms[t]):
+                if mem not in LA.Lowering.value_set(self.lx.listed(t)):
                     raise Unstated(f"{mem!r} is no member of Term {t}")
                 ctor = self.pr.need(f"{self.seam}.{camel(t)}_{camel(mem)}")
                 v = f"{self.pr.need(f'{self.seam}.read_{lower_camel(t)}')} {self.read_var}"
@@ -999,7 +999,7 @@ class Printer:
             if o["shape"] == "field" and d.get("record") == self.lx.record and d.get("field") in self.lx.fields:
                 out.append(d["field"])
             elif o["shape"] == "member" and d.get("member") in self.lx.fields \
-                    and {x.strip() for x in re.split(r" — |\.$", self.lx.terms.get(d.get("of") or "", ""))[0].split("|")} \
+                    and {x.strip() for x in re.split(r" — |\.$", self.lx.listed(d.get("of") or ""))[0].split("|")} \
                     == set(self.lx.fields) - self.other_fields():
                 out.append(d["member"])
         return out
@@ -1020,7 +1020,7 @@ class Printer:
         registry answer, credential check, proof check), that the printed Read carries: its name, else None."""
         t = (sh.get("detail") or {}).get("term")
         if sh.get("shape") != "derived" or not t or t in self.lx.fields \
-                or not LA.Lowering.value_set(self.lx.terms.get(t, "")) \
+                or not LA.Lowering.value_set(self.lx.listed(t)) \
                 or f"{self.seam}.read_{lower_camel(t)}" not in self.pr.names:
             return None
         return t
@@ -5375,7 +5375,7 @@ class Invariants:
         say (Invariant 4.2, 4.4, 4.6): the statement takes those as holding of the read too (unit `proof: generated
         checks for Notification`)."""
         pr, lx = self.pr, self.pr.lx
-        fs = [x.strip() for x in re.split(r"\s*\|\s*", re.split(r" — ", lx.terms.get(term, ""))[0])]
+        fs = [x.strip() for x in re.split(r"\s*\|\s*", re.split(r" — ", lx.listed(term))[0])]
         if len(fs) < 2 or any(f not in lx.fields or not pr.optional(f) for f in fs):
             raise Unstated(f"Term {term} is no value set of the {lx.record}'s optional fields")
         name = re.sub(r"\W+", "_", lab.lower())

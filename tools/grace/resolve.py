@@ -141,8 +141,21 @@ class Lexicon:
     fields: dict[str, str] = field(default_factory=dict)        # phrase -> projection
     members: dict[str, str] = field(default_factory=dict)       # projection -> kind of set
     terms: dict[str, str] = field(default_factory=dict)         # name -> definition
+    vsets: dict[str, str] = field(default_factory=dict)         # a set's name -> its members `a | b | c`, from `Term value sets`
     bounds: set[str] = field(default_factory=set)
     bound_text: dict[str, str] = field(default_factory=dict)   # a bound's parenthesis in Term bounds (the older form: a page whose Term line has none)
+
+    def listed(self, name: str) -> str:
+        """A name's Term line with its members in front (`active | rotated | revoked \u2014 the value a credential stores.`), for a reader that takes a
+        set's members from the Term line: the line as it stands where it lists them, else the members of the `Term value sets` line put ahead of what
+        the Term line says (a declaration is said once, unit `spec-first: a declaration is said once, first on List, Credential and Task`), or alone
+        where the page has no such line. `terms` is unchanged: a set the page gives no Term line is no declared word, and a reader that asks
+        `in lx.terms` first asks as it did. A reader that must take such a set for the word it is (a rule's `the stored terminals`, a Check's
+        `IS IN the stored terminals`, a Term's set the call tests) asks `lx.vsets` after `lx.terms`, as `derived` shapes do."""
+        text = self.terms.get(name, "")
+        if name in self.vsets and "|" not in re.split(r" \u2014 ", text)[0]:
+            return self.vsets[name] + (" \u2014 " + text if text else "")
+        return text
 
     def bound_words(self, name: str) -> str:
         """A bound's words: its own Term line's (a declaration is said once: unit `spec-first: a declaration is said once, first on List,
@@ -196,6 +209,17 @@ def above_status(text: str) -> str:
     return text.split("\n## Status", 1)[0]
 
 
+def value_set_members(terms: dict[str, str]) -> dict[str, str]:
+    """The members the `Term value sets` line gives a name: `{name: "a | b | c"}` (a set's note after its members is no member); the same
+    reading as tools/grace/alloy_time.py's, which keeps it for its own printer."""
+    out: dict[str, str] = {}
+    for part in re.split(r"(?:;|\.)\s+(?=[a-z][A-Za-z ]+ (?:=|\u2014) )", terms.get("value sets", "").rstrip(".")):
+        m = re.match(r"\s*([a-z][a-z ]*?) (?:=|\u2014) (.*)", part)
+        if m and "|" in m.group(2).split(" \u2014 ")[0].split(";")[0]:
+            out[m.group(1)] = m.group(2).split(" \u2014 ")[0].split(";")[0].strip().rstrip(".")
+    return out
+
+
 def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     text = above_status(page.read_text(encoding="utf-8"))
     lx = Lexicon()
@@ -203,6 +227,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     for m in re.finditer(r"^Term ([^:]+): (.*)$", text, re.M):
         # a definition's closing period is the declaration form's (GRACE-lang Term declaration form), no word of it
         lx.terms[m.group(1).strip()] = m.group(2).strip().removesuffix(".")
+    lx.vsets = value_set_members(lx.terms)
     rec = lx.terms.get("records", "")
     # `grant record — ...` (Permissions): the rules say `grant`, as the entries' `Field of: X record` reads X; a
     # record whose own name ends in record, its Type entry so named (Deletion Record's `deletion record`), keeps it
@@ -301,7 +326,12 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     rejections = set(re.findall(r"^Kind:\s+Member\n(?:Member of:.*\n)?Role:\s+Rejection\n(?:Projection:\s+(\S+))",
                                 text, re.M))
     rtype = re.search(r"\ba \[([^\]]+)\]", lx.terms.get(lx.record, ""))
+    # a record named for its record (Deletion Record's `deletion record`, its Type entry so named) is answered as the signature spells it,
+    # `deletion_record`, and read as `the deletion record` was: the arm that names the record whole, with its guards
+    named_for_record = bool(name and typed and typed.group(1) == "Type" and lx.record.endswith(" record"))
     for a in lx.actions.values():
+        if named_for_record:
+            a.answers = [f"the {x}" if x == lx.record else x for x in a.answers]
         if len(a.answers) > 1 and any(x in rejections for x in a.answers[1:]):
             a.refuses += [x for x in a.answers[1:] if x in rejections and x not in a.refuses]
             a.answers = [x for x in a.answers if x not in rejections]
@@ -1080,6 +1110,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # material: `material that is absent OR of size zero ...`), as IS IN compares a value with it
     if s.endswith("s") and s[:-1] in lx.terms and not lx.terms[s[:-1]].startswith(("the ", "of ")):
         return Res("derived", phrase, {"term": s[:-1], "definition": lx.terms[s[:-1]], "set": True})
+    # a set whose Term line the declaration said once took away (`Term stored terminal: accepted | declined | revoked.`, its members now on the
+    # `Term value sets` line alone) is the Term it was, its definition its members: where no Term of the page names the word, a set of the vocabulary line does
+    for w, plural in ((s, False), (s[:-1], True)):
+        if w in lx.vsets and w not in lx.terms and (not plural or s.endswith("s")):
+            return Res("derived", phrase, {"term": w, "definition": lx.vsets[w], **({"set": True} if plural else {})})
     # `no task ids` (Task Operation 59): an answer of a field's values that holds none
     if quant == "none" and s.endswith("s") and s[:-1] in lx.fields:
         return Res("constant", phrase, {"constant": "empty list", "of": s[:-1]})
@@ -1528,7 +1563,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # naming fields (Term terminal stamp: `delivery instant | failure instant | lapse instant`), the one each action
         # of the subject stamps being the field whose entry says it is stamped at that action (`stamped at [Deliver]`)
         if core[1:2] == ["'s"] and (t := " ".join(core[2:])) in lx.terms and t not in lx.fields and acts:
-            fs = [x.strip() for x in lx.terms[t].split(" — ")[0].split("|")]
+            fs = [x.strip() for x in lx.listed(t).split(" — ")[0].split("|")]
             if len(fs) > 1 and all(x in lx.fields for x in fs):
                 per = {}
                 for a in acts:
@@ -1726,7 +1761,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             and m.group(2) in lx.fields:
         # `MUST NOT record a resolution field but revocation instant` (Invitation Operation 55): every field a Term of the
         # page names (Term resolution field: `accepting identity reference | ... | revocation reason`) but one
-        fs = [x.strip() for x in lx.terms[m.group(1)].split(" — ")[0].split("|")]
+        fs = [x.strip() for x in lx.listed(m.group(1)).split(" — ")[0].split("|")]
         if not all(x in lx.fields for x in fs) or m.group(2) not in fs:
             raise Stop(phrase, f"record ... but: Term {m.group(1)} names no fields, or not {m.group(2)!r}")
         return [Res("fields", phrase, {"record": lx.record, "fields": [x for x in fs if x != m.group(2)],
@@ -2129,13 +2164,13 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res("fields", phrase_of(o), {"record": lx.record, "fields": fs, "term": t, "as inputs": True}))
             return
         if v == "name" and modal == "MustNot" and v in lx.record_verbs and (p := split_at(o, "as")) \
-                and len(strip_det(p[0])[0]) == 1 and (t := " ".join(strip_det(p[1])[0])) in lx.terms:
+                and len(strip_det(p[0])[0]) == 1 and (t := " ".join(strip_det(p[1])[0])) in {*lx.terms, *lx.vsets}:
             # `A resolving write MUST NOT name expired as a stored terminal` (Invitation Operation 18): the page's own
             # verb, a frame: the member is none of the set a Term of the page lists (Term stored terminal)
             mem = strip_det(p[0])[0][0]
             shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
             shapes.append(Res("member", mem, {"member": mem, "of": lx.members.get(mem), "not in": t,
-                                              "set": [x.strip() for x in lx.terms[t].split(" — ")[0].rstrip(".").split("|")]}))
+                                              "set": [x.strip() for x in lx.listed(t).split(" — ")[0].rstrip(".").split("|")]}))
             return
         if v == "refuse" and modal == "MustNot" and v in lx.record_verbs and o \
                 and " ".join(strip_det(o)[0]) in inputs_of(acts):

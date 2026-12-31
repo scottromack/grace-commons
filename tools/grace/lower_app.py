@@ -954,7 +954,7 @@ def call_args(sl: dict, name: str, call, prior: list[dict], app_inputs: list[str
             if v is None:
                 v = scope_value(sl, w, app_inputs)
             if v is None and re.fullmatch(r"[a-z-]+", w) and re.match(
-                    rf"\s*{re.escape(w)}\s*\||.*\|\s*{re.escape(w)}\s*—", alx.terms.get(fld.split()[-1], "")):
+                    rf"\s*{re.escape(w)}\s*\||.*\|\s*{re.escape(w)}\s*—", alx.listed(fld.split()[-1])):
                 # one of the values the field's Term lists, as the filter holds it: its text (a filter's values are
                 # text, Permissions Term filter; the runtime's grantFilterMatches reads `status` as the arm's name)
                 v = ("text", w)

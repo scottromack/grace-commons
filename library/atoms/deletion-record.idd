@@ -66,11 +66,12 @@ State 3: The atom MUST NOT remove a deletion record from the database.
 State 4: A deletion record MUST NOT carry a field beside destroyed pattern, destroyed id, destruction instant, authority kind, authority reference, actor reference and key values.
 ```
 
-Term authority kind: retention-purge | erasure-request | a deployment kind — the ground on which the record was destroyed: a [Retention Purge] where its retention ended, an [Erasure Request] where a person asked to erase it, or a deployment kind; an [Authority Kind].
+Term authority kind: the ground on which the record was destroyed: a [Retention Purge] where its retention ended, an [Erasure Request] where a person asked to erase it, or a deployment kind; an [Authority Kind].
 
 #### Deletion Record
 
 Kind: Type
+Projection: deletion_record
 
 #### Destroyed Id
 
@@ -248,7 +249,7 @@ Kind: Operation
 
 ```
 read_deletion_record(destroyed_pattern, destroyed_id)
-  answers the deletion record | none
+  answers deletion_record | none
   refuses invalid-request
 ```
 
@@ -518,13 +519,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment; a composing pattern; a caller; a guard; an auditor; the database; a deletion record; a write; an action; a call; a string input; an opaque reference; an override; a bound.
 
-Term records: deletion record — the record that one record was destroyed, carrying destroyed pattern, destroyed id, destruction instant, authority kind, authority reference, actor reference and key values.
+Term records: deletion record — the record that one record was destroyed.
 
 Term record verbs: name, commit, gate, identify, share, interpret, carry, offer, remove, supply, declare, override, record, stamp, answer, read, write, order, fall, change, refuse, accept, stand, call, own, confirm, judge, compose, weigh, delete, attest, seal, purge, compare, trim, normalize, case-fold, find, hold, list.
 
 Term value sets: authority kind = retention-purge | erasure-request | a deployment kind.
 
-Term bounds: reference cap (the longest reference, key word or key value's value an action accepts); pattern name cap (the longest destroyed pattern an action accepts); key value cap (the most key values [Record Destruction] accepts in one call).
+Term bounds: reference cap, pattern name cap, key value cap.
 
 Term cadences: empty.
 

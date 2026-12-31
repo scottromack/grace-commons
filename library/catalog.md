@@ -14,11 +14,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Atoms
 
-**[Actor Identity](./atoms/actor-identity.idd)** *(also known as a signed attestation, a non-repudiation record, an authorization proof, an audit attribution)* (851 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
+**[Actor Identity](./atoms/actor-identity.idd)** *(also known as a signed attestation, a non-repudiation record, an authorization proof, an audit attribution)* (858 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
 
 - Mints actor id, attestation id. Offers key actor id; key attestation id.
 
-**[Approval Step](./atoms/approval-step.idd)** *(also known as an approval gate, a sign-off, an authorization step, a review gate)* (951 lines). Approval Step records a single authorization gate.
+**[Approval Step](./atoms/approval-step.idd)** *(also known as an approval gate, a sign-off, an authorization step, a review gate)* (952 lines). Approval Step records a single authorization gate.
 
 - Mints step id. Needs key actor id. Offers key step id.
 
@@ -30,7 +30,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints place id. Offers key place id.
 
-**[Capability](./atoms/capability.idd)** *(also known as a one-use link, a magic link, a bearer token, an authorization code)* (1106 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
+**[Capability](./atoms/capability.idd)** *(also known as a one-use link, a magic link, a bearer token, an authorization code)* (1119 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
@@ -46,7 +46,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints category id. Needs key item. Offers key category id.
 
-**[Comment](./atoms/comment.idd)** (564 lines). Comment lets people answer an item in their own words (a post, a product, a photo) and answer each other, so the comments on an item form a tree of replies.
+**[Comment](./atoms/comment.idd)** (565 lines). Comment lets people answer an item in their own words (a post, a product, a photo) and answer each other, so the comments on an item form a tree of replies.
 
 - Mints comment id. Needs key actor id; key item. Offers key comment id.
 
@@ -78,7 +78,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints delegation id. Needs key actor id; key credential id; key capability id. Offers key delegation id.
 
-**[Deletion Record](./atoms/deletion-record.idd)** *(also known as an erasure record, a deletion receipt, a right-to-erasure record, a data destruction log)* (597 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
+**[Deletion Record](./atoms/deletion-record.idd)** *(also known as an erasure record, a deletion receipt, a right-to-erasure record, a data destruction log)* (598 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
 
 - No bond lines yet.
 
@@ -126,7 +126,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints memo id. Offers key memo id.
 
-**[Invitation](./atoms/invitation.idd)** *(also known as an invite, an invitation link, a sharing invite, a membership invitation)* (991 lines). Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?*
+**[Invitation](./atoms/invitation.idd)** *(also known as an invite, an invitation link, a sharing invite, a membership invitation)* (989 lines). Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?*
 
 - Mints invitation id. Needs key list id; key actor id; journal invitation events. Offers key invitation id; follow-up Accept.
 
@@ -162,11 +162,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints preference id. Needs key actor id. Offers key preference id.
 
-**[Notification](./atoms/notification.idd)** *(also known as an alert, a mailed-link record, a sent-message record, a notice)* (777 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
+**[Notification](./atoms/notification.idd)** *(also known as an alert, a mailed-link record, a sent-message record, a notice)* (778 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
 
 - Mints notification id. Needs key party. Offers key notification id.
 
-**[Observation](./atoms/observation.idd)** *(also known as a reading, a charted measurement, a result record)* (909 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
+**[Observation](./atoms/observation.idd)** *(also known as a reading, a charted measurement, a result record)* (910 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
@@ -178,7 +178,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item; key opaque.
 
-**[Owed Record](./atoms/owed-record.idd)** (691 lines). Owed Record keeps the durable record that something is owed: a write still to be made, such as an audit record to land, an approval to close or a final entry to replace a provisional one.
+**[Owed Record](./atoms/owed-record.idd)** (692 lines). Owed Record keeps the durable record that something is owed: a write still to be made, such as an audit record to land, an approval to close or a final entry to replace a provisional one.
 
 - Mints owed id. Offers key owed id.
 
@@ -190,7 +190,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
-**[Permissions](./atoms/permissions.idd)** *(also known as an access grant, access rights, access control, an authorization)* (718 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
+**[Permissions](./atoms/permissions.idd)** *(also known as an access grant, access rights, access control, an authorization)* (731 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
 
 - Mints grant id. Needs key actor id; follow-up Grant. Offers permission opaque; key grant id.
 
@@ -206,7 +206,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key actor id.
 
-**[Provenance](./atoms/provenance.idd)** (1023 lines). Provenance answers one question: who has held this artifact, in what order, from intake to disposition.
+**[Provenance](./atoms/provenance.idd)** (1035 lines). Provenance answers one question: who has held this artifact, in what order, from intake to disposition.
 
 - Mints chain id. Needs key actor id. Offers key chain id.
 
@@ -258,7 +258,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints disclosure id. Offers key disclosure id.
 
-**[Session](./atoms/session.idd)** *(also known as a login session, an authenticated session, an access token, a session ticket)* (970 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
+**[Session](./atoms/session.idd)** *(also known as a login session, an authenticated session, an access token, a session ticket)* (971 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 

@@ -142,7 +142,8 @@ class Lowering:
                                    for c in self.cmps(r.get("cond") or {})
                                    if c["cmp"] in ("In", "NotIn", "IsIn") and c["right"].get("shape") == "derived"
                                    and not (c["right"].get("detail") or {}).get("range")
-                                   and (c["right"].get("detail") or {}).get("term") in self.lx.terms
+                                   and ((c["right"].get("detail") or {}).get("term") in self.lx.terms
+                                        or (c["right"].get("detail") or {}).get("term") in self.lx.vsets)
                                    and not self.state_subset((c["right"].get("detail") or {}).get("term"))
                                    and not self.word_set((c["right"].get("detail") or {}).get("term"), c["left"])})
         # `Term bounds: empty.` names none, its closing period the lexicon's to drop (resolve.build_lexicon)
@@ -194,7 +195,7 @@ class Lowering:
                 t = ld.get("term")
                 if c.get("cmp") in ("Equals", "NotEquals") and c["left"]["shape"] == "derived" and t \
                         and t not in self.lx.fields and c["right"]["shape"] == "member" \
-                        and (vs := self.value_set(self.lx.terms.get(t, ""))) and rd.get("member") in vs:
+                        and (vs := self.value_set(self.lx.listed(t))) and rd.get("member") in vs:
                     self.seam_sets[t] = vs
             # `a revocation status names the credential revoked` (Actor Identity's Operation 36): a Term read at the
             # seam that names a thing <word> as of an instant (its Term says so); the host injects, for the call, the
@@ -552,7 +553,7 @@ class Lowering:
     def state_subset(self, term: str | None) -> list[str] | None:
         """A Term whose definition is a value set of the status's own members (Invitation's `Term stored terminal:
         accepted | declined | revoked.`): those members, else None."""
-        vs = self.value_set(self.lx.terms.get(term or "", "")) or []
+        vs = self.value_set(self.lx.listed(term or "")) or []
         return vs if vs and all(self.lx.members.get(v) == self.lx.state for v in vs) else None
 
     def word_set(self, term: str | None, left: dict) -> list[str] | None:
@@ -560,7 +561,7 @@ class Lowering:
         human | ai`, each a Member of the actor type, a field of the record), tested of the input of that field's name
         (`the actor type IS NOT IN the actor types`): those words, else None. The print compares the input with each
         word and asks nothing of the runtime."""
-        vs = self.value_set(self.lx.terms.get(term or "", "")) or []
+        vs = self.value_set(self.lx.listed(term or "")) or []
         of = {self.lx.members.get(v) for v in vs}
         return vs if vs and len(of) == 1 and next(iter(of)) in self.lx.fields and not self.state_subset(term) \
             and left.get("shape") == "input" and (left.get("detail") or {}).get("input") == next(iter(of)) else None
@@ -771,7 +772,7 @@ class Lowering:
         mm = re.fullmatch(r"[a-z-]+\(([a-z ]+)\)", m)
         if not mm:
             return None
-        vs = self.value_set(self.lx.terms.get(mm.group(1), "")) or []
+        vs = self.value_set(self.lx.listed(mm.group(1))) or []
         return mm.group(1) if vs and all(self.lx.members.get(v) == self.lx.state for v in vs) else None
 
     def rejection(self, rej_t: str, m: str, env: dict | None = None) -> dict:
@@ -1942,7 +1943,7 @@ class Lowering:
         out = []
         for x in act.answers:
             m = re.fullmatch(r"([a-z][a-z-]*)(?:\(([a-z ]+)\))?", x)
-            if not m or (m.group(2) and not (self.value_set(self.lx.terms.get(m.group(2), ""))
+            if not m or (m.group(2) and not (self.value_set(self.lx.listed(m.group(2)))
                                              or self.cited_set(m.group(2)))):
                 return None
             out.append((m.group(1), m.group(2)))
@@ -4383,7 +4384,7 @@ class Lowering:
                    for x in (self.resolved.get(e["label"]) or {}).get("shapes", [])):
             return None
         flds = [f.strip() for f in m1.group(2).split(",")]
-        mem = [x.strip() for x in self.lx.terms[m2.group(2)].split(" — ")[0].split("|")] \
+        mem = [x.strip() for x in self.lx.listed(m2.group(2)).split(" — ")[0].split("|")] \
             if m2.group(2) in self.lx.terms else self.cited_set(m2.group(2))
         if not all(f in self.lx.fields.values() for f in flds):
             return None
@@ -4593,7 +4594,7 @@ class Lowering:
         if not (m1 and m2) or m2.group(2) not in self.lx.terms:
             return None
         flds = [f.strip() for f in m1.group(2).split(",")]
-        mem = [x.strip() for x in self.lx.terms[m2.group(2)].split(" — ")[0].split("|")]
+        mem = [x.strip() for x in self.lx.listed(m2.group(2)).split(" — ")[0].split("|")]
         if not all(f in self.lx.fields.values() for f in flds) or len(mem) < 2 or not all(
                 re.fullmatch(r"[a-z][a-z-]*", x) for x in mem):
             return None
@@ -4923,7 +4924,7 @@ class Lowering:
         arms = self.seam_verdict_arms(act)
         bare = [m for m, t in arms if not t]
         carry = next(((m, t) for m, t in arms if t), None)
-        reasons = self.value_set(self.lx.terms[carry[1]]) if carry else []
+        reasons = self.value_set(self.lx.listed(carry[1])) if carry else []
         if g["guard"] or g["stopped"] or g["bind"] or self.key not in act.inputs:
             raise NoForm(name, "a seam verdict with guards, binds, stopped rules or no key input")
         addressed = lower_camel(self.lx.record)

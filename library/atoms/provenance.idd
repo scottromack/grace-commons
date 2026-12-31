@@ -58,9 +58,9 @@ Identity 16: Two entries in one chain MUST NOT share an entry id.
 
 NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 
-Term chain: one artifact's custody history for one episode, from a genesis entry to a terminal disposition — the record this atom holds.
+Term chain: one artifact's custody history for one episode, from a genesis entry to a terminal disposition — a [Chain]; the record this atom holds.
 
-Term entry: one appended event on a chain, carrying an entry id, a sequence number, an event type, a recording instant and the per-type fields.
+Term entry: one appended event on a chain, carrying an entry id, a sequence number, an event type, a recording instant and the per-type fields — an [Entry].
 
 Term artifact reference: the opaque reference naming what a chain tracks — an [Artifact Reference]; a property of the chain, never the chain's identity.
 
@@ -92,6 +92,16 @@ State 16: The atom MUST NOT offer a reorder surface.
 State 17: The atom MUST NOT offer an edit surface.
 State 18: The chain's entries IS AUTHORITATIVE FOR the current custodian.
 ```
+
+#### Chain
+
+Kind: Type
+Projection: chain
+
+#### Entry
+
+Kind: Type
+Projection: entry
 
 #### Chain Id
 
@@ -230,9 +240,9 @@ Member of:  the chain state
 Role:       Outcome
 Projection: archived
 
-Term event type: originated | received | transferred | transformed | disclosed | archived — an [Event Type], set at append and never changed.
+Term event type: an [Event Type], set at append and never changed.
 
-Term chain state: open | archived — accepting entries, or at terminal disposition. A [Chain State].
+Term chain state: accepting entries, or at terminal disposition. A [Chain State].
 
 Term current custodian: the to custodian reference of the chain's latest transferred entry, or the genesis entry's custodian reference where no transfer has landed — a [Current Custodian]; a projection of the chain's entries, cached as chain state so a guard need not replay.
 
@@ -312,7 +322,7 @@ Term chain count: the number of chains the database holds.
 
 Term genesis type: the call input selecting a genesis entry's event type — a [Genesis Type]; an input name, never a stored field.
 
-Term genesis types: originated | received — what a genesis entry's event type may be.
+Term genesis types: what a genesis entry's event type may be.
 
 Term event types: the six members of event type, cited here from that declaration (Closed vocabulary 15).
 
@@ -336,7 +346,7 @@ Term admitted archive: an [Archive] call the action admits (Execution Contract R
 
 Term entry sequence: what [Read] answers — the chain's entries the query matches, as Operation 46 orders them.
 
-Term filter axes: sequence number | recording instant | event type — the three axes a query filters a chain's entries on, a filter keyed by the projection of the field its axis names, and a filter on sequence number or recording instant carrying a range, written start first and end second.
+Term filter axes: the three axes a query filters a chain's entries on, a filter keyed by the projection of the field its axis names, and a filter on sequence number or recording instant carrying a range, written start first and end second.
 
 NOTE: watch the wire layer (Term filter axes).
 
@@ -894,13 +904,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the deployment; a composing pattern; a caller; a guard; an auditor; a regulator; the database; a chain; an entry; a genesis entry; a transferred entry; a non-transferred entry; a transformed entry; a disclosed entry; an archived entry; a custodian-guarded entry; an addressed action; an appending action; a custodian-guarded action; a writer action; a refused action; an ordering rule; a query; a replay; a rejection; a correction; a string input; a reference; an opaque reference; the chain count; the entry count.
 
-Term records: chain — one artifact's custody history for one episode, carrying chain id, artifact reference, a chain state, a current custodian and next sequence number. entry — one appended event on a chain, carrying entry id, sequence number, event type and recording instant, and the per-type fields custodian reference, from custodian reference, to custodian reference, transformation descriptor, recipient reference and metadata. custodian reference — the actor id a chain or an entry carries for a custodian: the current custodian, the custodian reference and the from and to custodian references.
+Term records: chain — one artifact's custody history for one episode; entry — one appended event on a chain.
 
 Term record verbs: identify, allocate, change, carry, stand, answer, record, append, set, read, take, raise, stamp, leave, own, match, normalize, interpret, confirm, admit, offer, govern, route, share, equal, precede, follow, exceed, compare, trim, case-fold, refuse, write, find, replay, reconstruct, repeat, complete, roll back, accept, serialize, name, claim, detect, bound, dispose, decide, compose, declare, wire, guard, rest, apply, supply, inject, fall, remove, edit, reorder, empty, move, cache, run, call, resolve.
 
-Term value sets: event type = originated | received | transferred | transformed | disclosed | archived. genesis types = originated | received. chain state = open | archived. filter axes = sequence number | recording instant | event type. custodian-guarded action = [Transform] | [Disclose] | [Archive]. appending action = [Originate] | [Transfer] | [Transform] | [Disclose] | [Archive].
+Term value sets: event type = originated | received | transferred | transformed | disclosed | archived; genesis types = originated | received; chain state = open | archived; filter axes = sequence number | recording instant | event type; custodian-guarded action = [Transform] | [Disclose] | [Archive]; appending action = [Originate] | [Transfer] | [Transform] | [Disclose] | [Archive].
 
-Term bounds: maximum length (the cap on one string input, each string input carrying its own, measured in Unicode code points, 1,024 for each where a deployment declares none).
+Term bounds: maximum length.
 
 Term cadences: empty.
 
@@ -945,6 +955,8 @@ Term terms: chain, entry, artifact reference, entry id, custodian reference, dat
 [Not Current Custodian]: #not-current-custodian
 [Invalid Descriptor]: #invalid-descriptor
 [Invalid Query]: #invalid-query
+[Chain]: #chain
+[Entry]: #entry
 
 ---
 
