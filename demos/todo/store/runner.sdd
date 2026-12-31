@@ -37,6 +37,8 @@ Must:
   Read 4: never commit for a refusal; answer storage-failure where the commit fails, with none of the call's writes visible.
   Database 2: where a check fails, read again and decide again, five tries by default, then answer storage-failure.
   Database 1: commit every write of one call, its journal records included, in one commit.
+  Send, in an app action's commit, each row's last write and each check once: a put or a remove is left out where a later write of the same commit names the same row (the table's name and keyOf), an erase and an append always stay, and what stays keeps its order; two checks are the same where the kind, the table, the key, the version, the condition and the members are. No reader can tell (Database 1: the writes of one commit are seen together; Database 5: a version is the record as its commit left it). The calls' own reading of the writes before them stays as it is (a call sees every write before it).
+  In an app action, ask the store each question once: a read the action has already made (the table and the key, or the table and the condition) is answered from the first answer, since all its reads are at one snapshot.
   Error model 1: where a commit's answer never comes, give no answer, neither a refusal nor storage-failure.
   Commit nothing for an admitted call that asks no write; its answer stands on the snapshot it was decided on.
 

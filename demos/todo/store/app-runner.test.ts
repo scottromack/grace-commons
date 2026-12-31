@@ -4,8 +4,8 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { rt } from "../runtime/runtime.js";
 import { runApp, type Atom, type Deps } from "./runner.js";
-import { type Store } from "./store.js";
-import { end, fresh } from "./fixtures.js";
+import { type Store, type Write } from "./store.js";
+import { T, end, fresh, thing } from "./fixtures.js";
 import * as listService from "../list/gen/list_service.js";
 import * as listStore from "../list/gen/list_store.js";
 import * as permService from "../permissions/gen/permissions_service.js";
@@ -81,4 +81,57 @@ test("a later call's refusal ends the action: the earlier call's write does not 
   assert.equal(out.tag, "left");
   assert.deepEqual(await all(s, List), []);
   assert.deepEqual(await all(s, Permissions), []);
+});
+
+// What a commit sends (runner.sdd): each row's last write and each check once. An atom of the test's own whose action writes what
+// it is told to, so the writes of one commit can name a row twice.
+const Rows: Atom = {
+  service: { go: (_rt: unknown, _inj: unknown, ...w: any[]) => ({ tag: "right", value: { answer: "ok", writes: w[0] } }) },
+  table: { ...T, read: { now: "now", records: "records" } }, plans: { go: { inputs: ["writes"], reads: [] } }, rt: {},
+};
+const rec = (id: string, note?: string) => ({ tag: "record", value: thing(id, "l1", "open", note) });
+const out = (id: string) => ({ tag: "takeOut", value: id });
+const erase = (id: string) => ({ tag: "erase", value: id });
+const sending = (s: Store) => { const sent: { writes: Write[]; checks: unknown[] }[] = [];
+  const commit = s.commit.bind(s); s.commit = async (w, c) => { sent.push({ writes: w, checks: c }); return commit(w, c); }; return sent; };
+const rowsApp = (...calls: any[][]) => async (call: any) => { for (const w of calls) await call(Rows, "go", [w]); };
+const noteOf = async (s: Store, id: string) => (await s.readKey(await s.snapshot(), T, id))?.record.note;
+
+test("a commit whose calls put one row twice sends the second, and leaves one version of it", async () => {
+  const s = await store(); await s.declare(T); const sent = sending(s);
+  assert.equal((await runApp(s, deps(), rowsApp([rec("a", "first"), rec("b", "b")], [rec("a", "second")]), [])).tag, "right");
+  assert.deepEqual(sent[0].writes.map((w: any) => [w.record.id, w.record.note.value]), [["b", "b"], ["a", "second"]]);   // the order of what stays
+  assert.deepEqual(await noteOf(s, "a"), { tag: "given", value: "second" });
+  assert.equal((await s.history(T, "a")).length, 1);
+});
+
+test("a put then a remove of one row leaves no row, and a remove then a put leaves the row", async () => {
+  const s = await store(); await s.declare(T);
+  await runApp(s, deps(), rowsApp([rec("a", "x"), out("a")]), []);
+  assert.equal(await s.readKey(await s.snapshot(), T, "a"), null);
+  await s.commit([{ kind: "put", table: T, record: thing("b", "l1", "open", "before") }], []);
+  const sent = sending(s);
+  await runApp(s, deps(), rowsApp([out("b")], [rec("b", "after")]), []);
+  assert.deepEqual(sent[0].writes.map((w: any) => w.kind), ["put"]);
+  assert.deepEqual(await noteOf(s, "b"), { tag: "given", value: "after" });
+  assert.equal((await s.history(T, "b")).length, 2);                    // the version before, and the commit's one
+});
+
+test("a put after an erase leaves one version and none before it; an erase stays", async () => {
+  const s = await store(); await s.declare(T); const sent = sending(s);
+  await s.commit([{ kind: "put", table: T, record: thing("e", "l1", "open", "v1") }], []);
+  await s.commit([{ kind: "put", table: T, record: thing("e", "l1", "open", "v2") }], []);
+  await runApp(s, deps(), rowsApp([rec("e", "mid"), erase("e")], [rec("e", "last")]), []);
+  assert.deepEqual(sent.at(-1)!.writes.map((w: any) => w.kind), ["erase", "put"]);
+  assert.deepEqual(await noteOf(s, "e"), { tag: "given", value: "last" });
+  assert.equal((await s.history(T, "e")).length, 1);
+});
+
+test("a check the action made twice is sent once", async () => {
+  const s = await store(); const sent = sending(s);
+  const listId = (await runApp(s, deps(), makeList, ["groceries", "a1"]) as any).value.answer;
+  await runApp(s, deps(), async (call: any) => { await addTask(call, [listId, "a"]); await addTask(call, [listId, "b"]); await addTask(call, [listId, "c"]); }, []);
+  const checks = sent.at(-1)!.checks.map((c) => JSON.stringify(c, (_k, v) => (typeof v === "object" && v && "columns" in v ? v.name : v)));
+  assert.equal(new Set(checks).size, checks.length);
+  assert.ok(checks.length > 0);
 });

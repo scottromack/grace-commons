@@ -4,6 +4,7 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { Conflict, StorageFailure, Unavailable, keyOf, toRow, fromRow, type Found, type Table } from "./store.js";
 import { T, again, end, fresh, kind, thing, unreachable } from "./fixtures.js";
+import { MAX_WRITES } from "./xtdb.js";
 import { execFileSync } from "node:child_process";
 import * as printed from "../app/gen/shared_todo_runner.js";
 import { act, ATOMS, TABLES } from "../app/app.js";
@@ -85,6 +86,20 @@ test("Database 2: a set check of 1,000 members holds, and each change of the set
     await s.commit([{ kind: "remove", table: T, key: "j2" }, put(thing(id, "big"))], []);
   }
   await s.commit([other("o1")], [await check()]);                              // restored, the set holds again
+});
+
+test("Read 4: a commit of more writes than the bound is refused before it is sent, and the next commit lands (XTDB)", { skip: kind !== "xtdb" }, async () => {
+  const s = fresh(); await s.declare(T);
+  const errors: string[] = []; const err = console.error; console.error = (...a: unknown[]) => { errors.push(a.join(" ")); };
+  try {
+    await assert.rejects(s.commit(Array.from({ length: MAX_WRITES + 1 }, (_, i) => put(thing("w" + i))), []), StorageFailure);
+  } finally { console.error = err; }
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], new RegExp(`${MAX_WRITES + 1} writes`));
+  assert.deepEqual(await s.readSet(await s.snapshot(), T, []), []);                           // nothing was written
+  await s.commit([put(thing("next"))], []);                                                   // the database stands
+  assert.equal((await s.readSet(await s.snapshot(), T, [])).length, 1);
+  await s.commit(Array.from({ length: MAX_WRITES }, (_, i) => put(thing("v" + i))), []);      // the bound itself is taken
 });
 
 test("Database 3: an acknowledged commit is read by every later snapshot and by another handle on the instance", async () => {
