@@ -14,6 +14,10 @@
    rule says is said here, and in Rocq's own words: which refusal is answered (Execution Contract Refusal 1, Refusal 2, Input 3, 8, 10),
    which writes are made (Read 4, Read 8), which answer is given (Closed vocabulary 37).
 
+   WHAT THIS DOES NOT SAY (planning, 2026-12-31 03:02Z): Read 1, Read 9 and Input 17 are the runner's. A build here is a function of a store that was
+   read, and its outcome is what it hands over to be written. That the database fails (Read 1, Read 9), or that no id is left to allocate
+   (Input 17), is the runner's (step 3 of the plan): `storage-failure` and `state-unavailable` are answered by no outcome of a build here.
+
    A place in the tree is a declaration's number: `rfs_2_3` is the third refusal on the refuses line of the second action, `pay_4_1`
    the first answer of the fourth, `rec_1` the first Term records line, `fld_1_2` its second field. The words come from the spec's
    own declarations. *)
