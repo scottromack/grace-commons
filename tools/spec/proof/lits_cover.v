@@ -41,7 +41,16 @@ Proof.
   - injection H as <-. unfold condHolds. simpl. unfold hydra.core.lib.logic.not. destruct (existsFor cx (cNoExistsArgs_r x) (cNoExistsArgs_ref x)); reflexivity.
 Qed.
 
-Definition is_refuse (u : Run) : bool := match u with Run_RRefuse _ => true | _ => false end.
+Definition is_refuse (u : Run) : bool := match u with Run_RDo x => match rDoArgs_eff x with Eff_ERefuse _ => true | _ => false end end.
+
+Lemma cnd_single : forall cx k s, cndSrcs k = [s] -> cndHolds cx k = src_true cx s.
+Proof. intros cx [u|c] s H; [discriminate H|]. exact (condHolds_single cx c s H). Qed.
+
+(* a rule with no literal of its own, whose condition is of the form the check decides, holds by its condition *)
+Lemma cnd_empty : forall cx k, cndSrcs k = [] -> cndCanon k = true -> cndHolds cx k = true.
+Proof.
+  intros cx [u|c] H Hc; [reflexivity|]. exfalso. unfold cndCanon in Hc. cbn in Hc. destruct c as [m|y|y|y|y]; simpl in H, Hc; try discriminate H; try discriminate Hc.
+Qed.
 
 (* a rule of one literal that is not a refusal is in force where that literal is true *)
 Lemma rule_holds_single : forall sp h st c cx n u s, read_call sp h st c = Some cx -> on_action cx (run_act u) = true -> is_refuse u = false -> rInfo_canon (info_of cx n u) = true ->
@@ -50,13 +59,19 @@ Proof.
   intros sp h st c cx n u s Hr Ha Hn Hc Hs. pose proof (on_action_eq cx _ Ha) as Ea. simpl in Ea.
   assert (Hex : forall r, src_true cx (ex_src (ctx_decls cx) (actDecl_name (ctx_act cx)) r) = names_one cx r).
   { intros r. unfold ex_src. simpl. rewrite (names_one_ex sp h st c cx r Hr). destruct (existsFor cx r (Ref_RBare (keyOf (ctx_decls cx) (actDecl_name (ctx_act cx)) r))); reflexivity. }
-  destruct u as [x|x|x|x|x|x|x|a|x]; unfold info_of in Hc; simpl in Hs, Ea, Hc; try discriminate Hn; try discriminate Hs.
-  - simpl. apply condHolds_single. exact Hs.
-  - injection Hs as <-. rewrite Ea. simpl. symmetry. apply Hex.
-  - destruct (rReplaceIfArgs_cond x) as [m|y|y|y|y]; simpl in Hs, Hc; try discriminate Hc; try discriminate Hs.
-    destruct (cAndArgs_conj y); discriminate.
-  - injection Hs as <-. rewrite Ea. simpl. symmetry. apply Hex.
-  - simpl. apply condHolds_single. exact Hs.
+  assert (Hrep : forall k r, (cndSrcs k ++ [ex_src (ctx_decls cx) (actDecl_name (ctx_act cx)) r])%list = [s] -> cndCanon k = true ->
+                  (cndHolds cx k && names_one cx r)%bool = src_true cx s).
+  { intros k r H1 H2. destruct (cndSrcs k) as [|s1 l] eqn:Ek; simpl in H1.
+    - injection H1 as <-. rewrite (cnd_empty cx k Ek H2). simpl. symmetry. apply Hex.
+    - destruct l; discriminate H1. }
+  destruct u as [x]. unfold info_of, runInfo in Hc. unfold run_srcs in Hs. unfold is_refuse in Hn. unfold rule_holds. simpl in Ea.
+  destruct (rDoArgs_eff x) as [w|p|y|r|w]; try discriminate Hn.
+  - simpl in Hs, Hc. rewrite app_nil_r in Hs. apply cnd_single. exact Hs.
+  - destruct y as [v r f sr]. destruct v as [v|v]; simpl in Hs, Hc.
+    + rewrite app_nil_r in Hs. apply cnd_single. exact Hs.
+    + rewrite Ea in Hs. exact (Hrep (rDoArgs_cnd x) r Hs Hc).
+  - simpl in Hs, Hc. rewrite Ea in Hs. exact (Hrep (rDoArgs_cnd x) r Hs Hc).
+  - simpl in Hs, Hc. rewrite app_nil_r in Hs. apply cnd_single. exact Hs.
 Qed.
 
 Lemma complement_single : forall a b, complement a b = true ->
