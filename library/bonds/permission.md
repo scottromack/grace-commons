@@ -23,7 +23,7 @@ Term permission check: one permitted call, asked for one gated action under one 
 
 Term known caller: of a call of a gated action, the one actor id the app page's Term caller gives the call from the business caller the seam authenticates (Execution Contract Logic confinement 14), one actor id for one business caller, ahead of every permission check; a call to which that Term gives none has no known caller.
 
-A permission need stands on an app's page alone (permission 7), for an action the app gates before it calls an atom's action. An atom's gate on its own call is its admission check, a rule of its offer, the answer it lacks being an input the call takes (Direction 4). An app's gate is no admission check: the app's page offers nothing (Bond 13), so its need's edges run from the page to the offering atoms and none runs to the page (Direction 1). The answer a call gets where a permission check answers denied, and where the call has no known caller, is the app's own, written in its answers (permission 2, permission 6).
+A permission need stands on an app's page alone (permission 7), for an action the app gates before it calls an atom's action. An atom's gate on its own call is its admission check, a rule of its offer, the answer it lacks being an input the call takes (Direction 4). An app's gate is no admission check: the app's page offers nothing (Bond 13), so its need's edges run from the page to the offering atoms and none runs to the page (Direction 1). The answer a call gets where a permission check answers denied, and where the call has no known caller, is the app's own, written in its answers (permission 11, permission 12).
 
 ```
 permission 1: An offer MUST answer permitted ONLY IF the offer's records hold the check's subject with the check's scope in force.
@@ -35,5 +35,6 @@ permission 6: A needing atom MUST NOT take a call of a gated action that has no 
 permission 7: A permission need MUST stand on an app's page AND MUST NOT stand on an atom's page.
 permission 8: An app whose page carries a permission need MUST declare Term caller on the page.
 permission 10: An offer MUST answer denied where the offer's records do not hold the check's subject with the check's scope in force.
+permission 11: An app whose page carries a permission need MUST write the answer of EVERY gated action to a call where a permission check answers denied (permission 2).
+permission 12: An app whose page carries a permission need MUST write the answer of EVERY gated action to a call that has no known caller (permission 6).
 ```
-
