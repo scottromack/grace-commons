@@ -14195,84 +14195,238 @@
               "function": {
                "application": {
                 "function": {
-                 "variable": "hydra.core.lib.lists.map"
-                },
-                "argument": {
-                 "lambda": {
-                  "parameter": "c",
-                  "domain": {
-                   "variable": "grace.spec_interp.Cell"
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.logic.ifElse"
                   },
-                  "body": {
+                  "argument": {
                    "application": {
                     "function": {
                      "application": {
                       "function": {
                        "application": {
                         "function": {
-                         "variable": "hydra.core.lib.logic.ifElse"
+                         "variable": "hydra.core.lib.lists.foldl"
                         },
                         "argument": {
-                         "application": {
-                          "function": {
-                           "application": {
-                            "function": {
-                             "variable": "grace.spec_interp.eqStr"
+                         "lambda": {
+                          "parameter": "a",
+                          "domain": {
+                           "literal": "boolean"
+                          },
+                          "body": {
+                           "lambda": {
+                            "parameter": "b",
+                            "domain": {
+                             "literal": "boolean"
                             },
-                            "argument": {
+                            "body": {
                              "application": {
                               "function": {
-                               "project": {
-                                "typeName": "grace.spec_interp.Cell",
-                                "fieldName": "name"
+                               "application": {
+                                "function": {
+                                 "variable": "hydra.core.lib.logic.or"
+                                },
+                                "argument": {
+                                 "variable": "a"
+                                }
                                }
                               },
                               "argument": {
-                               "variable": "c"
+                               "variable": "b"
                               }
                              }
                             }
                            }
-                          },
-                          "argument": {
-                           "variable": "f"
                           }
                          }
                         }
                        }
                       },
                       "argument": {
-                       "record": {
-                        "typeName": "grace.spec_interp.Cell",
-                        "fields": [
-                         {
-                          "name": "name",
-                          "term": {
-                           "variable": "f"
-                          }
-                         },
-                         {
-                          "name": "value",
-                          "term": {
-                           "variable": "v"
-                          }
-                         }
-                        ]
+                       "literal": {
+                        "boolean": false
                        }
                       }
                      }
                     },
                     "argument": {
-                     "variable": "c"
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.lists.map"
+                        },
+                        "argument": {
+                         "lambda": {
+                          "parameter": "c",
+                          "domain": {
+                           "variable": "grace.spec_interp.Cell"
+                          },
+                          "body": {
+                           "application": {
+                            "function": {
+                             "application": {
+                              "function": {
+                               "variable": "grace.spec_interp.eqStr"
+                              },
+                              "argument": {
+                               "application": {
+                                "function": {
+                                 "project": {
+                                  "typeName": "grace.spec_interp.Cell",
+                                  "fieldName": "name"
+                                 }
+                                },
+                                "argument": {
+                                 "variable": "c"
+                                }
+                               }
+                              }
+                             }
+                            },
+                            "argument": {
+                             "variable": "f"
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "argument": {
+                       "variable": "cs"
+                      }
+                     }
                     }
                    }
+                  }
+                 }
+                },
+                "argument": {
+                 "application": {
+                  "function": {
+                   "application": {
+                    "function": {
+                     "variable": "hydra.core.lib.lists.map"
+                    },
+                    "argument": {
+                     "lambda": {
+                      "parameter": "c",
+                      "domain": {
+                       "variable": "grace.spec_interp.Cell"
+                      },
+                      "body": {
+                       "application": {
+                        "function": {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "variable": "hydra.core.lib.logic.ifElse"
+                            },
+                            "argument": {
+                             "application": {
+                              "function": {
+                               "application": {
+                                "function": {
+                                 "variable": "grace.spec_interp.eqStr"
+                                },
+                                "argument": {
+                                 "application": {
+                                  "function": {
+                                   "project": {
+                                    "typeName": "grace.spec_interp.Cell",
+                                    "fieldName": "name"
+                                   }
+                                  },
+                                  "argument": {
+                                   "variable": "c"
+                                  }
+                                 }
+                                }
+                               }
+                              },
+                              "argument": {
+                               "variable": "f"
+                              }
+                             }
+                            }
+                           }
+                          },
+                          "argument": {
+                           "record": {
+                            "typeName": "grace.spec_interp.Cell",
+                            "fields": [
+                             {
+                              "name": "name",
+                              "term": {
+                               "variable": "f"
+                              }
+                             },
+                             {
+                              "name": "value",
+                              "term": {
+                               "variable": "v"
+                              }
+                             }
+                            ]
+                           }
+                          }
+                         }
+                        },
+                        "argument": {
+                         "variable": "c"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "argument": {
+                   "variable": "cs"
                   }
                  }
                 }
                }
               },
               "argument": {
-               "variable": "cs"
+               "application": {
+                "function": {
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.lists.concat2"
+                  },
+                  "argument": {
+                   "variable": "cs"
+                  }
+                 }
+                },
+                "argument": {
+                 "list": [
+                  {
+                   "record": {
+                    "typeName": "grace.spec_interp.Cell",
+                    "fields": [
+                     {
+                      "name": "name",
+                      "term": {
+                       "variable": "f"
+                      }
+                     },
+                     {
+                      "name": "value",
+                      "term": {
+                       "variable": "v"
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                }
+               }
               }
              }
             }
@@ -14290,7 +14444,7 @@
          },
          "value": {
           "literal": {
-           "string": "a cell replaced"
+           "string": "a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none"
           }
          }
         }

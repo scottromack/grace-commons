@@ -547,8 +547,10 @@ def run2_defs() -> list[dict]:
     out.append(F("operandText", [("o", TY("Operand"))], O(S),
                  cases(f"{NS}.Operand", V("o"), [("text", "t", S, SOME(V("t")))], default=NONE()), "an operand that is a text"))
     out.append(F("replaceCell", [("cs", L(TY("Cell"))), ("f", S), ("v", S)], L(TY("Cell")),
-                 prim("lists.map", lam("c", TY("Cell"), ite(eqs(get("Cell", "name", V("c")), V("f")), rec("Cell", name=V("f"), value=V("v")), V("c"))), V("cs")),
-                 "a cell replaced"))
+                 ite(any_of(prim("lists.map", lam("c", TY("Cell"), eqs(get("Cell", "name", V("c")), V("f"))), V("cs"))),
+                     prim("lists.map", lam("c", TY("Cell"), ite(eqs(get("Cell", "name", V("c")), V("f")), rec("Cell", name=V("f"), value=V("v")), V("c"))), V("cs")),
+                     prim("lists.concat2", V("cs"), lst(rec("Cell", name=V("f"), value=V("v"))))),
+                 "a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none"))
     step = lambda r_, f_, v_: match(call("operandText", call("operandOf", cx, v_)), lst(), "t", S,
                                     match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=V("t")))))
     out.append(F("replSteps", [("cx", TY("Ctx"))], L(TY("Repl")),

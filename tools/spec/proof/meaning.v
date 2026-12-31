@@ -8,7 +8,8 @@
 
    Two things are shared with the interpreter and are not said again here: how a call is READ (which action it names, the inputs the
    action's signature has, what a phrase of a rule names: a record's key, a field's words, the record an input names, a cell) and how a
-   CONDITION is read (`condHeld`: a comparison, EXISTS, AND, OR, each side decided on the record the call names). These are the
+   CONDITION is read (`condHolds`: a comparison, EXISTS, AND, OR; and `condHeld`, which a refusal rule's condition also must be: a side decided
+   on the record the call names by an input that is bad is put aside, Refusal 2). These are the
    spec's own reading of its lines, written once in Hydra (tools/spec/interpreter.py), proved about in theorems.v. Everything else a
    rule says is said here, and in Rocq's own words: which refusal is answered (Execution Contract Refusal 1, Refusal 2, Input 3, 8, 10),
    which writes are made (Read 4, Read 8), which answer is given (Closed vocabulary 37).
@@ -42,9 +43,9 @@ Definition opt_eqb {A} (f : A -> A -> bool) (x y : option A) : bool :=
 (* ------------------------------------------------------------------------------------------------ the refuses line (Refusal 1) *)
 (* The k-th place of the action's refuses line: its word, and the constant a rule gives it by. *)
 Definition places (cx : Ctx) : list Z := indices (hydra.core.lib.lists.length (actDecl_refuses (ctx_act cx))).
-Definition word_at (cx : Ctx) (j : Z) : option string := List.nth_error (actDecl_refuses (ctx_act cx)) (Z.to_nat (j - 1)).
+Definition word_at (cx : Ctx) (j : Z) : option string := hydra.core.lib.lists.at_ (j - 1) (actDecl_refuses (ctx_act cx)).
 Definition rfs_name (cx : Ctx) (j : Z) : string :=
-  String.concat "" ["rfs_"; actDecl_no (ctx_act cx); "_"; hydra.core.lib.literals.printInt32 j].
+  "rfs_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 j.
 
 (* A rule of the action gives the refusal at place j, and its condition holds and is decided on the record it speaks of (Refusal 2). *)
 Definition rule_gives (cx : Ctx) (j : Z) : bool :=
@@ -126,26 +127,27 @@ Definition key_text_of (cx : Ctx) (s : Stored) : option string :=
 Definition put_of_give (cx : Ctx) (x : RGiveArgs) : Write :=
   Write_Put (Build_Stored (rGiveArgs_r x)
                (givenCells cx (rGiveArgs_r x) (match rGiveArgs_hv x with Hv_HostGave h => hostGaveArgs_fld h end) (ctx_allocated cx))).
-(* the text a rule of the action that holds replaces field f of record r with, if it does: a replacement of a blank or a bound is none *)
-Definition replacement (cx : Ctx) (r f : string) : option string :=
-  fold_right (fun ru acc =>
+(* the fields a rule of the action that holds replaces of record r, each with the text it becomes, in the order of the rules: a replacement of a blank or
+   a bound is none *)
+Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
+  List.flat_map (fun ru =>
       match ru with
-      | Rule_PRun (Run_RReplace x) => if on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r && String.eqb (rReplaceArgs_f x) f
-                                      then match operandText (operandOf cx (rReplaceArgs_val x)) with Some t => Some t | None => acc end else acc
-      | Rule_PRun (Run_RReplaceIf x) => if on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && String.eqb (rReplaceIfArgs_f x) f && condHeld cx (rReplaceIfArgs_cond x)
-                                        then match operandText (operandOf cx (rReplaceIfArgs_val x)) with Some t => Some t | None => acc end else acc
-      | _ => acc
-      end) None (ctx_rules cx).
-Definition replaces_any (cx : Ctx) (r : string) : bool :=
-  existsb (fun ru => match ru with
-                     | Rule_PRun (Run_RReplace x) => on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r &&
-                                                    match operandText (operandOf cx (rReplaceArgs_val x)) with Some _ => true | None => false end
-                     | Rule_PRun (Run_RReplaceIf x) => on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && condHeld cx (rReplaceIfArgs_cond x) &&
-                                                      match operandText (operandOf cx (rReplaceIfArgs_val x)) with Some _ => true | None => false end
-                     | _ => false end) (ctx_rules cx).
-(* the record as the call found it, each field a rule replaces replaced *)
+      | Rule_PRun (Run_RReplace x) =>
+          if on_action cx (rReplaceArgs_a x) && String.eqb (rReplaceArgs_r x) r
+          then match operandText (operandOf cx (rReplaceArgs_val x)) with Some t => [(rReplaceArgs_f x, t)] | None => [] end else []
+      | Rule_PRun (Run_RReplaceIf x) =>
+          if on_action cx (rReplaceIfArgs_a x) && String.eqb (rReplaceIfArgs_r x) r && condHolds cx (rReplaceIfArgs_cond x)
+          then match operandText (operandOf cx (rReplaceIfArgs_val x)) with Some t => [(rReplaceIfArgs_f x, t)] | None => [] end else []
+      | _ => []
+      end) (ctx_rules cx).
+Definition replacement (cx : Ctx) (r f : string) : option string :=
+  match List.find (fun p => String.eqb (fst p) f) (repl_pairs cx r) with Some p => Some (snd p) | None => None end.
+Definition replaces_any (cx : Ctx) (r : string) : bool := match repl_pairs cx r with [] => false | _ => true end.
+(* the record as the call found it, each field a rule replaces replaced, and put with the record where the record lacks it *)
 Definition replaced_record (cx : Ctx) (r : string) (s : Stored) : Stored :=
-  Build_Stored r (List.map (fun c => match replacement cx r (cell_name c) with Some t => Build_Cell (cell_name c) t | None => c end) (stored_cells s)).
+  Build_Stored r (List.map (fun c => match replacement cx r (cell_name c) with Some t => Build_Cell (cell_name c) t | None => c end) (stored_cells s)
+                  ++ List.map (fun p => Build_Cell (fst p) (snd p))
+                       (List.filter (fun p => negb (existsb (fun c => String.eqb (cell_name c) (fst p)) (stored_cells s))) (repl_pairs cx r))).
 Definition put_of_replace (cx : Ctx) (r : string) : option Write :=
   if replaces_any cx r then match addressed cx r with Some s => Some (Write_Put (replaced_record cx r s)) | None => None end else None.
 Definition remove_of (cx : Ctx) (r : string) : option Write :=
@@ -194,9 +196,9 @@ Definition keeps_writes_named (cx : Ctx) (o : Outcome) : bool :=
 (* ------------------------------------------------------------------------------------------------ the answer (Closed vocabulary 37) *)
 (* The arm of the action an answer rule names: the k-th arm is `pay_<action>_<k>`. *)
 Definition arm_of (cx : Ctx) (pay : string) : option Arm :=
-  match List.find (fun k => String.eqb (String.concat "" ["pay_"; actDecl_no (ctx_act cx); "_"; hydra.core.lib.literals.printInt32 k]) pay)
+  match List.find (fun k => String.eqb ("pay_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k) pay)
                   (indices (hydra.core.lib.lists.length (actDecl_arms (ctx_act cx)))) with
-  | Some k => List.nth_error (actDecl_arms (ctx_act cx)) (Z.to_nat (k - 1))
+  | Some k => hydra.core.lib.lists.at_ (k - 1) (actDecl_arms (ctx_act cx))
   | None => None
   end.
 (* what the arm says of the call: read from the records the call leaves, which are those the rules' writes make *)
@@ -207,7 +209,7 @@ Definition arm_says (cx : Ctx) (pay : string) : option Answer :=
 Definition answer_rules (cx : Ctx) : list (bool * string) :=
   List.flat_map (fun ru => match ru with
                            | Rule_PRun (Run_RAnswer x) => if on_action cx (rAnswerArgs_a x) then [(true, rAnswerArgs_pay x)] else []
-                           | Rule_PRun (Run_RAnswerIf x) => if on_action cx (rAnswerIfArgs_a x) then [(condHeld cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x)] else []
+                           | Rule_PRun (Run_RAnswerIf x) => if on_action cx (rAnswerIfArgs_a x) then [(condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x)] else []
                            | _ => []
                            end) (ctx_rules cx).
 (* The call's answer is the one of the answer rule that holds: IF <condition> THEN <action> MUST answer <answer>. An admitted call
@@ -233,13 +235,13 @@ Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
   match ru with
   | Rule_PRun (Run_RRefuse x) => keeps_refuse cx x o
   | Rule_PRun (Run_RAnswer x) => keeps_answer cx (rAnswerArgs_a x) true (rAnswerArgs_pay x) o
-  | Rule_PRun (Run_RAnswerIf x) => keeps_answer cx (rAnswerIfArgs_a x) (condHeld cx (rAnswerIfArgs_cond x)) (rAnswerIfArgs_pay x) o
+  | Rule_PRun (Run_RAnswerIf x) => keeps_answer cx (rAnswerIfArgs_a x) (condHolds cx (rAnswerIfArgs_cond x)) (rAnswerIfArgs_pay x) o
   | Rule_PRun (Run_RGive x) => keeps_give cx x o
   | Rule_PRun (Run_RReplace x) => keeps_replace cx (rReplaceArgs_a x) (rReplaceArgs_r x) (rReplaceArgs_f x) (rReplaceArgs_val x) true o
-  | Rule_PRun (Run_RReplaceIf x) => keeps_replace cx (rReplaceIfArgs_a x) (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) (rReplaceIfArgs_val x) (condHeld cx (rReplaceIfArgs_cond x)) o
+  | Rule_PRun (Run_RReplaceIf x) => keeps_replace cx (rReplaceIfArgs_a x) (rReplaceIfArgs_r x) (rReplaceIfArgs_f x) (rReplaceIfArgs_val x) (condHolds cx (rReplaceIfArgs_cond x)) o
   | Rule_PRun (Run_RTakeOut x) => keeps_takeout cx x o
   | Rule_PRun (Run_RNoWrite a) => keeps_nowrite cx a true o
-  | Rule_PRun (Run_RNoWriteIf x) => keeps_nowrite cx (rNoWriteIfArgs_a x) (condHeld cx (rNoWriteIfArgs_cond x)) o
+  | Rule_PRun (Run_RNoWriteIf x) => keeps_nowrite cx (rNoWriteIfArgs_a x) (condHolds cx (rNoWriteIfArgs_cond x)) o
   | _ => true     (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller) or said of a history: no call runs it *)
   end.
 

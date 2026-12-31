@@ -151,8 +151,8 @@ class Plants(unittest.TestCase):
         self.assertEqual([c["name"] for c in cases], ["two rules replace two fields of one record", "a refusal answered where it stands on the refuses line",
                                                       "a blank named only beside a second thing", "a blank named only beside a second thing, the second holding",
                                                       "a refusal under an OR with one side on the record", "a call with fewer inputs than its signature",
-                                                      "an answer that carries a field the record lacks", "a page's bounds are counted by the page"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 14 + 2 + 1 + 6 + 4 + 2)
+                                                      "a record lacking the field a rule replaces", "an answer that carries a field the record lacks", "a page's bounds are counted by the page"])
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 14 + 2 + 1 + 6 + 4 + 2 + 1)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

@@ -14,6 +14,7 @@ Definition store1 : list Stored := [L1].
 Definition rule (n : nat) : Rule := nth n (spec_rules lst) (Rule_PRun (Run_RNoWrite "")).
 Definition txt (s : string) : Input := Input_Text s.
 Definition call (a : string) (ins : list string) : Call := Build_Call a (List.map txt ins) "N1".
+Definition call_i (a : string) (ins : list Input) : Call := Build_Call a ins "N1".
 Definition MAKE := "act_1". Definition RENAME := "act_2". Definition DELETE := "act_3". Definition READ := "act_4".
 
 (* the keeping build: the interpreter. The breaking builds answer as it does, but for the one thing a form says. *)
@@ -33,7 +34,7 @@ Definition say (ans : Answer) (o : Outcome) : Outcome := match o with Outcome_An
 Definition calls : list Call :=
   [call RENAME ["L1"; "b"]; call RENAME ["L2"; "b"]; call RENAME ["L2"; ""]; call RENAME ["L1"; ""]; call RENAME ["!x"; "b"];
    call MAKE ["x"; "y"]; call MAKE ["x"]; call DELETE ["L1"]; call DELETE ["L2"]; call READ ["L1"]; call READ ["L2"];
-   call "act_9" []].
+   call "act_9" []; call_i READ [Input_NotText tt]; call_i READ [txt "!x"]; call_i RENAME [Input_NotText tt; txt "b"]; call_i DELETE []].
 Example interpreter_keeps_every_rule_on_these_calls : forallb (fun c => kept lst host3 store1 c (at_call interp c)) calls = true.
 Proof. vm_compute. reflexivity. Qed.
 

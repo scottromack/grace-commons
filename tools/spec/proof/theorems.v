@@ -1,0 +1,153 @@
+(* theorems.v: the interpreter keeps every rule, and a build that keeps every rule gives the interpreter's outcome (unit `spec-first: what each
+   rule form means, the two theorems, and List checked, in Rocq`, step 5). DRAFT: the refuses line first. *)
+From Stdlib Require Import micromega.Lia.
+Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
+Require Import grace.spec_tree grace.spec_interp meaning reading.
+Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
+
+(* ------------------------------------------------------------------------------------------------ the call as the interpreter runs it *)
+Definition run_cx (cx : Ctx) : Outcome :=
+  match refusalOf cx with
+  | Some w => Outcome_Refused w
+  | None => match answerOf cx (writesOf cx) with
+            | Some ans => Outcome_Answered (Build_Answered ans (writesOf cx))
+            | None => Outcome_Unreadable tt
+            end
+  end.
+
+Lemma find_act : forall (sp : Spec) (c : Call),
+  hydra.core.lib.lists.find (fun a => eqStr (actDecl_name a) (call_action c)) (decls_acts (declsOf sp)) =
+  List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp)).
+Proof. intros. rewrite lists_find. apply find_congr. intros a. apply eqStr_spec. Qed.
+
+Lemma interpret_none : forall sp h c st, read_call sp h st c = None -> interpret sp h c st = Outcome_Unreadable tt.
+Proof.
+  intros sp h c st H. unfold read_call in H. unfold interpret.
+  destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) eqn:E; try discriminate.
+  unfold hydra.core.lib.optionals.match_ at 1. rewrite find_act, E. reflexivity.
+Qed.
+
+Lemma interpret_some : forall sp h c st cx, read_call sp h st c = Some cx -> interpret sp h c st = run_cx cx.
+Proof.
+  intros sp h c st cx H. unfold read_call in H. unfold interpret.
+  destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) as [a|] eqn:E; try discriminate.
+  inversion H. subst cx. unfold hydra.core.lib.optionals.match_ at 1. rewrite find_act, E. reflexivity.
+Qed.
+
+(* ------------------------------------------------------------------------------------------------ the refuses line *)
+Lemma strings_concat4 : forall a b c d, hydra.core.lib.strings.concat [a; b; c; d] = a ++ b ++ c ++ d.
+Proof.
+  intros a b c d. unfold hydra.core.lib.strings.concat. simpl. rewrite !append_assoc_s. reflexivity.
+Qed.
+
+Lemma any_b_flat_map : forall {A B} (f : B -> bool) (g : A -> list B) (xs : list A),
+  any_b (List.map f (List.flat_map g xs)) = existsb (fun x => any_b (List.map f (g x))) xs.
+Proof.
+  intros A B f g xs. induction xs as [|x xs IH]; simpl.
+  - reflexivity.
+  - rewrite List.map_app, any_b_existsb, existsb_app, <- !any_b_existsb, IH. reflexivity.
+Qed.
+
+Lemma refusalHolds_any : forall cx n,
+  refusalHolds cx n = any_b (List.map (fun x => (eqStr (rRefuseArgs_rfs x) n && condHeld cx (rRefuseArgs_cond x))%bool) (refusalRules cx)).
+Proof. intros. reflexivity. Qed.
+
+Lemma refusalRules_flat : forall cx,
+  refusalRules cx = List.flat_map (fun r => match r with
+                                            | Rule_PRun (Run_RRefuse x) => if eqStr (rRefuseArgs_a x) (actDecl_name (ctx_act cx)) then [x] else []
+                                            | _ => [] end) (ctx_rules cx).
+Proof. intros. reflexivity. Qed.
+
+Lemma refusalHolds_spec : forall cx j, refusalHolds cx (rfs_name cx j) = rule_gives cx j.
+Proof.
+  intros cx j. rewrite refusalHolds_any, refusalRules_flat, any_b_flat_map. unfold rule_gives.
+  apply existsb_congr. intros [x|x|x|x]; try reflexivity.
+  destruct x; try reflexivity. simpl. unfold on_action. rewrite eqStr_spec.
+  destruct (String.eqb (rRefuseArgs_a r) (actDecl_name (ctx_act cx))); simpl; [|reflexivity].
+  rewrite eqStr_spec. reflexivity.
+Qed.
+
+Lemma holdsAt_spec : forall cx j, holdsAt cx j = refusal_holds cx j.
+Proof.
+  intros cx j. unfold holdsAt, refusal_holds, contract_gives, word_at.
+  rewrite strings_concat4. 
+  change (hydra.core.lib.logic.or ?a ?b) with (a || b)%bool. 
+  fold (rfs_name cx j). rewrite refusalHolds_spec.
+  unfold hydra.core.lib.optionals.match_, hydra.core.lib.logic.and, hydra.core.lib.logic.or.
+  change (hydra.core.lib.math.sub j 1) with (j - 1).
+  destruct (hydra.core.lib.lists.at_ (j - 1) (actDecl_refuses (ctx_act cx))) as [w|]; [|reflexivity].
+  rewrite eqStr_spec. reflexivity.
+Qed.
+
+Lemma refusalOf_spec : forall cx,
+  refusalOf cx = match List.find (refusal_holds cx) (places cx) with Some j => word_at cx j | None => None end.
+Proof.
+  intros cx. unfold refusalOf, places, word_at.
+  change (hydra.core.lib.lists.length (actDecl_refuses (ctx_act cx))) with (hydra.core.lib.lists.length (actDecl_refuses (ctx_act cx))).
+  rewrite lists_find. 
+  assert (E : List.find (fun j => holdsAt cx j) (indices (hydra.core.lib.lists.length (actDecl_refuses (ctx_act cx)))) =
+              List.find (refusal_holds cx) (indices (hydra.core.lib.lists.length (actDecl_refuses (ctx_act cx))))).
+  { apply find_congr. intros j. apply holdsAt_spec. }
+  rewrite E. unfold hydra.core.lib.optionals.match_.
+  destruct (List.find (refusal_holds cx) _); [|reflexivity].
+  reflexivity.
+Qed.
+
+Lemma atNat_some : forall {A} (xs : list A) n, (n < List.length xs)%nat -> exists w, hydra.core.lib.lists.atNat n xs = Some w.
+Proof.
+  induction xs as [|x xs IH]; intros n H; simpl in H; [lia|]. destruct n as [|n]; simpl; [eexists; reflexivity|]. apply IH. lia.
+Qed.
+Lemma word_at_some : forall cx j, In j (places cx) -> exists w, word_at cx j = Some w.
+Proof.
+  intros cx j H. unfold places in H. apply indices_spec in H. unfold word_at, hydra.core.lib.lists.at_.
+  unfold hydra.core.lib.lists.length in H.
+  destruct (Z.ltb (j - 1) 0) eqn:E; [apply Z.ltb_lt in E; lia|].
+  apply atNat_some. lia.
+Qed.
+
+(* Refusal 1: the call is refused only with the first refusal on the line that holds *)
+Theorem refusal_line_kept : forall cx, keeps_refusal_line cx (run_cx cx) = true.
+Proof.
+  intros cx. unfold run_cx. rewrite refusalOf_spec.
+  destruct (List.find (refusal_holds cx) (places cx)) as [j|] eqn:Ef.
+  - destruct (word_at cx j) as [w|] eqn:Ew.
+    + simpl. unfold keeps_refusal_line.
+      destruct (find_first_sorted _ _ _ (indices_sorted _) Ef) as [H1 [H2 H3]].
+      apply existsb_exists. exists j. split; [exact H2|].
+      rewrite Ew. simpl. rewrite eqb_reflx_str. simpl. rewrite H1. simpl.
+      apply forallb_forall. intros i Hi. destruct (Z.ltb i j) eqn:Eij; simpl.
+      * apply Z.ltb_lt in Eij. rewrite (H3 i Hi Eij). reflexivity.
+      * reflexivity.
+    + exfalso. destruct (find_first_sorted _ _ _ (indices_sorted _) Ef) as [H1 [H2 H3]]. destruct (word_at_some cx j H2) as [w Hw]. rewrite Ew in Hw. discriminate.
+  - simpl. destruct (answerOf cx (writesOf cx)); reflexivity.
+Qed.
+
+(* a refusal rule of the action whose condition holds, decided: the refusal at its place on the line holds *)
+Lemma rule_gives_of : forall cx x j, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) -> on_action cx (rRefuseArgs_a x) = true -> condHeld cx (rRefuseArgs_cond x) = true ->
+  rfs_name cx j = rRefuseArgs_rfs x -> rule_gives cx j = true.
+Proof.
+  intros cx x j Hin Ha Hc Hj. unfold rule_gives. apply existsb_exists. exists (Rule_PRun (Run_RRefuse x)). split; [exact Hin|].
+  rewrite Ha, Hc, andb_true_l, andb_true_r. rewrite <- Hj. apply eqb_reflx_str.
+Qed.
+
+Theorem refuse_kept : forall cx x, In (Rule_PRun (Run_RRefuse x)) (ctx_rules cx) ->
+  (on_action cx (rRefuseArgs_a x) = true -> exists j, In j (places cx) /\ rfs_name cx j = rRefuseArgs_rfs x) ->
+  keeps_refuse cx x (run_cx cx) = true.
+Proof.
+  intros cx x Hin Hline. unfold keeps_refuse.
+  destruct (on_action cx (rRefuseArgs_a x)) eqn:Ha; [|reflexivity].
+  destruct (condHeld cx (rRefuseArgs_cond x)) eqn:Hc; [|reflexivity]. cbv beta iota delta [andb].
+  destruct (Hline eq_refl) as [j [Hj Hn]].
+  assert (Hh : refusal_holds cx j = true) by (unfold refusal_holds; rewrite (rule_gives_of cx x j Hin Ha Hc Hn); reflexivity).
+  unfold run_cx. rewrite refusalOf_spec.
+  destruct (List.find (refusal_holds cx) (places cx)) as [j'|] eqn:Ef.
+  - destruct (find_first_sorted _ _ _ (indices_sorted _) Ef) as [H1 [H2 H3]].
+    destruct (word_at_some cx j' H2) as [w Hw]. rewrite Hw. cbv beta iota.
+    apply existsb_exists. exists j. split; [exact Hj|]. rewrite Hn. rewrite eqb_reflx_str. try rewrite andb_true_l.
+    unfold listed_by. apply existsb_exists. exists j'. split; [exact H2|].
+    assert (Hle : j' <= j).
+    { destruct (Z_le_gt_dec j' j) as [H|H]; [exact H|]. exfalso. specialize (H3 j Hj). assert (j < j') by lia. rewrite (H3 H0) in Hh. discriminate. }
+    apply andb_true_intro. split; [apply Z.leb_le; exact Hle|]. rewrite Hw. simpl. rewrite eqb_reflx_str. reflexivity.
+  - exfalso. pose proof (find_none_all _ _ Ef j Hj). rewrite Hh in H. discriminate.
+Qed.
+Print Assumptions refuse_kept.

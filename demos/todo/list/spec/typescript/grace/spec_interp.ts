@@ -1542,17 +1542,27 @@ export function replSteps (cx: Ctx) : any {
 }
 
 /**
- * a cell replaced
+ * a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none
  */
 export function replaceCell (cs: ReadonlyArray<Cell>, f: string, v: string) : any {
-  return $mod_core_lib_lists.map (
-    (c: any) => $mod_core_lib_logic.ifElse (
-      eqStr (c.name, f),
-      () => ({
+  return $mod_core_lib_logic.ifElse (
+    $mod_core_lib_lists.foldl (
+      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+      false,
+      $mod_core_lib_lists.map ((c: any) => eqStr (c.name, f), cs)),
+    () => $mod_core_lib_lists.map (
+      (c: any) => $mod_core_lib_logic.ifElse (
+        eqStr (c.name, f),
+        () => ({
+          name : f,
+          value : v}),
+        () => c),
+      cs),
+    () => $mod_core_lib_lists.concat2 (
+      cs,
+      [{
         name : f,
-        value : v}),
-      () => c),
-    cs);
+        value : v}]));
 }
 
 /**

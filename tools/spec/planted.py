@@ -345,6 +345,9 @@ def answers(term: dict) -> list[dict]:
     case("a call with fewer inputs than its signature", lambda v: None, [
         (MAKE, ["x"], "refused invalid-request"), (MAKE, [], "refused invalid-request"), (RENAME, ["L1"], "refused invalid-request"),
         (MAKE, ["x", "y", "z"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]")])
+    # a record that lacks the field a rule replaces is put with the field
+    case("a record lacking the field a rule replaces", lambda v: None, [(RENAME, ["L1", "b"], "answered member ok [put rec_1(fld_1_1=L1,fld_1_3=u,fld_1_2=b)]")],
+         store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_3", "u"]]}])
     # P, U: an answer of a field the record does not have is no outcome
     case("an answer that carries a field the record lacks", lambda v: None, [(READ, ["L1"], "unreadable"), (READ, ["L2"], "answered member none []")],
          store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "a"]]}])
