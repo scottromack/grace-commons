@@ -88,13 +88,14 @@ function unplace() {
     { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb", XTDB_HOST: "127.0.0.1", XTDB_PORT: xtdbPort }, stdio: "pipe" });
 }
 
-/** One entry of list Ordering as the builds before the sequence key wrote it: the sequence in the column list_id, no sequence_key. */
-function writeOldFormEntry() {
+/** One person's order that holds both forms, as a build that read the new column left it beside the entries the builds before the
+ *  sequence key wrote (the sequence in the column list_id, no sequence_key): old-item in the old form at 1, new-item in the new at 1. */
+function writeMixedOrder() {
   execFileSync("npx", ["tsx", "--eval", `(async () => {
     const { connect } = await import("./store/xtdb.js");
     const { ATOMS } = await import("./app/app.js");
     const sql = connect({ host: process.env.XTDB_HOST, port: Number(process.env.XTDB_PORT) });
-    try { await sql.unsafe("INSERT INTO " + ATOMS["list Ordering"].table.name + " RECORDS {_id: '[\\"old-sequence\\",\\"old-item\\"]', item_id: 'old-item', place: '1', list_id: 'old-sequence'}"); } finally { await sql.end(); }
+    try { await sql.unsafe("INSERT INTO " + ATOMS["list Ordering"].table.name + " RECORDS {_id: '[\\"old-sequence\\",\\"old-item\\"]', item_id: 'old-item', place: '1', list_id: 'old-sequence'}, {_id: '[\\"old-sequence\\",\\"new-item\\"]', item_id: 'new-item', place: '1', sequence_key: 'old-sequence'}"); } finally { await sql.end(); }
   })().catch((e) => { console.error(String(e)); process.exit(1); });`],
     { cwd: todo, env: { ...process.env, GRACE_STORE: "xtdb", XTDB_HOST: "127.0.0.1", XTDB_PORT: xtdbPort }, stdio: "pipe" });
 }
@@ -120,12 +121,13 @@ test("the store is filled by the last deployed build, which signs in on it befor
   expect(wouldDo().credentials.carried).toBeGreaterThan(0);
   expect(wouldDo().actorTypes.carried).toBeGreaterThan(0);   // the old build wrote the actor id alone
   expect(wouldDo().lists.placed.length).toBeGreaterThan(0);
-  // the builds before the sequence key kept an order in the column list_id: one such entry beside, as the staging store held them. The placing
-  // refuses it (the stop of 2026-12-31, `a check no longer holds: check:2`, was this) and the carry of Ordering's entries comes first.
-  writeOldFormEntry();
+  // the builds before the sequence key kept an order in the column list_id: one such entry, and beside it an entry of the same person's order
+  // in the new form, as a build that read the new column left it. The placing refuses it (the stop of 2026-12-31, `a check no longer holds:
+  // check:2`, was this) and the carry of Ordering's entries comes first, the old entry after the new one.
+  writeMixedOrder();
   const refused = wouldDo();
   expect(refused.lists.refused).toMatch(/with no sequence key.*migrate-ordering/s);
-  expect(refused.ordering.tables.map((t: any) => [t.table, t.carried])).toEqual([["entries", 0], ["list_entries", 1]]);
+  expect(refused.ordering.tables.map((t: any) => [t.table, t.carried, t.mixed])).toEqual([["entries", 0, []], ["list_entries", 1, [{ sequence: "old-sequence", kept: 1, toBottom: 1 }]]]);
 });
 
 test("a full disk, a dirty tree and a word that is not the name each stop before anything is changed", async () => {
@@ -195,6 +197,9 @@ test("a whole run carries the store and places the lists, copies outside every r
   expect(carried.slice(6, 8)).toEqual([0, 1]);
   expect(wouldDo().ordering.tables.map((t: any) => t.carried)).toEqual([0, 0]);
   expect(listEntryRows().every((e) => e.sequence_key && e.list_id == null)).toBe(true);
+  // the mixed order: the entry with a sequence key kept its place, the old one went after it
+  expect(listEntryRows().filter((e) => e.sequence_key === "old-sequence").map((e) => [e.item_id, Number(e.place)]).sort((a, b) => a[1] - b[1]))
+    .toEqual([["new-item", 1], ["old-item", 2]]);
   expect(wouldDo().credentials.carried).toBe(0);
   expect(wouldDo().actorTypes.carried).toBe(0);
   expect(r.out).toMatch(/"placed": \[\s*\{/);

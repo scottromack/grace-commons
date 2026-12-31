@@ -8,6 +8,13 @@
 // An entry's key text is the same before and after (keyOf: the JSON text of its two fields, in order), so each entry
 // keeps its row id and its history (Database 5); the earlier versions read with the old column and no sequence key.
 //
+// A sequence that holds both forms (a build that read the new column wrote entries beside old ones) is carried too: each
+// entry with a sequence key keeps its place, and the old entries follow them at the bottom, in the order they stood among
+// themselves (by their old place, then by item id), as a list no order holds is placed once at the bottom of its subject's
+// order (the page's Term caller's order of lists; Ordering 2). The place of each is the one Ordering's own Place Item answers,
+// each placement seeing the ones before it, as place-lists.ts makes its own: no arithmetic here. An item with an entry of each
+// form cannot stand, since both would have one key text and so one row: no branch is made for it.
+//
 //   GRACE_STORE=xtdb XTDB_HOST=<host> XTDB_PORT=<port> npx tsx app/migrate-ordering.ts --copy <file> [--dry-run]
 //
 // --copy is required: the old entries, every table's, are written to the file before the store is written. --dry-run
@@ -15,6 +22,7 @@
 // carried and writes nothing.
 import { writeFileSync } from "node:fs";
 import { type Check, type Found, type Rec, type Store, type Table, type Write, keyOf } from "../store/store.js";
+import type { Atom } from "../store/runner.js";
 
 /** The instances of Ordering the app holds, by the name the page gives them (app.ts ATOMS). */
 export const INSTANCES = ["task Ordering", "list Ordering"] as const;
@@ -28,25 +36,58 @@ export const oldTable = (t: Table): Table => ({
 });
 
 export type Carried = { key: string; version: string; old: Rec; new: Rec };
+/** A sequence that holds both forms: how many of its entries hold a sequence key (kept, each at its place) and how many old
+ *  entries went to the bottom after them. */
+export type Mixed = { sequence: string; kept: number; toBottom: number };
 export type TablePlan = { instance: string; table: string; read: number; carry: Carried[]; already: number;
-                          mixed: string[] };
+                          mixed: Mixed[]; kept: Found[] };
 export type Report = { dryRun: boolean; copy?: string; tables: { instance: string; table: string; read: number;
-                       carried: number; already: number }[]; position?: number };
+                       carried: number; already: number; mixed: Mixed[] }[]; position?: number };
 
-/** One instance's entries at the snapshot: each old-form entry (a list id, no sequence key) with the record it becomes,
- *  each already carried (a sequence key), and each sequence key that holds both forms, which the migration refuses: a
- *  build that read the new column wrote entries beside old ones, and carrying them would put two entries at one place. */
-async function planOf(store: Store, snap: any, instance: string, table: Table & { read?: unknown }): Promise<TablePlan> {
+/** The entry one Place Item of the instance writes: Ordering's own function, called as the app calls it, over the entries it
+ *  is handed (each placement sees the ones before it), or the refusal it answers. */
+function place(atom: Atom, entries: Rec[], now: string, sequence: string, item: string): Rec {
+  const fn = atom.service["placeItem"];
+  const inj = { [atom.table.read.now]: now, [atom.table.read.records]: entries };
+  const out = fn(atom.rt, inj, sequence, item);
+  if (out.tag !== "right") throw new Error(`migrate-ordering: Place Item of ${item} in ${sequence} answered ${JSON.stringify(out.value)}`);
+  const ws: any[] = out.value.writes;
+  if (ws.length !== 1 || ws[0].tag !== "record") throw new Error(`migrate-ordering: Place Item of ${item} in ${sequence} wrote ${JSON.stringify(ws)}, not one entry`);
+  return ws[0].value;
+}
+
+/** One instance's entries at the snapshot: each old-form entry (a list id, no sequence key) with the record it becomes, and
+ *  each already carried (a sequence key). Where a sequence holds entries of both forms, the old ones become the entries
+ *  Place Item writes after the ones that hold a sequence key; elsewhere an old entry keeps its place as it stood. */
+async function planOf(store: Store, snap: any, instance: string, atom: Atom, now: string): Promise<TablePlan> {
+  const table = atom.table;
   const old = oldTable(table);
   const asOld = await store.readSet(snap, old, []);
-  const asNew = await store.readSet(snap, table, []);
-  const carried = new Set(asNew.filter((f) => f.record.sequenceKey != null).map((f) => f.record.sequenceKey as string));
-  const carry: Carried[] = asOld.filter((f) => f.record.listId != null).map((f: Found) => ({
-    key: keyOf(old, f.record), version: f.version, old: f.record,
-    new: { sequenceKey: f.record.listId, itemId: f.record.itemId, place: f.record.place },
+  const asNew = (await store.readSet(snap, table, [])).filter((f) => f.record.sequenceKey != null);
+  const held = new Set(asNew.map((f) => f.record.sequenceKey as string));
+  const entry = (f: Found) => ({ key: keyOf(old, f.record), version: f.version, old: f.record });
+  const olds = asOld.filter((f) => f.record.listId != null);
+  const mixedKeys = [...new Set(olds.map((f) => f.record.listId as string).filter((k) => held.has(k)))].sort();
+  const carry: Carried[] = olds.filter((f) => !mixedKeys.includes(f.record.listId as string)).map((f) => ({
+    ...entry(f), new: { sequenceKey: f.record.listId, itemId: f.record.itemId, place: f.record.place },
   }));
-  const mixed = [...new Set(carry.map((c) => c.old.listId as string).filter((k) => carried.has(k)))];
-  return { instance, table: table.name, read: asOld.length, carry, already: asOld.length - carry.length, mixed };
+  const mixed: Mixed[] = [];
+  const kept: Found[] = [];
+  let seen: Rec[] = asNew.map((f) => f.record);   // what each placement sees: every entry with a sequence key, and the ones placed before it
+  const before = (x: Found, y: Found) => (x.record.place as number) - (y.record.place as number)
+    || (String(x.record.itemId) < String(y.record.itemId) ? -1 : String(x.record.itemId) > String(y.record.itemId) ? 1 : 0);
+  for (const k of mixedKeys) {
+    const bottom = olds.filter((f) => f.record.listId === k).sort(before);
+    for (const f of bottom) {
+      const placed = place(atom, seen, now, k, String(f.record.itemId));
+      seen = [...seen, placed];
+      carry.push({ ...entry(f), new: placed });
+    }
+    const own = asNew.filter((f) => f.record.sequenceKey === k);
+    kept.push(...own);
+    mixed.push({ sequence: k, kept: own.length, toBottom: bottom.length });
+  }
+  return { instance, table: table.name, read: asOld.length, carry, already: asOld.length - olds.length, mixed, kept };
 }
 
 export type Options = {
@@ -57,27 +98,30 @@ export type Options = {
   write?: (path: string, text: string) => void;
   /** Called between the reads and the commit: a test makes another write come between. */
   beforeCommit?: () => Promise<void>;
+  /** The instant Ordering's Place Item is handed as now (it reads none; the app hands one to every call). */
+  clock?: () => string;
 };
 
-/** Carry every old-form entry of both instances to the sequence key, as the file's header says. `tables` names each
- *  instance's table as the app declares it (app.ts ATOMS[instance].table). */
-export async function migrateOrdering(store: Store, tables: Record<string, Table>, o: Options = {}): Promise<Report> {
+/** Carry every old-form entry of both instances to the sequence key, as the file's header says. `atoms` names each
+ *  instance as the app declares it (app.ts ATOMS[instance]): its table, and the service and runtime of its Place Item. */
+export async function migrateOrdering(store: Store, atoms: Record<string, Atom>, o: Options = {}): Promise<Report> {
   if (!o.dryRun && !o.copy) throw new Error("migrate-ordering: no --copy file: the old entries are copied first");
+  const tables: Record<string, Table> = Object.fromEntries(INSTANCES.map((i) => [i, atoms[i].table]));
+  const now = (o.clock ?? (() => new Date().toISOString()))();
   const plans = await store.reading(async (snap) => {
     const out: TablePlan[] = [];
-    for (const i of INSTANCES) out.push(await planOf(store, snap, i, tables[i]));
+    for (const i of INSTANCES) out.push(await planOf(store, snap, i, atoms[i], now));
     return out;
   });
-  const mixed = plans.filter((p) => p.mixed.length);
-  if (mixed.length)
-    throw new Error(`migrate-ordering: sequences holding entries of both forms, nothing written: ${
-      mixed.map((p) => `${p.table}: ${p.mixed.join(", ")}`).join("; ")}`);
   const report: Report = { dryRun: !!o.dryRun, ...(o.copy ? { copy: o.copy } : {}),
-    tables: plans.map((p) => ({ instance: p.instance, table: p.table, read: p.read, carried: p.carry.length, already: p.already })) };
+    tables: plans.map((p) => ({ instance: p.instance, table: p.table, read: p.read, carried: p.carry.length, already: p.already, mixed: p.mixed })) };
   if (o.copy) {
     // the copy first: every old entry read, with its key and version, before any write
-    const copy = { what: "Ordering's entries in the list id form, before the migration to the sequence key",
-                   tables: Object.fromEntries(plans.map((p) => [p.table, p.carry.map((c) => ({ key: c.key, version: c.version, entry: c.old }))])) };
+    const copy = { what: "Ordering's entries in the list id form, before the migration to the sequence key (`becomes`: the entry each is written as); where a sequence holds both forms, `mixed` names it and how many of its old entries went to the bottom, and `kept` the entries with a sequence key it keeps",
+                   tables: Object.fromEntries(plans.map((p) => [p.table, p.carry.map((c) => ({ key: c.key, version: c.version, entry: c.old, becomes: c.new }))])),
+                   mixed: Object.fromEntries(plans.filter((p) => p.mixed.length).map((p) => [p.table, p.mixed])),
+                   kept: Object.fromEntries(plans.filter((p) => p.kept.length).map((p) => [p.table,
+                     p.kept.map((f) => ({ key: keyOf(tables[p.instance], f.record), version: f.version, entry: f.record }))])) };
     (o.write ?? ((p, t) => writeFileSync(p, t, { flag: "wx" })))(o.copy, JSON.stringify(copy, null, 2) + "\n");
   }
   if (o.dryRun || plans.every((p) => !p.carry.length)) return report;
@@ -90,6 +134,9 @@ export async function migrateOrdering(store: Store, tables: Record<string, Table
       writes.push({ kind: "put", table: t, record: c.new });
       checks.push({ kind: "version", table: oldTable(t), key: c.key, version: c.version });
     }
+    // a mixed sequence: each entry with a sequence key it read is checked too, so a write that moves one between the read and
+    // the commit answers Conflict, and no place is chosen over a place that has since changed
+    for (const f of p.kept) checks.push({ kind: "version", table: t, key: keyOf(t, f.record), version: f.version });
   }
   const done = await store.commit(writes, checks);
   // read back: every carried entry stands under its sequence key, at its place, and no entry keeps the list id
@@ -102,6 +149,12 @@ export async function migrateOrdering(store: Store, tables: Record<string, Table
         if (!f || f.record.sequenceKey !== c.new.sequenceKey || f.record.place !== c.new.place) bad.push(`${p.table} ${c.key}`);
       }
       for (const f of await store.readSet(snap, oldTable(t), [])) if (f.record.listId != null) bad.push(`${p.table} ${keyOf(oldTable(t), f.record)} keeps list_id`);
+      // Ordering 1: a mixed sequence's places run from 1 with none missing
+      const all = await store.readSet(snap, t, []);
+      for (const m of p.mixed) {
+        const places = all.filter((f) => f.record.sequenceKey === m.sequence).map((f) => f.record.place as number).sort((x, y) => x - y);
+        if (places.some((v, i) => v !== i + 1)) bad.push(`${p.table} ${m.sequence} places ${places.join(",")} do not run from 1`);
+      }
     }
     return bad;
   });
@@ -119,8 +172,7 @@ async function main(argv: string[]) {
     : new (await import("../store/memory.js")).MemoryStore();
   try {
     for (const t of TABLES) await store.declare(t);
-    const tables = Object.fromEntries(INSTANCES.map((i) => [i, ATOMS[i].table]));
-    console.log(JSON.stringify(await migrateOrdering(store, tables, { copy, dryRun }), null, 2));
+    console.log(JSON.stringify(await migrateOrdering(store, ATOMS, { copy, dryRun }), null, 2));
   } finally {
     await store.close();
   }
