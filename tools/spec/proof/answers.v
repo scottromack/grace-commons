@@ -10,26 +10,21 @@ Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 (* the pay of the first answer rule of the action that holds *)
 Lemma head_answers : forall (cx : Ctx) (rs : list Rule),
   hydra.core.lib.lists.head
-    (hydra.core.lib.lists.bind rs (fun r => match r with
-       | Rule_PRun u => match u with
-           | Run_RAnswer x => if eqStr (rAnswerArgs_a x) (actDecl_name (ctx_act cx)) then [rAnswerArgs_pay x] else []
-           | Run_RAnswerIf x => if (eqStr (rAnswerIfArgs_a x) (actDecl_name (ctx_act cx))) && condHolds cx (rAnswerIfArgs_cond x) then [rAnswerIfArgs_pay x] else []
-           | _ => [] end
-       | _ => [] end))
-  = match List.find fst
-            (List.flat_map (fun ru => match ru with
-                           | Rule_PRun (Run_RAnswer x) => if on_action cx (rAnswerArgs_a x) then [(true, rAnswerArgs_pay x)] else []
-                           | Rule_PRun (Run_RAnswerIf x) => if on_action cx (rAnswerIfArgs_a x) then [(condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x)] else []
-                           | _ => []
-                           end) rs) with Some p => Some (snd p) | None => None end.
+    (hydra.core.lib.lists.bind
+       (hydra.core.lib.lists.bind rs (fun r => match r with
+          | Rule_PRun u => match u with
+              | Run_RDo x => if eqStr (rDoArgs_a x) (actDecl_name (ctx_act cx)) then [x] else []
+              end
+          | _ => [] end))
+       (fun x => if cndHolds cx (rDoArgs_cnd x) then match rDoArgs_eff x with Eff_EAnswer p => [p] | _ => [] end else []))
+  = match List.find fst (List.flat_map (answer_rule_of cx) rs) with Some p => Some (snd p) | None => None end.
 Proof.
   intros cx. induction rs as [|r rs IH]; [reflexivity|].
-  unfold hydra.core.lib.lists.bind in *. simpl List.flat_map. 
+  unfold hydra.core.lib.lists.bind in *. simpl List.flat_map.
   destruct r as [u|u|u|u]; try exact IH.
-  destruct u as [x|x|x|x|x|x|x|x|x]; try exact IH.
-  - unfold on_action. rewrite eqStr_spec. destruct (String.eqb (rAnswerArgs_a x) (actDecl_name (ctx_act cx))); simpl; [reflexivity|exact IH].
-  - unfold on_action. rewrite eqStr_spec. destruct (String.eqb (rAnswerIfArgs_a x) (actDecl_name (ctx_act cx))); simpl; [|exact IH].
-    destruct (condHolds cx (rAnswerIfArgs_cond x)); simpl; [reflexivity|exact IH].
+  destruct u as [x]. unfold answer_rule_of. unfold on_action. rewrite eqStr_spec.
+  destruct (rDoArgs_eff x) as [w|p|y|r|u0] eqn:E; destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))) eqn:Ha;
+    destruct (cndHolds cx (rDoArgs_cnd x)) eqn:Hc; simpl; rewrite ?E, ?Hc, ?Ha; simpl; first [exact IH | reflexivity].
 Qed.
 
 Lemma answerPay_spec : forall cx,
@@ -115,7 +110,7 @@ Definition oI (cx : Ctx) : Outcome :=
   end.
 
 Definition is_answer_rule (ru : Rule) : bool :=
-  match ru with Rule_PRun (Run_RAnswer _) => true | Rule_PRun (Run_RAnswerIf _) => true | _ => false end.
+  match ru with Rule_PRun (Run_RDo x) => match rDoArgs_eff x with Eff_EAnswer _ => true | _ => false end | _ => false end.
 
 Lemma oI_none : forall cx, answerPay cx = None -> oI cx = Outcome_Unreadable tt.
 Proof. intros cx H. unfold oI. rewrite answerOf_spec, H. reflexivity. Qed.
@@ -138,25 +133,23 @@ Qed.
 (* a rule that holds is in the list of the rules that hold *)
 Lemma answer_rule_in : forall cx ru, In ru (ctx_rules cx) ->
   match ru with
-  | Rule_PRun (Run_RAnswer x) => on_action cx (rAnswerArgs_a x) = true -> In (true, rAnswerArgs_pay x) (answer_rules cx)
-  | Rule_PRun (Run_RAnswerIf x) => on_action cx (rAnswerIfArgs_a x) = true -> In (condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x) (answer_rules cx)
+  | Rule_PRun (Run_RDo x) => match rDoArgs_eff x with
+                             | Eff_EAnswer p => on_action cx (rDoArgs_a x) = true -> In (cndHolds cx (rDoArgs_cnd x), p) (answer_rules cx)
+                             | _ => True end
   | _ => True end.
 Proof.
-  intros cx ru H. unfold answer_rules. destruct ru as [u|u|u|u]; try exact I. destruct u as [x|x|x|x|x|x|x|x|x]; try exact I.
-  - intros Ha. apply in_flat_map. exists (Rule_PRun (Run_RAnswer x)). split; [exact H|]. rewrite Ha. left. reflexivity.
-  - intros Ha. apply in_flat_map. exists (Rule_PRun (Run_RAnswerIf x)). split; [exact H|]. rewrite Ha. left. reflexivity.
+  intros cx ru H. unfold answer_rules. destruct ru as [u|u|u|u]; try exact I. destruct u as [x]. destruct (rDoArgs_eff x) eqn:E; try exact I.
+  intros Ha. apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact H|]. unfold answer_rule_of. rewrite E, Ha. left. reflexivity.
 Qed.
 
 (* and a rule that holds in that list is a rule's *)
 Lemma answer_rule_origin : forall cx q, In q (answer_rules cx) ->
   exists ru, In ru (ctx_rules cx) /\
-    ((exists x, ru = Rule_PRun (Run_RAnswer x) /\ on_action cx (rAnswerArgs_a x) = true /\ q = (true, rAnswerArgs_pay x)) \/
-     (exists x, ru = Rule_PRun (Run_RAnswerIf x) /\ on_action cx (rAnswerIfArgs_a x) = true /\ q = (condHolds cx (rAnswerIfArgs_cond x), rAnswerIfArgs_pay x))).
+    (exists x p, ru = Rule_PRun (Run_RDo x) /\ rDoArgs_eff x = Eff_EAnswer p /\ on_action cx (rDoArgs_a x) = true /\ q = (cndHolds cx (rDoArgs_cnd x), p)).
 Proof.
   intros cx q H. unfold answer_rules in H. apply in_flat_map in H. destruct H as [ru [Hru H]]. exists ru. split; [exact Hru|].
-  destruct ru as [u|u|u|u]; try (destruct H; fail). destruct u as [x|x|x|x|x|x|x|x|x]; try (destruct H; fail).
-  - destruct (on_action cx (rAnswerArgs_a x)) eqn:Ha; [|destruct H]. destruct H as [H|[]]. left. exists x. split; [reflexivity|]. split; [exact Ha|]. symmetry. exact H.
-  - destruct (on_action cx (rAnswerIfArgs_a x)) eqn:Ha; [|destruct H]. destruct H as [H|[]]. right. exists x. split; [reflexivity|]. split; [exact Ha|]. symmetry. exact H.
+  unfold answer_rule_of in H. destruct ru as [u|u|u|u]; try (destruct H; fail). destruct u as [x]. destruct (rDoArgs_eff x) as [w|p|y|r|u0] eqn:E; try (destruct H; fail).
+  destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|destruct H]. destruct H as [H|[]]. exists x, p. split; [reflexivity|]. split; [exact E|]. split; [exact Ha|]. symmetry. exact H.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ (2) the interpreter keeps the answer forms *)
@@ -178,9 +171,8 @@ Qed.
 Theorem answers_kept : forall cx, Hpay cx -> WfAnswers cx -> forall ru, In ru (ctx_rules cx) -> is_answer_rule ru = true -> keeps_rule cx ru (oI cx) = true.
 Proof.
   intros cx Hp Hw ru Hru Ha. pose proof (answer_rule_in cx ru Hru) as Hin.
-  destruct ru as [u|u|u|u]; try discriminate. destruct u as [x|x|x|x|x|x|x|x|x]; try discriminate; simpl.
-  - apply keeps_answer_I; [exact Hp|exact Hw|]. intros H _. exact (Hin H).
-  - apply keeps_answer_I; [exact Hp|exact Hw|]. intros H Hc. rewrite <- Hc. exact (Hin H).
+  destruct ru as [u|u|u|u]; try discriminate. destruct u as [x]. simpl in Ha |- *. destruct (rDoArgs_eff x) eqn:E; try discriminate; simpl in Hin.
+  apply keeps_answer_I; [exact Hp|exact Hw|]. intros H Hc. rewrite <- Hc. exact (Hin H).
 Qed.
 Print Assumptions answers_kept.
 
@@ -211,10 +203,9 @@ Lemma says_of_rules : forall cx o, admitted o = true ->
   (forall ru, In ru (ctx_rules cx) -> is_answer_rule ru = true -> keeps_rule cx ru o = true) ->
   forall q, In q (answer_rules cx) -> fst q = true -> says_answer cx (snd q) o = true.
 Proof.
-  intros cx o Hadm Hk q Hq Hf. destruct (answer_rule_origin cx q Hq) as [ru [Hru [[x [Hx [Ha Hqe]]]|[x [Hx [Ha Hqe]]]]]]; subst ru; subst q;
-    specialize (Hk _ Hru eq_refl); simpl in Hk, Hf |- *; unfold keeps_answer in Hk; rewrite Ha, Hadm in Hk; simpl in Hk.
-  - exact Hk.
-  - rewrite Hf in Hk. simpl in Hk. exact Hk.
+  intros cx o Hadm Hk q Hq Hf. destruct (answer_rule_origin cx q Hq) as [ru [Hru [x [p [Hx [He [Ha Hqe]]]]]]]; subst ru; subst q;
+    specialize (Hk _ Hru); simpl in Hk, Hf |- *; unfold keeps_rule in Hk; simpl in Hk; rewrite He in Hk; specialize (Hk eq_refl); unfold keeps_answer in Hk;
+    rewrite Ha, Hadm in Hk; simpl in Hk. rewrite Hf in Hk. simpl in Hk. exact Hk.
 Qed.
 
 Theorem answers_complete : forall cx o, Hpay cx -> admitted o = true ->
