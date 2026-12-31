@@ -75,7 +75,7 @@ Term degenerate max purge delay: the value the host injects in place of a max pu
 
 Term max purge delay: the lag the policy allows between retention-end and purge — a [Max Purge Delay]; not negative.
 
-Term purge eligible: a [Purge Eligible]; yes exactly when the retention state EQUALS retained AND the injected now does not precede retention deadline. Derived at the moment a question is asked, never written; the term entry's purge eligible is the projection of this answer.
+Term purge eligible: a [Purge Eligible]; yes exactly when the retention state EQUALS retained AND the injected now does not precede retention deadline, and no otherwise. Derived at the moment a question is asked, never written; the term entry's purge eligible is the projection of this answer.
 
 #### Retention Window
 
