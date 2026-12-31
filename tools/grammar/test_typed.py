@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for tools/grammar/typed.py: the typed grammar over List (the council's step-1.md items 1 to 7).
 The line and rule tests run when `gf` is found; each builds List's lexicon once."""
+import re
 import shutil
 import sys
 import tempfile
@@ -270,6 +271,164 @@ class OverList(unittest.TestCase):
 
     def test_what_typed_py_decided_is_empty(self):
         self.assertEqual(self.rep["decided"], [])
+
+
+def others(text: str) -> str:
+    """A copy of a page in other words: its `name` is a `label` and its `author` is a `first marked instant` (three
+    words, said with underscores in a signature and a projection). No word of the page stands in the tool, so the
+    forms below read it as they read the page."""
+    out = []
+    for ln in text.split("\n"):
+        ln = ln.replace("invalid-author", "invalid-first-marked-instant").replace("invalid-name", "invalid-label")
+        sig = re.match(r"^[a-z_]+\(|^Projection:|^\s+answers [a-z_]+\s*$", ln)
+        ln = re.sub(r"(?<![A-Za-z-])author(?![A-Za-z-])", "first_marked_instant" if sig else "first marked instant", ln)
+        ln = re.sub(r"(?<![A-Za-z-])Author(?![A-Za-z-])", "First Marked Instant", ln)
+        ln = re.sub(r"(?<![A-Za-z-])name(?![A-Za-z-])", "label", ln)
+        ln = re.sub(r"(?<![A-Za-z-])Name(?![A-Za-z-])", "Label", ln)
+        out.append(ln)
+    return "\n".join(out).replace("MUST NOT label", "MUST NOT name").replace("whose names differ", "whose labels differ")
+
+
+@unittest.skipUnless(gf_found(), "gf not found")
+class Forms(unittest.TestCase):
+    """The forms of a declaration line the pages have (the unit `the typed grammar reads the declaration lines the
+    atoms have`, step 3 and 4): each line of a form reads to one tree that prints back, an older spelling reads to the
+    same tree and is counted apart, and a copy of the page in other words reads as the page does."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.list_text = LIST.read_text(encoding="utf-8")
+        cls.list_rep = cls.build(cls.list_text, "list")
+
+    @staticmethod
+    def build(text, label):
+        with tempfile.TemporaryDirectory(prefix=f"typed-form-{label}-") as d:
+            page = Path(d) / "page.idd"
+            page.write_text(text, encoding="utf-8")
+            return typed.typed(page, Path(d) / "build")
+
+    def whole(self, rep):
+        ln = rep["lines"]
+        self.assertEqual(ln["failed"], [])
+        self.assertEqual((ln["one tree"], ln["print back"]), (ln["count"], ln["count"]))
+
+    def entry_tree(self, rep, text):
+        return next(r["tree"] for r in rep["lines"]["rows"] if r["text"] == text and "tree" in r)
+
+    # --- a name of any number of words, and a projection with an underscore
+    def test_a_field_of_three_words_and_its_projection_read_and_its_rules_are_typed(self):
+        rep = self.build(others(self.list_text), "others")
+        self.whole(rep)
+        self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (30, 30), rep["rules"]["failed"])
+        proj = self.entry_tree(rep, "Projection: first_marked_instant")
+        self.assertIn("EProjSn", proj)
+        self.assertNotIn("EProj ", proj)
+
+    def test_a_projection_of_one_word_stays_one_form(self):
+        tree = self.entry_tree(self.list_rep, "Projection: name")
+        self.assertIn("EProj ", tree)
+        self.assertNotIn("EProjSn", tree)
+
+    def test_a_record_and_a_field_of_several_words_are_written_in_brackets(self):
+        # gift-card and punch-card stopped the tool (`gf -make failed`): a record of two words, said owned with a field
+        for atom in ("gift-card", "punch-card"):
+            rep = typed.typed(ROOT / "library" / "atoms" / f"{atom}.idd", None)
+            ln = rep["lines"]
+            self.assertGreater(ln["one tree"], 60, atom)
+            self.assertEqual(ln["one tree"], ln["print back"], atom)
+            self.assertGreater(rep["rules"]["typed"], 0, atom)
+
+    # --- ok
+    def test_ok_is_an_arm_with_no_entry_behind_it(self):
+        gone = self.list_text.replace("#### Ok\n\nKind:       Member\nMember of:  the action answer\nRole:       Outcome\n"
+                                       "Projection: ok\n\n", "")
+        self.assertNotEqual(gone, self.list_text)
+        rep = self.build(gone, "ok")
+        self.whole(rep)
+        self.assertEqual((rep["rules"]["typed"], rep["rules"]["of"]), (30, 30), rep["rules"]["failed"])
+        self.assertIn("mem_ok", self.entry_tree(rep, "### Rename List"))
+        self.assertNotIn("mem_ok", self.entry_tree(self.list_rep, "### Rename List"))      # the page's own entry, not a second
+
+    def test_an_ok_entry_that_stands_gives_no_second_tree(self):
+        rows = [r for r in self.list_rep["lines"]["rows"] if r["text"] in ("answers ok", "### Rename List")]
+        self.assertTrue(rows)
+        self.assertTrue(all(r["trees"] == 1 for r in rows))
+
+    def test_ok_in_other_words_reads_alike(self):
+        gone = others(self.list_text).replace("#### Ok\n\nKind:       Member\nMember of:  the action answer\n"
+                                              "Role:       Outcome\nProjection: ok\n\n", "")
+        rep = self.build(gone, "okothers")
+        self.whole(rep)
+        self.assertEqual(rep["rules"]["typed"], 30, rep["rules"]["failed"])
+
+    # --- optional, no input, an arm said as an input is
+    def test_optional_before_an_input(self):
+        rep = self.build(self.list_text.replace("make_list(name, author)", "make_list(name, optional author)"), "opt")
+        self.whole(rep)
+        self.assertIn("InOpt", self.entry_tree(rep, "### Make List"))
+        self.assertEqual(rep["rules"]["typed"], 30, rep["rules"]["failed"])
+        other = self.build(others(self.list_text).replace("make_list(label, first_marked_instant)",
+                                                          "make_list(optional label, optional first_marked_instant)"), "optx")
+        self.whole(other)
+        self.assertIn("InOpt", self.entry_tree(other, "### Make List"))
+
+    def test_a_call_with_no_input(self):
+        text = self.list_text.replace("read_list(list_id)", "read_list()")
+        rep = self.build(text, "noinput")
+        self.whole(rep)
+        self.assertIn("SigCall0", self.entry_tree(rep, "### Read List"))
+
+    def test_an_arm_said_as_an_input_is_the_older_spelling_s_tree(self):
+        said = self.build(self.list_text.replace("  answers list id\n", "  answers list_id\n"), "armsn")
+        self.whole(said)
+        self.assertEqual(self.entry_tree(said, "### Make List"), self.entry_tree(self.list_rep, "### Make List"))
+        self.assertEqual(self.list_rep["lines"]["older spelling"], 1)      # List's `answers list id`, counted apart
+        self.assertEqual(said["lines"]["older spelling"], 0)
+        self.assertEqual((said["rules"]["typed"], said["rules"]["of"]), (30, 30), said["rules"]["failed"])
+
+    def test_an_arm_said_as_an_input_in_other_words(self):
+        rep = self.build(others(self.list_text).replace("  answers list id\n", "  answers list_id\n"), "armx")
+        self.whole(rep)
+
+    def test_the_fields_of_an_arm_said_as_inputs_are_the_older_spellings_tree(self):
+        spaced = others(self.list_text)
+        self.assertIn("found(label, first marked instant)", spaced)
+        old = self.build(spaced, "callold")
+        new = self.build(spaced.replace("found(label, first marked instant)", "found(label, first_marked_instant)"), "callnew")
+        self.whole(old)
+        self.whole(new)
+        self.assertEqual(self.entry_tree(old, "### Read List"), self.entry_tree(new, "### Read List"))
+        self.assertEqual(new["lines"]["older spelling"], old["lines"]["older spelling"] - 1)     # the entry counted apart
+        self.assertEqual((new["rules"]["typed"], new["rules"]["of"]), (30, 30), new["rules"]["failed"])
+
+    # --- an entry whose Kind line follows a paragraph
+    def test_a_paragraph_before_kind_is_passed_over_and_counted(self):
+        text = self.list_text.replace("#### Name\n\nKind:", "#### Name\n\nThe text a list is called by, said once, in a paragraph\n"
+                                      "of two lines, as many atoms say it.\n\nKind:")
+        self.assertNotEqual(text, self.list_text)
+        rep = self.build(text, "para")
+        self.whole(rep)
+        self.assertEqual(rep["lines"]["paragraph ahead of Kind"], 1)
+        self.assertEqual(self.list_rep["lines"]["paragraph ahead of Kind"], 0)
+        self.assertEqual(self.entry_tree(rep, "#### Name"), self.entry_tree(self.list_rep, "#### Name"))
+
+    def test_a_heading_with_a_paragraph_and_no_kind_is_no_entry(self):
+        text = self.list_text.replace("#### Name\n", "#### A note\n\nA paragraph, and no Kind line.\n\n#### Name\n", 1)
+        rep = self.build(text, "nokind")
+        self.whole(rep)
+        self.assertEqual(rep["lines"]["entries"], self.list_rep["lines"]["entries"])
+
+    def test_a_paragraph_before_kind_on_a_copy_in_other_words(self):
+        text = others(self.list_text).replace("#### Label\n\nKind:", "#### Label\n\nWords the tool never reads.\n\nKind:")
+        rep = self.build(text, "paraothers")
+        self.whole(rep)
+        self.assertEqual(rep["lines"]["paragraph ahead of Kind"], 1)
+
+    def test_list_is_what_it_was(self):
+        ln = self.list_rep["lines"]
+        self.assertEqual((ln["count"], ln["one tree"], ln["print back"]), (82, 82, 82))
+        self.assertEqual((self.list_rep["rules"]["typed"], self.list_rep["rules"]["of"]), (30, 30))
+        self.assertEqual(self.list_rep["decided"], [])
 
 
 if __name__ == "__main__":

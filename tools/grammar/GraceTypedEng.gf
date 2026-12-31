@@ -5,17 +5,19 @@ concrete GraceTypedEng of GraceTyped = {
   lincat
     Wd, Gw, Nm = Str ;
     [Wd], [Gw], [Nm] = Str ;
+    Sx, [Sx] = Str ;
     Line, KindV, RoleV, Sw, [Sw], Snake, [Snake], Arm, [Arm], Rf, [Rf], Actr, [Actr], Cl, [Cl], FldE, [FldE] = Str ;
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
     Act, Rec, Actor, Bnd = Str ;
-    Fld = { sg : Str ; pl : Str } ;
+    Fld = { sg : Str ; pl : Str ; sn : Str } ;
     Inp, Rfs, Pay, Mode, Ref, Val, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
     Hv, FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
 
   oper
     -- a field's two numbers: the plural is the last word with an s ("whose names differ"), and it is said here once
-    mkFld : Str -> Str -> { sg : Str ; pl : Str } = \init, last -> { sg = init ++ last ; pl = init ++ (last + "s") } ;
+    -- sn is the same field said as a signature's input is (list_id)
+    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake } ;
     -- a stored field said with its owner, and the list of the fields an answer carries
     owned : Str -> Str -> Str = \r, f -> "the" ++ r ++ "'s" ++ f ;
     and2 : Str -> Str -> Str = \x, y -> x ++ "AND" ++ y ;
@@ -52,6 +54,10 @@ concrete GraceTypedEng of GraceTyped = {
     RRejection = "Rejection" ;
     RScope = "Scope" ;
     EProj w = "Projection" ++ ":" ++ w ;
+    SxOf w = w ;
+    BaseSx a b = a ++ "_" ++ b ;
+    ConsSx a as = a ++ "_" ++ as ;
+    EProjSn ws = "Projection" ++ ":" ++ ws ;
     BaseELn e = e ;
     ConsELn e es = e ++ "¶" ++ es ;
     SwOf w = w ;
@@ -63,11 +69,13 @@ concrete GraceTypedEng of GraceTyped = {
     SigOf c a r = c ++ "¶" ++ a ++ "¶" ++ r ;
     SigNoRefuses c a = c ++ "¶" ++ a ;
     SigCall s ss = s ++ "(" ++ ss ++ ")" ;
+    SigCall0 s = s ++ "(" ++ ")" ;
+    InOpt s = "optional" ++ s ;
     SigAnswers as = "answers" ++ as ;
     ArmMem m = m ;
-    ArmFld r f = f.sg ;
+    ArmFld r f = variants { f.sn ; f.sg } ;           -- list_id, and the older spelling: list id
     ArmCall m r fl = m ++ "(" ++ fl ++ ")" ;
-    FlOf r f = f.sg ;
+    FlOf r f = variants { f.sn ; f.sg } ;             -- user_name, and the older spelling: user name
     BaseFlE r a b = a ++ "," ++ b ;
     ConsFlE r a as = a ++ "," ++ as ;
     BaseArm a = a ;

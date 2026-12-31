@@ -52,6 +52,7 @@ PLACES = OrderedDict([
 LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note")
 
 PUNCT = set("(),:;|_—¶")
+OK = "ok"          # the one word the tool holds: the Execution Contract says it for every specification
 MARKER = re.compile(r"\[[^\]\n]+\]")
 SIG_CALL = re.compile(r"^[a-z][a-z0-9_]*\(.*\)$")
 LINE_FORMS = re.compile(r"^(Kind|Field of|Member of|Role|Projection):\s+\S")
@@ -71,10 +72,25 @@ def decl_tokens(line: str) -> list[str]:
     return out
 
 
+def kind_follows(lines: list[str], i: int) -> int | None:
+    """A heading's entry is its `Kind:` line, which is the next line or follows a paragraph: the lines between are
+    passed over and counted (the number is returned), never read. A heading, a fence or the end of the page before
+    a `Kind:` line leaves no entry (None). `i` is the index of the line after the heading."""
+    n = 0
+    for x in lines[i:]:
+        if re.match(r"^#{1,6} ", x) or x.startswith("```"):
+            return None
+        if re.match(r"^Kind:\s+\S", x):
+            return n
+        if x.strip():
+            n += 1
+    return None
+
+
 def decl_lines(text: str) -> list[dict]:
     """Each line of a fixed form, with its line number, its text, the fence it stands in and the entry it belongs to.
-    An entry is a heading whose next line is its `Kind:` line (the term entry's form, how/spec-format.md *The term
-    entry*) and every line of its form down to the next heading; an action's signature is the first fence under its
+    An entry is a heading whose `Kind:` line is the next line or follows a paragraph (the term entry's form,
+    how/spec-format.md *The term entry*; the paragraph is passed over and counted) and every line of its form down to the next heading; an action's signature is the first fence under its
     heading (*The tree order*, 5). A line of an entry's form with no entry above it has `entry` None."""
     lines = text.split("\n")
     out, fence, in_fence, entry, n_entry, entry_fences = [], 0, False, None, 0, 0
@@ -98,11 +114,12 @@ def decl_lines(text: str) -> list[dict]:
             continue
         m = re.match(r"^(#{1,6}) (.+)$", raw)
         if m:
-            nxt = next((x.strip() for x in lines[i:i + 3] if x.strip()), "")
-            if len(m.group(1)) in (3, 4) and nxt.startswith("Kind:"):
+            passed = kind_follows(lines, i) if len(m.group(1)) in (3, 4) else None
+            if passed is not None:
                 entry, entry_fences = n_entry, 0
                 n_entry += 1
-                out.append({"no": i, "text": raw.strip(), "fence": 0, "form": "heading", "entry": entry})
+                out.append({"no": i, "text": raw.strip(), "fence": 0, "form": "heading", "entry": entry,
+                            "paragraph": passed})
             else:
                 entry = None
             continue
@@ -208,6 +225,14 @@ def linearize_many(pgf: Path, lang: str, trees: dict[str, str]) -> dict[str, str
     return grammar.linearize_many(pgf, lang, trees)
 
 
+def linearize_all(pgf: Path, lang: str, trees: dict[str, str]) -> dict[str, list[str]]:
+    """Every way a tree is said, the first spelling first (a form with an older spelling beside it says both)."""
+    cmds = []
+    for label, t in trees.items():
+        cmds += [f"ps {gf_str('@@ ' + label)}", f"l -all -lang={lang} {t}"]
+    return grammar.collect(grammar.run_gf(pgf, cmds), "l")
+
+
 def compile_pgf(out: Path, top: str, names: list[str]) -> Path:
     gf, env = grammar.gf_bin()
     r = subprocess.run([gf, "-make", "--output-dir", str(out), str(out / top)], capture_output=True, text=True,
@@ -234,10 +259,13 @@ def entry_tokens(rows: list[dict]) -> list[str]:
 
 def result_row(d: dict, r: dict, toks: list[str], back: str | None) -> dict:
     row = {"line": d["no"], "form": d["form"], "text": d["text"], "fence": d["fence"], "entry": d.get("entry"),
-           "trees": len(r["trees"]), "error": r.get("error")}
+           "paragraph": d.get("paragraph", 0), "trees": len(r["trees"]), "error": r.get("error")}
     if len(r["trees"]) == 1:
         row["tree"] = r["trees"][0]
-        row["prints back"] = (back or "").split() == toks
+        said = back or []
+        row["prints back"] = any(b.split() == toks for b in said)
+        # an older spelling: the tree prints back to the line, though not in the form's first spelling
+        row["older spelling"] = row["prints back"] and said[0].split() != toks
     return row
 
 
@@ -272,7 +300,7 @@ def lines_pass(page_text: str, out: Path) -> dict:
     res = parse_many(pgf, [(f"L{d['no']}", toks[d["no"]]) for d in standalone], "Line", "GraceTypedWordsEng")
     res.update(parse_many(pgf, [(f"E{e}", etoks[e]) for e in by_entry if not is_op[e]], "Entry", "GraceTypedWordsEng"))
     tree1 = {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1}
-    back = linearize_many(pgf, "GraceTypedWordsEng", tree1)
+    back = linearize_all(pgf, "GraceTypedWordsEng", tree1)
     lx = Lexicon()
     pre_trees = {"lines": [(d, read_tree(tree1[f"L{d['no']}"])) for d in standalone if f"L{d['no']}" in tree1],
                  "entries": [(e, read_tree(tree1[f"E{e}"])) for e in by_entry if f"E{e}" in tree1]}
@@ -288,7 +316,7 @@ def lines_pass(page_text: str, out: Path) -> dict:
         res2 = parse_many(pgf2, [(f"E{e}", etoks[e]) for e in by_entry if is_op[e]], "Entry", "GraceTypedPreEng")
         res.update(res2)
         tree2 = {k: v["trees"][0] for k, v in res2.items() if len(v["trees"]) == 1}
-        back.update(linearize_many(pgf2, "GraceTypedPreEng", tree2))
+        back.update(linearize_all(pgf2, "GraceTypedPreEng", tree2))
         tree1.update(tree2)
     rows = []
     for d in dl:
@@ -369,7 +397,8 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
         rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), r["no"])
         for fi, fe in enumerate(elems(t.args[2], base=2), 1):
             fw = words_of(fe.args[0], word_of)
-            fc = lx.add(f"fld_{ri}_{fi}", f"Fld {rc}", f"mkFld {lin_words(fw[:-1])} {gf_str(fw[-1])}", r["no"])
+            snake = " ++ \"_\" ++ ".join(gf_str(w) for w in fw)      # the field said as a signature's input is
+            fc = lx.add(f"fld_{ri}_{fi}", f"Fld {rc}", f"mkFld ({lin_words(fw[:-1])}) {gf_str(fw[-1])} ({snake})", r["no"])
             lx.fields[tuple(fw)] = (rc, rec_words, fc)
             lx.fld_info[fc] = (rc, rec_words, fw)
     ai = 0
@@ -403,6 +432,11 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
                     mi += 1
                     mc = lx.add(f"mem_{mi}", "Mem", gf_str(w), by_entry[e][0]["no"])
                     lx.mem_word[mc] = w
+    # `ok` is an arm every signature may have and a rule may answer, and no atom declares it: the Execution Contract
+    # (library/execution-contract.md, the paragraph on return values) states it once for every specification. A page
+    # whose own entry declares it (an `Ok` entry that still stands) has its constant already, so it has no second.
+    if OK not in lx.mem_word.values():
+        lx.mem_word[lx.add("mem_ok", "Mem", gf_str(OK), 0)] = OK
 
 
 def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_of: dict[str, str]) -> None:
@@ -419,7 +453,7 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
         c, a, *r = t.args[1].args
         aid = sn(c.args[0])
         key = "_".join(aid)
-        ins = [sn(x) for x in elems(c.args[1])]
+        ins = [sn(x.args[0] if x.name == "InOpt" else x) for x in (elems(c.args[1]) if c.name == "SigCall" else [])]
         ac = lx.add(f"act_{ai}", "Act", gf_str("[" + "_".join(hw) + "]"), hl)
         lx.act_of[key] = ac
         for ii, i in enumerate(ins, 1):
@@ -436,7 +470,7 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
                 arms.append(w)
             elif arm.name == "ArmFld":
                 _, rw, fw = lx.fld_info[arm.args[1].name]
-                lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", f"owned {lin_words(rw)} ({lin_words(fw)})", hl)
+                lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", f"owned ({lin_words(rw)}) ({lin_words(fw)})", hl)
                 arms.append(" ".join(fw))
             else:
                 nm = lx.mem_word[arm.args[0].name]
@@ -447,7 +481,7 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
                     _, rw, _ = lx.fld_info[fs[0]]
                     call = {2: "and2", 3: "and3", 4: "and4"}[len(fs)]
                     lx.add(f"pay_{ai}_{pi}", f"Pay {ac}",
-                           f"owned {lin_words(rw)} ({call} " + " ".join(f"({lin_words(lx.fld_info[f][2])})" for f in fs) + ")", hl)
+                           f"owned ({lin_words(rw)}) ({call} " + " ".join(f"({lin_words(lx.fld_info[f][2])})" for f in fs) + ")", hl)
                 arms.append(nm)
         lx.answer_arms[key] = arms
 
@@ -568,6 +602,9 @@ def typed(page: Path, keep: Path | None = None) -> dict:
         "lines": {"rows": lp["rows"], "entries": lp["entries"],
                   "count": len(lp["rows"]), "one tree": sum(1 for r in lp["rows"] if r["trees"] == 1),
                   "print back": sum(1 for r in lp["rows"] if r.get("prints back")),
+                  "older spelling": len({(r["entry"] if r["entry"] is not None else "L", r["line"] if r["entry"] is None else 0)
+                                        for r in lp["rows"] if r.get("older spelling")}),
+                  "paragraph ahead of Kind": sum(1 for r in lp["rows"] if r["form"] == "heading" and r.get("paragraph")),
                   "failed": [r for r in lp["rows"] if r["trees"] != 1 or not r.get("prints back")]},
         "lexicon": {"constants": len(lx.abs), "problems": lx.problems, "refusal order": lx.refusal_order,
                     "answer arms": lx.answer_arms, "cited": lx.cited},
@@ -656,7 +693,9 @@ def main(argv: list[str]) -> int:
     print(f"{r['typed']} of {r['of']} rules have one typed tree ({r['of the design\'s 31']} in the design's 31, "
           f"Composition note 1 with no place)")
     ln = rep["lines"]
-    print(f"{ln['one tree']} of {ln['count']} declaration lines have one tree, {ln['print back']} print back to their line")
+    print(f"{ln['one tree']} of {ln['count']} declaration lines have one tree, {ln['print back']} print back to their line "
+          f"({ln['older spelling']} read as the older spelling; {ln['paragraph ahead of Kind']} entries have a paragraph "
+          f"ahead of Kind, passed over)")
     for p, labels in rep["places"].items():
         print(f"\n{p} ({len(labels)}): " + ", ".join(labels))
     print("\nleft to others (" + str(len(rep["left to others"])) + "): " + ", ".join(rep["left to others"]))

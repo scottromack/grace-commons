@@ -27,7 +27,7 @@ abstract GraceTyped = {
     [Wd]{1} ; [Gw]{1} ; [Nm]{1} ;
     -- the lines of a fixed form
     Line ; KindV ; RoleV ; Sw ; [Sw]{1} ; Snake ; [Snake]{1} ; Arm ; [Arm]{1} ; Rf ; [Rf]{1} ; Actr ; [Actr]{1} ;
-    Cl ; [Cl]{1} ; FldE ; [FldE]{2} ;
+    Cl ; [Cl]{1} ; FldE ; [FldE]{2} ; Sx ; [Sx]{2} ;
     -- the entry: its heading, its form lines, an action's signature, a member's name
     Entry ; Hd ; ELn ; [ELn]{1} ; Sig ; SigC ; SigA ; SigR ; Mem ;
     -- the rule, in the four places of step-1.md item 5
@@ -56,12 +56,16 @@ abstract GraceTyped = {
     ERole : RoleV -> ELn ;                               -- Role: Outcome
     ROutcome, RRejection, RScope : RoleV ;
     EProj : Wd -> ELn ;                                  -- Projection: invalid-id
+    SxOf : Wd -> Sx ;                                    -- one word of a projection of two or more words: cart_id is cart, _, id
+    EProjSn : [Sx] -> ELn ;                              -- Projection: cart_id (a field's name said as a signature's input is)
     -- a signature: the call, the answers, the refusals
     SwOf : Wd -> Sw ;                                    -- one word of an identifier: list_id is list, _, id
     MkSnake : [Sw] -> Snake ;
     SigOf : SigC -> SigA -> SigR -> Sig ;
     SigNoRefuses : SigC -> SigA -> Sig ;                 -- a read that refuses nothing says no refuses line
     SigCall : Snake -> [Snake] -> SigC ;                 -- make_list(name, author)
+    SigCall0 : Snake -> SigC ;                           -- read()  a call that takes no input
+    InOpt : Snake -> Snake ;                             -- optional reason   an input the call may leave out
     SigAnswers : [Arm] -> SigA ;                         -- answers list id   |   answers found(name, author) | none
     ArmMem : Mem -> Arm ;                                -- none
     ArmFld : (r : Rec) -> Fld r -> Arm ;                 -- list id
