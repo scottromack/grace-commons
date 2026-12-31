@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES } from "../app/app.js";
+import { act, openAgentSession, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, nextFreeName, screen } from "./screen.js";
 import { providers, settingsOf } from "../app/provider.js";
@@ -581,7 +581,8 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   // a member sees no author control: no menu, no add field, no edit link, no X; the author's circle opens Sharing,
   // the names alone (comp rules 5, 8)
   assert.doesNotMatch(card(hers, id), /id="add-|contenteditable|id="delete-/);
-  assert.match(card(hers, id), new RegExp(`<menu id="menu-${id}"[^>]*><li><button type="button" id="sharing-${id}-go"[^>]*>Share</button></li></menu>`));   // its menu: Share alone
+  // its menu: Share, then the one line of who can be asked (the muted text; screen.sdd), no Delete list
+  assert.match(card(hers, id), new RegExp(`<menu id="menu-${id}"[^>]*><li><button type="button" id="sharing-${id}-go"[^>]*>Share</button></li><li><p id="only-author-${id}" class="[^"]*text-muted-foreground[^"]*">Only ana@example\\.com can rename or delete this list\\.</p></li></menu>`));
   assert.equal(circleWords(card(hers, id), id), "ana@example.com");
   const herSharing = card(await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: bea, fx: true })), id);
   assert.match(herSharing, />ana@example\.com</);
@@ -1338,6 +1339,39 @@ test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45
   assert.match(card(page, Home.id), />on Chores, Work</);
   await req(a, `/lists/${work}/ai/${agent}/remove`, { body: {}, session });
   assert.doesNotMatch(await text(req(a, "/lists", { session })), /id="kept-ai-/);
+});
+
+test("a list an agent makes gives its keeper the author's controls, drawn from the mark `author` read my lists carries; a member reads who can be asked, the keeper (screen.sdd)", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
+  const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
+  const agent = ok(await act(a.store, deps(), "make agent", ana, { "user name": "Claude" }));
+  const key = ok(await act(a.store, deps(), "issue agent key", ana, { agent }));
+  const agentSession = (await openAgentSession(a.store, deps(), key)) as string;
+  const id = ok(await act(a.store, deps(), "make list", agentSession, { name: "Prove List first" }));
+  ok(await act(a.store, deps(), "add task", ana, { "list id": id, description: "Milk" }));   // the keeper adds to it
+  // the keeper reads the author's marks: read my lists says `author` of the list, which the agent made
+  const mine = ok(await act(a.store, deps(), "read my lists", ana, {}));
+  assert.deepEqual(mine.map((l: any) => [l.name, l.authorMark]), [["Prove List first", true]]);
+  // and the screen draws the author's controls from it: Delete list, the name edited in place, the add field, Sharing's invite and Add AI, the X
+  const hers = await text(req(a, "/lists", { session: ana }));
+  const c = card(hers, id);
+  assert.match(c, new RegExp(`id="delete-${id}"[^>]*>Delete list<`));
+  assert.match(c, /contenteditable/);
+  assert.match(c, /id="add-/);
+  assert.doesNotMatch(c, /id="only-author-/);
+  assert.match(card(await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: ana, fx: true })), id), new RegExp(`id="invite-${id}"`));
+  // its delete asks, and the keeper's delete list is not refused
+  assert.match(await text(req(a, `/lists/piece?confirm=${id}`, { session: ana, fx: true })), /<dialog/);
+  // a member, invited by the keeper, reads one line where the author's items would be, and the keeper's name
+  let mail: Mail | undefined;
+  ok(await act(a.store, deps(), "invite", ana, { "list id": id, email: "bo@example.com" }, (m) => { mail = m; }));
+  ok(await act(a.store, deps(), "accept", bo, { "invitation token": mail!.token }));
+  const his = card(await text(req(a, "/lists", { session: bo })), id);
+  assert.match(his, new RegExp(`<p id="only-author-${id}"[^>]*>Only ana@example\\.com can rename or delete this list\\.</p>`));
+  assert.doesNotMatch(his, /id="delete-[a-z0-9]*"[^>]*Delete list|contenteditable|id="add-/);
+  // the author of a list the author made herself never sees it
+  const mineOwn = await withLists(a, ana, [["Home", []]]);
+  assert.doesNotMatch(card(await text(req(a, "/lists", { session: ana })), mineOwn.Home.id), /id="only-author-/);
 });
 
 test("leave list (the Sharing bullet; Contact Layer's Example, the List page): a route of the list page and no button; a member leaves, the list gone from their lists and from Sharing; the author, a stranger and a gone list are refused in Contact Layer's words", async () => {

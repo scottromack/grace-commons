@@ -260,6 +260,11 @@ class Stand {
   async everything(): Promise<unknown> {
     const snap = await this.s.snapshot(); return Promise.all(TABLES.map((t) => this.s.readSet(snap, t, [])));
   }
+  /** a list's author as read my lists shows the name: an agent's name, for its keeper's */
+  shown(actor: string): string {
+    const agent = [...this.agents].find(([, a]) => a.actor === actor);
+    return agent ? `${agent[0]}, for ${agent[1].keeper}` : this.who(actor);
+  }
   who(actor: string): string {
     const agent = [...this.agents].find(([, a]) => a.actor === actor);
     if (agent) return agent[0];
@@ -293,7 +298,7 @@ class Stand {
    *  the author's own, and the count of its pending tasks */
   shapeLists(out: any): string[] {
     return out.map((l: any) => {
-      assert.equal(l.authorShownName, this.who(l.author));
+      assert.equal(l.authorShownName, this.shown(l.author));
       return `${l.name} (by ${this.who(l.author)}, ${l.pendingTaskCount} pending)`;
     });
   }
@@ -320,6 +325,14 @@ class Stand {
   async listsOf(person: string): Promise<string[]> {
     return this.shapeLists(this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {})));
   }
+  /** the mark `author` read my lists carries on a list for the person who reads it: true where the person is its author */
+  async marked(person: string, list: string): Promise<boolean> {
+    const mine = this.ok(await act(this.s, this.deps(), "read my lists", await this.session(person), {}));
+    const l = mine.find((x: any) => x.listId === this.list(list));
+    assert.ok(l, `${person} reads no list ${list}`);
+    assert.equal(typeof l.authorMark, "boolean");
+    return l.authorMark;
+  }
   /** nothing of the list stands: read list does not know it, and no record of the tasks, their order or the list names it */
   async gone(list: string): Promise<void> {
     const l = this.lists.get(list)!;
@@ -331,7 +344,8 @@ class Stand {
   /** the person holds the list's two scopes, author and member, from two grants */
   async authors(person: string, list: string): Promise<void> {
     const rows = (await this.s.readSet(await this.s.snapshot(), ATOMS.Permissions.table, [])).map((g: any) => g.record);
-    const mine = rows.filter((g: any) => g.subjectRef === this.people.get(person)!.actor && g.actionScope.startsWith(`${this.list(list)}:`))
+    const actor = (this.people.get(person) ?? this.agents.get(person))!.actor;
+    const mine = rows.filter((g: any) => g.subjectRef === actor && g.actionScope.startsWith(`${this.list(list)}:`))
       .map((g: any) => g.actionScope).sort();
     assert.deepEqual(mine, [`${this.list(list)}:author`, `${this.list(list)}:member`]);
   }
@@ -341,6 +355,24 @@ test("given ana has the list home, when ana calls add task on home with \"milk\"
   // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
   const w = await Stand.make();
   await w.has("ana", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("milk", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls add task on home with \"milk\", then it answers the new task's id and home reads 1 milk", async () => {
+  // rules: Bonds Key 22, Description 5, Description 9, Key 24, Operation 4, Operation 60, Operation 78, Operation 79, Ordering 2, Ordering Operation 9, Task Description 4
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
   const session = await w.session("ana");
   const before = await w.everything();
   const input: any = { "list id": w.list("home"), description: "milk" };
@@ -632,6 +664,26 @@ test("given ana is signed in, when ana calls make list with \"home\", then it an
   await w.authors("ana", "home");
 });
 
+test("given ana made the agent bot and bot has a key, when bot calls make list with \"home\", then it answers the new list's id and ana's lists read: home (by bot, 0 pending); bot is author and member of home; ana is author and member of home; ana's lists mark home as authored", async () => {
+  // rules: Ordering 2
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { name: "home" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.lists.values()].some((l) => l.id === id));
+  w.lists.set("home", { id, author: "bot" });
+  assert.deepEqual(await w.listsOf("ana"), ["home (by bot, 0 pending)"]);
+  await w.authors("bot", "home");
+  await w.authors("ana", "home");
+  assert.equal(await w.marked("ana", "home"), true);
+});
+
 test("given ana has the list work, when ana calls make list with \"home\", then it answers the new list's id and ana's lists read: work (by ana, 0 pending), home (by ana, 0 pending)", async () => {
   // rules: Ordering 2
   const w = await Stand.make();
@@ -712,6 +764,22 @@ test("given ana has the list home, when ana calls rename list on home with \"hou
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.listsOf("ana"), ["house (by ana, 0 pending)"]);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls rename list on home with \"house\", then it answers ok and ana's lists read: house (by bot, 0 pending)", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), name: "house" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("ana"), ["house (by bot, 0 pending)"]);
 });
 
 test("given ana has the list home and ana has the list work, when ana calls rename list on home with \"house\", then it answers ok and ana's lists read: house (by ana, 0 pending), work (by ana, 0 pending)", async () => {
@@ -881,6 +949,23 @@ test("given ana has the list home, when ana calls delete list on home, then it a
   await w.gone("home");
 });
 
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls delete list on home, then it answers ok and ana's lists read: none; home is gone", async () => {
+  // rules: List Operation 8, Operation 9
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("ana"), []);
+  await w.gone("home");
+});
+
 test("given ana has the list home and home is deleted, when ana calls delete list on home, then it answers ok and nothing changes", async () => {
   // rules: List Operation 8, Operation 9
   const w = await Stand.make();
@@ -1021,6 +1106,63 @@ test("given ana is signed in, when ana calls read my lists, then it answers no l
   const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
   assert.deepEqual(w.shapeLists(w.ok(out)), []);
   assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, when ana calls read my lists, then it answers the lists: home (by ana, 0 pending) and ana's lists mark home as authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 0 pending)"]);
+  assert.equal(await w.marked("ana", "home"), true);
+});
+
+test("given ana has the list home and bo is on home, when bo calls read my lists, then it answers the lists: home (by ana, 0 pending) and bo's lists mark home as not authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 0 pending)"]);
+  assert.equal(await w.marked("bo", "home"), false);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when ana calls read my lists, then it answers the lists: home (by bot, 0 pending) and ana's lists mark home as authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by bot, 0 pending)"]);
+  assert.equal(await w.marked("ana", "home"), true);
+});
+
+test("given ana made the agent bot, bot has a key and bot has the list home, when bot calls read my lists, then it answers the lists: home (by bot, 0 pending) and bot's lists mark home as authored", async () => {
+  // rules: Credential Operation 52, List Operation 10, Permissions Operation 26, Permissions Operation 40, Task Operation 28, Task Operation 68
+  const w = await Stand.make();
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.has("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by bot, 0 pending)"]);
+  assert.equal(await w.marked("bot", "home"), true);
 });
 
 test("given ana has the list home and home is deleted, when ana calls read my lists, then it answers no lists and nothing changes", async () => {

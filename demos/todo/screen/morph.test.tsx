@@ -21,7 +21,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, ATOMS, TABLES } from "../app/app.js";
+import { act, ATOMS, openAgentSession, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, screen } from "./screen.js";
 import { Browser, hasChrome, serve, CHROME } from "./browser.js";
@@ -1098,6 +1098,56 @@ test("(ad) Sharing fits its width: long names wrap, the panel is as wide as what
         }
         await b.key("Escape");
         await b.until(`!(${open(`sharing-${L}`)})`);
+      }
+    }
+  } finally { await b.size(); await srv.close(); }
+});
+
+// ---- the author's controls drawn from the grants (unit `app: a list an agent makes gives its keeper the author's controls, drawn from the grants`).
+test("(ae) a keeper on a list an agent made sees the author's controls (Delete list, the name edited in place, Sharing's invite and Add AI, the add field, the task's X and Due?) and a member one line of who can be asked, at 390 and 1280 px", { skip }, async () => {
+  const { srv, session, store } = await page();
+  try {
+    const signUp = async (email: string, name: string) => {
+      let link: Mail | undefined;
+      answer(await act(store, deps(), "request sign up", null, { email }, (m) => { link = m; }));
+      return answer(await act(store, deps(), "finish sign up", null,
+        { "actor id": link!.actorId, "link token": link!.token, email, password: "correct horse staple", "user name": name })).value.sessionTokenDigest as string;
+    };
+    const bo = await signUp("bo@example.com", "Bo");
+    const agent = answer(await act(store, deps(), "make agent", session, { "user name": "Claude" })) as string;
+    const key = answer(await act(store, deps(), "issue agent key", session, { agent })) as string;
+    const agentSession = (await openAgentSession(store, deps(), key)) as string;
+    const A = answer(await act(store, deps(), "make list", agentSession, { name: "Prove List first" })) as string;
+    answer(await act(store, deps(), "add task", session, { "list id": A, description: "Milk" }));
+    let mail: Mail | undefined;
+    answer(await act(store, deps(), "invite", session, { "list id": A, email: "bo@example.com" }, (m) => { mail = m; }));
+    answer(await act(store, deps(), "accept", bo, { "invitation token": mail!.token }));
+    const dir = process.env.SCREEN_SHOTS;
+    const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+    const has = (sel: string) => b.eval<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+    for (const [who, cookie] of [["keeper", session], ["member", bo]] as const) {
+      await b.send("Network.setCookie", { name: COOKIE, value: cookie, url: srv.url, httpOnly: true, sameSite: "Lax" });
+      for (const [w, h] of [[390, 844], [1280, 800]]) {
+        await b.size(w, h);
+        await b.go(`${srv.url}/lists`); await placed();
+        if (!(await b.eval<boolean>(`document.getElementById('open-${A}').open`))) await openCard(A);   // the open list is kept across loads
+        await settled();
+        // the card: the author's controls where the reader is the author, which the keeper of an agent's list is
+        assert.equal(await has(`#name-${A}[contenteditable]`), who === "keeper", `${who} at ${w}: the name edited in place`);
+        assert.equal(await has(`#add-${A}`), who === "keeper", `${who} at ${w}: the add field`);
+        assert.equal(await has(`#list-${A} [id^=delete-]`), who === "keeper", `${who} at ${w}: the task's X`);
+        assert.equal(await has(`#by-${A}`), who === "member", `${who} at ${w}: Shared by`);
+        if (dir) writeFileSync(join(dir, `ae-${who}-${w}-card-dark.png`), await b.shot());
+        await b.eval(`document.getElementById('menu-button-${A}').click()`); await b.until(open(`menu-${A}`)); await settled();
+        assert.equal(await has(`#delete-${A}`), who === "keeper", `${who} at ${w}: Delete list in the menu`);
+        assert.equal(await has(`#only-author-${A}`), who === "member", `${who} at ${w}: the line of who can be asked`);
+        if (who === "member") assert.equal(await b.eval(`document.getElementById('only-author-${A}').textContent`), "Only Ana can rename or delete this list.");
+        if (dir) writeFileSync(join(dir, `ae-${who}-${w}-menu-dark.png`), await b.shot());
+        await b.eval(`document.getElementById('sharing-${A}-go').click()`); await b.until(open(`sharing-${A}`)); await settled();
+        assert.equal(await has(`#invite-${A}`), who === "keeper", `${who} at ${w}: Sharing's invite`);
+        assert.equal(await has(`#ai-${A}`), who === "keeper", `${who} at ${w}: Sharing's Add AI`);
+        if (dir) writeFileSync(join(dir, `ae-${who}-${w}-sharing-dark.png`), await b.shot());
+        await b.key("Escape");
       }
     }
   } finally { await b.size(); await srv.close(); }

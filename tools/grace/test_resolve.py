@@ -1019,10 +1019,12 @@ def main() -> int:
           and rm["every"]["where"][1]["call"] == {"atom": "List", "action": "Read List"}
           and rm["every"]["where"][1]["answers"] == {"arm": "found"}
           and rm["none outside"] == {"rule": "the read my lists row", "of": "the read my lists row"}, rm)
-    check("over the records a rule answers: the record read's own fields, the shown name and the count the row names",
+    check("over the records a rule answers: the record read's own fields, the shown name, the mark author and the count the row names",
           [i.get("field") for i in rm["carries"]["items"][:3]] == ["list id", "name", "author"]
           and rm["carries"]["items"][3].get("term") == "shown name" and rm["carries"]["items"][3].get("of field") == "author"
-          and rm["carries"]["items"][4].get("count of") == "task" and rm["carries"]["items"][4].get("state") == "pending",
+          and rm["carries"]["items"][4].get("mark") == "author" and rm["carries"]["items"][4].get("bytes") == "<list id>:author"
+          and rm["carries"]["items"][4].get("of field") == "list id"
+          and rm["carries"]["items"][5].get("count of") == "task" and rm["carries"]["items"][5].get("state") == "pending",
           rm)
     re_ = LA.from_bonds(R, slx, "read my email", stext, {})
     check("a read of one field: the one call of the caller, the field its row names, none where it answers none",
