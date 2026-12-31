@@ -40,6 +40,10 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   record-undeclared     an action gives a record that no Term records line declares
   answer-of-taken-out   an answer arm of an action reads a field of a record the action takes out: a record taken out is not left, and an answer is read
                         of the records as the call leaves them (the execution pipeline, Step 4)
+  arm-missing           an answer rule of an action names an arm the action's signature does not have: no answer is read, the call has no outcome
+  member-undeclared     an answer arm names a member no entry of Kind: Member declares: its word is nowhere, the call has no outcome
+  bound-undeclared      a refusal rule names an answer for an input over a bound the page does not declare: the bound has no value, the rule never holds,
+                        and an input over the page's one cap is bad with no refusal given (unit `spec-first: every call of a spec the check passes is refused or answered`)
 
 A condition is put in one canonical form: a conjunction of literals, a literal being an atom and its sign: `a list EXISTS for the
 input` (the literal carries its input: EXISTS for one input is no denial of EXISTS for another, and only the input the record's key is
@@ -488,6 +492,33 @@ def chk_defs() -> list[dict]:
                       ("RAnswerIf", "x", TT("RAnswerIfArgs"), taken(V("n"), tget("RAnswerIfArgs", "a", V("x")), tget("RAnswerIfArgs", "pay", V("x"))))],
                                                                     default=lst()))], default=lst())),
                   "point 18: an answer arm of an action reads no field of a record the action takes out"))
+    # an answer rule's arm is the action's, and its member is declared: the answer can be read (unit `spec-first: every call of a spec the check passes is refused or answered`)
+    decl_mem = lambda m_: any_of(prim("lists.map", lam("d", TYI("MemDecl"), eqs(I.get("MemDecl", "name", V("d")), m_)), I.get("Decls", "mems", ds)))
+    armchk = lambda d_, n, a_, pay: ite(eqs(a_, act),
+        match(I.named(cat(lit("pay_"), I.get("ActDecl", "no", d_), lit("_")), I.get("ActDecl", "arms", d_), pay, TT("Arm")),
+              lst(crec("Problem", point=lit("arm-missing"), action=act, at=lst(n))), "m", TT("Arm"),
+              tcases("Arm", V("m"), [
+                  ("ArmMem", "w", S, ite(decl_mem(V("w")), lst(), lst(crec("Problem", point=lit("member-undeclared"), action=act, at=lst(n))))),
+                  ("ArmFld", "x", TT("ArmFldArgs"), lst()),
+                  ("ArmCall", "x", TT("ArmCallArgs"), ite(decl_mem(tget("ArmCallArgs", "mem", V("x"))), lst(), lst(crec("Problem", point=lit("member-undeclared"), action=act, at=lst(n)))))])),
+        lst())
+    out.append(CF("armPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
+                  match(ccall("actOf", ds, act), lst(), "d", TYI("ActDecl"),
+                        over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [
+                            ("RAnswer", "x", TT("RAnswerArgs"), armchk(V("d"), V("n"), tget("RAnswerArgs", "a", V("x")), tget("RAnswerArgs", "pay", V("x")))),
+                            ("RAnswerIf", "x", TT("RAnswerIfArgs"), armchk(V("d"), V("n"), tget("RAnswerIfArgs", "a", V("x")), tget("RAnswerIfArgs", "pay", V("x"))))],
+                                                                          default=lst()))], default=lst()))),
+                  "points 27 and 28: an answer rule names an arm of its action, and an answer arm names a member a Kind: Member entry declares"))
+    # a refusal rule that names an answer for an input over a bound names a bound the page declares
+    refuse_of = lambda act_, infos_: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act_), eqs(cget("RInfo", "kind", V("r")), lit("refuse")))), infos_)
+    declared_bound = lambda w_: any_of(prim("lists.map", lam("b", S, eqs(V("b"), w_)), I.get("Decls", "bounds", ds)))
+    out.append(CF("boundNamePoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
+                  prim("lists.bind", refuse_of(act, V("infos")), lam("r", TYC("RInfo"),
+                       prim("lists.bind", cget("RInfo", "cmps", V("r")), lam("m", TT("Cmp"), tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"),
+                           tcases("Val", tget("CmpOfArgs", "val2", V("x")), [
+                               ("VBound", "w", S, ite(declared_bound(V("w")), lst(), lst(crec("Problem", point=lit("bound-undeclared"), action=act, at=lst(cget("RInfo", "at", V("r")))))))],
+                                  default=lst()))]))))),
+                  "point 29: a refusal rule that names an answer for an input over a bound names a bound the page declares"))
     return out
 
 
@@ -538,7 +569,8 @@ def action_defs() -> list[dict]:
           ccall("takePoints", V("ds"), nm, V("rs")), ccall("carryPoints", V("ds"), nm, V("rs"), V("infos")), ccall("boundPoints", V("ds"), nm, V("infos")),
           ccall("identityPoints", V("ds"), nm, V("infos")), ccall("uncarriedPoints", V("ds"), nm, V("rs")),
           ccall("unrecordedPoints", V("ds"), nm, V("infos")), ccall("takenOutPoints", V("ds"), nm, V("rs"), V("infos")),
-          ccall("offLinePoints", act, V("infos")), ccall("undeclaredPoints", V("ds"), act, V("infos"))]
+          ccall("offLinePoints", act, V("infos")), ccall("undeclaredPoints", V("ds"), act, V("infos")),
+          ccall("armPoints", V("ds"), nm, V("rs")), ccall("boundNamePoints", V("ds"), nm, V("infos"))]
     body = cs[-1]
     for c in reversed(cs[:-1]):
         body = concat2(c, body)
