@@ -230,8 +230,8 @@ def main(argv: list[str]) -> int:
         q = subprocess.run(["coqc", "-Q", ".", "", "-time", "spec_calls_run.v"], cwd=tree, capture_output=True, text=True, env=env)
         res["calls"] = {"runs": len(data["calls"]) ** 2 + len(data["calls"]), "calls compared": len(data["calls"]) ** 2 + len(data["calls"]), "rows": len(data["rows"]),
                         "strings": len(data["strings"]), "compiled s": round(time.time() - t2, 1), "ok": q.returncode == 0,
-                        "times": [float(x) for x in re.findall(r"Finished transaction in ([0-9.]+) secs", q.stdout + q.stderr)],
-                        "out tail": (q.stdout + q.stderr)[-600:]}
+                        "vm_compute s": [float(x) for x in re.findall(r"\[vm_compute\.\] ([0-9.]+) secs", q.stdout + q.stderr)],   # every run two deep, then the eleven rows
+                        "out tail": "\n".join(l for l in (q.stdout + q.stderr).splitlines() if not l.startswith("Chars"))[-600:]}
         res["ok"] = res["ok"] and q.returncode == 0
     print(json.dumps(res, indent=1))
     return 0 if res["ok"] else 1

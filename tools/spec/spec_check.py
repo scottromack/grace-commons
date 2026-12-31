@@ -36,6 +36,13 @@ in the order the rule says them. An effect rule that takes out, or replaces a fi
 exists: `EXISTS` is a literal of its form. Two conditions cannot both hold where one has a literal whose denial the other has. It is of the
 condition's shape alone and gives one answer for one tree; no phrase is said again (a second way of saying a thing does not parse).
 
+What the check refuses though the page may be right, and keeps refusing (a shape it does not decide is refused and named, never guessed): three or more
+answer rules of one action (each pair is shown exclusive, and `answer-uncovered` names each: no cover by three is shown); two answer rules that are
+a conjunction of more than one comparison and its denial (the denial of a conjunction is a rule with OR, `not-canonical`); a rule with OR where
+it stands on a pair the check decides (the one answer rule, two answer rules, two rules replacing one field, a take out and a replace). A refusal
+rule with OR stands: it is run, never compared. What no check here decides, and so is left to the host's own statements: that a history rule
+(a field no action changes, an author that never changes) holds of the effect rules.
+
 What the contract refuses, and so needs no rule: `invalid-request` (Input 3, 8, 10) and `storage-failure` (Read 4, Input 17).
 """
 from __future__ import annotations
