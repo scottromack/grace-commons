@@ -176,9 +176,74 @@ export interface ArmCallArgs {
 
 
 /**
+ * The arguments of ArmSet, in the order the grammar gives them
+ */
+export interface ArmSetArgs {
+  readonly mem: string;
+  readonly vs: string;
+}
+
+
+/**
+ * The arguments of ArmRec, in the order the grammar gives them
+ */
+export interface ArmRecArgs {
+  readonly r: string;
+  readonly rsn: string;
+}
+
+
+/**
+ * The arguments of ArmRecCall, in the order the grammar gives them
+ */
+export interface ArmRecCallArgs {
+  readonly r: string;
+  readonly rsn: string;
+  readonly fle: ReadonlyArray<FlE>;
+}
+
+
+/**
+ * The arguments of ArmEveryRec, in the order the grammar gives them
+ */
+export interface ArmEveryRecArgs {
+  readonly r: string;
+  readonly rsn: string;
+}
+
+
+/**
+ * The arguments of ArmEveryFld, in the order the grammar gives them
+ */
+export interface ArmEveryFldArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of ArmEveryCall, in the order the grammar gives them
+ */
+export interface ArmEveryCallArgs {
+  readonly r: string;
+  readonly rsn: string;
+  readonly fle: ReadonlyArray<FlE>;
+}
+
+
+/**
+ * The arguments of ArmCiteCall, in the order the grammar gives them
+ */
+export interface ArmCiteCallArgs {
+  readonly mem: string;
+  readonly cit: ReadonlyArray<string>;
+}
+
+
+/**
  * A Arm of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Arm = { readonly tag: "ArmMem"; readonly value: string } | { readonly tag: "ArmFld"; readonly value: ArmFldArgs } | { readonly tag: "ArmCall"; readonly value: ArmCallArgs };
+export type Arm = { readonly tag: "ArmMem"; readonly value: string } | { readonly tag: "ArmFld"; readonly value: ArmFldArgs } | { readonly tag: "ArmCall"; readonly value: ArmCallArgs } | { readonly tag: "ArmSet"; readonly value: ArmSetArgs } | { readonly tag: "ArmRec"; readonly value: ArmRecArgs } | { readonly tag: "ArmRecCall"; readonly value: ArmRecCallArgs } | { readonly tag: "ArmEveryRec"; readonly value: ArmEveryRecArgs } | { readonly tag: "ArmEveryFld"; readonly value: ArmEveryFldArgs } | { readonly tag: "ArmEveryCall"; readonly value: ArmEveryCallArgs } | { readonly tag: "ArmCite"; readonly value: string } | { readonly tag: "ArmCiteCall"; readonly value: ArmCiteCallArgs } | { readonly tag: "ArmTrm"; readonly value: string };
 
 
 /**

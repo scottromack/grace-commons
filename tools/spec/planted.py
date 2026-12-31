@@ -376,6 +376,22 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OExc", V("Val", "VBound", "bnd_9"))), rfs="rfs_2_4"))
     make_("a refusal rule names an answer over a bound the page does not declare", bound_undeclared, [("bound-undeclared", "act_2")])
 
+    # unit `spec-first: what an action answers has one form for each thing`, step 4: the grammar reads nine forms of an arm that no run gives a meaning
+    def form_plant(arm):
+        def plant(v):
+            ops(v)[1]["sig"]["value"]["siga"]["value"][0] = arm
+        return plant
+    for what, arm in (("a member and a value set", V("Arm", "ArmSet", R("ArmSetArgs", mem="mem_1", vs="vs_1"))),
+                      ("a record, whole", V("Arm", "ArmRec", R("ArmRecArgs", r="rec_1", rsn="rsn_1"))),
+                      ("some fields of one record", V("Arm", "ArmRecCall", R("ArmRecCallArgs", r="rec_1", rsn="rsn_1", fle=[V("FlE", "FlOf", R("FlOfArgs", r="rec_1", fld="fld_1_1"))]))),
+                      ("every record", V("Arm", "ArmEveryRec", R("ArmEveryRecArgs", r="rec_1", rsn="rsn_1"))),
+                      ("every one of a field", V("Arm", "ArmEveryFld", R("ArmEveryFldArgs", r="rec_1", fld="fld_1_1"))),
+                      ("every record's fields", V("Arm", "ArmEveryCall", R("ArmEveryCallArgs", r="rec_1", rsn="rsn_1", fle=[V("FlE", "FlOf", R("FlOfArgs", r="rec_1", fld="fld_1_1"))]))),
+                      ("a name the page cites", V("Arm", "ArmCite", "cit_1")),
+                      ("a member and names it cites", V("Arm", "ArmCiteCall", R("ArmCiteCallArgs", mem="mem_1", cit=["cit_1"]))),
+                      ("a term the page defines", V("Arm", "ArmTrm", "trm_1"))):
+        make_(f"an answer arm is {what}: a form no run gives a meaning", form_plant(arm), [("form-without-a-meaning", "act_2")])
+
     # unit `spec-first: a rule is one condition and one effect, and a check is the rule it cites`, step 3
     make_("a rule that refuses and has no condition", lambda v: rs(v).append(run("RRefuse", a="act_2", rfs="rfs_2_3")), [("refusal-no-condition", "act_2")])
     make_("a field of a record the action gives is replaced", lambda v: rs(v).append(run("RReplace", a="act_1", r="rec_1", f="fld_1_2", val=ref("inp_1_1"))),

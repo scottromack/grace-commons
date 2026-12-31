@@ -220,6 +220,26 @@ def value_set_members(terms: dict[str, str]) -> dict[str, str]:
     return out
 
 
+# The readers of tools/grace know an answers arm in the words the pages said before the language had one form for each thing (unit `spec-first:
+# what an action answers has one form for each thing`, step 5). They are told once, here, where a signature is loaded: the arm of the form is
+# given them in the word they know, for the pages that were changed to the form. Nothing is copied into a second reader, and the interpreter
+# takes the place of all of them later. A page not in this list says its arms as it always did (four pages already write `every`, and the
+# readers know that word on them).
+#   (page, action's signature name or "", arm as the signature says it, spaces for underscores) -> the word the readers know
+OLD_ARMS = {
+    ("credential", "", "every credential"): "the matching credentials",
+    ("credential", "rotate", "credential id"): "new credential id",    # the new one's: Operation 41 says whose
+    ("task", "", "every task"): "tasks",
+    ("task", "", "every task id"): "task ids",
+    ("permissions", "", "every grant"): "the matching grants",
+}
+
+
+def old_arm(arm: str, sig: str, page: Path) -> str:
+    """One arm of a signature's answers line, in the word the readers know."""
+    return OLD_ARMS.get((page.stem, sig, arm)) or OLD_ARMS.get((page.stem, "", arm)) or arm
+
+
 def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     text = above_status(page.read_text(encoding="utf-8"))
     lx = Lexicon()
@@ -312,7 +332,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
                 optional.add(a)
         # a bare arm in the signature's spelling (`answers grant_id`, Permissions' Grant) is the field phrase, as an
         # input is (`grant id`); an arm carrying fields (`items(item_id)`) keeps its projections
-        arms = [x.strip() if "(" in x else x.strip().replace("_", " ") for x in ans.split("|")]
+        arms = [old_arm(x.strip() if "(" in x else x.strip().replace("_", " "), sig, page) for x in ans.split("|")]
         for arm in arms:
             w = arm.strip().split("(")[0].strip()
             if w and " " not in w:

@@ -4125,6 +4125,132 @@
                             }
                            }
                           }
+                         },
+                         {
+                          "name": "ArmSet",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "variable": "grace.spec_tree.ArmSetArgs"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmRec",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "variable": "grace.spec_tree.ArmRecArgs"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmRecCall",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "variable": "grace.spec_tree.ArmRecCallArgs"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmEveryRec",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "variable": "grace.spec_tree.ArmEveryRecArgs"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmEveryFld",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "variable": "grace.spec_tree.ArmEveryFldArgs"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmEveryCall",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "variable": "grace.spec_tree.ArmEveryCallArgs"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmCite",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "literal": "string"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmCiteCall",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "variable": "grace.spec_tree.ArmCiteCallArgs"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ArmTrm",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "literal": "string"
+                            },
+                            "body": {
+                             "list": []
+                            }
+                           }
+                          }
                          }
                         ]
                        }
@@ -17624,6 +17750,132 @@
                                                                           }
                                                                          }
                                                                         }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmSet",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "variable": "grace.spec_tree.ArmSetArgs"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmRec",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "variable": "grace.spec_tree.ArmRecArgs"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmRecCall",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "variable": "grace.spec_tree.ArmRecCallArgs"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmEveryRec",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "variable": "grace.spec_tree.ArmEveryRecArgs"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmEveryFld",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "variable": "grace.spec_tree.ArmEveryFldArgs"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmEveryCall",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "variable": "grace.spec_tree.ArmEveryCallArgs"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmCite",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "literal": "string"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmCiteCall",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "variable": "grace.spec_tree.ArmCiteCallArgs"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "ArmTrm",
+                                                                        "handler": {
+                                                                         "lambda": {
+                                                                          "parameter": "x",
+                                                                          "domain": {
+                                                                           "literal": "string"
+                                                                          },
+                                                                          "body": {
+                                                                           "list": []
+                                                                          }
+                                                                         }
+                                                                        }
                                                                        }
                                                                       ]
                                                                      }
@@ -21278,6 +21530,132 @@
                                                                       }
                                                                      }
                                                                     }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmSet",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "variable": "grace.spec_tree.ArmSetArgs"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmRec",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "variable": "grace.spec_tree.ArmRecArgs"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmRecCall",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "variable": "grace.spec_tree.ArmRecCallArgs"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmEveryRec",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "variable": "grace.spec_tree.ArmEveryRecArgs"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmEveryFld",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "variable": "grace.spec_tree.ArmEveryFldArgs"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmEveryCall",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "variable": "grace.spec_tree.ArmEveryCallArgs"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmCite",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "literal": "string"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmCiteCall",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "variable": "grace.spec_tree.ArmCiteCallArgs"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   },
+                                                                   {
+                                                                    "name": "ArmTrm",
+                                                                    "handler": {
+                                                                     "lambda": {
+                                                                      "parameter": "x",
+                                                                      "domain": {
+                                                                       "literal": "string"
+                                                                      },
+                                                                      "body": {
+                                                                       "list": []
+                                                                      }
+                                                                     }
+                                                                    }
                                                                    }
                                                                   ]
                                                                  }
@@ -21407,6 +21785,613 @@
          "value": {
           "literal": {
            "string": "points 27 and 28: an answer rule names an arm of its action, and an answer arm names a member a Kind: Member entry declares"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_check.formPoints",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "a",
+       "type": {
+        "variable": "grace.spec_interp.ActDecl"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "variable": "grace.spec_check.Problem"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "a",
+        "domain": {
+         "variable": "grace.spec_interp.ActDecl"
+        },
+        "body": {
+         "application": {
+          "function": {
+           "application": {
+            "function": {
+             "variable": "hydra.core.lib.lists.bind"
+            },
+            "argument": {
+             "application": {
+              "function": {
+               "project": {
+                "typeName": "grace.spec_interp.ActDecl",
+                "fieldName": "arms"
+               }
+              },
+              "argument": {
+               "variable": "a"
+              }
+             }
+            }
+           }
+          },
+          "argument": {
+           "lambda": {
+            "parameter": "m",
+            "domain": {
+             "variable": "grace.spec_tree.Arm"
+            },
+            "body": {
+             "application": {
+              "function": {
+               "cases": {
+                "typeName": "grace.spec_tree.Arm",
+                "default": null,
+                "cases": [
+                 {
+                  "name": "ArmMem",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "w",
+                    "domain": {
+                     "literal": "string"
+                    },
+                    "body": {
+                     "list": []
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmFld",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmFldArgs"
+                    },
+                    "body": {
+                     "list": []
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmCall",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmCallArgs"
+                    },
+                    "body": {
+                     "list": []
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmSet",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmSetArgs"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmRec",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmRecArgs"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmRecCall",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmRecCallArgs"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmEveryRec",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmEveryRecArgs"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmEveryFld",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmEveryFldArgs"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmEveryCall",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmEveryCallArgs"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmCite",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "literal": "string"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmCiteCall",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.ArmCiteCallArgs"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "ArmTrm",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "literal": "string"
+                    },
+                    "body": {
+                     "list": [
+                      {
+                       "record": {
+                        "typeName": "grace.spec_check.Problem",
+                        "fields": [
+                         {
+                          "name": "point",
+                          "term": {
+                           "literal": {
+                            "string": "form-without-a-meaning"
+                           }
+                          }
+                         },
+                         {
+                          "name": "action",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.ActDecl",
+                              "fieldName": "name"
+                             }
+                            },
+                            "argument": {
+                             "variable": "a"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 }
+                ]
+               }
+              },
+              "argument": {
+               "variable": "m"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "point 30: every arm of an answers line is a form some run gives a meaning"
           }
          }
         }
@@ -27127,32 +28112,53 @@
                                                     "function": {
                                                      "application": {
                                                       "function": {
-                                                       "application": {
-                                                        "function": {
-                                                         "variable": "grace.spec_check.verbPoints"
-                                                        },
-                                                        "argument": {
-                                                         "variable": "ds"
-                                                        }
-                                                       }
+                                                       "variable": "hydra.core.lib.lists.concat2"
                                                       },
                                                       "argument": {
                                                        "application": {
                                                         "function": {
-                                                         "project": {
-                                                          "typeName": "grace.spec_interp.ActDecl",
-                                                          "fieldName": "name"
+                                                         "application": {
+                                                          "function": {
+                                                           "application": {
+                                                            "function": {
+                                                             "variable": "grace.spec_check.verbPoints"
+                                                            },
+                                                            "argument": {
+                                                             "variable": "ds"
+                                                            }
+                                                           }
+                                                          },
+                                                          "argument": {
+                                                           "application": {
+                                                            "function": {
+                                                             "project": {
+                                                              "typeName": "grace.spec_interp.ActDecl",
+                                                              "fieldName": "name"
+                                                             }
+                                                            },
+                                                            "argument": {
+                                                             "variable": "a"
+                                                            }
+                                                           }
+                                                          }
                                                          }
                                                         },
                                                         "argument": {
-                                                         "variable": "a"
+                                                         "variable": "rs"
                                                         }
                                                        }
                                                       }
                                                      }
                                                     },
                                                     "argument": {
-                                                     "variable": "rs"
+                                                     "application": {
+                                                      "function": {
+                                                       "variable": "grace.spec_check.formPoints"
+                                                      },
+                                                      "argument": {
+                                                       "variable": "a"
+                                                      }
+                                                     }
                                                     }
                                                    }
                                                   }

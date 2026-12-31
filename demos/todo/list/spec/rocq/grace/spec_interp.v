@@ -274,6 +274,15 @@ Definition payAnswer : forall (_ : grace.spec_interp.Ctx) , forall (_ : (list) (
 end) (e))) ((fun r_ => (armCallArgs_fle) (r_)) (x)))))) (None)) ((((match_) (((grace.spec_interp.memWord) (cx)) ((fun r_ => (armCallArgs_mem) (r_)) (x)))) (None)) (fun (w : string) => (Some) ((grace.spec_interp.Answer_Found) ((grace.spec_interp.Build_Found) (w) ((givens) (((hydra.core.lib.lists.map) (fun (e : grace.spec_tree.FlE) => (fun x_ => match x_ with
 | grace.spec_tree.FlE_FlOf v_ => (fun (y : grace.spec_tree.FlOfArgs) => (((match_) ((((grace.spec_interp.leftRecord) (cx)) (ws)) ((fun r_ => (armCallArgs_r) (r_)) (x)))) (None)) (fun (s : grace.spec_interp.Stored) => ((grace.spec_interp.cellOf) (s)) ((fun r_ => (flOfArgs_fld) (r_)) (y)))) (v_)
 end) (e))) ((fun r_ => (armCallArgs_fle) (r_)) (x))))))))) (v_)
+| grace.spec_tree.Arm_ArmSet v_ => (fun (x : grace.spec_tree.ArmSetArgs) => None) (v_)
+| grace.spec_tree.Arm_ArmRec v_ => (fun (x : grace.spec_tree.ArmRecArgs) => None) (v_)
+| grace.spec_tree.Arm_ArmRecCall v_ => (fun (x : grace.spec_tree.ArmRecCallArgs) => None) (v_)
+| grace.spec_tree.Arm_ArmEveryRec v_ => (fun (x : grace.spec_tree.ArmEveryRecArgs) => None) (v_)
+| grace.spec_tree.Arm_ArmEveryFld v_ => (fun (x : grace.spec_tree.ArmEveryFldArgs) => None) (v_)
+| grace.spec_tree.Arm_ArmEveryCall v_ => (fun (x : grace.spec_tree.ArmEveryCallArgs) => None) (v_)
+| grace.spec_tree.Arm_ArmCite v_ => (fun (x : string) => None) (v_)
+| grace.spec_tree.Arm_ArmCiteCall v_ => (fun (x : grace.spec_tree.ArmCiteCallArgs) => None) (v_)
+| grace.spec_tree.Arm_ArmTrm v_ => (fun (x : string) => None) (v_)
 end) (arm).
 Definition answerOf : forall (_ : grace.spec_interp.Ctx) , forall (_ : (list) (grace.spec_interp.Write)) , (option) (grace.spec_interp.Answer) := fun (cx : grace.spec_interp.Ctx) => fun (ws : (list) (grace.spec_interp.Write)) => (((match_) ((grace.spec_interp.answerPay) (cx))) (None)) (fun (p : string) => (((match_) ((((match_) (((hydra.core.lib.lists.find) (fun (i : Z) => ((grace.spec_interp.eqStr) (((hydra.core.lib.strings.concat2) ((hydra.core.lib.strings.concat) ((cons) ("pay_"%string) ((cons) ((fun r_ => (actDecl_no) (r_)) ((fun r_ => (ctx_act) (r_)) (cx))) ((cons) ("_"%string) (nil)))))) ((hydra.core.lib.literals.printInt32) (i)))) (p))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) ((fun r_ => (actDecl_arms) (r_)) ((fun r_ => (ctx_act) (r_)) (cx))))))) (None)) (fun (i : Z) => ((hydra.core.lib.lists.at_) (((hydra.core.lib.math.sub) (i)) ((1)%Z))) ((fun r_ => (actDecl_arms) (r_)) ((fun r_ => (ctx_act) (r_)) (cx)))))) (None)) (fun (arm : grace.spec_tree.Arm) => (((grace.spec_interp.payAnswer) (cx)) (ws)) (arm))).
 Definition boundsOf : forall (_ : (list) (grace.spec_tree.Line)) , (list) (string) := fun (ls : (list) (grace.spec_tree.Line)) => let bs := ((hydra.core.lib.lists.bind) (ls)) (fun (l : grace.spec_tree.Line) => (fun x_ => match x_ with

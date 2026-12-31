@@ -1013,5 +1013,96 @@ class OneEffect(unittest.TestCase):
         self.assertEqual(sum(1 for x in pairs.values() if x["one tree"]), 1)
 
 
+class AnswerForms(unittest.TestCase):
+    """The unit `spec-first: what an action answers has one form for each thing`, steps 3 and 8: an answers line says an arm in one of the forms, each has one tree,
+    and what is no form has none. Each is a copy of List's page with its four answers lines changed (and a `Term day span:` line, a term the page defines)."""
+
+    ACTIONS = ("make_list(name, author)", "rename_list(list_id, name)", "delete_list(list_id)", "read_list(list_id)")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.list_text = LIST.read_text(encoding="utf-8")
+
+    def built(self, answers):
+        text = self.list_text
+        for head, line in zip(self.ACTIONS, answers):
+            i = text.index(head + "\n") + len(head) + 1
+            j = text.index("\n", i)
+            text = text[:i] + "  answers " + line + text[j:]
+        text = text.replace("Term string cap:", "Term day span: a day's start and its end in a place.\n\nTerm string cap:", 1)
+        with tempfile.TemporaryDirectory(prefix="typed-arms-") as d:
+            page = Path(d) / "page.idd"
+            page.write_text(text, encoding="utf-8")
+            rep = typed.typed(page, Path(d) / "build")
+        rows = [r for r in rep["lines"]["rows"] if r["text"].startswith("answers ")]
+        self.assertEqual(len(rows), 4)
+        return rep, rows
+
+    def test_each_form_has_one_tree_and_prints_back_to_its_line(self):
+        rep, rows = self.built(("list_id | list | every list | every list_id | every list(list_id, name) | list(name, author) | day_span | actor_id",
+                                "ok", "ok", "found(name, author) | found(name) | found(action rejection) | found(actor_id) | none"))
+        for r in rows:
+            self.assertEqual(r["trees"], 1, r["text"])
+            self.assertTrue(r["prints back"], r["text"])
+        make, read = rows[0]["tree"], rows[3]["tree"]
+        for c in ("ArmFld ", "ArmRec ", "ArmEveryRec ", "ArmEveryFld ", "ArmEveryCall ", "ArmRecCall ", "ArmTrm ", "ArmCite "):
+            self.assertIn(c, make, c)
+        for c in ("ArmCall ", "ArmSet ", "ArmCiteCall ", "ArmMem "):
+            self.assertIn(c, read, c)
+        self.assertEqual(rep["lexicon"]["problems"], [])
+
+    def test_a_form_that_is_no_form_has_no_tree(self):
+        # `every ok`, `every none`, `every` before a member; a cited name among a record's fields; a reason that names no set of the page; a head that is neither a
+        # member nor a record; a cited name no `Term cited` line has: four to a page, each on an action of its own
+        for answers in (("every ok", "every none", "every found", "found(name, actor_id)"),
+                        ("found(string cap)", "finding(name)", "found(owner_id)", "list(name, nothing)")):
+            rep, rows = self.built(answers)
+            self.assertEqual([r["trees"] for r in rows], [0, 0, 0, 0], answers)
+
+    def test_a_name_with_no_other_form_is_read_in_the_one_it_has(self):
+        # `none` is a member every page has (the page's own entry, where it has one, keeps it), so `none | none` is two arms of one tree each
+        rep, rows = self.built(("list_id", "ok", "ok", "found | none"))
+        self.assertEqual(rows[3]["trees"], 1)
+
+
+class LongestName(unittest.TestCase):
+    """The unit `spec-first: what an action answers has one form for each thing`, step 8: a record whose name begins a field's (Compensating Workflow's `step`
+    and `step number`) reads as the longer name where the field is said, and as the record where the record is. The page is Compensating Workflow's own, put
+    into the form with one Field entry for each field (`Field of: Saga Record and Step Record` on `Saga Id`), as the script of the unit that follows writes it."""
+
+    PAGE = Path(__file__).resolve().parents[2] / "library" / "atoms" / "compensating-workflow.idd"
+
+    def built(self, projections):
+        text = self.PAGE.read_text(encoding="utf-8")
+        records = re.search(r"^Term records:.*\n", text, re.M).group(0)
+        text = text.replace(records, "Term records: saga \u2014 one multi-step act under one saga id; step \u2014 one completed step of one saga.\n", 1)
+        text = text.replace("#### Saga Record\n\nKind: Type\n", "#### Saga Record\n\nKind: Type\nProjection: saga\n", 1)
+        text = text.replace("#### Step Record\n\nKind: Type\n", "#### Step Record\n\nKind: Type\nProjection: step\n", 1)
+        text = text.replace("Term phases:", "#### Saga Id\n\nKind:       Field\nField of:   Saga Record and Step Record\nProjection: saga_id\n\nTerm phases:", 1)
+        for old, new in projections:
+            self.assertIn(old, text)
+            text = text.replace(old, new, 1)
+        with tempfile.TemporaryDirectory(prefix="typed-step-") as d:
+            page = Path(d) / "page.idd"
+            page.write_text(text, encoding="utf-8")
+            return typed.typed(page, Path(d) / "build")
+
+    def test_a_record_that_begins_a_fields_name_is_the_record_where_it_is_said_alone(self):
+        rep = self.built((("Projection: step number", "Projection: step_number"), ("Projection: step state", "Projection: step_state")))
+        failed = {f["label"] for f in rep["rules"]["failed"]}
+        self.assertNotIn("State 3", failed)                # EVERY step MUST carry saga id, step number, compensation and step state.
+        self.assertNotIn("State 1", failed)                # EVERY saga MUST carry saga id and phase.
+        rows = [r for r in rep["lines"]["rows"] if r["text"].startswith(("#### Step ", "Projection: step"))]
+        self.assertEqual([r["trees"] for r in rows], [1] * len(rows), rows)
+        self.assertEqual(rep["lexicon"]["problems"], [])
+
+    def test_the_pages_own_spelling_with_a_space_has_no_tree_and_is_named(self):
+        # `Projection: step number` is two words where a Projection is one name (`step_number`); the only two on the 75 pages
+        rep = self.built(())
+        bad = [r["text"] for r in rep["lines"]["rows"] if r["trees"] != 1]
+        self.assertIn("Projection: step number", bad)
+        self.assertIn("State 3", {f["label"] for f in rep["rules"]["failed"]})
+
+
 if __name__ == "__main__":
     unittest.main()

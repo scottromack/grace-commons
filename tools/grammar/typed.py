@@ -52,6 +52,7 @@ PLACES = OrderedDict([
 LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note")
 
 PUNCT = set("(),:;|_—¶.=")
+NONE = "none"
 OK = "ok"          # the one word the tool holds: the Execution Contract says it for every specification
 MARKER = re.compile(r"\[[^\]\n]+\]")
 SIG_CALL = re.compile(r"^[a-z][a-z0-9_]*\(.*\)$")
@@ -390,7 +391,7 @@ def lines_pass(page_text: str, out: Path, identities: list[tuple[int, str]] = ()
     lx = Lexicon()
     pre_trees = {"lines": [(d, read_tree(tree1[f"L{d['no']}"])) for d in standalone if f"L{d['no']}" in tree1],
                  "entries": [(e, read_tree(tree1[f"E{e}"])) for e in by_entry if f"E{e}" in tree1]}
-    pre_lexicon(lx, pre_trees, by_entry, word_of)
+    pre_lexicon(lx, pre_trees, by_entry, word_of, term_lines(page_text))
     # the second parse: the actions' entries, against the words and what the first made constants
     read_identities(lx, out, list(identities))
     if any(is_op.values()):
@@ -431,6 +432,15 @@ def ident(*parts) -> str:
     return "_".join(out)
 
 
+def lin_snake_or_words(ws: list[str], snake_first: bool = True) -> str:
+    """A name said as the page says it in an answer: `day_span`, or in its words, `day span` (a value set's name is first
+    said in its words, as the Term value sets line says it)."""
+    if len(ws) < 2:
+        return lin_words(ws)
+    both = [" ++ \"_\" ++ ".join(gf_str(w) for w in ws), lin_words(ws)]
+    return "variants { " + " ; ".join(both if snake_first else both[::-1]) + " }"
+
+
 def lin_words(ws: list[str]) -> str:
     return " ++ ".join(gf_str(w) for w in ws) if ws else '""'
 
@@ -451,6 +461,8 @@ class Lexicon:
         self.cited: dict[str, int] = {}                      # a cited name -> its Term line in Shared vocabulary
         self.fields: dict[tuple, tuple] = {}                 # a field's words -> (record constant, record words, field constant)
         self.fld_info: dict[str, tuple] = {}                 # a field constant -> (record constant, record words, field words)
+        self.spelled: set[tuple] = set()                      # the names of the records and the fields, as a heading and as a Projection say them
+        self.vs_words: list[list[str]] = []                  # the words of each value set of the page
         self.mem_word: dict[str, str] = {}                   # a member constant -> the member's word
         self.references: list[dict] = []                     # a field a record holds as a reference to the record an Identity line identifies by it
         self.shared: list[dict] = []                         # fields of the same words in two records that no Identity line decides: both trees stand
@@ -489,6 +501,36 @@ def cited_names(t: Tree, word_of: dict[str, str]) -> list[Tree]:
         for c in elems(t.args[0]):
             if c.name == "CiNames" and words_of(c.args[1], word_of) == ["Shared", "vocabulary"]:
                 out += [n.args[0] for n in elems(c.args[0]) if n.name == "NcOf"]
+    return out
+
+
+def set_names(t: Tree) -> list[Tree]:
+    """The names of the value sets a Term value sets line declares: each `name = member | member` part (a part that only
+    lists words, or the empty line, declares none)."""
+    out = []
+    stack = [t]
+    while stack:
+        n = stack.pop(0)
+        if n.name in ("PsOf", "PsNoted", "LValueSets", "LValueSetsNote"):
+            out.append(n.args[0])
+        stack += [a for a in n.args if not a.implicit]
+    return out
+
+
+TERM_LINE = re.compile(r"^Term ([a-z][a-z0-9]*(?: [a-z][a-z0-9]*| -[a-z0-9]+)*):", re.M)
+
+
+def term_lines(text: str) -> list[tuple[int, list[str]]]:
+    """The names of the `Term name:` lines of the page that no fixed form takes (the fixed forms are TERM_FORMS, and the list
+    of terms the page names): a term the page defines in one line, which an answer may be."""
+    out = []
+    fenced = False
+    for i, ln in enumerate(text.split("\n"), 1):
+        if ln.startswith("```"):
+            fenced = not fenced
+        m = None if fenced else TERM_LINE.match(ln)
+        if m and not TERM_FORMS.match(ln) and m.group(1) not in ("terms", "signature form", "signature block"):
+            out.append((i, m.group(1).split()))
     return out
 
 
@@ -585,7 +627,7 @@ def field_entries(trees: dict, rec_words: list[str], word_of: dict[str, str], lx
     return out
 
 
-def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str]) -> None:
+def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str], terms: list[tuple[int, list[str]]] = ()) -> None:
     """The constants the lines and the entries of no action make: the records and their fields, the actors, the bounds,
     the names cited from Shared vocabulary, and the members a Member entry's Projection lines declare."""
     by_form: dict[str, list[tuple[dict, Tree]]] = {}
@@ -603,7 +645,12 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
             snake = " ++ \"_\" ++ ".join(gf_str(w) for w in (proj or fw))      # the field said as a signature's input is
             fc = lx.add(f"fld_{ri}_{fi}", f"Fld {rc}", f"mkFld ({lin_words(fw[:-1])}) {gf_str(fw[-1])} ({snake})", lno)
             lx.fields[tuple(fw)] = (rc, rec_words, fc)
+            lx.spelled.add(tuple(fw))
+            lx.spelled.add(tuple(proj or fw))                  # a field said in a signature, as its Projection
             lx.fld_info[fc] = (rc, rec_words, fw)
+        lx.spelled.add(tuple(rec_words))
+        snake_r = " ++ \"_\" ++ ".join(gf_str(w) for w in rec_words)           # the record said as an identifier: gift_card
+        lx.add(f"rsn_{ri}", f"Rsn {rc}", snake_r, lno)
     ai = 0
     for r, t in by_form.get("Term actors", []):
         for a in elems(t.args[0]):
@@ -642,6 +689,34 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
     # whose own entry declares it (an `Ok` entry that still stands) has its constant already, so it has no second.
     if OK not in lx.mem_word.values():
         lx.mem_word[lx.add("mem_ok", "Mem", gf_str(OK), 0)] = OK
+    # `none`, the answer of a call that finds nothing of what it asks for, is the same for every specification (the paragraph on return values)
+    if NONE not in lx.mem_word.values():
+        lx.mem_word[lx.add("mem_none", "Mem", gf_str(NONE), 0)] = NONE
+    # the names an arm may be made of beside the members and the fields: a value set of the page, a name it cites that no
+    # field or set of its own takes, and a term a Term line of its own defines that none of those takes
+    taken = set(lx.spelled)                       # the records and the fields, each as its words and as a signature says it
+    vi = 0
+    for r, t in by_form.get("Term value sets", []):
+        for n in set_names(t):
+            w = words_of(n, word_of)
+            vi += 1
+            lx.vs_words.append(w)
+            lx.add(f"vs_{vi}", "Vs", lin_snake_or_words(w, False), r["no"])
+            taken.add(tuple(w))
+    ci = 0
+    for w in lx.cited:
+        if tuple(w.split()) not in taken:
+            ci += 1
+            lx.add(f"cit_{ci}", "Cit", lin_snake_or_words(w.split()), lx.cited[w])
+            taken.add(tuple(w.split()))
+    taken |= {tuple(w.split()) for w in lx.mem_word.values()}
+    taken |= {tuple(words_of(n, word_of)) for r, t in by_form.get("Term bounds", []) for n in bound_names(t)}
+    ti = 0
+    for no, w in terms:
+        if tuple(w) not in taken:
+            ti += 1
+            lx.add(f"trm_{ti}", "Trm", lin_snake_or_words(w), no)
+            taken.add(tuple(w))
 
 
 def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_of: dict[str, str]) -> None:
@@ -651,7 +726,7 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
         return [word_of[w.args[0].name] for w in elems(s.args[0])]
 
     def fl_fields(t: Tree) -> list[str]:
-        return [f.args[1].name for f in elems(t, base=2)]
+        return [f.args[1].name for f in elems(t)]
     for ai, (e, t) in enumerate(ops, 1):
         hl = by_entry[e][0]["no"]
         hw = words_of(t.args[0].args[0], word_of)
@@ -677,17 +752,17 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
                 _, rw, fw = lx.fld_info[arm.args[1].name]
                 lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", f"owned ({lin_words(rw)}) ({lin_words(fw)})", hl)
                 arms.append(" ".join(fw))
-            else:
+            elif arm.name == "ArmCall":
                 nm = lx.mem_word[arm.args[0].name]
                 fs = fl_fields(arm.args[2])
-                if not 2 <= len(fs) <= 4:
-                    lx.problems.append(f"line {hl}: the answer `{nm}(...)` names other than two to four fields")
-                else:
+                if 2 <= len(fs) <= 4:
                     _, rw, _ = lx.fld_info[fs[0]]
                     call = {2: "and2", 3: "and3", 4: "and4"}[len(fs)]
                     lx.add(f"pay_{ai}_{pi}", f"Pay {ac}",
                            f"owned ({lin_words(rw)}) ({call} " + " ".join(f"({lin_words(lx.fld_info[f][2])})" for f in fs) + ")", hl)
                 arms.append(nm)
+            else:                                   # the forms of the unit `what an action answers has one form for each thing`: no rule says them yet
+                arms.append(arm.name)
         lx.answer_arms[key] = arms
 
 

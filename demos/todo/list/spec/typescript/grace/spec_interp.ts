@@ -1522,6 +1522,33 @@ export function payAnswer (cx: Ctx, ws: ReadonlyArray<Write>, arm: $type_spec_tr
               value : {
                 member : w,
                 values : $mod_core_lib_optionals.givens ($mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_interp_payAnswer_2 (cx, ws, x, e), x.fle))}} as any)} as any)))) ((u as any).value);
+      case "ArmSet" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmRec" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmRecCall" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmEveryRec" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmEveryFld" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmEveryCall" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmCite" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmCiteCall" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
+      case "ArmTrm" :
+      return ((x: any) => ({
+        tag : "none"} as any)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }

@@ -1014,7 +1014,8 @@ Qed.
 
 Lemma payAnswer_congr : forall cx ws1 ws2 arm, (forall r, leftRecord cx ws1 r = leftRecord cx ws2 r) -> payAnswer cx ws1 arm = payAnswer cx ws2 arm.
 Proof.
-  intros cx ws1 ws2 arm H. unfold payAnswer. destruct arm as [m|x|x]; simpl.
+  intros cx ws1 ws2 arm H. unfold payAnswer. destruct arm as [m|x|x|?|?|?|?|?|?|?|?|?]; simpl.
+  4-12: reflexivity.
   - reflexivity.
   - rewrite (H (armFldArgs_r x)). reflexivity.
   - rewrite (H (armCallArgs_r x)). reflexivity.

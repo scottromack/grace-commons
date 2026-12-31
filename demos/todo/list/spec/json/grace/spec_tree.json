@@ -1071,6 +1071,325 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.ArmSetArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "mem",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "vs",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArmSet, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArmRecArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rsn",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArmRec, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArmRecCallArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rsn",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fle",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.FlE"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArmRecCall, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArmEveryRecArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rsn",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArmEveryRec, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArmEveryFldArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArmEveryFld, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArmEveryCallArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rsn",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fle",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.FlE"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArmEveryCall, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ArmCiteCallArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "mem",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "cit",
+          "type": {
+           "list": {
+            "literal": "string"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ArmCiteCall, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.Arm",
     "body": {
      "variables": [],
@@ -1094,6 +1413,60 @@
           "name": "ArmCall",
           "type": {
            "variable": "grace.spec_tree.ArmCallArgs"
+          }
+         },
+         {
+          "name": "ArmSet",
+          "type": {
+           "variable": "grace.spec_tree.ArmSetArgs"
+          }
+         },
+         {
+          "name": "ArmRec",
+          "type": {
+           "variable": "grace.spec_tree.ArmRecArgs"
+          }
+         },
+         {
+          "name": "ArmRecCall",
+          "type": {
+           "variable": "grace.spec_tree.ArmRecCallArgs"
+          }
+         },
+         {
+          "name": "ArmEveryRec",
+          "type": {
+           "variable": "grace.spec_tree.ArmEveryRecArgs"
+          }
+         },
+         {
+          "name": "ArmEveryFld",
+          "type": {
+           "variable": "grace.spec_tree.ArmEveryFldArgs"
+          }
+         },
+         {
+          "name": "ArmEveryCall",
+          "type": {
+           "variable": "grace.spec_tree.ArmEveryCallArgs"
+          }
+         },
+         {
+          "name": "ArmCite",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "ArmCiteCall",
+          "type": {
+           "variable": "grace.spec_tree.ArmCiteCallArgs"
+          }
+         },
+         {
+          "name": "ArmTrm",
+          "type": {
+           "literal": "string"
           }
          }
         ]

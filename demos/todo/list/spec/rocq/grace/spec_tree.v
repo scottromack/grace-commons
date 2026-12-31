@@ -50,15 +50,61 @@ armCallArgs_r : string ;
 armCallArgs_fle : (list) (grace.spec_tree.FlE) ;
 }.
 
+Record ArmCiteCallArgs : Type := Build_ArmCiteCallArgs {
+armCiteCallArgs_mem : string ;
+armCiteCallArgs_cit : (list) (string) ;
+}.
+
+Record ArmEveryCallArgs : Type := Build_ArmEveryCallArgs {
+armEveryCallArgs_r : string ;
+armEveryCallArgs_rsn : string ;
+armEveryCallArgs_fle : (list) (grace.spec_tree.FlE) ;
+}.
+
+Record ArmEveryFldArgs : Type := Build_ArmEveryFldArgs {
+armEveryFldArgs_r : string ;
+armEveryFldArgs_fld : string ;
+}.
+
+Record ArmEveryRecArgs : Type := Build_ArmEveryRecArgs {
+armEveryRecArgs_r : string ;
+armEveryRecArgs_rsn : string ;
+}.
+
 Record ArmFldArgs : Type := Build_ArmFldArgs {
 armFldArgs_r : string ;
 armFldArgs_fld : string ;
 }.
 
+Record ArmRecArgs : Type := Build_ArmRecArgs {
+armRecArgs_r : string ;
+armRecArgs_rsn : string ;
+}.
+
+Record ArmRecCallArgs : Type := Build_ArmRecCallArgs {
+armRecCallArgs_r : string ;
+armRecCallArgs_rsn : string ;
+armRecCallArgs_fle : (list) (grace.spec_tree.FlE) ;
+}.
+
+Record ArmSetArgs : Type := Build_ArmSetArgs {
+armSetArgs_mem : string ;
+armSetArgs_vs : string ;
+}.
+
 Inductive Arm : Type :=
 | Arm_ArmMem : forall (_ : string) , Arm
 | Arm_ArmFld : forall (_ : grace.spec_tree.ArmFldArgs) , Arm
-| Arm_ArmCall : forall (_ : grace.spec_tree.ArmCallArgs) , Arm.
+| Arm_ArmCall : forall (_ : grace.spec_tree.ArmCallArgs) , Arm
+| Arm_ArmSet : forall (_ : grace.spec_tree.ArmSetArgs) , Arm
+| Arm_ArmRec : forall (_ : grace.spec_tree.ArmRecArgs) , Arm
+| Arm_ArmRecCall : forall (_ : grace.spec_tree.ArmRecCallArgs) , Arm
+| Arm_ArmEveryRec : forall (_ : grace.spec_tree.ArmEveryRecArgs) , Arm
+| Arm_ArmEveryFld : forall (_ : grace.spec_tree.ArmEveryFldArgs) , Arm
+| Arm_ArmEveryCall : forall (_ : grace.spec_tree.ArmEveryCallArgs) , Arm
+| Arm_ArmCite : forall (_ : string) , Arm
+| Arm_ArmCiteCall : forall (_ : grace.spec_tree.ArmCiteCallArgs) , Arm
+| Arm_ArmTrm : forall (_ : string) , Arm.
 
 Record FaOfArgs : Type := Build_FaOfArgs {
 faOfArgs_r : string ;

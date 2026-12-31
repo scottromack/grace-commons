@@ -51,6 +51,8 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   refusal-no-condition  a rule that refuses has no condition: it would hold of every call and give no call another outcome (unit `spec-first: a rule is one
                         condition and one effect`)
   replace-new-record    a rule replaces a field of a record the action gives: replace sets a field that holds a value (GRACE-lang, Term effect verbs), and a new record holds none
+  form-without-a-meaning an arm of an answers line is a form the grammar reads and no run gives a meaning yet (`every credential`, a record whole, a member and a
+                        value set, a cited name, a term): the call has no outcome (unit `spec-first: what an action answers has one form for each thing`)
   give-held-field       a rule gives a field of a record the action does not give, where a rule says EVERY record of its kind carries the field: give sets a field from an
                         input or the host, and a field every record carries holds a value (replace's sense)
 
@@ -219,7 +221,7 @@ def decl_helpers() -> list[dict]:
                         match(I.named(cat(lit("pay_"), I.get("ActDecl", "no", V("d")), lit("_")), I.get("ActDecl", "arms", V("d")), V("p"), TT("Arm")), lst(), "m", TT("Arm"),
                               tcases("Arm", V("m"), [("ArmMem", "w", S, lst()),
                                                      ("ArmFld", "x", TT("ArmFldArgs"), lst(tget("ArmFldArgs", "r", V("x")))),
-                                                     ("ArmCall", "x", TT("ArmCallArgs"), lst(tget("ArmCallArgs", "r", V("x"))))]))),
+                                                     ("ArmCall", "x", TT("ArmCallArgs"), lst(tget("ArmCallArgs", "r", V("x"))))] + I.new_arm_cases(lst())))),
                   "the record whose fields an answer arm reads"))
     return out
 
@@ -456,7 +458,7 @@ def chk_defs() -> list[dict]:
                                            ("ArmFld", "x", TT("ArmFldArgs"), lst(idf(tget("ArmFldArgs", "r", V("x")), tget("ArmFldArgs", "fld", V("x"))))),
                                            ("ArmCall", "x", TT("ArmCallArgs"),
                                             prim("lists.map", lam("e", TT("FlE"), tcases("FlE", V("e"), [("FlOf", "y", TT("FlOfArgs"), idf(tget("ArmCallArgs", "r", V("x")), tget("FlOfArgs", "fld", V("y"))))])),
-                                                 tget("ArmCallArgs", "fle", V("x"))))])
+                                                 tget("ArmCallArgs", "fle", V("x"))))] + I.new_arm_cases(lst()))
     fae_has = lambda y, x: any_of(prim("lists.map", lam("e", TT("FaE"), tcases("FaE", V("e"), [
         ("FaOf", "z", TT("FaOfArgs"), eqs(tget("FaOfArgs", "fld", V("z")), cget("Ident", "fld", x)))])), tget("BCarryArgs", "fae", y)))
     carry_says = lambda y, x: and_(eqs(tget("BCarryArgs", "r", y), cget("Ident", "rec", x)), fae_has(y, x))
@@ -518,7 +520,8 @@ def chk_defs() -> list[dict]:
               tcases("Arm", V("m"), [
                   ("ArmMem", "w", S, ite(decl_mem(V("w")), lst(), lst(crec("Problem", point=lit("member-undeclared"), action=act, at=lst(n))))),
                   ("ArmFld", "x", TT("ArmFldArgs"), lst()),
-                  ("ArmCall", "x", TT("ArmCallArgs"), ite(decl_mem(tget("ArmCallArgs", "mem", V("x"))), lst(), lst(crec("Problem", point=lit("member-undeclared"), action=act, at=lst(n)))))])),
+                  ("ArmCall", "x", TT("ArmCallArgs"), ite(decl_mem(tget("ArmCallArgs", "mem", V("x"))), lst(), lst(crec("Problem", point=lit("member-undeclared"), action=act, at=lst(n)))))]
+                  + I.new_arm_cases(lst()))),
         lst())
     out.append(CF("armPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
                   match(ccall("actOf", ds, act), lst(), "d", TYI("ActDecl"),
@@ -526,6 +529,12 @@ def chk_defs() -> list[dict]:
                             ("RDo", "x", TT("RDoArgs"), tcases("Eff", tget("RDoArgs", "eff", V("x")), [("EAnswer", "p", S, armchk(V("d"), V("n"), tget("RDoArgs", "a", V("x")), V("p")))], default=lst()))],
                                                                           default=lst()))], default=lst()))),
                   "points 27 and 28: an answer rule names an arm of its action, and an answer arm names a member a Kind: Member entry declares"))
+    # an answers line has a form the interpreter runs: a member, a field, a member and fields (the others are read by the grammar and run by nothing yet)
+    out.append(CF("formPoints", [("a", TYI("ActDecl"))], L(TYC("Problem")),
+                  prim("lists.bind", I.get("ActDecl", "arms", V("a")), lam("m", TT("Arm"),
+                       tcases("Arm", V("m"), [("ArmMem", "w", S, lst()), ("ArmFld", "x", TT("ArmFldArgs"), lst()), ("ArmCall", "x", TT("ArmCallArgs"), lst())]
+                              + I.new_arm_cases(lst(crec("Problem", point=lit("form-without-a-meaning"), action=I.get("ActDecl", "name", V("a")), at=lst())))))),
+                  "point 30: every arm of an answers line is a form some run gives a meaning"))
     # a rule of one call is an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2): a refusal needs a condition
     out.append(CF("refusalCondPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
                   over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
@@ -620,7 +629,8 @@ def action_defs() -> list[dict]:
           ccall("unrecordedPoints", V("ds"), nm, V("infos")), ccall("takenOutPoints", V("ds"), nm, V("rs"), V("infos")),
           ccall("offLinePoints", act, V("infos")), ccall("undeclaredPoints", V("ds"), act, V("infos")),
           ccall("armPoints", V("ds"), nm, V("rs")), ccall("boundNamePoints", V("ds"), nm, V("infos")),
-          ccall("refusalCondPoints", V("ds"), nm, V("rs")), ccall("verbPoints", V("ds"), nm, V("rs"))]
+          ccall("refusalCondPoints", V("ds"), nm, V("rs")), ccall("verbPoints", V("ds"), nm, V("rs")),
+          ccall("formPoints", act)]
     body = cs[-1]
     for c in reversed(cs[:-1]):
         body = concat2(c, body)
