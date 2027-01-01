@@ -51,7 +51,7 @@ Qed.
 (* ------------------------------------------------------------------------------------------------ the forms, one by one *)
 (* A definition of meaning.v that no judgment reaches is the same text as meaning_i.v's, and equal by unfolding. Each that one does reach is shown equal
    from the definitions it rests on, bottom up. *)
-Ltac cases ru := destruct ru as [[x]|c|h|h].
+Ltac cases ru := destruct ru as [[x]|c|h|h|l].
 
 Lemma holds_k_is : forall cx k, meaning.holds_k cx k = cndHolds cx k.
 Proof. intros cx [u|c]; [reflexivity|]. exact (holds_is cx c). Qed.
@@ -163,6 +163,8 @@ Proof.
   - rewrite holds_k_is. apply keeps_answer_is.
   - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
     + rewrite holds_k_is. apply keeps_give_is.
+    + rewrite holds_k_is. reflexivity.
+    + rewrite holds_k_is. reflexivity.
     + rewrite holds_k_is. reflexivity.
   - rewrite holds_k_is. reflexivity.
   - rewrite holds_k_is. reflexivity.

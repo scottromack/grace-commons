@@ -234,7 +234,7 @@ Lemma host_law_lst : forall lg c, lg_rec1 lg -> host_law lst lg c <-> identity_4
 Proof.
   intros lg c H. unfold host_law, identity_4. change (declsOf lst) with dl. rewrite (key_name_lst lg H). split.
   - intros Hl Ha. assert (Hm : In "act_1" (List.flat_map (fun r => match r with Rule_PHst (Hst_HAllocate a) => [hAllocateArgs_act a] | _ => [] end) rules)) by (rewrite hallocs_lst; left; reflexivity).
-    apply in_flat_map in Hm. destruct Hm as [ru [Hru Hin]]. destruct ru as [u|u|u|u]; try (destruct Hin; fail). destruct u; try (destruct Hin; fail). destruct Hin as [E|[]].
+    apply in_flat_map in Hm. destruct Hm as [ru [Hru Hin]]. destruct ru as [u|u|u|u|u]; try (destruct Hin; fail). destruct u; try (destruct Hin; fail). destruct Hin as [E|[]].
     apply (Hl h); [exact Hru|]. rewrite E. symmetry. exact Ha.
   - intros Hi a Ha Hact. assert (Hm : In (hAllocateArgs_act a) (List.flat_map (fun r => match r with Rule_PHst (Hst_HAllocate a) => [hAllocateArgs_act a] | _ => [] end) rules)).
     { apply in_flat_map. exists (Rule_PHst (Hst_HAllocate a)). split; [exact Ha|left; reflexivity]. }

@@ -128,7 +128,7 @@ class OverList(unittest.TestCase):
 
     def test_the_four_places_and_the_fifth_list(self):
         pl = self.rep["places"]
-        self.assertEqual([len(v) for v in pl.values()], [15, 3, 2, 10])
+        self.assertEqual([len(v) for v in pl.values()], [15, 3, 2, 10, 0])     # the fifth kind (a rule no run gives a meaning yet): List says none
         self.assertEqual(self.rep["left to others"][-1], "Composition note 1")
         self.assertEqual(len(self.rep["left to others"]), 10)
         placed = {x for v in pl.values() for x in v}
@@ -1120,6 +1120,51 @@ class TwoAtomsRead(unittest.TestCase):
             rows = self.rep[atom]["rows"] if "rows" in self.rep[atom] else []
             ambiguous = [r["label"] for r in rows for p in r["parts"] if p["verdict"] == "ambiguous"]
             self.assertEqual(ambiguous, [], atom)
+
+
+class LeaveRule(unittest.TestCase):
+    """The unit `spec-first: a rule with no meaning yet stands beside the rules that run, and no page can say one unheard`, step 3: a rule that says an action leaves every
+    field of a record but the ones it names is the fifth kind (PLat), with one tree, and no field of another record stands after *other than*."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="typed-leave-")
+        cls.pgf, cls.rep = {}, {}
+        for name in ("task", "compensating-workflow"):
+            d = Path(cls.tmp) / name
+            d.mkdir()
+            cls.rep[name] = typed.typed(ROOT / "library" / "atoms" / f"{name}.idd", d)
+            cls.pgf[name] = d / "GraceTypedLex.pgf"
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def trees(self, atom, sentence):
+        return typed.parse_sentences(self.pgf[atom], [sentence])[sentence]
+
+    def test_a_rule_that_leaves_every_field_but_some_is_one_tree_of_the_fifth_kind(self):
+        for sentence in ("[Complete] MUST leave EVERY field of the task other than task state, completion instant AND completer.",
+                         "[Delete] MUST leave EVERY field of the task other than removal instant.",
+                         "IF the task state EQUALS done THEN [Move] MUST leave EVERY field of the task other than list id."):
+            got = self.trees("task", sentence)
+            self.assertEqual(len(got["trees"]), 1, (sentence, got))
+            self.assertTrue(got["trees"][0].startswith("PLat"), got["trees"][0])
+
+    def test_the_five_rules_of_task_the_unit_names_have_a_tree_of_the_fifth_kind(self):
+        rows = {r["label"]: r for r in self.rep["task"]["rows"]}
+        for label in ("Operation 83", "Operation 67", "Operation 20", "Operation 74", "Operation 92"):
+            self.assertEqual([(p["verdict"], p.get("place"), p.get("prints back")) for p in rows[label]["parts"]], [("one tree", "PLat", True)], label)
+
+    def test_a_field_of_another_record_after_other_than_has_no_tree(self):
+        self.assertEqual(len(self.trees("compensating-workflow", "[Abort Saga] MUST leave EVERY field of the saga other than phase.")["trees"]), 1)     # the saga's own field
+        got = self.trees("compensating-workflow", "[Abort Saga] MUST leave EVERY field of the saga other than step state.")                               # the step's
+        self.assertEqual(got["trees"], [], got)
+        self.assertTrue(got["error"], "no reason was given")
+
+    def test_a_rule_of_the_fifth_kind_is_no_rule_the_interpreter_runs(self):
+        got = self.trees("task", "[Complete] MUST leave EVERY field of the task other than task state, completion instant AND completer.")
+        self.assertFalse(got["trees"][0].startswith("PRun"))
 
 
 class LongestName(unittest.TestCase):

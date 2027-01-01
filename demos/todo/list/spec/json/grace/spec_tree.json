@@ -4064,6 +4064,49 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.PLatArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "a",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "lat",
+          "type": {
+           "variable": "grace.spec_tree.Lat"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of PLat, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.Rule",
     "body": {
      "variables": [],
@@ -4093,6 +4136,12 @@
           "name": "PHist",
           "type": {
            "variable": "grace.spec_tree.Hist"
+          }
+         },
+         {
+          "name": "PLat",
+          "type": {
+           "variable": "grace.spec_tree.PLatArgs"
           }
          }
         ]
@@ -5066,6 +5115,297 @@
           "value": {
            "literal": {
             "string": "A Stm of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.LEffArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "cnd",
+          "type": {
+           "variable": "grace.spec_tree.Cnd"
+          }
+         },
+         {
+          "name": "ueff",
+          "type": {
+           "variable": "grace.spec_tree.UEff"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LEff, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Lat",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "LEff",
+          "type": {
+           "variable": "grace.spec_tree.LEffArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Lat of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ULeaveArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "oth",
+          "type": {
+           "variable": "grace.spec_tree.Oth"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ULeave, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UEff",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "ULeave",
+          "type": {
+           "variable": "grace.spec_tree.ULeaveArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A UEff of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.OthOneArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of OthOne, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.OthManyArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "faae",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.FaaE"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of OthMany, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Oth",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "OthOne",
+          "type": {
+           "variable": "grace.spec_tree.OthOneArgs"
+          }
+         },
+         {
+          "name": "OthMany",
+          "type": {
+           "variable": "grace.spec_tree.OthManyArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Oth of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }

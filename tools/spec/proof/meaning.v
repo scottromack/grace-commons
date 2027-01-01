@@ -205,6 +205,11 @@ Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : b
     | _, _ => true
     end
   else true.
+(* A rule the interpreter gives no meaning (a give of a value; a replace with what the host allocates): false on an admitted call of the rule's own action where it holds,
+   as every other rule is kept or not there, and true on another action's call. The check refuses a spec that says one (form-without-a-meaning), so on a call of a spec it passes
+   no such rule is of the call's action (WfMeant, theorems.v). *)
+Definition keeps_unmeant (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool :=
+  if on_action cx a && c && answered o then false else true.
 (* MUST take out the record: the record the call names is among the writes taken out. *)
 Definition keeps_takeout (cx : Ctx) (a : string) (c : bool) (r : string) (o : Outcome) : bool :=
   if on_action cx a && c && answered o then has_opt_write cx o (remove_of cx r) else true.
@@ -284,11 +289,13 @@ Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
           match eSetArgs_verb y, eSetArgs_src y with
           | Verb_VGive _, Src_SHost _ => keeps_give cx a (holds_k cx k) (eSetArgs_r y) (eSetArgs_fld y) o
           | Verb_VReplace _, Src_SVal v => keeps_replace cx a (eSetArgs_r y) (eSetArgs_fld y) v (holds_k cx k) o
-          | _, _ => true     (* a give of a value, a replace of what the host allocated: no form of the interpreter runs it (verbPoints refuses the second, and a give of a value is no write) *)
+          | Verb_VGive _, Src_SVal _ => keeps_unmeant cx a (holds_k cx k) o     (* a give of a value: no form of the interpreter runs it, and it is no write: false on an admitted call of its action, and the check refuses it (form-without-a-meaning) *)
+          | Verb_VReplace _, Src_SHost _ => keeps_unmeant cx a (holds_k cx k) o     (* a replace with what the host allocates: no form of the interpreter runs it: false on an admitted call of its action, and the check refuses it (form-without-a-meaning) *)
           end
       | Eff_ETakeOut r => keeps_takeout cx a (holds_k cx k) r o
       | Eff_ENoWrite _ => keeps_nowrite cx a (holds_k cx k) o
       end
+  | Rule_PLat l => keeps_unmeant cx (pLatArgs_a l) true o     (* a rule of the fifth kind: no form of the interpreter runs it, so it is false on a call of its action, and the check refuses it (form-without-a-meaning) *)
   | _ => true     (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller) or said of a history: no call runs it *)
   end.
 

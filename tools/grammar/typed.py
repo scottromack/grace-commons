@@ -41,12 +41,13 @@ from grammar import fun_name, gf_str  # noqa: E402
 
 ir = grammar.ir
 
-# the four places of step-1.md item 5, by the constructor that roots a rule's tree
+# the four places of step-1.md item 5, and the fifth kind (a rule no run gives a meaning yet), by the constructor that roots a rule's tree
 PLACES = OrderedDict([
     ("PRun", "run by the interpreter"),
     ("PChk", "checked against the declarations"),
     ("PHst", "a host rule, a hypothesis by name"),
     ("PHist", "a statement over every history"),
+    ("PLat", "a rule of one call no run gives a meaning yet"),
 ])
 # the fifth list (step-1.md, *The fifth list*): the families of rules that stand outside the 31
 LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note")

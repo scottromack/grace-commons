@@ -543,6 +543,33 @@ lCitedArgs_nm : (list) (grace.spec_tree.Nm) ;
 lCitedArgs_nm2 : grace.spec_tree.Nm ;
 }.
 
+Record OthManyArgs : Type := Build_OthManyArgs {
+othManyArgs_r : string ;
+othManyArgs_faae : (list) (grace.spec_tree.FaaE) ;
+}.
+
+Record OthOneArgs : Type := Build_OthOneArgs {
+othOneArgs_r : string ;
+othOneArgs_fld : string ;
+}.
+
+Inductive Oth : Type :=
+| Oth_OthOne : forall (_ : grace.spec_tree.OthOneArgs) , Oth
+| Oth_OthMany : forall (_ : grace.spec_tree.OthManyArgs) , Oth.
+
+Record ULeaveArgs : Type := Build_ULeaveArgs {
+uLeaveArgs_r : string ;
+uLeaveArgs_oth : grace.spec_tree.Oth ;
+}.
+
+Inductive UEff : Type :=
+| UEff_ULeave : forall (_ : grace.spec_tree.ULeaveArgs) , UEff.
+
+Record LEffArgs : Type := Build_LEffArgs {
+lEffArgs_cnd : grace.spec_tree.Cnd ;
+lEffArgs_ueff : grace.spec_tree.UEff ;
+}.
+
 Record LNeedArgs : Type := Build_LNeedArgs {
 lNeedArgs_wd : string ;
 lNeedArgs_cl : (list) (grace.spec_tree.Cl) ;
@@ -630,6 +657,9 @@ lValueSetsNoteArgs_rf : (list) (grace.spec_tree.Rf) ;
 lValueSetsNoteArgs_gw : (list) (grace.spec_tree.Gw) ;
 }.
 
+Inductive Lat : Type :=
+| Lat_LEff : forall (_ : grace.spec_tree.LEffArgs) , Lat.
+
 Record RcCarryArgs : Type := Build_RcCarryArgs {
 rcCarryArgs_nm : grace.spec_tree.Nm ;
 rcCarryArgs_gw : (list) (grace.spec_tree.Gw) ;
@@ -671,6 +701,11 @@ Inductive Mode : Type :=
 | Mode_Bare : forall (_ : unit) , Mode
 | Mode_Carried : forall (_ : unit) , Mode.
 
+Record PLatArgs : Type := Build_PLatArgs {
+pLatArgs_a : string ;
+pLatArgs_lat : grace.spec_tree.Lat ;
+}.
+
 Record RDoArgs : Type := Build_RDoArgs {
 rDoArgs_a : string ;
 rDoArgs_cnd : grace.spec_tree.Cnd ;
@@ -684,5 +719,6 @@ Inductive Rule : Type :=
 | Rule_PRun : forall (_ : grace.spec_tree.Run) , Rule
 | Rule_PChk : forall (_ : grace.spec_tree.Chk) , Rule
 | Rule_PHst : forall (_ : grace.spec_tree.Hst) , Rule
-| Rule_PHist : forall (_ : grace.spec_tree.Hist) , Rule.
+| Rule_PHist : forall (_ : grace.spec_tree.Hist) , Rule
+| Rule_PLat : forall (_ : grace.spec_tree.PLatArgs) , Rule.
 

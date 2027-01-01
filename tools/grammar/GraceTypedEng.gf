@@ -14,6 +14,8 @@ concrete GraceTypedEng of GraceTyped = {
     Line, KindV, RoleV, Sw, [Sw], Snake, [Snake], Arm, [Arm], Rf, [Rf], Actr, [Actr], Cl, [Cl], FldE, [FldE] = Str ;
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
+    Lat = { c : Str ; e : Str } ;
+    UEff, Oth = Str ;
     Stm = { rule : Str ; find : Str ; says : Says } ;
     Act, Rec, Actor, Bnd = Str ;
     Rsn, Vs, Cit, [Cit], Trm = Str ;
@@ -228,6 +230,12 @@ concrete GraceTypedEng of GraceTyped = {
     PHist x = x ;
 
     RDo a m c e = c ++ a ++ "MUST" ++ e ;
+
+    PLat a l = l.c ++ a ++ "MUST" ++ l.e ;
+    LEff m a c u = { c = c ; e = u } ;
+    ULeave m a r o = "leave" ++ "EVERY" ++ "field" ++ "of" ++ "the" ++ r ++ "other" ++ "than" ++ o ;
+    OthOne r f = f.sg ;
+    OthMany r fa = fa ;
     CNone m a = "" ;
     CIf m a c = "IF" ++ c ++ "THEN" ;
     ERefuse m a r = "answer" ++ r ;

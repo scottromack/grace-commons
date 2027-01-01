@@ -38,7 +38,7 @@ Lemma infos_sorted : forall ds rs, StronglySorted at_lt (infosOf ds rs).
 Proof.
   intros ds rs. unfold infosOf, hydra.core.lib.lists.bind.
   apply flat_zip_sorted; [|apply indices_sorted].
-  intros n r. destruct r as [u|u|u|u]; try (left; reflexivity). right. exists (runInfo ds n u). split; [reflexivity|].
+  intros n r. destruct r as [u|u|u|u|u]; try (left; reflexivity). right. exists (runInfo ds n u). split; [reflexivity|].
   exact (proj1 (runInfo_fields ds n u)).
 Qed.
 
@@ -193,7 +193,7 @@ Qed.
 Lemma infos_origin : forall ds rs r, In r (infosOf ds rs) -> exists n u, In (Rule_PRun u) rs /\ r = runInfo ds n u.
 Proof.
   intros ds rs r H. unfold infosOf, hydra.core.lib.lists.bind in H. apply in_flat_map in H. destruct H as [l [Hl Hr]].
-  destruct (zip_in _ _ _ _ Hl) as [n [ru [Hru El]]]. destruct ru as [u|u|u|u]; subst l; simpl in Hr; try contradiction.
+  destruct (zip_in _ _ _ _ Hl) as [n [ru [Hru El]]]. destruct ru as [u|u|u|u|u]; subst l; simpl in Hr; try contradiction.
   destruct Hr as [<-|[]]. exists n, u. split; [exact Hru|reflexivity].
 Qed.
 
