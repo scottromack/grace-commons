@@ -410,7 +410,8 @@ class Lowering:
             rt += [("instantKey", fn(S, S), "an instant as a key whose text order is time order (Execution Contract "
                                            "Logic confinement 10; PRECEDES)"),
                    ("instantMinus", fn(S, fn(S, S)), "an instant less a duration, the declared arithmetic (now - d)")]
-        if any(self.plus_seconds(d) for d in self.lx.terms.values()) or any(self.now_plus(t) for t in self.lx.terms):
+        if any(self.plus_seconds(d) for d in self.lx.terms.values()) or any(self.now_plus(t) for t in self.lx.terms) \
+                or self.keep_ends():
             rt.append(("instantPlusSeconds", fn(S, fn(I32, S)), "an instant and a whole number of seconds after it, the "
                                                                 "declared arithmetic (`(issued_at + session_duration)`)"))
         read = [("now", S, "Term now: the deployment's clock reading at the call, injected (Logic confinement 11)")]
@@ -565,6 +566,11 @@ class Lowering:
         of = {self.lx.members.get(v) for v in vs}
         return vs if vs and len(of) == 1 and next(iter(of)) in self.lx.fields and not self.state_subset(term) \
             and left.get("shape") == "input" and (left.get("detail") or {}).get("input") == next(iter(of)) else None
+
+    def instant_field(self, f: str) -> bool:
+        """A field of the record that holds an instant: named `... instant`, or whose Term says it is `the instant at
+        which ...` (Idempotency Result Memo's Term memo end)."""
+        return f in self.lx.fields and (f.endswith(" instant") or bool(re.match(r"the instant\b", self.lx.terms.get(f, ""))))
 
     def instant_input(self, inp: str) -> bool:
         """An input whose Term says it is an instant (Deletion Record's `Term window start: ... — a [Window Start],
@@ -914,6 +920,11 @@ class Lowering:
                                                               "definition": self.lx.terms[d["bound"]]}}, label, env)
         if k == "constant" and d.get("bound") in self.bounds:
             return project(self.rt_t, lower_camel(d["bound"]), V("rt"))
+        if k == "derived" and (bnd := self.keep_ends().get(d.get("term"))):
+            # `the end bound` (Idempotency Result Memo Term end bound: `(now + the memo window)`): the call's one reading of
+            # now and the deployment's bound in seconds, as the runtime adds them
+            return app(project(self.rt_t, "instantPlusSeconds", V("rt")), project(self.read_t, "now", V("reads")),
+                       project(self.rt_t, lower_camel(bnd), V("rt")))
         if k == "derived" and (ps := self.plus_seconds(d.get("definition", ""))) and ps[1] in env.get("inputs", []):
             # the instant the action stamps the field from (one stamp rule of the action), and the input as the call
             # carries it or as its default takes its place
@@ -1064,6 +1075,14 @@ class Lowering:
                     and all(self.instant_input(x["detail"]["input"]) for x in (lt, rt)):
                 # `IF window end PRECEDES window start` (Deletion Record Operation 18): two instants the call carries,
                 # compared as instants (Execution Contract Logic confinement 10)
+                key = project(self.rt_t, "instantKey", V("rt"))
+                return prim("ordering.lt", app(key, self.value(lt, label, env)), app(key, self.value(rt, label, env)))
+            if c["cmp"] == "Precedes" and lt["shape"] == "constant" and (lt.get("detail") or {}).get("constant") == "now" \
+                    and rt["shape"] == "field" and (rt.get("detail") or {}).get("which") == "addressed" \
+                    and env.get("addressed") and self.instant_field((rt.get("detail") or {}).get("field", "")):
+                # `IF now PRECEDES the memo's memo end` (Idempotency Result Memo Operation 4, 8, 9, 10, 12): the call's one
+                # reading of now against an instant field of the record the call found, as window_cond compares them
+                # (Execution Contract Logic confinement 10), with no state's half
                 key = project(self.rt_t, "instantKey", V("rt"))
                 return prim("ordering.lt", app(key, self.value(lt, label, env)), app(key, self.value(rt, label, env)))
             if c["cmp"] == "In" and rt["shape"] == "constant" and self.date_range \
@@ -1902,6 +1921,9 @@ class Lowering:
             # `answers favorites(item_reference, first_marked_instant)` (Favorite's List): a list of the answer's member,
             # each carrying the fields it names, in a record type of its own (unit `proof: generated checks for Favorite`)
             return "member list", {"list": V(f"{self.seam}.{camel(act.name)}{camel(m.group(1))}")}
+        if a and len(act.answers) == 2 and re.match(r"^[a-z]+$", a) and self.member_of(a, act) and self.own_none(act) and not self.carries_of(act):
+            # `answers found | none`, found carrying nothing (Idempotency Result Memo's Read Memo): the lookup by key, matched both ways
+            return "found", V(f"{self.seam}.{camel(act.name)}Answer")
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
 
     def sorted_by(self, order: tuple[list[dict], str], records):
@@ -2046,6 +2068,8 @@ class Lowering:
             return self.lower_other(name)
         if self.sweep_of(g):
             return self.lower_sweep(name)
+        if (kp := self.keep_of(act, g)):
+            return self.lower_keep(name, kp)
         if self.answer_kind(act)[0] == "read one":
             return self.lower_read_one(name)
         if self.answer_kind(act)[0] == "filter read":
@@ -2784,7 +2808,11 @@ class Lowering:
                 fields[objs[0]["detail"]["field"]] = (self.value(objs[1], lab, env), lab)
             elif verb == "stand" and objs and objs[-1]["shape"] == "member":
                 m = objs[-1]["detail"]["member"]
-                fld = next(f for f, p in self.lx.fields.items() if p == self.lx.state_proj)
+                fld = next((f for f, p in self.lx.fields.items() if p == self.lx.state_proj), None)
+                if fld is None:
+                    # (Compensating Workflow's Begin Saga, whose Operation 3 resolves since the memo's forms: a record that
+                    # holds its state in no field of its own) a stop, as every form the lowering does not build is
+                    raise NoForm(lab, f"a stand in {m}, the {self.lx.record} holding its state in no field")
                 fields[fld] = (inject(self.state_t, m), lab)
             elif verb == "record" and objs and objs[0]["shape"] == "lookup" and (objs[0]["detail"] or {}).get("new"):
                 creates = True
@@ -3467,6 +3495,281 @@ class Lowering:
         labels += [f"{a['label']} (answer: {act.answers[0]}, in every branch)" for a in self.groups[act.name]["answer"]]
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         return prim("optionals.match", V(lk), absent, lam(addressed, V(self.rec_t), found))
+
+    def keep_ends(self) -> dict[str, str]:
+        """The Terms `(now + the <bound>)` that a keep (keep_of) sets as the end of the record's window: Term -> bound. Only a
+        page with such an action reads them, so no other page's runtime or terms change (Idempotency Result Memo's Term end
+        bound)."""
+        if not hasattr(self, "_keep_ends"):
+            self._keep_ends = {}
+            for name, act in self.lx.actions.items():
+                g = self.groups.get(name) if hasattr(self, "groups") else None
+                if g is not None and self.keep_of(act, g):
+                    for t, d in self.lx.terms.items():
+                        m = re.match(r"\(now \+ the ([a-z ]+)\)", d)
+                        if m and m.group(1) in self.bounds and not self.per_value(m.group(1)):
+                            self._keep_ends[t] = m.group(1)
+        return self._keep_ends
+
+    def keep_of(self, act: R.Action, g: dict) -> dict | None:
+        """`IF no memo carries the key THEN [Keep Result] MUST record EXACTLY ONE memo carrying ...`, `IF now DOES NOT PRECEDE
+        the memo's memo end THEN [Keep Result] MUST set the memo's ... to ...`, `IF now PRECEDES the memo's memo end THEN
+        [Keep Result] MUST answer already-settled`, `IF [Keep Result] records or re-keeps a memo THEN [Keep Result] MUST
+        answer the memo's memo id` (Idempotency Result Memo Operation 3, 4, 12, 6): the memo found by a field no two
+        memos share (Identity 2, Invariant 1.1), where the lookup by that field finds none one new memo, where it finds
+        one whose window has passed the same memo with the fields the call sets, and where its window has not passed no
+        write and the refusal. Answers {"field": the looked-up field, "absent": label, "reset": label, "refuse": label,
+        "answer": label, "others": the guards on the inputs alone} or None (unit `tooling: the lowering reads
+        Idempotency Result Memo's three actions`)."""
+        if not self.key or len(self.keys) != 1 or act.answers != [self.key] or g["bind"] or g["stopped"] or g["frame"] \
+                or g["read"] or len(g["answer"]) != 1:
+            return None
+        rec = re.escape(self.lx.record)
+        idents = [e for e in g["effect"] if re.search(rf"^{re.escape(e['label'])}: \[[^\]]+\] and \[[^\]]+\] MUST identify an? "
+                                                      rf"{rec} by the {rec}'s ([a-z ]+)\.$", self.text, re.M)]
+        if len(idents) != 1:
+            return None
+        fld = re.search(rf"^{re.escape(idents[0]['label'])}: .* MUST identify an? {rec} by the {rec}'s ([a-z ]+)\.$",
+                        self.text, re.M).group(1)
+        if fld not in self.lx.fields or fld in self.keys or fld not in act.inputs or not self.unique(fld):
+            return None
+        out: dict = {"field": fld, "ident": idents[0]["label"]}
+        for e in g["effect"]:
+            if e is idents[0]:
+                continue
+            r = self.resolved[e["label"]]
+            c, sh = r.get("cond") or {}, r["shapes"]
+            i = [x["shape"] for x in sh].index("effect")
+            verb = sh[i]["detail"]["verb"]
+            d = (c.get("pred") or {}).get("detail") or {}
+            if verb == "record" and d.get("predicate") == "exists" and d.get("negated") and d.get("record") == self.lx.record \
+                    and set(d.get("where") or {}) == {fld} and "absent" not in out:
+                out["absent"] = e["label"]
+            elif verb == "set" and c.get("cmp") == "NotPrecedes" and "reset" not in out:
+                out["reset"] = e["label"]
+            else:
+                return None
+        for gd in g["guard"]:
+            r = self.resolved[gd["label"]]
+            c = r.get("cond") or {}
+            if c.get("cmp") == "Precedes" and (c["left"].get("detail") or {}).get("constant") == "now" and "refuse" not in out:
+                out["refuse"] = gd["label"]
+            elif not r.get("cond") or "exists" in json.dumps(c) or "addressed" in json.dumps(c):
+                return None
+        a = self.resolved[g["answer"][0]["label"]]
+        ad = ((a.get("cond") or {}).get("pred") or {}).get("detail") or {}
+        ash = a["shapes"][[x["shape"] for x in a["shapes"]].index("effect") + 1:]
+        if ad.get("predicate") != "writes" or len(ash) != 1 or ash[0]["shape"] != "field" \
+                or (ash[0].get("detail") or {}).get("field") != self.keys[0] or not {"absent", "reset", "refuse"} <= set(out):
+            return None
+        out["answer"] = g["answer"][0]["label"]
+        return out
+
+    def lower_keep(self, name: str, kp: dict) -> tuple[list[dict], list[str], list[dict]]:
+        """The lowering keep_of reads: the guards on the inputs alone, in the refuses line's order; the lookup by the field no
+        two records share; where it finds none one new record carrying the values the recording rule names and the key the
+        host allocates, answering that key; where it finds one, the refusal where now precedes its instant field and the
+        record with the fields the set rule names, every other as it stands, answering the key it keeps (Identity 4)."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        rej_t, out_t = f"{self.seam}.{camel(act.name)}Rejection", f"{self.seam}.{camel(act.name)}Outcome"
+        addressed = lower_camel(self.lx.record)
+        lk = "lookup" + camel(self.lx.record)
+        self.by_field = kp["field"]
+        env: dict = {"lets": {}, "inputs": act.inputs, "effects": [e["label"] for e in g["effect"]]}
+        labels: list[str] = []
+        members: list[str] = []
+        steps: list[tuple] = []
+        for gd in g["guard"]:
+            m = act.refuses[gd["order"]]
+            if m not in members:
+                members.append(m)
+            if gd["label"] == kp["refuse"]:
+                continue
+            steps.append(("if", self.cond(self.resolved[gd["label"]]["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {m})")
+        refuse_m = act.refuses[next(x for x in g["guard"] if x["label"] == kp["refuse"])["order"]]
+        labels.append(f"{kp['ident']} (the lookup by the {kp['field']}, which Invariant's `MUST NOT share` keeps to one)")
+
+        def pairs(label: str, start: int) -> list[tuple[str, dict]]:
+            """(field, value shape) of each value a recording or setting rule names: a field shape names the field of the
+            value after it (`now as the kept instant`), a value alone the field of its own name (`the key` into the key
+            field, the host's memo id into the memo id)."""
+            sh = self.resolved[label]["shapes"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1 + start:]
+            out, i = [], 0
+            while i < len(objs):
+                o = objs[i]
+                od = o.get("detail") or {}
+                if o["shape"] == "field" and od.get("which") == "addressed" and i + 1 < len(objs):
+                    out.append((od["field"], objs[i + 1]))
+                    i += 2
+                elif o["shape"] == "input" and od.get("input") in self.lx.fields:
+                    out.append((od["input"], o))
+                    i += 1
+                elif o["shape"] == "constant" and od.get("constant") == "allocated" and od.get("field") in self.lx.fields:
+                    out.append((od["field"], o))
+                    i += 1
+                else:
+                    raise NoForm(label, f"a value of a {self.lx.record} in no form the lowering reads: {o['shape']}")
+            return out
+        new = dict(pairs(kp["absent"], 1))
+        if set(new) != set(self.lx.fields):
+            raise NoForm(kp["absent"], f"a record that does not carry every field: {sorted(set(self.lx.fields) - set(new))}")
+        new_rec = record(self.rec_t, [(lower_camel(pj), self.value(new[ph], kp["absent"], env)) for ph, pj in self.lx.fields.items()])
+        labels.append(f"{kp['absent']} (effect, record: where the lookup by the {kp['field']} finds none, one new "
+                      f"{self.lx.record} carrying each value the rule names)")
+        sets = dict(pairs(kp["reset"], 0))
+        if any(f in self.keys or f == kp["field"] for f in sets):
+            raise NoForm(kp["reset"], "a rule setting the key or the field the lookup is by")
+        rs = self.resolved[kp["reset"]]
+        cf = [(lower_camel(pj), self.value(sets[ph], kp["reset"], {**env, "addressed": addressed}) if ph in sets
+               else project(self.rec_t, lower_camel(pj), V(addressed))) for ph, pj in self.lx.fields.items()]
+        labels.append(f"{kp['reset']} (effect, set: where the {self.lx.record} found has its window passed, the fields the "
+                      f"rule names, every other as it stands)")
+        c_refuse = self.cond(self.resolved[kp["refuse"]]["cond"], kp["refuse"], {**env, "addressed": addressed})
+        c_reset = self.cond(rs["cond"], kp["reset"], {**env, "addressed": addressed})
+        if not self.same_term(c_reset, prim("logic.not", c_refuse)):
+            raise NoForm(kp["reset"], "a setting rule whose condition is not the denial of the refusal's")
+        labels.append(f"{kp['refuse']} (guard, {refuse_m}: where the {self.lx.record} found has its window yet to pass, no "
+                      "write)")
+        key_of = lambda rec_: project(self.rec_t, lower_camel(self.lx.fields[self.keys[0]]), rec_)  # noqa: E731
+        absent = let([("new" + camel(self.lx.record), new_rec)], right(record(out_t, [
+            ("answer", key_of(V("new" + camel(self.lx.record)))),
+            ("writes", {"list": [inject(self.write_t, "record", V("new" + camel(self.lx.record)))]})])))
+        changed = let([("changed" + camel(self.lx.record), record(self.rec_t, cf))], right(record(out_t, [
+            ("answer", key_of(V(addressed))),
+            ("writes", {"list": [inject(self.write_t, "record", V("changed" + camel(self.lx.record)))]})])))
+        found = if_else(c_refuse, left(inject(rej_t, lower_camel(refuse_m))), changed)
+        labels.append(f"{kp['answer']} (answer: the {self.keys[0]} of the {self.lx.record} recorded or re-kept)")
+        labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
+        final = prim("optionals.match", self.lookup_by_key(), absent, lam(addressed, V(self.rec_t), found))
+        body = self.chain(steps, final, env["lets"], rej_t)
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i)) for i in act.inputs]
+        result = {"either": {"left": V(rej_t), "right": V(out_t)}}
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
+        return [self.rejection_type(act, members)] + self.outcome_type(act) + [fn_def], labels, []
+
+    def read_kept_of(self, act: R.Action, g: dict) -> dict | None:
+        """`answers kept(result) | mismatch | none` (Idempotency Result Memo's Read Result, Operation 7 to 11): a read of the
+        record a field no two records share finds (Identity 2, Invariant 1.1), under guards on the inputs alone: where it
+        finds none a member, and where it finds one the rules on its fields, in page order, each answering a member or
+        the one carrying arm, whose conditions say every call one and only one answer. Answers {"field": the field the
+        lookup is by, "absent": (member, label), "found": [(condition, answer, label)] in page order} or None."""
+        if len(act.answers) != 3 or g["bind"] or g["stopped"] or g["read"]:
+            return None
+        m = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
+        if not m or not all(re.fullmatch(r"[a-z]+", x) for x in act.answers[1:]) \
+                or not all(self.member_of(x, act) for x in [m.group(1)] + act.answers[1:]):
+            return None
+        rec = re.escape(self.lx.record)
+        ident = [e["label"] for e in g["effect"] if re.search(
+            rf"^{re.escape(e['label'])}: \[[^\]]+\] and \[[^\]]+\] MUST identify an? {rec} by the {rec}'s ([a-z ]+)\.$", self.text, re.M)]
+        if len(ident) != 1 or len(g["effect"]) != 1:
+            return None
+        fld = re.search(rf"^{re.escape(ident[0])}: .* MUST identify an? {rec} by the {rec}'s ([a-z ]+)\.$", self.text, re.M).group(1)
+        if fld not in self.lx.fields or fld not in act.inputs or not self.unique(fld):
+            return None
+        for gd in g["guard"]:
+            c = (self.resolved[gd["label"]] or {}).get("cond")
+            if not c or "exists" in json.dumps(c) or "addressed" in json.dumps(c):
+                return None
+        out: dict = {"field": fld, "ident": ident[0], "absent": None, "found": []}
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            c, sh = r.get("cond") or {}, r["shapes"]
+            last = sh[-1]
+            d = (c.get("pred") or {}).get("detail") or {}
+            if last["shape"] != "member" or not c:
+                return None
+            if d.get("predicate") == "exists" and d.get("negated") and d.get("record") == self.lx.record \
+                    and set(d.get("where") or {}) == {fld} and not last["detail"].get("carries"):
+                out["absent"] = (last["detail"]["member"], a["label"])
+            else:
+                out["found"].append((c, last, a["label"]))
+        if not out["absent"] or len(out["found"]) != 3:
+            return None
+        # the rules on the record found say every call one answer and only one: a table of the conditions' atoms
+        rows = [[(k, pol) for k, pol, _ in self.leaves(c, lab)] for c, _, lab in out["found"]]
+        atoms = sorted({k for row in rows for k, _ in row})
+        if len(atoms) > 6:
+            return None
+        for n in range(2 ** len(atoms)):
+            val = {k: bool(n >> i & 1) for i, k in enumerate(atoms)}
+            if sum(all(val[k] == pol for k, pol in row) for row in rows) != 1:
+                return None
+        return out
+
+    def lower_read_kept(self, name: str, rk: dict) -> tuple[list[dict], list[str], list[dict]]:
+        """The lowering read_kept_of reads: the guards on the inputs, in the refuses line's order; the lookup by the field
+        no two records share, a miss answering the absence rule's member; a record found answering the member or the
+        carrying arm its rule names, each rule's condition holding of one call only, so in page order (each an answer
+        that writes nothing, Operation 11)."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        rej_t, out_t = f"{self.seam}.{camel(act.name)}Rejection", f"{self.seam}.{camel(act.name)}Outcome"
+        ans_t = f"{self.seam}.{camel(act.name)}Answer"
+        addressed = lower_camel(self.lx.record)
+        self.by_field = rk["field"]
+        labels = [f"{rk['ident']} (the lookup by the {rk['field']}, which Invariant's `MUST NOT share` keeps to one)"]
+        members: list[str] = []
+        steps: list[tuple] = []
+        for gd in g["guard"]:
+            m = act.refuses[gd["order"]]
+            if m not in members:
+                members.append(m)
+            steps.append(("if", self.cond(self.resolved[gd["label"]]["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {m})")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
+                raise NoForm(f["label"], "a frame of a read other than MUST NOT write")
+            labels.append(f"{f['label']} (frame: the action writes nothing)")
+        mk = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
+        kept_m, projs = mk.group(1), [x.strip() for x in mk.group(2).split(",")]
+        kept_t = f"{ans_t[:-len('Answer')]}{camel(kept_m)}"
+
+        def out(v: dict) -> dict:
+            return right(record(out_t, [("answer", v), ("writes", {"list": []})]))
+        fenv = {**env, "addressed": addressed}
+        arms: list[tuple[dict, dict]] = []
+        ftypes: list[tuple[str, dict]] = []
+        for c, last, lab in rk["found"]:
+            mem, carries = last["detail"]["member"], last["detail"].get("carries")
+            if mem == kept_m:
+                phrases = [self.carried_phrase(p) for p in projs]
+                if None in phrases or [x["detail"].get("field") if x["shape"] == "field" else None for x in carries or []] != phrases:
+                    raise NoForm(lab, f"the {mem} rule carries other values than {act.answers[0]}")
+                shown = [self.shown_value(x, V(addressed), name) for x in carries]
+                ftypes = [(lower_camel(p), t) for p, (_, t) in zip(projs, shown)]
+                v = inject(ans_t, lower_camel(mem), record(kept_t, [(lower_camel(p), sv) for p, (sv, _) in zip(projs, shown)]))
+            elif mem in act.answers[1:] and not last["detail"].get("carries"):
+                v = inject(ans_t, lower_camel(mem))
+            else:
+                raise NoForm(lab, f"an answer of the record found in no form the lowering builds: {mem}")
+            arms.append((self.cond(c, lab, fenv), out(v)))
+            labels.append(f"{lab} (answer: {mem}, where its condition holds of the {self.lx.record} found: each call meets one)")
+        none_m, none_l = rk["absent"]
+        labels.append(f"{none_l} (answer: {none_m}, where the lookup by the {rk['field']} finds none)")
+        found = arms[-1][1]
+        for c, o in reversed(arms[:-1]):
+            found = if_else(c, o, found)
+        final = prim("optionals.match", self.lookup_by_key(), out(inject(ans_t, lower_camel(none_m))),
+                     lam(addressed, V(self.rec_t), found))
+        body = self.chain(steps, final, env["lets"], rej_t)
+        labels.append(f"answer: {' | '.join(act.answers)} ({act.name}'s signature block)")
+        types = ([self.rejection_type(act, members)] if members else []) + [
+            type_def(kept_t, annotated({"record": [{"name": n, "type": t} for n, t in ftypes]}, f"Term {kept_m}")),
+            type_def(ans_t, annotated({"union": [{"name": lower_camel(kept_m), "type": V(kept_t)}] + [
+                {"name": lower_camel(x), "type": "unit"} for x in act.answers[1:]]},
+                f"What {act.name} answers: {' | '.join(act.answers)}"))]
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i)) for i in act.inputs]
+        result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        return types + self.outcome_type(act) + [term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)], labels, []
 
     def lower_state_verdict(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         """`answers marked | unmarked` (Favorite's Look Up): a read answering a member of the state, carrying nothing.
@@ -5086,6 +5389,8 @@ class Lowering:
             return self.lower_erase(name)
         if not whole and not re.match(r"^([a-z]+)\(([a-z ,]+)\)$", act.answers[0]):
             return self.lower_found_carrying(name)
+        if (rk := self.read_kept_of(act, g)):
+            return self.lower_read_kept(name, rk)
         if g["guard"] or g["effect"] or g["stopped"]:
             raise NoForm(name, "a read by key with guards, effects or stopped rules")
         if whole:
@@ -5498,10 +5803,12 @@ class Lowering:
         if g["guard"] or g["stopped"] or g["bind"] or len(act.answers) != 2:
             raise NoForm(name, "a read with guards, binds or stopped rules, or not two answers")
         m = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
-        found_m, none_m = (m.group(1) if m else None), act.answers[1]
-        if not (m and self.member_of(found_m, act) and self.member_of(none_m, act)):
+        # a found that carries nothing (Idempotency Result Memo's Read Memo, `found | none`): the same read with no field to hand over, its arm a unit
+        bare = not m and re.match(r"^[a-z]+$", act.answers[0]) is not None
+        found_m, none_m = (m.group(1) if m else (act.answers[0] if bare else None)), act.answers[1]
+        if not ((m or bare) and self.member_of(found_m, act) and (self.member_of(none_m, act) or (bare and self.own_none(act)))):
             raise NoForm(name, "a read whose answers are not both its own members")
-        projs = [x.strip() for x in m.group(2).split(",")]
+        projs = [x.strip() for x in m.group(2).split(",")] if m else []
         phrases = [self.carried_phrase(p) for p in projs]
         if None in phrases:
             raise NoForm(name, f"an answer carrying {projs[phrases.index(None)]!r}, no field or Term of the page")
@@ -5568,7 +5875,10 @@ class Lowering:
                               + (", or where the call's value is malformed, before the lookup" if malformed else "") + ")")
             else:
                 raise NoForm(a["label"], "an answer of a read in no form the lowering builds")
-        if not (found_by and none_by) or self.key_of(found_by[1]) != self.key_of(none_by[1]) or found_by[0] != none_by[0]:
+        def said_plain(v: dict) -> dict:
+            # the none rule's `, a blank, over-cap or malformed one included` is said of the same input: no record carries such a key (Idempotency Result Memo's Operation 14)
+            return {**v, "detail": {k: x for k, x in (v.get("detail") or {}).items() if k != "included"}}
+        if not (found_by and none_by) or self.key_of(said_plain(found_by[1])) != self.key_of(said_plain(none_by[1])) or found_by[0] != none_by[0]:
             raise NoForm(name, f"a read that does not answer {found_m} and {none_m} by one lookup")
         for f in g["frame"]:
             r = self.resolved[f["label"]]
@@ -5587,7 +5897,7 @@ class Lowering:
         lookup = "lookup" + camel(self.lx.record)
         shown = [self.shown_value(x, V(addressed), name) for x in carried_sh]
         none_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(none_m))), ("writes", {"list": []})]))
-        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m), record(found_t, [
+        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m)) if bare else inject(ans_t, lower_camel(found_m), record(found_t, [
             (lower_camel(p), sv) for p, (sv, _) in zip(projs, shown)]))), ("writes", {"list": []})]))
         r = "r"
         val = self.value(v, name, env)
@@ -5600,9 +5910,9 @@ class Lowering:
         if before:
             body = if_else(self.cond(before, name, {"lets": {}, "inputs": act.inputs}), none_out, body)
         labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
-        types = [type_def(found_t, annotated({"record": [{"name": lower_camel(p), "type": t}
-                                                         for p, (_, t) in zip(projs, shown)]}, f"Term {found_m}")),
-                 type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
+        types = ([] if bare else [type_def(found_t, annotated({"record": [{"name": lower_camel(p), "type": t}
+                                                                          for p, (_, t) in zip(projs, shown)]}, f"Term {found_m}"))]) + [
+                 type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": "unit" if bare else V(found_t)},
                                                       {"name": lower_camel(none_m), "type": "unit"}]},
                                            f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
         params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]

@@ -535,6 +535,17 @@ def strip_det(ws: list[str]) -> tuple[list[str], str | None]:
     return ws, q
 
 
+def split_commas(ws: list[str]) -> list[list[str]]:
+    """The words cut at each `,` token, the tokens dropped (`a to x , b to y` is two pairs)."""
+    out: list[list[str]] = [[]]
+    for w in ws:
+        if w == ",":
+            out.append([])
+        else:
+            out[-1].append(w)
+    return out
+
+
 def held_field(val: "Res", lx: Lexicon) -> str | None:
     """The record's field a value goes into or is compared with: the field itself, the input of that name, the field
     the value stands for (`the actor id as the profile's owner`), or the field a derived value is held as (Term email:
@@ -867,7 +878,9 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         raise Stop(phrase, f"carries or takes: no rule of the page has the call take a {x!r} where it omits one")
     # GRACE-lang Term effect verbs, give: "a value the host allocates" — "the list id the host allocated for the
     # call", the record's key the host allocates at the seam (the page's own Identity rule allocating it)
-    if s.endswith(" the host allocated for the call"):
+    # `the memo id the host supplied for the call` (Idempotency Result Memo Operation 3; Compensating Workflow, Message Delivery and
+    # Quorum say it too): the same value, said with the page's other verb for the id the host gives the call
+    if s.endswith(" the host allocated for the call") or s.endswith(" the host supplied for the call"):
         x = " ".join(core[:-6])
         if x == lx.key:
             return Res("constant", phrase, {"constant": "allocated", "field": x})
@@ -1349,6 +1362,11 @@ def owner_record(owner: list[str], lx: Lexicon) -> tuple[str, str | None] | None
 def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     """A condition clause written as a predicate (CPred): malformed, omitted, matches."""
     phrase = " ".join(ws)
+    # `[Keep Result] records or re-keeps a memo` (Idempotency Result Memo Operation 6): the action's own writes happened,
+    # the condition an answer after them stands under
+    if len(ws) == 6 and ws[1:4] == ["records", "or", "re-keeps"] and ws[4] in ("a", "an") and ws[5] == lx.record \
+            and ws[0].strip("[]") in lx.actions:
+        return Res("predicate", phrase, {"predicate": "writes", "action": ws[0].strip("[]")})
     if ws[-3:] == ["is", "not", "malformed"]:
         return Res("predicate", phrase, {"predicate": "malformed", "negated": True, "of": resolve(ws[:-3], lx, acts).__dict__})
     core, q = strip_det(list(ws))
@@ -1769,6 +1787,24 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             # (Identity 1) (unit `proof: generated checks for Due Date`)
             return [Res("lookup", f"EXACTLY ONE {lx.record}", {"record": lx.record, "new": True, "quant": "one"})] \
                 + [Res("input", f, {"input": f}) for f in m.groups()]
+        # `record EXACTLY ONE memo carrying the memo id the host supplied for the call, the key, the request digest, the
+        # result, now as the kept instant and the end bound as the memo end` (Idempotency Result Memo Operation 3): one new
+        # record and each value it carries, into the field it is (the value's own field, or the one named after `as`)
+        if core and core[0] == lx.record and core[1:2] == ["carrying"] and q == "one":
+            items = [parts[0].split(" carrying ", 1)[1]] + parts[1:]
+            items = [x for it in items for x in re.split(r"\s+and\s+", it)]
+            out = [Res("lookup", f"EXACTLY ONE {lx.record}", {"record": lx.record, "new": True, "quant": q})]
+            for it in items:
+                ws = strip_det(join_names(it.split()))[0]
+                if "as" in ws:
+                    i = len(ws) - 1 - ws[::-1].index("as")
+                    f = " ".join(strip_det(ws[i + 1:])[0])
+                    if f not in lx.fields:
+                        raise Stop(it, f"record carrying ... as: {f!r} is no field of {lx.record!r}")
+                    out += [Res("field", f, {"record": lx.record, "field": f, "which": "addressed"}), resolve(ws[:i], lx, acts)]
+                else:
+                    out.append(resolve(ws, lx, acts))
+            return out
         admitted = [["per", "admitted", "call"]] + [["per", "admitted"] + a.name.lower().split() for a in acts]
         if core and core[0] in lx.identities and core[0] != lx.record and core[1:] in ([], *admitted):
             return [Res("lookup", parts[0], {"record": core[0], "new": True, "quant": q})]
@@ -1933,6 +1969,10 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # each named value resolved on its own (a bare field is the addressed record's)
         items = [x.split() for x in re.split(r"\s+(?:,|and|AND)\s+", " ".join(o[3:]))]
         return [Res("member", o[0], {"member": o[0], "carries": [resolve(x, lx, acts).__dict__ for x in items]})]
+    if v == "answer" and len(o) > 2 and o[0] in lx.members and o[1] == "carrying":
+        # `answer kept carrying the memo's result` (Idempotency Result Memo Operation 10): the member and the one value it
+        # carries, as the comma's form above and Invitation's AND form name them, resolved on its own
+        return [Res("member", o[0], {"member": o[0], "carries": [resolve(o[2:], lx, acts).__dict__]})]
     return [resolve(o, lx, acts)]
 
 
@@ -2467,7 +2507,17 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             if f.shape != "field" or f.detail.get("field") not in lx.fields:
                 raise Stop(phrase_of(o), "set: no field of the record before `to`")
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
-            shapes.extend([f, resolve(p[1], lx, acts)])
+            # `set the memo's request digest to the request digest the call carries , the memo 's result to the result the
+            # call carries , ...` (Idempotency Result Memo Operation 4): each pair after a comma is one more field given a
+            # value, in the order the rule says
+            vals = split_commas(p[1])
+            shapes.extend([f, resolve(vals[0], lx, acts)])
+            for seg in vals[1:]:
+                q = split_at(seg, "to")
+                f2 = resolve(q[0], lx, acts) if q else None
+                if not q or f2.shape != "field" or f2.detail.get("field") not in lx.fields:
+                    raise Stop(phrase_of(o), "set: no field of the record before `to`, after a comma")
+                shapes.extend([f2, resolve(q[1], lx, acts)])
             return
         if own and v == "order" and modal == "Must" and (m := re.fullmatch(
                 r"the answer by ([a-z ]+?) , (earliest|latest) first", phrase_of(o))) and m.group(1) in lx.fields:
