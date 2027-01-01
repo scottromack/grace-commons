@@ -177,24 +177,28 @@ Projection: capability_token_digest
 Kind:      Member
 Member of: the capability status
 Role:      Outcome
+Projection: allocated
 
 #### Redeemed
 
 Kind:      Member
 Member of: the capability status
 Role:      Outcome
+Projection: redeemed
 
 #### Revoked
 
 Kind:      Member
 Member of: the capability status
 Role:      Outcome
+Projection: revoked
 
 #### Expired
 
 Kind:      Member
 Member of: the derived effective status
 Role:      Outcome
+Projection: expired
 
 Term max redemptions: the number of redemptions the capability permits — a [Max Redemptions]; a whole count, set at allocation, never changed.
 

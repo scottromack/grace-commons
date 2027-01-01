@@ -122,18 +122,21 @@ Projection: status
 Kind:      Member
 Member of: the owed record status
 Role:      Outcome
+Projection: open
 
 #### Flagged
 
 Kind:      Member
 Member of: the owed record status
 Role:      Outcome
+Projection: flagged
 
 #### Discharged
 
 Kind:      Member
 Member of: the owed record status
 Role:      Outcome
+Projection: discharged
 
 Term recording instant: the instant the owed record was recorded, stamped from the injected [Now] (Operation 3) — a [Recording Instant].
 

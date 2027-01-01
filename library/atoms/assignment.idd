@@ -104,18 +104,21 @@ Projection: assignment_id
 Kind:      Member
 Member of: the assignment status
 Role:      Outcome
+Projection: active
 
 #### Recalled
 
 Kind:      Member
 Member of: the assignment status
 Role:      Outcome
+Projection: recalled
 
 #### Transferred
 
 Kind:      Member
 Member of: the assignment status
 Role:      Outcome
+Projection: transferred
 
 ```
 State 1: EVERY assignment MUST stand in EXACTLY ONE OF active, recalled, transferred.

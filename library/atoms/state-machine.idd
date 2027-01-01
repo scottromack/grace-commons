@@ -50,7 +50,7 @@ Identity 16: The atom MUST NOT interpret an instance metadata.
 
 Term workflow: one running workflow — one declaration and one current state; the record this atom holds, one for each workflow id.
 
-Term fire record: the workflow events record an admitted fire appends through the atom's journal need (Operation 94) — one transition on one workflow, carrying workflow id, from state, to state, action, firing instant and the actor reference and guard satisfied [Fire] recorded.
+Term fire record: the workflow events record an admitted fire appends through the atom's journal need (Operation 94) — a [Fire Record]; one transition on one workflow, carrying workflow id, from state, to state, action, firing instant and the actor reference and guard satisfied [Fire] recorded.
 
 Term journal order: the order the app's journal reads the workflow events back in, the place each append answered (Bonds journal 2).
 
@@ -117,13 +117,21 @@ Term well-formed declaration: a declaration Declaration 5 through 15 and Declara
 One running workflow: the record this atom holds for each [Workflow Id], carrying a [Declaration] and a [Current State]; [Read Workflow] answers what the record carries beside the declaration.
 
 Kind: Type
+Projection: workflow
+
+#### Fire Record
+
+One workflow events record the atom appends through its journal need for an admitted [Fire] (Operation 94); the journal keeps it, the workflow carries none.
+
+Kind: Type
+Projection: fire_record
 
 #### Workflow Id
 
 The opaque, immutable, system-generated identity of a workflow — assigned on [Instantiate], never reused, byte-order sortable (Execution Contract Logic confinement 10). It is the workflow's identity; the [Declaration] and [Current State] are properties.
 
 Kind:       Field
-Field of:   the workflow
+Field of:   Workflow
 Projection: workflow_id
 
 #### Subject Reference
@@ -131,7 +139,7 @@ Projection: workflow_id
 The optional opaque reference to the entity whose lifecycle the workflow governs (a batch id, document id, work item id). Set on [Instantiate], immutable; the atom does not confirm it names a known subject (Execution Contract Boundary 1), and its absence is valid. [Workflows About] finds the workflows carrying it.
 
 Kind:       Field
-Field of:   the workflow
+Field of:   Workflow
 Projection: subject_ref
 
 #### Workflow Metadata
@@ -139,7 +147,7 @@ Projection: subject_ref
 The optional opaque deployment-context payload supplied at [Instantiate], immutable; recorded as an auditable field, never interpreted.
 
 Kind:       Field
-Field of:   the workflow
+Field of:   Workflow
 Projection: instance_metadata
 
 #### Current State
@@ -147,7 +155,7 @@ Projection: instance_metadata
 The workflow's current state — a member of the declared [States] (Invariant 2). Set to [Initial State] on [Instantiate]; updated to the fired transition's [To State] on each [Fire]. Replay-derivable from the workflow's fire records in the app's journal while the journal keeps them from the workflow's first (Invariant 7, Term kept from birth); the reads answer it from the workflow's record alone (Invariant 10.4).
 
 Kind:       Field
-Field of:   the workflow
+Field of:   Workflow
 Projection: current_state
 
 #### Declaration
@@ -155,7 +163,7 @@ Projection: current_state
 The immutable map supplied at [Instantiate] that governs a workflow — its [States], [Transitions], [Initial State], and [Terminal States]. Every enforcement decision derives from it; it never changes (Invariant 1) and is returned verbatim by [Read Declaration].
 
 Kind:       Field
-Field of:   the workflow
+Field of:   Workflow
 Projection: declaration
 
 #### Instantiation Instant
@@ -163,7 +171,7 @@ Projection: declaration
 The wall-time the workflow was created, stamped at [Instantiate] (or caller-supplied; not in the future). The lower bound for every [Firing Instant] — a transition cannot predate instantiation — and the order [Workflows About] answers in.
 
 Kind:       Field
-Field of:   the workflow
+Field of:   Workflow
 Projection: instantiated_at
 
 #### States
@@ -235,7 +243,7 @@ Projection: guard
 The best-effort wall-time a transition fired, stamped at [Fire] (or caller-supplied; not in the future; ≥ [Instantiation Instant]) and carried on the fire record. Not required to be monotonic across fires (Clock semantics 4): the journal order is the order source.
 
 Kind:       Field
-Field of:   the fire record
+Field of:   Fire Record
 Projection: fired_at
 
 #### Actor Reference
@@ -243,7 +251,7 @@ Projection: fired_at
 The optional opaque reference to the actor who fired a transition, recorded on the fire record (and on the workflow at [Instantiate]). If supplied as a string, not empty or whitespace-only; its presence is deployment policy, not an atom mandate (Invariant 9).
 
 Kind:       Field
-Field of:   the fire record
+Field of:   Workflow and Fire Record
 Projection: actor_ref
 
 #### Guard Satisfied
@@ -251,7 +259,7 @@ Projection: actor_ref
 The caller-asserted flag that a guarded transition's [Guard] condition is met — a [Fire] on a guarded transition fires only if it is true, and the fire record then carries `guard_satisfied: true` (Invariant 8). Absent for unguarded transitions: there a true or false assertion gates nothing, and the fire record carries none (Operation 30), since an assertion no guard asked for attests nothing.
 
 Kind:       Field
-Field of:   the fire record
+Field of:   Fire Record
 Projection: guard_satisfied
 
 Term current state: the state the workflow stands in — a [Current State]; the initial state until a fire lands, and the latest fire's to state after.
@@ -264,7 +272,7 @@ Term actor reference: the actor id naming who instantiated a workflow or fired a
 
 Term guard: the opaque label naming the condition a caller asserts before a declared transition fires — a [Guard].
 
-Term guard satisfied: true | false — a [Guard Satisfied], the caller's assertion that a guard holds; an assertion, never a verdict.
+Term guard satisfied: a [Guard Satisfied], the caller's assertion that a guard holds; an assertion, never a verdict.
 
 ## What people do
 
@@ -834,12 +842,12 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment; a composing pattern; a caller; an auditor; a regulator; an inspector; an investigator; the database.
 
-Term records: workflow — one running workflow, carrying workflow id, a declaration, a current state, an instantiation instant and the subject reference, instance metadata and actor reference [Instantiate] recorded. actor reference — the actor id a workflow or a fire record carries for the party who instantiated the workflow or fired the transition.
+Term records: workflow — one running workflow.
 
 Term record verbs: identify, allocate, change, carry, stand, answer, record, append, set, take, raise, leave, own, match, normalize, reorder, interpret, confirm, admit, offer, evaluate, assert, fire, replay, reach, rest, share, precede, follow, compare, trim, case-fold, refuse, write, read, find, reconstruct, complete, equal, bound, nest, version, decide, compose, declare, wire, supply, remove, route, name, detect, bind, capture, count, order.
 
-Term value sets: writing action = [Instantiate] | [Fire]. reading action = [Current] | [Read Declaration] | [Read Workflow] | [Workflows About]. action rejection = invalid-request | not-known | storage-failure. Instantiate rejection = invalid-declaration. Fire rejection = terminal | invalid-transition | guard-not-satisfied. guard satisfied = true | false.
-Term bounds: string cap (the bound on a string input's length in Unicode code points, counted as Execution Contract Input 2 counts it, 1,024 where a deployment declares none).
+Term value sets: writing action = [Instantiate] | [Fire]; reading action = [Current] | [Read Declaration] | [Read Workflow] | [Workflows About]; action rejection = invalid-request | not-known | storage-failure. Instantiate rejection = invalid-declaration. Fire rejection = terminal | invalid-transition | guard-not-satisfied; guard satisfied = true | false.
+Term bounds: string cap.
 
 Term cadences: empty.
 
@@ -859,6 +867,7 @@ Term terms: workflow, fire record, journal order, subject reference, instance me
 [Read Workflow]: #read-workflow
 [Workflows About]: #workflows-about
 [Workflow]: #workflow
+[Fire Record]: #fire-record
 [Workflow Id]: #workflow-id
 [Subject Reference]: #subject-reference
 [Workflow Metadata]: #workflow-metadata
