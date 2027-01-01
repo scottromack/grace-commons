@@ -120,7 +120,7 @@ Action wiring 11: EVERY action of this atom that reads the journal MUST make the
 | Source | Code the adopter exports | What the caller does with it |
 |---|---|---|
 | [Open] | invalid-credential | nothing was written anywhere; the credential is the caller's to fix |
-| [Open] | invalid-request | the act's inputs or its outcome's size; the caller's to fix |
+| [Open] | invalid-request | the act's inputs, an intent record over the substrate's max payload size among them; the caller's to fix |
 | [Open] | `act-in-flight(invocation_id)` ([Act In Flight]) | another invocation of this act is live or awaiting the sweep; retry later |
 | [Open] | `act-landed(outcome_event_id)` ([Act Landed]) | the act is done; take the adopter's own re-entry arm, not a second act |
 | [Open] | section-unavailable ([Critical Section Unavailable]) | the critical section could not be acquired, or too little of its lease was left to read or write; nothing written; retry |
@@ -137,7 +137,7 @@ Action wiring 11: EVERY action of this atom that reads the journal MUST make the
 
 ### Open
 
-The action an adopter's action calls before the bound commit: acquires the act's critical section, sizes the outcome and the escalation against the substrate's cap, refuses an act already in flight or already landed, and writes the intent record under the caller's credential. Returns `{invocation_id, intent_event_id}` with the critical section held; it first takes the reading the commit goes out behind, and returns `recording-failure(outcome)` where that reading does not cover the commit.
+The action an adopter's action calls before the bound commit: acquires the act's critical section, refuses an act already in flight or already landed, and writes the intent record under the caller's credential. Returns `{invocation_id, intent_event_id}` with the critical section held; it first takes the reading the commit goes out behind, and returns `recording-failure(outcome)` where that reading does not cover the commit.
 
 Kind: Operation
 
@@ -158,17 +158,15 @@ Term credential check: passed | failed — the deployment's credential mechanism
 
 Term actor reference: actor_ref — the acting actor the caller names with a credential, which the credential check validates at the seam before the record is appended (Term attested append, Term credential check).
 
-Opens one invocation of the act: acquires the critical section, sizes the records, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so an unbound kind is refused with no read and no acquire (open step 1.9), and where a read's answer meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1).
+Opens one invocation of the act: acquires the critical section, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so an unbound kind is refused with no read and no acquire (open step 1.9), and where a read's answer meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1).
 
 Steps:
 
-1. **Validate and size.**
+1. **Validate.**
 
    ```
-   open step 1.1: [Open] MUST validate act key, actor reference and credential as not blank per Primitive policies, and no other input as not blank: intent data is sized into the intent payload and written as given, blank included (open step 1.3).
+   open step 1.1: [Open] MUST validate act key, actor reference and credential as not blank per Primitive policies, and no other input as not blank: intent data is written as given, blank included (open step 4.3).
    open step 1.2: IF caller kind EQUALS service THEN [Open] MUST land invalid-request.
-   open step 1.3: [Open] MUST size intent payload and, for a kind in the bindings table, the kind's largest record, per Primitive policy 12 (open step 1.9).
-   open step 1.4: IF the sized intent payload EXCEEDS the substrate's max payload size OR the sized largest record EXCEEDS the substrate's max payload size THEN [Open] MUST land invalid-request.
    open step 1.5: A step-1 refusal MUST write nothing.
    open step 1.6: [Open] MUST NOT acquire the critical section BEFORE reading open invocations at `(kind, act key)` from the journal.
    open step 1.7: IF the read of open step 1.6 shows an open intent open step 3.5 or open step 3.7 refuses THEN [Open] MUST land `act-in-flight(invocation id)` carrying the invocation id open step 3.5 or open step 3.7 carries, with no acquire.
@@ -221,6 +219,7 @@ Steps:
    open step 4.3: [Open] MUST make an attested append of the intent record, carrying action reference set to `<kind>.intended`, actor reference, credential and data set to intent payload, through the atom's journal need, answering intent event id.
    open step 4.4: Step 4's arms MUST follow the intent position of Primitive policy 19 through 23 and Primitive policy 27 through 43.
    open step 4.5: IF step 4 lands a refusal THEN [Open] MUST release.
+   open step 4.6: IF the append of open step 4.3 answers `invalid-payload` THEN [Open] MUST land invalid-request with nothing written (Bonds journal 10, Event Log Operation 5).
    ```
 5. **Populate, read for the commit, and return.**
 
@@ -495,9 +494,8 @@ read invocation 21: IF the read of read invocation 20 answers no answer THEN [Re
 - **Invariant 6 — The outcome is sized before the intent.**
   ```
   Invariant 6.1: IF outcome envelope EQUALS the true maximum THEN an act MUST NOT commit with an outcome record or an `<kind>.escalated` record the substrate's max payload size could refuse.
-  Invariant 6.2: [Open] MUST NOT write the intent record BEFORE sizing the outcome and the escalation against outcome envelope and intent candidates cap.
   ```
-  *Rests on:* [Open] step 1; Primitive policy 13a, which holds every closing written after any start to the settings of that start (Execution Contract Logic confinement 17), so an intent opened earlier still fits; the adopter's caps under reference length cap. outcome envelope's truth is an externally-clearable check.
+  *Rests on:* Primitive policy 13a, which holds every closing written after any start to the settings of that start (Execution Contract Logic confinement 17), so an intent opened earlier still fits; the adopter's caps under reference length cap. outcome envelope's truth is an externally-clearable check.
 
 
 ## When something happens
@@ -528,9 +526,7 @@ Primitive policy 10b: outcome data MUST NOT carry a field named for invocation i
 Primitive policy 10c: The adopter MUST NOT pass [Close] outcome data carrying a field named for recovery, acting actor reference, resolving actor and supersedes, the fields a closing adds to outcome data in the outcome shape.
 Primitive policy 11: The composition MUST write invocation id, kind and act key into EVERY record the composition appends.
 Primitive policy 11a: The composition MUST write intent event id into EVERY record of the invocation but the intent.
-Primitive policy 12: [Open] MUST size intent payload and, for a kind in the bindings table, the kind's largest record, each separately, against the substrate's max payload size as the substrate measures a payload (open step 1.9).
-Primitive policy 13: [Open] MUST refuse invalid-request for an act whose intent payload or whose largest record EXCEEDS the substrate's max payload size.
-Primitive policy 13a: IF the largest record of any kind in the bindings table, sized as Primitive policy 12 sizes a largest record, on the settings the start reads, EXCEEDS the substrate's max payload size THEN the instance MUST NOT start.
+Primitive policy 13a: IF the largest record of any kind in the bindings table, on the settings the start reads, EXCEEDS the substrate's max payload size THEN the instance MUST NOT start.
 Primitive policy 13b: IF a kind's service identity, on the settings the start reads, DOES NOT EQUAL none AND the rebuild at the start finds two open intents of the kind on one `(kind, act key)` THEN the instance MUST NOT start (sequence high water 3, Execution Contract Logic confinement 17).
 Primitive policy 13c: IF a kind's service identity, on the settings the start reads, DOES NOT EQUAL none THEN the composition MUST NOT read the journal for the rebuild at the start BEFORE journal write bound has elapsed since the process restart (sequence high water 3, Capability requirement 8).
 Primitive policy 13d: IF the rebuild at the start finds a record that stands whose action reference IS NOT IN the vocabulary of any kind of the bindings table THEN the instance MUST NOT start (Primitive policy 46, Primitive policy 48, Execution Contract Input 6, Execution Contract Logic confinement 17).
@@ -556,9 +552,7 @@ Term in-flight: an open intent for which now PRECEDES examine edge.
 
 Term aged: an open intent for which now DOES NOT PRECEDE examine edge — every open intent that is not in-flight.
 
-Term largest record: the largest of the closings the sweep and [Resolve] write for a kind, as the substrate measures a payload — the recovered outcome, built from outcome envelope, the `<kind>.escalated` record, built from intent candidates cap, and an operator's closing of either, an abandonment included (only an operator abandons: Term state projection), which adds resolving actor and supersedes (Primitive policy 10c, Which closing stands 2).
-
-Term as the substrate measures a payload: the serialized envelope `{action_ref, actor_ref, attestation_id, data}` with data as the record carries it, the invocation id, kind and act key of Primitive policy 11 and the intent event id of a closing included, and with an actor reference and the invocation id each at reference length cap (the actor reference the writer's, whether the caller's, the service identity's or the operator's, which the substrate refuses beyond that cap), the substrate's attestation id width, and the framing. The sweep's two closings — the recovered outcome (outcome payload plus recovery, acting actor reference) and the escalation (invocation id, intent event id, kind, act key and database candidates, plus recovery and acting actor reference) — and the operator's closings through [Resolve] (either of the two with resolving actor and supersedes added, and an abandonment, which carries its cause, the longest word of Escalation's closed Term cause, with recovery, acting actor reference, resolving actor and supersedes (Term outcome shape)) are sized separately, each reference at reference length cap, the invocation id, act key, intent event id and supersedes among them; the bound is the largest.
+Term largest record: the size, in bytes as the substrate counts data (Event Log's Term max payload size), of the serialized envelope `{action_ref, actor_ref, attestation_id, data}` of the largest closing the sweep or [Resolve] can write for a kind, an abandonment included, every field of the closing at its largest: the outcome payload at outcome envelope, the database candidates at intent candidates cap, the cause at the longest word of Escalation's closed Term cause, the attestation id at the substrate's attestation id width, the action reference and the kind at the bytes they take in the record, and the act key, each other reference and each other id the closing carries at the most bytes a reference of reference length cap takes in the record.
 
 ```
 Primitive policy 19: IF position EQUALS intent THEN invalid-credential MUST pass through unchanged with nothing written.
@@ -754,7 +748,7 @@ NOTE: the owners — a Transaction pattern *(forthcoming)* (Non-goal 1, Non-goal
 
 ### A clean run
 
-**The clean run.** `disclose_subset(...)` validates; [Open] acquires the critical section, sizes the intent payload (`disclosed_entry_ids` under the ledger's cardinality cap, which the intent alone carries) with the kind's largest record, writes `ledger.disclosure.intended` (`inv-7f2`) under the discloser's credential, and returns. `SelectiveDisclosure.record` → `dsc-411`. [Close] finds no outcome for `inv-7f2` under the critical section, writes `ledger.disclosure.disclosed` with `{invocation_id: inv-7f2, intent_event_id, disclosure_id: dsc-411, ...}`, releases, returns `landed_by = invocation`. One intent, one outcome, one writer.
+**The clean run.** `disclose_subset(...)` validates; [Open] acquires the critical section, writes `ledger.disclosure.intended` (`inv-7f2`; `disclosed_entry_ids` under the ledger's cardinality cap, which the intent alone carries) under the discloser's credential, and returns. `SelectiveDisclosure.record` → `dsc-411`. [Close] finds no outcome for `inv-7f2` under the critical section, writes `ledger.disclosure.disclosed` with `{invocation_id: inv-7f2, intent_event_id, disclosure_id: dsc-411, ...}`, releases, returns `landed_by = invocation`. One intent, one outcome, one writer.
 
 ### The lost reply
 
@@ -952,7 +946,7 @@ status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
 last gate: 2026-12-30 — Final Critique 39, a delta round, frozen at 8265032b — foundational count 1, not clean
 foundational: 2026-12-30 — Final Critique 39 — Term as the substrate measures a payload gave the closings' invocation id the reference length cap but the intent payload's invocation id no width, so one build sized the intent payload with the id at the cap and answered invalid-request where another sized it at the host's id and admitted the act (open step 1.4, Primitive policy 12, Term as the substrate measures a payload)
-retired labels: 7
+retired labels: 12
 open: none
 ```
 
@@ -964,6 +958,11 @@ Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller
 Deleted: open invocations 7. sequence high water 5 owns it: every read of open invocations drops a record whose retention end precedes now, an intent among them.
 Deleted: Primitive policy 46a. bindings table 1 and Primitive policy 46 own it: no kind's outcome refs name the five, and a kind's vocabulary declares exactly the table's outcome refs.
 Deleted: invocation completion bound 1. invocation completion bound 2 owns it: the instance does not start on a bound that does not exceed lease spend, a declared bound among them.
+Deleted: Invariant 6.2. Primitive policy 13a owns it: no instance starts on settings under which a kind's largest record does not fit, so every closing the sweep or [Resolve] writes fits before any intent is written.
+Deleted: open step 1.3. The substrate measures an intent record (open step 4.6, Bonds journal 10), and the start a kind's largest record (Primitive policy 13a).
+Deleted: open step 1.4. open step 4.6 owns it.
+Deleted: Primitive policy 12. Primitive policy 13a owns it.
+Deleted: Primitive policy 13. open step 4.6 owns it for an intent record, and Primitive policy 13a leaves no call whose largest record is over the substrate's max payload size.
 ```
 
 </details>
